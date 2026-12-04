@@ -1,5 +1,5 @@
 // Seam 2: the MCP protocol. A deterministic client on the official MCP
-// TypeScript SDK v2, with no AI model, starts the shipped bridge (lmk-mcp,
+// TypeScript SDK v2, with no AI model, starts the shipped bridge (kleaf-mcp,
 // built by tests/local/native-setup.ts) over stdio, as an agent's client does,
 // against a real local service with a fresh business file and its local
 // connector on a Unix socket in a temporary 0700 folder. It covers both
@@ -19,7 +19,7 @@ import { nativeTarget } from "../../native/build";
 import { freshBusinessFile, PASSPHRASE, type ServiceOptions } from "./helpers";
 
 const NATIVE = nativeTarget();
-const BRIDGE = join(NATIVE, "lmk-mcp");
+const BRIDGE = join(NATIVE, "kleaf-mcp");
 const LOCKED = /^kleaf is locked\./;
 type Era = "legacy" | "modern" | "auto";
 
@@ -236,7 +236,7 @@ describe("the bridge with no app to reach", () => {
     expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
     // Nothing was started: no socket appeared where the app would listen.
     await expect(stat(join(dir, "agent.sock"))).rejects.toMatchObject({ code: "ENOENT" });
-    expect(await readFile(join(__dirname, "../../native/lmk-mcp.c"), "utf8")).not.toMatch(/\b(exec\w*|posix_spawn\w*|fork|system|popen)\s*\(/);
+    expect(await readFile(join(__dirname, "../../native/kleaf-mcp.c"), "utf8")).not.toMatch(/\b(exec\w*|posix_spawn\w*|fork|system|popen)\s*\(/);
   });
 
   it("reaches the app once it is running, with the same client still connected", async () => {

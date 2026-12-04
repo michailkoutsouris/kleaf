@@ -24,7 +24,7 @@ describe("HorizontalScrollFades", () => {
     expect(leftFade).not.toBeNull();
     expect(rightFade).not.toBeNull();
     expect(viewport).toHaveClass(
-      "korvin-scrollbar-hidden",
+      "kleaf-scrollbar-hidden",
       "overflow-x-auto",
       "pb-2",
     );

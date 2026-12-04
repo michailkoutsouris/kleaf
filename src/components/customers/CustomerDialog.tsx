@@ -287,7 +287,7 @@ const CustomerDialog = ({
 
               <Field>
                 <FieldLabel htmlFor="fullName">
-                  {t("Full Name")} <span className="korvin-dialog-required">*</span>
+                  {t("Full Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="fullName"
@@ -499,7 +499,7 @@ const CustomerDialog = ({
               {t("Cancel")}
             </Button>
             {/* While it saves the button keeps its label and width; only its icon turns into the spinner. */}
-            <Button type="submit" loading={isSubmitting}>
+            <Button type="submit" loading={isSubmitting} loadingLabel={t("Saving…")}>
               {customer ? <Save /> : <Plus />}
               {customer ? t("Update Customer") : t("Add Customer")}
             </Button>

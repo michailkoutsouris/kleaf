@@ -818,7 +818,7 @@ const ProductsServices = () => {
 
   useSetPageActions(
     <>
-      <Button variant="outline" onClick={() => setImportOpen(true)}>
+      <Button variant="ghost" onClick={() => setImportOpen(true)}>
         <Upload className="h-4 w-4" />
         {t("Import")}
       </Button>
@@ -848,7 +848,7 @@ const ProductsServices = () => {
         showFatalError={Boolean(catalogServerError) && !hasResolvedCatalog}
         onRetry={() => void reloadCatalog()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="breakdown"
               title={t("Store catalog")}
@@ -933,7 +933,6 @@ const ProductsServices = () => {
           </TabsContent>
 
           <TabsContent value="templates" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Starter templates")} />
             {hasResolvedProductsPage && templates.length === 0 && !hasActiveTemplateFilters ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="products-services" />}
@@ -952,20 +951,21 @@ const ProductsServices = () => {
                 {/* Search and the type/sector filters both feed SERVER query args
                     (productQueryArgs), so they can't become plain column filters:
                     the search rides the toolbar's controlled props, and the filters
-                    keep their own popover, sitting in the right-hand control
-                    cluster beside Columns. */}
+                    keep their own popover. They still sit where filters always sit:
+                    after Search, on the left (the toolbar's `leading` slot). */}
                 <DataTableToolbar
                   table={templateTableInstance}
                   searchValue={templateQuery}
                   onSearchChange={setTemplateQuery}
                   searchPlaceholder={t("Search by name, category or code")}
-                >
-                  <FacetedFilters
-                    filters={templateFilterSections}
-                    filterValues={templateFilters}
-                    onFiltersChange={setTemplateFilters}
-                  />
-                </DataTableToolbar>
+                  leading={
+                    <FacetedFilters
+                      filters={templateFilterSections}
+                      filterValues={templateFilters}
+                      onFiltersChange={setTemplateFilters}
+                    />
+                  }
+                />
               </DataTable>
             )}
           </TabsContent>

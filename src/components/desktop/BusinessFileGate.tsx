@@ -9,6 +9,7 @@ import {
   useContext,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -30,16 +31,15 @@ import {
   ArrowLeft,
   ArrowRight,
   FolderOpen,
-  Loader2,
   Lock,
   Plus,
   RotateCcw,
   Unlock,
 } from "@/components/ui/phosphor-icons";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { StepProgress } from "@/components/ui/steps";
 import { hasTrafficLights, useWindowState, WindowControls } from "./WindowControls";
-import { OutgoingPattern, PatternTransitionProvider, UnlockPattern } from "./UnlockPattern";
+import { GateBackdrop, motionMs, prefersReducedMotion } from "./UnlockPattern";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
 import {
@@ -88,39 +88,168 @@ const themeIcons = { light: Sun, system: Monitor, dark: Moon };
 const themeLabels = { light: "Light mode", system: "System theme", dark: "Dark mode" };
 const languages = Object.keys(LANGUAGES) as Language[];
 
-function GateFrame({
-  pattern = 0,
-  headerAction,
-  busy,
+// ── The stage ────────────────────────────────────────────────────────────
+// One bar, one backdrop and one panel stay mounted for the gate's whole life;
+// each screen only supplies the panel's content. That is what lets a step
+// change be a single move instead of a remount:
+//
+// - the content that leaves is kept as a picture (a clone, inert) and slides
+//   out toward where it came from, while the new content slides in after it,
+//   its parts a beat apart (forward steps move left, going back moves right);
+// - the panel glides from its old height to its new one;
+// - the backdrop flips to the new screen's tiles in a ripple from the panel.
+//
+// Opening onto the app is the last such move (GateScreens): the gate stays
+// over the app for one scene, sinks its panel and dissolves.
+
+type ScreenMeta = { pattern: number; step?: number; back: boolean };
+type Departed = {
+  picture: HTMLElement;
+  box: { left: number; top: number; width: number; height: number };
+  panelHeight: number;
+  step?: number;
+  at: number;
+};
+
+const Stage = createContext<{
+  /** What the bar and the backdrop need to know about the screen showing. */
+  present(meta: ScreenMeta, onBack: (() => void) | undefined): void;
+  arrive(content: HTMLElement, step: number | undefined): void;
+  depart(content: HTMLElement, step: number | undefined): void;
+} | null>(null);
+
+/** The screens whose forms are tallest keep three rows of the grid, so typing an error never resizes the panel. */
+const TALL_SCREENS = new Set([1, 2, 3, 6]);
+/** How far content travels sideways between steps, in px. */
+const STEP_TRAVEL = 24;
+
+function GateStage({
+  ready,
+  leaving,
+  onLeft,
   children,
 }: {
-  pattern?: number;
-  headerAction?: ReactNode;
-  busy?: boolean;
+  /** The first screen is known: the gate may show itself. */
+  ready: boolean;
+  /** The business file is open: the gate is on its way out, over the app. */
+  leaving: boolean;
+  onLeft: () => void;
   children: ReactNode;
 }) {
-  const actions = useContext(FileActions);
-  // index.html's splash is retired by the app shell, which a gate screen replaces.
-  useEffect(() => document.getElementById("boot-loader")?.remove(), []);
   const { theme, setThemePreference, setLanguagePreference, language } = useUserPreferencesSync();
   const ThemeIcon = themeIcons[theme];
   const nextTheme = themes[(themes.indexOf(theme) + 1) % themes.length];
   const themeLabel = `${t(themeLabels[theme])} → ${t(themeLabels[nextTheme])}`;
   const languageLabel = `${t("Language")} · ${LANGUAGES[language].name}`;
   const trafficLights = hasTrafficLights(desktop, useWindowState());
+
+  const [meta, setMeta] = useState<ScreenMeta>({ pattern: 0, back: false });
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const panel = useRef<HTMLElement>(null);
+  const onBack = useRef<(() => void) | undefined>();
+  const departed = useRef<Departed | null>(null);
+
+  // index.html's splash covers the window until the first screen is known.
+  useEffect(() => {
+    if (ready) document.getElementById("boot-loader")?.remove();
+  }, [ready]);
+
+  // The leave animation ends the scene; the timer is for a window that never runs it.
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(onLeft, motionMs("--dur-scene", 480) + motionMs("--dur-slow", 320) + 400);
+    return () => window.clearTimeout(timer);
+  }, [leaving, onLeft]);
+
+  const stage = useRef({
+    present(next: ScreenMeta, back: (() => void) | undefined) {
+      onBack.current = back;
+      setMeta((current) =>
+        current.pattern === next.pattern && current.step === next.step && current.back === next.back
+          ? current
+          : next,
+      );
+    },
+    depart(content: HTMLElement, step: number | undefined) {
+      const frame = panel.current;
+      if (!frame) return;
+      const picture = content.cloneNode(true) as HTMLElement;
+      picture.classList.add("kleaf-gate-picture");
+      picture.setAttribute("aria-hidden", "true");
+      picture.setAttribute("inert", "");
+      picture.removeAttribute("data-rows");
+      for (const node of picture.querySelectorAll("[id], [name], [for], [autofocus]")) {
+        for (const attribute of ["id", "name", "for", "autofocus"]) node.removeAttribute(attribute);
+      }
+      departed.current = {
+        picture,
+        box: { left: content.offsetLeft, top: content.offsetTop, width: content.offsetWidth, height: content.offsetHeight },
+        panelHeight: frame.getBoundingClientRect().height,
+        step,
+        at: performance.now(),
+      };
+    },
+    arrive(content: HTMLElement, step: number | undefined) {
+      const frame = panel.current;
+      const from = departed.current;
+      departed.current = null;
+      // Nothing left just now (the first screen): the content only rises into place (gate.css).
+      if (!frame || !from || performance.now() - from.at > 250) return;
+      const back = step !== undefined && from.step !== undefined && step < from.step;
+      setDirection(back ? -1 : 1);
+      if (prefersReducedMotion() || typeof frame.animate !== "function") return;
+      const travel = back ? -STEP_TRAVEL : STEP_TRAVEL;
+      const style = getComputedStyle(document.documentElement);
+      const easing = (token: string, fallback: string) => style.getPropertyValue(token).trim() || fallback;
+
+      // What left slides out the way the flow is moving and is gone.
+      const { picture, box } = from;
+      picture.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+      frame.append(picture);
+      const drop = () => picture.remove();
+      picture
+        .animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate3d(${-travel}px, 0, 0)` }], {
+          duration: motionMs("--dur-fast", 150),
+          easing: easing("--ease-in", "ease-in"),
+          fill: "forwards",
+        })
+        .finished.then(drop, drop);
+
+      // The panel glides to its new height (the picture is out of the flow, so this is the new content's).
+      const height = frame.getBoundingClientRect().height;
+      if (Math.abs(height - from.panelHeight) > 1) {
+        frame.animate([{ height: `${from.panelHeight}px` }, { height: `${height}px` }], {
+          duration: motionMs("--dur-slow", 320),
+          easing: easing("--ease-in-out", "ease-in-out"),
+        });
+      }
+      // The new content comes in from the other side (gate.css staggers its parts).
+      content.style.setProperty("--gate-from", `${travel}px`);
+    },
+  }).current;
+
+  // A plain text link, by the owner's choice: a button's hover fill would reach past the step bar.
+  const back = (
+    <button type="button" className="kleaf-gate-link" onClick={() => onBack.current?.()}>
+      <ArrowLeft aria-hidden="true" className="size-3" />
+      {t("Back")}
+    </button>
+  );
+
   return (
-    <main className="korvin-gate">
-      <div className="korvin-gate-bar korvin-drag" data-traffic-lights={trafficLights || undefined}>
+    <main
+      className="kleaf-gate"
+      data-ready={ready || undefined}
+      data-leaving={leaving || undefined}
+      aria-hidden={leaving || undefined}
+      {...(leaving ? { inert: "" } : null)}
+      onAnimationEnd={(event) => {
+        if (leaving && event.target === event.currentTarget) onLeft();
+      }}
+    >
+      <div className="kleaf-gate-bar kleaf-drag" data-traffic-lights={trafficLights || undefined}>
         <BrandLogo className="h-4 shrink-0" />
-        <div className="korvin-no-drag korvin-gate-tools">
-          {actions && (
-            <div className="korvin-gate-ways">
-              <SecondaryAction action="open" onClick={actions.open} disabled={busy} />
-              <SecondaryAction action="create" onClick={actions.create} disabled={busy} />
-              <SecondaryAction action="restore" onClick={actions.restore} disabled={busy} />
-              {headerAction}
-            </div>
-          )}
+        <div className="kleaf-no-drag kleaf-gate-tools">
           <Button
             type="button"
             variant="ghost"
@@ -151,27 +280,25 @@ function GateFrame({
         </div>
         <WindowControls />
       </div>
-      <div key={pattern} className="korvin-gate-frame" data-backdrop="geometry" data-pattern={pattern}>
-        <UnlockPattern pattern={pattern} />
-        <OutgoingPattern />
-        <div className="korvin-gate-stage">{children}</div>
+      <div className="kleaf-gate-frame" data-backdrop="geometry" data-pattern={meta.pattern}>
+        <GateBackdrop pattern={meta.pattern} direction={direction} active={ready} />
+        <div className="kleaf-gate-stage">
+          <section ref={panel} className="kleaf-unlock-panel">
+            {/* Back is always here, at the end of the panel's top row: beside the step count in setup, alone elsewhere. */}
+            {meta.step ? (
+              <StepProgress className="kleaf-gate-steps" step={meta.step} total={SETUP_STEPS} action={meta.back ? back : null} />
+            ) : meta.back ? (
+              <div className="kleaf-gate-toprow">{back}</div>
+            ) : null}
+            <Stage.Provider value={stage}>{children}</Stage.Provider>
+          </section>
+        </div>
       </div>
     </main>
   );
 }
 
-function Screen({
-  title,
-  description,
-  fileLabel,
-  pattern,
-  onBack,
-  step,
-  primaryAction,
-  headerAction,
-  busy,
-  children,
-}: {
+type ScreenProps = {
   title: string;
   description?: ReactNode;
   /** The business file this screen is about, shown at the top of the card. */
@@ -181,49 +308,92 @@ function Screen({
   /** The step of first-run setup this screen is, from 1. */
   step?: number;
   primaryAction?: ReactNode;
-  headerAction?: ReactNode;
+  /** The screen's way past its primary action (Not now), under it, with the line that says what skipping means. */
+  secondaryAction?: { label: string; hint?: string; onClick: () => void };
+  /** The other ways in that make sense from this screen, as quiet links at the panel's foot. */
+  ways?: readonly Way[];
   busy?: boolean;
   children?: ReactNode;
-}) {
+};
+
+type Way = "open" | "openAnother" | "create" | "restore";
+const WAY_LABELS: Record<Way, string> = {
+  open: "Open your business file",
+  openAnother: "Open another business file",
+  create: "Create a new business file",
+  restore: "Restore a backup",
+};
+/** From setup: there may be a business file or a backup already. From a business file: any other way in. */
+const WAYS_FROM_SETUP = ["open", "restore"] as const;
+const WAYS_FROM_A_FILE = ["openAnother", "create", "restore"] as const;
+
+/** A gate screen: the panel's content. Each screen has its own pattern, so a new pattern is a new screen arriving. */
+function Screen(props: ScreenProps) {
+  return <ScreenContent key={props.pattern ?? props.step ?? 0} {...props} />;
+}
+
+function ScreenContent({
+  title,
+  description,
+  fileLabel,
+  pattern,
+  onBack,
+  step,
+  primaryAction,
+  secondaryAction,
+  ways = [],
+  busy,
+  children,
+}: ScreenProps) {
+  const stage = useContext(Stage);
+  const actions = useContext(FileActions);
+  const content = useRef<HTMLDivElement>(null);
+  const id = pattern ?? step ?? 0;
+
+  // Once per screen (Screen keys this component): play in over whatever just left, and leave a picture behind.
+  useLayoutEffect(() => {
+    const node = content.current;
+    if (!stage || !node) return;
+    stage.arrive(node, step);
+    return () => stage.depart(node, step);
+  }, [stage, step]);
+  useLayoutEffect(() => stage?.present({ pattern: id, step, back: Boolean(onBack) }, onBack));
+  const go = (way: Way) => (way === "create" ? actions?.create : way === "restore" ? actions?.restore : actions?.open);
+
   return (
-    <GateFrame pattern={pattern ?? step} headerAction={headerAction} busy={busy}>
-      <section className="korvin-unlock-panel">
-        <div className="korvin-gate-content gap-4">
-          {step ? (
-            <StepProgress
-              step={step}
-              total={SETUP_STEPS}
-              action={
-                onBack && (
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                    onClick={onBack}
-                  >
-                    <ArrowLeft className="size-3" />
-                    {t("Back")}
-                  </button>
-                )
-              }
-            />
-          ) : null}
-          <div className="korvin-gate-fields">
-            <header className="space-y-2 text-center">
-              <h1 className="korvin-unlock-title !m-0">{title}</h1>
-              {description ? <p className="text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
-            </header>
-            {fileLabel ? (
-              <p className="flex items-center gap-2 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm font-medium text-card-foreground">
-                <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 break-words">{fileLabel}</span>
-              </p>
-            ) : null}
-            {children}
-          </div>
-          {primaryAction}
+    <div ref={content} className="kleaf-gate-content" data-rows={TALL_SCREENS.has(id) ? 3 : 2}>
+      <div className="kleaf-gate-fields">
+        <header className="space-y-2 text-center">
+          <h1 className="kleaf-unlock-title">{title}</h1>
+          {description ? <p className="text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
+        </header>
+        {fileLabel ? (
+          <p className="kleaf-gate-file">
+            <Lock aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 break-words">{fileLabel}</span>
+          </p>
+        ) : null}
+        {children}
+      </div>
+      {primaryAction}
+      {secondaryAction ? (
+        <div className="kleaf-gate-skip">
+          <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={secondaryAction.onClick}>
+            {secondaryAction.label}
+          </Button>
+          {secondaryAction.hint ? <p>{secondaryAction.hint}</p> : null}
         </div>
-      </section>
-    </GateFrame>
+      ) : null}
+      {actions && ways.length > 0 ? (
+        <div className="kleaf-gate-ways">
+          {ways.map((way) => (
+            <button key={way} type="button" className="kleaf-gate-link" disabled={busy} onClick={go(way)}>
+              {t(WAY_LABELS[way])}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -237,37 +407,6 @@ function ErrorLine({ text }: { text: string | null }) {
       <span>{text}</span>
     </p>
   ) : null;
-}
-
-const secondaryActions = {
-  open: ["Used kleaf before?", "Open your business file"],
-  create: ["Starting a new business?", "Create a new business file"],
-  restore: ["Have a backup?", "Restore a backup"],
-  back: ["Changed your mind?", "Back"],
-  skip: ["You can choose or change it later in Settings.", "Not now"],
-} as const;
-
-function SecondaryAction({
-  action,
-  onClick,
-  disabled,
-}: {
-  action: keyof typeof secondaryActions;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  const [prompt, label] = secondaryActions[action];
-  const Icon = { open: FolderOpen, create: Plus, restore: RotateCcw, back: ArrowLeft, skip: ArrowRight }[action];
-  return (
-    <p>
-      <span className="korvin-action-prompt">{t(prompt)} </span>
-      <Button type="button" variant="ghost" onClick={onClick} disabled={disabled} aria-label={t(label)} title={t(label)}
-        className="px-0 text-muted-foreground min-[1025px]:hover:bg-transparent max-[1024px]:hover:text-foreground hover:[&_span]:underline underline-offset-4">
-        <Icon aria-hidden="true" />
-        <span>{t(label)}</span>
-      </Button>
-    </p>
-  );
 }
 
 /** Why a business file can't be used by this version, by error code. Nothing in the file was changed. */
@@ -288,6 +427,7 @@ function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: 
     <Screen
       title={t(FILE_PROBLEMS[problem.code!])}
       fileLabel={fileName(path)}
+      ways={WAYS_FROM_A_FILE}
       pattern={5}
       primaryAction={
         problem.code === "BUSINESS_FILE_UPGRADE_FAILED" && onRetry ? (
@@ -355,6 +495,7 @@ function CreateScreen({
         key={intro}
         title={t(title)}
         description={t(body)}
+        ways={WAYS_FROM_SETUP}
         pattern={8 + intro}
         step={intro + 1}
         onBack={intro > 0 ? () => setIntro(intro - 1) : onBack}
@@ -382,6 +523,7 @@ function CreateScreen({
         title={t("Choose your business country")}
         description={t("Your business currency, taxes and document rules start from this country's preset.")}
         onBack={() => setIntro(introPages.length - 1)}
+        ways={WAYS_FROM_SETUP}
         pattern={1}
         step={introPages.length + 1}
         primaryAction={
@@ -446,11 +588,12 @@ function CreateScreen({
         setStep("country");
       }}
       busy={busy}
+      ways={WAYS_FROM_SETUP}
       pattern={2}
       step={introPages.length + 2}
       primaryAction={
-        <Button type="submit" form="gate-form" className="w-full" disabled={busy}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+        <Button type="submit" form="gate-form" className="w-full" loading={busy} loadingLabel={t("Creating business file…")}>
+          <Plus className="h-4 w-4" />
           {t("Create business file")}
         </Button>
       }
@@ -495,7 +638,7 @@ function SecretField({
 }) {
   return (
     <Field>
-      <div className="korvin-field-label-row flex flex-wrap items-baseline justify-between gap-x-3">
+      <div className="kleaf-field-label-row flex flex-wrap items-baseline justify-between gap-x-3">
         <FieldLabel htmlFor="unlock-secret">{useRecoveryKey ? t("Recovery key") : t("Passphrase")}</FieldLabel>
         <Button
           type="button"
@@ -569,12 +712,12 @@ function RestoreScreen({
       description={t(
         "Restoring makes a new business file from a backup, at a place you choose. A business file you already have is never changed.",
       )}
-      headerAction={<SecondaryAction action="back" onClick={onBack} disabled={busy} />}
+      onBack={busy ? undefined : onBack}
       busy={busy}
       pattern={6}
       primaryAction={
-        <Button type="submit" form="gate-form" className="w-full" disabled={busy || !secret || !backupName}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+        <Button type="submit" form="gate-form" className="w-full" disabled={!secret || !backupName} loading={busy} loadingLabel={t("Restoring…")}>
+          <RotateCcw className="h-4 w-4" />
           {t("Restore")}
         </Button>
       }
@@ -640,14 +783,14 @@ function BackupFolderScreen({
       description={t(
         "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last 14. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
       )}
-      headerAction={<SecondaryAction action="skip" disabled={busy} onClick={onDone} />}
+      secondaryAction={{ label: t("Not now"), hint: t("You can choose or change it later in Settings."), onClick: onDone }}
       busy={busy}
       pattern={restored ? 7 : 4}
       onBack={busy ? undefined : onBack}
       step={restored ? undefined : SETUP_STEPS}
       primaryAction={
-        <Button className="w-full" disabled={busy} onClick={() => void choose()}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}
+        <Button className="w-full" loading={busy} loadingLabel={t("Choosing folder…")} onClick={() => void choose()}>
+          <FolderOpen className="h-4 w-4" />
           {t("Choose backup folder")}
         </Button>
       }
@@ -739,10 +882,11 @@ function UnlockScreen({
     <Screen
       title={t("Unlock your business file")}
       fileLabel={fileName(path)}
+      ways={WAYS_FROM_A_FILE}
       busy={busy || keyringBusy}
       primaryAction={
-        <Button type="submit" form="gate-form" className="w-full" disabled={busy || keyringBusy || !secret}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unlock className="h-4 w-4" />}
+        <Button type="submit" form="gate-form" className="w-full" disabled={keyringBusy || !secret} loading={busy} loadingLabel={t("Unlocking…")}>
+          <Unlock className="h-4 w-4" />
           {t("Unlock")}
         </Button>
       }
@@ -761,7 +905,7 @@ function UnlockScreen({
         <ErrorLine text={error} />
         {keyringBusy ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <LoadingSpinner className="size-4" />
             {t("Unlocking with your desktop keyring…")}
           </p>
         ) : null}
@@ -771,14 +915,6 @@ function UnlockScreen({
 }
 
 export function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
-  return (
-    <PatternTransitionProvider>
-      <GateScreens api={api}>{children}</GateScreens>
-    </PatternTransitionProvider>
-  );
-}
-
-function GateScreens({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
   useLanguage();
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [creationAttempt, setCreationAttempt] = useState(0);
@@ -792,13 +928,11 @@ function GateScreens({ api, children }: { api: KorvinDesktop; children: ReactNod
   }, [api, refresh]);
   useEffect(() => onShowRestoreScreen(() => setScreen("restore")), []);
 
-  let content: ReactNode;
+  /** The gate's screen, or null while the status loads; `open` when the business file is open and the app shows. */
+  let content: ReactNode = null;
+  let open = false;
   if (!status) {
-    content = (
-      <GateFrame>
-        <Spinner className="size-6 text-muted-foreground" />
-      </GateFrame>
-    );
+    content = null;
   } else if (recoveryKey && screen !== "backup-folder") {
     content = (
       <RecoveryKeyScreen
@@ -857,35 +991,55 @@ function GateScreens({ api, children }: { api: KorvinDesktop; children: ReactNod
       />
     );
   } else {
-    return (
-      <>
-        {children}
-        <OutgoingPattern dashboard />
-      </>
-    );
+    open = true;
   }
 
+  // Opening onto the app: the gate that showed a screen stays over the app for one scene, its last
+  // screen still in the panel, and leaves (gate.css); the app settles in beneath it. A window that
+  // loads with the business file already open (a second window) never showed a screen, so it just opens.
+  const lastScreen = useRef<ReactNode>(null);
+  if (content) lastScreen.current = content;
+  const [left, setLeft] = useState(false);
+  if (!open && left) setLeft(false);
+  const leaving = open && !left && lastScreen.current !== null;
+  const doneLeaving = useCallback(() => setLeft(true), []);
+  useLayoutEffect(() => {
+    if (!leaving) return;
+    document.documentElement.dataset.gateReveal = "";
+    return () => {
+      delete document.documentElement.dataset.gateReveal;
+    };
+  }, [leaving]);
+  // Without a screen to leave from there is no gate to remove the splash: the app's shell does it.
+
   return (
-    <FileActions.Provider
-      value={
-        status
-          ? {
-              open: () => void api.open(),
-              create: () => {
-                setRecoveryKey(null);
-                setCreationAttempt((attempt) => attempt + 1);
-                setScreen("create");
-              },
-              restore: () => {
-                setRecoveryKey(null);
-                setScreen("restore");
-              },
-            }
-          : null
-      }
-    >
-      {content}
-    </FileActions.Provider>
+    <>
+      {open ? children : null}
+      {!open || leaving ? (
+        <FileActions.Provider
+          value={
+            status
+              ? {
+                  open: () => void api.open(),
+                  create: () => {
+                    setRecoveryKey(null);
+                    setCreationAttempt((attempt) => attempt + 1);
+                    setScreen("create");
+                  },
+                  restore: () => {
+                    setRecoveryKey(null);
+                    setScreen("restore");
+                  },
+                }
+              : null
+          }
+        >
+          <GateStage ready={status !== null} leaving={leaving} onLeft={doneLeaving}>
+            {open ? lastScreen.current : content}
+          </GateStage>
+        </FileActions.Provider>
+      ) : null}
+    </>
   );
 }
 

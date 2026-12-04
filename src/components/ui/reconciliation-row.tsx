@@ -127,19 +127,19 @@ export function ReconciliationTriple({
       className={cn("grid grid-cols-3 gap-3 text-sm", className)}
     >
       <div>
-        <p className="korvin-eyebrow">{t("Declared")}</p>
+        <p className="kleaf-eyebrow">{t("Declared")}</p>
         <p className="font-mono font-medium tabular-nums">
           {formatAmount(declared, currencyCode)}
         </p>
       </div>
       <div>
-        <p className="korvin-eyebrow">{t("Expected")}</p>
+        <p className="kleaf-eyebrow">{t("Expected")}</p>
         <p className="font-mono font-medium tabular-nums">
           {formatAmount(expected, currencyCode)}
         </p>
       </div>
       <div>
-        <p className="korvin-eyebrow">{t("Variance")}</p>
+        <p className="kleaf-eyebrow">{t("Variance")}</p>
         <p>
           <VarianceText variance={variance} currencyCode={currencyCode} />
         </p>

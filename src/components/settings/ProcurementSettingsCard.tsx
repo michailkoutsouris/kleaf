@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
-import { Loader2, Save } from "@/components/ui/phosphor-icons";
+import { Save } from "@/components/ui/phosphor-icons";
 import {
   SettingsPanel,
   SettingsRow,
@@ -72,19 +72,13 @@ export function ProcurementSettingsCard() {
         // still submits it, so the existing onSubmit handler is untouched.
         <Button
           type="submit"
-          form={FORM_ID}
+          form={FORM_ID} loading={saving} loadingLabel={t("Saving…")}
           disabled={saving}
         >
           <SettingsButtonContent
             showLabelOnMobile
-            icon={
-              saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )
-            }
-            label={saving ? t("Saving...") : t("Save")}
+            icon={<Save className="h-4 w-4" />}
+            label={t("Save")}
           />
         </Button>
       }

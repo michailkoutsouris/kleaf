@@ -162,7 +162,7 @@ export const CurrencySelect = React.forwardRef<
             ) : (
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                 <Coins className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="truncate text-muted-foreground">
+                <span className="truncate text-subtle">
                   {placeholder || t("Select a currency")}
                 </span>
               </div>

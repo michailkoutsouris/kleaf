@@ -204,7 +204,7 @@ describe("restore refuses a bad backup", () => {
       {
         name: "not a backup",
         bytes: Buffer.from("Name,Email\r\nEleni,eleni@example.com\r\n"),
-        error: { code: "NOT_A_BACKUP", message: "This file is not an kleaf backup." },
+        error: { code: "NOT_A_BACKUP", message: "This file is not a kleaf backup." },
       },
     ];
     for (const { name, bytes: content, error } of cases) {

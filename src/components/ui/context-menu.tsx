@@ -22,7 +22,7 @@ const ContextMenuContent = React.forwardRef<
     <ContextMenuPrimitive.Content
       ref={ref}
       className={cn(
-        "korvin-glide korvin-pop relative z-[70] min-w-[11rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg",
+        "kleaf-glide kleaf-pop relative z-[70] min-w-[11rem] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
         className,
       )}
       {...props}
@@ -43,8 +43,8 @@ const ContextMenuItem = React.forwardRef<
   <ContextMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "korvin-option",
-      inset && "korvin-option-inset",
+      "kleaf-option",
+      inset && "kleaf-option-inset",
       className,
     )}
     {...props}

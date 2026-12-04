@@ -3,9 +3,11 @@ import * as React from "react";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
 
-// `title` is our slot (any node), not the HTML tooltip attribute.
+// `title` is our slot (any node), not the HTML tooltip attribute. A page's tab is the
+// title of what it holds, so the one block that fills a tab has no title of its own:
+// its header is then only the line of help and the actions.
 type SectionHeaderProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title"> & {
-  title: React.ReactNode;
+  title?: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
 };
@@ -21,12 +23,16 @@ const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps>(
       )}
       {...props}
     >
-      <div className="min-w-0 flex-[1_1_12rem] space-y-1">
-        <Text as="h2" variant="sectionTitle">
-          {title}
-        </Text>
-        {description ? <Text variant="muted">{description}</Text> : null}
-      </div>
+      {title || description ? (
+        <div className="min-w-0 flex-[1_1_12rem] space-y-1">
+          {title ? (
+            <Text as="h2" variant="sectionTitle">
+              {title}
+            </Text>
+          ) : null}
+          {description ? <Text variant="muted">{description}</Text> : null}
+        </div>
+      ) : null}
       {actions ? (
         <div className="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
           {actions}

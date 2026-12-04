@@ -30,7 +30,7 @@ const renderDashboard = () =>
       </MemoryRouter>
     </TooltipProvider>,
   );
-const tileText = (title: string) => screen.getByText(title, { exact: true }).closest(".korvin-metric-tile")!.textContent;
+const tileText = (title: string) => screen.getByText(title, { exact: true }).closest(".kleaf-metric-tile")!.textContent;
 // The Sales tile opens on Today.
 const todaysSales = () => tileText("Sales");
 
@@ -87,7 +87,7 @@ describe("the dashboard's outstanding payments", () => {
   it("open the bills still owed, filtered to them", () => {
     page.bills = [{ id: "POR-1", supplierId: "SUP-1", amount: 10, currency: null, paidAmount: 0, status: "unpaid", date: "2026-11-01" }];
     renderDashboard();
-    const link = screen.getByText("Outstanding payments").closest(".korvin-metric-tile")!.querySelector("a")!;
+    const link = screen.getByText("Outstanding payments").closest(".kleaf-metric-tile")!.querySelector("a")!;
     expect(link.getAttribute("href")).toBe("/operations/suppliers-orders?tab=bills&status=unpaid,partially_paid");
   });
 });

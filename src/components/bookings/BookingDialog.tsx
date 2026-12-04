@@ -277,7 +277,7 @@ const BookingDialog = ({
               <div className="grid gap-4 md:grid-cols-2">
                 <Field data-field="guestName">
                   <FieldLabel htmlFor="guestName">
-                    {t("Guest Name")} <span className="korvin-dialog-required">*</span>
+                    {t("Guest Name")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Input
                     id="guestName"
@@ -560,7 +560,7 @@ const BookingDialog = ({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="button" onClick={() => void handleSave()} loading={saving}>
+            <Button type="button" onClick={() => void handleSave()} loading={saving} loadingLabel={t("Saving…")}>
               {booking ? <Save /> : <Plus />}
               {booking ? t("Update Booking") : t("Add Booking")}
             </Button>

@@ -6,7 +6,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
 import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { AboutSettingsCard } from "@/components/AboutDialog";
-import { PreferencesSettingsCard } from "@/components/settings/PreferencesSettingsCard";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
 
@@ -21,9 +20,10 @@ function renderSettings() {
     <MemoryRouter initialEntries={["/dashboard"]}>
       <UserPreferencesSyncProvider>
         <KeyboardMacroProvider>
+          <SidebarUserPopup />
           <Routes>
-            <Route path="/dashboard" element={<SidebarUserPopup />} />
-            <Route path="/settings/organization" element={<><PreferencesSettingsCard /><AboutSettingsCard /></>} />
+            <Route path="/dashboard" element={null} />
+            <Route path="/settings/organization" element={<AboutSettingsCard />} />
           </Routes>
         </KeyboardMacroProvider>
       </UserPreferencesSyncProvider>
@@ -39,13 +39,19 @@ describe("Settings controls", () => {
 
   async function openSettings() {
     renderSettings();
-    expect(screen.queryByRole("button", { name: /preferences|report an issue|about kleaf/i })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Preferences" })).toBeNull();
     await userEvent.click(screen.getByRole("link", { name: "Settings" }));
   }
 
-  it("changes the master key and includes the appearance controls", async () => {
-    await openSettings();
-    const ctrl = screen.getByRole("radio", { name: "Ctrl" });
+  async function openPreferences() {
+    renderSettings();
+    await userEvent.click(screen.getByRole("button", { name: "Preferences" }));
+    return screen.getByRole("dialog", { name: "Preferences" });
+  }
+
+  it("changes the master key and includes the appearance controls in a separate popup", async () => {
+    const popup = await openPreferences();
+    const ctrl = within(popup).getByRole("radio", { name: "Ctrl" });
     await userEvent.click(ctrl);
     expect(ctrl).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: "Dark mode" })).toBeEnabled();
@@ -73,8 +79,8 @@ describe("Settings controls", () => {
   });
 
   it("lists languages by their own names, shows beta status and changes the interface", async () => {
-    await openSettings();
-    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    const popup = await openPreferences();
+    await userEvent.click(within(popup).getByRole("combobox", { name: "Language" }));
     const options = screen.getAllByRole("option");
     expect(options.map(option => option.querySelector("[lang]")?.textContent)).toEqual(
       Object.values(LANGUAGES).map(language => language.name),

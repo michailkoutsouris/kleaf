@@ -282,7 +282,7 @@ const StockAdjustmentDialog = ({
                 <SegmentedControl
                   ariaLabel={t("Adjustment Type")}
                   className="flex w-full"
-                  itemClassName="flex-1 text-[0.8125rem]"
+                  itemClassName="flex-1 text-control"
                   value={adjustmentType}
                   onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
                   items={[
@@ -299,7 +299,7 @@ const StockAdjustmentDialog = ({
                     {adjustmentType === "set"
                       ? t("New Stock Level")
                       : t("Quantity")}{" "}
-                    <span className="korvin-dialog-required">*</span>
+                    <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <div className="flex items-center gap-2">
                     <Input
@@ -367,7 +367,7 @@ const StockAdjustmentDialog = ({
               {trackingMode === "serial" ? (
                 <Field>
                   <FieldLabel htmlFor="adj-serials">
-                    {t("Serial numbers")} <span className="korvin-dialog-required">*</span>
+                    {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Textarea
                     id="adj-serials"
@@ -381,7 +381,7 @@ const StockAdjustmentDialog = ({
               {trackingMode === "lot" ? (
                 <div className="space-y-2" role="group" aria-labelledby="adj-lots-label">
                   <FieldLabel className="mx-[var(--radius-md)]" id="adj-lots-label">
-                    {t("Lot allocations")} <span className="korvin-dialog-required">*</span>
+                    {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   {lotRows.map((row, index) => (
                     <div key={index} className="grid grid-cols-[1fr_88px_160px_auto] items-center gap-2">

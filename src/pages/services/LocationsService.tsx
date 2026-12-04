@@ -96,7 +96,7 @@ const LocationsService = () => {
 
   useSetPageActions(
     <>
-      <Button variant="outline" onClick={handleExportCsv} disabled={locations.length === 0}>
+      <Button variant="ghost" onClick={handleExportCsv} disabled={locations.length === 0}>
         <Download />
         {t("Export CSV")}
       </Button>
@@ -135,7 +135,7 @@ const LocationsService = () => {
         showFatalError={Boolean(error) && !hasResolvedLocations}
         onRetry={() => void refetch()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Locations")}
               value={count(metrics.total)}

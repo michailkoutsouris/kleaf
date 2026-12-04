@@ -89,7 +89,7 @@ describe("AppointmentSchedule platform toggles", () => {
       expect(toggle).toHaveClass(
         "h-[calc(var(--control-h)-0.375rem)]",
         "w-[calc(var(--control-h)-0.375rem)]",
-        "rounded-md",
+        "rounded-[max(0px,calc(var(--radius-md)-2px))]",
         "p-0",
       );
       expect(toggle).not.toHaveClass("h-9", "px-3");
@@ -99,16 +99,14 @@ describe("AppointmentSchedule platform toggles", () => {
       const group = screen.getByRole("radiogroup", { name: label });
       expect(group).toHaveClass(
         "h-[var(--control-h)]",
-        "rounded-lg",
-        "bg-secondary",
+        "rounded-md",
+        "bg-fill-sunken",
         "p-0.5",
       );
       expect(group).not.toHaveClass("border", "border-border");
       expect(group.querySelector('[aria-hidden="true"]')).toHaveClass(
         "absolute",
-        "rounded-md",
-        "border-muted-foreground",
-        "bg-card",
+        "kleaf-segment-indicator",
       );
     }
   });
@@ -147,9 +145,9 @@ describe("AppointmentSchedule platform toggles", () => {
 
     expect(alex).toHaveAttribute("aria-pressed", "false");
     expect(maria).toHaveAttribute("aria-pressed", "true");
-    expect(container.querySelector(".korvin-schedule-navigation")).not.toBeNull();
-    expect(container.querySelector(".korvin-schedule-location-control")).not.toBeNull();
-    expect(container.querySelector(".korvin-schedule-view-toggle")).not.toBeNull();
+    expect(container.querySelector(".kleaf-schedule-navigation")).not.toBeNull();
+    expect(container.querySelector(".kleaf-schedule-location-control")).not.toBeNull();
+    expect(container.querySelector(".kleaf-schedule-view-toggle")).not.toBeNull();
   });
 
   it("shows the exact policy slot in the hover-to-create target", () => {
@@ -165,7 +163,7 @@ describe("AppointmentSchedule platform toggles", () => {
       fireEvent.click(next);
     }
     const column = container.querySelector<HTMLElement>(
-      ".korvin-schedule-column-body",
+      ".kleaf-schedule-column-body",
     );
     expect(column).not.toBeNull();
     Object.defineProperty(column, "getBoundingClientRect", {
@@ -197,7 +195,7 @@ describe("AppointmentSchedule platform toggles", () => {
       setFormatOverride(locale);
       const { container, unmount } = renderSchedule();
       await userEvent.setup().click(screen.getByRole("radio", { name: "Week view" }));
-      const day = container.querySelector(".korvin-schedule-column-head strong")?.textContent;
+      const day = container.querySelector(".kleaf-schedule-column-head strong")?.textContent;
       unmount();
       return day;
     };

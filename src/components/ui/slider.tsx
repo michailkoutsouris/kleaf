@@ -4,7 +4,7 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 import { cn } from "@/lib/utils";
 
 const THUMB_CLASS =
-  "relative block h-5 w-5 rounded-full border-2 border-primary bg-background transition-all duration-fast ease-korvin before:absolute before:-inset-3 before:content-[''] after:absolute after:left-1/2 after:top-1/2 after:h-2 after:w-2 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-primary disabled:pointer-events-none disabled:opacity-50";
+  "relative block h-5 w-5 rounded-full border-2 border-primary bg-background transition-colors duration-fast ease-kleaf before:absolute before:-inset-3 before:content-[''] after:absolute after:left-1/2 after:top-1/2 after:h-2 after:w-2 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-primary disabled:pointer-events-none disabled:opacity-50";
 
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,

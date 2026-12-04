@@ -103,7 +103,7 @@ test("the dashboard loads from the business file, and Needs attention lists the 
   await expect(card.getByRole("button", { name: /Engine oil/ })).toContainText("Expiring lot · L-SOON (4)");
   await expect(card.getByRole("button", { name: /Fleet contract/ })).toContainText("Follow-up due");
   // Today's register closure is today's sales: the Sales tile opens on Today.
-  const salesTile = page.locator(".korvin-metric-tile", { has: page.getByRole("link", { name: "Sales", exact: true }) });
+  const salesTile = page.locator(".kleaf-metric-tile", { has: page.getByRole("link", { name: "Sales", exact: true }) });
   await expect(salesTile).toContainText(/20[.,]00/);
   await expect(salesTile.getByRole("button", { name: /^Today\. Change the period of Sales/ })).toBeVisible();
 

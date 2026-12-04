@@ -10,9 +10,9 @@ export function RouteInteractionGuard() {
     const root = document.documentElement;
     window.clearTimeout(window.korvinRouteSettleTimer);
 
-    root.dataset.korvinRouteSettling = "true";
+    root.dataset.kleafRouteSettling = "true";
     window.korvinRouteSettleTimer = window.setTimeout(() => {
-      delete root.dataset.korvinRouteSettling;
+      delete root.dataset.kleafRouteSettling;
     }, ROUTE_SETTLE_MS);
 
     return () => {

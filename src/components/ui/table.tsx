@@ -21,7 +21,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // overflowing tables (sticky cells track it as the nearest scroller).
     <div
       className={cn(
-        "korvin-table-surface relative w-full overflow-x-auto",
+        "kleaf-table-surface relative w-full overflow-x-auto",
         wrapperClassName,
       )}
     >
@@ -90,7 +90,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "group border-b border-border transition-colors duration-fast ease-korvin data-[state=selected]:bg-accent-soft hover:bg-secondary/50",
+      "group border-b border-border transition-colors duration-fast ease-kleaf hover:bg-fill-hover data-[state=selected]:bg-accent-soft",
       className,
     )}
     {...props}
@@ -104,7 +104,7 @@ const TableHead = React.forwardRef<
 >(({ className, onClick, onKeyDown, ...props }, ref) => (
   <th
     ref={ref}
-    data-korvin-select="none"
+    data-kleaf-select="none"
     className={cn(
       // Eyebrow-caps ledger header: no fill, muted uppercase micro-type
       // resting on the thead's strong rule.
@@ -134,9 +134,9 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    data-korvin-select="text"
+    data-kleaf-select="text"
     className={cn(
-      "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-[0.8125rem] leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
+      "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-control leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
       className,
     )}
     {...props}

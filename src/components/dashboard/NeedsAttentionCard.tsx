@@ -99,7 +99,7 @@ export function NeedsAttentionCard() {
             ))}
           </div>
         ) : reminders.length === 0 ? (
-          <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          <p className="flex items-center gap-2 text-control text-muted-foreground">
             <CheckCircle2 className="size-4 text-success" aria-hidden />
             {t("All clear — nothing needs your attention.")}
           </p>
@@ -114,7 +114,7 @@ export function NeedsAttentionCard() {
                 <section key={group.key} aria-labelledby={`attention-${group.key}`} className="min-w-0">
                   <h4
                     id={`attention-${group.key}`}
-                    className="flex items-baseline gap-2 px-2 pb-1 text-[0.8125rem] font-semibold"
+                    className="flex items-baseline gap-2 px-2 pb-1 text-control font-semibold"
                   >
                     {t(group.title)}
                     <span className="font-mono text-xs font-normal tabular-nums text-muted-foreground">
@@ -130,7 +130,7 @@ export function NeedsAttentionCard() {
                           <button
                             type="button"
                             onClick={() => navigate(r.action.to)}
-                            className="group/row flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[0.8125rem] transition-colors duration-fast hover:bg-secondary"
+                            className="group/row kleaf-option w-full gap-2.5 text-left text-control"
                           >
                             {/* Colour is the status: what is overdue or out takes the warning tone. */}
                             <Icon

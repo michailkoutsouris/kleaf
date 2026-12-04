@@ -7,14 +7,14 @@ import { cn } from "@/lib/utils";
    What is loading keeps its shape: a table shows its frame and rows, a
    tile its label and figure, a detail page its heading and sections. A
    spinner is for an action in progress (a button's `loading`), never for
-   a page or a list. The sheen is `.korvin-skeleton` (index.css) and stops
+   a page or a list. The sheen is `.kleaf-skeleton` (index.css) and stops
    under reduced motion.
 
    A skeleton block is decorative; the region that holds it says it is
    loading (`role="status"`), once. */
 
 function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn("korvin-skeleton", className)} {...props} />;
+  return <div aria-hidden="true" className={cn("kleaf-skeleton", className)} {...props} />;
 }
 
 /** The region that announces loading for the skeletons inside it. */
@@ -36,7 +36,7 @@ function TableSkeleton({ rows = 8, columns = 5, className }: { rows?: number; co
       {Array.from({ length: rows + 1 }, (_, row) => (
         <div
           key={row}
-          className={cn("flex h-10 items-center gap-6 border-b border-border px-3 last:border-b-0", row === 0 && "bg-secondary/50")}
+          className={cn("flex h-10 items-center gap-6 border-b border-border px-3 last:border-b-0", row === 0 && "text-muted-foreground")}
         >
           {Array.from({ length: columns }, (_, column) => (
             <Skeleton
@@ -53,7 +53,7 @@ function TableSkeleton({ rows = 8, columns = 5, className }: { rows?: number; co
 /** Metric tiles that are loading: the label, the figure and its line, the chart. */
 function MetricTilesSkeleton({ count = 4, className }: { count?: number; className?: string }) {
   return (
-    <div aria-hidden="true" className={cn("korvin-metric-grid", className)}>
+    <div aria-hidden="true" className={cn("kleaf-metric-grid", className)}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
           <Skeleton className="my-1 h-3 w-24" />

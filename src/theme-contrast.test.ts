@@ -16,17 +16,27 @@ function tokens(selector: string): Record<string, string> {
 
 type Rgb = [number, number, number];
 
+/** A token's value with its aliases followed: `H S% L%`, or `H S% L% / A` for a wash. */
+function value(theme: Record<string, string>, name: string): string {
+  const alias = theme[name].match(/^var\(--([\w-]+)\)$/);
+  return alias ? value(theme, alias[1]) : theme[name];
+}
+
 function colour(theme: Record<string, string>, name: string): Rgb {
-  const value = theme[name];
-  const alias = value.match(/^var\(--([\w-]+)\)$/);
-  if (alias) return colour(theme, alias[1]);
-  const [h, s, l] = value.split(/\s+/).map((part) => parseFloat(part));
+  const [h, s, l] = value(theme, name).split(/\s+/).map((part) => parseFloat(part));
   const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
   const f = (n: number) => {
     const k = (n + h / 30) % 12;
     return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
   };
   return [f(0), f(8), f(4)];
+}
+
+/** A wash (a token with its own alpha) as it looks laid over `surface`. */
+function over(theme: Record<string, string>, wash: string, surface: Rgb): Rgb {
+  const alpha = parseFloat(value(theme, wash).split("/")[1] ?? "1");
+  const top = colour(theme, wash);
+  return surface.map((channel, i) => top[i] * alpha + channel * (1 - alpha)) as Rgb;
 }
 
 function contrast(a: Rgb, b: Rgb): number {
@@ -38,20 +48,29 @@ function contrast(a: Rgb, b: Rgb): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const light = tokens(":root");
+const light = tokens(".light");
 const themes = { light, dark: { ...light, ...tokens(".dark") } };
 
-describe.each(Object.entries(themes))("text in the %s theme", (_, theme) => {
+describe.each(Object.entries(themes))("the %s theme", (name, theme) => {
   const card = colour(theme, "card");
   const canvas = colour(theme, "background");
-  const accentInk = colour(theme, "accent-ink");
+  const popover = colour(theme, "popover");
+  // Accent-coloured text: a deeper green on light surfaces, the accent itself on dark ones.
+  const accentInk = colour(theme, "accent-text");
   const primary = colour(theme, "primary");
+  const surfaces: [string, Rgb][] = [
+    ["the canvas", canvas],
+    ["a card", card],
+    ["a menu", popover],
+  ];
 
   it.each([
     ["muted text (the business file's name)", colour(theme, "muted-foreground"), card],
     ["labels", colour(theme, "card-foreground"), card],
+    ["a heading", colour(theme, "heading-foreground"), card],
     ["field labels", colour(theme, "secondary-foreground"), card],
-    ["a link button (Use the recovery key instead)", accentInk, card],
+    // (In the app. On the gate the owner chose the accent itself for links, in both themes: gate.css.)
+    ["a link (a supplier's email address)", accentInk, card],
     ["an error", colour(theme, "destructive"), card],
     ["the Unlock button", colour(theme, "primary-foreground"), primary],
     ["the Unlock button under the pointer", colour(theme, "primary-foreground"), colour(theme, "primary-hover")],
@@ -62,15 +81,46 @@ describe.each(Object.entries(themes))("text in the %s theme", (_, theme) => {
     ["a link on the canvas", accentInk, canvas],
     ["an error on the canvas", colour(theme, "destructive"), canvas],
     ["a success figure on the canvas", colour(theme, "success"), canvas],
-    ["muted text on a hovered row", colour(theme, "muted-foreground"), colour(theme, "secondary")],
-    ["a menu's text", colour(theme, "popover-foreground"), colour(theme, "popover")],
-    ["a menu's muted text", colour(theme, "muted-foreground"), colour(theme, "popover")],
+    ["muted text on a solid neutral fill", colour(theme, "muted-foreground"), colour(theme, "secondary")],
+    ["a menu's text", colour(theme, "popover-foreground"), popover],
+    ["a menu's muted text", colour(theme, "muted-foreground"), popover],
   ])("%s meets WCAG AA contrast", (_, text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Non-text contrast (WCAG 1.4.11): what marks the selected segment.
-  it("the segmented control's selected edge stands out from its track", () => {
-    expect(contrast(colour(theme, "muted-foreground"), colour(theme, "secondary"))).toBeGreaterThanOrEqual(3);
+  // The state washes sit on every surface: text keeps AA on each of them.
+  it.each(surfaces.flatMap(([name, surface]) => ["fill-hover", "fill-selected", "fill-sunken"].map((wash) => [wash, name, surface] as const)))(
+    "text and muted text keep AA on %s over %s",
+    (wash, _, surface) => {
+      const fill = over(theme, wash, surface);
+      expect(contrast(colour(theme, "foreground"), fill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colour(theme, "muted-foreground"), fill)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  // The chosen segment of a segmented control: a chip on the sunken track,
+  // its label in the heading colour; the others stay muted on the track.
+  it.each(surfaces)("a segmented control's labels keep AA on %s", (_, surface) => {
+    const track = over(theme, "fill-sunken", surface);
+    const chip = over(theme, "segment-selected", track);
+    expect(contrast(colour(theme, "heading-foreground"), chip)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colour(theme, "muted-foreground"), track)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // A checkbox, radio or switch that is on: its mark stands out from its fill.
+  it("the mark of an on control stands out from its fill", () => {
+    expect(contrast(colour(theme, "control-on-foreground"), colour(theme, "control-on"))).toBeGreaterThanOrEqual(3);
+  });
+
+  // WCAG 1.4.11: what marks a control or its state is 3:1 against what it sits on.
+  it.each(surfaces)("a small control's edge stands out on %s", (_, surface) => {
+    expect(contrast(colour(theme, "control-edge"), surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  // The owner chose the accent itself for the focus ring and for "on" in both themes. On dark
+  // surfaces that is well past 3:1; on light ones it is about 1.6:1, knowingly, so only dark is held to it.
+  it.runIf(name === "dark").each(surfaces)("the focus ring and an on control stand out on %s", (_, surface) => {
+    expect(contrast(colour(theme, "ring"), surface)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colour(theme, "control-on"), surface)).toBeGreaterThanOrEqual(3);
   });
 });

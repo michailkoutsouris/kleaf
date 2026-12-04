@@ -425,7 +425,7 @@ export function createLocalService(
       file = null;
       const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => null);
       if (text === null && !existsSync(join(path, BUSINESS_FILE.database))) {
-        throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not an kleaf business file." });
+        throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not a kleaf business file." });
       }
       file = { path, envelope: parseEnvelope(text ?? ""), backups: await readBackupState(path) };
     },

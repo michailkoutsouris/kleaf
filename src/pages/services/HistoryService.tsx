@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { ACTION_TONES } from "@/components/ui/actions-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -401,7 +402,7 @@ const HistoryService = () => {
 
     return (
       <li key={entry.id}>
-        <div className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-[0.8125rem]">
+        <div className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-control">
           <span
             className={cn("flex size-7 shrink-0 items-center justify-center rounded-sm border", ACTION_TONES[meta.tone])}
             aria-hidden="true"
@@ -445,7 +446,7 @@ const HistoryService = () => {
                   })
                 }
               >
-                <ChevronDown className={cn("transition-transform duration-fast ease-korvin", open && "rotate-180")} />
+                <ChevronDown className={cn("transition-transform duration-fast ease-kleaf", open && "rotate-180")} />
               </Button>
             ) : null}
             {canReverseHere ? (
@@ -463,7 +464,7 @@ const HistoryService = () => {
 
         {diffs.length > 0 ? (
           <CollapsibleRegion open={open}>
-            <dl className="space-y-1 border-t border-border bg-secondary/30 py-2 pl-[3.25rem] pr-3 text-xs">
+            <dl className="space-y-1 border-t border-border bg-fill-sunken py-2 pl-[3.25rem] pr-3 text-xs">
               {diffs.map((d) => (
                 <div key={d.key} className="flex flex-wrap items-baseline gap-x-1.5">
                   <dt className="font-medium text-foreground">{d.label}:</dt>
@@ -526,10 +527,10 @@ const HistoryService = () => {
         ) : (
           days.map(({ day, entries: dayEntries }) => (
             <section key={day} aria-labelledby={`history-day-${day}`} className="space-y-1.5">
-              <h2 id={`history-day-${day}`} className="korvin-eyebrow px-[var(--radius-lg)]">
+              <h2 id={`history-day-${day}`} className="kleaf-eyebrow px-[var(--radius-lg)]">
                 {dayLabel(day)}
               </h2>
-              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border-hairline border-border bg-card shadow-xs">
                 {dayEntries.map(renderEntry)}
               </ul>
             </section>
@@ -555,22 +556,20 @@ const HistoryService = () => {
               <Skeleton className="h-3.5 w-2/3" />
             </SkeletonRegion>
           ) : blocked ? (
-            <div className="space-y-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-[hsl(var(--warning-foreground))]">
-                <AlertTriangle className="h-4 w-4" />
-                {t("Can't reverse — other records depend on it")}
-              </div>
-              <ul className="space-y-0.5 pl-6 text-sm text-foreground/90">
+            <Alert variant="warning" role="note">
+              <AlertTriangle />
+              <AlertTitle>{t("Can't reverse — other records depend on it")}</AlertTitle>
+              <ul className="space-y-0.5 text-foreground">
                 {analysis?.blockers.map((b) => (
                   <li key={b.label} className="list-disc">
                     {b.count} × {t(b.label)}
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {t("Remove or reverse those first, then try again.")}
               </p>
-            </div>
+            </Alert>
           ) : (
             <p className="py-1 text-sm text-foreground">
               {target ? reverseExplanation(target.action, target.entityType) : ""}

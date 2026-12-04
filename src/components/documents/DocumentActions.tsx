@@ -79,7 +79,7 @@ export function DocumentActions({
 
   return (
     <div className="space-y-2 md:col-span-2" role="group" aria-label={label}>
-      {hideLabel ? null : <p className="korvin-eyebrow">{label}</p>}
+      {hideLabel ? null : <p className="kleaf-eyebrow">{label}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => void savePdf()} loading={busy === "pdf"} disabled={busy !== null}>
           <Download />
@@ -94,7 +94,7 @@ export function DocumentActions({
           {t("Print")}
         </Button>
       </div>
-      {printing ? createPortal(<article className="korvin-print-only space-y-4 p-12 text-black">{children}</article>, document.body) : null}
+      {printing ? createPortal(<article className="kleaf-print-only space-y-4 p-12 text-black">{children}</article>, document.body) : null}
     </div>
   );
 }

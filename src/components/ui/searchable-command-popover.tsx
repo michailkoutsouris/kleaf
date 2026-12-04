@@ -77,7 +77,7 @@ export function SearchableCommandPopover({
           <CommandList
             ref={listRef}
             className={cn(
-              "korvin-scrollbar-hidden overscroll-contain",
+              "kleaf-scrollbar-hidden overscroll-contain",
               listClassName,
             )}
             onWheelCapture={handleListWheel}

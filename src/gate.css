@@ -1,0 +1,389 @@
+/* The gate: the setup, unlock and restore screens the app shows before a
+   business file is open (components/desktop/BusinessFileGate.tsx). Its
+   layout, its tile backdrop and all of its motion live here.
+
+   The gate is one stage that stays mounted: a bar, a mosaic backdrop drawn
+   on a canvas (UnlockPattern.tsx) and a panel that sits on the mosaic's grid.
+   Screens only change what is inside the panel. */
+
+:root {
+  /* A whole scene changing (the gate opening onto the app): the one move
+     longer than --dur-slow, because the entire window takes part in it. */
+  --dur-scene: 480ms;
+}
+
+@layer components {
+  .kleaf-gate {
+    --gate-window-surface: hsl(var(--background));
+    --unlock-surface: hsl(var(--card));
+    --unlock-grid: hsl(var(--border));
+    --unlock-hatch: hsl(var(--border-strong));
+    /* On the gate, accent-coloured text (the link beside a field's label) is the accent
+       itself in both themes, like every other accent mark: the owner's choice. */
+    --accent-text: var(--accent);
+    display: flex;
+    height: 100dvh;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 0 0.5rem 0.5rem;
+    background: var(--gate-window-surface);
+    color: hsl(var(--foreground));
+  }
+
+  .kleaf-gate-bar {
+    display: flex;
+    height: var(--titlebar-h);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    /* The right edge shares the panel inset; the left accommodates native window chrome. */
+    margin-left: -0.5rem;
+    padding: 0 0 0 1.25rem;
+  }
+
+  /* macOS: the traffic lights own the bar's left corner; the logo sits after them. */
+  .kleaf-gate-bar[data-traffic-lights] {
+    padding-left: 5.25rem;
+  }
+
+  .kleaf-gate-frame {
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    container-type: inline-size;
+    isolation: isolate;
+  }
+
+  /* The mosaic. Until the first screen is known it draws nothing. */
+  .kleaf-unlock-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .kleaf-gate-stage {
+    position: relative;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    padding: 1rem 1rem calc(1rem + var(--titlebar-h) - 0.5rem);
+  }
+
+  /* The panel: two cells of the mosaic wide and a whole number of cells
+     tall, so its edges lie on the grid's seams. */
+  .kleaf-unlock-panel {
+    --cell: min(13.5rem, clamp(10rem, 27dvh, 13.5rem), calc((100cqw - 2rem) / 2));
+    position: relative;
+    width: calc(2 * var(--cell));
+    min-height: calc(var(--reserved-rows, 2) * var(--cell));
+    height: calc-size(auto, round(up, size, var(--cell)));
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    overflow: hidden;
+    padding: clamp(1.25rem, 3.5vw, 2.75rem);
+    border: var(--hairline-w) solid hsl(var(--border-strong));
+    border-radius: var(--radius-md);
+    background: var(--gate-window-surface);
+    color: hsl(var(--card-foreground));
+    overflow-wrap: anywhere;
+  }
+
+  /* The tallest forms keep three rows, so an error line never resizes the panel. */
+  .kleaf-unlock-panel:has(> .kleaf-gate-content[data-rows="3"]) {
+    --reserved-rows: 3;
+  }
+
+  .kleaf-gate-steps {
+    flex: none;
+  }
+
+  /* Back alone in the panel's top row, on a screen outside setup. */
+  .kleaf-gate-toprow {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+  }
+
+  /* The gate's text links (Back, the other ways in): text only. They have no
+     fill to hover, so Back never reaches past the step bar under it. */
+  .kleaf-gate-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: var(--font-weight-medium);
+    color: hsl(var(--muted-foreground));
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .kleaf-gate-link:hover:not(:disabled) {
+    color: hsl(var(--foreground));
+  }
+
+  .kleaf-gate-ways .kleaf-gate-link {
+    font-weight: var(--font-weight-regular);
+    text-underline-offset: 3px;
+  }
+
+  .kleaf-gate-ways .kleaf-gate-link:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  .kleaf-gate-link:disabled {
+    opacity: 0.5;
+  }
+
+  /* A screen's content: its heading and fields, centred in the room the
+     panel has, and its primary action at the foot. */
+  .kleaf-gate-content {
+    flex: 1;
+    display: grid;
+    grid-template-rows: 1fr;
+    grid-auto-rows: auto;
+    gap: 1rem;
+    align-items: start;
+    min-width: 0;
+  }
+
+  .kleaf-gate-fields {
+    align-self: center;
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .kleaf-gate-fields > *,
+  .kleaf-gate-content > *,
+  .kleaf-unlock-panel form > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .kleaf-unlock-panel button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .kleaf-unlock-panel form > button[type="submit"] {
+    min-height: var(--control-h);
+    height: auto;
+    padding-block: 0.375rem;
+  }
+
+  .kleaf-unlock-title {
+    margin: 0;
+    font-size: clamp(1.35rem, 2vw, 1.6rem);
+    line-height: 1.2;
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-display);
+    color: hsl(var(--heading-foreground));
+  }
+
+  /* The business file a screen is about. */
+  .kleaf-gate-file {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    background: hsl(var(--fill-sunken));
+    font-size: 0.875rem;
+    font-weight: var(--font-weight-medium);
+    color: hsl(var(--card-foreground));
+  }
+
+  /* The bar's own tools: the theme and the language. */
+  .kleaf-gate-tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    gap: 0.25rem;
+    margin-left: auto;
+  }
+
+  /* The way past a screen's primary action (Not now), under it, with what skipping means. */
+  .kleaf-gate-skip {
+    display: grid;
+    gap: 0.375rem;
+    margin-top: -0.5rem;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* The other ways in, at the panel's foot. */
+  .kleaf-gate-ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid hsl(var(--border));
+  }
+}
+
+/* ── Motion ───────────────────────────────────────────────────────────────
+   Four moves, each one piece:
+
+   1. Arriving (the window opens on the gate): the tiles ripple out from the
+      panel while the panel and the bar's tools fade in and the first
+      screen's content rises into place.
+   2. A step: the content that leaves slides out the way the flow is going
+      (a picture of it, BusinessFileGate.tsx), the new content follows it in
+      with its parts a beat apart, the panel glides to its new height and the
+      tiles flip in a ripple (UnlockPattern.tsx).
+   3. A screen's own changes (an error line, a second field) just appear.
+   4. Opening (the business file unlocked): the panel sinks, then the whole
+      gate lifts toward the viewer and dissolves over the app, which settles
+      into place beneath it.
+
+   With reduced motion nothing travels: content and gate cross-fade. */
+
+/* What left a step, on its way out: a picture, out of the flow. */
+.kleaf-gate-picture {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+.kleaf-gate-picture,
+.kleaf-gate-picture * {
+  animation: none !important;
+}
+
+/* Until the first screen is known, the splash still covers the window. */
+.kleaf-gate:not([data-ready]) :is(.kleaf-unlock-panel, .kleaf-gate-tools) {
+  visibility: hidden;
+}
+
+@keyframes kleaf-gate-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--gate-from, 0px), var(--gate-rise, 0px), 0) scale(var(--gate-scale, 1));
+  }
+}
+
+@keyframes kleaf-gate-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes kleaf-gate-sink {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes kleaf-gate-lift {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes kleaf-gate-dissolve {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes kleaf-app-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.75rem, 0) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. Arriving. */
+  /* (The panel only fades: the mosaic hangs from its corner, so it must not travel.) */
+  .kleaf-gate[data-ready] .kleaf-unlock-panel {
+    animation: kleaf-gate-fade var(--dur-slow) var(--ease-out) backwards;
+  }
+
+  .kleaf-gate[data-ready] .kleaf-gate-tools {
+    animation: kleaf-gate-fade var(--dur-scene) var(--ease-out) var(--dur-fast) backwards;
+  }
+
+  /* 2. A step: each part of the new content comes in after the one above it.
+     --gate-from is the side it comes from (set when something just left);
+     the first screen only rises. */
+  .kleaf-gate-fields > *,
+  .kleaf-gate-content > :not(.kleaf-gate-fields) {
+    --gate-rise: 0.375rem;
+    animation: kleaf-gate-rise var(--dur-med) var(--ease-out) backwards;
+    /* It starts as what left is almost gone (that takes --dur-fast), each part a beat after the last. */
+    animation-delay: calc(var(--dur-fast) * 0.8 + var(--gate-order, 0) * var(--dur-instant) * 0.4);
+  }
+
+  .kleaf-gate-fields > :nth-child(2) { --gate-order: 1; }
+  .kleaf-gate-fields > :nth-child(3) { --gate-order: 2; }
+  .kleaf-gate-fields > :nth-child(n + 4) { --gate-order: 3; }
+  .kleaf-gate-content > :not(.kleaf-gate-fields) { --gate-order: 4; }
+
+  .kleaf-gate-steps {
+    animation: kleaf-gate-fade var(--dur-slow) var(--ease-out) backwards;
+  }
+
+  /* 4. Opening. The gate waits one beat over the app (which mounts under it),
+     its panel sinking, then lifts and dissolves. */
+  .kleaf-gate[data-leaving] {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    pointer-events: none;
+    transform-origin: 50% 45%;
+    animation: kleaf-gate-lift var(--dur-scene) var(--ease-in-out) var(--dur-med) forwards;
+  }
+
+  .kleaf-gate[data-leaving] .kleaf-unlock-panel {
+    animation: kleaf-gate-sink var(--dur-slow) var(--ease-in) forwards;
+  }
+
+  .kleaf-gate[data-leaving] .kleaf-gate-tools {
+    animation: kleaf-gate-dissolve var(--dur-med) var(--ease-in) forwards;
+  }
+
+  /* The app beneath: the bar and the sidebar fade up, the page settles. Its
+     own page-in animation waits for another navigation. */
+  :root[data-gate-reveal] :is([data-topbar], [data-desktop-sidebar]) {
+    animation: kleaf-gate-fade var(--dur-scene) var(--ease-out) var(--dur-slow) backwards;
+  }
+
+  :root[data-gate-reveal] .kleaf-shell-frame {
+    transform-origin: 50% 40%;
+    animation: kleaf-app-settle var(--dur-scene) var(--ease-out) var(--dur-slow) backwards;
+  }
+
+  :root[data-gate-reveal] .kleaf-page-in {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kleaf-gate-content {
+    animation: kleaf-gate-fade var(--dur-fast) var(--ease-out) backwards !important;
+  }
+
+  .kleaf-gate[data-leaving] {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    pointer-events: none;
+    animation: kleaf-gate-dissolve var(--dur-fast) var(--ease-in) forwards !important;
+  }
+}

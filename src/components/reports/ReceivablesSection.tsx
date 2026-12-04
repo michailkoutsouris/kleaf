@@ -199,10 +199,9 @@ export function ReceivablesSection({
     <>
       <SectionHeader
         className="pt-1"
-        title={t("Aging by customer")}
         actions={
           totals && rows.length > 0 ? (
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-control text-muted-foreground">
               {t("Outstanding")}: <span className="font-mono font-semibold tabular-nums text-foreground">{money(totals.outstanding)}</span>
               {totals.d90plus > 0 ? (
                 <>

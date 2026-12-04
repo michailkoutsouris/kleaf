@@ -5,7 +5,17 @@ import { t } from "@/lib/i18n";
 export const HOLD_TIME = 2000;
 const POINTER_SLOP = 10;
 
-/** React Bits HoldButton gesture, adapted to the shared Button and Radix slots. */
+/**
+ * Hold to confirm: a destructive action runs after the pointer, or Enter or
+ * Space, has been held on its button for HOLD_TIME, so a stray click or key
+ * press never deletes anything.
+ *
+ * The hold guards against slips of the hand, so it only asks for what a hand
+ * does: a plain press from a mouse, a finger or a key is swallowed, but an
+ * activation that comes with no press at all (a screen reader's "activate",
+ * switch access, a script's click()) confirms at once. Those arrive as a click
+ * whose `detail` is 0; a pointer's click counts its presses from 1.
+ */
 export function useHoldButton(enabled: boolean, disabled = false) {
   const active = useRef<{ button: HTMLButtonElement; input: number | string; timer: number }>();
   const completing = useRef(false);
@@ -90,10 +100,13 @@ export function useHoldButton(enabled: boolean, disabled = false) {
       if (!event.repeat) begin(event.currentTarget, event.key);
     },
     onKeyUpCapture: (event) => {
+      // Space clicks a button on key up: the hold owns the key, so no click follows it.
+      if (event.key === " ") event.preventDefault();
       if (event.key === active.current?.input) cancel();
     },
     onClickCapture: (event) => {
-      if (completing.current) return;
+      // Our own click at the end of a hold, or an activation with no press behind it.
+      if (completing.current || event.detail === 0) return;
       event.preventDefault();
       event.stopPropagation();
     },

@@ -133,10 +133,11 @@ describe("the shell's sidebar", () => {
     const search = screen.getByRole("button", { name: "Search" });
     expect(container.querySelector("[data-topbar]")).toContainElement(search);
     expect(container.querySelector("[data-desktop-sidebar]")).not.toContainElement(search);
-    expect(search).toHaveTextContent(/^Search$/);
-    expect(search.querySelector("kbd")).toBeNull();
+    // The "/" that opens it is always shown, as a hint outside the button's name.
+    expect(search.querySelector("kbd")).toHaveTextContent("/");
+    expect(search.querySelector("kbd")).toHaveAttribute("aria-hidden", "true");
     expect(search).not.toHaveAttribute("aria-label");
-    expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+    expect(search).toHaveAttribute("aria-keyshortcuts", "/ Control+K Meta+K");
   });
 });
 
@@ -163,8 +164,8 @@ describe("the top bar's notification bell", () => {
   it("opens the notification center beside the page: focus goes in, Escape closes it and gives focus back", async () => {
     renderShell("/dashboard");
     const bell = screen.getByRole("button", { name: "Notifications" });
-    expect(bell).toHaveAttribute("aria-controls", "korvin-notifications");
-    const center = document.getElementById("korvin-notifications")!;
+    expect(bell).toHaveAttribute("aria-controls", "kleaf-notifications");
+    const center = document.getElementById("kleaf-notifications")!;
     expect(center).toHaveAttribute("data-state", "closed");
 
     fireEvent.click(bell);

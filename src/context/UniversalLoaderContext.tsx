@@ -26,15 +26,13 @@ const UniversalLoaderContext = createContext<UniversalLoaderContextType | undefi
 /**
  * Universal loader overlay.
  *
- * Uses a hardcoded dark palette instead of theme tokens so the overlay always
- * matches the boot loader in index.html. This prevents visual mismatches
- * when the user's theme changes behind the overlay (e.g. during auth
- * bootstrap, the .dark class may be toggled while the overlay is still
- * visible — we don't want the background to flash from dark to light).
+ * Always in the dark theme (the `dark` class on its root gives it the dark
+ * tokens whatever the window's theme), so it matches the boot loader in
+ * index.html and never flashes when the theme changes behind it.
  *
- * Canonical spec (must match the boot loader in index.html):
- *   background: hsl(0 0% 1%)       — .dark --background
- *   spinner:    Fade Arc, hsl(0 0% 72%), h-7 (1.75rem), below logo
+ * Must match the boot loader in index.html:
+ *   background: the dark --background (210 11% 3.5%)
+ *   spinner:    Fade Arc, the dark --muted-foreground, h-7, below logo
  *   gap:        1.25rem (gap-5)
  *   logo:       h-10 (2.5rem), accent variant, animate-pulse
  */
@@ -45,8 +43,7 @@ const UniversalLoaderOverlay = ({ visible }: { visible: boolean }) => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[140] flex items-center justify-center"
-      style={{ background: "hsl(0 0% 1%)" }}
+      className="dark fixed inset-0 z-[140] flex items-center justify-center bg-background"
     >
       <div className="flex flex-col items-center gap-5">
         <div className="animate-pulse">
@@ -57,10 +54,7 @@ const UniversalLoaderOverlay = ({ visible }: { visible: boolean }) => {
             draggable={false}
           />
         </div>
-        <LoadingSpinner
-          className="h-7 w-7"
-          style={{ color: "hsl(0 0% 72%)" }}
-        />
+        <LoadingSpinner className="h-7 w-7 text-muted-foreground" />
       </div>
     </div>,
     document.body,

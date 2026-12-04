@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-/* The look lives in index.css (`.korvin-cal*`, DESIGN.md "Pickers"): a compact
+/* The look lives in index.css (`.kleaf-cal*`, DESIGN.md "Pickers"): a compact
    head (the month and year as quiet text buttons, the arrows at its right),
    day cells the size of a control, today in the accent with a dot, the chosen
    day filled with the accent and a range washed between its ends.
@@ -19,7 +19,7 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
-      className={cn("korvin-cal", className)}
+      className={cn("kleaf-cal", className)}
       // Week start, month and day names follow the format locale (src/lib/formats.ts).
       weekStartsOn={weekStartsOn()}
       // Today is the business time zone's, whatever the computer's zone says.
@@ -38,23 +38,23 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
         ...labels,
       }}
       classNames={{
-        months: "korvin-cal-months",
-        month: "korvin-cal-month",
-        nav: "korvin-cal-nav",
-        button_previous: "korvin-cal-nav-button",
-        button_next: "korvin-cal-nav-button",
-        month_caption: "korvin-cal-caption",
-        caption_label: "korvin-cal-caption-label",
-        dropdowns: "korvin-cal-dropdowns",
-        dropdown_root: "korvin-cal-dropdown-root",
-        dropdown: "korvin-cal-dropdown",
-        month_grid: "korvin-cal-grid",
-        weekday: "korvin-cal-weekday",
-        day: "korvin-cal-day",
-        day_button: "korvin-cal-day-button",
-        range_start: "korvin-cal-range-start",
-        range_middle: "korvin-cal-range-middle",
-        range_end: "korvin-cal-range-end",
+        months: "kleaf-cal-months",
+        month: "kleaf-cal-month",
+        nav: "kleaf-cal-nav",
+        button_previous: "kleaf-cal-nav-button",
+        button_next: "kleaf-cal-nav-button",
+        month_caption: "kleaf-cal-caption",
+        caption_label: "kleaf-cal-caption-label",
+        dropdowns: "kleaf-cal-dropdowns",
+        dropdown_root: "kleaf-cal-dropdown-root",
+        dropdown: "kleaf-cal-dropdown",
+        month_grid: "kleaf-cal-grid",
+        weekday: "kleaf-cal-weekday",
+        day: "kleaf-cal-day",
+        day_button: "kleaf-cal-day-button",
+        range_start: "kleaf-cal-range-start",
+        range_middle: "kleaf-cal-range-middle",
+        range_end: "kleaf-cal-range-end",
         hidden: "invisible",
         ...classNames,
       }}
@@ -87,7 +87,7 @@ interface CalendarFooterProps {
 /** The bar under every calendar picker: Today, always there, then any further action. */
 function CalendarFooter({ onToday, todayDisabled, children }: CalendarFooterProps) {
   return (
-    <div className="korvin-cal-footer">
+    <div className="kleaf-cal-footer">
       <Button type="button" variant="ghost" className="h-7 rounded-[var(--radius-sm)] px-1.5 text-xs" onClick={onToday} disabled={todayDisabled}>
         {t("Today")}
       </Button>
@@ -111,7 +111,7 @@ const CalendarPopoverContent = React.forwardRef<
     ref={ref}
     className={cn("w-max min-w-[min(var(--radix-popover-trigger-width),calc(100vw-1rem))] overflow-x-auto p-0", className)}
     onOpenAutoFocus={(event) => {
-      const day = (event.target as HTMLElement).querySelector<HTMLElement>(".korvin-cal-day-button[tabindex='0']");
+      const day = (event.target as HTMLElement).querySelector<HTMLElement>(".kleaf-cal-day-button[tabindex='0']");
       if (!day) return;
       event.preventDefault();
       day.focus();

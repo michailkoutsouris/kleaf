@@ -393,7 +393,7 @@ const SupplierDialog = ({
               className={cn(
                 "h-5 w-5",
                 star <= rating
-                  ? "korvin-dialog-rating-active"
+                  ? "kleaf-dialog-rating-active"
                   : "text-muted-foreground/70 hover:text-foreground",
               )}
             />
@@ -421,7 +421,7 @@ const SupplierDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="name">
-                  {t("Supplier Name")} <span className="korvin-dialog-required">*</span>
+                  {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="name"
@@ -606,7 +606,7 @@ const SupplierDialog = ({
                               variant="ghost"
                               size="icon-sm"
                               onClick={() => handleRemoveContact(index)}
-                              className="korvin-dialog-danger-action"
+                              className="kleaf-dialog-danger-action"
                               aria-label={t("Remove contact")}
                             >
                               <Trash2 />

@@ -121,11 +121,11 @@ const CustomerService = () => {
 
   useSetPageActions(
     <div className="flex items-center gap-2">
-      <Button variant="outline" onClick={() => setPriceListsOpen(true)}>
+      <Button variant="ghost" onClick={() => setPriceListsOpen(true)}>
         <Tag className="h-4 w-4" />
         {t("Price lists")}
       </Button>
-      <Button variant="outline" onClick={() => setImportOpen(true)}>
+      <Button variant="ghost" onClick={() => setImportOpen(true)}>
         <Upload className="h-4 w-4" />
         {t("Import")}
       </Button>
@@ -148,7 +148,7 @@ const CustomerService = () => {
         showFatalError={Boolean(customerServerError) && !hasResolvedCustomerPage}
         onRetry={() => void reloadCustomers()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Total Customers")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalCustomers)}</span>}

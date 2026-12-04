@@ -141,7 +141,7 @@ export default function CatalogManualTemplateFields({
   return (
     <div className="space-y-4">
       <div className="space-y-0.5">
-        <p className="text-[0.8125rem] font-medium text-foreground">{t("Manual template details")}</p>
+        <p className="text-control font-medium text-foreground">{t("Manual template details")}</p>
         <FieldHint>
           {t("Provide the AADE category information for this manual entry.")}
         </FieldHint>

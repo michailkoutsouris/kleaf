@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Save } from "@/components/ui/phosphor-icons";
+import { Save } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -65,11 +65,11 @@ export function DocumentSeriesSettingsCard() {
         "Each kind of business document numbers from its own series. A new prefix or yearly restart applies from the next document.",
       )}
       actions={
-        <Button type="submit" form={FORM_ID} disabled={saving}>
+        <Button type="submit" form={FORM_ID} loading={saving} loadingLabel={t("Saving…")} disabled={saving}>
           <SettingsButtonContent
             showLabelOnMobile
-            icon={saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            label={saving ? t("Saving...") : t("Save series")}
+            icon={<Save className="h-4 w-4" />}
+            label={t("Save series")}
           />
         </Button>
       }

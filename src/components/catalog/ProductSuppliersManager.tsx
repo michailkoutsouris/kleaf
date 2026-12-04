@@ -270,10 +270,10 @@ export default function ProductSuppliersManager({
             key={link.localId}
             role="group"
             aria-label={`${t("Supplier")} #${index + 1}`}
-            className="space-y-3 rounded-md border border-border p-3"
+            className="kleaf-subpanel space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
+              <p className="flex items-center gap-2 text-control font-medium text-foreground">
                 {t("Supplier")} #{index + 1}
                 {link.isPrimary && (
                   <Badge icon={Star} variant="default">

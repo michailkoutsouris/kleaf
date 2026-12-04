@@ -273,7 +273,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
     // an ancestor (the Radix Content wrapper) is already "closed". Stamp an
     // EXISTING ancestor rather than re-parenting React-owned nodes.
     const pane = document.querySelector<HTMLElement>(
-      '[data-korvin-dialog-content="true"]',
+      '[data-kleaf-dialog-content="true"]',
     );
     expect(pane).not.toBeNull();
     const wrapper = pane!.parentElement!;
@@ -378,7 +378,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
     // A nested confirmation mid exit-animation still owns its keys: its pane
     // marker is present but data-state is "closed", focus still on its button.
     const closingPane = document.createElement("div");
-    closingPane.setAttribute("data-korvin-dialog-content", "true");
+    closingPane.setAttribute("data-kleaf-dialog-content", "true");
     closingPane.setAttribute("data-state", "closed");
     const btn = document.createElement("button");
     closingPane.appendChild(btn);

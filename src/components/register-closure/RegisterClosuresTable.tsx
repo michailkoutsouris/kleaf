@@ -519,9 +519,9 @@ const RegisterClosuresTable = ({
     return (
       <TableRow
         key={`suggestion-${suggestion.date}`}
-        // korvin-dt-row-muted keeps the sticky actions cell matching the
+        // kleaf-dt-row-muted keeps the sticky actions cell matching the
         // muted tint (see index.css) instead of a white gap.
-        className="korvin-dt-row-muted bg-muted/30 text-muted-foreground"
+        className="kleaf-dt-row-muted bg-fill-sunken text-muted-foreground"
       >
         {table.getVisibleLeafColumns().map((column) =>
           column.id === "actions" ? (
@@ -574,10 +574,10 @@ const RegisterClosuresTable = ({
         onRowClick={handleRowClick}
         rowClassName={(closure) =>
           cn(
-            // korvin-dt-row-attention mirrors this warning hover onto the
+            // kleaf-dt-row-attention mirrors this warning hover onto the
             // pinned actions cell (see index.css).
             closure.warnings.length > 0 &&
-              "cursor-pointer korvin-dt-row-attention hover:bg-warning/5",
+              "cursor-pointer kleaf-dt-row-attention hover:bg-warning/5",
             closure.warnings.length === 0 && "cursor-default",
           )
         }

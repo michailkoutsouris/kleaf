@@ -326,17 +326,17 @@ export default function RecurringExpensesPanel({
             <ChevronDown
               aria-hidden
               className={cn(
-                "size-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-korvin",
+                "size-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-kleaf",
                 !sectionOpen && "-rotate-90",
               )}
             />
-            <span className="text-[0.8125rem] font-semibold">{t("Recurring expenses")}</span>
+            <span className="text-control font-semibold">{t("Recurring expenses")}</span>
             {dueCount > 0 ? (
               <Badge variant="warning" icon={null}>
                 {t("{{count}} due").replace("{{count}}", String(dueCount))}
               </Badge>
             ) : data !== undefined ? (
-              <span className="truncate text-[0.8125rem] text-muted-foreground">
+              <span className="truncate text-control text-muted-foreground">
                 {expenses.length === 0
                   ? t("Rent, utilities, subscriptions: create each period's bill in one click.")
                   : t("{{count}} set up, none due").replace("{{count}}", String(expenses.length))}
@@ -358,7 +358,7 @@ export default function RecurringExpensesPanel({
                 <Skeleton className="h-3 w-48" />
               </div>
             ) : expenses.length === 0 ? (
-              <p className="px-1 py-2 text-[0.8125rem] text-muted-foreground">{t("No recurring expenses yet.")}</p>
+              <p className="px-1 py-2 text-control text-muted-foreground">{t("No recurring expenses yet.")}</p>
             ) : (
               <DataTable
                 table={table}
@@ -393,7 +393,7 @@ export default function RecurringExpensesPanel({
           <div ref={formRef} className="grid gap-4 md:grid-cols-2">
             <Field className="md:col-span-2">
               <FieldLabel htmlFor="recurring-name">
-                {t("Name")} <span className="korvin-dialog-required">*</span>
+                {t("Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
                 id="recurring-name"
@@ -470,7 +470,7 @@ export default function RecurringExpensesPanel({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="button" onClick={handleSave} loading={saving}>
+            <Button type="button" onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
               {editing ? <Save /> : <Plus />}
               {editing ? t("Update recurring expense") : t("Add recurring expense")}
             </Button>

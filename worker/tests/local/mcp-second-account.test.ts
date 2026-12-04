@@ -40,8 +40,8 @@ async function runningApp() {
   const parent = await mkdtemp("/tmp/lmk-");
   onTestFinished(() => rm(parent, { recursive: true, force: true }));
   await chmod(parent, 0o711);
-  await copyFile(join(nativeTarget(), "lmk-mcp"), join(parent, "lmk-mcp"));
-  await chmod(join(parent, "lmk-mcp"), 0o755);
+  await copyFile(join(nativeTarget(), "kleaf-mcp"), join(parent, "kleaf-mcp"));
+  await chmod(join(parent, "kleaf-mcp"), 0o755);
   const dir = join(parent, "connector");
   const connector = createConnector(service, { dir, peerUid: nativePeerUid(nativeTarget()) });
   await connector.start();
@@ -60,7 +60,7 @@ async function otherAccountsAgent(dir: string, token: string) {
   await client.connect(
     new StdioClientTransport({
       command: "sudo",
-      args: ["-n", "-u", ACCOUNT!, "env", `LMK_CONNECTOR_DIR=${dir}`, `LMK_GRANT=${token}`, join(dir, "..", "lmk-mcp")],
+      args: ["-n", "-u", ACCOUNT!, "env", `LMK_CONNECTOR_DIR=${dir}`, `LMK_GRANT=${token}`, join(dir, "..", "kleaf-mcp")],
       stderr: "pipe",
     }),
   );

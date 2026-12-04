@@ -312,7 +312,7 @@ const ReceiveItemsDialog = ({
             {/* Every line starts at what is still outstanding, so the common
                 receipt (everything arrived) is one press of the primary button. */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[0.8125rem] text-muted-foreground" aria-live="polite">
+              <p className="text-control text-muted-foreground" aria-live="polite">
                 {t("{{units}} to receive now, on {{lines}} of {{total}} lines")
                   .replace("{{units}}", String(totalToReceive))
                   .replace("{{lines}}", String(itemsWithQuantity.length))

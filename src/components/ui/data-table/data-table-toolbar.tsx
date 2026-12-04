@@ -1,6 +1,8 @@
 import type { Column, Table } from "@tanstack/react-table";
 import * as React from "react";
 
+import { ColorDot } from "@/components/ui/color-dot";
+import { GlideHighlight } from "@/components/ui/glide-highlight";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,6 +27,7 @@ import {
   SlidersHorizontal,
   X,
 } from "@/components/ui/phosphor-icons";
+import { useMacroLabel } from "@/context/KeyboardMacroContext";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -288,7 +291,7 @@ export function FilterToolbar({
 /* ── Expandable search (shared) ────────────────────────────────────────
    The animated full-width field (rendered above the control row) and its
    collapsed trigger button, sharing open/query state. The button carries
-   [data-korvin-search-trigger] so the master + / macro can open it. */
+   [data-kleaf-search-trigger] so the master + / macro can open it. */
 
 interface ExpandableSearchArgs {
   enabled: boolean;
@@ -306,6 +309,7 @@ function useExpandableSearch({
   fieldNode: React.ReactNode;
   buttonNode: React.ReactNode;
 } {
+  const macroLabel = useMacroLabel();
   const [searchOpen, setSearchOpen] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   // A field holding a query never collapses — the active filter stays visible.
@@ -356,11 +360,11 @@ function useExpandableSearch({
   const buttonNode = (
     <Button
       variant="outline"
-      className={cn("gap-2", open && "bg-secondary/60")}
+      className="gap-2"
       aria-expanded={open}
       aria-label={t("Search")}
       // master + / opens this when the field is collapsed.
-      data-korvin-search-trigger="true"
+      data-kleaf-search-trigger="true"
       onClick={toggle}
     >
       {open ? (
@@ -369,6 +373,12 @@ function useExpandableSearch({
         <Search className="h-4 w-4" />
       )}
       <span className="hidden sm:inline">{t("Search")}</span>
+      {/* While the master key is held: the shortcut that opens this (master + /). */}
+      {macroLabel && !open ? (
+        <kbd aria-hidden="true" className="kleaf-macro-key">
+          {macroLabel("/")}
+        </kbd>
+      ) : null}
     </Button>
   );
 
@@ -422,7 +432,7 @@ export function DataTableDisplayPanel({
       <PopoverContent
         align="end"
         className={cn(
-          "z-[70] w-72 max-w-[calc(100vw-1rem)] rounded-md border border-border-strong/80 bg-popover p-3 text-popover-foreground shadow-lg",
+          "p-3",
           className,
         )}
       >
@@ -542,7 +552,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
       </div>
       <PopoverContent
         align="start"
-        className="z-[70] w-72 max-w-[calc(100vw-1rem)] rounded-md border border-border-strong/80 bg-popover p-3 text-popover-foreground shadow-lg"
+        className="p-3"
       >
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -605,6 +615,8 @@ function FacetedFilterControl({
   onClear,
 }: FacetedFilterControlProps) {
   const [open, setOpen] = React.useState(false);
+  // The row under the pointer or the keys, so the list highlights like every other menu.
+  const [active, setActive] = React.useState<string | null>(null);
   const selected = React.useMemo(
     () => new Set(selectedValues),
     [selectedValues],
@@ -678,9 +690,10 @@ function FacetedFilterControl({
       {/* Universal dropdown surface — same as DropdownMenuContent. */}
       <PopoverContent
         align="start"
-        className="z-[70] max-h-[var(--radix-popover-content-available-height)] w-56 min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg"
+        className="max-h-[var(--radix-popover-content-available-height)] w-56 min-w-[10rem] overflow-y-auto p-1"
       >
-        <div role="group" aria-label={title}>
+        <div role="group" aria-label={title} className="kleaf-glide relative" onPointerLeave={() => setActive(null)}>
+          <GlideHighlight />
           {options.map((option) => {
             const isSelected = selected.has(option.value);
             // Column filters count via faceted values; standalone options
@@ -691,7 +704,13 @@ function FacetedFilterControl({
                 key={option.value}
                 role="option"
                 aria-selected={isSelected}
+                // Chosen rows show their tick; the wash is only for the row under the pointer or the keys.
+                data-checkable=""
+                data-highlighted={active === option.value ? "" : undefined}
                 tabIndex={0}
+                onPointerMove={() => setActive(option.value)}
+                onFocus={() => setActive(option.value)}
+                onBlur={() => setActive((current) => (current === option.value ? null : current))}
                 onClick={() => handleSelect(option.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
@@ -699,7 +718,7 @@ function FacetedFilterControl({
                     handleSelect(option.value);
                   }
                 }}
-                className="korvin-option w-full text-left hover:bg-secondary"
+                className="kleaf-option w-full text-left"
               >
                 <Checkbox
                   checked={isSelected}
@@ -707,11 +726,7 @@ function FacetedFilterControl({
                   className="pointer-events-none shrink-0"
                 />
                 {option.color ? (
-                  <span
-                    aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: option.color }}
-                  />
+                  <ColorDot color={option.color} className="size-2.5" />
                 ) : option.icon ? (
                   <option.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 ) : null}
@@ -739,7 +754,7 @@ function FilterClearButton({ label, onClick }: { label: string; onClick: () => v
       aria-label={label}
       data-tip={label}
       onClick={onClick}
-      className="absolute inset-y-0 left-0 flex w-10 items-center justify-center rounded-l-md text-foreground/70 transition-colors duration-fast ease-korvin hover:text-foreground"
+      className="absolute inset-y-0 left-0 flex w-10 items-center justify-center rounded-l-md text-foreground/70 transition-colors duration-fast ease-kleaf hover:text-foreground"
     >
       <X className="h-4 w-4" />
     </button>

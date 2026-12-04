@@ -27,7 +27,7 @@ describe("VerticalScrollFades", () => {
     // scrollbar is hidden. That is what let the collapsed sidebar's icons be
     // swiped sideways. This is a VERTICAL scroller only.
     expect(viewport).toHaveClass(
-      "korvin-scrollbar-hidden",
+      "kleaf-scrollbar-hidden",
       "overflow-y-auto",
       "overflow-x-hidden",
       "px-2",

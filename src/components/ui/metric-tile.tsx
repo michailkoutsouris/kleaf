@@ -96,7 +96,7 @@ function MetricChange({ current, previous, id }: { current: number; previous: nu
   return (
     <span
       id={id}
-      className={cn("korvin-metric-change", ratio > 0 ? "text-success" : ratio < 0 ? "text-destructive" : "text-muted-foreground")}
+      className={cn("kleaf-metric-change", ratio > 0 ? "text-success" : ratio < 0 ? "text-destructive" : "text-muted-foreground")}
     >
       <Arrow aria-hidden weight="bold" />
       {numberFormat({ style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(ratio)}
@@ -139,7 +139,7 @@ const MetricTile = (props: MetricTileProps) => {
   const label = to ? (
     <Link
       to={to}
-      className="korvin-metric-hit"
+      className="kleaf-metric-hit"
       aria-describedby={loading ? undefined : describedBy}
     >
       {title}
@@ -148,7 +148,7 @@ const MetricTile = (props: MetricTileProps) => {
     <button
       type="button"
       onClick={onSelect}
-      className="korvin-metric-hit"
+      className="kleaf-metric-hit"
       aria-describedby={loading ? undefined : describedBy}
     >
       {title}
@@ -162,8 +162,8 @@ const MetricTile = (props: MetricTileProps) => {
       data-variant={variant}
       data-alert={alert}
       className={cn(
-        "korvin-metric-tile flex flex-col gap-3 p-4",
-        variant === "status" && "bg-secondary/50 shadow-none",
+        "kleaf-metric-tile flex flex-col gap-3 p-4",
+        variant === "status" && "bg-fill-sunken shadow-none",
         alert === "warning" && "border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))]",
         alert === "danger" && "border-destructive/30 bg-destructive/5",
         className,
@@ -176,11 +176,11 @@ const MetricTile = (props: MetricTileProps) => {
           {Icon ? (
             <Icon
               aria-hidden
-              className="korvin-metric-icon mt-0.5 size-4 shrink-0 text-muted-foreground"
+              className="kleaf-metric-icon mt-0.5 size-4 shrink-0 text-muted-foreground"
             />
           ) : null}
           {/* A label, not a heading: tiles sit under the page title and would skip a level. Two lines at most. */}
-          <p className="line-clamp-2 min-w-0 flex-1 text-[0.8125rem] font-medium leading-5 text-muted-foreground">
+          <p className="line-clamp-2 min-w-0 flex-1 text-control font-medium leading-5 text-muted-foreground">
             {label}
           </p>
         </div>
@@ -188,7 +188,7 @@ const MetricTile = (props: MetricTileProps) => {
           <Button
             type="button"
             variant="ghost"
-            className="korvin-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="kleaf-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
             aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}").replace("{{title}}", title)}`}
             onClick={() =>
               setPeriod(
@@ -201,15 +201,15 @@ const MetricTile = (props: MetricTileProps) => {
           </Button>
         ) : null}
       </div>
-      <div className="korvin-metric-body">
-        <div className="korvin-metric-layout">
+      <div className="kleaf-metric-body">
+        <div className="kleaf-metric-layout">
           {loading ? (
-            <Skeleton className="korvin-metric-figure my-1 h-5 w-24" />
+            <Skeleton className="kleaf-metric-figure my-1 h-5 w-24" />
           ) : (
-            <p id={`${id}-figure`} className="korvin-metric-figure">
+            <p id={`${id}-figure`} className="kleaf-metric-figure">
               {view.value}
               {view.unit ? (
-                <span className="ml-1.5 text-[0.8125rem] font-medium tracking-normal text-muted-foreground">
+                <span className="ml-1.5 text-control font-medium tracking-normal text-muted-foreground">
                   {view.unit}
                 </span>
               ) : null}
@@ -217,14 +217,14 @@ const MetricTile = (props: MetricTileProps) => {
             </p>
           )}
           {items && !loading ? (
-            <div id={`${id}-detail`} className="korvin-metric-chart">
+            <div id={`${id}-detail`} className="kleaf-metric-chart">
               {items.length === 0 ? (
-                <p className="korvin-metric-clear">
+                <p className="kleaf-metric-clear">
                   <CheckCircle2 aria-hidden className="text-success" />
                   {t("All clear")}
                 </p>
               ) : (
-                <ul className="korvin-metric-items">
+                <ul className="kleaf-metric-items">
                   {shown!.map((item) => (
                     <li key={item.key}>
                       <span className="truncate">{item.label}</span>
@@ -240,7 +240,7 @@ const MetricTile = (props: MetricTileProps) => {
               )}
             </div>
           ) : view.chart ? (
-            <div id={variant === "breakdown" || variant === "progress" ? `${id}-detail` : undefined} className="korvin-metric-chart">
+            <div id={variant === "breakdown" || variant === "progress" ? `${id}-detail` : undefined} className="kleaf-metric-chart">
               {loading ? (
                 <Skeleton className="h-10 w-full rounded-md" />
               ) : (
@@ -249,11 +249,11 @@ const MetricTile = (props: MetricTileProps) => {
             </div>
           ) : null}
           {loading ? (
-            <Skeleton className="korvin-metric-hint h-3 w-28" />
+            <Skeleton className="kleaf-metric-hint h-3 w-28" />
           ) : view.hint ? (
             <p
               id={`${id}-hint`}
-              className="korvin-metric-hint truncate text-xs text-muted-foreground"
+              className="kleaf-metric-hint truncate text-xs text-muted-foreground"
             >
               {view.hint}
             </p>

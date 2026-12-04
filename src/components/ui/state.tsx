@@ -40,12 +40,12 @@ const EmptyState = ({
 }: EmptyStateProps) => (
   <div className={cn(stateSurfaceVariants({ density }), className)} {...props}>
     {icon ? (
-      <div className="mb-1 flex size-11 items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground [&_svg]:size-5">
+      <div className="kleaf-icon-tile mb-1 size-11 rounded-lg [&_svg]:size-5">
         {icon}
       </div>
     ) : null}
-    <Text className="font-semibold">{title}</Text>
-    {description ? <Text variant="muted" className="max-w-sm text-[0.8125rem]">{description}</Text> : null}
+    <Text className="font-medium text-heading">{title}</Text>
+    {description ? <Text variant="muted" className="max-w-sm text-control">{description}</Text> : null}
     {/* One action or several (outline first, the primary last), side by side. */}
     {action ? <div className="flex flex-wrap justify-center gap-2 pt-3">{action}</div> : null}
   </div>
@@ -54,7 +54,7 @@ const EmptyState = ({
 /** Above a list whose refresh failed: it still shows the rows loaded last. */
 const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
   <p
-    className={cn("rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-muted-foreground", className)}
+    className={cn("rounded-md border border-border bg-fill-sunken px-3 py-2 text-sm text-muted-foreground", className)}
     {...props}
   >
     {t("This list couldn't be refreshed. It shows what was loaded last.")}

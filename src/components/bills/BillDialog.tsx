@@ -224,7 +224,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
         <div ref={formRef}>
           <FieldSection title={t("Details")}>
             <Field>
-              <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="korvin-dialog-required">*</span></FieldLabel>
+              <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="kleaf-dialog-required">*</span></FieldLabel>
               <Select
                 value={supplierId}
                 onValueChange={(value) => {
@@ -269,7 +269,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
           <FieldSection title={t("Amount")}>
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="amount">{t("Amount")} <span className="korvin-dialog-required">*</span></FieldLabel>
+                <FieldLabel htmlFor="amount">{t("Amount")} <span className="kleaf-dialog-required">*</span></FieldLabel>
                 <MoneyInput
                   id="amount"
                   currencyCode={organizationCurrency}
@@ -320,7 +320,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="button" onClick={() => void handleSaveBill()} loading={saving}>
+            <Button type="button" onClick={() => void handleSaveBill()} loading={saving} loadingLabel={t("Saving…")}>
               {bill ? <Save /> : <Plus />}
               {bill ? t("Update Bill") : t("Add Bill")}
             </Button>

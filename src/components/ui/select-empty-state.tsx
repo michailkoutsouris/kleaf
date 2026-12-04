@@ -29,7 +29,7 @@ export function SelectEmptyState({
       )}
     >
       {icon ? (
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary/60 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-fill-sunken text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">
           {icon}
         </span>
       ) : null}

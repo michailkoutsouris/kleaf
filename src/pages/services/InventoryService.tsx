@@ -319,16 +319,16 @@ const InventoryService = () => {
   useSetPageActions(
     <>
       {lowStockCount > 0 ? (
-        <Button variant="outline" onClick={handleReplenish} loading={replenishing}>
+        <Button variant="ghost" onClick={handleReplenish} loading={replenishing}>
           <Truck />
           {`${t("Replenish")} (${lowStockCount})`}
         </Button>
       ) : null}
-      <Button variant="outline" onClick={handleExportCsv} disabled={items.length === 0}>
+      <Button variant="ghost" onClick={handleExportCsv} disabled={items.length === 0}>
         <Download />
         {t("Export CSV")}
       </Button>
-      <Button variant="outline" onClick={() => setImportOpen(true)}>
+      <Button variant="ghost" onClick={() => setImportOpen(true)}>
         <Upload />
         {t("Import opening stock")}
       </Button>
@@ -389,7 +389,7 @@ const InventoryService = () => {
           void reloadItems();
         }}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="progress"
               title={t("Active Items")}
@@ -430,11 +430,11 @@ const InventoryService = () => {
       >
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
           <TabsList macroKeys>
-            <TabsTrigger value="items">
-              {t("Inventory Items")} ({metrics.totalItems})
+            <TabsTrigger value="items" count={metrics.totalItems}>
+              {t("Inventory Items")}
             </TabsTrigger>
-            <TabsTrigger value="categories">
-              {t("Categories")} ({categories.length})
+            <TabsTrigger value="categories" count={categories.length}>
+              {t("Categories")}
             </TabsTrigger>
             <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
             <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
@@ -485,12 +485,10 @@ const InventoryService = () => {
           </TabsContent>
 
           <TabsContent value="movements" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Movement log")} />
             <StockMovementsTable refreshNonce={movementsNonce} itemNames={itemNames} />
           </TabsContent>
 
           <TabsContent value="counts-due" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Cycle counting")} />
             <CountDueTable onCount={handleCountDueItem} />
           </TabsContent>
         </Tabs>

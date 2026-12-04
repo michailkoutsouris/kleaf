@@ -150,9 +150,9 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                 <Skeleton className="h-4 w-2/3" />
               </div>
             ) : listed.length === 0 ? (
-              <p className="text-[0.8125rem] text-muted-foreground">{t("No fiscal documents recorded yet.")}</p>
+              <p className="text-control text-muted-foreground">{t("No fiscal documents recorded yet.")}</p>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-border">
+              <div className="kleaf-inset-list overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -222,7 +222,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               </Field>
               <Field>
                 <FieldLabel htmlFor="fiscal-number">
-                  {t("Document number")} <span className="korvin-dialog-required">*</span>
+                  {t("Document number")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="fiscal-number"
@@ -241,7 +241,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               </Field>
               <Field>
                 <FieldLabel htmlFor="fiscal-mark">
-                  {t("Authority mark")} <span className="korvin-dialog-required">*</span>
+                  {t("Authority mark")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="fiscal-mark"

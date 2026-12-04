@@ -30,7 +30,7 @@ const ColorInput = React.forwardRef<HTMLInputElement, ColorInputProps>(
         // The FieldLabel points at the hex field; the swatch needs its own name.
         aria-label={ariaLabel ?? t("Color")}
         tabIndex={-1}
-        className="h-[var(--control-h)] w-10 shrink-0 cursor-pointer rounded-md border border-input bg-input p-1 disabled:cursor-not-allowed disabled:opacity-50"
+        className="kleaf-field-control h-[var(--control-h)] w-10 shrink-0 cursor-pointer rounded-md border border-input bg-input p-1 transition-colors duration-fast ease-kleaf disabled:cursor-not-allowed disabled:opacity-50"
       />
       <Input
         ref={ref}

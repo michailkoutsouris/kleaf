@@ -335,7 +335,7 @@ const SupplierDetailPage = () => {
         showInitialSkeleton={isLoading}
         metrics={
           supplier ? (
-            <div className="korvin-metric-grid">
+            <div className="kleaf-metric-grid">
               <MetricTile
                 variant="progress"
                 title={t("Open Orders")}
@@ -416,7 +416,7 @@ const SupplierDetailPage = () => {
             </PageSection>
 
             {/* ── The record's facts ───────────────────────────── */}
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <section className="kleaf-detail-grid">
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Business details")}</CardTitle>
@@ -468,7 +468,7 @@ const SupplierDetailPage = () => {
               </Card>
             </section>
 
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <section className="kleaf-detail-grid">
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Financial")}</CardTitle>
@@ -532,7 +532,7 @@ const SupplierDetailPage = () => {
                         value: (
                           <span className="flex min-w-0 flex-wrap justify-end gap-x-4 gap-y-0.5 font-normal">
                             {contact.email ? (
-                              <a href={`mailto:${contact.email}`} className="truncate text-accent-ink hover:underline">
+                              <a href={`mailto:${contact.email}`} className="truncate text-accent-text hover:underline">
                                 {contact.email}
                               </a>
                             ) : null}

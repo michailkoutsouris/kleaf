@@ -10,8 +10,8 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
       <input
         type={type}
         className={cn(
-          "korvin-field-control flex h-[var(--control-h)] w-full rounded-md border border-input bg-input px-[var(--control-px)] py-1.5 text-sm text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground/80 hover:border-muted-foreground focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-secondary disabled:opacity-60",
-          type === "number" && "korvin-number-input tabular-nums",
+          "kleaf-field-control flex h-[var(--control-h)] w-full rounded-md border border-input bg-input px-[var(--control-px)] py-1.5 text-sm text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-subtle focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-fill-sunken disabled:opacity-60",
+          type === "number" && "kleaf-number-input tabular-nums",
           className,
         )}
         ref={ref}
@@ -22,7 +22,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
     if (type !== "number") return field;
 
     function stepNumber(event: React.MouseEvent<HTMLButtonElement>, direction: 1 | -1) {
-      const input = event.currentTarget.closest(".korvin-number-field")?.querySelector("input");
+      const input = event.currentTarget.closest(".kleaf-number-field")?.querySelector("input");
       if (!input || input.matches(":disabled") || input.readOnly) return;
       input.focus({ preventScroll: true });
 
@@ -47,9 +47,9 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
     }
 
     return (
-      <span className="korvin-number-field">
+      <span className="kleaf-number-field">
         {field}
-        <span className="korvin-number-stepper">
+        <span className="kleaf-number-stepper">
           <button
             type="button"
             tabIndex={-1}

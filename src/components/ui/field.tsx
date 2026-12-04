@@ -66,7 +66,7 @@ function FieldLabel({
         // Universal dialog field-label style (font/size/colour/position). This
         // is the single source of truth so a bare <FieldLabel> looks identical
         // to one with the explicit class string scattered across older dialogs.
-        "flex w-fit gap-1 text-[0.8125rem] font-medium leading-[1.3] tracking-normal text-secondary-foreground group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit gap-1 text-control font-medium leading-[1.3] tracking-normal text-secondary-foreground group-data-[disabled=true]/field:opacity-50",
         className,
       )}
       {...props}
@@ -108,7 +108,7 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-[0.8125rem] leading-snug text-destructive", className)}
+      className={cn("text-control leading-snug text-destructive", className)}
       {...props}
     />
   );
@@ -127,7 +127,7 @@ function FieldWarning({
   return (
     <p
       data-slot="field-warning"
-      className={cn("text-[0.8125rem] leading-snug text-[hsl(var(--warning-foreground))]", className)}
+      className={cn("text-control leading-snug text-[hsl(var(--warning-foreground))]", className)}
       {...props}
     />
   );
@@ -221,7 +221,7 @@ function FieldSection({
       {...props}
     >
       <div className="space-y-1">
-        <h3 className="text-[0.8125rem] font-semibold leading-5 text-foreground">{title}</h3>
+        <h3 className="text-control font-medium text-heading">{title}</h3>
         {description ? <p className="text-xs leading-snug text-muted-foreground">{description}</p> : null}
       </div>
       <div className="grid min-w-0 gap-4">{children}</div>

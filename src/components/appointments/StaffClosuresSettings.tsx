@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
@@ -144,7 +145,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
         "Block one or more staff members for a date span, a partial day or a recurring pattern.",
       )}
       actions={
-        <Button type="button" onClick={() => void save()} loading={saving} disabled={!changed}>
+        <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")} disabled={!changed}>
           <Save />
           {t("Save staff closures")}
         </Button>
@@ -152,7 +153,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
     >
       <SettingsPanel>
         {rules.length === 0 ? (
-          <p className="px-4 py-4 text-[0.8125rem] text-muted-foreground sm:px-5">
+          <p className="px-4 py-4 text-control text-muted-foreground sm:px-5">
             {t("No staff closures configured.")}
           </p>
         ) : (
@@ -160,7 +161,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
             {rules.map((rule) => (
               <li key={rule.id} className="flex items-center gap-3 py-2 pl-4 pr-2 sm:pl-5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[0.8125rem] font-medium">
+                  <p className="truncate text-control font-medium">
                     {rule.staffIds.map((id) => nameById.get(id) || id).join(", ")}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -195,11 +196,11 @@ export function StaffClosuresSettings({ personnel }: Props) {
           <FieldSection title={t("Add closure")}>
             <Field data-field-invalid={errors.staff ? "true" : undefined}>
               <FieldLabel>
-                {t("Staff members")} <span className="korvin-dialog-required">*</span>
+                {t("Staff members")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {activePersonnel.map((person) => (
-                  <label key={person.id} className="flex min-h-7 cursor-pointer items-center gap-2 text-[0.8125rem]">
+                  <label key={person.id} className="flex min-h-7 cursor-pointer items-center gap-2 text-control">
                     <Checkbox
                       checked={staffIds.includes(person.id)}
                       onCheckedChange={(checked) => {
@@ -220,7 +221,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
             <div className="grid gap-4 md:grid-cols-2">
               <Field data-field-invalid={errors.range ? "true" : undefined}>
                 <FieldLabel>
-                  {t("Date range")} <span className="korvin-dialog-required">*</span>
+                  {t("Date range")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <DateRangePicker
                   value={range}
@@ -251,12 +252,11 @@ export function StaffClosuresSettings({ personnel }: Props) {
             {recurrence === "weekly" ? (
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Recurrence")}>
                 {WEEKDAYS.map(([day, dayLabel]) => (
-                  <Button
+                  <Toggle
                     key={day}
-                    type="button"
                     size="sm"
-                    variant={weekdays.includes(day) ? "secondary" : "outline"}
-                    aria-pressed={weekdays.includes(day)}
+                    variant="outline"
+                    pressed={weekdays.includes(day)}
                     onClick={() =>
                       setWeekdays((current) =>
                         current.includes(day)
@@ -266,7 +266,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
                     }
                   >
                     {t(dayLabel)}
-                  </Button>
+                  </Toggle>
                 ))}
               </div>
             ) : null}

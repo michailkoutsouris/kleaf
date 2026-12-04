@@ -82,7 +82,7 @@ export function PaymentReminderDialog({
           </Select>
         </Field>
         {/* The letter as it will be sent or printed; its shape holds the place while it is prepared. */}
-        <div className="space-y-2 rounded-md border border-border p-3 text-sm" aria-busy={!reminder || undefined}>
+        <div className="kleaf-subpanel space-y-2 text-sm" aria-busy={!reminder || undefined}>
           {reminder ? (
             <>
               <p className="font-semibold">{reminder.subject}</p>
@@ -113,7 +113,7 @@ export function PaymentReminderDialog({
       </FormDialogFooter>
       {printing && reminder
         ? createPortal(
-            <article className="korvin-print-only space-y-4 p-12 text-black">
+            <article className="kleaf-print-only space-y-4 p-12 text-black">
               <p>{reminder.customerName}</p>
               <h1 className="text-xl font-semibold">{reminder.subject}</h1>
               <p className="whitespace-pre-wrap">{reminder.body}</p>

@@ -46,7 +46,7 @@ const LineItemActions = ({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 const LineItemFigure = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex h-[var(--control-h)] items-center justify-end font-mono text-[0.8125rem] font-medium tabular-nums",
+      "flex h-[var(--control-h)] items-center justify-end font-mono text-control font-medium tabular-nums",
       className,
     )}
     {...props}
@@ -55,7 +55,7 @@ const LineItemFigure = ({ className, ...props }: React.HTMLAttributes<HTMLDivEle
 
 /** The totals under the lines: `LineItemTotalRow`s, the last one `total`. */
 const LineItemTotals = ({ className, ...props }: React.HTMLAttributes<HTMLDListElement>) => (
-  <dl className={cn("ml-auto grid w-full max-w-xs gap-1.5 text-[0.8125rem]", className)} {...props} />
+  <dl className={cn("ml-auto grid w-full max-w-xs gap-1.5 text-control", className)} {...props} />
 );
 
 const LineItemTotalRow = ({

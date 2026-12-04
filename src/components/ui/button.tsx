@@ -8,34 +8,41 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /* States, one place (DESIGN.md, "States"):
-   - hover: a neutral fill, or the primary's darker cobalt;
-   - pressed: the button gives a little (scale 0.97), within 90ms;
-   - focus-visible: the global cobalt outline (index.css), never a ring here;
+   - hover: the neutral wash (`bg-fill-hover`), or the primary's brighter green;
+   - pressed / selected / open (`aria-pressed`, `data-state="on|open"`): the
+     selected wash (`bg-fill-selected`);
+   - active: the button gives a little (scale 0.97), within 90ms;
+   - focus-visible: the global outline (index.css), never a ring here;
    - disabled: half opacity, no pointer;
-   - loading: `loading` swaps the leading icon for a spinner, sets aria-busy
-     and stops a second click;
-   - selected: `aria-pressed` or `data-state="on"` holds the neutral fill.
+   - loading: `loading` puts a spinner in the leading icon's place (or shows
+     `loadingLabel` when the caller gives one), sets aria-busy and stops a
+     second click.
    Hit areas: a control is 32px tall; the primary action and the 28px icon
    button reach further through an invisible ::before (40px and 32px). */
+const SELECTED = "aria-pressed:bg-fill-selected data-[state=on]:bg-fill-selected data-[state=open]:bg-fill-selected";
+
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent font-body text-[0.8125rem] font-medium leading-none tracking-[-0.01em] transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-fast ease-korvin active:scale-[0.97] active:duration-instant disabled:pointer-events-none disabled:opacity-50 aria-[busy=true]:cursor-progress [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:align-middle",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent font-body text-control font-normal leading-none tracking-body transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-fast ease-kleaf active:scale-[0.97] active:duration-instant disabled:pointer-events-none disabled:opacity-50 aria-[busy=true]:cursor-progress [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:align-middle",
   {
     variants: {
       variant: {
         default:
-          "relative bg-primary text-primary-foreground shadow-xs before:absolute before:-inset-1 before:content-[''] hover:bg-primary-hover",
+          "relative bg-primary font-medium text-primary-foreground shadow-action before:absolute before:-inset-1 before:content-[''] hover:bg-primary-hover",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-destructive font-medium text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border-border-strong bg-card text-foreground shadow-xs hover:bg-secondary aria-pressed:bg-secondary data-[state=on]:bg-secondary data-[state=open]:bg-secondary",
+          `border-border-strong bg-transparent text-foreground hover:bg-fill-hover ${SELECTED}`,
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-border",
+          `bg-secondary text-secondary-foreground hover:bg-secondary-hover ${SELECTED}`,
         ghost:
-          "border-transparent bg-transparent text-foreground hover:bg-secondary aria-pressed:bg-secondary data-[state=on]:bg-secondary data-[state=open]:bg-secondary",
+          `bg-transparent text-foreground hover:bg-fill-hover ${SELECTED}`,
+        /** A ghost whose text stays muted until the pointer is on it: the shell's and a panel's tool buttons. */
+        quiet:
+          `bg-transparent text-muted-foreground hover:bg-fill-hover hover:text-foreground ${SELECTED} aria-pressed:text-foreground data-[state=open]:text-foreground`,
         transparent:
-          "border-transparent bg-transparent text-foreground hover:bg-transparent",
-        link: "border-transparent bg-transparent text-accent-ink shadow-none underline-offset-4 hover:underline",
-        success: "bg-success text-white hover:bg-success/90",
+          "bg-transparent text-foreground hover:bg-transparent",
+        link: "bg-transparent text-accent-text shadow-none underline-offset-4 hover:underline",
+        success: "bg-success-solid font-medium text-success-foreground hover:bg-success-solid/90",
       },
       size: {
         default: "h-[var(--control-h)] px-3",
@@ -65,6 +72,7 @@ export interface ButtonProps
   holdLabel?: string;
   /** The action is running: a spinner takes the leading icon's place and a second click does nothing. */
   loading?: boolean;
+  loadingLabel?: string;
   /**
    * The tooltip (TooltipLayer). An icon-only button shows its `aria-label`
    * without being asked; pass text to give any button one, or `false` for none.
@@ -73,13 +81,15 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, holdToConfirm, holdLabel, loading = false, tooltip, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, holdToConfirm, holdLabel, loading = false, loadingLabel, tooltip, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     const isHoldAction = !asChild && (holdToConfirm ?? variant === "destructive");
-    const hold = useHoldButton(isHoldAction, disabled || loading);
+    const hold = useHoldButton(isHoldAction && !loading, disabled);
     const label = isHoldAction
       ? holdLabel ?? (variant === "destructive" ? t("Hold to delete") : t("Hold to confirm"))
       : undefined;
+    // The caller's own words for the running action, if any; otherwise the button keeps its label.
+    const busyLabel = loading ? loadingLabel : undefined;
     const iconOnly = size === "icon" || size === "icon-sm";
     const tip = tooltip ?? (iconOnly && !label && !props.title ? props["aria-label"] : undefined);
     return (
@@ -91,7 +101,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         disabled={disabled || loading}
         {...props}
-        aria-label={label ?? props["aria-label"]}
+        aria-label={busyLabel && (iconOnly || props["aria-label"]) ? busyLabel : label ?? props["aria-label"]}
         {...hold}
       >
         {/* A Slot takes exactly one child, so an asChild button draws no spinner of its own. */}
@@ -100,8 +110,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ) : (
           <>
             {loading ? <LoadingSpinner /> : null}
-            {children}
-            {label}
+            {busyLabel && !iconOnly ? <span>{busyLabel}</span> : <>{children}{label}</>}
           </>
         )}
       </Comp>

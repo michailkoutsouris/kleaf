@@ -99,7 +99,7 @@ const show = (id: string, props: Toast) => {
 };
 
 function toast(props: Toast): ToastReturn {
-  const id = props.id ?? `korvin-toast-${++counter}`;
+  const id = props.id ?? `kleaf-toast-${++counter}`;
   show(id, props);
   record(props);
   return {

@@ -22,8 +22,8 @@ test.afterEach(async () => {
 });
 
 async function expectCenteredGate() {
-  const stage = page.locator(".korvin-gate-stage");
-  const card = stage.locator(".korvin-unlock-panel");
+  const stage = page.locator(".kleaf-gate-stage");
+  const card = stage.locator(".kleaf-unlock-panel");
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS("backdrop-filter", "none");
   await expect(card).toHaveCSS("background-color", /^rgb\(/);
@@ -42,48 +42,63 @@ async function settingsShow(country: string, currency: string, pricesIncludeTax:
   await (pricesIncludeTax ? expect(prices).toBeChecked() : expect(prices).not.toBeChecked());
 }
 
-test("setup crossfades the previous grid at its original size and respects reduced motion", async () => {
+test("a setup step is one move on one stage: the backdrop stays, the old content slides out, and reduced motion only fades", async () => {
   ({ app, page } = await launch(space.userData));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const button = page.getByRole("button", { name: "Give the router a break" });
   await expect(button).toBeVisible();
-  const transition = await button.evaluate(element => {
-    const grid = document.querySelector<HTMLCanvasElement>(".korvin-unlock-lines")!;
+  const step = await button.evaluate(element => {
+    const grid = document.querySelector<HTMLCanvasElement>(".kleaf-unlock-lines")!;
+    const panel = document.querySelector<HTMLElement>(".kleaf-unlock-panel")!;
     const before = grid.getBoundingClientRect();
     (element as HTMLButtonElement).click();
     return new Promise(resolve => requestAnimationFrame(() => {
       const after = grid.getBoundingClientRect();
-      const panel = document.querySelector<HTMLElement>(".korvin-unlock-panel")!;
-      const content = panel.querySelector<HTMLElement>(".korvin-gate-content")!;
-      const entrance = content.getAnimations()[0];
-      if (entrance) {
-        entrance.pause();
-        entrance.currentTime = Number(entrance.effect!.getTiming().duration) / 2;
-      }
-      const style = getComputedStyle(content);
-      const moving = Number(style.opacity) > 0 && Number(style.opacity) < 1 && new DOMMatrix(style.transform).m42 > 0;
-      entrance?.play();
-      const rect = panel.getBoundingClientRect();
-      const scale = grid.width / after.width;
-      const x = Math.ceil((rect.left - after.left) * scale);
-      const y = Math.ceil((rect.top - after.top) * scale);
-      const pixel = (offset: number) => grid.getContext("2d")!.getImageData(x + offset, y + offset, 1, 1).data.join(",");
-      const curved = pixel(0) !== pixel(Math.ceil(8 * scale));
+      const picture = panel.querySelector<HTMLElement>(".kleaf-gate-picture");
+      const arriving = panel.querySelector<HTMLElement>(".kleaf-gate-content:not(.kleaf-gate-picture) h1")!;
       resolve({
-        moving, curved,
-        fading: grid.parentElement?.classList.contains("korvin-outgoing-pattern"),
-        width: after.width === before.width && after.width > 0,
-        height: after.height === before.height && after.height > 0,
+        // The same canvas, the same size: the backdrop flips its tiles in place.
+        sameBackdrop: document.querySelector(".kleaf-unlock-lines") === grid && document.querySelectorAll(".kleaf-unlock-lines").length === 1,
+        sameSize: after.width === before.width && after.height === before.height && after.width > 0,
+        // What left is a picture nobody can reach, on its way out; the new content is on its way in.
+        leaving: Boolean(picture?.hasAttribute("inert") && picture.getAttribute("aria-hidden") === "true" && picture.getAnimations().length),
+        leftText: picture?.querySelector("h1")?.textContent,
+        arriving: arriving.closest(".kleaf-gate-fields")!.firstElementChild!.getAnimations().length > 0,
+        arrivedText: arriving.textContent,
       });
     }));
   });
-  expect(transition).toEqual({ moving: true, curved: true, fading: true, width: true, height: true });
-  await expect(page.locator(".korvin-outgoing-pattern canvas")).toHaveCount(0);
+  expect(step).toEqual({
+    sameBackdrop: true,
+    sameSize: true,
+    leaving: true,
+    leftText: "Your router can take the day off.",
+    arriving: true,
+    arrivedText: "Our signup queue is remarkably short.",
+  });
+  await expect(page.locator(".kleaf-gate-picture")).toHaveCount(0);
+  await expect(page.getByText("Step 2 of 7")).toBeVisible();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Skip my imaginary signup" }).click();
   await expect(page.getByRole("heading", { name: "Yes, you can read the source." })).toBeVisible();
-  await expect(page.locator(".korvin-outgoing-pattern canvas")).toHaveCount(0);
+  await expect(page.locator(".kleaf-gate-picture")).toHaveCount(0);
+});
+
+test("unlocking opens onto the app as one scene, and the gate is gone when it ends", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Scene.korvin"));
+  await clickMenu(app, "lock");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await unlock(page);
+  // The gate stays over the app, out of reach, while it leaves.
+  const gate = page.locator(".kleaf-gate");
+  await expect(gate).toHaveAttribute("data-leaving", "true");
+  await expect(gate).toHaveAttribute("inert", "");
+  await expect(page.locator("[data-topbar]")).toBeAttached();
+  await expect(gate).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-gate-reveal");
+  await expect(page).toHaveURL(/^app:\/\/korvin\//);
 });
 
 test("first run in Greece completes in the computer's time zone, and Settings show Greece and the euro in any language", async () => {
@@ -104,10 +119,11 @@ test("first run in Greece completes in the computer's time zone, and Settings sh
 
   await page.getByRole("tab", { name: "Business", exact: true }).click();
   // The interface language is this computer's choice, apart from the business country.
-  await page.getByRole("tab", { name: "Preferences", exact: true }).click();
+  await page.getByRole("button", { name: "Preferences", exact: true }).click();
   await page.getByRole("combobox", { name: "Language", exact: true }).click();
   await page.getByRole("option", { name: /^Deutsch/ }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await page.keyboard.press("Escape");
   await goTo(page, "/settings/organization");
   await expect(page.getByRole("textbox", { name: "Land des Unternehmens" })).toHaveValue("Griechenland");
   expect(await rpc(page, "settings.getSettings")).toMatchObject({ country: "GR", currency: "EUR" });
@@ -134,8 +150,8 @@ test("first run with Other completes with the currency the owner picked, kept ac
 
   await clickMenu(app, "lock");
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
-  await expect(page.locator(".korvin-unlock-panel")).toContainText("Elsewhere");
-  await page.setViewportSize({ width: 600, height: 360 });
+  await expect(page.locator(".kleaf-unlock-panel")).toContainText("Elsewhere");
+  await page.setViewportSize({ width: 1024, height: 680 });
   await unlock(page);
   await settingsShow("Other", "CHF", true);
   expect(await rpc(page, "settings.getSettings")).toMatchObject({ pricesIncludeTax: true });

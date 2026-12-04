@@ -25,15 +25,48 @@ export default {
         body: ["var(--font-body)"],
         mono: ["var(--font-mono)"],
       },
+      // The weight ladder stops at semibold (590): `font-bold` is semibold too.
+      fontWeight: {
+        normal: "var(--font-weight-regular)",
+        medium: "var(--font-weight-medium)",
+        semibold: "var(--font-weight-semibold)",
+        bold: "var(--font-weight-semibold)",
+      },
+      // A control's and a table's text size (13px).
+      fontSize: {
+        control: ["0.8125rem", { lineHeight: "1.25rem" }],
+      },
+      letterSpacing: {
+        body: "var(--tracking-body)",
+        heading: "var(--tracking-heading)",
+        display: "var(--tracking-display)",
+        mono: "var(--tracking-mono)",
+      },
+      // `border-hairline`: a surface's edge (card, panel, table frame, menu, dialog).
+      borderWidth: {
+        hairline: "var(--hairline-w)",
+      },
       colors: {
         overlay: "hsl(var(--overlay) / <alpha-value>)",
         border: "hsl(var(--border) / <alpha-value>)",
         "border-strong": "hsl(var(--border-strong) / <alpha-value>)",
         "control-edge": "hsl(var(--control-edge) / <alpha-value>)",
+        "control-on": {
+          DEFAULT: "hsl(var(--control-on) / <alpha-value>)",
+          foreground: "hsl(var(--control-on-foreground) / <alpha-value>)",
+        },
         input: "hsl(var(--input) / <alpha-value>)",
         ring: "hsl(var(--ring) / <alpha-value>)",
         background: "hsl(var(--background) / <alpha-value>)",
         foreground: "hsl(var(--foreground) / <alpha-value>)",
+        heading: "hsl(var(--heading-foreground) / <alpha-value>)",
+        subtle: "hsl(var(--subtle-foreground) / <alpha-value>)",
+        // The neutral state washes carry their own alpha: no opacity modifiers on them.
+        fill: {
+          hover: "hsl(var(--fill-hover))",
+          selected: "hsl(var(--fill-selected))",
+          sunken: "hsl(var(--fill-sunken))",
+        },
         focus: "hsl(var(--focus) / <alpha-value>)",
         primary: {
           DEFAULT: "hsl(var(--primary) / <alpha-value>)",
@@ -43,12 +76,14 @@ export default {
         secondary: {
           DEFAULT: "hsl(var(--secondary) / <alpha-value>)",
           foreground: "hsl(var(--secondary-foreground) / <alpha-value>)",
+          hover: "hsl(var(--secondary-hover) / <alpha-value>)",
         },
         accent: {
           DEFAULT: "hsl(var(--accent) / <alpha-value>)",
           foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
           soft: "hsl(var(--accent-soft) / <alpha-value>)",
           ink: "hsl(var(--accent-ink) / <alpha-value>)",
+          text: "hsl(var(--accent-text) / <alpha-value>)",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive) / <alpha-value>)",
@@ -68,10 +103,12 @@ export default {
         },
         success: {
           DEFAULT: "hsl(var(--success) / <alpha-value>)",
+          solid: "hsl(var(--success-solid) / <alpha-value>)",
           foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
         },
         warning: {
           DEFAULT: "hsl(var(--warning) / <alpha-value>)",
+          solid: "hsl(var(--warning-solid) / <alpha-value>)",
           foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
         },
         danger: {
@@ -79,9 +116,10 @@ export default {
           foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
         },
       },
-      // A control's edge is --control-edge (3:1, WCAG 1.4.11); its fill stays --input.
+      // A field's edge is --field-edge and its fill --input; small controls
+      // (checkbox, radio, switch) use `border-control-edge` (3:1, WCAG 1.4.11).
       borderColor: {
-        input: "hsl(var(--control-edge) / <alpha-value>)",
+        input: "hsl(var(--field-edge) / <alpha-value>)",
       },
       borderRadius: {
         sm: "var(--radius-sm)",
@@ -90,17 +128,19 @@ export default {
         xl: "var(--radius-xl)",
       },
       boxShadow: {
-        xs: "var(--shadow-soft-sm)",
+        // `shadow-xs` is a surface at rest: no shadow in this theme, only its hairline.
+        xs: "var(--shadow-rest)",
         sm: "var(--shadow-soft-sm)",
+        action: "var(--shadow-action)",
         md: "var(--shadow-soft)",
         lg: "var(--shadow-soft-lg)",
         xl: "var(--shadow-soft-xl)",
       },
       transitionTimingFunction: {
-        korvin: "var(--ease)",
-        "korvin-in": "var(--ease-in)",
-        "korvin-in-out": "var(--ease-in-out)",
-        "korvin-spring": "var(--ease-spring)",
+        kleaf: "var(--ease)",
+        "kleaf-in": "var(--ease-in)",
+        "kleaf-in-out": "var(--ease-in-out)",
+        "kleaf-spring": "var(--ease-spring)",
       },
       transitionDuration: {
         instant: "var(--dur-instant)",

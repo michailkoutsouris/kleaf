@@ -18,7 +18,7 @@ const TooltipContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "korvin-pop z-[80] overflow-hidden rounded-sm bg-foreground px-2 py-1 text-xs font-medium text-background shadow-md",
+        "kleaf-pop kleaf-tip z-[80] overflow-hidden",
         className
       )}
       {...props}

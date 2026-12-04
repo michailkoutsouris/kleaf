@@ -403,7 +403,7 @@ const VehicleDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor={FIELD_IDS.make}>
-                  {t("Make")} <span className="korvin-dialog-required">*</span>
+                  {t("Make")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
                   id={FIELD_IDS.make}
@@ -425,7 +425,7 @@ const VehicleDialog = ({
               </Field>
               <Field>
                 <FieldLabel htmlFor={FIELD_IDS.model}>
-                  {t("Model")} <span className="korvin-dialog-required">*</span>
+                  {t("Model")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 {isOtherMake ? (
                   <Input
@@ -545,7 +545,7 @@ const VehicleDialog = ({
               {ownership === "customer" ? (
                 <Field>
                   <FieldLabel htmlFor={FIELD_IDS.customerId}>
-                    {t("Customer")} <span className="korvin-dialog-required">*</span>
+                    {t("Customer")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <EntityPicker
                     id={FIELD_IDS.customerId}

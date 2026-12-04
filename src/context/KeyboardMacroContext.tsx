@@ -11,16 +11,19 @@ import {
 
 import {
   DEFAULT_MASTER_KEY,
+  MASTER_KEY_STORAGE_KEY,
   hasMasterModifier,
   hasOnlyMasterModifier,
   isMasterKeyEvent,
   isModalOpen,
   isTextEntryElement,
+  masterKeySymbol,
   readMasterKey,
   tabLettersForMaster,
   writeMasterKey,
   type MasterKey,
 } from "@/lib/keyboard-macros";
+import { desktop } from "@/lib/desktop";
 
 type KeyboardMacroContextValue = {
   /** True while the configured master modifier is held on its own. */
@@ -62,10 +65,6 @@ export function KeyboardMacroProvider({ children }: { children: ReactNode }) {
   // to stop a lone Alt from focusing the browser menu bar.
   const holdUsedRef = useRef(false);
 
-  useEffect(() => {
-    masterKeyRef.current = masterKey;
-  }, [masterKey]);
-
   const setActive = useCallback((next: boolean) => {
     if (activeRef.current === next) {
       return;
@@ -74,16 +73,27 @@ export function KeyboardMacroProvider({ children }: { children: ReactNode }) {
     setMacroActive(next);
   }, []);
 
-  const setMasterKey = useCallback(
-    (next: MasterKey) => {
-      setMasterKeyState(next);
-      writeMasterKey(next);
-      // A stale "held" state from the previous key would be misleading.
-      setActive(false);
-      holdUsedRef.current = false;
-    },
-    [setActive],
-  );
+  const applyMasterKey = useCallback((next: MasterKey) => {
+    masterKeyRef.current = next;
+    setMasterKeyState(next);
+    setActive(false);
+    holdUsedRef.current = false;
+  }, [setActive]);
+
+  const setMasterKey = useCallback((next: MasterKey) => {
+    writeMasterKey(next);
+    applyMasterKey(next);
+  }, [applyMasterKey]);
+
+  useEffect(() => {
+    const syncMasterKey = (event: StorageEvent) => {
+      if (event.key === MASTER_KEY_STORAGE_KEY || event.key === null) {
+        applyMasterKey(readMasterKey());
+      }
+    };
+    window.addEventListener("storage", syncMasterKey);
+    return () => window.removeEventListener("storage", syncMasterKey);
+  }, [applyMasterKey]);
 
   useEffect(() => {
     const deactivate = () => {
@@ -171,4 +181,16 @@ export function KeyboardMacroProvider({ children }: { children: ReactNode }) {
 
 export function useKeyboardMacro(): KeyboardMacroContextValue {
   return useContext(KeyboardMacroContext);
+}
+
+/**
+ * While the master key is held: what a shortcut's indicator prints for its key,
+ * master key included ("⌥1" on a Mac, "Alt+1" elsewhere). Null while it is not held.
+ */
+export function useMacroLabel(): ((key: string) => string) | null {
+  const { macroActive, masterKey } = useContext(KeyboardMacroContext);
+  if (!macroActive) return null;
+  const platform = desktop?.windowChrome.platform;
+  const symbol = masterKeySymbol(masterKey, platform === "darwin" || (!platform && /Mac/.test(navigator.platform)));
+  return (key) => `${symbol}${key}`;
 }

@@ -1,3 +1,6 @@
+/* The gate (setup, unlock, restore) keeps its styles in a file of its own. */
+@import "./gate.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,7 +8,9 @@
 /* The design tokens. DESIGN.md is the reference for what each one is for;
    src/theme-contrast.test.ts holds the text pairs to WCAG AA in both themes. */
 @layer base {
-  :root {
+  /* `.light` re-declares the light theme inside a dark window (the appearance previews). */
+  :root,
+  .light {
     --font-sans:
       "Inter Variable", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica,
       Arial, sans-serif;
@@ -15,31 +20,74 @@
       "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas,
       monospace;
 
-    /* 7px chips, 10px controls, 12px cards and tables, 14px dialogs. */
-    --radius: 0.625rem;
-    --radius-sm: 0.4375rem;
-    --radius-md: 0.625rem;
-    --radius-lg: 0.75rem;
-    --radius-xl: 0.875rem;
+    /* Three radii are the whole vocabulary: 4px badges and chips, 6px
+       controls, 12px cards, tables, menus and dialogs (never larger). Pills
+       are fully round. */
+    --radius: 6px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 12px;
+    --radius-xl: 12px;
+    /* Menus, popovers and select lists: smaller than a card, so a short list
+       does not read as a panel. */
+    --radius-popup: 8px;
+
+    /* Type weights stop at 590: regular for text and quiet controls, medium
+       for headings, the primary action and what is selected, semibold for
+       the rare emphasis. Tailwind's font-medium/semibold/bold map to these. */
+    --font-weight-regular: 400;
+    --font-weight-medium: 510;
+    --font-weight-semibold: 590;
+    --tracking-body: -0.011em;
+    --tracking-heading: -0.012em;
+    --tracking-display: -0.022em;
+    --tracking-mono: -0.013em;
+
+    /* A surface's edge is a hairline (half a pixel where the screen can
+       draw one); a control's edge stays a full pixel. */
+    --hairline-w: 1px;
     --sidebar-row-h: 1.875rem;
 
-    /* White surfaces on a light grey canvas, separated by hairlines. Every
-       neutral is a pure grey (0% saturation); colour is the accent and status. */
-    --background: 0 0% 96%;
-    --foreground: 0 0% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 12%;
+    /* Light: the midnight theme's counterpart. Three surface levels (canvas,
+       card, floating) in cool greys, separated by hairlines, not shadows.
+       Colour is the accent and status. */
+    --background: 220 14% 95.5%;
+    --foreground: 220 13% 16%;
+    --heading-foreground: 220 16% 9%;
+    --card: 220 22% 98.6%;
+    --card-foreground: var(--foreground);
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 12%;
-    --secondary: 0 0% 89%;
-    --secondary-foreground: 0 0% 21%;
+    --popover-foreground: var(--foreground);
+    /* The solid neutral fill (a secondary button, a track). */
+    --secondary: 220 14% 91.5%;
+    /* A secondary button under the pointer: one step stronger. */
+    --secondary-hover: 220 14% 88%;
+    --secondary-foreground: var(--foreground);
     /* Deep enough that small text keeps AA on the canvas and on a hovered row. */
-    --muted-foreground: 0 0% 39%;
+    --muted-foreground: 219 9% 37%;
+    /* Quieter still: placeholders, disabled text, resting icons. */
+    --subtle-foreground: 218 8% 50%;
+
+    /* One neutral state scale for everything interactive, as washes that
+       sit on any surface: under the pointer, selected or pressed, and the
+       sunken track a segmented control or an inset well sits in. */
+    --fill-hover: 220 30% 18% / 0.055;
+    --fill-selected: 220 30% 18% / 0.1;
+    --fill-sunken: 220 30% 18% / 0.045;
+    /* How strongly a status colour tints a chip or a notice (`kleaf-tone-*`). */
+    --tone-tint: 0.12;
+    /* A segmented control's chosen segment: a raised chip on the sunken track. */
+    --segment-selected: var(--card);
 
     /* Green fills use dark text. Small accent text uses a deeper green on light surfaces. */
     --accent: 144.9122807 78.8018433% 57.4509804%;
     --accent-foreground: 0 0% 10%;
-    --accent-ink: 146 73% 24%;
+    /* Accent-coloured marks (icons, the focus ring, what is on, chart fills) use the
+       accent itself in both themes, by the owner's choice. Only accent-coloured TEXT
+       has a deeper green on light surfaces (--accent-text), where the bright one
+       cannot be read. */
+    --accent-ink: var(--accent);
+    --accent-text: 146 73% 24%;
     --accent-soft: 145 63% 91%;
     --primary: var(--accent);
     --primary-foreground: var(--accent-foreground);
@@ -49,28 +97,45 @@
     --destructive-foreground: 0 0% 100%;
     --success: 145 52% 29%;
     --warning: 36 80% 41%;
+    /* A status as a fill (a bar, a dot, a meter, a solid badge): the same bright
+       colour in both themes. --success and --warning above are for text. */
+    --success-solid: 132 62% 45%;
+    --warning-solid: 40 78% 58%;
     --danger: var(--destructive);
 
     --input: 0 0% 100%;
-    --border: 0 0% 90.5%;
-    --border-strong: 0 0% 84%;
-    /* A control's edge (inputs, checkboxes, an unchecked switch): 3:1 against the card, popover and page (WCAG 1.4.11). */
-    --control-edge: 0 0% 54%;
+    --border: 220 13% 89%;
+    --border-strong: 218 12% 81%;
+    /* A small control's edge (checkbox, radio, an unchecked switch): 3:1 against the card, popover and page (WCAG 1.4.11). */
+    --control-edge: 218 9% 46%;
+    /* A checkbox, radio or switch that is on: the accent with a dark mark, in both themes. */
+    --control-on: var(--accent);
+    --control-on-foreground: var(--accent-foreground);
+    /* The knob of a switch, on its grey or green track, in both themes. */
+    --control-thumb: 0 0% 100%;
+    /* A text field's or a trigger's edge: quiet at rest (the owner's choice:
+       the field's fill, label and placeholder mark it, and focus turns the
+       edge to the ring colour), firm under the pointer. */
+    --field-edge: var(--border-strong);
+    --field-edge-hover: var(--control-edge);
+    /* The focus ring is the accent, in both themes. */
     --ring: var(--accent);
     --focus: var(--ring);
     accent-color: hsl(var(--accent));
 
-    --overlay: 0 0% 7%;
+    --overlay: 220 16% 9%;
 
-    /* Elevation is for things that float (menus, dialogs); surfaces at rest
-       get a hairline. Shadows are neutral and faint. */
-    --shadow-soft-sm: 0 1px 2px rgb(0 0 0 / 0.04);
-    --shadow-soft:
-      0 2px 3px -2px rgb(0 0 0 / 0.08), 0 4px 6px -2px rgb(0 0 0 / 0.03);
-    --shadow-soft-lg:
-      0 2px 6px rgb(0 0 0 / 0.05), 0 6px 20px -2px rgb(0 0 0 / 0.07);
-    --shadow-soft-xl:
-      0 4px 12px rgb(0 0 0 / 0.07), 0 24px 48px -12px rgb(0 0 0 / 0.16);
+    /* Elevation is for things that float (menus, dialogs); a surface at rest
+       has a hairline and no shadow at all (--shadow-rest). */
+    --shadow-rest: 0 0 #0000;
+    --shadow-soft-sm: 0 1px 2px rgb(22 29 39 / 0.06);
+    --shadow-soft: 0 2px 4px rgb(22 29 39 / 0.08);
+    --shadow-soft-lg: 0 4px 12px rgb(22 29 39 / 0.1);
+    --shadow-soft-xl: 0 4px 24px rgb(22 29 39 / 0.16);
+    /* The primary action is the one control with a body: a stacked contact shadow. */
+    --shadow-action:
+      0 5px 2px rgb(0 0 0 / 0.01), 0 3px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.07),
+      0 0 1px rgb(0 0 0 / 0.08);
 
     /* Motion. Durations: instant is press feedback, fast a hover or a small
        state change, med a surface arriving (popover, dialog, toast, page),
@@ -101,7 +166,7 @@
        the right edge while open (toasts move left of it). */
     --notifications-w: 22rem;
     --notifications-room: 0px;
-    --page-head-h: 5rem;
+    --page-head-h: 4rem;
     --page-strip-h: 3rem;
     /* What the window spends above and below a page's content at rest. */
     --shell-chrome-h: calc(var(--titlebar-h) + var(--panel-inset) + var(--page-head-h));
@@ -109,10 +174,10 @@
     --content-narrow: 64rem;
 
     /* Compact density on a 4px grid. */
-    --layout-pad: clamp(1rem, 2.1vw, 1.75rem);
+    --layout-pad: clamp(0.75rem, 1.8vw, 1.5rem);
     --section-gap: 1rem;
     --control-h: 2rem;
-    --control-px: 0.625rem;
+    --control-px: 0.75rem;
     --table-cell-py: 0.375rem;
     --table-cell-px: 0.75rem;
     --toolbar-gap: 0.5rem;
@@ -126,19 +191,28 @@
 
     /* Toasts: a card like the app's own (card fill, hairline, soft shadow),
        status colours from the theme, accent actions. */
-    --toast-fill: var(--card);
+    --toast-fill: var(--popover);
     --toast-text: var(--foreground);
     --toast-muted: var(--muted-foreground);
-    --toast-action: var(--accent-ink);
-    --toast-success: var(--success);
-    --toast-warning: var(--warning);
+    --toast-action: var(--accent-text);
+    --toast-success: var(--accent);
+    --toast-warning: var(--warning-solid);
     --toast-error: var(--destructive);
-    --toast-info: var(--accent-ink);
+    --toast-info: var(--foreground);
+    /* The glyph on a success or warning badge: dark, as on the primary button. */
+    --toast-on-status: var(--accent-foreground);
     --toast-edge: var(--border-strong);
-    --toast-shadow: rgb(0 0 0 / 0.09);
+    --toast-shadow: rgb(22 29 39 / 0.1);
+  }
+
+  @media (min-resolution: 2dppx) {
+    :root {
+      --hairline-w: 0.5px;
+    }
   }
 
   .sharp {
+    --radius-popup: 0;
     --radius: 0;
     --radius-sm: 0;
     --radius-md: 0;
@@ -146,41 +220,45 @@
     --radius-xl: 0;
   }
 
-  /* Calm, low-contrast greys: no pure black or white, soft hairlines. */
+  /* Midnight: darkness as the substrate. Near-black cool surfaces in four
+     steps (void canvas, carbon card, obsidian floating, slate fill), paper
+     white headings over mist body text, hairlines instead of shadows. */
   .dark {
-    --background: 0 0% 10.5%;
-    --foreground: 0 0% 87%;
-    --card: 0 0% 13.5%;
-    --card-foreground: 0 0% 87%;
-    --popover: 0 0% 16.5%;
-    --popover-foreground: 0 0% 87%;
-    --secondary: 0 0% 19.5%;
-    --secondary-foreground: 0 0% 85%;
-    --muted-foreground: 0 0% 62%;
+    --background: 210 11% 3.5%;
+    --foreground: 217.5 20.5% 84.7%;
+    --heading-foreground: 0 0% 100%;
+    --card: 210 6.25% 6.3%;
+    --popover: 210 4.35% 9%;
+    --secondary: 222.9 9.1% 15.1%;
+    --secondary-hover: 222.9 9% 19%;
+    --muted-foreground: 218.6 6.4% 59%;
+    --subtle-foreground: 218.2 5.3% 40.6%;
 
-    --accent-ink: var(--accent);
-    --accent-soft: 145 40% 17%;
-    --primary-hover: 145 80% 67%;
-    --destructive: 0 62% 63%;
-    --destructive-foreground: 0 0% 10%;
-    --success: 145 42% 50%;
-    --warning: 40 72% 56%;
+    --fill-hover: 220 30% 92% / 0.055;
+    --fill-selected: 220 30% 92% / 0.1;
+    --fill-sunken: 220 30% 92% / 0.03;
+    --segment-selected: var(--fill-selected);
+
+    --accent-text: var(--accent);
+    --accent-soft: 145 40% 14%;
+    --primary-hover: 145 82% 66%;
+    --destructive: 0 79% 63%;
+    --destructive-foreground: 210 11% 3.5%;
+    --success: 132 62% 45%;
+    --warning: 40 78% 58%;
     --danger: var(--destructive);
 
-    --input: 0 0% 11.5%;
-    --border: 0 0% 19.5%;
-    --border-strong: 0 0% 26%;
-    --control-edge: 0 0% 48%;
+    --input: 210 5% 7.5%;
+    --border: 222.9 9.1% 15.1%;
+    --border-strong: 214.3 5.9% 23.3%;
+    --control-edge: 218.2 5.3% 40.6%;
 
-    --overlay: 0 0% 4%;
+    --overlay: 210 11% 2%;
 
-    --shadow-soft-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-soft:
-      0 2px 3px -2px rgb(0 0 0 / 0.4), 0 4px 6px -2px rgb(0 0 0 / 0.3);
-    --shadow-soft-lg:
-      0 2px 6px rgb(0 0 0 / 0.35), 0 8px 24px -4px rgb(0 0 0 / 0.5);
-    --shadow-soft-xl:
-      0 4px 12px rgb(0 0 0 / 0.4), 0 24px 56px -12px rgb(0 0 0 / 0.65);
+    --shadow-soft-sm: 0 2px 4px rgb(0 0 0 / 0.4);
+    --shadow-soft: 0 2px 4px rgb(0 0 0 / 0.4);
+    --shadow-soft-lg: 0 3px 12px rgb(0 0 0 / 0.4);
+    --shadow-soft-xl: 0 4px 32px rgb(8 9 10 / 0.6);
 
     --warning-foreground: 44 70% 76%;
     --warning-border: 40 35% 24%;
@@ -200,11 +278,12 @@
     margin: 0;
     font-family: var(--font-body);
     font-size: 14px;
-    /* Inter a notch above regular, tracked slightly tight: the system's voice. */
-    font-weight: 450;
+    /* Inter at regular weight, tracked slightly tight, with its single-storey
+       alternates and a slashed zero: the system's voice. */
+    font-weight: var(--font-weight-regular);
     line-height: 1.45;
-    letter-spacing: -0.01em;
-    font-feature-settings: "calt", "ss03";
+    letter-spacing: var(--tracking-body);
+    font-feature-settings: "calt", "cv01", "ss03", "zero";
     color: hsl(var(--foreground));
     background-color: hsl(var(--background));
     -webkit-font-smoothing: antialiased;
@@ -219,7 +298,7 @@
   [contenteditable=""],
   [contenteditable="true"],
   [contenteditable="plaintext-only"],
-  [data-korvin-select="text"] {
+  [data-kleaf-select="text"] {
     -webkit-user-select: text;
     user-select: text;
   }
@@ -260,9 +339,10 @@
   h6 {
     margin: 0;
     font-family: var(--font-heading);
-    letter-spacing: -0.015em;
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-heading);
     line-height: 1.25;
-    color: hsl(var(--foreground));
+    color: hsl(var(--heading-foreground));
   }
 
   p {
@@ -293,7 +373,7 @@
 
   /* A dialog's footer is pinned to the bottom of its scroller: a control
      scrolled into view stops above it, ring and all. */
-  :is([data-korvin-dialog-content], [data-dialog-scroll]):has([data-dialog-footer]) {
+  :is([data-kleaf-dialog-content], [data-dialog-scroll]):has([data-dialog-footer]) {
     scroll-padding-bottom: calc(var(--control-h) + 1.75rem + 2px + var(--focus-room));
   }
 
@@ -348,212 +428,9 @@
 }
 
 @layer components {
-  /* ── The gate (setup, unlock, restore) ────────────────────────────────
-     Static rounded tiles surround the centered panel in both themes. */
-  .korvin-gate {
-    --gate-window-surface: #0d0d0d;
-    display: flex;
-    min-height: 100vh;
-    flex-direction: column;
-    padding: 0 0.5rem 0.5rem;
-    background: var(--gate-window-surface);
-    color: #fff;
-  }
-
-  .korvin-gate-bar {
-    display: flex;
-    height: var(--titlebar-h);
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: space-between;
-    /* The right edge shares the panel inset; the left accommodates native window chrome. */
-    margin-left: -0.5rem;
-    padding: 0 0 0 1.25rem;
-  }
-
-  /* macOS: the traffic lights own the bar's left corner; the logo sits after them. */
-  .korvin-gate-bar[data-traffic-lights] {
-    padding-left: 5.25rem;
-  }
-
-  .korvin-gate-frame {
-    position: relative;
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-    border-radius: var(--radius-xl);
-    background: #171717;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
-    isolation: isolate;
-  }
-
-  .korvin-gate:has([data-backdrop="geometry"]) {
-    --gate-window-surface: hsl(var(--background));
-    --unlock-surface: hsl(var(--card));
-    height: 100dvh;
-    overflow-y: auto;
-    --unlock-grid: hsl(var(--border));
-    --unlock-hatch: hsl(var(--border-strong));
-    color: hsl(var(--foreground));
-  }
-
-  .korvin-unlock-lines {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    background: var(--unlock-surface);
-    pointer-events: none;
-  }
-
-  .korvin-outgoing-pattern {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-
-  .korvin-outgoing-pattern[data-dashboard] {
-    position: fixed;
-    z-index: 145;
-  }
-
-  .korvin-outgoing-pattern canvas {
-    border-radius: var(--radius-xl);
-    animation: korvin-fade-out var(--dur-slow) var(--ease-out) both;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .korvin-gate-content {
-      animation: korvin-gate-content-in calc(var(--dur-med) + var(--dur-fast)) var(--ease-in-out) backwards;
-    }
-  }
-
-  .korvin-gate-frame[data-backdrop="geometry"] {
-    flex: 1 0 auto;
-    container-type: inline-size;
-  }
-
-  .korvin-gate-frame[data-backdrop="geometry"] .korvin-gate-stage {
-    position: relative;
-    padding: 1rem 1rem calc(1rem + var(--titlebar-h) - 0.5rem);
-  }
-
-  /* Reserve the expanded country/currency, passphrase, recovery and restore layouts. */
-  .korvin-gate-frame:is([data-pattern="1"], [data-pattern="2"], [data-pattern="3"], [data-pattern="6"]) {
-    --reserved-rows: 3;
-  }
-
-  @container (max-width: 24rem) {
-    .korvin-gate-frame:is([data-pattern="1"], [data-pattern="2"], [data-pattern="3"], [data-pattern="6"]) .korvin-unlock-panel {
-      --reserved-rows: 4;
-    }
-  }
-
-  @container (max-width: 20rem) {
-    .korvin-gate-frame:is([data-pattern="1"], [data-pattern="2"], [data-pattern="3"], [data-pattern="6"]) .korvin-unlock-panel {
-      --reserved-rows: 5;
-    }
-  }
-
-  .korvin-unlock-panel {
-    --cell: min(13.5rem, clamp(10rem, 27dvh, 13.5rem), calc((100cqw - 2rem) / 2));
-    width: calc(2 * var(--cell));
-    min-height: calc(var(--reserved-rows, 2) * var(--cell));
-    height: calc-size(auto, round(up, size, var(--cell)));
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    justify-content: safe center;
-    padding: clamp(1.25rem, 3.5vw, 2.75rem);
-    border: 1px solid hsl(var(--border));
-    border-radius: 8px;
-    background: var(--gate-window-surface);
-    color: hsl(var(--card-foreground));
-  }
-
-  .korvin-gate-content {
-    flex: 1;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    align-items: start;
-    min-width: 0;
-  }
-
-  .korvin-gate-fields {
-    grid-row: 2;
-    align-self: center;
-    display: grid;
-    gap: 1rem;
-    min-width: 0;
-  }
-  .korvin-gate-fields + button { grid-row: 3; }
-  .korvin-gate-fields > *,
-  .korvin-gate-content > *,
-  .korvin-unlock-panel form > * {
-    min-width: 0;
-    max-width: 100%;
-  }
-  .korvin-unlock-panel button {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .korvin-unlock-panel { overflow-wrap: anywhere; }
-  .korvin-unlock-panel form > button[type="submit"] {
-    min-height: var(--control-h);
-    height: auto;
-    padding-block: 0.375rem;
-  }
-
-  .korvin-unlock-title {
-    margin: 1rem 0 1.5rem;
-    font-size: clamp(1.35rem, 2vw, 1.6rem);
-    line-height: 1.2;
-    font-weight: 600;
-    letter-spacing: -0.035em;
-  }
-
-  .korvin-gate-stage {
-    display: flex;
-    width: 100%;
-    flex-direction: column;
-    align-items: center;
-    justify-content: safe center;
-    gap: clamp(1.25rem, 3vh, 2rem);
-    padding: 2rem 1.25rem;
-  }
-
-  .korvin-gate-tools,
-  .korvin-gate-ways {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    min-width: 0;
-    gap: 0.25rem;
-  }
-  .korvin-gate-tools { margin-left: auto; }
-  .korvin-gate-ways {
-    gap: 0.75rem;
-    font-size: 0.8125rem;
-    color: hsl(var(--muted-foreground));
-  }
-  .korvin-action-prompt { color: color-mix(in srgb, currentColor 86%, hsl(var(--background))); }
-  .korvin-gate-ways svg { display: none; }
-
-  @media (max-width: 90rem) {
-    .korvin-action-prompt { display: none; }
-  }
-  @media (max-width: 64rem) {
-    .korvin-gate-ways { gap: 0; }
-    .korvin-gate-ways button { width: var(--control-h); padding-inline: 0; }
-    .korvin-gate-ways button span { display: none; }
-    .korvin-gate-ways svg { display: block; width: 1rem; height: 1rem; }
-  }
-
-  .korvin-kicker {
+  .kleaf-kicker {
     font-size: 0.68rem;
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: hsl(var(--muted-foreground));
@@ -561,39 +438,39 @@
 
   /* A page's heading inside the page (a detail page's record name, or any
      page rendered outside the shell). In the shell, a list page's title is
-     the panel head's (.korvin-page-title). */
-  .korvin-header-title {
+     the panel head's (.kleaf-page-title). */
+  .kleaf-header-title {
     font-family: var(--font-heading);
     font-size: 1.375rem;
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
     line-height: 1.25;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-heading);
     text-wrap: balance;
   }
 
   /* The page's title in the panel head: 28px at rest, drawn at 15px once the
      head has pinned as its slim strip (scaled, so the row never reflows). */
-  .korvin-page-title {
+  .kleaf-page-title {
     min-width: 0;
     overflow: hidden;
     font-size: 1.75rem;
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
     line-height: 2.25rem;
-    letter-spacing: -0.025em;
+    letter-spacing: var(--tracking-display);
     text-overflow: ellipsis;
     white-space: nowrap;
     transform-origin: left center;
     transition: transform var(--dur-fast) var(--ease-out);
   }
 
-  .korvin-page-head[data-stuck] .korvin-page-title {
+  .kleaf-page-head[data-stuck] .kleaf-page-title {
     transform: scale(0.536);
   }
 
   /* A page keeps to the content column, centred in the panel, in line with
      the head's title and actions. A narrow page (settings) keeps the
      column's left edge. */
-  .korvin-page {
+  .kleaf-page {
     display: flex;
     max-width: var(--content-max);
     margin-inline: auto;
@@ -601,7 +478,7 @@
     gap: var(--section-gap);
   }
 
-  .korvin-page[data-width="narrow"] {
+  .kleaf-page[data-width="narrow"] {
     max-width: var(--content-narrow);
     margin-inline-start: 0;
   }
@@ -609,24 +486,12 @@
   /* The list-table frame carries the SAME opaque surface the pinned cells
      paint, so a pinned cell never leaves a sub-pixel shade seam against its
      transparent neighbour over a page accent/gradient. */
-  .korvin-dt-frame {
+  .kleaf-dt-frame {
     background-color: var(--dt-surface, hsl(var(--card)));
   }
 
-  /* The header row sits on ONE flat NEUTRAL tone — deliberately not tied to
-     the page accent — so it reads as a plain band against the rows. Uses
-     --secondary (the neutral grey; NOT --muted, which is redefined to
-     --muted-foreground here) with alpha, so it adapts to dark mode. Kept as
-     a background-IMAGE (a single-stop gradient) rather than background-color
-     so it LAYERS over the pinned header cell's frosted-glass
-     background-color instead of clobbering it — the actions header takes the
-     same tone as the rest of the header row. */
-  .korvin-dt-head {
-    background-image: linear-gradient(
-      hsl(var(--secondary) / 0.5),
-      hsl(var(--secondary) / 0.5)
-    );
-  }
+  /* The header row has no band: it reads as the first row, its labels muted
+     (DATA_TABLE_HEAD_CELL_CLASS). The class stays as the header cells' hook. */
 
   /* ── List-table pinned column (frosted glass — shadcn/data-table29) ────
      The pinned column is a FROSTED-GLASS panel, not an opaque mask: a
@@ -660,8 +525,8 @@
      visibly trail because it composites over an independently transitioning
      row. List-table hover is therefore intentionally immediate on both the
      row and pinned cells; bare presentation tables keep their normal motion. */
-  .korvin-dt-frame tbody tr,
-  .korvin-dt-frame tbody td[data-dt-pinned] {
+  .kleaf-dt-frame tbody tr,
+  .kleaf-dt-frame tbody td[data-dt-pinned] {
     transition-property: none;
   }
   [data-dt-pinned]::before {
@@ -673,28 +538,19 @@
     -webkit-backdrop-filter: blur(8px) saturate(1.4);
     backdrop-filter: blur(8px) saturate(1.4);
   }
-  /* Muted rows (register-closure suggestions) render at bg-muted/30 —
-     Tailwind's `muted` maps to --secondary (see tailwind.config), NOT the
-     --muted CSS var, which is redefined to --muted-foreground here. */
-  tr.korvin-dt-row-muted > td[data-dt-pinned] {
-    --dt-row: color-mix(
-      in srgb,
-      hsl(var(--secondary)) 30%,
-      var(--dt-surface, hsl(var(--card)))
-    );
+  /* Muted rows (register-closure suggestions) sit on the sunken wash; the
+     pinned cell lays the same wash over its glass. */
+  tr.kleaf-dt-row-muted > td[data-dt-pinned] {
+    background-image: linear-gradient(hsl(var(--fill-sunken)), hsl(var(--fill-sunken)));
   }
-  /* Row hover is bg-secondary/50 (TableRow). MUST come after the muted rule (equal
-     specificity) so a hovered muted row takes the hover colour, as the row
-     itself does. */
+  /* Row hover is the hover wash (TableRow). The pinned cell lays the same
+     wash over its glass, so the actions column hovers with its row (the
+     glass lets a little of the row's own wash through, well under a step). */
   tr:hover > td[data-dt-pinned] {
-    --dt-row: color-mix(
-      in srgb,
-      hsl(var(--secondary)) 50%,
-      var(--dt-surface, hsl(var(--card)))
-    );
+    background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
   }
   /* Attention rows (register closures with warnings) hover at bg-warning/5. */
-  tr.korvin-dt-row-attention:hover > td[data-dt-pinned] {
+  tr.kleaf-dt-row-attention:hover > td[data-dt-pinned] {
     --dt-row: color-mix(
       in srgb,
       hsl(var(--warning)) 5%,
@@ -725,110 +581,121 @@
     }
   }
 
+  @media (hover: hover) {
+    .kleaf-field-control:hover:not(:focus-within, :disabled, [aria-disabled="true"], [aria-invalid="true"], [data-disabled], [readonly], [data-state="open"], [aria-expanded="true"], :has(> input:is(:disabled, [readonly]))) {
+      border-color: hsl(var(--field-edge-hover));
+    }
+  }
+
+  /* A read-only field sits sunken and takes no hover edge. */
+  .kleaf-field-control:is([readonly], :has(> input[readonly])) {
+    background-image: linear-gradient(hsl(var(--fill-sunken)), hsl(var(--fill-sunken)));
+  }
+
   /* Use the same accent edge in both themes with a contrasting outer keyline. */
-  .korvin-field-control:focus,
-  .korvin-field-control:focus-visible,
-  .korvin-field-control:focus-within {
+  .kleaf-field-control:focus,
+  .kleaf-field-control:focus-visible,
+  .kleaf-field-control:focus-within {
     border-color: hsl(var(--ring));
     box-shadow: 0 0 0 1px hsl(var(--accent-ink)), 0 0 0 3px hsl(var(--ring) / 0.16);
     outline: none;
   }
 
-  .korvin-field-control[aria-invalid="true"] {
+  .kleaf-field-control[aria-invalid="true"] {
     border-color: hsl(var(--destructive));
   }
 
-  .korvin-field-control[aria-invalid="true"]:focus-visible {
+  .kleaf-field-control[aria-invalid="true"]:focus-visible {
     box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.16);
   }
 
-  :is(.korvin-number-field, .korvin-money-field) {
+  :is(.kleaf-number-field, .kleaf-money-field) {
     --number-stepper-width: 1.5rem;
     --number-stepper-inset: 3px;
   }
 
-  .korvin-number-field {
+  .kleaf-number-field {
     display: flex;
     min-inline-size: 0;
   }
 
-  .korvin-number-field:has(> .w-full) {
+  .kleaf-number-field:has(> .w-full) {
     inline-size: 100%;
   }
 
-  input.korvin-number-input {
+  input.kleaf-number-input {
     min-inline-size: 0;
     padding-inline-end: calc(var(--number-stepper-width) + var(--number-stepper-inset) + 5px);
     appearance: textfield;
   }
 
-  .korvin-number-input::-webkit-inner-spin-button,
-  .korvin-number-input::-webkit-outer-spin-button {
+  .kleaf-number-input::-webkit-inner-spin-button,
+  .kleaf-number-input::-webkit-outer-spin-button {
     appearance: none;
     margin: 0;
   }
 
-  .korvin-number-stepper {
+  .kleaf-number-stepper {
     position: relative;
     inline-size: 0;
     flex: none;
   }
 
-  .korvin-number-stepper > button {
+  .kleaf-number-stepper > button {
     position: absolute;
     inset-inline-end: var(--number-stepper-inset);
     inline-size: var(--number-stepper-width);
     display: grid;
     place-items: center;
     color: hsl(var(--muted-foreground));
-    background: hsl(var(--secondary) / 0.65);
+    background: hsl(var(--fill-sunken));
     transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
   }
 
-  .korvin-number-stepper > button:first-child {
+  .kleaf-number-stepper > button:first-child {
     inset-block: 3px calc(50% + 0.5px);
     border-start-start-radius: var(--radius-sm);
     border-start-end-radius: var(--radius-sm);
   }
 
-  .korvin-number-stepper > button:last-child {
+  .kleaf-number-stepper > button:last-child {
     inset-block: calc(50% + 0.5px) 3px;
     border-end-start-radius: var(--radius-sm);
     border-end-end-radius: var(--radius-sm);
   }
 
-  .korvin-number-stepper > button:not(:disabled):hover,
-  .korvin-number-stepper > button:focus-visible {
+  .kleaf-number-stepper > button:not(:disabled):hover,
+  .kleaf-number-stepper > button:focus-visible {
     color: hsl(var(--foreground));
-    background: hsl(var(--secondary));
+    background: hsl(var(--fill-hover));
   }
 
-  .korvin-number-stepper > button:not(:disabled):active {
+  .kleaf-number-stepper > button:not(:disabled):active {
     background: hsl(var(--border-strong));
   }
 
-  .korvin-number-stepper > button:disabled {
+  .kleaf-number-stepper > button:disabled {
     opacity: 0.45;
   }
 
-  .korvin-number-stepper svg {
+  .kleaf-number-stepper svg {
     width: 0.75rem;
     height: 0.75rem;
   }
 
-  .korvin-money-field {
+  .kleaf-money-field {
     --currency-symbol-inset: var(--control-px);
   }
 
-  .korvin-money-field[data-number-field] {
+  .kleaf-money-field[data-number-field] {
     --currency-symbol-inset: calc(var(--number-stepper-width) + var(--number-stepper-inset) + 0.375rem);
   }
 
-  .korvin-money-suffix {
+  .kleaf-money-suffix {
     inset-inline-end: var(--currency-symbol-inset);
   }
 
-  input.korvin-money-input {
+  input.kleaf-money-input {
     padding-inline-end: calc(var(--currency-symbol-inset) + var(--currency-symbol-width) + 0.5rem);
   }
 
@@ -838,7 +705,7 @@
      size, the neutral fill while highlighted (Radix data-highlighted, keyboard focus,
      cmdk data-selected), the chosen one ticked on the left. cmdk writes
      data-disabled="false" on enabled rows, hence the :not(). */
-  .korvin-option {
+  .kleaf-option {
     position: relative;
     display: flex;
     min-height: var(--control-h);
@@ -855,21 +722,37 @@
     transition: background-color var(--dur-fast) var(--ease-out);
   }
 
-  .korvin-option:is(:focus-visible, [data-highlighted], [data-selected="true"]) {
-    background-color: hsl(var(--secondary));
+  /* The row under the pointer or the keys: the hover wash, like every other
+     row. Radix and cmdk mark it (data-highlighted, data-selected); a list of
+     plain buttons marks it with aria-selected or the pointer. */
+  .kleaf-option:is(:focus-visible, [data-highlighted], [data-selected="true"], [aria-selected="true"]) {
+    background-color: hsl(var(--fill-hover));
   }
 
-  .korvin-option:is([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"]) {
+  @media (hover: hover) {
+    :is(button, a).kleaf-option:not([role="option"]):hover {
+      background-color: hsl(var(--fill-hover));
+    }
+  }
+
+  /* A list of options that are ticked on and off (a table's filter): being
+     chosen is the tick's job, so only the row under the pointer or the keys
+     takes the wash. */
+  .kleaf-option[data-checkable][aria-selected="true"]:not([data-highlighted], :focus-visible) {
+    background-color: transparent;
+  }
+
+  .kleaf-option:is([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"]) {
     pointer-events: none;
     opacity: 0.5;
   }
 
   /* Room on the left for the tick, so every label starts at the same x. */
-  .korvin-option-inset {
+  .kleaf-option-inset {
     padding-left: 2rem;
   }
 
-  .korvin-option-check {
+  .kleaf-option-check {
     position: absolute;
     left: 0.5rem;
     display: flex;
@@ -879,15 +762,15 @@
     justify-content: center;
   }
 
-  .korvin-field-label[for]:has(+ .korvin-field-control),
-  .korvin-field-label[for]:has(+ div > .korvin-field-control) {
+  .kleaf-field-label[for]:has(+ .kleaf-field-control),
+  .kleaf-field-label[for]:has(+ div > .kleaf-field-control) {
     display: inline-flex;
     margin: 0;
     padding: 0;
     border-radius: 0;
     background: transparent;
     font-size: 0.8125rem;
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     letter-spacing: 0;
     line-height: 1.3;
     text-transform: none;
@@ -898,12 +781,12 @@
      Labels beside switches and checkboxes keep their own row alignment. */
   :is(
     [data-slot="field"] > [data-slot="field-label"],
-    .korvin-field-label:has(+ .korvin-field-control, + :is(div, span) .korvin-field-control)
+    .kleaf-field-label:has(+ .kleaf-field-control, + :is(div, span) .kleaf-field-control)
   ):not(.sr-only) {
     margin-inline: var(--field-label-inset, var(--radius-md));
   }
 
-  .korvin-field-label-row {
+  .kleaf-field-label-row {
     padding-inline: var(--radius-md);
   }
 
@@ -915,22 +798,22 @@
     --field-label-inset: var(--radius-xl);
   }
 
-  .korvin-search-field {
+  .kleaf-search-field {
     position: relative;
-    --korvin-search-accessory-size: 2rem;
-    --korvin-search-accessory-inset: calc(
-      (var(--control-h) - var(--korvin-search-accessory-size)) / 2
+    --kleaf-search-accessory-size: 2rem;
+    --kleaf-search-accessory-inset: calc(
+      (var(--control-h) - var(--kleaf-search-accessory-size)) / 2
     );
-    --korvin-search-accessory-gap: 0.25rem;
-    --korvin-search-shortcut-inset: var(--control-px);
-    --korvin-search-shortcut-pad-x: 0.42rem;
-    --korvin-search-shortcut-min-width: calc(
-      1ch + (var(--korvin-search-shortcut-pad-x) * 2)
+    --kleaf-search-accessory-gap: 0.25rem;
+    --kleaf-search-shortcut-inset: var(--control-px);
+    --kleaf-search-shortcut-pad-x: 0.42rem;
+    --kleaf-search-shortcut-min-width: calc(
+      1ch + (var(--kleaf-search-shortcut-pad-x) * 2)
     );
     width: 100%;
   }
 
-  .korvin-search-icon {
+  .kleaf-search-icon {
     pointer-events: none;
     position: absolute;
     display: inline-flex;
@@ -944,95 +827,95 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-search-input::-webkit-search-cancel-button {
+  .kleaf-search-input::-webkit-search-cancel-button {
     appearance: none;
   }
 
-  .korvin-search-field[data-accessory="clear"] .korvin-search-input {
+  .kleaf-search-field[data-accessory="clear"] .kleaf-search-input {
     padding-right: calc(
-      var(--korvin-search-accessory-size) +
-        (var(--korvin-search-accessory-inset) * 2) +
-        var(--korvin-search-accessory-gap)
+      var(--kleaf-search-accessory-size) +
+        (var(--kleaf-search-accessory-inset) * 2) +
+        var(--kleaf-search-accessory-gap)
     );
   }
 
-  .korvin-search-field[data-accessory="shortcut"] .korvin-search-input {
+  .kleaf-search-field[data-accessory="shortcut"] .kleaf-search-input {
     padding-right: calc(
-      var(--korvin-search-shortcut-min-width) +
-        var(--korvin-search-shortcut-inset) + var(--korvin-search-accessory-gap)
+      var(--kleaf-search-shortcut-min-width) +
+        var(--kleaf-search-shortcut-inset) + var(--kleaf-search-accessory-gap)
     );
   }
 
   /* Two classes: the icon button is `relative` for its hit area, and this must win. */
-  .korvin-search-field .korvin-search-clear {
+  .kleaf-search-field .kleaf-search-clear {
     /* Centred by its margins, so the button's press transform stays its own. */
     position: absolute;
-    right: var(--korvin-search-accessory-inset);
+    right: var(--kleaf-search-accessory-inset);
     top: 0;
     bottom: 0;
     margin-block: auto;
   }
 
-  .korvin-search-shortcut {
+  .kleaf-search-shortcut {
     pointer-events: none;
     position: absolute;
-    right: var(--korvin-search-shortcut-inset);
+    right: var(--kleaf-search-shortcut-inset);
     top: 50%;
     transform: translateY(-50%);
     border-radius: 999px;
     border: 1px solid hsl(var(--border-strong) / 0.72);
-    background: hsl(var(--secondary) / 0.72);
-    padding: 0.1rem var(--korvin-search-shortcut-pad-x);
-    min-width: var(--korvin-search-shortcut-min-width);
+    background: hsl(var(--fill-sunken));
+    padding: 0.1rem var(--kleaf-search-shortcut-pad-x);
+    min-width: var(--kleaf-search-shortcut-min-width);
     font-family: var(--font-mono);
     font-size: 0.64rem;
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
     letter-spacing: 0.02em;
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-dialog-empty {
+  .kleaf-dialog-empty {
     border-radius: var(--radius-md);
     border: 1px dashed hsl(var(--border-strong) / 0.7);
-    background: hsl(var(--secondary) / 0.4);
+    background: hsl(var(--fill-sunken));
     color: hsl(var(--muted-foreground));
   }
 
   /* Doubled so it outranks the button variant's text-foreground utility, which Tailwind emits later. */
-  .korvin-dialog-danger-action.korvin-dialog-danger-action {
+  .kleaf-dialog-danger-action.kleaf-dialog-danger-action {
     color: hsl(var(--destructive));
   }
 
-  .korvin-dialog-danger-action.korvin-dialog-danger-action:hover {
+  .kleaf-dialog-danger-action.kleaf-dialog-danger-action:hover {
     color: hsl(var(--destructive));
     background: hsl(var(--destructive) / 0.1);
   }
 
-  .korvin-icon-action {
+  .kleaf-icon-action {
     color: hsl(var(--foreground) / 0.62);
   }
 
-  .korvin-icon-action:hover {
+  .kleaf-icon-action:hover {
     color: hsl(var(--foreground));
-    background: hsl(var(--secondary));
+    background: hsl(var(--fill-hover));
   }
 
-  .korvin-dialog-rating-active {
+  .kleaf-dialog-rating-active {
     color: hsl(var(--accent-ink));
     fill: hsl(var(--accent-ink));
   }
 
-  .korvin-dialog-required {
+  .kleaf-dialog-required {
     color: hsl(var(--destructive));
   }
 
   /* Shared layout/typography utilities (see CLAUDE.md "Shared UI primitives").
      When the same utility-class string starts repeating across files, promote
-     it to a korvin-* class here instead of copy-pasting it. */
+     it to a kleaf-* class here instead of copy-pasting it. */
 
   /* Page-content container: page grids respond to the actual content width
      rather than the viewport. */
-  .korvin-shell-content {
+  .kleaf-shell-content {
     max-width: var(--content-max);
     margin-inline: auto;
     container-type: inline-size;
@@ -1043,20 +926,20 @@
      The page's own scroll container, a card inset from the window. Its
      scrollbar starts under the pinned strip, so the thumb never runs under
      the strip or the window buttons. */
-  .korvin-shell-panel {
+  .kleaf-shell-panel {
     scrollbar-gutter: stable;
     /* A control scrolled into view clears the pinned strip, ring and all. */
     scroll-padding-top: calc(var(--page-strip-h) + var(--focus-room));
   }
 
-  .korvin-shell-panel::-webkit-scrollbar-track {
+  .kleaf-shell-panel::-webkit-scrollbar-track {
     margin-block: var(--page-strip-h) var(--radius-xl);
   }
 
   /* The panel's head: the page's title row at the bottom of an 80px band.
      Sticky with a negative top, so the band scrolls away until only the row
      is left, pinned as a slim strip with a frosted fill and a hairline. */
-  .korvin-page-head {
+  .kleaf-page-head {
     position: sticky;
     top: calc(var(--page-strip-h) - var(--page-head-h));
     z-index: 30;
@@ -1070,7 +953,7 @@
   }
 
   /* Align the title and actions with the straight top edge of the page's cards. */
-  .korvin-page-head-col {
+  .kleaf-page-head-col {
     display: flex;
     width: 100%;
     max-width: var(--content-max);
@@ -1089,27 +972,27 @@
   /* ── The notification center (NotificationCenter) ────────────────────
      A card like the page panel, under the top bar at the window's right.
      From 1360px it sits beside the page, which narrows to make room (the
-     page frame's right padding, .korvin-shell-frame); below that it lies
+     page frame's right padding, .kleaf-shell-frame); below that it lies
      over the page with the floating shadow. It slides 16px in from the
      right and fades, on the motion tokens, and is out of the tab order
      (visibility) once it has gone. */
-  .korvin-shell-frame {
+  .kleaf-shell-frame {
     padding-right: var(--panel-inset);
   }
 
   @media (min-width: 1360px) {
-    .korvin-shell-frame {
+    .kleaf-shell-frame {
       padding-right: calc(var(--panel-inset) + var(--notifications-room));
     }
   }
 
-  .korvin-notifications {
+  .kleaf-notifications {
     transition:
       transform var(--dur-med) var(--ease-out),
       opacity var(--dur-med) var(--ease-out);
   }
 
-  .korvin-notifications[data-state="closed"] {
+  .kleaf-notifications[data-state="closed"] {
     visibility: hidden;
     pointer-events: none;
     opacity: 0;
@@ -1121,23 +1004,23 @@
   }
 
   @media (max-width: 1359.98px) {
-    .korvin-notifications {
+    .kleaf-notifications {
       box-shadow: var(--shadow-soft-lg);
     }
   }
 
-  .korvin-page-head[data-stuck] {
+  .kleaf-page-head[data-stuck] {
     background-color: hsl(var(--card) / 0.86);
     box-shadow: inset 0 -1px 0 hsl(var(--border));
     backdrop-filter: blur(12px);
   }
 
   /* Standard metric-tile grid at the top of every service page. */
-  .korvin-metric-grid {
+  .kleaf-metric-grid {
     @apply grid gap-4;
   }
   @container shell (min-width: 40rem) {
-    .korvin-metric-grid {
+    .kleaf-metric-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -1145,13 +1028,13 @@
      about 46rem of content, and a tile's figure fits a quarter of it. A row
      of two or three tiles shares the width instead of leaving a gap. */
   @container shell (min-width: 44rem) {
-    .korvin-metric-grid {
+    .kleaf-metric-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .korvin-metric-grid:has(> :last-child:nth-child(2)) {
+    .kleaf-metric-grid:has(> :last-child:nth-child(2)) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .korvin-metric-grid:has(> :last-child:nth-child(3)) {
+    .kleaf-metric-grid:has(> :last-child:nth-child(3)) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
@@ -1160,39 +1043,39 @@
      of its own while a row is narrow (a 1024px window), the others sharing
      the row under it; from 60rem it is two columns of one row (2 + 1 + 1 + 1). */
   @container shell (min-width: 40rem) {
-    .korvin-metric-grid > [data-variant="hero"] {
+    .kleaf-metric-grid > [data-variant="hero"] {
       grid-column: 1 / -1;
     }
     /* Two across: the odd tile left under the hero fills its row. */
-    .korvin-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even) {
       grid-column: 1 / -1;
     }
   }
   @container shell (min-width: 44rem) {
-    .korvin-metric-grid:has(> [data-variant="hero"]) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
       grid-template-columns: minmax(0, 1fr);
     }
-    .korvin-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even):not([data-variant="hero"]) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even):not([data-variant="hero"]) {
       grid-column: auto;
     }
   }
   @container shell (min-width: 60rem) {
-    .korvin-metric-grid:has(> [data-variant="hero"]) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]) {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
-    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .korvin-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
+    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .korvin-metric-grid > [data-variant="hero"] {
+    .kleaf-metric-grid > [data-variant="hero"] {
       grid-column: span 2;
     }
   }
@@ -1203,14 +1086,14 @@
      is squeezed. A linked tile's label stretches over the whole card (one
      focus stop, one hit area) and draws the focus ring round the card; the
      period switch sits above it. */
-  .korvin-metric-tile {
+  .kleaf-metric-tile {
     position: relative;
     transition: border-color var(--dur-fast) var(--ease-out);
   }
 
   /* The query container sits inside the tile: containment would stop the
      tile itself from being a subgrid. */
-  .korvin-metric-body {
+  .kleaf-metric-body {
     display: flex;
     flex-direction: column;
     container: metric / inline-size;
@@ -1218,43 +1101,43 @@
 
   /* In a grid of tiles, a row's labels and figures line up: each tile is two
      rows of the grid (label, then the rest), whatever wraps in its label. */
-  .korvin-metric-grid > .korvin-metric-tile {
+  .kleaf-metric-grid > .kleaf-metric-tile {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
     row-gap: 0.75rem;
   }
 
-  .korvin-metric-tile:has(.korvin-metric-hit:hover) {
+  .kleaf-metric-tile:has(.kleaf-metric-hit:hover) {
     border-color: hsl(var(--border-strong));
   }
 
-  .korvin-metric-hit {
+  .kleaf-metric-hit {
     color: inherit;
     text-align: left;
   }
 
-  .korvin-metric-hit::after {
+  .kleaf-metric-hit::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
   }
 
-  .korvin-metric-tile:has(.korvin-metric-hit:hover) .korvin-metric-hit {
+  .kleaf-metric-tile:has(.kleaf-metric-hit:hover) .kleaf-metric-hit {
     color: hsl(var(--foreground));
   }
 
-  .korvin-metric-hit:focus-visible {
+  .kleaf-metric-hit:focus-visible {
     outline: none;
   }
 
-  .korvin-metric-hit:focus-visible::after {
+  .kleaf-metric-hit:focus-visible::after {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 
-  .korvin-metric-period {
+  .kleaf-metric-period {
     position: relative;
     z-index: 1;
     margin-block: -0.125rem;
@@ -1262,13 +1145,13 @@
   }
 
   /* 32px to aim at, like every small control. */
-  .korvin-metric-period::before {
+  .kleaf-metric-period::before {
     content: "";
     position: absolute;
     inset: -0.25rem;
   }
 
-  .korvin-metric-period svg {
+  .kleaf-metric-period svg {
     width: 0.75rem;
     height: 0.75rem;
   }
@@ -1276,7 +1159,7 @@
   /* Narrow: the figure, its line, then the chart across the tile. Wide: the
      chart beside the figure and the line under both, so it is never cut.
      Every variant but `standard` keeps the stacked order at any width. */
-  .korvin-metric-layout {
+  .kleaf-metric-layout {
     --metric-chart-justify: flex-start;
     display: grid;
     flex: 1;
@@ -1289,24 +1172,24 @@
   /* Every figure's line box ends 2.25rem under the label row, whatever its
      size, so a row's figures share a baseline: the padding is 2.25rem less
      the variant's line height. */
-  .korvin-metric-figure {
+  .kleaf-metric-figure {
     grid-area: figure;
     overflow: hidden;
     padding-top: 0.5rem;
     font-size: 1.25rem;
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
     line-height: 1.75rem;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .korvin-metric-hint {
+  .kleaf-metric-hint {
     grid-area: hint;
   }
 
   /* The picture sits on the tile's floor, so a row's pictures line up too. */
-  .korvin-metric-chart {
+  .kleaf-metric-chart {
     grid-area: chart;
     align-self: end;
     min-width: 0;
@@ -1316,101 +1199,101 @@
   /* Side by side once the figure keeps 11rem beside the chart (a row of two
      or three tiles). */
   @container metric (min-width: 18rem) {
-    [data-variant="standard"] .korvin-metric-layout:has(> .korvin-metric-chart) {
+    [data-variant="standard"] .kleaf-metric-layout:has(> .kleaf-metric-chart) {
       --metric-chart-justify: flex-end;
       grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 38%);
       grid-template-rows: auto 1fr;
       grid-template-areas: "figure chart" "hint hint";
     }
-    [data-variant="standard"] .korvin-metric-chart {
+    [data-variant="standard"] .kleaf-metric-chart {
       margin-top: 0;
     }
   }
 
   @container metric (min-width: 14rem) {
-    .korvin-metric-figure {
+    .kleaf-metric-figure {
       font-size: 1.375rem;
     }
   }
 
-  .korvin-metric-change {
+  .kleaf-metric-change {
     display: inline-flex;
     align-items: center;
     gap: 0.125rem;
     margin-left: 0.5rem;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
   }
 
-  .korvin-metric-change svg {
+  .kleaf-metric-change svg {
     width: 0.75rem;
     height: 0.75rem;
   }
 
   /* Hero: the page's one figure, large, and a chart across its two columns. */
-  .korvin-metric-tile[data-variant="hero"] {
+  .kleaf-metric-tile[data-variant="hero"] {
     --metric-chart-h: 4.5rem;
   }
 
-  .korvin-metric-tile[data-variant="hero"] .korvin-metric-figure {
+  .kleaf-metric-tile[data-variant="hero"] .kleaf-metric-figure {
     padding-top: 0;
     font-size: 2rem;
     line-height: 2.25rem;
-    letter-spacing: -0.03em;
+    letter-spacing: var(--tracking-display);
   }
 
-  .korvin-metric-tile[data-variant="hero"] .korvin-metric-chart {
+  .kleaf-metric-tile[data-variant="hero"] .kleaf-metric-chart {
     margin-top: 1rem;
   }
 
   /* A hero with a row to itself (a 1024px window) draws its chart beside
      the figure, so the row stays as low as the tiles under it. */
   @container metric (min-width: 32rem) {
-    [data-variant="hero"] .korvin-metric-layout:has(> .korvin-metric-chart) {
+    [data-variant="hero"] .kleaf-metric-layout:has(> .kleaf-metric-chart) {
       --metric-chart-justify: flex-end;
       grid-template-columns: minmax(0, 1fr) minmax(0, 60%);
       grid-template-rows: auto 1fr;
       grid-template-areas: "figure chart" "hint chart";
     }
-    [data-variant="hero"] .korvin-metric-chart {
+    [data-variant="hero"] .kleaf-metric-chart {
       margin-top: 0;
     }
   }
 
   /* Status: a fact at text size (its quiet surface is set on the Card). */
-  .korvin-metric-tile[data-variant="status"] .korvin-metric-figure {
+  .kleaf-metric-tile[data-variant="status"] .kleaf-metric-figure {
     padding-top: 0.75rem;
     font-size: 1rem;
     line-height: 1.5rem;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-heading);
   }
 
   /* Attention: tinted while it holds records (on the Card); the icon takes the tone. */
-  .korvin-metric-tile[data-alert="warning"] .korvin-metric-icon {
+  .kleaf-metric-tile[data-alert="warning"] .kleaf-metric-icon {
     color: hsl(var(--warning));
   }
 
-  .korvin-metric-tile[data-alert="danger"] .korvin-metric-icon {
+  .kleaf-metric-tile[data-alert="danger"] .kleaf-metric-icon {
     color: hsl(var(--destructive));
   }
 
-  .korvin-metric-items {
+  .kleaf-metric-items {
     display: grid;
     gap: 0.125rem;
     font-size: 0.8125rem;
     line-height: 1.25rem;
   }
 
-  .korvin-metric-items > li {
+  .kleaf-metric-items > li {
     display: flex;
     min-width: 0;
     gap: 0.75rem;
     justify-content: space-between;
   }
 
-  .korvin-metric-clear {
+  .kleaf-metric-clear {
     display: flex;
     align-items: center;
     gap: 0.375rem;
@@ -1419,13 +1302,13 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .korvin-metric-clear svg {
+  .kleaf-metric-clear svg {
     width: 1rem;
     height: 1rem;
   }
 
   /* Breakdown: the parts under the bar, as many to a line as fit. */
-  .korvin-metric-legend {
+  .kleaf-metric-legend {
     display: flex;
     flex-wrap: wrap;
     gap: 0.125rem 0.875rem;
@@ -1433,7 +1316,7 @@
     line-height: 1.25rem;
   }
 
-  .korvin-metric-legend > li {
+  .kleaf-metric-legend > li {
     display: flex;
     min-width: 0;
     align-items: center;
@@ -1441,90 +1324,176 @@
   }
 
   /* Report-builder control grid: 1 → 2 → 4 columns by content width. */
-  .korvin-report-grid {
+  .kleaf-report-grid {
     @apply grid gap-3;
   }
   @container shell (min-width: 40rem) {
-    .korvin-report-grid {
+    .kleaf-report-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @container shell (min-width: 64rem) {
-    .korvin-report-grid {
+    .kleaf-report-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 
   /* Uppercase micro-heading (table group headers, stat captions). */
-  .korvin-eyebrow {
+  .kleaf-eyebrow {
     @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
   }
 
   /* A secret shown once to copy (the database key, an agent grant's token):
      selectable in one click, wrapped anywhere. Text size stays at the call site. */
-  .korvin-secret-text {
+  .kleaf-secret-text {
     @apply select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono;
   }
 
   /* While a print sheet (the recovery key) is on screen, printing shows only it,
      even from inside a dialog over a page. */
   @media print {
-    body:has(.korvin-print-sheet) * {
+    body:has(.kleaf-print-sheet) * {
       visibility: hidden;
     }
     /* As specific as the rule above, which would otherwise hide the sheet too. */
-    body:has(.korvin-print-sheet) .korvin-print-sheet,
-    body:has(.korvin-print-sheet) .korvin-print-sheet * {
+    body:has(.kleaf-print-sheet) .kleaf-print-sheet,
+    body:has(.kleaf-print-sheet) .kleaf-print-sheet * {
       visibility: visible;
     }
   }
 
   /* A sheet that exists only on paper (an appointment confirmation), portaled
      to body: printing shows it alone, with nothing else taking up pages. */
-  .korvin-print-only {
+  .kleaf-print-only {
     display: none;
   }
   @media print {
-    body:has(> .korvin-print-only) > :not(.korvin-print-only) {
+    body:has(> .kleaf-print-only) > :not(.kleaf-print-only) {
       display: none !important;
     }
-    .korvin-print-only {
+    .kleaf-print-only {
       display: block;
     }
   }
 
-  [data-korvin-dialog-content="true"] {
-    border-color: hsl(var(--border));
+  [data-kleaf-dialog-content="true"] {
+    border-color: hsl(var(--border-strong));
     background: hsl(var(--card));
     color: hsl(var(--foreground));
     box-shadow: var(--shadow-soft-xl);
   }
 
   /* Key labels in the shortcut reference. */
-  .korvin-macro-key {
+  /* A key that is always shown beside what it triggers (the "/" on the top bar's search). */
+  .kleaf-key-hint {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.25rem;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 0.25rem;
+    border: 1px solid hsl(var(--border-strong));
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* A shortcut's indicator while the master key is held (a sidebar page, a
+     table's Search): the master key and the key, on the accent. */
+  .kleaf-macro-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
     height: 1.25rem;
+    padding: 0 0.25rem;
     border-radius: var(--radius-sm);
     background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
     font-family: var(--font-mono);
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: var(--font-weight-semibold);
     line-height: 1;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Every modal's card: Dialog, AlertDialog, the force-action dialog and a
+     sidecar pane look the same. */
+  .kleaf-dialog-surface {
+    @apply rounded-xl border-hairline border-border-strong bg-card text-foreground shadow-xl;
+  }
+
+  /* The one floating surface: popover, menu, context menu, select list,
+     the toolbar's filter popovers. Rows inside it are 4px (.kleaf-option). */
+  .kleaf-popup {
+    @apply rounded-[var(--radius-popup)] border-hairline border-border-strong bg-popover text-popover-foreground shadow-lg;
+  }
+
+  /* The chosen segment of a SegmentedControl, gliding under its label. */
+  .kleaf-segment-indicator {
+    border: var(--hairline-w) solid hsl(var(--border-strong));
+    border-radius: max(0px, calc(var(--radius-md) - 2px));
+    background-color: hsl(var(--segment-selected));
+    box-shadow: var(--shadow-soft-sm);
+  }
+
+  /* The cards of a detail page (a customer's, a supplier's, a vehicle's). */
+  .kleaf-detail-grid {
+    @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3;
+  }
+
+  /* A bordered list or table inside a dialog or a card (calendars, ranks,
+     tracked units, an import preview): a 6px hairline box, rows divided by
+     hairlines. Add overflow/max-height at the call site. */
+  .kleaf-inset-list {
+    @apply divide-y divide-border rounded-md border-hairline border-border;
+  }
+
+  /* A group of fields boxed inside a form (a supplier link, a lot). */
+  .kleaf-subpanel {
+    @apply rounded-md border-hairline border-border p-3;
+  }
+
+  /* A square that holds an icon: an empty state's, a record's picture
+     placeholder, an avatar fallback. Size at the call site. */
+  .kleaf-icon-tile {
+    @apply flex shrink-0 items-center justify-center rounded-md border-hairline border-border bg-fill-sunken text-muted-foreground;
+  }
+
+  /* ── Tones: a status as a tint (badges, notices, icon tiles) ─────────
+     One tint level for every status, --tone-tint; neutral is the selected
+     wash with muted text, accent the accent wash with accent ink. */
+  .kleaf-tone-neutral {
+    background-color: hsl(var(--fill-selected));
+    color: hsl(var(--muted-foreground));
+  }
+  .kleaf-tone-accent {
+    background-color: hsl(var(--accent-soft));
+    color: hsl(var(--accent-text));
+  }
+  .kleaf-tone-success {
+    background-color: hsl(var(--success) / var(--tone-tint));
+    color: hsl(var(--success));
+  }
+  .kleaf-tone-warning {
+    background-color: hsl(var(--warning) / var(--tone-tint));
+    color: hsl(var(--warning-foreground));
+  }
+  .kleaf-tone-destructive {
+    background-color: hsl(var(--destructive) / var(--tone-tint));
+    color: hsl(var(--destructive));
   }
 }
 
 @layer utilities {
-  .korvin-scrollbar-hidden {
+  .kleaf-scrollbar-hidden {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
 
-  .korvin-scrollbar-hidden::-webkit-scrollbar {
+  .kleaf-scrollbar-hidden::-webkit-scrollbar {
     width: 0;
     height: 0;
   }
@@ -1541,13 +1510,8 @@
 
 }
 
-@keyframes korvin-gate-content-in {
-  0% { opacity: 0; transform: translateY(18px); }
-  20% { opacity: 0.1; }
-  100% { opacity: 1; transform: none; }
-}
 
-@keyframes korvin-page-fade {
+@keyframes kleaf-page-fade {
   from {
     opacity: 0;
   }
@@ -1557,7 +1521,7 @@
   }
 }
 
-@keyframes korvin-fade-up {
+@keyframes kleaf-fade-up {
   from {
     opacity: 0;
     transform: translate3d(0, 20px, 0) scale3d(0.985, 0.985, 1);
@@ -1576,11 +1540,11 @@
  * The reduced-motion rule at the end of this file switches them all off. */
 
 /* A page arriving in the shell. */
-.korvin-page-in {
-  animation: korvin-page-in var(--dur-med) var(--ease-out) backwards;
+.kleaf-page-in {
+  animation: kleaf-page-in var(--dur-med) var(--ease-out) backwards;
 }
 
-@keyframes korvin-page-in {
+@keyframes kleaf-page-in {
   from {
     opacity: 0;
     transform: translate3d(0, 6px, 0);
@@ -1589,31 +1553,31 @@
 
 /* Popovers, menus, selects and tooltips grow out of the control that opened
    them: Radix hands the popper its trigger's position as the origin. */
-.korvin-pop {
+.kleaf-pop {
   transform-origin: var(--radix-popper-transform-origin, center);
 }
 
-.korvin-pop:is(
+.kleaf-pop:is(
     [data-state="open"],
     [data-state="delayed-open"],
     [data-state="instant-open"]
   ) {
-  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
+  animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
 }
 
-.korvin-pop[data-state="closed"] {
-  animation: korvin-pop-out var(--dur-instant) var(--ease-in) forwards;
+.kleaf-pop[data-state="closed"] {
+  animation: kleaf-pop-out var(--dur-instant) var(--ease-in) forwards;
   pointer-events: none;
 }
 
-@keyframes korvin-pop-in {
+@keyframes kleaf-pop-in {
   from {
     opacity: 0;
     transform: scale(0.96);
   }
 }
 
-@keyframes korvin-pop-out {
+@keyframes kleaf-pop-out {
   to {
     opacity: 0;
     transform: scale(0.98);
@@ -1622,63 +1586,63 @@
 
 /* Dialogs. One motion for every modal surface, tuned by three variables:
    - opening: it fades in fast while it travels from the direction of what
-     opened it (--korvin-from-x/y, lib/opened-from.ts) and scales up on the
+     opened it (--kleaf-from-x/y, lib/opened-from.ts) and scales up on the
      spring, so it lands with a slight overshoot and settles (follow-through);
    - closing: it swells a hair first (anticipation), then shrinks back toward
      its opener and fades, faster than it came;
-   - --korvin-dialog-base is the resting transform the motion wraps: the
+   - --kleaf-dialog-base is the resting transform the motion wraps: the
      centring translate of a fixed, centred dialog, or none for the sidecar,
-     which is flex-centred (.korvin-dialog-flow).
-   Alerts and forced actions are firmer (.korvin-dialog-firm): a shorter
+     which is flex-centred (.kleaf-dialog-flow).
+   Alerts and forced actions are firmer (.kleaf-dialog-firm): a shorter
    travel and no overshoot. Nothing is left transformed once it settles. */
-.korvin-dialog-pop {
-  --korvin-dialog-base: translate(-50%, -50%);
-  --korvin-dialog-scale: 0.95;
-  --korvin-dialog-settle: var(--ease-spring);
+.kleaf-dialog-pop {
+  --kleaf-dialog-base: translate(-50%, -50%);
+  --kleaf-dialog-scale: 0.95;
+  --kleaf-dialog-settle: var(--ease-spring);
 }
 
-.korvin-dialog-flow {
-  --korvin-dialog-base: translate(0, 0);
+.kleaf-dialog-flow {
+  --kleaf-dialog-base: translate(0, 0);
 }
 
-.korvin-dialog-firm {
-  --korvin-dialog-scale: 0.97;
-  --korvin-dialog-settle: var(--ease-out);
+.kleaf-dialog-firm {
+  --kleaf-dialog-scale: 0.97;
+  --kleaf-dialog-settle: var(--ease-out);
 }
 
-.korvin-dialog-pop[data-state="open"] {
+.kleaf-dialog-pop[data-state="open"] {
   animation:
-    korvin-page-fade var(--dur-fast) var(--ease-out),
-    korvin-dialog-in var(--dur-med) var(--korvin-dialog-settle);
+    kleaf-page-fade var(--dur-fast) var(--ease-out),
+    kleaf-dialog-in var(--dur-med) var(--kleaf-dialog-settle);
 }
 
-.korvin-dialog-pop[data-state="closed"] {
-  animation: korvin-dialog-out var(--dur-fast) var(--ease-in) forwards;
+.kleaf-dialog-pop[data-state="closed"] {
+  animation: kleaf-dialog-out var(--dur-fast) var(--ease-in) forwards;
   pointer-events: none;
 }
 
-@keyframes korvin-dialog-in {
+@keyframes kleaf-dialog-in {
   from {
-    transform: var(--korvin-dialog-base)
-      translate(var(--korvin-from-x, 0px), var(--korvin-from-y, 8px))
-      scale(var(--korvin-dialog-scale));
+    transform: var(--kleaf-dialog-base)
+      translate(var(--kleaf-from-x, 0px), var(--kleaf-from-y, 8px))
+      scale(var(--kleaf-dialog-scale));
   }
   to {
-    transform: var(--korvin-dialog-base);
+    transform: var(--kleaf-dialog-base);
   }
 }
 
-@keyframes korvin-dialog-out {
+@keyframes kleaf-dialog-out {
   30% {
     opacity: 1;
-    transform: var(--korvin-dialog-base) translate(0, 0) scale(1.008);
+    transform: var(--kleaf-dialog-base) translate(0, 0) scale(1.008);
   }
   to {
     opacity: 0;
-    transform: var(--korvin-dialog-base)
+    transform: var(--kleaf-dialog-base)
       translate(
-        calc(var(--korvin-from-x, 0px) * 0.5),
-        calc(var(--korvin-from-y, 8px) * 0.5)
+        calc(var(--kleaf-from-x, 0px) * 0.5),
+        calc(var(--kleaf-from-y, 8px) * 0.5)
       )
       scale(0.96);
   }
@@ -1688,29 +1652,44 @@
    behind the host on the spring, and leaves the way it came. The host then
    glides back to the centre (dialog-sidecar.tsx) and the quick-add buttons
    follow it in, a beat late. */
-.korvin-sidecar-pane[data-state="open"] {
+.kleaf-sidecar-pane[data-state="open"] {
   animation:
-    korvin-page-fade var(--dur-fast) var(--ease-out),
-    korvin-sidecar-in var(--dur-med) var(--ease-spring);
+    kleaf-page-fade var(--dur-fast) var(--ease-out),
+    kleaf-sidecar-in var(--dur-med) var(--ease-spring);
 }
 
-.korvin-sidecar-pane[data-state="closed"] {
-  animation: korvin-sidecar-out var(--dur-fast) var(--ease-in) forwards;
+.kleaf-sidecar-pane[data-state="closed"] {
+  animation: kleaf-sidecar-out var(--dur-fast) var(--ease-in) forwards;
   pointer-events: none;
 }
 
-.korvin-sidecar-actions {
-  animation: korvin-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
+.kleaf-sidecar-actions {
+  animation: kleaf-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
 }
 
-@keyframes korvin-sidecar-in {
+/* A quick-add button beside a dialog. It floats on the dimmed, blurred page,
+   so it cannot be see-through (its label would sit on the blur): it is a
+   piece of the dialog's own surface, with the wash laid over that on hover. */
+.kleaf-sidecar-action,
+.kleaf-sidecar-action:hover {
+  border: var(--hairline-w) solid hsl(var(--border-strong));
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: var(--shadow-soft-lg);
+}
+
+.kleaf-sidecar-action:hover {
+  background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
+}
+
+@keyframes kleaf-sidecar-in {
   from {
     opacity: 0;
     transform: translate(-16px, 0) scale(0.97);
   }
 }
 
-@keyframes korvin-sidecar-out {
+@keyframes kleaf-sidecar-out {
   to {
     opacity: 0;
     transform: translate(-12px, 0) scale(0.97);
@@ -1718,16 +1697,16 @@
 }
 
 /* The dim behind every modal surface. */
-.korvin-overlay[data-state="open"] {
-  animation: korvin-page-fade var(--dur-med) var(--ease-out);
+.kleaf-overlay[data-state="open"] {
+  animation: kleaf-page-fade var(--dur-med) var(--ease-out);
 }
 
-.korvin-overlay[data-state="closed"] {
-  animation: korvin-fade-out var(--dur-fast) var(--ease-in) forwards;
+.kleaf-overlay[data-state="closed"] {
+  animation: kleaf-fade-out var(--dur-fast) var(--ease-in) forwards;
   pointer-events: none;
 }
 
-@keyframes korvin-fade-out {
+@keyframes kleaf-fade-out {
   to {
     opacity: 0;
   }
@@ -1737,27 +1716,27 @@
    dialog went, but nothing moves or scales. These beat the global cut at
    the end of this file on specificity. */
 @media (prefers-reduced-motion: reduce) {
-  .korvin-overlay[data-state="open"],
-  .korvin-dialog-pop[data-state="open"],
-  .korvin-sidecar-pane[data-state="open"],
-  .korvin-sidecar-actions {
-    animation: korvin-page-fade var(--dur-fast) var(--ease-out) !important;
+  .kleaf-overlay[data-state="open"],
+  .kleaf-dialog-pop[data-state="open"],
+  .kleaf-sidecar-pane[data-state="open"],
+  .kleaf-sidecar-actions {
+    animation: kleaf-page-fade var(--dur-fast) var(--ease-out) !important;
   }
 
-  .korvin-overlay[data-state="closed"],
-  .korvin-dialog-pop[data-state="closed"],
-  .korvin-sidecar-pane[data-state="closed"] {
-    animation: korvin-fade-out var(--dur-fast) var(--ease-in) forwards !important;
+  .kleaf-overlay[data-state="closed"],
+  .kleaf-dialog-pop[data-state="closed"],
+  .kleaf-sidecar-pane[data-state="closed"] {
+    animation: kleaf-fade-out var(--dur-fast) var(--ease-in) forwards !important;
   }
 }
 
 /* A row that was not in the list a moment ago: it fades in under an accent
    wash that drains away, so the eye finds what was just added. */
-.korvin-row-in > td {
-  animation: korvin-row-in 1200ms var(--ease-out);
+.kleaf-row-in > td {
+  animation: kleaf-row-in 1200ms var(--ease-out);
 }
 
-@keyframes korvin-row-in {
+@keyframes kleaf-row-in {
   from {
     background-color: hsl(var(--accent-soft));
     opacity: 0;
@@ -1778,7 +1757,7 @@ tr[data-row-pending="true"] {
 }
 
 /* Skeletons: the shape of what is loading, under a slow sheen. */
-.korvin-skeleton {
+.kleaf-skeleton {
   border-radius: var(--radius-sm);
   background-color: hsl(var(--secondary));
   background-image: linear-gradient(
@@ -1789,10 +1768,10 @@ tr[data-row-pending="true"] {
   );
   background-size: 200% 100%;
   background-repeat: no-repeat;
-  animation: korvin-shimmer 1600ms linear infinite;
+  animation: kleaf-shimmer 1600ms linear infinite;
 }
 
-@keyframes korvin-shimmer {
+@keyframes kleaf-shimmer {
   from {
     background-position: 150% 0;
   }
@@ -1802,7 +1781,7 @@ tr[data-row-pending="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .korvin-skeleton {
+  .kleaf-skeleton {
     animation: none;
     background-image: none;
   }
@@ -1813,11 +1792,11 @@ tr[data-row-pending="true"] {
  * head and the gate's logo bar are what the person drags it by.        * Every control in them, and every layer that can   *
  * open over them, opts back out, or the OS would take its clicks as a   *
  * drag.                                                                 */
-.korvin-drag {
+.kleaf-drag {
   -webkit-app-region: drag;
 }
 
-.korvin-drag
+.kleaf-drag
   :is(
     a,
     button,
@@ -1829,39 +1808,72 @@ tr[data-row-pending="true"] {
     [role="combobox"],
     [tabindex]
   ),
-.korvin-no-drag,
+.kleaf-no-drag,
 [data-sileo-viewport],
 [role="dialog"],
 [role="alertdialog"],
 [data-radix-popper-content-wrapper],
-[data-korvin-tip] {
+[data-kleaf-tip] {
   -webkit-app-region: no-drag;
 }
 
 /* Toasts (Sileo; components/ui/toaster.tsx). Sileo injects its own sheet
  * after this one, so every rule here starts at the viewport to outrank it.
- * The pill and its body take the toast fill; the title is plain text (Sileo
- * tints and capitalises it), the badge carries the status; the actions are
- * Sileo's small pill buttons in cobalt, Dismiss in grey. */
+ * Sileo draws each toast as a head (the status badge and the title) joined
+ * to a body. They take the app's look: the floating surface and its edge,
+ * the popup radius, a solid badge in the status colour, the app's small
+ * buttons for the related actions and a ghost Dismiss. */
 [data-sileo-viewport] {
   z-index: 100;
   --sileo-state-success: hsl(var(--toast-success));
   --sileo-state-warning: hsl(var(--toast-warning));
   --sileo-state-error: hsl(var(--toast-error));
   --sileo-state-info: hsl(var(--toast-info));
-  --sileo-state-action: hsl(var(--toast-action));
+  --sileo-state-action: hsl(var(--toast-info));
   --sileo-state-loading: hsl(var(--toast-muted));
 }
 
 [data-sileo-viewport] :is([data-sileo-pill], [data-sileo-body]) {
   fill: hsl(var(--toast-fill));
+  rx: var(--radius-popup);
+  ry: var(--radius-popup);
 }
 
-/* The app's card edge and shadow, drawn around the merged shape (a stroke
-   would seam where the pill meets the body). */
+[data-sileo-viewport] [data-sileo-toast][data-expanded="false"] [data-sileo-pill] {
+  rx: var(--radius-md);
+  ry: var(--radius-md);
+}
+
+/* In square mode the SVG filter would still round the join. */
+.sharp [data-sileo-viewport] [data-sileo-svg] > g {
+  filter: none;
+}
+
+/* The badge is a solid chip in its status colour with the glyph cut out of
+   it in the status's own foreground, the way the primary button is drawn:
+   the same in both themes. */
+[data-sileo-viewport] [data-sileo-badge] {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--sileo-tone);
+  color: hsl(var(--toast-on-status));
+}
+
+[data-sileo-viewport] [data-sileo-badge][data-state="error"] {
+  color: hsl(var(--destructive-foreground));
+}
+
+[data-sileo-viewport] [data-sileo-badge]:is([data-state="info"], [data-state="action"], [data-state="loading"]) {
+  color: hsl(var(--toast-fill));
+}
+
+/* The surface's edge and its shadow, drawn around the merged shape (a stroke
+   would seam where the head meets the body). */
 [data-sileo-viewport] [data-sileo-canvas] {
-  filter: drop-shadow(0 0 0.6px hsl(var(--toast-edge))) drop-shadow(0 0 0.4px hsl(var(--toast-edge)))
-    drop-shadow(0 8px 20px var(--toast-shadow));
+  filter: drop-shadow(0 0 0.5px hsl(var(--toast-edge))) drop-shadow(0 0 0.5px hsl(var(--toast-edge)))
+    drop-shadow(0 6px 16px var(--toast-shadow));
 }
 
 /* Toasts sit in the page panel's bottom-right corner and rise into place;
@@ -1883,8 +1895,8 @@ tr[data-row-pending="true"] {
   transform: translate(calc(var(--panel-inset) + var(--layout-pad) - var(--bell-end, 0.5rem) - 0.5rem), calc(-100dvh + 5rem))
     scale(0.12);
   transition:
-    transform 420ms var(--ease-in),
-    opacity 420ms cubic-bezier(0.7, 0, 1, 1);
+    transform calc(var(--dur-slow) + var(--dur-instant)) var(--ease-in),
+    opacity calc(var(--dur-slow) + var(--dur-instant)) cubic-bezier(0.7, 0, 1, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1894,14 +1906,13 @@ tr[data-row-pending="true"] {
   }
 }
 
-
 [data-sileo-viewport] [data-sileo-title] {
   max-width: 17.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   color: hsl(var(--toast-text));
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   text-transform: none;
 }
 
@@ -1919,68 +1930,71 @@ tr[data-row-pending="true"] {
   content-visibility: visible;
 }
 
-.korvin-toast-text {
+.kleaf-toast-text {
   display: block;
   overflow-wrap: anywhere;
 }
 
-.korvin-toast-actions {
+.kleaf-toast-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
   margin-top: 0.75rem;
 }
 
-.korvin-toast-actions:first-child {
+.kleaf-toast-actions:first-child {
   margin-top: 0;
 }
 
-/* The app's small outline button: card fill, hairline, 6px corners; the
-   first action's text in cobalt, Dismiss a plain ghost. */
-[data-sileo-viewport] .korvin-toast-action {
+/* The app's small outline button. The first action is in the accent's text
+   colour and Dismiss is a ghost. */
+[data-sileo-viewport] .kleaf-toast-action {
   --sileo-btn-color: hsl(var(--toast-text));
-  --sileo-btn-bg: hsl(var(--toast-fill));
-  --sileo-btn-bg-hover: hsl(var(--secondary));
+  --sileo-btn-bg: transparent;
+  --sileo-btn-bg-hover: hsl(var(--fill-hover));
   display: inline-flex;
   align-items: center;
   height: 1.75rem;
   margin-top: 0;
   padding: 0 0.625rem;
   border: 1px solid hsl(var(--border-strong));
-  border-radius: calc(var(--radius) - 4px);
+  border-radius: var(--radius-md);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
-  box-shadow: var(--shadow-xs, 0 1px 1px rgb(0 0 0 / 0.04));
 }
 
-[data-sileo-viewport] .korvin-toast-action:first-child:not([data-quiet]) {
+[data-sileo-viewport] .kleaf-toast-action:first-child:not([data-quiet]) {
   --sileo-btn-color: hsl(var(--toast-action));
 }
 
-[data-sileo-viewport] .korvin-toast-action[data-quiet] {
+[data-sileo-viewport] .kleaf-toast-action[data-quiet] {
   --sileo-btn-color: hsl(var(--toast-muted));
   --sileo-btn-bg: transparent;
   --sileo-btn-bg-hover: transparent;
   border-color: transparent;
-  box-shadow: none;
 }
 
-[data-sileo-viewport] .korvin-toast-action[data-quiet]:hover {
+[data-sileo-viewport] .kleaf-toast-action[data-quiet]:hover {
   color: hsl(var(--toast-text));
+}
+
+[data-sileo-viewport] .kleaf-toast-action:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 /* The command palette, opened on the top bar's search (CommandPalette): it
    grows down out of the field, which stays put, and folds back into it. */
-.korvin-dialog-pop.korvin-palette[data-state="open"] {
-  animation: korvin-palette-in var(--dur-med) var(--ease-out);
+.kleaf-dialog-pop.kleaf-palette[data-state="open"] {
+  animation: kleaf-palette-in var(--dur-med) var(--ease-out);
 }
 
-.korvin-dialog-pop.korvin-palette[data-state="closed"] {
-  animation: korvin-palette-out var(--dur-fast) var(--ease-in) forwards;
+.kleaf-dialog-pop.kleaf-palette[data-state="closed"] {
+  animation: kleaf-palette-out var(--dur-fast) var(--ease-in) forwards;
 }
 
-@keyframes korvin-palette-in {
+@keyframes kleaf-palette-in {
   from {
     clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
   }
@@ -1989,20 +2003,15 @@ tr[data-row-pending="true"] {
   }
 }
 
-@keyframes korvin-palette-out {
+@keyframes kleaf-palette-out {
   to {
     opacity: 0;
     clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
   }
 }
 
-[data-sileo-viewport] .korvin-toast-action:focus-visible {
-  outline: 2px solid hsl(var(--toast-action));
-  outline-offset: 2px;
-}
-
 /* Minimise, maximise and close, where the OS draws none (Windows, Linux). */
-.korvin-window-control {
+.kleaf-window-control {
   display: inline-flex;
   width: 2.875rem;
   height: var(--titlebar-h);
@@ -2016,47 +2025,42 @@ tr[data-row-pending="true"] {
     color var(--dur-instant) var(--ease-out);
 }
 
-.korvin-window-control:hover {
+.kleaf-window-control:hover {
   background-color: hsl(var(--foreground) / 0.08);
   color: hsl(var(--foreground));
 }
 
-.korvin-window-control:active {
+.kleaf-window-control:active {
   background-color: hsl(var(--foreground) / 0.14);
 }
 
-.korvin-window-control[data-control="close"]:hover {
+.kleaf-window-control[data-control="close"]:hover {
   background-color: #c42b1c;
   color: #fff;
 }
 
-.korvin-window-control[data-control="close"]:active {
+.kleaf-window-control[data-control="close"]:active {
   background-color: #a52317;
   color: #fff;
 }
 
-/* The gate is dark in both themes. */
-.korvin-gate .korvin-window-control {
-  color: rgb(255 255 255 / 0.72);
-}
-
-.korvin-gate .korvin-window-control:not([data-control="close"]):hover {
-  background-color: rgb(255 255 255 / 0.1);
-  color: #fff;
-}
 
 /* The one tooltip (TooltipLayer): names an icon-only button on hover or focus. */
-.korvin-tip {
+/* THE tooltip: the TooltipLayer's (data-tip) and the Radix TooltipContent. */
+.kleaf-tip {
   max-width: 16rem;
   border-radius: var(--radius-sm);
   background: hsl(var(--foreground));
   padding: 0.25rem 0.5rem;
   color: hsl(var(--background));
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.3;
   box-shadow: var(--shadow-soft);
-  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
+}
+
+[data-kleaf-tip] .kleaf-tip {
+  animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
 }
 
 /* ── Theme transition (View Transitions API) ────────────────────────── *
@@ -2102,9 +2106,9 @@ tr[data-row-pending="true"] {
 /* Saved preferences can arrive after first paint while auth/Convex hydrate.
    Suppress color/background transitions during that correction so controls
    don't replay hover-like flashes when the document theme classes change. */
-[data-korvin-visual-settling="true"] *,
-[data-korvin-visual-settling="true"] *::before,
-[data-korvin-visual-settling="true"] *::after {
+[data-kleaf-visual-settling="true"] *,
+[data-kleaf-visual-settling="true"] *::before,
+[data-kleaf-visual-settling="true"] *::after {
   transition-delay: 0s !important;
   transition-duration: 0s !important;
 }
@@ -2113,9 +2117,9 @@ tr[data-row-pending="true"] {
    already above a newly mounted button/link, the browser applies :hover on
    first paint; suppress transitions during that settle window so hover
    styles don't flash in from their idle state. */
-[data-korvin-route-settling="true"] *,
-[data-korvin-route-settling="true"] *::before,
-[data-korvin-route-settling="true"] *::after {
+[data-kleaf-route-settling="true"] *,
+[data-kleaf-route-settling="true"] *::before,
+[data-kleaf-route-settling="true"] *::after {
   transition-delay: 0s !important;
   transition-duration: 0s !important;
 }
@@ -2125,24 +2129,24 @@ tr[data-row-pending="true"] {
    quarter-turn while its button is hovered: the only icon in the app that
    moves on hover. Colour follows currentColor; the global
    prefers-reduced-motion rule below disables the motion. */
-.korvin-animated-plus {
+.kleaf-animated-plus {
   /* The one overshoot in the system: the add mark lands with a small bounce. */
-  animation: korvin-plus-in var(--dur-slow) var(--ease-spring) both;
+  animation: kleaf-plus-in var(--dur-slow) var(--ease-spring) both;
 }
 
-.korvin-animated-plus-mark {
+.kleaf-animated-plus-mark {
   transform-origin: center;
   transition: transform var(--dur-med) var(--ease);
 }
 
-button:hover .korvin-animated-plus-mark,
-[role="button"]:hover .korvin-animated-plus-mark,
-[role="menuitem"]:hover .korvin-animated-plus-mark,
-a:hover .korvin-animated-plus-mark {
+button:hover .kleaf-animated-plus-mark,
+[role="button"]:hover .kleaf-animated-plus-mark,
+[role="menuitem"]:hover .kleaf-animated-plus-mark,
+a:hover .kleaf-animated-plus-mark {
   transform: rotate(90deg) scale(1.06);
 }
 
-@keyframes korvin-plus-in {
+@keyframes kleaf-plus-in {
   from {
     opacity: 0;
     transform: scale(0.4) rotate(-90deg);
@@ -2169,14 +2173,14 @@ a:hover .korvin-animated-plus-mark {
    so no flicker — the ripple reveal handles the visual change. */
 .theme-logo-light {
   opacity: 1;
-  transition: opacity 300ms ease;
+  transition: opacity var(--dur-slow) var(--ease-in-out);
 }
 .dark .theme-logo-light {
   opacity: 0;
 }
 .theme-logo-dark {
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition: opacity var(--dur-slow) var(--ease-in-out);
 }
 .dark .theme-logo-dark {
   opacity: 1;
@@ -2203,25 +2207,25 @@ a:hover .korvin-animated-plus-mark {
  * accent with a dot under it, the chosen day is filled with the accent and
  * a range is washed between its two filled ends. The cell (td) carries
  * react-day-picker's data-today / data-selected and the range classes. */
-.korvin-cal {
+.kleaf-cal {
   --cal-cell: var(--control-h);
   padding: 0.75rem 0.75rem 0.5rem;
 }
 
-.korvin-cal-months {
+.kleaf-cal-months {
   position: relative;
   display: flex;
   gap: 1.25rem;
 }
 
-.korvin-cal-month {
+.kleaf-cal-month {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
 }
 
-.korvin-cal-nav {
+.kleaf-cal-nav {
   position: absolute;
   top: 0;
   right: 0;
@@ -2230,7 +2234,7 @@ a:hover .korvin-animated-plus-mark {
   gap: 0.125rem;
 }
 
-.korvin-cal-nav-button {
+.kleaf-cal-nav-button {
   position: relative;
   display: inline-flex;
   height: 1.75rem;
@@ -2245,23 +2249,23 @@ a:hover .korvin-animated-plus-mark {
 }
 
 /* A 32px hit area round the 28px arrow. */
-.korvin-cal-nav-button::before {
+.kleaf-cal-nav-button::before {
   content: "";
   position: absolute;
   inset: -0.125rem;
 }
 
-.korvin-cal-nav-button:hover {
-  background-color: hsl(var(--secondary));
+.kleaf-cal-nav-button:hover {
+  background-color: hsl(var(--fill-hover));
   color: hsl(var(--foreground));
 }
 
-.korvin-cal-nav-button[aria-disabled="true"] {
+.kleaf-cal-nav-button[aria-disabled="true"] {
   pointer-events: none;
   opacity: 0.4;
 }
 
-.korvin-cal-caption {
+.kleaf-cal-caption {
   display: flex;
   height: 1.75rem;
   align-items: center;
@@ -2269,49 +2273,53 @@ a:hover .korvin-animated-plus-mark {
   padding-right: 3.75rem;
 }
 
-.korvin-cal-caption-label {
+.kleaf-cal-caption-label {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   padding: 0 0.375rem;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   user-select: none;
 }
 
-.korvin-cal-caption-label > svg {
+.kleaf-cal-caption-label > svg {
   height: 0.75rem;
   width: 0.75rem;
   color: hsl(var(--muted-foreground));
 }
 
-.korvin-cal-dropdowns {
+.kleaf-cal-dropdowns {
   display: flex;
   align-items: center;
   gap: 0.25rem;
 }
 
-.korvin-cal-dropdown-root {
+.kleaf-cal-dropdown-root {
   position: relative;
   display: inline-flex;
   height: 1.75rem;
   align-items: center;
   border-radius: var(--radius-sm);
-  transition: background-color var(--dur-fast) var(--ease-out);
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: outline-color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-cal-dropdown-root:hover {
-  background-color: hsl(var(--secondary));
+@media (hover: hover) {
+  .kleaf-cal-dropdown-root:hover:has(> select:not(:disabled, :focus)) {
+    outline-color: hsl(var(--field-edge-hover));
+  }
 }
 
-.korvin-cal-dropdown-root:has(select:focus-visible) {
+.kleaf-cal-dropdown-root:has(select:focus-visible) {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
 /* The native select is invisible over its label: the label is what shows. */
-.korvin-cal-dropdown {
+.kleaf-cal-dropdown {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2319,28 +2327,28 @@ a:hover .korvin-animated-plus-mark {
   opacity: 0;
 }
 
-.korvin-cal-grid {
+.kleaf-cal-grid {
   border-collapse: collapse;
 }
 
-.korvin-cal-weekday {
+.kleaf-cal-weekday {
   height: 1.75rem;
   width: var(--cal-cell);
   padding: 0;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: hsl(var(--muted-foreground));
   text-align: center;
 }
 
-.korvin-cal-day {
+.kleaf-cal-day {
   height: var(--cal-cell);
   width: var(--cal-cell);
   padding: 0;
   text-align: center;
 }
 
-.korvin-cal-day-button {
+.kleaf-cal-day-button {
   position: relative;
   display: inline-flex;
   height: var(--cal-cell);
@@ -2356,26 +2364,26 @@ a:hover .korvin-animated-plus-mark {
     color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-cal-day-button:hover {
-  background-color: hsl(var(--secondary));
+.kleaf-cal-day-button:hover {
+  background-color: hsl(var(--fill-hover));
 }
 
-.korvin-cal-day-button:disabled {
+.kleaf-cal-day-button:disabled {
   pointer-events: none;
   color: hsl(var(--muted-foreground));
   opacity: 0.45;
 }
 
-.korvin-cal-day[data-outside] > .korvin-cal-day-button {
+.kleaf-cal-day[data-outside] > .kleaf-cal-day-button {
   color: hsl(var(--muted-foreground));
 }
 
-.korvin-cal-day[data-today] > .korvin-cal-day-button {
-  color: hsl(var(--accent-ink));
-  font-weight: 600;
+.kleaf-cal-day[data-today] > .kleaf-cal-day-button {
+  color: hsl(var(--accent-text));
+  font-weight: var(--font-weight-semibold);
 }
 
-.korvin-cal-day[data-today] > .korvin-cal-day-button::after {
+.kleaf-cal-day[data-today] > .kleaf-cal-day-button::after {
   content: "";
   position: absolute;
   bottom: 0.25rem;
@@ -2387,52 +2395,52 @@ a:hover .korvin-animated-plus-mark {
   background-color: currentColor;
 }
 
-.korvin-cal-day[data-selected] > .korvin-cal-day-button {
+.kleaf-cal-day[data-selected] > .kleaf-cal-day-button {
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
-.korvin-cal-day[data-selected] > .korvin-cal-day-button:hover {
+.kleaf-cal-day[data-selected] > .kleaf-cal-day-button:hover {
   background-color: hsl(var(--primary-hover));
 }
 
 /* A range: the wash runs under the days between its ends (rounded where a
    week breaks it), the ends keep the accent fill. */
-.korvin-cal-range-start,
-.korvin-cal-range-middle,
-.korvin-cal-range-end {
+.kleaf-cal-range-start,
+.kleaf-cal-range-middle,
+.kleaf-cal-range-end {
   background-color: hsl(var(--accent-soft));
 }
 
-.korvin-cal-range-start,
-.korvin-cal-range-middle:first-child {
+.kleaf-cal-range-start,
+.kleaf-cal-range-middle:first-child {
   border-start-start-radius: var(--radius-sm);
   border-end-start-radius: var(--radius-sm);
 }
 
-.korvin-cal-range-end,
-.korvin-cal-range-middle:last-child {
+.kleaf-cal-range-end,
+.kleaf-cal-range-middle:last-child {
   border-start-end-radius: var(--radius-sm);
   border-end-end-radius: var(--radius-sm);
 }
 
-.korvin-cal-day.korvin-cal-range-middle > .korvin-cal-day-button {
+.kleaf-cal-day.kleaf-cal-range-middle > .kleaf-cal-day-button {
   background-color: transparent;
   color: hsl(var(--foreground));
   font-weight: inherit;
 }
 
-.korvin-cal-day.korvin-cal-range-middle > .korvin-cal-day-button:hover {
+.kleaf-cal-day.kleaf-cal-range-middle > .kleaf-cal-day-button:hover {
   background-color: hsl(var(--accent) / 0.14);
 }
 
-.korvin-cal-day.korvin-cal-range-middle[data-today] > .korvin-cal-day-button {
-  color: hsl(var(--accent-ink));
-  font-weight: 600;
+.kleaf-cal-day.kleaf-cal-range-middle[data-today] > .kleaf-cal-day-button {
+  color: hsl(var(--accent-text));
+  font-weight: var(--font-weight-semibold);
 }
 
-.korvin-cal-footer {
+.kleaf-cal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2446,18 +2454,18 @@ a:hover .korvin-animated-plus-mark {
  * it, scrolling inside the frame so the day names stay in sight. Every
  * rule names `.fc` too, so it outranks the styles FullCalendar injects.
  * An event takes its calendar's colour (the owner's own choice, set as
- * --korvin-event-color by the page) as a quiet tint and edge.            */
-.korvin-calendar-frame {
+ * --kleaf-event-color by the page) as a quiet tint and edge.            */
+.kleaf-calendar-frame {
   display: flex;
   flex-direction: column;
   height: max(26rem, calc(100dvh - var(--shell-chrome-h) - 7.25rem));
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
+  border: var(--hairline-w) solid hsl(var(--border));
   border-radius: var(--radius-lg);
   background: hsl(var(--card));
 }
 
-.korvin-calendar-bar {
+.kleaf-calendar-bar {
   display: flex;
   flex: none;
   align-items: center;
@@ -2467,15 +2475,15 @@ a:hover .korvin-animated-plus-mark {
 }
 
 /* Holds the title's jump-to-date button, which truncates itself; no clipping here, so its focus ring shows whole. */
-.korvin-calendar-title {
+.kleaf-calendar-title {
   display: flex;
   min-width: 0;
   flex: 1;
   font-size: 0.9375rem;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-heading);
 }
 
-.korvin-calendar-note {
+.kleaf-calendar-note {
   flex: none;
   border-bottom: 1px solid hsl(var(--border));
   padding: 0.5rem 0.75rem;
@@ -2483,11 +2491,11 @@ a:hover .korvin-animated-plus-mark {
   font-size: 0.8125rem;
 }
 
-.korvin-calendar-shell {
+.kleaf-calendar-shell {
   --fc-border-color: hsl(var(--border));
   --fc-page-bg-color: hsl(var(--card));
-  --fc-neutral-bg-color: hsl(var(--secondary) / 0.5);
-  --fc-list-event-hover-bg-color: hsl(var(--secondary) / 0.5);
+  --fc-neutral-bg-color: hsl(var(--fill-sunken));
+  --fc-list-event-hover-bg-color: hsl(var(--fill-hover));
   --fc-today-bg-color: hsl(var(--accent-soft) / 0.45);
   --fc-highlight-color: hsl(var(--accent-soft) / 0.8);
   --fc-now-indicator-color: hsl(var(--primary));
@@ -2499,18 +2507,18 @@ a:hover .korvin-animated-plus-mark {
 }
 
 /* A week or month never squeezes a day under six rem; a column the person
-   widened (--korvin-calendar-min-width) makes the frame scroll sideways. */
-.korvin-calendar-view-dayGridMonth,
-.korvin-calendar-view-timeGridWeek {
-  --korvin-calendar-floor: 42rem;
+   widened (--kleaf-calendar-min-width) makes the frame scroll sideways. */
+.kleaf-calendar-view-dayGridMonth,
+.kleaf-calendar-view-timeGridWeek {
+  --kleaf-calendar-floor: 42rem;
 }
 
-.korvin-calendar-shell .fc {
+.kleaf-calendar-shell .fc {
   height: 100%;
   min-width: max(
     100%,
-    var(--korvin-calendar-floor, 0px),
-    var(--korvin-calendar-min-width, 0px)
+    var(--kleaf-calendar-floor, 0px),
+    var(--kleaf-calendar-min-width, 0px)
   );
   color: hsl(var(--foreground));
   font-family: inherit;
@@ -2518,51 +2526,51 @@ a:hover .korvin-animated-plus-mark {
 }
 
 /* The frame draws the outer edge. */
-.korvin-calendar-shell .fc .fc-scrollgrid {
+.kleaf-calendar-shell .fc .fc-scrollgrid {
   border-width: 0;
 }
 
-.korvin-calendar-shell .fc .fc-scrollgrid > * > tr > * {
+.kleaf-calendar-shell .fc .fc-scrollgrid > * > tr > * {
   border-right-width: 0;
 }
 
-.korvin-calendar-shell .fc .fc-scrollgrid > tbody > tr:last-child > * {
+.kleaf-calendar-shell .fc .fc-scrollgrid > tbody > tr:last-child > * {
   border-bottom-width: 0;
 }
 
-.korvin-calendar-shell .fc .fc-col-header-cell:last-child,
-.korvin-calendar-shell .fc .fc-daygrid-day:last-child,
-.korvin-calendar-shell .fc .fc-timegrid-col:last-child,
-.korvin-calendar-shell .fc .fc-timegrid-slot-lane,
-.korvin-calendar-shell .fc .fc-list {
+.kleaf-calendar-shell .fc .fc-col-header-cell:last-child,
+.kleaf-calendar-shell .fc .fc-daygrid-day:last-child,
+.kleaf-calendar-shell .fc .fc-timegrid-col:last-child,
+.kleaf-calendar-shell .fc .fc-timegrid-slot-lane,
+.kleaf-calendar-shell .fc .fc-list {
   border-right-width: 0;
 }
 
-.korvin-calendar-shell .fc .fc-list {
+.kleaf-calendar-shell .fc .fc-list {
   border-width: 0;
 }
 
-/* Day names: the table header's tone and type. */
-.korvin-calendar-shell .fc .fc-col-header-cell {
-  background: hsl(var(--secondary) / 0.5);
+/* Day names: a table header's type, with no band (like the list tables). */
+.kleaf-calendar-shell .fc .fc-col-header-cell {
+  background: transparent;
 }
 
-.korvin-calendar-shell .fc .fc-col-header-cell-cushion {
+.kleaf-calendar-shell .fc .fc-col-header-cell-cushion {
   padding: 0.4375rem 0.5rem;
   color: hsl(var(--muted-foreground));
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
 
-.korvin-calendar-shell .fc .fc-day-today .fc-col-header-cell-cushion {
+.kleaf-calendar-shell .fc .fc-day-today .fc-col-header-cell-cushion {
   /* Text on today's tint: the deeper accent keeps 4.5:1 in both themes. */
   color: hsl(var(--primary-hover));
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Month: the day's number, and today's in the accent. */
-.korvin-calendar-shell .fc .fc-daygrid-day-number {
+.kleaf-calendar-shell .fc .fc-daygrid-day-number {
   min-width: 1.5rem;
   margin: 0.25rem;
   border-radius: 999px;
@@ -2570,129 +2578,129 @@ a:hover .korvin-animated-plus-mark {
   color: hsl(var(--foreground));
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.25rem;
   text-align: center;
   text-decoration: none;
 }
 
-.korvin-calendar-shell .fc .fc-day-today .fc-daygrid-day-number {
+.kleaf-calendar-shell .fc .fc-day-today .fc-daygrid-day-number {
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
-.korvin-calendar-shell .fc .fc-day-other .fc-daygrid-day-top {
+.kleaf-calendar-shell .fc .fc-day-other .fc-daygrid-day-top {
   opacity: 1;
 }
 
-.korvin-calendar-shell .fc .fc-day-other .fc-daygrid-day-number {
+.kleaf-calendar-shell .fc .fc-day-other .fc-daygrid-day-number {
   color: hsl(var(--muted-foreground));
 }
 
 /* Week and day: half-hour slots, quiet hour labels. */
-.korvin-calendar-shell .fc .fc-timegrid-slot {
+.kleaf-calendar-shell .fc .fc-timegrid-slot {
   height: 1.75rem;
 }
 
-.korvin-calendar-shell .fc .fc-timegrid-slot-label-cushion,
-.korvin-calendar-shell .fc .fc-timegrid-axis-cushion {
+.kleaf-calendar-shell .fc .fc-timegrid-slot-label-cushion,
+.kleaf-calendar-shell .fc .fc-timegrid-axis-cushion {
   color: hsl(var(--muted-foreground));
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 
-.korvin-calendar-shell .fc .fc-timegrid-now-indicator-line {
+.kleaf-calendar-shell .fc .fc-timegrid-now-indicator-line {
   border-width: 1px 0 0;
 }
 
 /* Event chips. */
-.korvin-calendar-shell .fc .fc-h-event,
-.korvin-calendar-shell .fc .fc-v-event {
-  --korvin-event-color: hsl(var(--muted-foreground));
-  border: 0 solid var(--korvin-event-color) !important;
+.kleaf-calendar-shell .fc .fc-h-event,
+.kleaf-calendar-shell .fc .fc-v-event {
+  --kleaf-event-color: hsl(var(--muted-foreground));
+  border: 0 solid var(--kleaf-event-color) !important;
   border-inline-start-width: 3px !important;
   border-radius: var(--radius-sm);
   background-color: color-mix(
     in srgb,
-    var(--korvin-event-color) 14%,
+    var(--kleaf-event-color) 14%,
     hsl(var(--card))
   ) !important;
   box-shadow: none;
   cursor: pointer;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 /* An event sits flush with its day's edge, inside a clipped scroller. */
-.korvin-calendar-shell .fc .fc-event:focus-visible {
+.kleaf-calendar-shell .fc .fc-event:focus-visible {
   outline-offset: -2px;
 }
 
-.korvin-calendar-shell .fc .fc-h-event:hover,
-.korvin-calendar-shell .fc .fc-v-event:hover,
-.korvin-calendar-shell .fc .fc-event-mirror {
+.kleaf-calendar-shell .fc .fc-h-event:hover,
+.kleaf-calendar-shell .fc .fc-v-event:hover,
+.kleaf-calendar-shell .fc .fc-event-mirror {
   background-color: color-mix(
     in srgb,
-    var(--korvin-event-color) 26%,
+    var(--kleaf-event-color) 26%,
     hsl(var(--card))
   ) !important;
 }
 
-.korvin-calendar-shell .fc .fc-h-event .fc-event-main,
-.korvin-calendar-shell .fc .fc-v-event .fc-event-main {
+.kleaf-calendar-shell .fc .fc-h-event .fc-event-main,
+.kleaf-calendar-shell .fc .fc-v-event .fc-event-main {
   padding: 1px 0.3125rem;
   color: hsl(var(--foreground)) !important;
 }
 
-.korvin-calendar-shell .fc .fc-event-time {
+.kleaf-calendar-shell .fc .fc-event-time {
   color: hsl(var(--muted-foreground));
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 450;
+  font-weight: var(--font-weight-regular);
 }
 
-.korvin-calendar-shell .fc .fc-h-event {
+.kleaf-calendar-shell .fc .fc-h-event {
   overflow: hidden;
 }
 
-.korvin-calendar-shell .fc .fc-v-event .fc-event-time {
+.kleaf-calendar-shell .fc .fc-v-event .fc-event-time {
   white-space: nowrap;
 }
 
-.korvin-calendar-shell .fc .fc-h-event .fc-event-time {
+.kleaf-calendar-shell .fc .fc-h-event .fc-event-time {
   flex: none;
   margin-inline-end: 0.25rem;
   overflow: visible;
 }
 
-.korvin-calendar-shell .fc .fc-h-event .fc-event-title {
+.kleaf-calendar-shell .fc .fc-h-event .fc-event-title {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.korvin-calendar-shell .fc .fc-daygrid-event-harness + .fc-daygrid-event-harness {
+.kleaf-calendar-shell .fc .fc-daygrid-event-harness + .fc-daygrid-event-harness {
   margin-top: 1px;
 }
 
 /* A packed day's "+N": opens the day's full list. */
-.korvin-calendar-shell .fc .fc-daygrid-more-link {
+.kleaf-calendar-shell .fc .fc-daygrid-more-link {
   margin: 1px 0.125rem;
   border-radius: var(--radius-sm);
   padding: 0 0.375rem;
   color: hsl(var(--muted-foreground));
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
 
-.korvin-calendar-shell .fc .fc-daygrid-more-link:hover {
-  background: hsl(var(--secondary));
+.kleaf-calendar-shell .fc .fc-daygrid-more-link:hover {
+  background: hsl(var(--fill-hover));
   color: hsl(var(--foreground));
 }
 
-.korvin-calendar-shell .fc .fc-more-popover {
+.kleaf-calendar-shell .fc .fc-more-popover {
   overflow: hidden;
   max-height: 60vh;
   border: 1px solid hsl(var(--border));
@@ -2700,83 +2708,83 @@ a:hover .korvin-animated-plus-mark {
   background: hsl(var(--popover));
   box-shadow: var(--shadow-soft-lg);
   color: hsl(var(--popover-foreground));
-  animation: korvin-pop-in var(--dur-fast) var(--ease-out);
+  animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
 }
 
-.korvin-calendar-shell .fc .fc-more-popover .fc-popover-header {
+.kleaf-calendar-shell .fc .fc-more-popover .fc-popover-header {
   border-bottom: 1px solid hsl(var(--border));
   background: transparent;
   padding: 0.5rem 0.75rem;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
 }
 
-.korvin-calendar-shell .fc .fc-more-popover .fc-popover-body {
+.kleaf-calendar-shell .fc .fc-more-popover .fc-popover-body {
   max-height: calc(60vh - 2.5rem);
   overflow-y: auto;
   padding: 0.375rem;
 }
 
 /* Agenda: one row per event, grouped by day. */
-.korvin-calendar-shell .fc .fc-list-day-cushion {
-  background: hsl(var(--secondary) / 0.5);
+.kleaf-calendar-shell .fc .fc-list-day-cushion {
+  background: hsl(var(--fill-sunken));
   padding: 0.375rem 0.75rem;
   font-size: 0.8125rem;
 }
 
-.korvin-calendar-shell .fc .fc-list-day-text,
-.korvin-calendar-shell .fc .fc-list-day-side-text {
+.kleaf-calendar-shell .fc .fc-list-day-text,
+.kleaf-calendar-shell .fc .fc-list-day-side-text {
   color: hsl(var(--foreground));
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
 
-.korvin-calendar-shell .fc .fc-list-day-side-text {
+.kleaf-calendar-shell .fc .fc-list-day-side-text {
   color: hsl(var(--muted-foreground));
-  font-weight: 450;
+  font-weight: var(--font-weight-regular);
 }
 
-.korvin-calendar-shell .fc .fc-list-day.fc-day-today .fc-list-day-text {
-  color: hsl(var(--accent-ink));
+.kleaf-calendar-shell .fc .fc-list-day.fc-day-today .fc-list-day-text {
+  color: hsl(var(--accent-text));
 }
 
-.korvin-calendar-shell .fc .fc-list-event {
+.kleaf-calendar-shell .fc .fc-list-event {
   cursor: pointer;
 }
 
-.korvin-calendar-shell .fc .fc-list-event td {
+.kleaf-calendar-shell .fc .fc-list-event td {
   padding: 0.4375rem 0.75rem;
   font-size: 0.8125rem;
 }
 
-.korvin-calendar-shell .fc .fc-list-event-time {
+.kleaf-calendar-shell .fc .fc-list-event-time {
   color: hsl(var(--muted-foreground));
   font-variant-numeric: tabular-nums;
 }
 
-.korvin-calendar-shell .fc .fc-list-event-title {
-  font-weight: 500;
+.kleaf-calendar-shell .fc .fc-list-event-title {
+  font-weight: var(--font-weight-medium);
 }
 
-.korvin-calendar-shell .fc .fc-list-event-dot {
+.kleaf-calendar-shell .fc .fc-list-event-dot {
   border-width: 4px;
 }
 
-.korvin-calendar-shell .fc .fc-list-empty {
+.kleaf-calendar-shell .fc .fc-list-empty {
   background: transparent;
   color: hsl(var(--muted-foreground));
   font-size: 0.8125rem;
 }
 
 /* The dividers the person drags to resize a day column or a row. */
-.korvin-resize-handle {
+.kleaf-resize-handle {
   position: absolute;
   z-index: 6;
   touch-action: none;
   user-select: none;
 }
 
-.korvin-resize-handle--col {
+.kleaf-resize-handle--col {
   top: 0;
   right: -3px;
   bottom: 0;
@@ -2784,7 +2792,7 @@ a:hover .korvin-animated-plus-mark {
   cursor: col-resize;
 }
 
-.korvin-resize-handle--row {
+.kleaf-resize-handle--row {
   right: 0;
   bottom: -3px;
   left: 0;
@@ -2792,7 +2800,7 @@ a:hover .korvin-animated-plus-mark {
   cursor: row-resize;
 }
 
-.korvin-resize-handle::after {
+.kleaf-resize-handle::after {
   position: absolute;
   margin: auto;
   border-radius: 999px;
@@ -2801,18 +2809,18 @@ a:hover .korvin-animated-plus-mark {
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-resize-handle--col::after {
+.kleaf-resize-handle--col::after {
   width: 2px;
   height: 60%;
 }
 
-.korvin-resize-handle--row::after {
+.kleaf-resize-handle--row::after {
   width: 60%;
   height: 2px;
 }
 
-.korvin-resize-handle:hover::after,
-.korvin-resize-handle[data-active="true"]::after {
+.kleaf-resize-handle:hover::after,
+.kleaf-resize-handle[data-active="true"]::after {
   background-color: hsl(var(--primary));
 }
 
@@ -2820,48 +2828,28 @@ a:hover .korvin-animated-plus-mark {
  * A staff member's colour is the owner's own choice (--staff-color): it
  * marks their chip, column and appointments as a dot or an edge, never a
  * fill.                                                                   */
-.korvin-schedule-staff {
+.kleaf-schedule-staff {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
 }
 
-.korvin-schedule-staff-chip {
-  display: inline-flex;
+/* A staff member's chip in the schedule: a Toggle (states from the
+   primitive) with the person's colour dot and a name that truncates. */
+.kleaf-schedule-staff-chip {
   min-width: 0;
   max-width: 16rem;
-  height: var(--control-h);
-  align-items: center;
   gap: 0.5rem;
-  border: 1px solid hsl(var(--border-strong));
-  border-radius: var(--radius-md);
-  background: hsl(var(--card));
   padding: 0 0.625rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
-  font-weight: 500;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-schedule-staff-chip:hover {
-  background: hsl(var(--secondary) / 0.6);
-  color: hsl(var(--foreground));
-}
-
-.korvin-schedule-staff-chip[aria-pressed="true"] {
-  background: hsl(var(--secondary));
-  color: hsl(var(--foreground));
-}
-
-.korvin-schedule-staff-chip > span:last-child {
+.kleaf-schedule-staff-chip > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.korvin-schedule-dot {
+.kleaf-schedule-dot {
   width: 0.5rem;
   height: 0.5rem;
   flex: none;
@@ -2869,11 +2857,11 @@ a:hover .korvin-animated-plus-mark {
   background: var(--staff-color);
 }
 
-.korvin-schedule-staff-chip[aria-pressed="false"] .korvin-schedule-dot {
+.kleaf-schedule-staff-chip[aria-pressed="false"] .kleaf-schedule-dot {
   opacity: 0.35;
 }
 
-.korvin-schedule-toolbar {
+.kleaf-schedule-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2881,38 +2869,38 @@ a:hover .korvin-animated-plus-mark {
   gap: 0.5rem 1rem;
 }
 
-.korvin-schedule-datebar,
-.korvin-schedule-navigation,
-.korvin-schedule-toolbar-actions {
+.kleaf-schedule-datebar,
+.kleaf-schedule-navigation,
+.kleaf-schedule-toolbar-actions {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: 0.5rem;
 }
 
-.korvin-schedule-navigation {
+.kleaf-schedule-navigation {
   flex: none;
   gap: 0.25rem;
 }
 
-.korvin-schedule-location-control {
+.kleaf-schedule-location-control {
   width: 12rem;
 }
 
-.korvin-schedule-frame {
+.kleaf-schedule-frame {
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
+  border: var(--hairline-w) solid hsl(var(--border));
   border-radius: var(--radius-lg);
   background: hsl(var(--card));
 }
 
 /* The grid scrolls inside its frame, so the staff names and the hours stay in sight. */
-.korvin-schedule-scroll {
+.kleaf-schedule-scroll {
   max-height: max(24rem, calc(100dvh - var(--shell-chrome-h) - 4.5rem));
   overflow: auto;
 }
 
-.korvin-schedule-grid {
+.kleaf-schedule-grid {
   display: grid;
   min-width: calc(
     3.5rem + var(--schedule-columns) * var(--schedule-col-min, 9.5rem)
@@ -2924,25 +2912,23 @@ a:hover .korvin-animated-plus-mark {
     );
 }
 
-.korvin-schedule-corner,
-.korvin-schedule-column-head {
+.kleaf-schedule-corner,
+.kleaf-schedule-column-head {
   position: sticky;
   top: 0;
   z-index: 8;
   min-height: 2.75rem;
   border-bottom: 1px solid hsl(var(--border));
-  /* The table header's tone, opaque: appointments scroll under it. */
-  background:
-    linear-gradient(hsl(var(--secondary) / 0.5), hsl(var(--secondary) / 0.5)),
-    hsl(var(--card));
+  /* Like a table's header (no band), but opaque: appointments scroll under it. */
+  background: hsl(var(--card));
 }
 
-.korvin-schedule-corner {
+.kleaf-schedule-corner {
   left: 0;
   z-index: 12;
 }
 
-.korvin-schedule-column-head {
+.kleaf-schedule-column-head {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -2951,38 +2937,38 @@ a:hover .korvin-animated-plus-mark {
   padding: 0.375rem 0.75rem;
 }
 
-.korvin-schedule-column-head strong,
-.korvin-schedule-column-head small {
+.kleaf-schedule-column-head strong,
+.kleaf-schedule-column-head small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.korvin-schedule-column-head strong {
+.kleaf-schedule-column-head strong {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   line-height: 1.3;
 }
 
-.korvin-schedule-column-head small {
+.kleaf-schedule-column-head small {
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
   line-height: 1.3;
 }
 
-.korvin-schedule-column-head[data-today] strong {
-  color: hsl(var(--accent-ink));
+.kleaf-schedule-column-head[data-today] strong {
+  color: hsl(var(--accent-text));
 }
 
-.korvin-schedule-time-axis {
+.kleaf-schedule-time-axis {
   position: sticky;
   left: 0;
   z-index: 7;
   background: hsl(var(--card));
 }
 
-.korvin-schedule-time-axis span {
+.kleaf-schedule-time-axis span {
   position: absolute;
   right: 0.5rem;
   color: hsl(var(--muted-foreground));
@@ -2992,7 +2978,7 @@ a:hover .korvin-animated-plus-mark {
   translate: 0 -50%;
 }
 
-.korvin-schedule-column-body {
+.kleaf-schedule-column-body {
   position: relative;
   min-width: var(--schedule-col-min, 9.5rem);
   border-left: 1px solid hsl(var(--border));
@@ -3002,48 +2988,48 @@ a:hover .korvin-animated-plus-mark {
 }
 
 /* While an appointment is dragged: where it may land, and where it may not. */
-.korvin-schedule-column-body.is-drop-supported {
+.kleaf-schedule-column-body.is-drop-supported {
   background: hsl(var(--accent-soft) / 0.5);
 }
 
-.korvin-schedule-column-body.is-drop-unsupported {
+.kleaf-schedule-column-body.is-drop-unsupported {
   cursor: not-allowed;
   opacity: 0.45;
 }
 
-.korvin-schedule-column-body.is-closure-mode {
+.kleaf-schedule-column-body.is-closure-mode {
   cursor: crosshair;
 }
 
-.korvin-schedule-grid-line,
-.korvin-schedule-off-hours,
-.korvin-schedule-now-line {
+.kleaf-schedule-grid-line,
+.kleaf-schedule-off-hours,
+.kleaf-schedule-now-line {
   position: absolute;
   inset-inline: 0;
   pointer-events: none;
 }
 
-.korvin-schedule-grid-line {
+.kleaf-schedule-grid-line {
   height: 1px;
   background: hsl(var(--border));
 }
 
-.korvin-schedule-grid-line[data-half] {
+.kleaf-schedule-grid-line[data-half] {
   opacity: 0.5;
 }
 
 /* Outside working hours, and breaks. */
-.korvin-schedule-off-hours {
-  background: hsl(var(--secondary) / 0.6);
+.kleaf-schedule-off-hours {
+  background: hsl(var(--fill-sunken));
 }
 
-.korvin-schedule-now-line {
+.kleaf-schedule-now-line {
   z-index: 5;
   height: 1px;
   background: hsl(var(--primary));
 }
 
-.korvin-schedule-now-line::before {
+.kleaf-schedule-now-line::before {
   position: absolute;
   top: 50%;
   left: -0.1875rem;
@@ -3055,7 +3041,7 @@ a:hover .korvin-animated-plus-mark {
   translate: 0 -50%;
 }
 
-.korvin-schedule-event {
+.kleaf-schedule-event {
   position: absolute;
   top: var(--event-top);
   right: 0.25rem;
@@ -3079,8 +3065,8 @@ a:hover .korvin-animated-plus-mark {
 }
 
 /* Under the pointer or in focus, an appointment opens to show all of itself. */
-.korvin-schedule-event:hover,
-.korvin-schedule-event:focus-visible {
+.kleaf-schedule-event:hover,
+.kleaf-schedule-event:focus-visible {
   z-index: 6;
   height: auto;
   min-height: var(--event-height);
@@ -3089,36 +3075,36 @@ a:hover .korvin-animated-plus-mark {
 }
 
 /* Too short for two lines: the time and the name share one. */
-.korvin-schedule-event[data-compact]:not(:hover, :focus-visible) {
+.kleaf-schedule-event[data-compact]:not(:hover, :focus-visible) {
   flex-direction: row;
   align-items: center;
   gap: 0.375rem;
   padding-block: 0;
 }
 
-.korvin-schedule-event.is-draggable {
+.kleaf-schedule-event.is-draggable {
   cursor: grab;
   touch-action: none;
 }
 
-.korvin-schedule-event.is-draggable:active,
-.korvin-schedule-event.is-dragging {
+.kleaf-schedule-event.is-draggable:active,
+.kleaf-schedule-event.is-dragging {
   cursor: grabbing;
 }
 
-.korvin-schedule-event.is-dragging {
+.kleaf-schedule-event.is-dragging {
   z-index: 20;
   opacity: 0.4;
 }
 
-.korvin-schedule-event.is-saving {
+.kleaf-schedule-event.is-saving {
   cursor: wait;
   opacity: 0.6;
   pointer-events: none;
 }
 
 /* A closure is time nobody can book: neutral and hatched, not a status colour. */
-.korvin-schedule-event.is-closure {
+.kleaf-schedule-event.is-closure {
   border: 1px dashed hsl(var(--border-strong));
   background: repeating-linear-gradient(
     135deg,
@@ -3129,7 +3115,7 @@ a:hover .korvin-animated-plus-mark {
   );
 }
 
-.korvin-schedule-event__time {
+.kleaf-schedule-event__time {
   flex: none;
   color: hsl(var(--muted-foreground));
   font-size: 0.6875rem;
@@ -3137,37 +3123,37 @@ a:hover .korvin-animated-plus-mark {
   line-height: 1.2;
 }
 
-.korvin-schedule-event__customer,
-.korvin-schedule-event__service,
-.korvin-schedule-event__resource {
+.kleaf-schedule-event__customer,
+.kleaf-schedule-event__service,
+.kleaf-schedule-event__resource {
   flex: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.korvin-schedule-event__customer {
+.kleaf-schedule-event__customer {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   line-height: 1.25;
 }
 
-.korvin-schedule-event[data-compact]:not(:hover, :focus-visible)
-  .korvin-schedule-event__customer {
+.kleaf-schedule-event[data-compact]:not(:hover, :focus-visible)
+  .kleaf-schedule-event__customer {
   min-width: 0;
   flex: 1;
 }
 
-.korvin-schedule-event__service,
-.korvin-schedule-event__resource {
+.kleaf-schedule-event__service,
+.kleaf-schedule-event__resource {
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
   line-height: 1.3;
 }
 
-.korvin-schedule-closure-draft,
-.korvin-schedule-drag-preview,
-.korvin-schedule-quick-create {
+.kleaf-schedule-closure-draft,
+.kleaf-schedule-drag-preview,
+.kleaf-schedule-quick-create {
   position: absolute;
   inset-inline: 0.25rem;
   display: flex;
@@ -3177,31 +3163,31 @@ a:hover .korvin-animated-plus-mark {
   border-radius: var(--radius-sm);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   pointer-events: none;
 }
 
-.korvin-schedule-closure-draft {
+.kleaf-schedule-closure-draft {
   z-index: 7;
   border: 1px dashed hsl(var(--border-strong));
   background: hsl(var(--secondary) / 0.85);
 }
 
-.korvin-schedule-drag-preview {
+.kleaf-schedule-drag-preview {
   z-index: 24;
   border: 1px solid hsl(var(--primary));
   background: hsl(var(--accent-soft));
   color: hsl(var(--primary-hover));
 }
 
-.korvin-schedule-drag-preview.is-invalid {
+.kleaf-schedule-drag-preview.is-invalid {
   border: 1px dashed hsl(var(--destructive));
   background: hsl(var(--destructive) / 0.1);
   color: hsl(var(--destructive));
 }
 
 /* Where a click would add an appointment: the free slot under the pointer. */
-.korvin-schedule-quick-create {
+.kleaf-schedule-quick-create {
   z-index: 18;
   gap: 0.375rem;
   border: 1px dashed hsl(var(--primary));
@@ -3212,24 +3198,24 @@ a:hover .korvin-animated-plus-mark {
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-schedule-quick-create:hover,
-.korvin-schedule-quick-create:focus-visible {
+.kleaf-schedule-quick-create:hover,
+.kleaf-schedule-quick-create:focus-visible {
   background: hsl(var(--accent-soft));
 }
 
 /* ── A row per staff member that opens an editor (working hours, topics) ─ */
-.korvin-staff-schedule-table {
+.kleaf-staff-schedule-table {
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
+  border: var(--hairline-w) solid hsl(var(--border));
   border-radius: var(--radius-lg);
   background: hsl(var(--card));
 }
 
-.korvin-staff-schedule-row + .korvin-staff-schedule-row {
+.kleaf-staff-schedule-row + .kleaf-staff-schedule-row {
   border-top: 1px solid hsl(var(--border));
 }
 
-.korvin-staff-schedule-head {
+.kleaf-staff-schedule-head {
   display: grid;
   width: 100%;
   align-items: center;
@@ -3244,68 +3230,68 @@ a:hover .korvin-animated-plus-mark {
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.korvin-staff-schedule-head:hover,
-.korvin-staff-schedule-head[aria-expanded="true"] {
-  background: hsl(var(--secondary) / 0.5);
+.kleaf-staff-schedule-head:hover,
+.kleaf-staff-schedule-head[aria-expanded="true"] {
+  background: hsl(var(--fill-selected));
 }
 
-.korvin-staff-schedule-head strong,
-.korvin-staff-schedule-head small {
+.kleaf-staff-schedule-head strong,
+.kleaf-staff-schedule-head small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.korvin-staff-schedule-head strong {
-  font-weight: 600;
+.kleaf-staff-schedule-head strong {
+  font-weight: var(--font-weight-medium);
 }
 
-.korvin-staff-schedule-head small,
-.korvin-staff-schedule-summary {
+.kleaf-staff-schedule-head small,
+.kleaf-staff-schedule-summary {
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
 }
 
-.korvin-staff-schedule-head svg {
+.kleaf-staff-schedule-head svg {
   color: hsl(var(--muted-foreground));
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
-.korvin-staff-schedule-head[aria-expanded="true"] svg {
+.kleaf-staff-schedule-head[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
 
-.korvin-staff-schedule-summary {
+.kleaf-staff-schedule-summary {
   max-width: 28rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.korvin-staff-schedule-editor {
+.kleaf-staff-schedule-editor {
   display: grid;
   gap: 1.25rem;
   border-top: 1px solid hsl(var(--border));
   padding: 1rem 0.75rem;
 }
 
-.korvin-staff-schedule-labels,
-.korvin-staff-schedule-day {
+.kleaf-staff-schedule-labels,
+.kleaf-staff-schedule-day {
   display: grid;
   align-items: center;
   gap: 0.5rem;
   grid-template-columns: minmax(7.5rem, 1.2fr) repeat(4, minmax(6rem, 1fr));
 }
 
-.korvin-staff-schedule-labels {
+.kleaf-staff-schedule-labels {
   padding-bottom: 0.25rem;
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
-.korvin-staff-schedule-day {
+.kleaf-staff-schedule-day {
   border-top: 1px solid hsl(var(--border));
   padding: 0.375rem 0;
 }
@@ -3316,55 +3302,55 @@ a:hover .korvin-animated-plus-mark {
   border-color: hsl(var(--destructive));
 }
 
-.korvin-dialog-dismiss {
+.kleaf-dialog-dismiss {
   position: absolute;
   z-index: 3;
   top: 0.875rem;
   right: 0.875rem;
 }
 
-[data-korvin-dialog-content]:has(> .korvin-dialog-dismiss) > :is([data-dialog-header], h2) {
+[data-kleaf-dialog-content]:has(> .kleaf-dialog-dismiss) > :is([data-dialog-header], h2) {
   padding-inline-end: calc(var(--control-h) + 0.5rem);
 }
 
-[data-korvin-dialog-content] [cmdk-input-wrapper] {
+[data-kleaf-dialog-content] [cmdk-input-wrapper] {
   padding-inline-end: calc(var(--control-h) + 1.25rem);
 }
 
-[data-korvin-dialog-content]:has(> [cmdk-root]) > .korvin-dialog-dismiss {
+[data-kleaf-dialog-content]:has(> [cmdk-root]) > .kleaf-dialog-dismiss {
   top: 0.375rem;
   right: 0.375rem;
 }
 
-.korvin-command-glide > [cmdk-list-sizer] {
+.kleaf-command-glide > [cmdk-list-sizer] {
   position: relative;
   isolation: isolate;
 }
 
-.korvin-glide {
+.kleaf-glide {
   isolation: isolate;
 }
 
-.korvin-glide-highlight {
+.kleaf-glide-highlight {
   position: absolute;
   top: 0;
   left: 0;
   pointer-events: none;
   border-radius: var(--radius-sm);
-  background: hsl(var(--secondary));
+  background: hsl(var(--fill-hover));
   opacity: 0;
 }
 
-[data-glide-active] .korvin-glide-highlight {
+[data-glide-active] .kleaf-glide-highlight {
   opacity: 1;
-  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1), width 220ms ease, height 220ms ease;
+  transition: transform var(--dur-med) var(--ease-out), width var(--dur-med) var(--ease-out), height var(--dur-med) var(--ease-out);
 }
 
-:is(.korvin-glide, .korvin-command-glide) .korvin-option {
+:is(.kleaf-glide, .kleaf-command-glide) .kleaf-option {
   z-index: 1;
 }
 
-[data-glide-active] .korvin-option:is([data-highlighted], [data-selected="true"]) {
+[data-glide-active] .kleaf-option:is([data-highlighted], [data-selected="true"], [aria-selected="true"], :hover) {
   background-color: transparent;
 }
 
@@ -3394,15 +3380,15 @@ button[data-hold-action]::after {
 button[data-hold-phase="holding"]::after {
   transform: translateX(0);
   transition: transform 2s linear;
-  animation: korvin-hold-wave 1.1s linear infinite;
+  animation: kleaf-hold-wave 1.1s linear infinite;
 }
 
-@keyframes korvin-hold-wave {
+@keyframes kleaf-hold-wave {
   to { mask-position: left top, right 200%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-glide-active] .korvin-glide-highlight {
+  [data-glide-active] .kleaf-glide-highlight {
     transition: none;
   }
 
@@ -3419,47 +3405,146 @@ button[data-hold-phase="holding"]::after {
   }
 }
 
-.korvin-settings-page {
+.kleaf-settings-page {
   container-type: inline-size;
 }
 
-.korvin-settings-layout {
+.kleaf-settings-layout {
   display: grid;
   align-items: start;
   gap: 1.25rem;
   grid-template-columns: minmax(0, 1fr);
 }
 
-.korvin-settings-layout > [role="tabpanel"] {
+.kleaf-settings-layout > [role="tabpanel"] {
   container-type: inline-size;
 }
 
 @container (min-width: 43rem) {
-  .korvin-settings-layout {
+  .kleaf-settings-layout {
     grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
   }
 }
 
 @container (max-width: 37rem) {
-  .korvin-settings-layout [data-settings-row] {
+  .kleaf-settings-layout [data-settings-row] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .korvin-settings-layout [data-settings-row] > :last-child {
+  .kleaf-settings-layout [data-settings-row] > :last-child {
     min-width: 0;
     justify-self: stretch;
   }
 }
 
-/* Secondary actions sit quietly beside the primary action in the page header. */
-[data-page-actions] [data-button-variant]:not([data-button-variant="default"], [data-button-variant="ghost"]) {
-  border-color: transparent;
-  background-color: transparent;
-  color: hsl(var(--foreground));
-  box-shadow: none;
-  text-decoration: none;
+/* The appearance choices in Preferences: a small picture of the shell in
+   each theme, drawn from that theme's own tokens (the panel carries the
+   `light` or `dark` class, which re-declares them for its subtree). */
+.kleaf-appearance-example {
+  --example-r: 3px;
+  display: flex;
+  width: 100%;
+  height: 4.5rem;
+  overflow: hidden;
+  border-radius: calc(var(--example-r) * 1.5);
 }
 
-[data-page-actions] [data-button-variant]:not([data-button-variant="default"], [data-button-variant="ghost"], :disabled, [aria-disabled="true"]):is(:hover, [aria-pressed="true"], [data-state="on"], [data-state="open"]) {
-  background-color: hsl(var(--secondary));
+/* Rounded unless the choice shown is "sharp", or the app is sharp and the picture is about something else. */
+.kleaf-appearance-example[data-sharp],
+.sharp .kleaf-appearance-example:not([data-rounded]) {
+  --example-r: 0px;
+}
+
+.kleaf-appearance-example-panel {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: 0.5rem minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  border: 1px solid hsl(var(--border-strong));
+  background: hsl(var(--background));
+}
+
+/* The top bar: the logo, then the search. */
+.kleaf-appearance-example-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.kleaf-appearance-example-toolbar > span {
+  width: 18%;
+  height: 0.25rem;
+  border-radius: var(--example-r);
+  background: hsl(var(--heading-foreground));
+}
+
+.kleaf-appearance-example-toolbar > span:last-child {
+  width: 45%;
+  height: 100%;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--fill-sunken));
+}
+
+/* The sidebar sits on the canvas; the page is a card with a hairline. */
+.kleaf-appearance-example-sidebar,
+.kleaf-appearance-example-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem;
+  border-radius: var(--example-r);
+}
+
+.kleaf-appearance-example-content {
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+
+.kleaf-appearance-example-sidebar > span {
+  height: 0.25rem;
+  border-radius: var(--example-r);
+  background: hsl(var(--subtle-foreground) / 0.55);
+}
+
+/* The page you are on. */
+.kleaf-appearance-example-sidebar > span:first-child {
+  height: 0.5rem;
+  background: hsl(var(--fill-selected));
+}
+
+.kleaf-appearance-example-sidebar > span:last-child {
+  width: 70%;
+}
+
+.kleaf-appearance-example-title {
+  width: 62%;
+  height: 0.3rem;
+  flex-shrink: 0;
+  border-radius: var(--example-r);
+  background: hsl(var(--heading-foreground));
+}
+
+.kleaf-appearance-example-cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem;
+}
+
+.kleaf-appearance-example-cards > span {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--example-r);
+  background: hsl(var(--fill-sunken));
+}
+
+/* The primary action. */
+.kleaf-appearance-example-cards > span:first-child {
+  border-color: transparent;
+  background: hsl(var(--primary));
 }

@@ -304,7 +304,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor={FIELD_IDS.vehicleId}>
-                  {t("Vehicle")} <span className="korvin-dialog-required">*</span>
+                  {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
                   id={FIELD_IDS.vehicleId}
@@ -325,7 +325,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               </Field>
               <Field>
                 <FieldLabel htmlFor={FIELD_IDS.customerId}>
-                  {t("Customer")} <span className="korvin-dialog-required">*</span>
+                  {t("Customer")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
                   id={FIELD_IDS.customerId}
@@ -434,7 +434,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
             <div className="grid gap-4 md:grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="rental-daily-rate">
-                  {t("Daily Rate")} <span className="korvin-dialog-required">*</span>
+                  {t("Daily Rate")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <MoneyInput
                   id="rental-daily-rate"

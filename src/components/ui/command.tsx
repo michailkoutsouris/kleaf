@@ -48,7 +48,7 @@ const CommandInput = React.forwardRef<
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex h-9 w-full rounded-lg bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-9 w-full rounded-lg bg-transparent py-2 text-sm outline-none placeholder:text-subtle disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -64,7 +64,7 @@ const CommandList = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("korvin-command-glide max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
+    className={cn("kleaf-command-glide max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
     {...props}
   >
     <GlideHighlight />
@@ -111,7 +111,7 @@ const CommandItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive.Item
     ref={ref}
-    className={cn("korvin-option", className)}
+    className={cn("kleaf-option", className)}
     {...props}
   />
 ));

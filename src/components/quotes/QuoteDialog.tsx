@@ -418,7 +418,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
 
           <FieldSection title={t("Items")} className="md:grid-cols-1">
             {!hasCatalog ? (
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-control text-muted-foreground">
                 {t("No catalog entries yet. Create them under Products & Services before preparing a quote.")}
               </p>
             ) : (
@@ -443,7 +443,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                       <LineItemFields>
                         <Field>
                           <FieldLabel>
-                            {t("Catalog item")} <span className="korvin-dialog-required">*</span>
+                            {t("Catalog item")} <span className="kleaf-dialog-required">*</span>
                           </FieldLabel>
                           <Select
                             value={row.catalogItemId || undefined}
@@ -468,7 +468,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`quote-line-quantity-${index}`}>
-                            {t("Quantity")} <span className="korvin-dialog-required">*</span>
+                            {t("Quantity")} <span className="kleaf-dialog-required">*</span>
                           </FieldLabel>
                           <Input
                             id={`quote-line-quantity-${index}`}
@@ -487,7 +487,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`quote-line-price-${index}`}>
-                            {t("Unit price")} <span className="korvin-dialog-required">*</span>
+                            {t("Unit price")} <span className="kleaf-dialog-required">*</span>
                           </FieldLabel>
                           <MoneyInput
                             id={`quote-line-price-${index}`}
@@ -536,7 +536,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                             variant="ghost"
                             size="icon-sm"
                             onClick={() => handleRemoveItem(index)}
-                            className="korvin-dialog-danger-action"
+                            className="kleaf-dialog-danger-action"
                             aria-label={t("Remove line")}
                           >
                             <Trash2 />

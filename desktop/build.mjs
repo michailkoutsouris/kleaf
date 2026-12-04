@@ -21,7 +21,7 @@ if (app) await rm(app, { recursive: true, force: true });
 await Promise.all(desktopBundles(root, Boolean(app)).map((options) => build(options)));
 
 // The local connector's native parts (worker/native/build.ts): the bridge an
-// agent's client starts, lmk-mcp, and the peer-check addon the service loads.
+// agent's client starts, kleaf-mcp, and the peer-check addon the service loads.
 // macOS builds both architectures, Linux its own; Windows has none yet (#60).
 const nativeArches = { darwin: ["arm64", "x64"], linux: [process.arch] }[process.platform] ?? [];
 for (const arch of nativeArches) execFileSync("bun", ["worker/native/build.ts", "--arch", arch], { stdio: "inherit" });

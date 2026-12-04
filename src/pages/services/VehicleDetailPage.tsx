@@ -174,7 +174,7 @@ const VehicleDetailPage = () => {
       <ServicePageShell
         breadcrumbs={breadcrumbs}
         media={
-          <div className="flex size-12 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground">
+          <div className="kleaf-icon-tile size-12 rounded-lg">
             <Car className="h-6 w-6" />
           </div>
         }
@@ -199,7 +199,7 @@ const VehicleDetailPage = () => {
                     {
                       label: t("Customer"),
                       value: (
-                        <Link to={`/operations/customers/customer/${owner.id}`} className="text-accent-ink hover:underline">
+                        <Link to={`/operations/customers/customer/${owner.id}`} className="text-accent-text hover:underline">
                           {owner.full_name}
                         </Link>
                       ),
@@ -210,7 +210,7 @@ const VehicleDetailPage = () => {
           />
         }
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="status"
               title={t("Mileage")}
@@ -316,7 +316,7 @@ const VehicleDetailPage = () => {
             </PageSection>
           ) : null}
 
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <section className="kleaf-detail-grid">
             <Card>
               <CardHeader>
                 <CardTitle>{t("Vehicle details")}</CardTitle>

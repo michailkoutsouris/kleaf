@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
 import { ColorInput } from "@/components/ui/color-input";
@@ -72,10 +73,10 @@ export function LocalCalendarsDialog({
               description={t("Add, edit or delete your own calendars.")}
             />
           ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
+            <ul className="kleaf-inset-list overflow-hidden">
               {local.map((calendar) => (
-                <li key={calendar.id} className="flex items-center gap-3 py-1 pl-3 pr-1 text-[0.8125rem]">
-                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: calendar.color }} />
+                <li key={calendar.id} className="flex items-center gap-3 py-1 pl-3 pr-1 text-control">
+                  <ColorDot color={calendar.color} />
                   <span className="min-w-0 flex-1 truncate font-medium">{calendar.title}</span>
                   <Button type="button" variant="ghost" size="icon" aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
                     <Edit />
@@ -186,7 +187,7 @@ function CalendarFormDialog({
           <div className="grid gap-4">
             <Field>
               <FieldLabel htmlFor="local-calendar-title">
-                {t("Calendar name")} <span className="korvin-dialog-required">*</span>
+                {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
                 ref={titleRef}

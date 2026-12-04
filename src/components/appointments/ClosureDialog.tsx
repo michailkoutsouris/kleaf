@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
+import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
+import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Dialog } from "@/components/ui/dialog";
@@ -82,11 +84,7 @@ export default function ClosureDialog({
           description: person.department ?? person.officialTitleLabelEn,
           keywords: [person.fullName, person.department ?? ""],
           leftAdornment: (
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: person.calendarColor || "#3b82f6" }}
-              aria-hidden="true"
-            />
+            <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} className="size-2.5" />
           ),
         })),
     [personnel],
@@ -224,7 +222,7 @@ export default function ClosureDialog({
               <div className="grid gap-4 md:grid-cols-2">
                 <Field data-field="staff" data-field-invalid={errors.staff ? "true" : undefined}>
                   <FieldLabel>
-                    {t("Staff member")} <span className="korvin-dialog-required">*</span>
+                    {t("Staff member")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <EntityPicker
                     options={personnelOptions}

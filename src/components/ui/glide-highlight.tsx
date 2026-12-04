@@ -12,7 +12,7 @@ export function GlideHighlight() {
     function update() {
       if (!pill || !list) return;
       const row = list.querySelector<HTMLElement>(
-        '.korvin-option:is([data-highlighted], [data-selected="true"]):not([aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))',
+        '.kleaf-option:is([data-highlighted], [data-selected="true"]):not([aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))',
       );
       if (!row) {
         delete list.dataset.glideActive;
@@ -47,5 +47,5 @@ export function GlideHighlight() {
     };
   }, []);
 
-  return <span ref={ref} className="korvin-glide-highlight" aria-hidden="true" />;
+  return <span ref={ref} className="kleaf-glide-highlight" aria-hidden="true" />;
 }

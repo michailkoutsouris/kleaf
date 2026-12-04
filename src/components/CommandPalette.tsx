@@ -667,7 +667,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         className={cn(
           "flex flex-col max-h-[min(30rem,calc(100dvh-1.5rem))] max-w-2xl gap-0 overflow-hidden p-0 sm:max-h-[min(30rem,calc(100dvh-2.5rem))]",
           anchor &&
-            "korvin-palette left-[var(--cc-left)] top-[var(--cc-top)] w-[var(--cc-width)] max-w-none translate-x-0 translate-y-0 rounded-lg sm:w-[var(--cc-width)] sm:max-h-[min(30rem,calc(100dvh-var(--cc-top)-1rem))]",
+            "kleaf-palette left-[var(--cc-left)] top-[var(--cc-top)] w-[var(--cc-width)] max-w-none translate-x-0 translate-y-0 rounded-lg sm:w-[var(--cc-width)] sm:max-h-[min(30rem,calc(100dvh-var(--cc-top)-1rem))]",
         )}
         onEscapeKeyDown={(event) => {
           if (!search.trim()) {
@@ -682,7 +682,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         <DialogDescription className="sr-only">
           {t("Search for actions, pages, and more")}
         </DialogDescription>
-        <div className={anchor ? "shrink-0 h-[calc(var(--cc-height)-1px)] border-b border-border bg-foreground/[0.03]" : "border-b border-border p-3"}>
+        <div className={anchor ? "shrink-0 h-[calc(var(--cc-height)-1px)] border-b border-border bg-fill-sunken" : "border-b border-border p-3"}>
           <SearchField
             rootClassName={anchor ? "h-full" : undefined}
             className={anchor ? "h-full rounded-none border-0 bg-transparent shadow-none focus-visible:border-0 focus-visible:shadow-none focus-visible:ring-0" : undefined}
@@ -767,10 +767,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
                           onMouseMove={() => {
                             if (!isSelected) setSelectedIndex(globalIndex);
                           }}
-                          className={cn(
-                            "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-[0.8125rem] transition-colors duration-fast ease-korvin",
-                            isSelected && "bg-secondary",
-                          )}
+                          className="kleaf-option w-full gap-2.5 text-left text-control"
                         >
                           <cmd.icon
                             className={cn(

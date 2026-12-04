@@ -302,7 +302,7 @@ const ProductComponentsManager = ({
           disabled={isSaving}
         />
         {availableItems.length > 0 ? (
-          <div className="rounded-md border border-border">
+          <div className="kleaf-inset-list">
             {!searchQuery && (
               <FieldHint className="px-3 pt-2">
                 {t("Browse inventory items, or type to filter")}
@@ -440,7 +440,7 @@ const ProductComponentsManager = ({
           </Table>
 
           <div className="space-y-2">
-            <p className="text-[0.8125rem] font-medium text-foreground">{t("Cost Summary")}</p>
+            <p className="text-control font-medium text-foreground">{t("Cost Summary")}</p>
             <FactList
               items={[
                 {

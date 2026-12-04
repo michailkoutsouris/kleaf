@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const labelVariants = cva(
-  "korvin-field-label text-sm font-medium tracking-[-0.005em] text-foreground leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+  "kleaf-field-label text-sm font-medium tracking-body text-foreground leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 );
 
 const Label = React.forwardRef<

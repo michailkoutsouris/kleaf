@@ -43,7 +43,7 @@ const PageHeader = ({ title, description, actions, breadcrumbs, media, className
           {media ? <div className="shrink-0">{media}</div> : null}
           <div className="min-w-0 space-y-1">
             {!inShell && breadcrumbs ? <div className="text-sm text-muted-foreground">{breadcrumbs}</div> : null}
-            <h1 className="korvin-header-title">{title}</h1>
+            <h1 className="kleaf-header-title">{title}</h1>
             {description ? <div className="text-sm text-muted-foreground">{description}</div> : null}
           </div>
         </div>
@@ -62,7 +62,7 @@ type Crumb = {
 /** A detail page's trail: the module, then the record. Two levels are enough; the sidebar shows the rest. */
 const Breadcrumbs = ({ items, className }: { items: Crumb[]; className?: string }) => (
   <nav aria-label={t("Breadcrumb")} className={cn("min-w-0", className)}>
-    <ol className="flex min-w-0 items-center gap-1.5 text-[0.8125rem]">
+    <ol className="flex min-w-0 items-center gap-1.5 text-control">
       {items.map((item, index) => {
         const current = index === items.length - 1;
         return (
@@ -73,7 +73,7 @@ const Breadcrumbs = ({ items, className }: { items: Crumb[]; className?: string 
                 {item.label}
               </Link>
             ) : (
-              <span aria-current={current ? "page" : undefined} className="truncate font-semibold text-foreground">
+              <span aria-current={current ? "page" : undefined} className="truncate font-medium text-heading">
                 {item.label}
               </span>
             )}
@@ -91,7 +91,7 @@ type Fact = { label: React.ReactNode; value: React.ReactNode };
  * (a code, a type, a date). Five at most; the rest belongs in a section.
  */
 const DetailFacts = ({ items, className }: { items: Fact[]; className?: string }) => (
-  <dl className={cn("flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]", className)}>
+  <dl className={cn("flex flex-wrap gap-x-5 gap-y-1 text-control", className)}>
     {items.map((item, index) => (
       <div key={index} className="flex min-w-0 items-baseline gap-1.5">
         <dt className="shrink-0 text-muted-foreground">{item.label}</dt>
@@ -109,7 +109,7 @@ const DetailFacts = ({ items, className }: { items: Fact[]; className?: string }
 const FactList = ({ items, className }: { items: Fact[]; className?: string }) => (
   <dl className={cn("divide-y divide-border", className)}>
     {items.map((item, index) => (
-      <div key={index} className="flex items-center justify-between gap-4 py-2.5 text-[0.8125rem] first:pt-0 last:pb-0">
+      <div key={index} className="flex items-center justify-between gap-4 py-2.5 text-control first:pt-0 last:pb-0">
         <dt className="shrink-0 text-muted-foreground">{item.label}</dt>
         <dd className="flex min-w-0 items-center justify-end gap-2 text-right font-medium text-foreground">{item.value}</dd>
       </div>

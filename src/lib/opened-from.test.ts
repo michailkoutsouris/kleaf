@@ -18,8 +18,8 @@ describe("where a dialog opens from", () => {
 
     const node = document.createElement("div");
     setOpenedFrom(node);
-    expect(node.style.getPropertyValue("--korvin-from-x")).toBe("-36.0px");
-    expect(node.style.getPropertyValue("--korvin-from-y")).toBe("0.0px");
+    expect(node.style.getPropertyValue("--kleaf-from-x")).toBe("-36.0px");
+    expect(node.style.getPropertyValue("--kleaf-from-y")).toBe("0.0px");
   });
 
   it("forgets an interaction that is no longer what opened it", () => {

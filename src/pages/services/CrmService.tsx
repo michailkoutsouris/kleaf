@@ -120,7 +120,7 @@ const PIPELINE: Array<{
   { stage: "new", label: "New", description: "Just captured: nobody has been in touch yet.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: Plus },
   { stage: "contacted", label: "Contacted", description: "You have been in touch.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: ChatCircle },
   { stage: "offer", label: "Offer", description: "An offer is with them.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: FileText },
-  { stage: "won", label: "Won", description: "They said yes. The lead becomes a customer.", dotClassName: "bg-success", tone: "success", icon: CheckCircle2 },
+  { stage: "won", label: "Won", description: "They said yes. The lead becomes a customer.", dotClassName: "bg-success-solid", tone: "success", icon: CheckCircle2 },
   { stage: "lost", label: "Lost", description: "It did not go through.", dotClassName: "bg-destructive", tone: "danger", icon: CircleOff },
 ];
 
@@ -284,7 +284,7 @@ function NewLeadActivityDialog({
 
           <Field>
             <FieldLabel htmlFor="act-body">
-              {t("What happened?")} <span className="korvin-dialog-required">*</span>
+              {t("What happened?")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Textarea
               ref={bodyRef}
@@ -727,7 +727,7 @@ export default function CrmService() {
         showFatalError={Boolean(error) && data === undefined}
         onRetry={() => void refetch()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="progress"
               title={t("Open leads")}
@@ -842,7 +842,7 @@ export default function CrmService() {
                         aria-label={t(label)}
                         data-stage={stage}
                         className={cn(
-                          "min-h-[22rem] rounded-lg border border-border bg-secondary/40 p-2 transition-colors duration-fast",
+                          "min-h-[22rem] rounded-lg border border-border bg-fill-sunken p-2 transition-colors duration-fast ease-kleaf",
                           isDropTarget && "border-primary/60 bg-accent-soft",
                         )}
                         onDragEnter={(event) => {
@@ -864,7 +864,7 @@ export default function CrmService() {
                         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-[var(--radius-lg)] pt-1">
                           <div className="flex items-center gap-2">
                             <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", dotClassName)} />
-                            <h2 className="text-[0.8125rem] font-semibold">{t(label)}</h2>
+                            <h2 className="text-control font-medium">{t(label)}</h2>
                             <span className="font-mono text-xs text-muted-foreground">
                               {column.length}
                             </span>
@@ -943,7 +943,7 @@ export default function CrmService() {
                                     <div className="min-w-0 flex-1 space-y-1.5">
                                       <div className="flex items-start justify-between gap-2">
                                         <h3
-                                          className="line-clamp-2 min-w-0 text-[0.8125rem] font-semibold leading-5 text-foreground"
+                                          className="line-clamp-2 min-w-0 text-control font-semibold leading-5 text-foreground"
                                           title={lead.title}
                                         >
                                           {lead.title}
@@ -993,7 +993,7 @@ export default function CrmService() {
                                         {t("Value estimate")}
                                       </span>
                                       {lead.valueEstimate != null ? (
-                                        <p className="font-mono text-[0.8125rem] font-semibold tabular-nums text-foreground">
+                                        <p className="font-mono text-control font-semibold tabular-nums text-foreground">
                                           {money(lead.valueEstimate)}
                                         </p>
                                       ) : (
@@ -1135,7 +1135,7 @@ export default function CrmService() {
               <FieldSection title={t("Lead")}>
                 <Field>
                   <FieldLabel htmlFor="lead-title">
-                    {t("Title")} <span className="korvin-dialog-required">*</span>
+                    {t("Title")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Input
                     id="lead-title"

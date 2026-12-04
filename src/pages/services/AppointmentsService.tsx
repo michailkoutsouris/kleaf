@@ -279,7 +279,7 @@ const AppointmentsService = () => {
         onRetry={() => void reloadAppointments()}
         metrics={
           // The counts of appointments and topics are on their tabs.
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Upcoming This Week")}
               value={
@@ -314,11 +314,11 @@ const AppointmentsService = () => {
             className="space-y-4"
           >
             <TabsList macroKeys>
-              <TabsTrigger value="appointments">
-                {t("Appointments")} ({regularAppointments.length})
+              <TabsTrigger value="appointments" count={regularAppointments.length}>
+                {t("Appointments")}
               </TabsTrigger>
-              <TabsTrigger value="potential-sales">
-                {t("Appointment topics")} ({potentialSalesCount})
+              <TabsTrigger value="potential-sales" count={potentialSalesCount}>
+                {t("Appointment topics")}
               </TabsTrigger>
               <TabsTrigger value="schedule-settings">
                 {t("Schedule settings")}
@@ -326,7 +326,6 @@ const AppointmentsService = () => {
             </TabsList>
 
             <TabsContent value="appointments" className="space-y-4">
-              <SectionHeader className="pt-1" title={t("Schedule")} />
               <AppointmentSchedule
                 appointments={appointments}
                 personnel={personnel}

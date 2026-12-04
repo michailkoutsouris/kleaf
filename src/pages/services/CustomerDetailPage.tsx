@@ -356,7 +356,7 @@ const CustomerDetailPage = () => {
         showInitialSkeleton={isLoading}
         metrics={
           customer ? (
-            <div className="korvin-metric-grid">
+            <div className="kleaf-metric-grid">
               <MetricTile
                 title={t("Total Spent")}
                 value={<span className="font-mono tabular-nums">{formatAmount(customer.total_purchases)}</span>}
@@ -446,7 +446,7 @@ const CustomerDetailPage = () => {
             </section>
 
             {/* ── The record's facts ───────────────────────────── */}
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <section className="kleaf-detail-grid">
               <Card>
                 <CardHeader>
                   <CardTitle>{t("Business details")}</CardTitle>

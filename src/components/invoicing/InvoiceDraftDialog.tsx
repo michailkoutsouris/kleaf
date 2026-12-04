@@ -173,7 +173,7 @@ const InvoiceDraftDialog = ({
           <form onSubmit={handleSubmit} noValidate>
             {sourceDetails.length ? (
               <FieldSection title={t("Source")}>
-                <dl className="grid gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-2">
+                <dl className="grid gap-x-6 gap-y-2 text-control sm:grid-cols-2">
                   {sourceDetails.map((detail) => (
                     <div key={detail.label} className="flex min-w-0 items-baseline justify-between gap-3">
                       <dt className="shrink-0 text-muted-foreground">{detail.label}</dt>
@@ -271,7 +271,7 @@ const InvoiceDraftDialog = ({
                 <Button
                   type="button"
                   variant="outline"
-                  loading={submitting === "draft"}
+                  loading={submitting === "draft"} loadingLabel={t("Saving…")}
                   disabled={submitting !== null}
                   onClick={() => void submit(true)}
                 >

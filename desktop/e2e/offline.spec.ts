@@ -381,13 +381,13 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
     // Print: Chromium's print path shows the confirmation sheet alone.
     await page.evaluate(() => {
       window.print = () => {
-        const sheet = document.querySelector(".korvin-print-only");
+        const sheet = document.querySelector(".kleaf-print-only");
         document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
       };
     });
     await confirmation.getByRole("button", { name: "Print" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Appointment confirmation.*Μαρία Παπαδοπούλου.*Consultation.*Alex Staff/);
-    await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+    await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     await page.waitForTimeout(1_000);
   });
 
@@ -462,13 +462,13 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
     // Print letter: Chromium's print path shows the letter alone.
     await page.evaluate(() => {
       window.print = () => {
-        const sheet = document.querySelector(".korvin-print-only");
+        const sheet = document.querySelector(".kleaf-print-only");
         document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
       };
     });
     await reminder.getByRole("button", { name: "Print letter" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30\.00\D* outstanding.*Dear Acme Ltd,/);
-    await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+    await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     expect(failures).toEqual([]);
     await page.waitForTimeout(1_000);
   });
@@ -533,13 +533,13 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     // Print: Chromium's print path shows the quote sheet alone.
     await page.evaluate(() => {
       window.print = () => {
-        const sheet = document.querySelector(".korvin-print-only");
+        const sheet = document.querySelector(".kleaf-print-only");
         document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
       };
     });
     await forCustomer.getByRole("button", { name: "Print" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Quote \/ Pro-forma invoice QUO-00001.*Κήπος Παπαδόπουλος.*Иван Петров.*Κηπουρική εργασία/);
-    await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+    await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
 
     // The customer said yes: the owner accepts the quote with its own action, which records the sale.
     await page.keyboard.press("Escape");
@@ -642,7 +642,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     // Print: Chromium's print path shows the invoice sheet alone.
     await page.evaluate(() => {
       window.print = () => {
-        const sheet = document.querySelector(".korvin-print-only");
+        const sheet = document.querySelector(".kleaf-print-only");
         document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
         // A copy stays on the page, for the test to render through the print path itself.
         if (sheet) document.body.append(Object.assign(sheet.cloneNode(true), { id: "printed-copy" }));
@@ -652,7 +652,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     await expect(page.locator("body")).toHaveAttribute("data-printed", /INV-00001/);
     const printed = (await page.locator("body").getAttribute("data-printed"))!;
     for (const name of [...names, NOT_A_TAX_DOCUMENT]) expect(printed).toContain(name);
-    await expect(page.locator(".korvin-print-only:not(#printed-copy)")).toHaveCount(0);
+    await expect(page.locator(".kleaf-print-only:not(#printed-copy)")).toHaveCount(0);
     const paper = await app.evaluate(async ({ BrowserWindow }) =>
       (await BrowserWindow.getAllWindows()[0].webContents.printToPDF({})).toString("base64"),
     );
@@ -716,7 +716,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
     });
     await page.evaluate(() => {
       window.print = () => {
-        const sheet = document.querySelector(".korvin-print-only");
+        const sheet = document.querySelector(".kleaf-print-only");
         document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
       };
     });
@@ -751,7 +751,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
 
       await rowAction(page, row, "Print");
       await expect(page.locator("body")).toHaveAttribute("data-printed", new RegExp(`${title} ${number}`));
-      await expect(page.locator(".korvin-print-only")).toHaveCount(0);
+      await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     }
     await page.waitForTimeout(1_000);
   });

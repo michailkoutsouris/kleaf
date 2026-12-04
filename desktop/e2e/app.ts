@@ -22,7 +22,7 @@ const TEST_SWITCHES = process.env.KORVIN_TEST_SWITCHES?.split(" ").filter(Boolea
 
 /** A temp folder for one test: the app's user data and the business files. */
 export async function workspace() {
-  const dir = await mkdtemp(join(tmpdir(), "korvin-desktop-"));
+  const dir = await mkdtemp(join(tmpdir(), "kleaf-desktop-"));
   // Windows releases a killed process's file handles a moment after it exits.
   const cleanup = () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   return { dir, userData: join(dir, "user-data"), cleanup };
@@ -349,7 +349,7 @@ export async function holdToConfirm(button: Locator) {
   const page = button.page();
   await expect(button).toBeEnabled();
   // A closing dialog can restore focus during its exit animation and cancel the hold.
-  await page.locator("[data-korvin-dialog-content]").evaluateAll(async (dialogs) => {
+  await page.locator("[data-kleaf-dialog-content]").evaluateAll(async (dialogs) => {
     await Promise.allSettled(dialogs.flatMap((dialog) => dialog.getAnimations()).map((animation) => animation.finished));
   });
   await button.focus();
@@ -372,11 +372,11 @@ export async function choose(combobox: Locator, option: string | RegExp) {
 export async function pickDate(trigger: Locator, date: string) {
   const [year, month, day] = date.split("-").map(Number);
   await trigger.click();
-  const calendar = trigger.page().locator(".korvin-cal").last();
+  const calendar = trigger.page().locator(".kleaf-cal").last();
   const [monthSelect, yearSelect] = [calendar.locator("select").nth(0), calendar.locator("select").nth(1)];
   await yearSelect.selectOption(String(year));
   await monthSelect.selectOption(String(month - 1));
-  await calendar.locator(".korvin-cal-day-button", { hasText: new RegExp(`^${day}$`) }).click();
+  await calendar.locator(".kleaf-cal-day-button", { hasText: new RegExp(`^${day}$`) }).click();
 }
 
 /** One of a table row's rarer actions: its More actions dialog, the action picked, Continue. */

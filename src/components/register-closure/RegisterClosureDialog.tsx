@@ -5,6 +5,7 @@ import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
@@ -440,7 +441,7 @@ const RegisterClosureDialog = ({
               <Field>
                 <FieldLabel htmlFor="register-closure-cash-sales">
                   {t("Cash Sales")}{" "}
-                  <span className="korvin-dialog-required">*</span>
+                  <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <MoneyInput
                   id="register-closure-cash-sales"
@@ -468,7 +469,7 @@ const RegisterClosureDialog = ({
               <Field>
                 <FieldLabel htmlFor="register-closure-card-sales">
                   {t("Card Sales")}{" "}
-                  <span className="korvin-dialog-required">*</span>
+                  <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <MoneyInput
                   id="register-closure-card-sales"
@@ -560,7 +561,7 @@ const RegisterClosureDialog = ({
             <Field>
               <FieldLabel htmlFor="register-closure-closing-cash">
                 {t("Closing Cash")}{" "}
-                <span className="korvin-dialog-required">*</span>
+                <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <MoneyInput
                 id="register-closure-closing-cash"
@@ -612,12 +613,14 @@ const RegisterClosureDialog = ({
             </Field>
 
             {liveWarnings.length > 0 ? (
-              <p className="flex items-start gap-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] px-3 py-2 text-[0.8125rem] text-[hsl(var(--warning-foreground))]">
-                <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                {t(
-                  "Saving will record {{count}} reconciliation warning(s)",
-                ).replace("{{count}}", String(liveWarnings.length))}
-              </p>
+              <Alert variant="warning" role="note">
+                <AlertTriangle aria-hidden />
+                <AlertDescription>
+                  {t(
+                    "Saving will record {{count}} reconciliation warning(s)",
+                  ).replace("{{count}}", String(liveWarnings.length))}
+                </AlertDescription>
+              </Alert>
             ) : null}
           </FieldSection>
 

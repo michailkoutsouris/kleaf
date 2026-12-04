@@ -53,14 +53,18 @@ describe("Layout keyboard macro (master modifier)", () => {
     vi.useRealTimers();
   });
 
-  it("keeps the sidebar labels free of shortcut badges while the master key is held", () => {
+  it("shows each sidebar page's shortcut, master key included, at the end of its row while the master key is held", () => {
     renderLayout();
+    expect(document.querySelector("[data-desktop-sidebar] .kleaf-macro-key")).toBeNull();
     holdAlt();
 
-    for (const label of ["Dashboard", "Sales", "Customers"]) {
+    // Outside the link, so the page's name stays its name; hidden from assistive tech.
+    for (const [label, chip] of [["Dashboard", /^(⌥|Alt\+)D$/], ["Sales", /^(⌥|Alt\+)1$/], ["Customers", /^(⌥|Alt\+)4$/]] as const) {
       const link = screen.getByRole("link", { name: label });
-      expect(within(link).getByText(label)).toBeInTheDocument();
       expect(link).toHaveTextContent(new RegExp(`^${label}$`));
+      const indicator = link.parentElement!.querySelector(".kleaf-macro-key")!;
+      expect(indicator).toHaveTextContent(chip);
+      expect(indicator).toHaveAttribute("aria-hidden", "true");
     }
   });
 

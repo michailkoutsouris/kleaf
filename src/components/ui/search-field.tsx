@@ -94,23 +94,23 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
 
     return (
       <div
-        className={cn("korvin-search-field", rootClassName)}
+        className={cn("kleaf-search-field", rootClassName)}
         data-accessory={accessoryState}
       >
         {searchIcon ? (
-          <span className="korvin-search-icon" aria-hidden="true">
+          <span className="kleaf-search-icon" aria-hidden="true">
             {searchIcon}
           </span>
         ) : (
-          <Search className="korvin-search-icon" aria-hidden="true" />
+          <Search className="kleaf-search-icon" aria-hidden="true" />
         )}
         <Input
           ref={setRefs}
           type="search"
           value={value}
           onKeyDown={handleKeyDown}
-          data-korvin-search={enableGlobalShortcut ? "true" : undefined}
-          className={cn("korvin-search-input pl-9", className)}
+          data-kleaf-search={enableGlobalShortcut ? "true" : undefined}
+          className={cn("kleaf-search-input pl-9", className)}
           {...props}
         />
         {hasValue ? (
@@ -118,14 +118,14 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="korvin-search-clear"
+            className="kleaf-search-clear"
             onClick={handleClear}
             aria-label={clearLabel}
           >
             <X className="h-4 w-4" />
           </Button>
         ) : showShortcutHint ? (
-          <kbd className="korvin-search-shortcut" aria-hidden="true">
+          <kbd className="kleaf-search-shortcut" aria-hidden="true">
             {shortcutHint}
           </kbd>
         ) : null}

@@ -38,7 +38,7 @@ describe("TooltipLayer", () => {
     renderButton();
     fireEvent.pointerOver(screen.getByRole("button", { name: "Save" }));
     act(() => void vi.advanceTimersByTime(500));
-    expect(document.querySelector("[data-korvin-tip]")).toBeNull();
+    expect(document.querySelector("[data-kleaf-tip]")).toBeNull();
   });
 
   it("leaves on Escape and on a press", () => {
@@ -48,14 +48,14 @@ describe("TooltipLayer", () => {
     fireEvent.pointerOver(edit);
     act(() => void vi.advanceTimersByTime(500));
     fireEvent.keyDown(document.body, { key: "Escape" });
-    expect(document.querySelector("[data-korvin-tip]")).toBeNull();
+    expect(document.querySelector("[data-kleaf-tip]")).toBeNull();
 
     fireEvent.pointerOver(document.body);
     fireEvent.pointerOver(edit);
     act(() => void vi.advanceTimersByTime(500));
-    expect(document.querySelector("[data-korvin-tip]")).not.toBeNull();
+    expect(document.querySelector("[data-kleaf-tip]")).not.toBeNull();
     fireEvent.pointerDown(edit);
-    expect(document.querySelector("[data-korvin-tip]")).toBeNull();
+    expect(document.querySelector("[data-kleaf-tip]")).toBeNull();
   });
 });
 
@@ -68,11 +68,17 @@ describe("Button states", () => {
         Save
       </Button>,
     );
+    // The button keeps its own label; the spinner takes the icon's place.
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toBeDisabled();
     expect(save).toHaveAttribute("aria-busy", "true");
     expect(save.querySelector("[data-loading-spinner]")).not.toBeNull();
     fireEvent.click(save);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("shows the caller's loading label in place of its own", () => {
+    render(<Button loading loadingLabel="Saving…">Save</Button>);
+    expect(screen.getByRole("button", { name: "Saving…" })).toHaveTextContent("Saving…");
   });
 });

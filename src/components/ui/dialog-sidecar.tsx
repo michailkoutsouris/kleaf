@@ -120,7 +120,7 @@ export function DialogSidecarHost({
   const nestedInSidecar = useInSidecarLayout() !== null;
   const [activeId, setActiveId] = React.useState<string | null>(null);
   // The related pane plays its exit before it unmounts (index.css,
-  // .korvin-sidecar-pane[data-state="closed"]).
+  // .kleaf-sidecar-pane[data-state="closed"]).
   const [leaving, setLeaving] = React.useState(false);
   const returnFocus = useReturnFocus();
   const activeAction = actions.find((action) => action.id === activeId) ?? null;
@@ -177,7 +177,7 @@ export function DialogSidecarHost({
       const content = contentElRef.current;
       if (!content) return;
       const panes = Array.from(
-        content.querySelectorAll<HTMLElement>('[data-korvin-dialog-content="true"]'),
+        content.querySelectorAll<HTMLElement>('[data-kleaf-dialog-content="true"]'),
       ).filter((pane) => !pane.closest('[data-state="closed"]'));
       const front = panes[panes.length - 1];
       if (front && !front.contains(document.activeElement)) {
@@ -277,7 +277,7 @@ export function DialogSidecarHost({
             // fit side by side — but that overflow is navigated via the edge
             // arrows below, not a scrollbar. Panes keep their natural size.
             DIALOG_OVERLAY_CLASS,
-            "korvin-scrollbar-hidden z-50 overflow-auto",
+            "kleaf-scrollbar-hidden z-50 overflow-auto",
           )}
         >
           {/* `w-max min-w-full`: at least the viewport (so a single dialog that
@@ -303,7 +303,7 @@ export function DialogSidecarHost({
                 // Enter/Escape/Tab handling. Return focus to the active pane —
                 // the last (secondary) pane wins when two are open side by side.
                 const panes = contentElRef.current?.querySelectorAll<HTMLElement>(
-                  '[data-korvin-dialog-content="true"]',
+                  '[data-kleaf-dialog-content="true"]',
                 );
                 restoreDialogFocus(
                   panes && panes.length
@@ -321,7 +321,7 @@ export function DialogSidecarHost({
               // front pane so Tab order and typing continue naturally too.
               onPointerDown={(event) => {
                 const target = event.target as HTMLElement | null;
-                if (target?.closest('[data-korvin-dialog-content="true"]')) {
+                if (target?.closest('[data-kleaf-dialog-content="true"]')) {
                   return; // clicked inside a pane — leave focus alone
                 }
                 // Portal events bubble through the REACT tree, so a click on
@@ -331,7 +331,7 @@ export function DialogSidecarHost({
                   return;
                 }
                 const panes = contentElRef.current?.querySelectorAll<HTMLElement>(
-                  '[data-korvin-dialog-content="true"]',
+                  '[data-kleaf-dialog-content="true"]',
                 );
                 restoreDialogFocus(
                   panes && panes.length
@@ -350,7 +350,7 @@ export function DialogSidecarHost({
                 actions.length > 0 && !secondaryOpen && "max-xl:[--sidecar-strip-h:3.75rem]",
                 // The dialog motion around no resting transform: the card is
                 // flex-centred, not translate-centred.
-                "korvin-dialog-pop korvin-dialog-flow",
+                "kleaf-dialog-pop kleaf-dialog-flow",
               )}
             >
           {/* Host form pane — wide: first column; narrower: last row, and hidden
@@ -365,14 +365,14 @@ export function DialogSidecarHost({
               quieter and less lifted than the dialog itself. Hidden while a
               related pane is open. */}
           {actions.length > 0 && !secondaryOpen ? (
-            <div className="korvin-sidecar-actions order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-2 xl:order-2 xl:w-56 xl:flex-col xl:items-stretch">
+            <div className="kleaf-sidecar-actions order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-2 xl:order-2 xl:w-56 xl:flex-col xl:items-stretch">
               {actions.map((action) => (
                 <Button
                   key={action.id}
                   type="button"
                   variant="outline"
                   onClick={() => openSecondary(action.id)}
-                  className="group/quick h-11 justify-start gap-2.5 rounded-lg px-3.5 text-sm shadow-lg"
+                  className="kleaf-sidecar-action group/quick h-11 justify-start gap-2.5 px-3.5 text-sm"
                 >
                   {action.icon ? (
                     <action.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground group-hover/quick:text-foreground" />
@@ -393,7 +393,7 @@ export function DialogSidecarHost({
                 onAnimationEnd={(event) => {
                   if (leaving && event.target === event.currentTarget) finishClose();
                 }}
-                className="korvin-sidecar-pane order-2 flex min-h-0 xl:order-3"
+                className="kleaf-sidecar-pane order-2 flex min-h-0 xl:order-3"
               >
                 {activeAction.render({ close: closeSecondary })}
               </div>
@@ -417,7 +417,7 @@ export function DialogSidecarHost({
             <div
               aria-hidden="true"
               className={cn(
-                "pointer-events-none fixed inset-y-0 left-0 z-[60] w-24 bg-gradient-to-r from-overlay/25 to-transparent transition-opacity duration-300 ease-korvin",
+                "pointer-events-none fixed inset-y-0 left-0 z-[60] w-24 bg-gradient-to-r from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
                 edges.left ? "opacity-100" : "opacity-0",
               )}
             />
@@ -426,7 +426,7 @@ export function DialogSidecarHost({
               aria-label={t("Scroll to the previous dialog")}
               onClick={() => scrollToSide("left")}
               className={cn(
-                "fixed left-3 top-1/2 z-[61] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border-strong/80 bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-300 ease-korvin hover:bg-secondary",
+                "fixed left-3 top-1/2 z-[61] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
                 edges.left
                   ? "pointer-events-auto scale-100 opacity-100"
                   : "pointer-events-none scale-90 opacity-0",
@@ -438,7 +438,7 @@ export function DialogSidecarHost({
             <div
               aria-hidden="true"
               className={cn(
-                "pointer-events-none fixed inset-y-0 right-0 z-[60] w-24 bg-gradient-to-l from-overlay/25 to-transparent transition-opacity duration-300 ease-korvin",
+                "pointer-events-none fixed inset-y-0 right-0 z-[60] w-24 bg-gradient-to-l from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
                 edges.right ? "opacity-100" : "opacity-0",
               )}
             />
@@ -447,7 +447,7 @@ export function DialogSidecarHost({
               aria-label={t("Scroll to the next dialog")}
               onClick={() => scrollToSide("right")}
               className={cn(
-                "fixed right-3 top-1/2 z-[61] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border-strong/80 bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-300 ease-korvin hover:bg-secondary",
+                "fixed right-3 top-1/2 z-[61] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
                 edges.right
                   ? "pointer-events-auto scale-100 opacity-100"
                   : "pointer-events-none scale-90 opacity-0",

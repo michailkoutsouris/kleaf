@@ -427,7 +427,7 @@ const Dashboard = () => {
       {QUICK_ACTIONS.map((action) => (
         <Button
           key={action.label}
-          variant="outline"
+          variant="ghost"
           onClick={() => navigate(action.to, "create" in action ? { state: { create: action.create } } : undefined)}
         >
           <action.icon />
@@ -486,7 +486,7 @@ const Dashboard = () => {
             <>
               <NeedsAttentionCard />
 
-              <div className="korvin-metric-grid">
+              <div className="kleaf-metric-grid">
                 <MetricTile
                   variant="hero"
                   title={t("Sales")}

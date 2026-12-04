@@ -293,7 +293,7 @@ const PersonnelDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <Field data-field="firstName">
                 <FieldLabel htmlFor="personnel-first-name">
-                  {t("First Name")} <span className="korvin-dialog-required">*</span>
+                  {t("First Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="personnel-first-name"
@@ -311,7 +311,7 @@ const PersonnelDialog = ({
               </Field>
               <Field data-field="lastName">
                 <FieldLabel htmlFor="personnel-last-name">
-                  {t("Last Name")} <span className="korvin-dialog-required">*</span>
+                  {t("Last Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="personnel-last-name"

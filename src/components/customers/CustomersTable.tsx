@@ -202,7 +202,7 @@ const CustomersTable = ({
             customer.company_name && customer.company_name !== customer.full_name ? customer.company_name : null;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar className="h-6 w-6 rounded-sm border border-border bg-secondary text-secondary-foreground">
+              <Avatar className="kleaf-icon-tile h-6 w-6 rounded-sm">
                 <LocalAvatarImage
                   kind="customer"
                   id={customer.id}
@@ -211,7 +211,7 @@ const CustomersTable = ({
                   className="object-cover"
                 />
                 {/* A person shows their initials, a business the building glyph: the type at a glance. */}
-                <AvatarFallback className="rounded-sm bg-secondary text-[0.625rem] font-semibold">
+                <AvatarFallback className="rounded-sm bg-transparent text-[0.625rem] font-medium">
                   {customer.customer_type === "business" ? (
                     <Building2 className="h-3.5 w-3.5" />
                   ) : (

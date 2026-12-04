@@ -48,7 +48,7 @@ const WarningBlock = ({
     <div className="flex items-start gap-2">
       <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-[hsl(var(--warning-foreground))]" />
       <div className="space-y-1">
-        <h3 className="text-[0.8125rem] font-semibold leading-5 text-foreground">{title}</h3>
+        <h3 className="text-control font-medium leading-5 text-foreground">{title}</h3>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
     </div>
@@ -138,7 +138,7 @@ const RegisterClosureWarningDialog = ({
 
           {closure.notes ? (
             <div className="space-y-1 border-t border-border py-4">
-              <h3 className="text-[0.8125rem] font-semibold leading-5 text-foreground">{t("Notes")}</h3>
+              <h3 className="text-control font-medium leading-5 text-foreground">{t("Notes")}</h3>
               <p className="whitespace-pre-wrap text-sm text-muted-foreground">{closure.notes}</p>
             </div>
           ) : null}

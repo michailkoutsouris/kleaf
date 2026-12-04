@@ -148,7 +148,7 @@ describe("/operations/crm", () => {
     expect(screen.getByText("Jul 20, 2026")).toBeInTheDocument();
     expect(
       document.querySelector("[data-horizontal-scroll-viewport]"),
-    ).toHaveClass("korvin-scrollbar-hidden", "overflow-x-auto", "pb-2");
+    ).toHaveClass("kleaf-scrollbar-hidden", "overflow-x-auto", "pb-2");
     expect(
       document.querySelector("[data-horizontal-scroll-fade='left']"),
     ).toBeInTheDocument();
@@ -352,7 +352,7 @@ describe("/operations/crm", () => {
     expect(screen.getByText("Date & time")).toBeInTheDocument();
     expect(screen.queryByText("Activity log · New")).not.toBeInTheDocument();
     expect(
-      screen.getByText("New activity").closest("[data-korvin-dialog-content]"),
+      screen.getByText("New activity").closest("[data-kleaf-dialog-content]"),
     ).toHaveClass("sm:max-w-xl");
   });
 
@@ -370,15 +370,15 @@ describe("/operations/crm", () => {
     await user.click(sidecarTrigger!);
 
     expect(screen.getByText("Date & time")).toBeInTheDocument();
-    const activityPanes = document.querySelectorAll("[data-korvin-dialog-content]");
+    const activityPanes = document.querySelectorAll("[data-kleaf-dialog-content]");
     expect(activityPanes).toHaveLength(2);
     expect(
       screen
         .getByText("Activity log · New")
-        .closest("[data-korvin-dialog-content]"),
+        .closest("[data-kleaf-dialog-content]"),
     ).toHaveClass("sm:max-w-lg");
     expect(
-      screen.getByText("New activity").closest("[data-korvin-dialog-content]"),
+      screen.getByText("New activity").closest("[data-kleaf-dialog-content]"),
     ).toHaveClass("sm:max-w-xl");
     await user.click(screen.getByRole("button", { name: "Now" }));
     await user.type(screen.getByLabelText(/What happened\?/), "Discussed pricing");
@@ -417,7 +417,7 @@ describe("/operations/crm", () => {
     expect(
       screen
         .getByText("Νέα δραστηριότητα")
-        .closest("[data-korvin-dialog-content]"),
+        .closest("[data-kleaf-dialog-content]"),
     ).toHaveClass("sm:max-w-xl");
   });
 
@@ -451,7 +451,7 @@ describe("/operations/crm", () => {
 
     const list = screen.getByRole("list");
     expect(list.parentElement).toHaveClass(
-      "korvin-scrollbar-hidden",
+      "kleaf-scrollbar-hidden",
       "overflow-y-auto",
     );
     expect(list.parentElement?.parentElement?.querySelector(".bg-gradient-to-b")).not.toBeNull();

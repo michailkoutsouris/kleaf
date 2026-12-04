@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -127,7 +128,6 @@ export function PersonnelAppointmentTopicsSection({
     <section className="space-y-4">
       <SectionHeader
         className="pt-1"
-        title={t("Staff appointment topics")}
         description={t(
           "Choose what each staff member can perform and override the catalog price or duration when their work differs from the default.",
         )}
@@ -138,39 +138,39 @@ export function PersonnelAppointmentTopicsSection({
           {t("Add an active staff member to configure appointment availability.")}
         </SettingsEmptyState>
       ) : (
-        <div className="korvin-staff-schedule-table">
+        <div className="kleaf-staff-schedule-table">
           {activePersonnel.map((person) => {
             const open = person.id === expandedId;
             const assigned = person.bookableServiceIds?.length
               ? person.bookableServiceIds.length
               : availableTopics.length;
             return (
-              <div key={person.id} className="korvin-staff-schedule-row">
+              <div key={person.id} className="kleaf-staff-schedule-row">
                 <button
                   type="button"
-                  className="korvin-staff-schedule-head"
+                  className="kleaf-staff-schedule-head"
                   aria-expanded={open}
                   onClick={() => togglePerson(person)}
                 >
                   <span
-                    className="korvin-schedule-dot"
-                    style={{ "--staff-color": person.calendarColor || "#3b82f6" } as React.CSSProperties}
+                    className="kleaf-schedule-dot"
+                    style={{ "--staff-color": person.calendarColor || DEFAULT_STAFF_COLOR } as React.CSSProperties}
                     aria-hidden="true"
                   />
                   <span className="min-w-0 text-left">
                     <strong>{person.preferredName || person.fullName}</strong>
                     <small>{person.department || person.officialTitleLabelEn}</small>
                   </span>
-                  <span className="korvin-staff-schedule-summary">
+                  <span className="kleaf-staff-schedule-summary">
                     {t("{{count}} topics").replace("{{count}}", String(assigned))}
                   </span>
                   <ChevronDown className="h-4 w-4" />
                 </button>
 
                 {open ? (
-                  <div className="korvin-staff-schedule-editor">
+                  <div className="kleaf-staff-schedule-editor">
                     {availableTopics.length === 0 ? (
-                      <p className="text-[0.8125rem] text-muted-foreground">
+                      <p className="text-control text-muted-foreground">
                         {t("Enable an appointment topic first.")}
                       </p>
                     ) : (
@@ -199,7 +199,7 @@ export function PersonnelAppointmentTopicsSection({
                                     )
                                   }
                                 />
-                                <span className="min-w-0 truncate text-[0.8125rem]">
+                                <span className="min-w-0 truncate text-control">
                                   <span className="font-medium">{topic.customName}</span>
                                   <span className="text-muted-foreground">
                                     {" "}· {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
@@ -243,7 +243,7 @@ export function PersonnelAppointmentTopicsSection({
                     <div className="flex justify-end">
                       <Button
                         type="button"
-                        loading={saving}
+                        loading={saving} loadingLabel={t("Saving…")}
                         disabled={availableTopics.length === 0}
                         onClick={() => void save()}
                       >

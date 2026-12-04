@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -50,7 +51,7 @@ export function PersonnelAvailabilitySection({
   const [hours, setHours] = useState<StaffWorkingHours>(() =>
     normalizeStaffWorkingHours(),
   );
-  const [color, setColor] = useState("#3b82f6");
+  const [color, setColor] = useState(DEFAULT_STAFF_COLOR);
   const [overrideDate, setOverrideDate] = useState("");
   const [overrideEnabled, setOverrideEnabled] = useState(true);
   const [overrideStart, setOverrideStart] = useState("09:00");
@@ -70,7 +71,7 @@ export function PersonnelAvailabilitySection({
     }
     setExpandedId(person.id);
     setHours(normalizeStaffWorkingHours(person.workingHours));
-    setColor(person.calendarColor || "#3b82f6");
+    setColor(person.calendarColor || DEFAULT_STAFF_COLOR);
     setOverrideDate("");
   };
 
@@ -145,20 +146,20 @@ export function PersonnelAvailabilitySection({
           {t("Add an active staff member to configure appointment availability.")}
         </SettingsEmptyState>
       ) : (
-      <div className="korvin-staff-schedule-table">
+      <div className="kleaf-staff-schedule-table">
         {activePersonnel.map((person) => {
             const open = expandedId === person.id;
             return (
-              <div key={person.id} className="korvin-staff-schedule-row">
+              <div key={person.id} className="kleaf-staff-schedule-row">
                 <button
                   type="button"
-                  className="korvin-staff-schedule-head"
+                  className="kleaf-staff-schedule-head"
                   aria-expanded={open}
                   onClick={() => toggle(person)}
                 >
                   <span
-                    className="korvin-schedule-dot"
-                    style={{ "--staff-color": person.calendarColor || "#3b82f6" } as React.CSSProperties}
+                    className="kleaf-schedule-dot"
+                    style={{ "--staff-color": person.calendarColor || DEFAULT_STAFF_COLOR } as React.CSSProperties}
                     aria-hidden="true"
                   />
                   <span className="min-w-0 text-left">
@@ -167,16 +168,16 @@ export function PersonnelAvailabilitySection({
                       {person.department || person.officialTitleLabelEn}
                     </small>
                   </span>
-                  <span className="korvin-staff-schedule-summary">
+                  <span className="kleaf-staff-schedule-summary">
                     {summary(person)}
                   </span>
                   <ChevronDown className="h-4 w-4" />
                 </button>
 
                 {open ? (
-                  <div className="korvin-staff-schedule-editor">
+                  <div className="kleaf-staff-schedule-editor">
                     <div>
-                      <div className="korvin-staff-schedule-labels">
+                      <div className="kleaf-staff-schedule-labels">
                         <span>{t("Day")}</span>
                         <span>{t("Start")}</span>
                         <span>{t("End")}</span>
@@ -186,7 +187,7 @@ export function PersonnelAvailabilitySection({
                       {WEEKDAYS.map(([key, label]) => {
                         const day = hours[key];
                         return (
-                          <div key={key} className="korvin-staff-schedule-day">
+                          <div key={key} className="kleaf-staff-schedule-day">
                             <label className="flex cursor-pointer items-center gap-2">
                               <Checkbox
                                 checked={day.enabled}
@@ -194,7 +195,7 @@ export function PersonnelAvailabilitySection({
                                   updateDay(key, { enabled: checked === true })
                                 }
                               />
-                              <span className="text-[0.8125rem] font-medium">{t(label)}</span>
+                              <span className="text-control font-medium">{t(label)}</span>
                             </label>
                             <TimePickerField
                               value={day.start}
@@ -231,7 +232,7 @@ export function PersonnelAvailabilitySection({
 
                     <div className="grid gap-3">
                       <div className="space-y-1">
-                        <h3 className="text-[0.8125rem] font-semibold">{t("Special staff schedule")}</h3>
+                        <h3 className="text-control font-medium">{t("Special staff schedule")}</h3>
                         <FieldHint>
                           {t(
                             "Override this person's regular hours or mark a personal day off.",
@@ -252,7 +253,7 @@ export function PersonnelAvailabilitySection({
                               setOverrideEnabled(checked === true)
                             }
                           />
-                          <span className="text-[0.8125rem]">{t("Working")}</span>
+                          <span className="text-control">{t("Working")}</span>
                         </label>
                         <TimePickerField
                           value={overrideStart}
@@ -277,13 +278,13 @@ export function PersonnelAvailabilitySection({
                         </Button>
                       </div>
                       {Object.keys(hours).some((key) => key.startsWith("date:")) ? (
-                      <ul className="divide-y divide-border rounded-md border border-border">
+                      <ul className="kleaf-inset-list">
                         {Object.entries(hours)
                           .filter(([key]) => key.startsWith("date:"))
                           .map(([key, day]) => (
                             <li
                               key={key}
-                              className="flex items-center justify-between gap-3 py-1 pl-3 pr-1 text-[0.8125rem]"
+                              className="flex items-center justify-between gap-3 py-1 pl-3 pr-1 text-control"
                             >
                               <span className="tabular-nums">
                                 {formatDate(new Date(`${key.slice(5)}T12:00:00`), { dateStyle: "medium" })} · {day.enabled
@@ -325,7 +326,7 @@ export function PersonnelAvailabilitySection({
                           className="w-44"
                         />
                       </Field>
-                      <Button type="button" onClick={() => void save()} loading={saving}>
+                      <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")}>
                         <Save />
                         {t("Save staff schedule")}
                       </Button>

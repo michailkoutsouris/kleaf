@@ -163,7 +163,7 @@ describe("DataTableToolbar", () => {
     // Layout's macro engine finds a collapsed search by this attribute and
     // clicks it, since the hidden input itself cannot take focus.
     expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute(
-      "data-korvin-search-trigger",
+      "data-kleaf-search-trigger",
       "true",
     );
   });

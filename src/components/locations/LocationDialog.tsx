@@ -169,7 +169,7 @@ export function LocationDialog({
             <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_10rem]">
               <Field>
                 <FieldLabel htmlFor="location-name">
-                  {t("Name")} <span className="korvin-dialog-required">*</span>
+                  {t("Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   ref={nameRef}

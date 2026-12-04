@@ -250,7 +250,7 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
             <Field>
               <FieldLabel htmlFor="tax-code-name">
-                {t("Name")} <span className="korvin-dialog-required">*</span>
+                {t("Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
                 id="tax-code-name"
@@ -262,7 +262,7 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             </Field>
             <Field>
               <FieldLabel htmlFor="tax-code-rate">
-                {t("Rate (%)")} <span className="korvin-dialog-required">*</span>
+                {t("Rate (%)")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
                 id="tax-code-rate"
@@ -362,7 +362,7 @@ function TaxGroupDialog({
         <form className="space-y-4" onSubmit={submit}>
           <Field>
             <FieldLabel htmlFor="tax-group-name">
-              {t("Name")} <span className="korvin-dialog-required">*</span>
+              {t("Name")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
               id="tax-group-name"

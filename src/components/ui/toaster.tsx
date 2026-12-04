@@ -14,7 +14,8 @@ import { t } from "@/lib/i18n";
  * Sileo draws them; this file makes them ours:
  *
  * - the look is tokens in index.css (`--toast-*`, `--sileo-state-*`): the
- *   app's card (fill, hairline, shadow), a status badge, outline actions;
+ *   floating surface with its edge and shadow, the popup radius, a solid status
+ *   badge, outline actions;
  * - the viewport sits in an always-present live region named Notifications
  *   (Sileo mounts its own region with the first toast, too late to be read);
  * - `ToastIcon` tags each toast (`data-toast-id`), hides Sileo's drawing from
@@ -95,22 +96,22 @@ export function ToastBody({
   };
   return (
     <>
-      {description ? <span className="korvin-toast-text">{description}</span> : null}
+      {description ? <span className="kleaf-toast-text">{description}</span> : null}
       {actions.length > 0 || dismissible ? (
-        <span className="korvin-toast-actions">
+        <span className="kleaf-toast-actions">
           {actions.map((action) =>
             action.to ? (
-              <a key={action.label} href={action.to} data-sileo-button className="korvin-toast-action" onClick={run(action)}>
+              <a key={action.label} href={action.to} data-sileo-button className="kleaf-toast-action" onClick={run(action)}>
                 {t(action.label)}
               </a>
             ) : (
-              <a key={action.label} href="#" role="button" data-sileo-button className="korvin-toast-action" onClick={run(action)} onKeyDown={pressOnSpace}>
+              <a key={action.label} href="#" role="button" data-sileo-button className="kleaf-toast-action" onClick={run(action)} onKeyDown={pressOnSpace}>
                 {t(action.label)}
               </a>
             ),
           )}
           {dismissible ? (
-            <a href="#" role="button" data-sileo-button data-quiet className="korvin-toast-action" onClick={run()} onKeyDown={pressOnSpace}>
+            <a href="#" role="button" data-sileo-button data-quiet className="kleaf-toast-action" onClick={run()} onKeyDown={pressOnSpace}>
               {t("Dismiss")}
             </a>
           ) : null}
@@ -133,6 +134,29 @@ export function Toaster() {
     };
     const onFocusIn = hover("mouseover");
     const onFocusOut = hover("mouseout");
+    // Hovering a toast pauses its timer. A toast that arrives under a pointer at rest (you have
+    // just pressed Save, and it lands where your hand already is) was not hovered on purpose: it
+    // keeps its time until the pointer really moves on it. (After a layout change the browser
+    // reports "the pointer is over this now" without any movement, which is what this tells apart.)
+    let pointer = { x: -1, y: -1, movedAt: 0 };
+    const unnoticed = new WeakSet<HTMLElement>();
+    const onMouseOver = (event: MouseEvent) => {
+      const toast = toastOf(event.target);
+      if (!toast || !event.isTrusted) return;
+      const atRest = event.clientX === pointer.x && event.clientY === pointer.y && event.timeStamp - pointer.movedAt > 50;
+      if (unnoticed.has(toast) || (atRest && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))) {
+        unnoticed.add(toast);
+        event.stopPropagation();
+      }
+    };
+    const onMouseMove = (event: MouseEvent) => {
+      if (event.clientX === pointer.x && event.clientY === pointer.y) return;
+      pointer = { x: event.clientX, y: event.clientY, movedAt: event.timeStamp };
+      const toast = toastOf(event.target);
+      if (!toast || !unnoticed.has(toast)) return;
+      unnoticed.delete(toast);
+      toast.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: null }));
+    };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const id = event.key === "Escape" ? toastOf(event.target)?.dataset.toastId : undefined;
       if (!id) return;
@@ -142,8 +166,12 @@ export function Toaster() {
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mouseover", onMouseOver, true);
+    document.addEventListener("mousemove", onMouseMove, true);
     return () => {
       mounted = false;
+      document.removeEventListener("mouseover", onMouseOver, true);
+      document.removeEventListener("mousemove", onMouseMove, true);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
       document.removeEventListener("keydown", onKeyDown);
@@ -163,7 +191,7 @@ export function Toaster() {
             bottom: "calc(var(--panel-inset) + var(--layout-pad) - 0.75rem)",
             right: "calc(var(--panel-inset) + var(--layout-pad) - 0.75rem + var(--notifications-room))",
           }}
-          options={{ roundness: 12 }}
+          options={{ roundness: 8 }}
         />
       </section>
     </MotionConfig>

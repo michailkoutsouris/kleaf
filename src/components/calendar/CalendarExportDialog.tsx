@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { sourceTitle } from "@/components/calendar/calendar-shared";
+import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
@@ -95,22 +96,18 @@ export function CalendarExportDialog({
                 {allSelected ? t("Clear") : t("Select All")}
               </Button>
             </div>
-            <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
+            <ul className="kleaf-inset-list overflow-hidden">
               {calendars.map((calendar) => {
                 const count = events.filter((event) => event.calendarId === calendar.id).length;
                 return (
                   <li key={calendar.id}>
-                    <label className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-3 px-3 py-1.5 text-[0.8125rem] hover:bg-secondary/50">
+                    <label className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-3 px-3 py-1.5 text-control hover:bg-fill-hover">
                       <Checkbox
                         checked={exportIdSet.has(calendar.id)}
                         onCheckedChange={() => toggleExportId(calendar.id)}
                         aria-label={sourceTitle(calendar)}
                       />
-                      <span
-                        aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: calendar.color }}
-                      />
+                      <ColorDot color={calendar.color} />
                       <span className="min-w-0 flex-1 truncate font-medium">{sourceTitle(calendar)}</span>
                       <span className="font-mono text-xs tabular-nums text-muted-foreground">
                         {formatNumber(count)}

@@ -23,14 +23,15 @@ const ScrollBar = React.forwardRef<
     ref={ref}
     orientation={orientation}
     className={cn(
-      "flex touch-none select-none transition-all duration-fast",
-      orientation === "vertical" && "h-full w-2.5 border-l border-l-border/40 bg-secondary/30 p-[2px]",
-      orientation === "horizontal" && "h-2.5 flex-col border-t border-t-border/40 bg-secondary/30 p-[2px]",
+      // The same look as the window's own scrollbars (index.css): a transparent track, a border-strong thumb.
+      "flex touch-none select-none p-[2px]",
+      orientation === "vertical" && "h-full w-2.5",
+      orientation === "horizontal" && "h-2.5 flex-col",
       className,
     )}
     {...props}
   >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full border border-border bg-secondary/90" />
+    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-border-strong transition-colors duration-fast ease-kleaf hover:bg-muted-foreground/60" />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ));
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName;

@@ -1,7 +1,7 @@
 // Spatial continuity for surfaces that open in the middle of the window: a
 // dialog starts a little toward whatever opened it (the button pressed, or the
 // control Enter was pressed on) and settles in the centre. The dialog's CSS
-// reads the offset as --korvin-from-x / --korvin-from-y (index.css, "Motion").
+// reads the offset as --kleaf-from-x / --kleaf-from-y (index.css, "Motion").
 let last: { x: number; y: number; at: number } | null = null;
 
 if (typeof window !== "undefined") {
@@ -44,6 +44,6 @@ export function openedFromOffset(): { x: number; y: number } | null {
 export function setOpenedFrom(node: HTMLElement | null) {
   const offset = node ? openedFromOffset() : null;
   if (!node || !offset) return;
-  node.style.setProperty("--korvin-from-x", `${offset.x.toFixed(1)}px`);
-  node.style.setProperty("--korvin-from-y", `${offset.y.toFixed(1)}px`);
+  node.style.setProperty("--kleaf-from-x", `${offset.x.toFixed(1)}px`);
+  node.style.setProperty("--kleaf-from-y", `${offset.y.toFixed(1)}px`);
 }

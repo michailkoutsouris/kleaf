@@ -33,7 +33,7 @@ Electron. Signed checksums, the SBOM and build attestations arrive with ticket
 
 - On macOS and Linux, a C compiler as `cc` (the Xcode Command Line Tools on
   macOS, gcc or clang on Linux). It builds the local connector's two small
-  native parts from `worker/native/` (ADR-0005): the MCP bridge `lmk-mcp` and
+  native parts from `worker/native/` (ADR-0005): the MCP bridge `kleaf-mcp` and
   the addon that checks a connecting peer's OS user. They need only the C
   library and the Node-API headers (`node-api-headers`, a worker dependency).
 

@@ -118,7 +118,7 @@ const CategoryDialog = ({
         <div className="space-y-4">
           <Field>
             <FieldLabel htmlFor="categoryName">
-              {t("Category name")} <span className="korvin-dialog-required">*</span>
+              {t("Category name")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
               id="categoryName"
@@ -161,7 +161,7 @@ const CategoryDialog = ({
             <X />
             {t("Cancel")}
           </Button>
-          <Button onClick={handleSave} loading={saving}>
+          <Button onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
             {category ? <Save /> : <Plus />}
             {category ? t("Update Category") : t("Add Category")}
           </Button>

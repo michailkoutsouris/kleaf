@@ -1,5 +1,5 @@
 /*
- * lmk-mcp: the bridge an agent's MCP client starts over stdio (spec stories
+ * kleaf-mcp: the bridge an agent's MCP client starts over stdio (spec stories
  * 125-135, docs/adr/0005-mcp-bridge-native-relay.md). It relays the client's
  * newline-delimited JSON-RPC messages to the running kleaf over the local
  * connector's Unix socket, <home>/.lm-korvin/agent.sock (LMK_CONNECTOR_DIR
@@ -27,7 +27,7 @@
 #include <unistd.h>
 
 /* TOOLS_LIST, SERVER_INFO and LOCKED_MESSAGE, as JSON, from the app's tool registry. */
-#include "lmk-mcp-generated.h"
+#include "kleaf-mcp-generated.h"
 
 #define MAX_LINE (8 * 1024 * 1024)
 #define READY_TIMEOUT_MS 5000
@@ -306,14 +306,14 @@ static void set_paths(void) {
   if (!dir || !*dir) {
     struct passwd *user = getpwuid(getuid());
     if (!user || !user->pw_dir) {
-      fprintf(stderr, "lmk-mcp: this user account has no home folder\n");
+      fprintf(stderr, "kleaf-mcp: this user account has no home folder\n");
       exit(1);
     }
     snprintf(home_dir, sizeof home_dir, "%s/.lm-korvin", user->pw_dir);
     dir = home_dir;
   }
   if ((size_t)snprintf(socket_path, sizeof socket_path, "%s/agent.sock", dir) >= sizeof socket_path) {
-    fprintf(stderr, "lmk-mcp: the connector folder's path is too long\n");
+    fprintf(stderr, "kleaf-mcp: the connector folder's path is too long\n");
     exit(1);
   }
   /* A token is base64url: anything else is sent as no token, which the app refuses. */

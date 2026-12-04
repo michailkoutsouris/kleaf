@@ -23,17 +23,17 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
     return (
       <Button
         ref={ref}
-        variant="ghost"
+        variant="quiet"
         size="icon"
         data-notification-bell
         // With a count the button widens to hold it beside the bell, so the badge never covers the glyph.
         className={cn(
-          "shrink-0 text-muted-foreground hover:text-foreground aria-expanded:bg-secondary aria-expanded:text-foreground",
+          "shrink-0 aria-expanded:bg-fill-selected aria-expanded:text-foreground",
           unread > 0 && "w-auto gap-1.5 px-2",
         )}
         aria-label={label}
         aria-expanded={open}
-        aria-controls="korvin-notifications"
+        aria-controls="kleaf-notifications"
         tooltip={t("Notifications")}
         onClick={onClick}
       >

@@ -82,7 +82,7 @@ function TooltipLayer() {
   if (!tip) return null;
   return createPortal(
     <div
-      data-korvin-tip=""
+      data-kleaf-tip=""
       aria-hidden="true"
       className="pointer-events-none fixed z-[200]"
       style={{
@@ -91,7 +91,7 @@ function TooltipLayer() {
         transform: `translate(-50%, ${tip.above ? "-100%" : "0"})`,
       }}
     >
-      <div className="korvin-tip">{tip.text}</div>
+      <div className="kleaf-tip">{tip.text}</div>
     </div>,
     document.body,
   );

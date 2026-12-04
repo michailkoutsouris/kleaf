@@ -10,8 +10,8 @@ const Card = React.forwardRef<
     ref={ref}
     className={cn(
       // --dt-surface lets a nested data-table's pinned cells match the card
-      // fill instead of the page background (see index.css .korvin-dt rules).
-      "rounded-lg border border-border bg-card text-card-foreground shadow-xs [--dt-surface:hsl(var(--card))]",
+      // fill instead of the page background (see index.css .kleaf-dt rules).
+      "rounded-lg border-hairline border-border bg-card text-card-foreground shadow-xs [--dt-surface:hsl(var(--card))]",
       className,
     )}
     {...props}
@@ -38,7 +38,7 @@ const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "font-heading text-[0.9375rem] font-semibold tracking-[-0.01em] text-foreground",
+      "font-heading text-[0.9375rem] font-medium tracking-heading text-heading",
       className,
     )}
     {...props}

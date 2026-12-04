@@ -104,7 +104,7 @@ const AccommodationService = () => {
         showFatalError={isError && data === undefined}
         fatalErrorTitle={t("Failed to load bookings. Please try again.")}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Total Bookings")}
               periods={{

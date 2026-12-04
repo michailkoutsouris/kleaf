@@ -62,7 +62,7 @@ Research for the offline desktop plan (`docs/offline-desktop-plan.md:27-29`). So
 
 ## 4. Recommended MCP design for v1
 
-1. **Bridge.** Name it `lmk-mcp` and install it with the app. It speaks stdio to the client and relays frames to the app's IPC endpoint. It holds no keys and no data (plan: "Only this service holds database keys", `:23`). Build it on SDK v2 so both protocol eras work.
+1. **Bridge.** Name it `kleaf-mcp` and install it with the app. It speaks stdio to the client and relays frames to the app's IPC endpoint. It holds no keys and no data (plan: "Only this service holds database keys", `:23`). Build it on SDK v2 so both protocol eras work.
 2. **Pairing and grant.** In the unlocked app, the user clicks "Connect an agent" and picks a name, a business file and scopes. Step one: the app mints a random grant token, stores only its hash inside the encrypted business file, and shows a config snippet (`env: LMK_GRANT=…`) or emits a `.mcpb` with a `sensitive` field.
    - Step two: the bridge presents the token on each IPC connection, and the app verifies it plus the peer OS user.
    - Because grants live in the business file, switching files revokes them automatically (accepted decision 1).

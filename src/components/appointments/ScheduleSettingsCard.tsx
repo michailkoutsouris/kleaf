@@ -71,7 +71,7 @@ export function ScheduleSettingsCard() {
       title={t("Appointment start times")}
       description={t("Define how available start times are generated inside each staff member's working hours.")}
       actions={
-        <Button type="button" onClick={() => void onSave()} loading={saving} disabled={!changed}>
+        <Button type="button" onClick={() => void onSave()} loading={saving} loadingLabel={t("Saving…")} disabled={!changed}>
           <Save />
           {t("Save schedule settings")}
         </Button>

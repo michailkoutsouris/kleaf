@@ -21,7 +21,6 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
-import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -201,7 +200,6 @@ const PotentialSalesManager = ({
 
   return (
     <div className="space-y-4">
-      <SectionHeader className="pt-1" title={t("Topic library")} />
       {items.length === 0 ? (
         <DataTableZeroState
           icon={<StaticModuleIcon module="sales" />}

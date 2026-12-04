@@ -56,7 +56,7 @@ const AlertDialogContent = React.forwardRef<
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         ref={setRefs}
-        data-korvin-dialog-content="true"
+        data-kleaf-dialog-content="true"
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (!event.defaultPrevented) handleDialogKeyDown(event, true);
@@ -79,7 +79,7 @@ const AlertDialogContent = React.forwardRef<
           if (!event.defaultPrevented) returnFocus.restore(event);
         }}
         className={cn(
-          "korvin-dialog-pop korvin-dialog-firm fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain rounded-lg border border-border-strong/80 bg-card p-5 text-foreground shadow-xl outline-none",
+          "kleaf-dialog-pop kleaf-dialog-firm fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none",
           className
         )}
         {...props}
@@ -123,7 +123,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn("font-heading text-base font-semibold tracking-[-0.01em]", className)}
+    className={cn("font-heading text-base font-medium tracking-heading text-heading", className)}
     {...props}
   />
 ));

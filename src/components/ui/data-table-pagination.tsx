@@ -40,7 +40,7 @@ const DataTablePagination = ({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-md border border-border/70 bg-card px-3 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 rounded-md border-hairline border-border bg-card px-3 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >

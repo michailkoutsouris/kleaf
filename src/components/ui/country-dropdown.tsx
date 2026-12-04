@@ -182,7 +182,7 @@ const CountryDropdownComponent = (
           ) : slim ? (
             <Globe className="h-4 w-4 text-muted-foreground" />
           ) : (
-            <span className="truncate text-muted-foreground">
+            <span className="truncate text-subtle">
               {resolvedPlaceholder}
             </span>
           )}

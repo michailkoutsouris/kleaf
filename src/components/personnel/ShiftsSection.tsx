@@ -158,7 +158,6 @@ export function ShiftsSection({
     <section className="space-y-4">
       <SectionHeader
         className="pt-1"
-        title={t("Worked hours")}
         description={t("Shifts per person — exported to your accountant with the monthly package.")}
         actions={
           <>
@@ -173,7 +172,7 @@ export function ShiftsSection({
                 className="w-auto min-w-0"
                 buttonVariant="ghost"
                 triggerContent={`${day(range.from)} – ${day(range.to)}`}
-                triggerClassName="w-auto min-w-[11rem] justify-center px-2 text-[0.8125rem] font-medium tabular-nums"
+                triggerClassName="w-auto min-w-[11rem] justify-center px-2 text-control font-medium tabular-nums"
               />
               <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
                 <ChevronRight />
@@ -206,7 +205,7 @@ export function ShiftsSection({
           <>
             <ul className="divide-y divide-border">
               {shifts.map((shift) => (
-                <li key={shift.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 pl-4 pr-2 text-[0.8125rem]">
+                <li key={shift.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 pl-4 pr-2 text-control">
                   <span className="w-28 text-muted-foreground">{day(shift.date)}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {shift.personName ?? shift.personnelId}
@@ -248,7 +247,7 @@ export function ShiftsSection({
                 </li>
               ))}
             </ul>
-            <p className="flex justify-between border-t border-border bg-secondary/40 px-4 py-2 text-[0.8125rem] font-medium">
+            <p className="flex justify-between border-t border-border bg-fill-sunken px-4 py-2 text-control font-medium">
               <span>{t("Week total")}</span>
               <span className="font-mono tabular-nums">{totalHours}{t("h")}</span>
             </p>
@@ -266,7 +265,7 @@ export function ShiftsSection({
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field data-field-invalid={errors.person ? "true" : undefined}>
                   <FieldLabel htmlFor="shift-person">
-                    {t("Person")} <span className="korvin-dialog-required">*</span>
+                    {t("Person")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Select
                     value={dialog.personnelId || undefined}
@@ -290,7 +289,7 @@ export function ShiftsSection({
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="shift-date">
-                    {t("Date")} <span className="korvin-dialog-required">*</span>
+                    {t("Date")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <DatePickerField
                     id="shift-date"

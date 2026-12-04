@@ -8,7 +8,7 @@ describe("SearchField", () => {
     const { rerender } = render(<SearchField value="" onChange={() => {}} />);
 
     const input = screen.getByRole("searchbox");
-    const root = input.closest(".korvin-search-field");
+    const root = input.closest(".kleaf-search-field");
 
     expect(root).toHaveAttribute("data-accessory", "shortcut");
     expect(screen.queryByRole("button", { name: "Clear search" })).not.toBeInTheDocument();

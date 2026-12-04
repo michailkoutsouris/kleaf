@@ -89,14 +89,14 @@ describe("the payment reminder", () => {
     const { fetchSpy } = renderDialog();
     let printed = "";
     vi.spyOn(window, "print").mockImplementation(() => {
-      const sheet = document.querySelector(".korvin-print-only");
+      const sheet = document.querySelector(".kleaf-print-only");
       printed = sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "";
     });
 
     await user.click(screen.getByRole("button", { name: "Print letter" }));
     await waitFor(() => expect(printed).toContain("Payment reminder: £550.00 outstanding"));
     expect(printed).toContain("Dear Acme,");
-    await waitFor(() => expect(document.querySelector(".korvin-print-only")).toBeNull());
+    await waitFor(() => expect(document.querySelector(".kleaf-print-only")).toBeNull());
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

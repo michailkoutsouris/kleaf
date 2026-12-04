@@ -127,6 +127,10 @@ export const tabIndexFromCode = (
   return index === -1 ? null : index;
 };
 
+/** The master key as an indicator prints it before a shortcut's key: a symbol on a Mac, its name and a plus elsewhere. */
+export const masterKeySymbol = (masterKey: MasterKey, mac: boolean): string =>
+  mac ? { alt: "⌥", meta: "⌘", control: "⌃" }[masterKey] : `${{ alt: "Alt", meta: "Win", control: "Ctrl" }[masterKey]}+`;
+
 /** Dashboard has a dedicated mnemonic shortcut. */
 export const DASHBOARD_CODE = "KeyD";
 
@@ -136,7 +140,7 @@ export const TOGGLE_CODE = "Backspace";
 /** master + / = open the current table's collapsed search field. */
 export const SEARCH_CODE = "Slash";
 /** Marks the control the search macro opens (the toolbar's Search button). */
-export const SEARCH_TRIGGER_SELECTOR = '[data-korvin-search-trigger="true"]';
+export const SEARCH_TRIGGER_SELECTOR = '[data-kleaf-search-trigger="true"]';
 
 /** Holding the toggle past this long means "peek" — release snaps back. */
 export const PEEK_HOLD_MS = 400;
@@ -163,7 +167,10 @@ export const isTextEntryElement = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     Boolean(target.closest('[contenteditable="true"]')) ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+    (target instanceof HTMLInputElement && !target.readOnly &&
+      !["button", "checkbox", "color", "file", "radio", "range", "reset", "submit"].includes(target.type)) ||
+    (target instanceof HTMLTextAreaElement && !target.readOnly) ||
+    target instanceof HTMLSelectElement);
 
 /** True when a Radix modal (dialog/alertdialog/sheet) is currently open. */
 export const isModalOpen = (): boolean =>

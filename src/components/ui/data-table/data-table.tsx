@@ -65,7 +65,7 @@ import {
    • error (`error`): one message in the body, with Try again (`onRetry`);
    • no match: the filtered-empty line (`emptyContent`);
    • a new row: a table with `getRowId` washes a row that was not there on
-     the last render with the accent for a moment (`.korvin-row-in`);
+     the last render with the accent for a moment (`.kleaf-row-in`);
    • a row on its way out (`pendingRowIds`): dimmed and inert until the
      list is read again.
    The dataset being empty altogether is the page's (DataTableZeroState). */
@@ -235,7 +235,7 @@ export function DataTable<TData>({
     // and overflow-hidden clips it to the rounded corners. rounded-lg matches
     // Card (and so MetricTile), so the table's corners equal the metric tiles'.
     <div
-      className="korvin-dt-frame min-w-0 overflow-hidden rounded-lg border border-border"
+      className="kleaf-dt-frame min-w-0 overflow-hidden rounded-lg border-hairline border-border"
       aria-busy={loading || undefined}
     >
       <Table
@@ -302,7 +302,7 @@ export function DataTable<TData>({
                   key={cell.id}
                   // Pinned-cell backgrounds (the opaque, per-state match of the
                   // row) and the overflow edge shadow live in index.css keyed on
-                  // [data-dt-pinned] — see .korvin-dt-* rules.
+                  // [data-dt-pinned] — see .kleaf-dt-* rules.
                   data-dt-pinned={cell.column.getIsPinned() || undefined}
                   style={getPinningStyles(cell.column)}
                   // One line per row: a narrow window scrolls the table sideways
@@ -322,7 +322,7 @@ export function DataTable<TData>({
                   aria-busy={pendingRowIds?.has(row.id) || undefined}
                   className={cn(
                     "!border-b-0",
-                    newRowIds?.has(row.id) && "korvin-row-in",
+                    newRowIds?.has(row.id) && "kleaf-row-in",
                     onRowClick && "cursor-pointer",
                     typeof rowClassName === "function"
                       ? rowClassName(row.original)

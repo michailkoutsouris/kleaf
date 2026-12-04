@@ -77,7 +77,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "korvin-pop relative z-[70] max-h-96 overflow-hidden rounded-md border border-border-strong/80 bg-popover text-popover-foreground shadow-lg",
+        "kleaf-pop relative z-[70] max-h-96 overflow-hidden kleaf-popup",
         position === "popper" &&
           // Size to the widest item (content), never narrower than the trigger,
           // capped at a logical max (and never past the viewport edge).
@@ -90,7 +90,7 @@ const SelectContent = React.forwardRef<
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
         className={cn(
-          "korvin-glide relative p-1",
+          "kleaf-glide relative p-1",
           position === "popper" && "w-full"
         )}
       >
@@ -121,10 +121,10 @@ const SelectItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
-    className={cn("korvin-option korvin-option-inset w-full", className)}
+    className={cn("kleaf-option kleaf-option-inset w-full", className)}
     {...props}
   >
-    <span className="korvin-option-check">
+    <span className="kleaf-option-check">
       <SelectPrimitive.ItemIndicator>
         <Check className="h-4 w-4" />
       </SelectPrimitive.ItemIndicator>

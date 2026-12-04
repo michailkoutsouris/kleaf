@@ -62,7 +62,7 @@ export function SaveReportDialog({
           <div className="grid gap-5">
           <Field>
             <FieldLabel htmlFor="report-name">
-              {t("Report name")} <span className="korvin-dialog-required">*</span>
+              {t("Report name")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
               ref={input}
@@ -88,7 +88,7 @@ export function SaveReportDialog({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="submit" loading={saving}>
+            <Button type="submit" loading={saving} loadingLabel={t("Saving…")}>
               <Save />
               {isEditing ? t("Update report") : t("Save report")}
             </Button>

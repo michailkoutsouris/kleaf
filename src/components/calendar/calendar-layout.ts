@@ -492,7 +492,7 @@ function startOfWeekUtc(date: Date) {
   return d;
 }
 
-const HANDLE_DATA_ATTR = "data-korvin-handle";
+const HANDLE_DATA_ATTR = "data-kleaf-handle";
 
 function clearKorvinHandles(container: HTMLElement | null) {
   if (!container) return;
@@ -552,14 +552,14 @@ function syncShellMinWidth(
 ) {
   const sized = columns.filter((col) => typeof widths[col.key] === "number");
   if (sized.length === 0) {
-    shell.style.removeProperty("--korvin-calendar-min-width");
+    shell.style.removeProperty("--kleaf-calendar-min-width");
     return;
   }
   const total = columns.reduce(
     (sum, col) => sum + (widths[col.key] ?? CALENDAR_FLUID_COL_MIN_PX),
     64,
   );
-  shell.style.setProperty("--korvin-calendar-min-width", `${Math.round(total)}px`);
+  shell.style.setProperty("--kleaf-calendar-min-width", `${Math.round(total)}px`);
 }
 
 /**
@@ -652,7 +652,7 @@ export function useCalendarLayoutResize({
     if (view === "listWeek") {
       // Single-column list view — no columns or rows to resize.
       clearKorvinHandles(shell);
-      shell.style.removeProperty("--korvin-calendar-min-width");
+      shell.style.removeProperty("--kleaf-calendar-min-width");
       return;
     }
 
@@ -681,7 +681,7 @@ export function useCalendarLayoutResize({
       if (col.isTimeAxis) continue;
       ensureRelativePosition(col.headerEl);
       const handle = document.createElement("div");
-      handle.className = "korvin-resize-handle korvin-resize-handle--col";
+      handle.className = "kleaf-resize-handle kleaf-resize-handle--col";
       handle.setAttribute(HANDLE_DATA_ATTR, "col");
       handle.setAttribute("role", "separator");
       handle.setAttribute("aria-orientation", "vertical");
@@ -759,7 +759,7 @@ export function useCalendarLayoutResize({
       const handleHost = anchorCell ?? row.rowEl;
       ensureRelativePosition(handleHost);
       const handle = document.createElement("div");
-      handle.className = "korvin-resize-handle korvin-resize-handle--row";
+      handle.className = "kleaf-resize-handle kleaf-resize-handle--row";
       handle.setAttribute(HANDLE_DATA_ATTR, "row");
       handle.setAttribute("role", "separator");
       handle.setAttribute("aria-orientation", "horizontal");

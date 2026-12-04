@@ -203,7 +203,7 @@ const RegisterClosureService = () => {
 
   useSetPageActions(
     <>
-      <Button variant="outline" onClick={handleExportCsv} disabled={closures.length === 0}>
+      <Button variant="ghost" onClick={handleExportCsv} disabled={closures.length === 0}>
         <Download />
         {t("Export CSV")}
       </Button>
@@ -325,7 +325,7 @@ const RegisterClosureService = () => {
         showFatalError={Boolean(pageError) && !hasResolvedRegisterClosurePage}
         onRetry={() => void reloadPage()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             {registerClosureMetrics.map((metric) => (
               <MetricTile
                 key={metric.key}

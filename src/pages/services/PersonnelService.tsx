@@ -153,7 +153,7 @@ const PersonnelService = () => {
         showFatalError={Boolean(personnelServerError) && !hasResolvedPersonnelPage}
         onRetry={() => void reloadPersonnel()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Total Personnel")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalPersonnel)}</span>}
@@ -196,8 +196,8 @@ const PersonnelService = () => {
         {personnelServerError && personnel.length > 0 ? <StaleDataNotice /> : null}
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
           <TabsList macroKeys>
-            <TabsTrigger value="team">
-              {t("Team")} ({personnel.length})
+            <TabsTrigger value="team" count={personnel.length}>
+              {t("Team")}
             </TabsTrigger>
             <TabsTrigger value="topics">{t("Appointment topics")}</TabsTrigger>
             <TabsTrigger value="shifts">{t("Shifts")}</TabsTrigger>
@@ -205,7 +205,6 @@ const PersonnelService = () => {
           </TabsList>
 
           <TabsContent value="team" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Team roster")} />
             {hasResolvedPersonnelPage && personnel.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="personnel" />}

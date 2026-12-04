@@ -373,7 +373,7 @@ const CatalogItemDialog = ({
             ) : null}
 
             <Field>
-              <FieldLabel htmlFor="customName">{t("Display name")} <span className="korvin-dialog-required">*</span></FieldLabel>
+              <FieldLabel htmlFor="customName">{t("Display name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
               <Input
                 id="customName"
                 value={formState.customName}

@@ -204,13 +204,13 @@ const useDialogKeyFallback = (
           ? document.activeElement
           : null;
       // Focus is inside some dialog pane (any state) — that pane owns the key.
-      if (active?.closest('[data-korvin-dialog-content="true"]')) return;
+      if (active?.closest('[data-kleaf-dialog-content="true"]')) return;
 
       const root = ref.current;
       if (!root) return;
       const panes = Array.from(
         document.querySelectorAll<HTMLElement>(
-          '[data-korvin-dialog-content="true"][data-state="open"]',
+          '[data-kleaf-dialog-content="true"][data-state="open"]',
         ),
       ).filter((pane) => !pane.closest('[data-state="closed"]'));
       if (panes[panes.length - 1] !== root) return;
@@ -365,7 +365,7 @@ const FormDialogShell = ({
     return (
       <div
         ref={contentRef}
-        data-korvin-dialog-content="true"
+        data-kleaf-dialog-content="true"
         data-state="open"
         // Focusable (not tabbable) so the sidecar host can pull focus back into
         // this pane after an outside click, keeping its key handling alive.
@@ -378,7 +378,7 @@ const FormDialogShell = ({
           // behaviour) — the `-2rem`/`-3rem` accounts for the host overlay's
           // p-4/sm:p-6 padding (which gives the shadow room) so the card + its
           // padding still fit the screen without a second, page-level scrollbar.
-          "korvin-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden outline-none overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl w-[calc(100vw-2rem)] max-h-[calc(100dvh_-_2rem_-_var(--sidecar-strip-h,0px))] sm:max-h-[calc(100dvh_-_3rem_-_var(--sidecar-strip-h,0px))]",
+          "kleaf-scrollbar-hidden relative flex flex-col gap-4 overflow-hidden outline-none overscroll-contain kleaf-dialog-surface p-5 w-[calc(100vw-2rem)] max-h-[calc(100dvh_-_2rem_-_var(--sidecar-strip-h,0px))] sm:max-h-[calc(100dvh_-_3rem_-_var(--sidecar-strip-h,0px))]",
           // Each dialog keeps its ORIGINAL size (its own contentClassName) even
           // as a sidecar pane. When a second pane opens beside it and the two
           // don't fit, the host overlay scrolls horizontally (desktop); on

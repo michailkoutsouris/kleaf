@@ -51,8 +51,8 @@ describe("DialogSidecarHost related pane", () => {
     const realStyle = window.getComputedStyle;
     vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
       const style = realStyle(el, pseudo);
-      return (el as HTMLElement).classList?.contains("korvin-sidecar-pane")
-        ? ({ ...style, animationName: "korvin-sidecar-in" } as CSSStyleDeclaration)
+      return (el as HTMLElement).classList?.contains("kleaf-sidecar-pane")
+        ? ({ ...style, animationName: "kleaf-sidecar-in" } as CSSStyleDeclaration)
         : style;
     });
     try {
@@ -60,7 +60,7 @@ describe("DialogSidecarHost related pane", () => {
       fireEvent.click(screen.getByRole("button", { name: "New supplier" }));
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-      const pane = document.querySelector(".korvin-sidecar-pane")!;
+      const pane = document.querySelector(".kleaf-sidecar-pane")!;
       expect(pane).toHaveAttribute("data-state", "closed");
       expect(screen.getByText("Supplier pane")).toBeInTheDocument();
 

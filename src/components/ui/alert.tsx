@@ -3,14 +3,18 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/* THE inline notice (a warning in a dialog, a failed refresh, an empty
+   settings section): a 6px box in a tone, an optional leading icon. Pass
+   role="note" for a notice that is there from the start; the default
+   role="alert" announces it when it appears. */
 const alertVariants = cva(
-  "relative w-full rounded-lg border border-border-strong/70 bg-card p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-2px] [&>svg]:absolute [&>svg]:left-3 [&>svg]:top-3 [&>svg]:text-foreground",
+  "relative w-full rounded-md border px-3 py-2.5 text-sm [&>svg~*]:pl-6 [&>svg]:absolute [&>svg]:left-3 [&>svg]:top-3 [&>svg]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-secondary/82 text-foreground",
-        destructive: "border-destructive/30 bg-destructive/12 text-destructive [&>svg]:text-destructive",
-        warning: "border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning-foreground))] [&>svg]:text-[hsl(var(--warning-foreground))]",
+        default: "border-border bg-fill-sunken text-foreground [&>svg]:text-muted-foreground",
+        destructive: "kleaf-tone-destructive border-transparent",
+        warning: "border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning-foreground))]",
       },
     },
     defaultVariants: {
@@ -29,7 +33,7 @@ Alert.displayName = "Alert";
 
 const AlertTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
-    <h5 ref={ref} className={cn("mb-1 font-medium leading-none tracking-tight", className)} {...props} />
+    <h5 ref={ref} className={cn("mb-1 font-medium leading-5", className)} {...props} />
   ),
 );
 AlertTitle.displayName = "AlertTitle";

@@ -182,7 +182,7 @@ export function isInteractionInFloatingLayer(
  * the named overlay motion and is never part of the window's drag region.
  */
 const DIALOG_OVERLAY_CLASS =
-  "korvin-overlay korvin-no-drag fixed inset-0 bg-overlay/35 backdrop-blur-[2px] dark:bg-overlay/70";
+  "kleaf-overlay kleaf-no-drag fixed inset-0 bg-overlay/35 backdrop-blur-[2px] dark:bg-overlay/70";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -214,7 +214,7 @@ const DialogDismissButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
       type="button"
       variant="ghost"
       size="icon"
-      className="korvin-dialog-dismiss"
+      className="kleaf-dialog-dismiss"
       aria-label={t("Close dialog")}
       {...props}
     >
@@ -239,7 +239,7 @@ const DialogContent = React.forwardRef<
       <DialogOverlay />
       <DialogPrimitive.Content
         ref={setScrollRef}
-        data-korvin-dialog-content="true"
+        data-kleaf-dialog-content="true"
         onOpenAutoFocus={(event) => {
           returnFocus.remember();
           onOpenAutoFocus?.(event);
@@ -249,7 +249,7 @@ const DialogContent = React.forwardRef<
           if (!event.defaultPrevented) returnFocus.restore(event);
         }}
         className={cn(
-          "korvin-dialog-pop korvin-scrollbar-hidden fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-5 text-foreground shadow-xl outline-none sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
+          "kleaf-dialog-pop kleaf-scrollbar-hidden fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
           className,
         )}
         {...props}
@@ -274,14 +274,14 @@ const DialogContent = React.forwardRef<
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
+            "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-fast ease-kleaf",
             fadeState.showTopFade ? "opacity-100" : "opacity-0",
           )}
         />
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
+            "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-fast ease-kleaf",
             fadeState.showBottomFade ? "opacity-100" : "opacity-0",
           )}
         />
@@ -329,7 +329,7 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      "font-heading text-base font-semibold tracking-[-0.015em]",
+      "font-heading text-base font-medium tracking-heading text-heading",
       className,
     )}
     {...props}
@@ -343,7 +343,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-[0.8125rem] leading-snug text-muted-foreground", className)}
+    className={cn("text-control leading-snug text-muted-foreground", className)}
     {...props}
   />
 ));
@@ -366,7 +366,7 @@ const DialogScrollBody = React.forwardRef<
         ref={setScrollRef}
         data-dialog-scroll=""
         className={cn(
-          "korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 has-[[data-dialog-footer]]:pb-0 [&_[data-dialog-footer]]:pb-3",
+          "kleaf-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 has-[[data-dialog-footer]]:pb-0 [&_[data-dialog-footer]]:pb-3",
           className,
         )}
         {...props}
@@ -379,14 +379,14 @@ const DialogScrollBody = React.forwardRef<
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
+          "pointer-events-none absolute inset-x-0 top-0 z-[1] h-7 bg-gradient-to-b from-card via-card/70 to-transparent transition-opacity duration-fast ease-kleaf",
           fadeState.showTopFade ? "opacity-100" : "opacity-0",
         )}
       />
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-fast ease-korvin",
+          "pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-7 bg-gradient-to-t from-card via-card/70 to-transparent transition-opacity duration-fast ease-kleaf",
           fadeState.showBottomFade ? "opacity-100" : "opacity-0",
         )}
       />

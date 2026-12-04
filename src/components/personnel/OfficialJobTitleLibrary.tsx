@@ -192,7 +192,6 @@ const OfficialJobTitleLibrary = ({
     <section className="space-y-4">
       <SectionHeader
         className="pt-1"
-        title={t("Official job title library")}
         description={t("Search ESCO official occupations and start a personnel record with the selected title.")}
       />
       <DataTable table={table} summaryLabel={t("job titles")}>

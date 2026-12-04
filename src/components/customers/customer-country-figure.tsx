@@ -27,11 +27,11 @@ export function CustomerCountryFigure({
   return (
     <div
       className={cn(
-        "flex flex-col justify-center gap-1 rounded-lg border border-border bg-card p-4",
+        "flex flex-col justify-center gap-1 rounded-lg border-hairline border-border bg-card p-4",
         className,
       )}
     >
-      <p className="text-sm font-semibold text-foreground">{countryLabel || t("Not recorded")}</p>
+      <p className="text-sm font-medium text-heading">{countryLabel || t("Not recorded")}</p>
       <p className="text-sm text-muted-foreground">{address || t("Not recorded")}</p>
     </div>
   );

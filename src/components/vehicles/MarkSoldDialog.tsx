@@ -202,7 +202,7 @@ const MarkSoldDialog = ({
               <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="mark-sold-customer">
-                    {t("Sold To")} <span className="korvin-dialog-required">*</span>
+                    {t("Sold To")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <EntityPicker
                     id="mark-sold-customer"
@@ -223,7 +223,7 @@ const MarkSoldDialog = ({
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="mark-sold-price">
-                    {t("Sold Price")} <span className="korvin-dialog-required">*</span>
+                    {t("Sold Price")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <MoneyInput
                     id="mark-sold-price"

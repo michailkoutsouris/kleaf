@@ -19,7 +19,7 @@ import { hasTrafficLights, useWindowState, WindowControls } from "@/components/d
 import { Button } from "@/components/ui/button";
 import { Bookmark, ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Search } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
-import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
+import { useKeyboardMacro, useMacroLabel } from "@/context/KeyboardMacroContext";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import { desktop } from "@/lib/desktop";
 import { t, useLanguage } from "@/lib/i18n";
@@ -43,6 +43,7 @@ import {
   type NavGroup,
   type NavItem,
 } from "@/lib/navigation";
+import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
 import { cn } from "@/lib/utils";
 
 /**
@@ -117,6 +118,12 @@ const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
  * A sidebar link. `active` is worked out by the parent, so React.memo skips
  * every row but the two whose state changed on a navigation.
  */
+/** The key that, with the master key, jumps to a sidebar page: D for the dashboard, then 1 to 9 and 0 down the list. */
+const NAV_KEYS = new Map<string, string>([
+  [DASHBOARD_PATH, "D"],
+  ...NAV_MODULES.slice(0, 10).map((item, index): [string, string] => [item.path, String((index + 1) % 10)]),
+]);
+
 const NavLinkItem = memo(function NavLinkItem({
   item,
   active,
@@ -133,24 +140,34 @@ const NavLinkItem = memo(function NavLinkItem({
   useLanguage(); // re-render this memo'd item when the language changes
   const label = t(item.label);
   const tile = pinned || item.path === DASHBOARD_PATH;
+  // While the master key is held, the page's shortcut shows at the row's end (where the pin button otherwise is).
+  const macroLabel = useMacroLabel();
+  const macroKey = macroLabel ? NAV_KEYS.get(item.path) : undefined;
   return (
     <div className="group/nav relative min-w-0">
       <Link to={item.path} draggable={false} title={label} aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex min-w-0 scroll-my-8 items-center border text-[0.8125rem] font-medium transition-colors",
+          NAV_ITEM_CLASS,
+          "relative scroll-my-8",
+          // A pinned page is a tile: the same states, its own shape and a hairline at rest.
           tile
-            ? "h-16 flex-col justify-center gap-1.5 rounded-lg"
-            : "h-[var(--sidebar-row-h)] gap-2.5 rounded-md px-2 group-hover/nav:pr-8 group-focus-within/nav:pr-8",
-          active ? "border-border bg-card font-semibold text-foreground shadow-xs"
-            : cn("text-muted-foreground hover:bg-secondary hover:text-foreground", tile ? "border-border/70" : "border-transparent"),
+            ? "h-16 flex-col justify-center gap-1.5 rounded-lg border-hairline border-border px-0"
+            : "group-hover/nav:pr-8 group-focus-within/nav:pr-8",
         )}>
         <span className={cn("flex shrink-0 items-center justify-center", tile ? "size-5 [&_svg]:size-5" : "size-4")}>
           <item.icon aria-hidden="true" className="size-4 shrink-0" />
         </span>
         <span className={tile ? "max-w-full truncate px-1" : "min-w-0 flex-1 truncate"}>{label}</span>
       </Link>
-      {item.path !== DASHBOARD_PATH && <Button variant="ghost" size="icon-sm"
-        className={cn("pointer-events-none absolute right-0.5 size-6 opacity-0 disabled:opacity-0 group-hover/nav:disabled:opacity-50 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:size-6",
+      {macroLabel && macroKey ? (
+        <kbd aria-hidden="true" className={cn("kleaf-macro-key pointer-events-none absolute right-1", tile ? "top-1" : "top-1/2 -translate-y-1/2")}>
+          {macroLabel(macroKey)}
+        </kbd>
+      ) : null}
+      {/* The pin has no fill of its own: only its glyph changes, so it never shows a second shape inside the row. */}
+      {item.path !== DASHBOARD_PATH && <Button variant="transparent" size="icon-sm"
+        className={cn("pointer-events-none absolute right-0.5 size-6 text-muted-foreground opacity-0 hover:text-foreground disabled:opacity-0 group-hover/nav:disabled:opacity-50 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:size-6",
+          macroKey && "hidden",
           tile ? "top-0.5" : "top-1/2 -translate-y-1/2")}
         disabled={!pinned && pinLimitReached}
         aria-label={`${pinned ? t("Unpin page") : t("Pin page")} · ${label}`}
@@ -195,7 +212,7 @@ const NavGroupSection = memo(function NavGroupSection({
           <ChevronDown
             aria-hidden
             className={cn(
-              "size-3 opacity-0 transition-[opacity,transform] duration-fast ease-korvin group-hover/heading:opacity-100 group-focus-visible/heading:opacity-100",
+              "size-3 opacity-0 transition-[opacity,transform] duration-fast ease-kleaf group-hover/heading:opacity-100 group-focus-visible/heading:opacity-100",
               closed && "-rotate-90 opacity-100",
             )}
           />
@@ -339,12 +356,12 @@ const Layout = ({ children }: LayoutProps) => {
       }
 
       const openDialog = document.querySelector<HTMLElement>(
-        '[data-korvin-dialog-content="true"][data-state="open"]',
+        '[data-kleaf-dialog-content="true"][data-state="open"]',
       );
 
       const searchInputs = Array.from(
         (openDialog ?? document).querySelectorAll<HTMLInputElement>(
-          'input[data-korvin-search="true"]',
+          'input[data-kleaf-search="true"]',
         ),
       );
       const focusableSearchInput = searchInputs.find((input) => {
@@ -357,10 +374,14 @@ const Layout = ({ children }: LayoutProps) => {
         );
       });
 
-      // A collapsed table search is NOT opened here — that is the
-      // master + / macro (SEARCH_CODE), so a bare "/" keeps only its
-      // original meaning: focus an already-visible search field.
+      // "/" goes to the search that is showing: a search field already open on the page (it
+      // carries its own "/" hint) or in the open dialog. With none showing, on a page, it opens
+      // the top bar's search. (A collapsed table search is opened by master + /, SEARCH_CODE.)
       if (!focusableSearchInput) {
+        if (!openDialog) {
+          event.preventDefault();
+          setCommandPaletteOpen(true);
+        }
         return;
       }
 
@@ -398,9 +419,11 @@ const Layout = ({ children }: LayoutProps) => {
       if (trigger && !(trigger as HTMLButtonElement).disabled) {
         // Radix TabsTrigger activates on mousedown (button 0), not a bare click.
         trigger.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true, button: 0 }),
+          new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }),
         );
+        return true;
       }
+      return false;
     };
 
     // Backspace toggle/peek: keydown jumps to the previous page immediately; a
@@ -450,9 +473,8 @@ const Layout = ({ children }: LayoutProps) => {
       }
 
       const tabIndex = tabIndexFromCode(masterKey, event.code);
-      if (tabIndex !== null) {
+      if (tabIndex !== null && switchTab(tabIndex)) {
         event.preventDefault();
-        switchTab(tabIndex);
         return;
       }
 
@@ -539,7 +561,7 @@ const Layout = ({ children }: LayoutProps) => {
           window; its controls take their own clicks. */}
       <div
         data-topbar
-        className="korvin-drag fixed inset-x-0 top-0 z-40 grid h-[var(--titlebar-h)] grid-cols-[1fr_minmax(12rem,min(32rem,calc(100vw-2*(var(--sidebar-w)+3rem))))_1fr] items-center gap-3"
+        className="kleaf-drag fixed inset-x-0 top-0 z-40 grid h-[var(--titlebar-h)] grid-cols-[1fr_minmax(12rem,min(32rem,calc(100vw-2*(var(--sidebar-w)+3rem))))_1fr] items-center gap-3"
       >
         <div className="flex min-w-0 items-center">
           {/* The bar's left part is the sidebar's top: as wide as the sidebar while it shows, so the
@@ -557,13 +579,13 @@ const Layout = ({ children }: LayoutProps) => {
             </Link>
           </div>
           <Button
-            variant="ghost"
+            variant="quiet"
             size="icon"
             data-sidebar-toggle
-            className={cn("shrink-0 text-muted-foreground hover:text-foreground", !sidebarCollapsed && "ml-1.5")}
+            className={cn("shrink-0", !sidebarCollapsed && "ml-1.5")}
             onClick={toggleSidebar}
             aria-expanded={!sidebarCollapsed}
-            aria-controls="korvin-sidebar"
+            aria-controls="kleaf-sidebar"
             aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           >
             {sidebarCollapsed ? (
@@ -577,12 +599,16 @@ const Layout = ({ children }: LayoutProps) => {
         <Button
           variant="ghost"
           data-command-center
-          className="relative h-8 w-full min-w-0 justify-center gap-2 border border-border bg-foreground/[0.03] px-2.5 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+          className="relative h-8 w-full min-w-0 justify-center gap-2 border-hairline border-border bg-fill-sunken px-2.5 text-muted-foreground hover:bg-fill-hover hover:text-foreground"
           onClick={handleSearchOpen}
-          aria-keyshortcuts="Control+K Meta+K"
+          aria-keyshortcuts="/ Control+K Meta+K"
         >
           <Search aria-hidden="true" className="size-4 shrink-0" />
           <span className="truncate">{t("Search")}</span>
+          {/* Always shown: "/" opens the search with no master key. Not part of the name: aria-keyshortcuts announces it. */}
+          <kbd aria-hidden="true" className="kleaf-key-hint absolute right-2">
+            /
+          </kbd>
         </Button>
 
         <div className={cn("flex min-w-0 items-center justify-end self-stretch", !ownWindowControls && "pr-2")}>
@@ -595,7 +621,7 @@ const Layout = ({ children }: LayoutProps) => {
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute left-[calc(var(--sidebar-w)-1px)] top-1/2 h-5 w-px -translate-y-1/2 bg-border-strong transition-opacity duration-slow ease-korvin-in-out",
+            "pointer-events-none absolute left-[calc(var(--sidebar-w)-1px)] top-1/2 h-5 w-px -translate-y-1/2 bg-border-strong transition-opacity duration-slow ease-kleaf-in-out",
             sidebarCollapsed && "opacity-0",
           )}
         />
@@ -604,11 +630,11 @@ const Layout = ({ children }: LayoutProps) => {
       {/* ── Sidebar: on the window's canvas, no fill and no edge ───────── */}
       {/* Hidden, it slides away and then leaves the page and the tab order (visibility). */}
       <aside
-        id="korvin-sidebar"
+        id="kleaf-sidebar"
         data-desktop-sidebar
         data-state={sidebarCollapsed ? "closed" : "open"}
         className={cn(
-          "fixed bottom-0 left-0 top-[var(--titlebar-h)] z-30 flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-korvin-in-out",
+          "fixed bottom-0 left-0 top-[var(--titlebar-h)] z-30 flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-kleaf-in-out",
           sidebarCollapsed && "invisible -translate-x-full",
         )}
       >
@@ -653,7 +679,7 @@ const Layout = ({ children }: LayoutProps) => {
                     onDragStart={event => {
                       dragPath.current = path;
                       event.dataTransfer.effectAllowed = "move";
-                      event.dataTransfer.setData("application/x-korvin-pin", "move");
+                      event.dataTransfer.setData("application/x-kleaf-pin", "move");
                     }}
                     onDragOver={event => {
                       if (!dragPath.current) return;
@@ -699,9 +725,9 @@ const Layout = ({ children }: LayoutProps) => {
           <SidebarUserPopup />
           {desktop ? (
             <Button
-              variant="ghost"
+              variant="quiet"
               size="icon"
-              className="shrink-0 text-muted-foreground hover:text-foreground"
+              className="shrink-0"
               aria-label={t("Lock")}
               aria-keyshortcuts="Control+L Meta+L"
               onClick={() => void desktop?.lock()}
@@ -713,19 +739,19 @@ const Layout = ({ children }: LayoutProps) => {
       </aside>
 
       {/* ── The page panel: its own scroll container ───────────────────── */}
-      <div style={resizing ? { transition: "none" } : undefined} className="korvin-shell-frame h-full pb-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pt-[var(--titlebar-h)] transition-[padding] duration-slow ease-korvin-in-out">
+      <div style={resizing ? { transition: "none" } : undefined} className="kleaf-shell-frame h-full pb-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pt-[var(--titlebar-h)] transition-[padding] duration-slow ease-kleaf-in-out">
         <div
           ref={panelRef}
           data-shell-scroll
           onScroll={updateStuck}
-          className="korvin-shell-panel relative isolate h-full overflow-y-auto rounded-xl border border-border bg-card"
+          className="kleaf-shell-panel relative isolate h-full overflow-y-auto rounded-xl border-hairline border-border bg-card"
         >
           {/* The head drags the window; it pins as a slim strip once the band above the title has scrolled away. */}
-          <header ref={headRef} data-stuck={stuck ? "" : undefined} className="korvin-drag korvin-page-head">
+          <header ref={headRef} data-stuck={stuck ? "" : undefined} className="kleaf-drag kleaf-page-head">
             <div data-page-head-row className="h-[var(--page-strip-h)] shrink-0 px-[var(--layout-pad)]">
-              <div className="korvin-page-head-col">
+              <div className="kleaf-page-head-col">
                 <div data-page-head-title className="flex min-w-0 flex-1 items-center">
-                  {heading?.breadcrumbs ?? (heading ? <h1 className="korvin-page-title">{heading.title}</h1> : null)}
+                  {heading?.breadcrumbs ?? (heading ? <h1 className="kleaf-page-title">{heading.title}</h1> : null)}
                 </div>
 
                 {pageActions ? (
@@ -742,7 +768,7 @@ const Layout = ({ children }: LayoutProps) => {
           </header>
 
           <main id="main" tabIndex={-1} className="overflow-x-clip px-[var(--layout-pad)] pb-8 pt-6 outline-none">
-            <div className="korvin-shell-content w-full">{children ?? <Outlet />}</div>
+            <div className="kleaf-shell-content w-full">{children ?? <Outlet />}</div>
           </main>
         </div>
       </div>

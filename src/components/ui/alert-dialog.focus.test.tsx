@@ -61,7 +61,7 @@ describe("AlertDialog Enter routing", () => {
     // Clicking the alert's own padding focuses the content element (Radix
     // gives it tabindex=-1) — the auto-focused action loses focus.
     const content = document.querySelector<HTMLElement>(
-      '[data-korvin-dialog-content="true"]',
+      '[data-kleaf-dialog-content="true"]',
     );
     content!.focus();
     expect(content).toHaveFocus();
@@ -96,7 +96,8 @@ it("requires a complete hold and leaves cancellation available", async () => {
   const { onConfirm } = renderConfirm();
   const action = screen.getByRole("button", { name: "Hold to delete" });
   expect(screen.queryByRole("button", { name: "Close dialog" })).not.toBeInTheDocument();
-  fireEvent.click(action);
+  // A plain press from a pointer (a click that counts a press) does nothing.
+  fireEvent.click(action, { detail: 1 });
 
   vi.useFakeTimers();
   try {

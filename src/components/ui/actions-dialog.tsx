@@ -55,12 +55,11 @@ export type ActionsDialogSection = {
  * `success`, `warning` and `danger` for what their names say.
  */
 export const ACTION_TONES = {
-  neutral: "bg-secondary text-muted-foreground border-border",
-  info: "bg-accent-soft text-accent-ink border-primary/20",
-  success: "bg-success/10 text-success border-success/25",
-  warning:
-    "bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning-foreground))] border-[hsl(var(--warning-border))]",
-  danger: "bg-destructive/10 text-destructive border-destructive/25",
+  neutral: "kleaf-tone-neutral border-transparent",
+  info: "kleaf-tone-accent border-transparent",
+  success: "kleaf-tone-success border-transparent",
+  warning: "kleaf-tone-warning border-transparent",
+  danger: "kleaf-tone-destructive border-transparent",
 } as const;
 
 interface ActionsDialogProps {
@@ -119,7 +118,7 @@ export function ActionsDialog({
           contentClassName={contentClassName}
           allowDismiss
         >
-          <div className="korvin-dialog-empty p-6 text-sm">{t("Loading…")}</div>
+          <div className="kleaf-dialog-empty p-6 text-sm">{t("Loading…")}</div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               <X />
@@ -157,7 +156,7 @@ export function ActionsDialog({
             section.options.length ? (
               <div key={section.key} className="space-y-2">
                 {section.title ? (
-                  <div className="korvin-eyebrow">{section.title}</div>
+                  <div className="kleaf-eyebrow">{section.title}</div>
                 ) : null}
                 <div className="space-y-2">
                   {section.options.map((option) => {

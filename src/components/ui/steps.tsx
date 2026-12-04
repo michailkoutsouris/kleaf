@@ -22,7 +22,7 @@ function StepProgress({ step, total, action, className }: { step: number; total:
           <span
             key={index}
             className={cn(
-              "h-1 flex-1 rounded-full transition-colors duration-med ease-korvin",
+              "h-1 flex-1 rounded-full transition-colors duration-med ease-kleaf",
               index < step ? "bg-primary" : "bg-secondary",
             )}
           />

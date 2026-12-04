@@ -17,7 +17,7 @@ const MASTER_KEY_LABELS: Record<MasterKey, string> = {
 
 const MacroHint = ({ chip, children }: { chip: string; children: string }) => (
   <div className="flex items-start gap-2.5 text-sm">
-    <span className="korvin-macro-key shrink-0" aria-hidden="true">
+    <span className="kleaf-macro-key shrink-0" aria-hidden="true">
       {chip}
     </span>
     <p className="text-muted-foreground">{children}</p>

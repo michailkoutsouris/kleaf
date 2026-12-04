@@ -272,7 +272,7 @@ export function ProfileAvatarEditorDialog({
           />
 
           {/* The stage: the picture under its round crop, or the invitation to choose one. */}
-          <div className="relative flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-secondary/40 p-6 sm:min-h-[20rem]">
+          <div className="relative flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-fill-sunken p-6 sm:min-h-[20rem]">
             {!source ? (
               <EmptyState
                 density="compact"
@@ -378,7 +378,7 @@ export function ProfileAvatarEditorDialog({
           <Button
             type="button"
             onClick={handleSave}
-            loading={isSaving}
+            loading={isSaving} loadingLabel={t("Saving…")}
             disabled={!source || isLoadingSource}
           >
             <ImageUp />

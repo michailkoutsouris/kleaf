@@ -17,13 +17,13 @@ const UI_STYLE_SELECTORS = [
     selector:
       'Literal[value=/grid gap-4 md:grid-cols-2 xl:grid-cols-4/]',
     message:
-      'Use the shared "korvin-metric-grid" class (src/index.css) for metric-tile grids.',
+      'Use the shared "kleaf-metric-grid" class (src/index.css) for metric-tile grids.',
   },
   {
     selector:
       'Literal[value=/text-xs uppercase tracking-\\[0\\.08em\\] text-muted-foreground/]',
     message:
-      'Use the shared "korvin-eyebrow" class (src/index.css) for uppercase micro-headings.',
+      'Use the shared "kleaf-eyebrow" class (src/index.css) for uppercase micro-headings.',
   },
 ];
 

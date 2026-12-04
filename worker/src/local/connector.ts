@@ -2,7 +2,7 @@
 // docs/adr/0005-mcp-bridge-native-relay.md). Off by default; while on, the app
 // listens on one Unix socket, agent.sock, in a 0700 folder of this OS user
 // (never an abstract socket, never a TCP port) and checks every connecting
-// peer's OS user with a native addon. The bridge, lmk-mcp, opens a connection
+// peer's OS user with a native addon. The bridge, kleaf-mcp, opens a connection
 // with the agent grant's token and relays the agent's MCP messages, which the
 // official MCP TypeScript SDK v2 serves here in both protocol eras. Every tool
 // call runs through the local service's dispatch with the grant's change

@@ -127,22 +127,21 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
     return (
       <aside
         ref={setRefs}
-        id="korvin-notifications"
-        aria-labelledby="korvin-notifications-title"
+        id="kleaf-notifications"
+        aria-labelledby="kleaf-notifications-title"
         tabIndex={-1}
         data-state={open ? "open" : "closed"}
         onKeyDown={onKeyDown}
-        className="korvin-notifications korvin-no-drag fixed bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--titlebar-h)] z-30 flex w-[var(--notifications-w)] flex-col overflow-hidden rounded-xl border border-border bg-card outline-none"
+        className="kleaf-notifications kleaf-no-drag fixed bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--titlebar-h)] z-30 flex w-[var(--notifications-w)] flex-col overflow-hidden rounded-xl border-hairline border-border bg-card outline-none"
       >
         <SectionHeader
           className="h-[var(--page-strip-h)] shrink-0 flex-nowrap border-b border-border px-[var(--radius-xl)]"
-          title={<span id="korvin-notifications-title">{t("Notifications")}</span>}
+          title={<span id="kleaf-notifications-title">{t("Notifications")}</span>}
           actions={
             <div className="flex items-center">
               <Button
-                variant="ghost"
+                variant="quiet"
                 size="icon"
-                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("Mark all read")}
                 disabled={!unread}
                 onClick={() => markNotificationsRead().catch(failed)}
@@ -150,16 +149,15 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                 <CheckCheck aria-hidden="true" />
               </Button>
               <Button
-                variant="ghost"
+                variant="quiet"
                 size="icon"
-                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("Clear all")}
                 disabled={rows.length === 0}
                 onClick={() => setConfirmClear(true)}
               >
                 <Trash2 aria-hidden="true" />
               </Button>
-              <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" aria-label={t("Close")} onClick={onClose}>
+              <Button variant="quiet" size="icon" aria-label={t("Close")} onClick={onClose}>
                 <X aria-hidden="true" />
               </Button>
             </div>
@@ -195,11 +193,11 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
             />
           ) : (
             groups.map((day) => {
-              const id = `korvin-notifications-${dayKey(day[0].createdAt).replace(/\W/g, "")}`;
+              const id = `kleaf-notifications-${dayKey(day[0].createdAt).replace(/\W/g, "")}`;
               const today = dayKey(day[0].createdAt) === dayKey(Date.now());
               return (
                 <section key={id} aria-labelledby={id} className="px-2 pb-2">
-                  <h3 id={id} className="korvin-eyebrow px-3 pb-1 pt-3">
+                  <h3 id={id} className="kleaf-eyebrow px-3 pb-1 pt-3">
                     {dayTitle(day[0].createdAt)}
                   </h3>
                   <ul>
@@ -212,7 +210,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                           key={row.id}
                           data-notification
                           data-unread={row.readAt ? undefined : ""}
-                          className="relative flex gap-2.5 rounded-lg py-2.5 pl-5 pr-2.5 transition-colors duration-fast hover:bg-secondary/60"
+                          className="relative flex gap-2.5 rounded-lg py-2.5 pl-5 pr-2.5 transition-colors duration-fast ease-kleaf hover:bg-fill-hover"
                         >
                           {row.readAt ? null : (
                             <span aria-hidden="true" className="absolute left-2 top-[1.0625rem] size-1.5 rounded-full bg-primary" />
@@ -220,7 +218,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                           <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", kind.className)} />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-2">
-                              <p className={cn("min-w-0 flex-1 break-words text-[0.8125rem] leading-5", row.readAt ? "font-medium" : "font-semibold")}>
+                              <p className={cn("min-w-0 flex-1 break-words text-control leading-5", row.readAt ? "font-medium" : "font-semibold")}>
                                 {row.title}
                                 {row.readAt ? null : <span className="sr-only">, {t("Unread")}</span>}
                               </p>
@@ -231,11 +229,11 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                               >
                                 {today ? formatTimeAgo(row.createdAt) : formatDate(row.createdAt, { timeStyle: "short" })}
                               </time>
-                              {/* Level with the title's first line however many it wraps to; a bare glyph: no fill, only the colour changes. */}
+                              {/* Level with the title's first line however many it wraps to. */}
                               <Button
-                                variant="transparent"
+                                variant="quiet"
                                 size="icon-sm"
-                                className="h-5 w-5 lg:h-5 lg:w-5 shrink-0 self-start rounded-sm text-muted-foreground hover:text-foreground"
+                                className="h-5 w-5 lg:h-5 lg:w-5 shrink-0 self-start rounded-sm"
                                 aria-label={`${t("Dismiss")}: ${row.title}`}
                                 tooltip={t("Dismiss")}
                                 onClick={() => dismissNotification(row.id).catch(failed)}
@@ -243,7 +241,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                                 <X aria-hidden="true" className="size-3.5" />
                               </Button>
                             </div>
-                            {body ? <p className="mt-0.5 break-words text-[0.8125rem] text-muted-foreground">{body}</p> : null}
+                            {body ? <p className="mt-0.5 break-words text-control text-muted-foreground">{body}</p> : null}
                             {row.actions.length > 0 ? (
                               <div className="mt-2 flex flex-wrap gap-1.5">
                                 {row.actions.map((action) => (

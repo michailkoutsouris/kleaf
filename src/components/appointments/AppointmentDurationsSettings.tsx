@@ -74,7 +74,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
       description={t("Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.")}
       actions={
         eligible.length > 0 ? (
-          <Button type="button" onClick={() => void save()} loading={saving} disabled={!changed}>
+          <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")} disabled={!changed}>
             <Save />
             {t("Save durations")}
           </Button>
@@ -96,7 +96,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
                 description={service.categoryLabel}
                 className="py-2.5"
               >
-                <div className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                <div className="flex items-center gap-2 text-control text-muted-foreground">
                   <Input
                     type="number"
                     min={5}

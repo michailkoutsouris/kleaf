@@ -20,7 +20,7 @@ const AUTHOR = "kleaf contributors";
 
 // The MCP bridge an agent's client starts (docs/adr/0005-mcp-bridge-native-relay.md), built by
 // desktop/build.mjs. Windows packages get it with the named pipe and its peer checks (#60).
-const BRIDGE = { from: "worker/build/native/${platform}-${arch}/lmk-mcp", to: "lmk-mcp" };
+const BRIDGE = { from: "worker/build/native/${platform}-${arch}/kleaf-mcp", to: "kleaf-mcp" };
 
 const config: Configuration = {
   appId: "com.lmkorvin.desktop",
@@ -73,7 +73,7 @@ const config: Configuration = {
     target: ["dmg", "zip"],
     // The MCP bridge (ADR-0005): a second binary, signed and notarized with the app (#66).
     extraResources: [BRIDGE],
-    binaries: ["Contents/Resources/lmk-mcp"],
+    binaries: ["Contents/Resources/kleaf-mcp"],
     category: "public.app-category.business",
     minimumSystemVersion: "13.0",
     identity: null, // unsigned for now (ad-hoc on arm64)

@@ -519,9 +519,10 @@ test("each new language translates navigation and settings with no English left,
   let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Languages.korvin"));
-  await goTo(page, "/settings/organization?tab=settings-preferences");
-  const preferencesTexts = () => texts(page, "[role=tabpanel][data-state=active]");
+  await page.getByRole("button", { name: "Preferences", exact: true }).click();
+  const preferencesTexts = () => texts(page, '[role="dialog"][data-state="open"]');
   const englishPreferences = await preferencesTexts();
+  await page.keyboard.press("Escape");
   const englishNavigation = await texts(page, "aside");
   await goTo(page, "/settings/organization");
   await expect(page.getByRole("heading", { name: "Business profile" })).toBeVisible();
@@ -540,12 +541,13 @@ test("each new language translates navigation and settings with no English left,
   ];
   let current: Record<string, string> = en;
   for (const [lang, table] of tables) {
-    await goTo(page, "/settings/organization?tab=settings-preferences");
+    await page.getByRole("button", { name: current["Preferences"], exact: true }).click();
     await page.getByRole("combobox", { name: current["Language"], exact: true }).click();
     await page.getByRole("option", { name: new RegExp(`^${LANGUAGES[lang].name}`) }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
 
     expect(untranslated(englishPreferences, await preferencesTexts(), table), `${lang} preferences`).toEqual([]);
+    await page.keyboard.press("Escape");
     expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} navigation`).toEqual([]);
     await goTo(page, "/settings/organization");
     await expect(page.getByRole("heading", { name: table["Business profile"] })).toBeVisible();

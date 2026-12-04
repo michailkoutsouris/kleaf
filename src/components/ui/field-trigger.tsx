@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils";
 /* The one look of a control that opens a list or a calendar: the select, the
    date pickers, the entity picker, the country and currency pickers. It is an
    input's box (height, edge, radius, fill, padding, text) with the value on the
-   left and one quiet icon on the right. States: hover darkens the edge, focus
-   and an open popover draw the cobalt edge, invalid the red one, disabled half
-   opacity, and a trigger with no value shows its placeholder muted. */
+   left and one quiet icon on the right. States: hover strengthens the edge, focus
+   and an open popover draw the focus edge, invalid the red one, disabled half
+   opacity, and a trigger with no value shows its placeholder in the subtle text. */
 export const FIELD_TRIGGER_CLASS =
-  "korvin-field-control flex h-[var(--control-h)] w-full items-center justify-between gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-0 text-left text-sm font-normal text-foreground transition-[border-color,box-shadow,color] duration-fast ease-korvin hover:border-muted-foreground focus:outline-none data-[state=open]:border-ring aria-[invalid=true]:hover:border-destructive disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground";
+  "kleaf-field-control flex h-[var(--control-h)] w-full items-center justify-between gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-0 text-left text-sm font-normal text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf focus:outline-none data-[state=open]:border-ring disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-subtle";
 
 /** The trigger's right-hand icon: the chevron of a list, the calendar of a date. */
 export const FIELD_TRIGGER_ICON_CLASS = "h-4 w-4 shrink-0 opacity-50";

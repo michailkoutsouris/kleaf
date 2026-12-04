@@ -169,9 +169,9 @@ export function ExportReportsDialog({
             </FieldSection>
 
             <FieldSection title={t("Select reports to export")} className="md:grid-cols-1">
-              <div className="divide-y divide-border rounded-lg border border-border">
+              <div className="kleaf-inset-list">
                 {saved.map((r) => (
-                  <label key={r.publicId} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-secondary/50">
+                  <label key={r.publicId} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-fill-hover">
                     <Checkbox checked={selected.has(r.publicId)} onCheckedChange={() => toggle(r.publicId)} />
                     <span className="truncate">{r.name}</span>
                   </label>

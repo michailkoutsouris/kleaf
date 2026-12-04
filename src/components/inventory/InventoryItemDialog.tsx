@@ -629,7 +629,7 @@ const InventoryItemDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="sku">
-                  {t("SKU")} <span className="korvin-dialog-required">*</span>
+                  {t("SKU")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="sku"
@@ -665,7 +665,7 @@ const InventoryItemDialog = ({
 
             <Field>
               <FieldLabel htmlFor="name">
-                {t("Item Name")} <span className="korvin-dialog-required">*</span>
+                {t("Item Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
                 id="name"
@@ -730,7 +730,7 @@ const InventoryItemDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="costPrice">
-                  {t("Cost Price")} <span className="korvin-dialog-required">*</span>
+                  {t("Cost Price")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <MoneyInput
                   id="costPrice"
@@ -754,7 +754,7 @@ const InventoryItemDialog = ({
                 <FieldLabel htmlFor="sellingPrice">
                   {t("Selling Price")}
                   {isSellable ? (
-                    <> <span className="korvin-dialog-required">*</span></>
+                    <> <span className="kleaf-dialog-required">*</span></>
                   ) : null}
                 </FieldLabel>
                 <MoneyInput
@@ -993,7 +993,7 @@ const InventoryItemDialog = ({
                   {salesTemplateMode === "template" ? (
                     <Field>
                       <FieldLabel htmlFor="catalogTemplateId">
-                        {t("Catalog template")} <span className="korvin-dialog-required">*</span>
+                        {t("Catalog template")} <span className="kleaf-dialog-required">*</span>
                       </FieldLabel>
                       <Select
                         value={catalogTemplateId}
@@ -1086,10 +1086,10 @@ const InventoryItemDialog = ({
                     key={index}
                     role="group"
                     aria-label={`${t("Supplier")} #${index + 1}`}
-                    className="space-y-3 rounded-md border border-border p-3"
+                    className="kleaf-subpanel space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
+                      <p className="flex items-center gap-2 text-control font-medium text-foreground">
                         {t("Supplier")} #{index + 1}
                         {supplier.isPreferred && (
                           <Badge icon={Star} variant="default">

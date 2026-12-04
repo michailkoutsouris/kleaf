@@ -3,7 +3,6 @@ import { List as SettingsTabsList } from "@radix-ui/react-tabs";
 import { useSearchParams } from "react-router-dom";
 
 import { AboutSettingsCard } from "@/components/AboutDialog";
-import { PreferencesSettingsCard } from "@/components/settings/PreferencesSettingsCard";
 import { Save, X } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -40,7 +39,9 @@ import {
   SettingsSection,
 
 } from "@/components/ui/settings-panel";
+import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMoney } from "@/shared/currency";
@@ -172,7 +173,6 @@ const OrganizationSettings = () => {
   const groups = [
     { id: "settings-business", label: t("Business") },
     { id: "settings-documents", label: t("Documents and taxes") },
-    { id: "settings-preferences", label: t("Preferences") },
     { id: "settings-computer", label: t("This computer") },
     { id: "settings-security", label: t("Security and data") },
     { id: "settings-about", label: t("About") },
@@ -181,8 +181,8 @@ const OrganizationSettings = () => {
   const selectedTab = groups.find(group => group.id === requestedTab)?.id ?? groups[0].id;
 
   return (
-    <ServicePageShell title={t("Settings")} className="korvin-settings-page">
-      <Tabs orientation="vertical" className="korvin-settings-layout" value={selectedTab}
+    <ServicePageShell title={t("Settings")} className="kleaf-settings-page">
+      <Tabs orientation="vertical" className="kleaf-settings-layout" value={selectedTab}
         onValueChange={tab => setSearchParams(params => {
           params.delete("about");
           params.set("tab", tab);
@@ -190,10 +190,10 @@ const OrganizationSettings = () => {
         }, { replace: true })}
       >
         <SettingsTabsList data-macro-tabs="" aria-label={t("Settings sections")}
-          className="flex flex-col gap-px">
+          className="flex flex-col gap-px bg-transparent">
           {groups.map(({ id, label }) => (
             <TabsTrigger key={id} value={id} title={label}
-              className="h-[var(--sidebar-row-h)] w-full flex-none justify-start rounded-md border border-transparent px-2 text-left hover:bg-secondary data-[state=active]:border-border data-[state=active]:bg-card data-[state=active]:font-semibold data-[state=active]:shadow-xs">
+              className={cn(NAV_ITEM_CLASS, "w-full flex-none")}>
               <span className="truncate">{label}</span>
             </TabsTrigger>
           ))}
@@ -213,7 +213,7 @@ const OrganizationSettings = () => {
                     {t("Discard changes")}
                   </Button>
                 ) : null}
-                <Button onClick={handleSaveMetadata} disabled={!editMode} loading={saving}>
+                <Button onClick={handleSaveMetadata} disabled={!editMode} loading={saving} loadingLabel={t("Saving…")}>
                   <Save className="h-4 w-4" />
                   {t("Save details")}
                 </Button>
@@ -314,9 +314,6 @@ const OrganizationSettings = () => {
           <ProcurementSettingsCard />
         </TabsContent>
 
-        <TabsContent value="settings-preferences" className="mt-0 min-w-0">
-          <PreferencesSettingsCard />
-        </TabsContent>
 
         <TabsContent value="settings-computer" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
           {/* ── Formats (this computer) ───────────────── */}

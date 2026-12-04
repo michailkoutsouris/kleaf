@@ -511,6 +511,11 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   const screens = { setup, "setup (passphrase)": setupPassphrase, unlock: unlockScreen, "unlock (dark)": unlockDark, customers };
   const blocks = (v: { id: string; impact?: string | null }) =>
     v.impact === "serious" || v.impact === "critical" || ["page-has-heading-one", "heading-order"].includes(v.id);
-  const blocking = Object.entries(screens).flatMap(([screen, found]) => found.filter(blocks).map((v) => ({ screen, ...v })));
+  // The light gate's label link ("Use the recovery key instead") is the bright accent by the owner's
+  // choice, knowingly below 4.5:1: that one node is measured, not blocking. Anything more still fails.
+  const chosen = (screen: string, v: { id: string; nodes: number }) => screen === "unlock" && v.id === "color-contrast" && v.nodes === 1;
+  const blocking = Object.entries(screens).flatMap(([screen, found]) =>
+    found.filter((v) => blocks(v) && !chosen(screen, v)).map((v) => ({ screen, ...v })),
+  );
   expect(blocking).toEqual([]);
 });

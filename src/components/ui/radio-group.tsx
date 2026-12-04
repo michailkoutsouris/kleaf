@@ -21,7 +21,7 @@ const RadioGroupItem = React.forwardRef<
       ref={ref}
       className={cn(
         // 16px to look at, 32px to hit.
-        "relative aspect-square h-4 w-4 rounded-full border border-input bg-input text-accent-ink transition-colors duration-fast ease-korvin before:absolute before:-inset-2 before:content-[''] hover:border-muted-foreground data-[state=checked]:border-primary aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
+        "relative aspect-square h-4 w-4 rounded-full border border-input bg-input text-control-on transition-colors duration-fast ease-kleaf before:absolute before:-inset-2 before:content-[''] data-[state=unchecked]:enabled:hover:border-control-edge data-[state=checked]:border-control-on aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Breakdown, CompareBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
 
-const figure = (title: string) => screen.getByText(title).closest<HTMLElement>(".korvin-metric-tile")!;
+const figure = (title: string) => screen.getByText(title).closest<HTMLElement>(".kleaf-metric-tile")!;
 
 describe("MetricTile", () => {
   it("shows its label, figure, unit and line without adding a heading to the page outline", () => {
@@ -29,7 +29,7 @@ describe("MetricTile", () => {
     expect(screen.queryByText("€10.00")).not.toBeInTheDocument();
     expect(screen.queryByText("Yesterday €5.00")).not.toBeInTheDocument();
     expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
-    expect(figure("Sales").querySelectorAll(".korvin-skeleton")).toHaveLength(3);
+    expect(figure("Sales").querySelectorAll(".kleaf-skeleton")).toHaveLength(3);
   });
 
   it("cycles its periods from the switch, which names what it changes", async () => {

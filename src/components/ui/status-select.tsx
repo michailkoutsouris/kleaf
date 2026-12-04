@@ -35,7 +35,7 @@ export function StatusSelect<T extends string>({ value, options, onChange, label
         // Stops a row's own click (a table with onRowClick) from firing under the menu.
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "relative h-7 w-auto gap-1 border-transparent bg-transparent px-1 shadow-none before:absolute before:-inset-0.5 before:content-[''] hover:border-transparent hover:bg-secondary data-[state=open]:border-transparent data-[state=open]:bg-secondary",
+          "relative h-7 w-auto gap-1 border-transparent bg-transparent px-1 shadow-none before:absolute before:-inset-0.5 before:content-[''] hover:border-transparent hover:bg-fill-hover data-[state=open]:border-transparent data-[state=open]:bg-secondary",
           className,
         )}
       >

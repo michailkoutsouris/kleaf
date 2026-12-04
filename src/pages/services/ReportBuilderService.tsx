@@ -68,6 +68,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Toggle } from "@/components/ui/toggle";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -494,7 +495,7 @@ export default function ReportBuilderService() {
   // The page's actions, in the page head: exporting, then the one primary (saving what is shown).
   useSetPageActions(
     <>
-      <Button type="button" variant="outline" onClick={() => setExportOpen(true)}>
+      <Button type="button" variant="ghost" onClick={() => setExportOpen(true)}>
         <Export />
         {t("Export")}
       </Button>
@@ -519,34 +520,26 @@ export default function ReportBuilderService() {
       <div className="space-y-4">
         {/* ── saved reports: one click opens one ───────────────────────── */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 className="text-[0.8125rem] font-semibold">{t("Saved reports")}</h2>
+          <h2 className="text-control font-medium">{t("Saved reports")}</h2>
           {saved.length === 0 ? (
-            <p className="text-[0.8125rem] text-muted-foreground">{t("No saved reports yet")}</p>
+            <p className="text-control text-muted-foreground">{t("No saved reports yet")}</p>
           ) : (
             <ul className="flex flex-wrap items-center gap-2">
               {saved.map((r) => (
-                <li
-                  key={r.publicId}
-                  className={cn(
-                    "flex items-center rounded-md border border-border",
-                    editingId === r.publicId ? "bg-secondary" : "bg-card",
-                  )}
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
+                <li key={r.publicId} className="flex items-center rounded-md border border-border">
+                  <Toggle
                     size="sm"
                     className="max-w-[16rem] rounded-r-none"
-                    aria-pressed={editingId === r.publicId}
+                    pressed={editingId === r.publicId}
                     onClick={() => loadSaved(r)}
                   >
                     <span className="truncate">{r.name}</span>
-                  </Button>
+                  </Toggle>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className="korvin-dialog-danger-action rounded-l-none"
+                    className="kleaf-dialog-danger-action rounded-l-none"
                     onClick={() => setDeleting(r)}
                     aria-label={t("Delete report")}
                   >
@@ -561,7 +554,7 @@ export default function ReportBuilderService() {
         {/* ── what the report measures ─────────────────────────────────── */}
         <Card>
           <CardContent className="space-y-4 p-4">
-            <div className="korvin-report-grid">
+            <div className="kleaf-report-grid">
               <Field>
                 <FieldLabel>{t("Data source")}</FieldLabel>
                 <Select value={state?.source ?? ""} onValueChange={onSourceChange}>
@@ -612,16 +605,14 @@ export default function ReportBuilderService() {
               </Field>
               <div role="group" aria-label={t("Date range")} className="flex flex-wrap items-center gap-1">
                 {DATE_PRESETS.map((p) => (
-                  <Button
+                  <Toggle
                     key={p.key}
-                    type="button"
                     size="sm"
-                    variant={activePreset === p.key ? "secondary" : "ghost"}
-                    aria-pressed={activePreset === p.key}
+                    pressed={activePreset === p.key}
                     onClick={() => { const r = p.range(); patch({ from: r.from ?? "", to: r.to ?? "" }); }}
                   >
                     {t(p.label)}
-                  </Button>
+                  </Toggle>
                 ))}
               </div>
               <div className="ml-auto flex items-center gap-1">
@@ -668,7 +659,7 @@ export default function ReportBuilderService() {
             title={reportName.trim() || (source ? t(source.label) : t("Report"))}
             description={source ? `${valueLabel} · ${groupLabel}` : undefined}
           />
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile title={t("Total")} value={<span className="font-mono tabular-nums">{summary?.total ?? "—"}</span>} loading={resultLoading} icon={Coins} />
             <MetricTile title={t("Average")} value={<span className="font-mono tabular-nums">{summary?.average ?? "—"}</span>} loading={resultLoading} icon={Calculator} />
             <MetricTile variant="status" title={t("Groups")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.groups) : "—"}</span>} loading={resultLoading} icon={ChartBar} />

@@ -22,8 +22,8 @@ const TONE_COLOR: Record<MetricTone, string> = {
   accent: "hsl(var(--primary))",
   // A second part of a breakdown beside the accent one, before the grey rest.
   soft: "hsl(var(--primary) / 0.45)",
-  success: "hsl(var(--success))",
-  warning: "hsl(var(--warning))",
+  success: "hsl(var(--success-solid))",
+  warning: "hsl(var(--warning-solid))",
   danger: "hsl(var(--destructive))",
   muted: "hsl(var(--muted-foreground) / 0.45)",
 };
@@ -106,7 +106,7 @@ function DayChecks({ days, className }: { days: ReadonlyArray<boolean | null>; c
           className="flex aspect-square min-w-0 max-w-5 flex-1 items-center justify-center rounded-full"
           style={
             done
-              ? { backgroundColor: TONE_COLOR.success, color: "hsl(var(--card))" }
+              ? { backgroundColor: TONE_COLOR.success, color: "hsl(var(--accent-foreground))" }
               : { boxShadow: `inset 0 0 0 1.5px ${done === null ? "hsl(var(--border))" : TRACK}` }
           }
         >
@@ -224,7 +224,7 @@ function Breakdown({
   return (
     <div className={cn("flex flex-col gap-2.5", className)}>
       <ShareBar segments={segments} className="h-2" />
-      <ul className="korvin-metric-legend">
+      <ul className="kleaf-metric-legend">
         {segments.map((segment) => (
           <li key={segment.key}>
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: TONE_COLOR[segment.tone] }} />

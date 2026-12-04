@@ -26,8 +26,8 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none data-[state=open]:bg-secondary focus:bg-secondary",
-      inset && "pl-8",
+      "kleaf-option data-[state=open]:bg-fill-hover",
+      inset && "kleaf-option-inset",
       className,
     )}
     {...props}
@@ -45,7 +45,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "korvin-glide korvin-pop relative z-[70] min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg",
+      "kleaf-glide kleaf-pop relative z-[70] min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
       className,
     )}
     {...props}
@@ -65,7 +65,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "korvin-glide korvin-pop relative z-[70] min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md border border-border-strong/80 bg-popover p-1 text-popover-foreground shadow-lg",
+        "kleaf-glide kleaf-pop relative z-[70] min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
         className,
       )}
       {...props}
@@ -86,8 +86,8 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "korvin-option",
-      inset && "korvin-option-inset",
+      "kleaf-option",
+      inset && "kleaf-option-inset",
       className,
     )}
     {...props}
@@ -102,13 +102,13 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "korvin-option korvin-option-inset",
+      "kleaf-option kleaf-option-inset",
       className,
     )}
     checked={checked}
     {...props}
   >
-    <span className="korvin-option-check">
+    <span className="kleaf-option-check">
       <DropdownMenuPrimitive.ItemIndicator>
         <Check className="h-4 w-4" />
       </DropdownMenuPrimitive.ItemIndicator>
@@ -125,12 +125,12 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "korvin-option korvin-option-inset",
+      "kleaf-option kleaf-option-inset",
       className,
     )}
     {...props}
   >
-    <span className="korvin-option-check">
+    <span className="kleaf-option-check">
       <DropdownMenuPrimitive.ItemIndicator>
         <Circle className="h-2 w-2 fill-current" />
       </DropdownMenuPrimitive.ItemIndicator>

@@ -58,7 +58,7 @@ function SectionAction({
     <Button
       variant="outline"
       size="settings-action"
-      className={danger ? "korvin-dialog-danger-action" : undefined}
+      className={danger ? "kleaf-dialog-danger-action" : undefined}
       onClick={onClick}
     >
       <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
@@ -461,7 +461,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
     <FormDialogShell title={t("Database key")} contentClassName="sm:max-w-lg">
       <div className="space-y-4">
         {warning}
-        <p aria-label={t("Database key")} className="korvin-secret-text text-sm">
+        <p aria-label={t("Database key")} className="kleaf-secret-text text-sm">
           {literal}
         </p>
         <p className="text-sm text-muted-foreground">
@@ -469,7 +469,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
             "To open your business file in SQLCipher tools: lock kleaf, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
           )}
         </p>
-        <p className="korvin-secret-text text-xs">{`PRAGMA key = "${literal}";`}</p>
+        <p className="kleaf-secret-text text-xs">{`PRAGMA key = "${literal}";`}</p>
       </div>
       <FormDialogFooter>
         {cancelButton({ onClose, label: t("Close") })}

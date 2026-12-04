@@ -1,8 +1,10 @@
 # kleaf design system
 
-One system for the whole app: white surfaces on a grey canvas, hairlines in
-place of shadows, near-black text, and one accent. Every neutral is a pure
-grey; the only colours are the accent and the status colours. This file is what the
+One system for the whole app, "midnight": layered surfaces in cool greys
+(near-black in the dark theme, its light counterpart in the light one),
+hairlines in place of shadows, quiet regular-weight text, and one shamrock
+green accent kept for the primary action, what is checked or on, and small
+accent text. The only other colours are the status colours. This file is what the
 rollout is held to. The tokens are CSS variables in `src/index.css`; the
 primitives that use them are in `src/components/ui/` (`AGENTS.md`, "Shared UI
 primitives").
@@ -14,7 +16,7 @@ reference implementation. New screens follow the checklists literally.
 
 ## Principles
 
-1. **Quiet by default.** A screen is ink on white. Colour is information:
+1. **Quiet by default.** A screen is quiet text on a quiet surface. Colour is information:
    the accent marks the one thing to do next, red an error, green a success.
 2. **Lines, not boxes of shadow.** A surface at rest is separated by a 1px
    hairline. Only what floats over the page (menus, dialogs) casts a shadow.
@@ -38,21 +40,21 @@ reference implementation. New screens follow the checklists literally.
   Arrivals ease out, departures ease in and are faster than arrivals, so
   nothing lingers. Nothing runs longer than 320ms.
 - *Spatial continuity, arcs, staging*: a popover, menu, select or tooltip
-  grows out of the control that opened it (`.korvin-pop`); a dialog arrives
+  grows out of the control that opened it (`.kleaf-pop`); a dialog arrives
   from the direction of what opened it and settles in the centre
-  (`.korvin-dialog-pop` with `lib/opened-from.ts`); a page rises 6px into
+  (`.kleaf-dialog-pop` with `lib/opened-from.ts`); a page rises 6px into
   place in a panel whose head never moves; scrolled, the head's band slides
   away and its title shrinks into the pinned strip.
 - *Squash and stretch, exaggerated feedback*: a button gives under the
   pointer (scale 0.97 within 90ms). A row just added to a table is washed
-  with the accent for a moment so the eye finds it (`.korvin-row-in`).
+  with the accent for a moment so the eye finds it (`.kleaf-row-in`).
 - *Anticipation, follow through*: a row being deleted steps back at once and
   leaves when the business file confirms (`pendingRowIds`); a dialog lands
   on the spring with a slight overshoot and, closing, swells a hair before it
   shrinks away; the add mark lands with the same spring (`--ease-spring`).
 - *Secondary action*: icons stay still under the pointer. The one exception
-  is the add mark of a page's primary (cobalt) button, which turns a quarter
-  while it is hovered (`.korvin-animated-plus`). That is the only decorative motion.
+  is the add mark of a page's primary (green) button, which turns a quarter
+  while it is hovered (`.kleaf-animated-plus`). That is the only decorative motion.
 - *Pose to pose*: states are distinct poses (rest, hover, pressed, focused,
   selected, disabled, loading); only the change between two is animated.
 - *Purposeful*: no motion loops, none delays input (what leaves stops taking
@@ -70,14 +72,14 @@ reference implementation. New screens follow the checklists literally.
   shows three row actions at most; the rest go in an actions dialog. A page
   has one primary action.
 - *Jakob, consistency, predictability*: sidebar left, title top-left,
-  actions top-right, search on Ctrl/Cmd+K, Esc cancels, Enter confirms. The
+  actions top-right, search in the top bar (Ctrl/Cmd+K), Esc cancels, Enter confirms. The
   window buttons are where each OS puts them.
 - *Frequency of use, serial position*: groups and items are ordered by how
   often they are reached (selling first, setup-like records last); Settings
   and Lock are anchored at the bottom.
 - *Gestalt*: fields are grouped into titled sections divided by hairlines;
   space separates groups and proximity ties a label to its control.
-- *Von Restorff*: one cobalt button per screen. A badge takes the accent only
+- *Von Restorff*: one green button per screen. A badge takes the accent only
   for the one status that matters in a list.
 - *Doherty threshold*: every interaction answers within 100ms: hover and
   press are immediate, a page shows its skeleton before its data, a deleted
@@ -105,7 +107,7 @@ alignment from one content column per page. Every value is a token.
   that matter; more columns and filters are one click away. A long
   form is one scrolling page of sections, never tabs that hide fields.
 - *Recognition over recall*: every icon-only button has a name and a tooltip;
-  shortcuts are shown on the button they trigger (`Esc`, `↵`, `⌘K`).
+  a shortcut is announced (`aria-keyshortcuts`) and, where a dialog's footer shows one, drawn as a `kbd`.
 - *Error prevention and contextual feedback*: a wrong field says so under
   itself; a destructive action is separated from the rest and confirmed; a
   refused save is a toast with the reason.
@@ -124,66 +126,77 @@ state.
 
 ## Colour tokens
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `--background` | `#f5f5f5` | `#1b1b1b` | The canvas: the window, the sidebar on it, the band around the page panel |
-| `--card` | `#ffffff` | `#222222` | Surfaces: the page panel, cards, tables, dialogs, the gate's form, the current sidebar item |
-| `--popover` | `#ffffff` | `#2a2a2a` | Menus, popovers |
-| `--secondary` | `#f0f0f0` | `#323232` | Hover and selected fills, neutral chips, the table header tint, skeletons |
-| `--input` | `#ffffff` | `#1d1d1d` | The fill of a control |
-| `--border` | `#e7e7e7` | `#323232` | The hairline: card edges, row dividers, separators |
-| `--border-strong` | `#d6d6d6` | `#424242` | The strong hairline: popovers, menus, outline buttons, toggles |
-| `--control-edge` | `#8a8a8a` | `#7a7a7a` | A control's edge (`border-input`: inputs, selects, checkboxes, radios) and an unchecked switch: 3:1 against card, popover and page (WCAG 1.4.11) |
-| `--foreground` | `#1f1f1f` | `#dedede` | Text and headings; the tooltip's fill |
-| `--secondary-foreground` | `#363636` | `#d9d9d9` | Field labels, text on neutral fills |
-| `--muted-foreground` | `#6b6b6b` | `#9e9e9e` | Secondary text, column headers, placeholders, every resting icon |
-| `--primary` / `--accent` | `#2468e8` | `#5c8eeb` | The accent: the primary button, links, focus, the active step |
-| `--primary-hover` | `#1754cf` | `#74a0f1` | The primary button under the pointer; text on the accent wash |
-| `--primary-foreground` | `#ffffff` | `#1a1a1a` | Text on the accent |
-| `--accent-soft` | `#e4edff` | `#212f4a` | The accent wash: selected rows, the accent badge, a row just added |
-| `--destructive` | `#be2d2d` | `#db6666` | Errors, overdue, destructive actions |
-| `--success` | `#237044` | `#4ab577` | Paid, done: success figures and badges |
-| `--warning` | `#bc7915` | `#e0aa3e` | Warning fills; warning text is `--warning-foreground` on `--warning-bg` |
-| `--overlay` | `#121212` | `#0a0a0a` | The dim behind a dialog (35% light, 70% dark) |
-| `--toast-*` | `#1f1f1f` fill | `#dedede` fill | A toast: a grey pill inverted from the theme, its text, its muted body text, its cobalt actions, and status colours taken from the other theme so they keep AA on the pill |
+The values live in `src/index.css` (`:root` for light, `.dark` for dark);
+`src/theme-contrast.test.ts` holds every text pair to WCAG AA and every
+control edge and the ring to 3:1, in both themes. Hue-saturation-lightness
+triples; the neutrals are cool greys (hue 210-223), the same family in both
+themes.
 
-Every neutral (the first ten rows and `--overlay`) has 0% saturation: no
-slate, zinc or blue-grey anywhere, in tokens or hard-coded. The dark theme
-is calm on purpose: no pure black or white, text at 87% rather than 94%, and
-hairlines one step off the surface. The status colours are muted and appear
-only where a state needs them. The reference cobalt is `#266df0`; the light
-token is two points deeper so link text keeps 4.5:1 on the canvas and white
-keeps it on the button. In the dark theme the accent is lighter and takes
-dark text. Printed documents and PDFs (`InvoicePreview`, the quote and
-confirmation PDFs, `ReportPdf`) use the same pure greys in hex, since tokens
-do not reach paper.
+| Token | Use |
+| --- | --- |
+| `--background` | The canvas: the window, the sidebar and top bar on it, the band around the page panel |
+| `--card` | Surfaces at rest: the page panel, cards, tables, dialogs, the notification center |
+| `--popover` | What floats: menus, popovers, select lists, the segmented control's chip in light |
+| `--secondary` (`--secondary-hover`) | The one solid neutral fill: a secondary button (one step stronger under the pointer), a switch track, avatars |
+| `--fill-hover` / `--fill-selected` / `--fill-sunken` | The state washes, translucent so they sit on any surface (`bg-fill-hover` …; they carry their own alpha, never add `/NN`): under the pointer; pressed, selected, on or open; a sunken well (a segmented control's track, a read-only field, an inset band) |
+| `--heading-foreground` | Headings and what is current (`text-heading`); paper white in dark |
+| `--foreground` | Body text |
+| `--secondary-foreground` | Field labels, text on the solid neutral fill |
+| `--muted-foreground` | Secondary text, column headers, resting nav items |
+| `--subtle-foreground` | Quieter still: placeholders, disabled text (`text-subtle`) |
+| `--border` | The hairline: card and table edges, row dividers, separators |
+| `--border-strong` | The strong hairline: menus, dialogs, outline buttons, the segmented chip |
+| `--control-edge` | An unchecked switch's track, and a checkbox's or radio's edge under the pointer (`border-control-edge`): 3:1 on card, popover and canvas |
+| `--control-on` / `--control-on-foreground` | A checkbox, radio or switch that is on, and its mark: the accent with a dark mark, in both themes (the owner's choice; on light surfaces the accent is below 3:1) |
+| `--accent-text` | Accent-coloured TEXT (a link, today's date, an accent badge's label): a deeper green on light surfaces, the accent on dark. On the gate (setup, unlock) it is the accent in both themes too, by the owner's choice. Everything else accent-coloured (icons, the focus ring, fills) is the accent itself in both themes |
+| `--success-solid` / `--warning-solid` | A status as a fill (a bar, a dot, a meter, a solid badge): the same bright colour in both themes; `--success` and `--warning` are for text |
+| `--field-edge` / `--field-edge-hover` | A text field's or trigger's edge (`border-input`): quiet at rest (`--border-strong`, by the owner's choice; the fill, label and placeholder mark the field), `--control-edge` under the pointer, the ring colour when focused |
+| `--input` | The fill of a field |
+| `--accent` = `--primary` | Shamrock green: the primary button, a checked box, an on switch, the active step |
+| `--primary-hover` | The primary button under the pointer |
+| `--primary-foreground` | Dark text on the green |
+| `--accent-ink` | Small accent text and links; the focus ring in light (the bright green is 1.6:1 on white); the same as `--accent` in dark |
+| `--accent-soft` | The accent wash: a selected row, the accent badge, a row just added |
+| `--ring` | The focus outline: `--accent-ink` in light, the accent in dark |
+| `--destructive`, `--success`, `--warning` (+ `--warning-foreground`, `--warning-bg`, `--warning-border`) | Status only |
+| `--tone-tint` | How strongly a status tints a chip or a notice (`.kleaf-tone-*`) |
+| `--segment-selected` | The chosen segment's chip: the card in light, the selected wash in dark |
+| `--control-thumb` | A switch's knob, in both themes |
+| `--overlay` | The dim behind a dialog |
+| `--toast-*` | A toast: the card's fill, text and edge, status colours from the theme, accent-ink actions |
 
-Semantic tones for a chip or an icon tile come from `ACTION_TONES`
-(`ui/actions-dialog.tsx`): `neutral`, `info`, `success`, `warning`, `danger`.
-Tailwind palette colours (`emerald-500`, `amber-600` and the like) are not
-used anywhere; a vehicle's paint swatch is the one exception, because there
-the colour is the data.
+Tones for a chip, an icon tile or a notice are the `.kleaf-tone-*` classes
+(index.css: `neutral`, `accent`, `success`, `warning`, `destructive`), one
+tint per status; `ACTION_TONES` (`ui/actions-dialog.tsx`) maps an action's
+meaning onto them. Tailwind palette colours (`emerald-500`, `amber-600` and
+the like) are not used anywhere; a vehicle's paint swatch and the colours
+people give their own data (`ColorDot`, `ColorInput`) are the exceptions,
+because there the colour is the data. Printed documents and PDFs
+(`InvoicePreview`, the quote and confirmation PDFs, `ReportPdf`) use hex,
+since tokens do not reach paper.
 
 ## Type
 
 Inter (variable, with its optical-size axis) for everything; JetBrains Mono
 for amounts, codes and keys. Both ship inside the app with Latin, Greek and
-Cyrillic. Body text is 14px at weight 450 with -0.01em tracking; emphasis is
-500, headings 600. Nothing is tracked wider than 0 except the uppercase
-eyebrow.
+Cyrillic. Three weights and no more: regular 400 (`font-normal`) for text and
+quiet controls, medium 510 (`font-medium`) for headings, the primary action
+and what is current, semibold 590 (`font-semibold`, and `font-bold` maps to
+it) for the rare emphasis (today in a calendar). Tracking is a token:
+`tracking-body`, `tracking-heading`, `tracking-display` (large titles and
+figures), `tracking-mono`; only the uppercase eyebrow is tracked wider.
+Headings (`h1`-`h6`) default to medium in `--heading-foreground`.
 
 | Role | Size / line | Weight | Where |
 | --- | --- | --- | --- |
-| Gate title | 28-40px / 1.1, -0.025em | 600 | The one heading on a gate screen |
-| Gate intro | 15px / 1.5 | 450 | The line under the gate title |
-| Page title | 28px / 36px, -0.025em | 600 | The page head's h1; drawn at 15px once the head has pinned |
-| Detail heading | 22px / 1.25, -0.02em | 600 | A detail page's record name (`PageHeader` with breadcrumbs) |
-| Dialog title | 16px, -0.015em | 600 | `FormDialogShell` |
-| Section and card title | 15px, -0.01em | 600 | `SectionHeader`, `CardTitle`; `FieldSection` is 13px |
-| Body | 14px / 1.45 | 450 | Paragraphs, inputs |
-| Control and label | 13px | 500 | Buttons, field labels, tabs, table cells and headers, sidebar links, breadcrumbs |
-| Caption | 12px | 450-500 | Badges (11.5px), help text, sidebar group headings, tooltips |
-| Figures | 12.5px mono, tabular | 400-500 | Amounts and codes in tables |
+| Page title | 28px / 36px, display tracking | medium | The page head's h1; drawn at 15px once the head has pinned |
+| Detail heading | 22px / 1.25 | medium | A detail page's record name (`PageHeader` with breadcrumbs) |
+| Dialog title | 16px | medium | `FormDialogShell`, `AlertDialog` |
+| Section and card title | 15px | medium | `SectionHeader`, `CardTitle`; `FieldSection` is 13px |
+| Body | 14px / 1.45 | regular | Paragraphs, inputs |
+| Control | 13px / 20px (`text-control`) | regular; medium on the primary button and what is current | Buttons, tabs, table cells and headers, nav items, option rows in a command list |
+| Caption | 12px | regular-medium | Badges, help text, sidebar group headings, tooltips |
+| Figures | 12.5px mono, tabular | regular-medium | Amounts and codes in tables |
 
 ## Space, size and shape
 
@@ -195,10 +208,13 @@ eyebrow.
 - **Hit areas**: 32px at least for any control (a 28px icon button and a
   16px checkbox reach it through an invisible `::before`); 40px for the
   primary action.
-- Radii: 7px badges and chips (`rounded-sm`), 10px buttons, inputs and tabs
-  (`rounded-md`), 12px cards and tables (`rounded-lg`), 14px dialogs and the
-  gate's frame and card (`rounded-xl`). The "sharp corners" preference sets
-  all four to 0.
+- Radii: 4px badges, chips and option rows (`rounded-sm`), 6px every
+  control (`rounded-md`), 8px menus, popovers and select lists
+  (`--radius-popup`, in `.kleaf-popup`), 12px cards, tables, panels and
+  dialogs (`rounded-lg` = `rounded-xl`; nothing is larger). Pills are
+  `rounded-full`. The "sharp corners" preference sets them all to 0.
+- Edges: a surface's edge is a hairline (`border-hairline`: 1px, 0.5px on a
+  2x screen); a control's edge stays a full pixel.
 
 ### Layout
 
@@ -209,12 +225,12 @@ eyebrow.
 | `--panel-inset` | 8px | The canvas around the page panel (right, bottom, and left when the sidebar is hidden); the top bar is above it |
 | `--notifications-w` | 352px | The notification center, open |
 | `--notifications-room` | 0, or 360px while the center is open | What the center takes from the window's right edge: the page panel gives it up from a 1360px window, and toasts always move left of it |
-| `--page-head-h` | 80px | The page head at rest: a 32px band, then the title row |
+| `--page-head-h` | 64px | The page head at rest: a 16px band, then the title row |
 | `--page-strip-h` | 48px | The title row, and the strip it pins as when the page scrolls |
 | `--shell-chrome-h` | top bar + inset + head | What a frame sized to the window (the calendar) leaves for the shell |
-| `--content-max` | 1440px | The content column: a page and the head's title and actions, centred in the panel |
+| `--content-max` | 1600px | The content column: a page and the head's title and actions, centred in the panel |
 | `--content-narrow` | 896px | A settings or step-by-step page (`width="narrow"`), on the column's left edge |
-| `--layout-pad` | 16-28px | The page's side padding, by window width |
+| `--layout-pad` | 12-24px | The page's side padding, by window width |
 
 The window is at least 1024 by 680 (`desktop/main.ts`): with the sidebar
 open that leaves the page a 734px column, four tiles across, and it fits a
@@ -225,7 +241,7 @@ the wide layout unprefixed, and the prefixed classes left in pages are inert
 and get folded the same way when a page is next touched. Write new layouts
 unprefixed; `xl:` and `2xl:` still mean something.
 Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
-width (container queries, `korvin-metric-grid`; a row of two or three
+width (container queries, `kleaf-metric-grid`; a row of two or three
 tiles shares the width), a table scrolls sideways
 inside its frame with its actions pinned, and the head's title truncates
 before its actions do.
@@ -263,13 +279,11 @@ to the start of the content.
 
 | Level | Shadow | Use |
 | --- | --- | --- |
-| Rest | none, or `shadow-xs` (1px, 5%) | Cards, tables, buttons, the current sidebar item: the hairline does the work |
-| Raised | `shadow-md` | A card that must lift off a busy background; the tooltip |
-| Floating | `shadow-lg` | Menus, popovers, date pickers |
-| Modal | `shadow-xl` | Dialogs, the gate card |
-
-Shadows are neutral black at 3-16% in the light theme and stronger in the
-dark one, where the lighter surface carries the separation.
+| Rest | none (`shadow-xs` = `--shadow-rest`) | Cards, tables, panels, buttons, the current nav item: only the hairline |
+| Action | `shadow-action` (a stacked contact shadow) | The primary button, the one control with a body |
+| Raised | `shadow-sm` / `shadow-md` | The segmented control's chip; the tooltip |
+| Floating | `shadow-lg` | Menus, popovers, date pickers (`.kleaf-popup`) |
+| Modal | `shadow-xl` | Dialogs (`.kleaf-dialog-surface`) |
 
 ## Motion
 
@@ -285,28 +299,28 @@ dark one, where the lighter surface carries the separation.
 | `--ease-spring` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | The overshoot: a dialog landing, the add mark |
 
 Tailwind has them as `duration-instant|fast|med|slow` and
-`ease-korvin|korvin-in|korvin-in-out|korvin-spring`.
+`ease-kleaf|kleaf-in|kleaf-in-out|kleaf-spring`.
 
 The named transitions. Each is built into the primitive, so a module gets it
 without asking:
 
 | Transition | Class | Built into | What it does |
 | --- | --- | --- | --- |
-| Page | `.korvin-page-in` | `PageTransition` (`ServicePageShell`) | Fades in and rises 6px, 220ms |
-| Head pinning | `.korvin-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
-| Popover, menu, select, tooltip | `.korvin-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
-| Dialog | `.korvin-dialog-pop` | `DialogContent`, the sidecar host (`.korvin-dialog-flow`) | Opening: fades in over 150ms (ease-out) while it travels from up to 36px toward what opened it (`lib/opened-from.ts`, else 8px below) and scales from 0.95 on the spring over 220ms, landing with a slight overshoot. Closing, 150ms ease-in: swells to 1.008 in the first 30% (anticipation), then fades, shrinks to 0.96 and drifts half-way back toward its opener |
-| Alert | `.korvin-dialog-pop.korvin-dialog-firm` | `AlertDialogContent`, `ForceActionDialog` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
-| Related pane | `.korvin-sidecar-pane` | `DialogSidecarHost` | Slides 16px out from behind the host and scales from 0.97 on the spring, 220ms; leaves the way it came, 150ms ease-in, before it unmounts. The host glides to its new place each time (FLIP on the motion tokens) and the quick-add buttons (`.korvin-sidecar-actions`) follow it in 60ms late |
-| Overlay | `.korvin-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
-| Row added | `.korvin-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
+| Page | `.kleaf-page-in` | `PageTransition` (`ServicePageShell`) | Fades in and rises 6px, 220ms |
+| Head pinning | `.kleaf-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
+| Popover, menu, select, tooltip | `.kleaf-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
+| Dialog | `.kleaf-dialog-pop` | `DialogContent`, the sidecar host (`.kleaf-dialog-flow`) | Opening: fades in over 150ms (ease-out) while it travels from up to 36px toward what opened it (`lib/opened-from.ts`, else 8px below) and scales from 0.95 on the spring over 220ms, landing with a slight overshoot. Closing, 150ms ease-in: swells to 1.008 in the first 30% (anticipation), then fades, shrinks to 0.96 and drifts half-way back toward its opener |
+| Alert | `.kleaf-dialog-pop.kleaf-dialog-firm` | `AlertDialogContent`, `ForceActionDialog` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
+| Related pane | `.kleaf-sidecar-pane` | `DialogSidecarHost` | Slides 16px out from behind the host and scales from 0.97 on the spring, 220ms; leaves the way it came, 150ms ease-in, before it unmounts. The host glides to its new place each time (FLIP on the motion tokens) and the quick-add buttons (`.kleaf-sidecar-actions`) follow it in 60ms late |
+| Overlay | `.kleaf-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
+| Row added | `.kleaf-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
 | Row leaving | `tr[data-row-pending]` | `DataTable pendingRowIds` | Dims to 40% and stops taking clicks at once |
 | Press | `active:scale-[0.97]` | `Button` | Gives under the pointer, 90ms |
-| Notification center | `.korvin-notifications` | `NotificationCenter` | Slides 16px in from the right and fades, 220ms ease-out; leaves the same way, 150ms ease-in, then leaves the tab order. The page narrows beside it on the sidebar's padding glide (320ms). Under reduced motion it appears and goes at once |
-| Toast | Sileo's springs | `Toaster` (`ui/toaster.tsx`) | A pill drops in at the top-right under the page head's title row (never over its actions or the bell; left of the notification center while it is open) and its body unfolds; the newest is on top and open, older ones fold to pills. Under reduced motion it appears and goes without moving |
-| Skeleton | `.korvin-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
+| Notification center | `.kleaf-notifications` | `NotificationCenter` | Slides 16px in from the right and fades, 220ms ease-out; leaves the same way, 150ms ease-in, then leaves the tab order. The page narrows beside it on the sidebar's padding glide (320ms). Under reduced motion it appears and goes at once |
+| Toast | Sileo's springs; leaving `--dur-slow` + `--dur-instant`, ease-in | `Toaster` (`ui/toaster.tsx`) | Sileo draws a toast as a head (a solid badge in the status colour, the title) joined to a body (the description, related actions as small outline buttons, Dismiss a ghost). It takes the app's look through tokens: the floating surface and its edge, the popup radius (6px folded), the floating shadow. Toasts rise into the page panel's bottom-right corner (left of the notification center while it is open); the newest is open, older ones fold to their head until hovered or focused; done, each flies up into the top bar's bell. Under reduced motion it appears and goes without moving |
+| Skeleton | `.kleaf-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
 | Collapse in place | `CollapsibleRegion` | card details, the toolbar's search | Height and opacity, 200ms |
-| Add mark | `.korvin-animated-plus` | `AnimatedAddIcon`, in a page's primary button only | Lands on the spring when it mounts; turns a quarter while its button is hovered |
+| Add mark | `.kleaf-animated-plus` | `AnimatedAddIcon`, in a page's primary button only | Lands on the spring when it mounts; turns a quarter while its button is hovered |
 
 Rules: animate transform and opacity only; leave no transform on a settled
 element (no permanent `transform-gpu` or `will-change`); what leaves gets
@@ -321,13 +335,22 @@ Radix keeps it mounted until the exit has played; never set an
 ## States
 
 Every shared primitive has all of these, so a page never styles a state.
+One state scale serves every interactive element: rest, then the hover
+wash (`bg-fill-hover`), then the selected wash (`bg-fill-selected`) for
+pressed, selected, on and open. A ghost or quiet button, an option row
+(`.kleaf-option`), a command row, a nav item (`NAV_ITEM_CLASS`), a table
+row, an inset list's row, a radio card and a tab all take the same hover
+wash; nothing restates it in a consumer or a global CSS rule.
 
-- **Hover**: a neutral fill (`--secondary`); the primary button darkens; a
-  row tints.
+- **Hover**: the hover wash; text that rests muted turns to the text
+  colour. A field or trigger's edge turns `--field-edge-hover`; a checkbox,
+  radio or switch's edge or track steps darker (lighter in dark). The
+  primary button brightens (`--primary-hover`); a secondary button takes
+  `--secondary-hover`.
 - **Pressed**: a button scales to 0.97 within 90ms.
-- **Focus-visible**: one ring for everything: a 2px cobalt outline, 2px off
+- **Focus-visible**: one ring for everything: a 2px `--ring` outline, 2px off
   the element (`:focus-visible` in `index.css`). A text control draws the
-  same cobalt as its edge plus a 3px halo (`.korvin-field-control`); an
+  ring colour as its edge plus a 3px halo (`.kleaf-field-control`); an
   element that fills a clipped frame edge to edge (a tab, a sortable header,
   a window button, a table row, a list, a tab panel, a scrolling region, a
   chart, a calendar event, a staff-schedule row) draws the outline inside
@@ -343,12 +366,18 @@ Every shared primitive has all of these, so a page never styles a state.
   round controls to round a corner. Never add `focus-visible:outline-none`
   with a Tailwind ring: the ring utilities are switched off and the control
   would have no focus at all.
-- **Selected**: the accent wash on a table row (`data-state="selected"`); a
-  white raised chip for the current sidebar item (`aria-current="page"`); the
-  neutral fill on a pressed toggle or an open menu's trigger.
+- **Selected**: the selected wash on a pressed toggle (`Toggle`), an open
+  menu's trigger, the current nav item (with the heading colour and medium
+  weight; no chip, no edge, no shadow); the accent wash on a table row
+  (`data-state="selected"`); the active tab is the heading colour over a
+  foreground underline; the chosen segment a raised chip; a checked box, a
+  radio and an on switch the green (a checked box keeps an `--accent-ink`
+  edge so its outline stays 3:1 in light).
+- **Read-only**: a field sits on the sunken wash and takes no hover edge.
 - **Disabled**: 50% opacity, no pointer. A disabled option in an actions
   dialog stays visible with its reason.
-- **Loading**: `Button loading` (a spinner in the icon's place, `aria-busy`,
+- **Loading**: `Button loading` (a spinner in the icon's place and the
+  button keeps its label, or shows the caller's `loadingLabel`; `aria-busy`,
   a second click ignored); `MetricTile loading` (the figure, its line and
   the chart); `DataTable loading`
   (skeleton rows under the real header); `PageSkeleton` and `DetailSkeleton`
@@ -370,7 +399,7 @@ Every shared primitive has all of these, so a page never styles a state.
   about a record or a problem someone can fix carries the actions that lead
   there, in its body: the record's page or its list (`toastLinks` in
   `lib/toast-actions.ts`), History after a deletion (where it can be
-  reversed), About (the update alert), or Try again. Links are kept with
+  reversed), Settings' About section (`?tab=settings-about`, the update alert), or Try again. Links are kept with
   the toast in the notification history, which the bell's notification
   center lists; a live callback (Try again, Restart to update) is this
   toast's only. The toasts sit in an always-present live region named
@@ -390,25 +419,25 @@ it opens.
 
 - **The trigger** (`FIELD_TRIGGER_CLASS`, `FieldTrigger` in
   `ui/field-trigger.tsx`) is an input's box: `--control-h` tall, the control
-  edge, 10px radius, the input fill, `--control-px` padding, 14px text. The
+  edge, 6px radius, the input fill, `--control-px` padding, 14px text. The
   value sits on the left and truncates; one 16px icon at half opacity sits at
   the right: the chevron for a list, the calendar for a date, the clock for
-  a time. Hover darkens the edge, focus and an open popover draw the cobalt edge, `aria-invalid`
+  a time. Hover strengthens the edge, focus and an open popover draw the ring-coloured edge, `aria-invalid`
   the red one, disabled is half opacity, an empty one shows its placeholder
   muted. `Select`, the date, date-time, time and range pickers, `EntityPicker`,
   `CountryDropdown` and `CurrencySelect` all use it. The date bars (the
   schedule's day, the calendar's period title, the worked-hours week) are the
   plain-button triggers (`DatePickerField buttonVariant`): the label opens a
   calendar and a picked day goes there.
-- **An option row** (`.korvin-option`, index.css) is as tall as the control
+- **An option row** (`.kleaf-option`, index.css) is as tall as the control
   that opened it, in its 14px text, 8px in from the list's edge. The chosen
-  option is ticked on the left (`.korvin-option-inset` with
-  `.korvin-option-check`, or `CommandCheck` in a command list), so every
+  option is ticked on the left (`.kleaf-option-inset` with
+  `.kleaf-option-check`, or `CommandCheck` in a command list), so every
   label starts at the same place; a row with a second line grows. The row
   under the pointer or the keys takes the neutral fill; a disabled one is
   half opacity. Select, command lists (entity, country, currency), menus and
   the faceted filters share it.
-- **The calendar** (`Calendar`, `.korvin-cal*` in index.css) opens under its
+- **The calendar** (`Calendar`, `.kleaf-cal*` in index.css) opens under its
   trigger's start edge, with focus on the chosen day (or today) so the arrow
   keys move at once. Its head is the month and year as quiet text buttons
   (a native select over each) with the two arrows at its right; day cells are
@@ -438,7 +467,7 @@ it opens.
 `Layout` (`src/components/Layout.tsx`) is mounted once above the routes.
 
 ```
- ● ● ●  ▢ K           [ ⌕ Search            ⌘K ]            🔔 3 ─ ▢ ✕   top bar: the title bar, drags the window
+ ● ● ●  ▢ K           [        ⌕ Search         ]            🔔 3 ─ ▢ ✕   top bar: the title bar, drags the window
  ──────────────    ╭──────────────────────────────────────────────╮   (─ ▢ ✕ on Windows, Linux)
  Dashboard         │     Sales             [Export] [+ Record]    │  head: band + title row, drags the window
  Sales             │                                              │
@@ -459,10 +488,11 @@ it opens.
     hairline under this part (16px in, 208px long) separates it from the
     sidebar; it fades away with the sidebar.
   - Centre: the search, a command-centre field 192-512px wide and 32px tall
-    (a hairline edge and a 3% foreground wash, the magnifier and "Search"
-    centred, the shortcut at its right end). It opens the command palette, as
-    Ctrl/Cmd+K does; "/" still focuses a page's visible search field.
-  - Right: the notification bell (the unread count in a cobalt pill beside
+    (a hairline edge on the sunken wash, the hover wash under the pointer,
+    the magnifier and "Search" centred; no shortcut is drawn, it carries
+    `aria-keyshortcuts`). It opens the command palette, as Ctrl/Cmd+K does;
+    "/" still focuses a page's visible search field.
+  - Right: the notification bell (the unread count in a green pill beside
     the bell, never over it, and in its name; `aria-expanded` and
     `aria-controls` for the notification center), then, on Windows and
     Linux, the window buttons in the corner.
@@ -476,20 +506,24 @@ it opens.
   Appointments); Workshop (Vehicles); Stays (Accommodation); Business
   (Reports, History, Working Personnel, Locations). A group's heading folds
   it (remembered on this computer); folded, it still shows the page you are
-  on. Foot: Settings (theme, corners, language, business profile, report an
-  issue, about) and Lock. The current page is `aria-current="page"`: a white
-  raised chip with dark, semibold text. Up, Down, Home and End move between
-  links. Holding the master key shows the number that jumps to each
-  of the first ten modules, in sidebar order.
+  on. Foot: Settings (its sections: Business, Documents and taxes, This
+  computer, Security and data, About), Preferences (a popover: theme,
+  corners, language) and Lock. Every link is a nav item (`NAV_ITEM_CLASS`):
+  muted at rest, the hover wash under the pointer, and the current page
+  (`aria-current="page"`) on the selected wash in the heading colour at
+  medium weight, flat. A pinned page is a tile with the same states and a
+  hairline. Up, Down, Home and End move between links; the master key plus
+  a number jumps to one of the first ten modules, in sidebar order (no
+  numbers are drawn).
 - **Page panel**. The page lives in a card-surface panel with a hairline
-  edge and 14px corners, right under the top bar and inset 8px from the
+  edge and 12px corners, right under the top bar and inset 8px from the
   window's right and bottom
-  (`.korvin-shell-panel`, `[data-shell-scroll]`). The panel is the page's
+  (`.kleaf-shell-panel`, `[data-shell-scroll]`). The panel is the page's
   scroll container (the window never scrolls); a new page starts at its
   top. Its scrollbar starts under the pinned strip.
 - **Notification center** (`NotificationCenter`,
-  `components/notifications/`, `#korvin-notifications`). The bell's panel:
-  a card like the page panel (card surface, hairline, 14px corners), right
+  `components/notifications/`, `#kleaf-notifications`). The bell's panel:
+  a card like the page panel (card surface, hairline, 12px corners), right
   under the top bar and inset 8px from the window's right and bottom,
   352px wide. From a 1360px window it sits beside the page, which narrows
   to make room (`--notifications-room`, the same padding glide as the
@@ -497,8 +531,8 @@ it opens.
   Toasts always move left of it. Its head (48px, like the pinned strip):
   "Notifications", then Mark all read, Clear all (confirmed) and Close. Its
   list is every notification the business file keeps, newest first, under
-  day headings (Today, Yesterday, then the date): a cobalt dot and a
-  semibold title while unread ("Unread" for screen readers), the kind's
+  day headings (Today, Yesterday, then the date): a green dot and a
+  medium title while unread ("Unread" for screen readers), the kind's
   icon in its status colour, the body (a Needs attention row is worded in
   the window's language, `lib/attention-detail.ts`), the time ("now", how
   long ago today, the time of day before), the related actions as small
@@ -509,10 +543,10 @@ it opens.
   focus moves into it when it opens; Escape (from inside it), Close and the
   bell close it, and focus goes back to the bell. It stays open across
   navigation.
-- **Page head** (`.korvin-page-head`, the `<header>`). An 80px band whose
+- **Page head** (`.kleaf-page-head`, the `<header>`). A 64px band whose
   last 48px is the title row: the page's title (its one `h1`, 28px) or, on a
   detail page, its breadcrumbs; then the page's actions, primary last. The
-  32px above the title row keep it clear of the panel's top edge. The title is the largest
+  16px above the title row keep it clear of the panel's top edge. The title is the largest
   heading in the shell: a detail page's record name and a tile's figure are
   22px (only a hero tile's one figure is larger, as a number, not a
   heading), section titles 15px. The
@@ -532,7 +566,7 @@ There is no Operations card page: `/operations` redirects to the dashboard.
 ### The window's title bar
 
 The window has no native frame on any OS (`desktop/window-chrome.ts`). The
-top bar and the page head are `-webkit-app-region: drag` (`.korvin-drag`),
+top bar and the page head are `-webkit-app-region: drag` (`.kleaf-drag`),
 as is the gate's logo bar;
 every control inside them, and every layer that can open over them
 (dialogs, overlays, popovers, toasts, the tooltip, the notification center), is `no-drag`, or the OS
@@ -562,11 +596,54 @@ snap-layout flyout; that needs the OS's own button.
 
 ## The gate
 
-Setup, unlock and restore share a centered panel inside a static field of rounded
-tiles. Each stage varies the tile subdivisions. The panel and the logo bar use
-the window background. Tile surfaces and seams use the app’s card and divider
-colors in both themes. Titles, explanations, fields and actions sit inside
-the panel. Tall forms expand, and the window scrolls when space is short.
+Setup, unlock and restore are one stage that stays mounted
+(`BusinessFileGate.tsx`, `src/gate.css`): a logo bar, a mosaic of rounded
+tiles drawn on a canvas (`UnlockPattern.tsx`), and a centred panel that sits
+on the mosaic's grid, two cells wide and a whole number of cells tall. Each
+screen only supplies the panel's content and its own way of splitting the
+tiles. The panel and the bar use the window background; tile surfaces and
+seams use the card and hairline colours, in both themes. Tall forms keep
+three rows of the grid, so an error line never resizes the panel, and the
+window scrolls when space is short.
+
+The bar is the window's title bar, so it holds only window things: the logo,
+the theme and the language. Everything a screen offers is in the panel,
+where the eye and the pointer already are:
+
+| What | Where |
+| --- | --- |
+| Back | Always the end of the panel's top row: beside the step count in setup, alone on a screen outside it (Restore). A text link, with no fill to hover. |
+| The primary action | The panel's foot, full width. |
+| A way past it (Not now) | A ghost button under the primary action, with the line that says what skipping means. |
+| The other ways in (open a business file, create one, restore a backup) | Quiet text links under a hairline at the very foot, and only the ones that make sense from that screen: none in the middle of setup or on Restore. |
+
+### Gate motion
+
+The gate has four moves. Each is a single piece: everything that changes in
+it starts together and keeps time from the motion tokens (the canvas reads
+them too).
+
+| Move | What happens |
+| --- | --- |
+| Arriving (the window opens on the gate) | The splash stays until the first screen is known. Then the tiles grow in, in a ripple out from the panel (`--dur-slow` each, the ripple one and a half times that), while the panel and the bar's tools fade in and the screen's content rises into place. |
+| A step | The content that leaves slides out the way the flow is going (`--dur-fast`, ease-in; forward goes left, Back goes right). It is a picture of the old content: inert, hidden from assistive tech, removed when it has left. The new content follows it in from the other side, its parts a beat apart (`--dur-med`, ease-out). The panel glides to its new height (`--dur-slow`, ease-in-out) and the mosaic follows its top edge, so they move as one. Each cell whose tiles differ flips to the new ones in a ripple out from the panel (inward on the way back); cells that split the same way stay still. The step bar stays put and fills. |
+| Inside a screen (an error line, a second field) | It appears. No animation. |
+| Opening (the business file unlocked) | The gate stays over the app, out of reach, for one scene: the app mounts beneath it while the panel sinks (`--dur-slow`), then the whole gate lifts toward the viewer and dissolves (`--dur-scene`). Beneath it the top bar and sidebar fade up and the page settles into place; the page's own page-in animation is held back so the two never compete. |
+
+`--dur-scene` (480ms) is the one duration longer than `--dur-slow`: it is
+only for a move the entire window takes part in.
+
+With reduced motion nothing travels: the tiles are drawn in their final
+state, a step and the opening are short cross-fades.
+
+Rules for anyone changing a gate screen:
+
+- Use `Screen` for every screen and give it its own `pattern`. A new pattern
+  is what makes it a new screen arriving; do not key or remount the stage.
+- Do not animate a screen's parts yourself. `gate.css` staggers the direct
+  children of the fields block and then the primary action.
+- The panel must not be moved with a transform: the mosaic hangs from its
+  corner.
 
 ## Recipes
 
@@ -585,7 +662,7 @@ useSetPageActions(<>…secondary buttons… <Button onClick={add}><AnimatedAddIc
   showInitialSkeleton={isPending}
   showFatalError={Boolean(error) && data === undefined}
   onRetry={() => void refetch()}
-  metrics={<div className="korvin-metric-grid"><MetricTile … /></div>}
+  metrics={<div className="kleaf-metric-grid"><MetricTile … /></div>}
 >
   {error && rows.length > 0 ? <StaleDataNotice /> : null}
   {data !== undefined && rows.length === 0
@@ -599,9 +676,9 @@ Checklist:
 1. `ServicePageShell` gets `title` only: no `description`, no kicker, no
    accent. The title equals the sidebar label.
 2. Page actions go to the page head through `useSetPageActions`: outline
-   buttons first, the one primary (cobalt) button last, each with an icon.
+   buttons first, the one primary (green) button last, each with an icon.
    Nothing in the page repeats them.
-3. Metric tiles are optional, four at most, in `korvin-metric-grid`, with
+3. Metric tiles are optional, four at most, in `kleaf-metric-grid`, with
    neutral icons. No tile if the number does not change what someone does.
    Each tile follows "Metric tiles" below.
 4. No `SectionHeader` between the tiles and the table on a page with one
@@ -726,7 +803,7 @@ of one card. Pick per metric; never pick a variant for variety alone.
     <form onSubmit={submit} noValidate>
       <FieldSection title={t("Basic Info")}>
         <Field>
-          <FieldLabel htmlFor="fullName">{t("Full Name")} <span className="korvin-dialog-required">*</span></FieldLabel>
+          <FieldLabel htmlFor="fullName">{t("Full Name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
           <Input id="fullName" aria-required="true" aria-invalid={errors.fullName ? true : undefined}
                  aria-describedby={errors.fullName ? "fullName-error" : undefined} … />
           {errors.fullName && <FieldError id="fullName-error">{errors.fullName}</FieldError>}
@@ -751,7 +828,7 @@ Checklist:
    module, no tinted badge beside it.
 3. Fields: `Field` + `FieldLabel` + the control; two columns
    (`grid gap-4 md:grid-cols-2`) for short fields, full width for long ones.
-   Required fields carry `korvin-dialog-required` and `aria-required`. Help
+   Required fields carry `kleaf-dialog-required` and `aria-required`. Help
    under a control is `FieldHint`; a switch or checkbox with its label is
    `FieldToggle`; a document's lines (a sale, a quote, an order) are the
    `ui/line-items.tsx` set with its totals under the list.
@@ -789,7 +866,7 @@ Checklist:
   title={<span className="inline-flex flex-wrap items-center gap-2.5">{customer.full_name}<CustomerSegmentBadge … /></span>}
   description={<DetailFacts items={[{ label: t("Code"), value: customer.id }, { label: t("Type"), value: … }]} />}
   showInitialSkeleton={isPending}
-  metrics={<div className="korvin-metric-grid">…</div>}
+  metrics={<div className="kleaf-metric-grid">…</div>}
 >
   <section>…a chart or a related list…</section>
   <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -876,7 +953,7 @@ The rollout removed these; review rejects them.
 
 1. **Tabs inside a form dialog.** Fields behind a tab are forgotten. Use
    `FieldSection`s.
-2. **The accent on every row** (a cobalt "Active" badge on every record).
+2. **The accent on every row** (a green "Active" badge on every record).
    The accent is for the one status that matters; the common status is
    neutral (`secondary` or `outline`).
 3. **A section label over the only list of a page.** Keep one per tab at
@@ -914,12 +991,12 @@ The rollout removed these; review rejects them.
     `ACTION_TONES`.
 18. **A picker trigger built from an outline button**, or a list whose rows
     set their own height and padding. Use `FieldTrigger` (or
-    `FIELD_TRIGGER_CLASS`) and `.korvin-option` ("Pickers").
+    `FIELD_TRIGGER_CLASS`) and `.kleaf-option` ("Pickers").
 
 ## Do
 
 - Use the tokens and primitives; restyle in the primitive, never per page.
-- Keep one primary (cobalt) button per screen or dialog. Everything else is
+- Keep one primary (green) button per screen or dialog. Everything else is
   outline or ghost.
 - Put a dialog's actions at its trailing edge, primary last, and group a long
   form into `FieldSection`s.
@@ -934,7 +1011,7 @@ The rollout removed these; review rejects them.
 - Don't add a second accent, a module colour, a gradient fill or a
   decorative tint. Status colours are for status.
 - Don't use a shadow to separate surfaces at rest, or a border heavier than 1px.
-- Don't round a control more than 10px or a card more than 14px.
+- Don't round a control more than 6px, a menu more than 8px or a card more than 12px.
 - Don't set body text at weight 400 or track it wider than 0.
 - Keep running text on a solid surface.
 - Keep page content and header actions within the shared content column.

@@ -377,7 +377,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
               />
               {checked && !file ? <FieldError id="import-file-error">{t("Choose a file to continue.")}</FieldError> : null}
               {file ? (
-                <p className="text-[0.8125rem] text-foreground">
+                <p className="text-control text-foreground">
                   {t("Chosen: {{name}}. Choose another file to replace it.").replace("{{name}}", file.name)}
                 </p>
               ) : null}
@@ -400,7 +400,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                   return (
                     <Field key={field}>
                       <FieldLabel htmlFor={`import-${field}`}>
-                        {t(label)} {required ? <span className="korvin-dialog-required">*</span> : null}
+                        {t(label)} {required ? <span className="kleaf-dialog-required">*</span> : null}
                       </FieldLabel>
                       <Select
                         value={mapping[field] == null ? NOT_IMPORTED : String(mapping[field])}
@@ -432,7 +432,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                 {askType ? (
                   <Field>
                     <FieldLabel htmlFor="import-type-choice">
-                      {t("Type of every item")} <span className="korvin-dialog-required">*</span>
+                      {t("Type of every item")} <span className="kleaf-dialog-required">*</span>
                     </FieldLabel>
                     <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
                       <SelectTrigger
@@ -470,7 +470,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                     title={t("Rows that can't be imported")}
                     description={t("Fix these rows in your file and choose it again. Nothing is imported while a row has a problem.")}
                   />
-                  <div className="max-h-60 overflow-auto rounded-md border border-border">
+                  <div className="kleaf-inset-list max-h-60 overflow-auto">
                     <Table aria-label={t("Rows that can't be imported")}>
                       <TableHeader>
                         <TableRow>
@@ -497,7 +497,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                 </p>
               )}
               {preview.records.length > 0 ? (
-                <div className="max-h-80 overflow-auto rounded-md border border-border">
+                <div className="kleaf-inset-list max-h-80 overflow-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>

@@ -190,7 +190,8 @@ const TabsList = React.forwardRef<
     <TabsPrimitive.List
       ref={setListRef}
       className={cn(
-        "relative flex min-h-[var(--control-h)] w-full items-stretch gap-0 rounded-none border-b border-border bg-transparent p-0",
+        // Text tabs: each only as wide as its words, left-aligned on one hairline the current tab's line sits on.
+        "relative flex min-h-[var(--control-h)] w-full flex-wrap items-stretch gap-x-6 rounded-none border-b border-border bg-transparent p-0",
         className,
       )}
       data-macro-tabs={macroKeys ? "" : undefined}
@@ -207,7 +208,7 @@ const TabsList = React.forwardRef<
         className={cn(
           "pointer-events-none absolute left-0 top-0 z-0",
           indicatorStyle.wrapped
-            ? "rounded-md bg-secondary"
+            ? "rounded-md bg-fill-selected"
             : "rounded-none bg-foreground",
         )}
         initial={false}
@@ -223,18 +224,27 @@ const TabsList = React.forwardRef<
 });
 TabsList.displayName = TabsPrimitive.List.displayName;
 
+/**
+ * A tab: text only. Under the pointer its colour deepens and nothing else
+ * changes (no fill, so the bar never reads as a row of cells); the current
+ * one is in the heading colour over the list's sliding line. `count` prints
+ * how many things the tab holds as a quiet number after its label.
+ */
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> & { count?: number | string }
+>(({ className, children, count, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "relative z-10 inline-flex h-[calc(var(--control-h)+0.25rem)] min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-none border-0 bg-transparent px-3 py-2 text-[0.8125rem] font-medium leading-none text-muted-foreground shadow-none focus-visible:-outline-offset-2 transition-[color,background-color] duration-fast ease-korvin hover:bg-transparent hover:text-foreground/90 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+      "relative z-10 inline-flex h-[calc(var(--control-h)+0.25rem)] min-w-0 flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border-0 bg-transparent px-0 text-control font-medium leading-none text-muted-foreground shadow-none transition-colors duration-fast ease-kleaf hover:text-heading data-[state=active]:text-heading disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
       className,
     )}
     {...props}
-  />
+  >
+    {children}
+    {count === undefined ? null : <span className="text-xs font-normal tabular-nums text-subtle">{count}</span>}
+  </TabsPrimitive.Trigger>
 ));
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 

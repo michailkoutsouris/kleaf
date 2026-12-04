@@ -1,6 +1,6 @@
 // Builds the local connector's native parts (docs/adr/0005-mcp-bridge-native-relay.md)
 // for this computer's OS, into worker/build/native/<platform>-<arch>/:
-//   lmk-mcp         the bridge an agent's MCP client starts (a second binary to sign);
+//   kleaf-mcp         the bridge an agent's MCP client starts (a second binary to sign);
 //   peer-user.node  the Node-API addon the app checks a connecting peer's OS user with.
 // macOS builds either architecture (`--arch x64` or `--arch arm64`); Linux builds its
 // own. Windows gets its named pipe in #60, so there is nothing to build there yet.
@@ -38,13 +38,13 @@ export function buildNative({ arch = process.arch }: { arch?: string } = {}) {
   if (platform === "linux" && arch !== process.arch) throw new Error(`Build the Linux ${arch} parts on a Linux ${arch} computer.`);
   const out = nativeTarget(platform, arch);
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, "lmk-mcp-generated.h"), generatedHeader());
+  writeFileSync(join(out, "kleaf-mcp-generated.h"), generatedHeader());
 
   const cc = process.env.CC || "cc";
   const target = platform === "darwin" ? ["-arch", arch === "x64" ? "x86_64" : "arm64", "-mmacosx-version-min=13.0"] : [];
   const flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", ...target];
   const headers = join(dirname(createRequire(import.meta.url).resolve("node-api-headers/package.json")), "include");
-  execFileSync(cc, [...flags, "-I", out, "-o", join(out, "lmk-mcp"), join(HERE, "lmk-mcp.c")], { stdio: "inherit" });
+  execFileSync(cc, [...flags, "-I", out, "-o", join(out, "kleaf-mcp"), join(HERE, "kleaf-mcp.c")], { stdio: "inherit" });
   // The addon's napi_* symbols come from the process that loads it (Node or Electron).
   const unresolved = platform === "darwin" ? ["-undefined", "dynamic_lookup"] : [];
   execFileSync(cc, [...flags, "-shared", "-fPIC", "-I", headers, ...unresolved, "-o", join(out, "peer-user.node"), join(HERE, "peer-user.c")], {

@@ -173,7 +173,7 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
         data-time-column=""
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="korvin-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className="kleaf-scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <div className="flex flex-col px-1.5">
           {Array.from({ length: n * repeat }, (_, i) => {
@@ -203,7 +203,7 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
                   "flex h-8 w-full shrink-0 items-center justify-center rounded-md text-sm font-normal transition-colors",
                   active
                     ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-secondary",
+                    : "text-foreground hover:bg-fill-hover",
                 )}
               >
                 {pad(value)}
@@ -313,7 +313,7 @@ function DateTimePickerField({
       {label != null && (
         <FieldLabel htmlFor={id}>
           {label}
-          {required && <span className="korvin-dialog-required"> *</span>}
+          {required && <span className="kleaf-dialog-required"> *</span>}
         </FieldLabel>
       )}
 
@@ -499,7 +499,7 @@ function TimePickerField({
           />
         </div>
         {clearable && match ? (
-          <div className="korvin-cal-footer" style={{ justifyContent: "flex-end" }}>
+          <div className="kleaf-cal-footer" style={{ justifyContent: "flex-end" }}>
             <Button
               type="button"
               variant="ghost"

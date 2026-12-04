@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import AppointmentsTable from "@/components/appointments/AppointmentsTable";
+import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   CalendarCheck,
@@ -299,7 +301,7 @@ function AppointmentCard({
     MIN_EVENT_HEIGHT,
     duration * PIXELS_PER_MINUTE - EVENT_GAP * 2,
   );
-  const color = person.calendarColor || "#3b82f6";
+  const color = person.calendarColor || DEFAULT_STAFF_COLOR;
   const { formatAmount } = useOrganizationCurrency();
   const price = Number.isFinite(appointment.totalPrice) ? formatAmount(appointment.totalPrice) : null;
   const isClosure = isScheduleClosure(appointment.source);
@@ -318,7 +320,7 @@ function AppointmentCard({
         onEdit();
       }}
       className={cn(
-        "korvin-schedule-event",
+        "kleaf-schedule-event",
         isClosure && "is-closure",
         draggable && "is-draggable",
         isDragging && "is-dragging",
@@ -335,21 +337,21 @@ function AppointmentCard({
         minutesOfDay(start),
       )}`}
     >
-      <span className="korvin-schedule-event__time">
+      <span className="kleaf-schedule-event__time">
         {formatTime(minutesOfDay(start))}–{formatTime(minutesOfDay(end))}
       </span>
-      <span className="korvin-schedule-event__customer">
+      <span className="kleaf-schedule-event__customer">
         {isClosure
           ? appointment.notes || t("Closure")
           : appointment.customerName || t("Appointment")}
       </span>
       {isClosure ? (
-        <span className="korvin-schedule-event__service">
+        <span className="kleaf-schedule-event__service">
           {t("Unavailable")}
         </span>
       ) : (
         <>
-          <span className="korvin-schedule-event__service">
+          <span className="kleaf-schedule-event__service">
             {service?.customName || t("Service")}
             {appointment.durationMinutes
               ? ` · ${appointment.durationMinutes}'`
@@ -357,7 +359,7 @@ function AppointmentCard({
             {price ? ` · ${price}` : ""}
           </span>
           {appointment.bayLabel ? (
-            <span className="korvin-schedule-event__resource">
+            <span className="kleaf-schedule-event__resource">
               {appointment.bayLabel}
             </span>
           ) : null}
@@ -817,7 +819,7 @@ function ScheduleGrid({
       dragState?.dragging ||
       savingId ||
       (event.target as HTMLElement | null)?.closest(
-        ".korvin-schedule-event, .korvin-schedule-quick-create",
+        ".kleaf-schedule-event, .kleaf-schedule-quick-create",
       )
     ) {
       setQuickCreateTarget(null);
@@ -947,7 +949,7 @@ function ScheduleGrid({
 
   if (columns.length === 0) {
     return (
-      <div className="korvin-schedule-frame">
+      <div className="kleaf-schedule-frame">
         <EmptyState
           icon={<CalendarGlyph />}
           title={t("No staff selected")}
@@ -963,23 +965,23 @@ function ScheduleGrid({
   const showsSeveralDays = columns.some((column) => !isSameDay(column.date, columns[0].date));
 
   return (
-    <div className="korvin-schedule-frame">
+    <div className="kleaf-schedule-frame">
       {/* A tab stop of its own, so the keyboard can scroll the day. */}
-      <div className="korvin-schedule-scroll" tabIndex={0} role="region" aria-label={t("Schedule")}>
+      <div className="kleaf-schedule-scroll" tabIndex={0} role="region" aria-label={t("Schedule")}>
         <div
-          className="korvin-schedule-grid"
+          className="kleaf-schedule-grid"
           style={{
             "--schedule-columns": columns.length,
             ...(showsSeveralDays ? { "--schedule-col-min": "6rem" } : {}),
           } as React.CSSProperties}
         >
-          <div className="korvin-schedule-corner" />
+          <div className="kleaf-schedule-corner" />
           {columns.map((column) => {
-            const color = column.person.calendarColor || "#3b82f6";
+            const color = column.person.calendarColor || DEFAULT_STAFF_COLOR;
             return (
               <div
                 key={column.key}
-                className="korvin-schedule-column-head"
+                className="kleaf-schedule-column-head"
                 data-today={(showsSeveralDays && isSameDay(column.date, today)) || undefined}
               >
                 {showsSeveralDays ? (
@@ -994,7 +996,7 @@ function ScheduleGrid({
                 ) : (
                   <>
                     <span
-                      className="korvin-schedule-dot"
+                      className="kleaf-schedule-dot"
                       style={{ "--staff-color": color } as React.CSSProperties}
                       aria-hidden="true"
                     />
@@ -1015,7 +1017,7 @@ function ScheduleGrid({
           })}
 
           <div
-            className="korvin-schedule-time-axis"
+            className="kleaf-schedule-time-axis"
             style={{ height: bodyHeight }}
           >
             {marks.map((minute) => (
@@ -1060,7 +1062,7 @@ function ScheduleGrid({
                 key={column.key}
                 ref={(node) => registerColumn(column.key, node)}
                 className={cn(
-                  "korvin-schedule-column-body",
+                  "kleaf-schedule-column-body",
                   dragState?.dragging &&
                     dragState.validColumnKeys.has(column.key) &&
                     "is-drop-supported",
@@ -1156,7 +1158,7 @@ function ScheduleGrid({
                 {marks.map((minute) => (
                   <span
                     key={minute}
-                    className="korvin-schedule-grid-line"
+                    className="kleaf-schedule-grid-line"
                     data-half={minute % 60 !== 0 || undefined}
                     style={{
                       top:
@@ -1169,7 +1171,7 @@ function ScheduleGrid({
                 {regions.map((region, index) => (
                   <span
                     key={`${region.start}-${region.end}-${index}`}
-                    className="korvin-schedule-off-hours"
+                    className="kleaf-schedule-off-hours"
                     style={{
                       top:
                         GRID_TOP_GAP +
@@ -1184,7 +1186,7 @@ function ScheduleGrid({
                 ))}
                 {showNow ? (
                   <span
-                    className="korvin-schedule-now-line"
+                    className="kleaf-schedule-now-line"
                     style={{
                       top:
                         GRID_TOP_GAP +
@@ -1198,7 +1200,7 @@ function ScheduleGrid({
                 dragState.validColumnKeys.has(column.key) ? (
                   <span
                     className={cn(
-                      "korvin-schedule-drag-preview",
+                      "kleaf-schedule-drag-preview",
                       !dragState.target.valid && "is-invalid",
                     )}
                     style={{
@@ -1225,7 +1227,7 @@ function ScheduleGrid({
                 interactionMode === "appointment" ? (
                   <button
                     type="button"
-                    className="korvin-schedule-quick-create"
+                    className="kleaf-schedule-quick-create"
                     style={{
                       top:
                         GRID_TOP_GAP +
@@ -1278,7 +1280,7 @@ function ScheduleGrid({
                 ) : null}
                 {closureDraft?.columnKey === column.key ? (
                   <span
-                    className="korvin-schedule-closure-draft"
+                    className="kleaf-schedule-closure-draft"
                     style={{
                       top:
                         GRID_TOP_GAP +
@@ -1504,9 +1506,9 @@ export function AppointmentSchedule({
 
   return (
     <div className="space-y-3">
-      <div className="korvin-schedule-toolbar">
-        <div className="korvin-schedule-datebar">
-          <div className="korvin-schedule-navigation">
+      <div className="kleaf-schedule-toolbar">
+        <div className="kleaf-schedule-datebar">
+          <div className="kleaf-schedule-navigation">
             <Button
               variant="ghost"
               size="icon"
@@ -1540,10 +1542,10 @@ export function AppointmentSchedule({
         </div>
 
         <div
-          className="korvin-schedule-toolbar-actions"
+          className="kleaf-schedule-toolbar-actions"
           data-has-mode={view !== "list" || undefined}
         >
-          <div className="korvin-schedule-location-control">
+          <div className="kleaf-schedule-location-control">
             <Select
               value={locationId}
               onValueChange={(value) => {
@@ -1573,7 +1575,7 @@ export function AppointmentSchedule({
                 setInteractionMode(value);
                 persist({ interactionMode: value });
               }}
-              className="korvin-schedule-mode-toggle"
+              className="kleaf-schedule-mode-toggle"
               ariaLabel={t("Schedule interaction mode")}
               items={[
                 {
@@ -1601,7 +1603,7 @@ export function AppointmentSchedule({
               setView(value);
               persist({ view: value });
             }}
-            className="korvin-schedule-view-toggle"
+            className="kleaf-schedule-view-toggle"
             ariaLabel={t("Schedule views")}
             items={[
                 {
@@ -1624,18 +1626,18 @@ export function AppointmentSchedule({
         </div>
       </div>
 
-      <div className="korvin-schedule-staff" role="group" aria-label={t("Staff members")}>
+      <div className="kleaf-schedule-staff" role="group" aria-label={t("Staff members")}>
         {visiblePersonnel.map((person) => {
           const selected =
             view === "week"
               ? weekPerson?.id === person.id
               : selectedStaffIds.includes(person.id);
           return (
-            <button
+            <Toggle
               key={person.id}
-              type="button"
-              className="korvin-schedule-staff-chip"
-              aria-pressed={selected}
+              variant="outline"
+              className="kleaf-schedule-staff-chip"
+              pressed={selected}
               onClick={() => {
                 if (view === "week") {
                   setWeekStaffId(person.id);
@@ -1650,12 +1652,12 @@ export function AppointmentSchedule({
               }}
             >
               <span
-                className="korvin-schedule-dot"
-                style={{ "--staff-color": person.calendarColor || "#3b82f6" } as React.CSSProperties}
+                className="kleaf-schedule-dot"
+                style={{ "--staff-color": person.calendarColor || DEFAULT_STAFF_COLOR } as React.CSSProperties}
                 aria-hidden="true"
               />
               <span>{person.preferredName || person.fullName}</span>
-            </button>
+            </Toggle>
           );
         })}
       </div>

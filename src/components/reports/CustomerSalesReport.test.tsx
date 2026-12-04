@@ -159,7 +159,7 @@ describe("CustomerSalesReport", () => {
       screen.getByText("Sale items", { selector: "p" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Product" })).toHaveClass(
-      "korvin-dt-head",
+      "kleaf-dt-head",
       "normal-case",
     );
     expect(screen.getByText("Premium oil filter")).toBeInTheDocument();

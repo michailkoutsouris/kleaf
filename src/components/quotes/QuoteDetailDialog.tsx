@@ -161,7 +161,7 @@ export function QuoteDetailDialog({
         <div>
           {/* The validity notice it was issued with, as its PDF and printout carry it. */}
           {view.notice ? (
-            <p className="mb-4 rounded-md border border-border bg-secondary/40 px-3 py-2 text-center text-[0.8125rem] font-semibold">
+            <p className="mb-4 rounded-md border-hairline border-border bg-fill-sunken px-3 py-2 text-center text-control font-medium">
               {noticeText(view.notice, language)}
             </p>
           ) : null}
@@ -182,7 +182,7 @@ export function QuoteDetailDialog({
 
           <FieldSection title={t("Items")} className="md:grid-cols-1">
             {items.length > 0 ? (
-              <div className="overflow-hidden rounded-lg border border-border">
+              <div className="kleaf-inset-list overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -220,7 +220,7 @@ export function QuoteDetailDialog({
                 <Skeleton className="h-4 w-3/4" />
               </div>
             ) : (
-              <p className="text-[0.8125rem] text-muted-foreground">{t("No items on this quote.")}</p>
+              <p className="text-control text-muted-foreground">{t("No items on this quote.")}</p>
             )}
 
             <LineItemTotals>

@@ -609,7 +609,7 @@ const RepairOrderDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="repair-order-vehicle">
-                  {t("Vehicle")} <span className="korvin-dialog-required">*</span>
+                  {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
                   id="repair-order-vehicle"
@@ -646,7 +646,7 @@ const RepairOrderDialog = ({
             <div className="grid gap-4 md:grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="repair-order-status">
-                  {t("Status")} <span className="korvin-dialog-required">*</span>
+                  {t("Status")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Select value={status} onValueChange={(value) => setStatus(value as RepairOrderRecord["status"])}>
                   <SelectTrigger id="repair-order-status">
@@ -870,7 +870,7 @@ const RepairOrderDialog = ({
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => removeLine(index)}
-                          className="korvin-dialog-danger-action"
+                          className="kleaf-dialog-danger-action"
                           aria-label={t("Remove line")}
                         >
                           <Trash2 />

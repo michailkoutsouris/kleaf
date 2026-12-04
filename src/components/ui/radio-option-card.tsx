@@ -23,7 +23,7 @@ export interface RadioOptionCardProps {
   title: string;
   description: string;
   onSelect: () => void;
-  /** Card border + background when selected. Defaults to the primary tint;
+  /** Card border + background when selected. Defaults to an accent edge on the selected wash;
    *  callers can override to test a different selected look. */
   selectedClassName?: string;
   /** Extra content revealed inside the card (e.g. a slider) — caller gates it. */
@@ -38,18 +38,18 @@ export function RadioOptionCard({
   title,
   description,
   onSelect,
-  selectedClassName = "border-primary/60 bg-primary/5",
+  selectedClassName = "border-accent-ink bg-fill-selected",
   children,
 }: RadioOptionCardProps) {
   return (
     <div
       className={cn(
-        "rounded-md border transition-colors duration-fast",
+        "rounded-md border transition-colors duration-fast ease-kleaf",
         selected
           ? selectedClassName
           : disabled
-            ? "border-border bg-background"
-            : "border-border bg-background hover:border-border-strong hover:bg-secondary/50",
+            ? "border-border bg-transparent"
+            : "border-border bg-transparent hover:bg-fill-hover",
       )}
     >
       <button
@@ -68,7 +68,7 @@ export function RadioOptionCard({
           aria-hidden="true"
           className={cn(
             "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border",
-            disabled ? "border-border bg-muted text-muted-foreground" : accent,
+            disabled ? "kleaf-tone-neutral border-transparent" : accent,
           )}
         >
           <Icon className="h-4 w-4" />

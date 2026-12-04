@@ -59,10 +59,10 @@ export function WindowControls({ api = desktop }: { api?: KorvinDesktop }) {
   const restore = state.maximized || state.fullScreen;
 
   return (
-    <div className="korvin-no-drag ml-1 flex shrink-0 items-center self-stretch" data-window-controls>
+    <div className="kleaf-no-drag ml-1 flex shrink-0 items-center self-stretch" data-window-controls>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" className="korvin-window-control" data-control="menu" aria-label={t("Application menu")} data-tip={t("Application menu")}>
+          <button type="button" className="kleaf-window-control" data-control="menu" aria-label={t("Application menu")} data-tip={t("Application menu")}>
             <Menu className="size-4" />
           </button>
         </DropdownMenuTrigger>
@@ -78,14 +78,14 @@ export function WindowControls({ api = desktop }: { api?: KorvinDesktop }) {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <button type="button" className="korvin-window-control" data-control="minimize" aria-label={t("Minimize")} data-tip={t("Minimize")} onClick={() => void api.windowControl("minimize")}>
+      <button type="button" className="kleaf-window-control" data-control="minimize" aria-label={t("Minimize")} data-tip={t("Minimize")} onClick={() => void api.windowControl("minimize")}>
         <svg {...glyph}>
           <path d="M0 5.5h10" />
         </svg>
       </button>
       <button
         type="button"
-        className="korvin-window-control"
+        className="kleaf-window-control"
         data-control="maximize"
         aria-label={restore ? t("Restore") : t("Maximize")}
         data-tip={restore ? t("Restore") : t("Maximize")}
@@ -93,7 +93,7 @@ export function WindowControls({ api = desktop }: { api?: KorvinDesktop }) {
       >
         <svg {...glyph}>{restore ? <path d="M2.5 2.5v-2h7v7h-2M.5 2.5h7v7h-7z" /> : <path d="M.5.5h9v9h-9z" />}</svg>
       </button>
-      <button type="button" className="korvin-window-control" data-control="close" aria-label={t("Close window")} data-tip={t("Close window")} onClick={() => void api.windowControl("close")}>
+      <button type="button" className="kleaf-window-control" data-control="close" aria-label={t("Close window")} data-tip={t("Close window")} onClick={() => void api.windowControl("close")}>
         <svg {...glyph}>
           <path d="M0 0l10 10M10 0L0 10" />
         </svg>

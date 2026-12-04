@@ -1,140 +1,228 @@
-import { createContext, useContext, useLayoutEffect, useRef, type MutableRefObject, type ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 
-interface PatternSnapshot {
-  canvas: HTMLCanvasElement;
-  bounds: DOMRect;
+// The gate's backdrop: a mosaic of rounded tiles on a grid whose cell is half
+// the panel's width, so the panel always sits on its seams. Every screen has
+// its own way of splitting the cells (`pattern`). The canvas stays mounted for
+// the gate's whole life and plays its own changes:
+//
+// - the first time it is shown, the tiles arrive in a ripple from the panel;
+// - when the pattern changes, each cell that differs flips from its old tiles
+//   to its new ones, the flips rippling out from the panel (or in toward it,
+//   on the way back), while cells that split the same way stay still;
+// - while the panel changes height, the grid follows its top edge frame by
+//   frame, so panel and mosaic move as one piece.
+//
+// Reduced motion draws the final state at once.
+
+/** A tile inside one cell, in cell units (the cell is 1 by 1). */
+type Tile = { x: number; y: number; size: number; hatched: boolean };
+type Cell = { signature: string; tiles: Tile[] };
+
+const DEPTHS = [0, 2, 1, 0, 3, 1, 2, 4, 0];
+const cells = new Map<string, Cell>();
+
+/** How `pattern` splits the cell at `col`, `row`: a quadtree, a few tiles hatched. */
+function cellOf(col: number, row: number, pattern: number): Cell {
+  const key = `${pattern}:${col}:${row}`;
+  const known = cells.get(key);
+  if (known) return known;
+  const seed = (((col * 37 + row * 53 + col * row * 7 + pattern * 41) % 97) + 97) % 97;
+  const tiles: Tile[] = [];
+  const split = (x: number, y: number, size: number, depth: number, branchSeed: number, hatched: boolean) => {
+    if (depth === 0) return void tiles.push({ x, y, size, hatched });
+    const half = size / 2;
+    for (let i = 0; i < 4; i++) {
+      const branch = (branchSeed * 7 + i * 13 + depth) % 31;
+      const next = depth === 4 || branch % 3 !== 0 ? depth - 1 : 0;
+      split(x + (i % 2) * half, y + Math.floor(i / 2) * half, half, next, branch, hatched && i === 0);
+    }
+  };
+  split(0, 0, 1, DEPTHS[seed % 9], seed, seed % 11 === 0);
+  const cell = { signature: tiles.map((tile) => `${tile.x},${tile.y},${tile.size},${tile.hatched ? 1 : 0}`).join(";"), tiles };
+  cells.set(key, cell);
+  return cell;
 }
 
-const PreviousPattern = createContext<MutableRefObject<PatternSnapshot | null> | null>(null);
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const easeIn = (t: number) => t ** 3;
 
-export function PatternTransitionProvider({ children }: { children: ReactNode }) {
-  const snapshot = useRef<PatternSnapshot | null>(null);
-  return <PreviousPattern.Provider value={snapshot}>{children}</PreviousPattern.Provider>;
+/** A motion token (`--dur-slow`) in milliseconds, so the canvas keeps time with the CSS. */
+export function motionMs(token: string, fallback: number): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  const ms = value.endsWith("ms") ? parseFloat(value) : value.endsWith("s") ? parseFloat(value) * 1000 : NaN;
+  return Number.isFinite(ms) ? ms : fallback;
 }
 
-/** Only the painted grid carries over. The outgoing form unmounts immediately. */
-export function OutgoingPattern({ dashboard = false }: { dashboard?: boolean }) {
-  const previous = useContext(PreviousPattern);
-  const host = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const snapshot = previous?.current;
-    if (!previous || !snapshot || !host.current) return;
-    previous.current = null;
-    const { bounds, canvas } = snapshot;
-    const origin = host.current.getBoundingClientRect();
-    canvas.style.cssText = `left:${bounds.left - origin.left}px;top:${bounds.top - origin.top}px;width:${bounds.width}px;height:${bounds.height}px`;
-    host.current.append(canvas);
-    const remove = () => canvas.remove();
-    canvas.addEventListener("animationend", remove, { once: true });
-    canvas.addEventListener("animationcancel", remove, { once: true });
-    return () => {
-      canvas.removeEventListener("animationend", remove);
-      canvas.removeEventListener("animationcancel", remove);
-      remove();
-    };
-  }, [previous]);
-  return <div ref={host} aria-hidden="true" className="korvin-outgoing-pattern" data-dashboard={dashboard || undefined} />;
-}
+export const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-/** Construction grid drawn only when the layout changes. */
-export function UnlockPattern({ pattern }: { pattern: number }) {
+type Change = { from: number | null; start: number; flip: number; spread: number; inward: boolean };
+
+export function GateBackdrop({
+  pattern,
+  direction,
+  active,
+}: {
+  pattern: number;
+  /** 1 going forward (the ripple runs outward), -1 going back (it runs inward). */
+  direction: 1 | -1;
+  /** False until the first screen is known: nothing is drawn, then the tiles arrive. */
+  active: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const state = useRef<{ shown: number | null; change: Change | null; frame: number; paint: ((now: number) => void) | null }>({
+    shown: null,
+    change: null,
+    frame: 0,
+    paint: null,
+  });
 
-  const previous = useContext(PreviousPattern);
+  // The painter, bound to the canvas once.
   useLayoutEffect(() => {
     const canvas = ref.current;
     const frame = canvas?.parentElement;
     const ctx = canvas?.getContext("2d");
-    const panel = frame?.querySelector(".korvin-unlock-panel");
-    if (!canvas || !frame || !ctx || !panel) return;
+    // The panel the grid hangs from: a later sibling, so found in the frame (its ref is not set yet).
+    const form = frame?.querySelector<HTMLElement>(".kleaf-unlock-panel");
+    if (!canvas || !frame || !ctx || !form) return;
+    const current = state.current;
+    let palette: { grid: string; surface: string; hatch: string } | null = null;
 
-    function draw() {
-      if (!canvas || !ctx || !panel) return;
+    const draw = (cell: Cell, x: number, y: number, size: number, alpha: number, scale: number) => {
+      if (alpha <= 0 || !palette) return;
+      ctx.globalAlpha = alpha;
+      for (const tile of cell.tiles) {
+        const side = tile.size * size - 1;
+        const inset = (side * (1 - scale)) / 2;
+        const left = x + tile.x * size + 0.5 + inset;
+        const top = y + tile.y * size + 0.5 + inset;
+        const edge = side * scale;
+        ctx.beginPath();
+        ctx.roundRect(left, top, edge, edge, Math.min(8, (tile.size * size) / 5));
+        ctx.fillStyle = palette.surface;
+        ctx.fill();
+        if (!tile.hatched) continue;
+        ctx.save();
+        ctx.clip();
+        ctx.strokeStyle = palette.hatch;
+        ctx.beginPath();
+        for (let offset = -edge; offset < edge; offset += 7) {
+          ctx.moveTo(left + offset, top);
+          ctx.lineTo(left + offset + edge, top + edge);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const paint = (now: number) => {
       const bounds = canvas.getBoundingClientRect();
       const { width, height } = bounds;
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.round(width * scale);
-      const h = Math.round(height * scale);
+      const density = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(width * density);
+      const h = Math.round(height * density);
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
       }
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      if (!palette) {
+        const style = getComputedStyle(canvas);
+        palette = {
+          grid: style.getPropertyValue("--unlock-grid").trim(),
+          surface: style.getPropertyValue("--unlock-surface").trim(),
+          hatch: style.getPropertyValue("--unlock-hatch").trim(),
+        };
+      }
+      ctx.setTransform(density, 0, 0, density, 0, 0);
       ctx.clearRect(0, 0, width, height);
-      const form = panel.getBoundingClientRect();
-      const cell = form.width / 2;
-      if (!cell) return;
-      const left = form.left - bounds.left;
-      const top = form.top - bounds.top;
-      const reservedRows = Math.round(form.height / cell);
-      const palette = getComputedStyle(canvas);
-      const grid = palette.getPropertyValue("--unlock-grid").trim();
-      const surface = palette.getPropertyValue("--unlock-surface").trim();
-      const hatch = palette.getPropertyValue("--unlock-hatch").trim();
-      ctx.fillStyle = grid;
+      const box = form.getBoundingClientRect();
+      const size = box.width / 2;
+      if (current.shown === null || !size) return;
+      ctx.fillStyle = palette.grid;
       ctx.fillRect(0, 0, width, height);
 
-      const panelStyle = getComputedStyle(panel);
-      ctx.beginPath();
-      ctx.roundRect(left, top, form.width, form.height, parseFloat(panelStyle.borderTopLeftRadius));
-      ctx.fillStyle = panelStyle.backgroundColor;
-      ctx.fill();
-
-      // Paint only the final tiles. The exposed grid surface forms a single
-      // seam, including where two small tiles meet one larger tile.
-      const tile = (x: number, y: number, size: number, depth: number, seed: number, hatched: boolean) => {
-        if (depth > 0) {
-          const half = size / 2;
-          for (let i = 0; i < 4; i++) {
-            const branch = (seed * 7 + i * 13 + depth) % 31;
-            const nextDepth = depth === 4 || branch % 3 !== 0 ? depth - 1 : 0;
-            tile(x + (i % 2) * half, y + Math.floor(i / 2) * half, half, nextDepth, branch, hatched && i === 0);
+      // The grid hangs from the panel's top-left corner; the ripple spreads from its centre.
+      const left = box.left - bounds.left;
+      const top = box.top - bounds.top;
+      const centerX = left + size;
+      const centerY = top + box.height / 2;
+      const reach = Math.hypot(Math.max(centerX, width - centerX), Math.max(centerY, height - centerY)) || 1;
+      const change = current.change;
+      let moving = false;
+      for (let col = Math.floor(-left / size); left + col * size < width; col++) {
+        for (let row = Math.floor(-top / size); top + row * size < height; row++) {
+          const x = left + col * size;
+          const y = top + row * size;
+          const next = cellOf(col, row, current.shown);
+          const previous = change && change.from !== null ? cellOf(col, row, change.from) : null;
+          if (!change || previous?.signature === next.signature) {
+            draw(next, x, y, size, 1, 1);
+            continue;
           }
-          return;
-        }
-        ctx.beginPath();
-        ctx.roundRect(x + 0.5, y + 0.5, size - 1, size - 1, Math.min(8, size / 5));
-        ctx.fillStyle = surface;
-        ctx.fill();
-        if (hatched) {
-          ctx.save();
-          ctx.clip();
-          ctx.strokeStyle = hatch;
-          ctx.beginPath();
-          for (let offset = -size; offset < size; offset += 7) {
-            ctx.moveTo(x + offset, y);
-            ctx.lineTo(x + offset + size, y + size);
+          const distance = Math.hypot(x + size / 2 - centerX, y + size / 2 - centerY) / reach;
+          const t = clamp((now - change.start - (change.inward ? 1 - distance : distance) * change.spread) / change.flip);
+          if (t < 1) moving = true;
+          if (!previous) {
+            // Arriving for the first time: each tile grows into place.
+            draw(next, x, y, size, easeOut(t), 0.92 + 0.08 * easeOut(t));
+            continue;
           }
-          ctx.stroke();
-          ctx.restore();
-        }
-      };
-      for (let col = Math.floor(-left / cell); left + col * cell < width; col++) {
-        for (let row = Math.floor(-top / cell); top + row * cell < height; row++) {
-          if (col >= 0 && col < 2 && row >= 0 && row < reservedRows) continue;
-          const x = left + col * cell;
-          const y = top + row * cell;
-          const seed = ((col * 37 + row * 53 + col * row * 7 + pattern * 41) % 97 + 97) % 97;
-          const depth = [0, 2, 1, 0, 3, 1, 2, 4, 0][seed % 9];
-          tile(x, y, cell, depth, seed, seed % 11 === 0);
+          // A flip: the old tiles sink away, then the new ones settle in.
+          const out = easeIn(clamp(t / 0.45));
+          const settle = easeOut(clamp((t - 0.4) / 0.6));
+          draw(previous, x, y, size, 1 - out, 1 - 0.06 * out);
+          draw(next, x, y, size, settle, 0.94 + 0.06 * settle);
         }
       }
-    }
-
-    draw();
-    const observer = new ResizeObserver(draw);
-    observer.observe(frame);
-    observer.observe(panel);
-    const themeObserver = new MutationObserver(draw);
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => {
-      observer.disconnect();
-      themeObserver.disconnect();
-      if (previous && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-        previous.current = { canvas, bounds: canvas.getBoundingClientRect() };
-      }
+      if (!moving) current.change = null;
     };
-  }, [pattern, previous]);
 
-  return <canvas ref={ref} aria-hidden="true" className="korvin-unlock-lines" />;
+    const tick = (now: number) => {
+      paint(now);
+      current.frame = current.change ? requestAnimationFrame(tick) : 0;
+    };
+    // One call draws a frame, and keeps drawing while a change is under way.
+    current.paint = (now) => {
+      cancelAnimationFrame(current.frame);
+      tick(now);
+    };
+    current.paint(performance.now());
+
+    const resize = new ResizeObserver(() => current.paint?.(performance.now()));
+    resize.observe(frame);
+    resize.observe(form);
+    // The theme changed: read the colours again.
+    const theme = new MutationObserver(() => {
+      palette = null;
+      current.paint?.(performance.now());
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      cancelAnimationFrame(current.frame);
+      current.paint = null;
+      resize.disconnect();
+      theme.disconnect();
+    };
+  }, []);
+
+  // What to show changed: start the arrival or the flip.
+  useLayoutEffect(() => {
+    const current = state.current;
+    if (!active || current.shown === pattern) return;
+    const from = current.shown;
+    current.shown = pattern;
+    current.change = prefersReducedMotion()
+      ? null
+      : {
+          from,
+          start: performance.now(),
+          flip: motionMs("--dur-slow", 320),
+          spread: motionMs("--dur-slow", 320) * (from === null ? 1.5 : 1.15),
+          inward: direction < 0 && from !== null,
+        };
+    current.paint?.(performance.now());
+  }, [active, pattern, direction]);
+
+  return <canvas ref={ref} aria-hidden="true" className="kleaf-unlock-lines" />;
 }

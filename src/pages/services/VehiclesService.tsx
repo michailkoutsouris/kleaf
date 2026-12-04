@@ -295,7 +295,7 @@ const VehiclesService = () => {
         showFatalError={Boolean(pageError) && !hasResolved}
         onRetry={() => void refetch()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="breakdown"
               title={t("All Vehicles")}
@@ -357,7 +357,6 @@ const VehiclesService = () => {
           {pageError && hasResolved ? <StaleDataNotice /> : null}
 
           <TabsContent value="vehicles" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Fleet")} />
             {hasResolved && vehicles.length === 0 ? (
               zeroState(t("No vehicles yet"), t("Add your first vehicle to start tracking service history."), "vehicles")
             ) : (
@@ -365,7 +364,6 @@ const VehiclesService = () => {
             )}
           </TabsContent>
           <TabsContent value="repair-orders" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Workshop jobs")} />
             {hasResolved && repairOrders.length === 0 ? (
               zeroState(
                 t("No repair orders yet"),
@@ -383,7 +381,6 @@ const VehiclesService = () => {
             )}
           </TabsContent>
           <TabsContent value="appointments" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Service bookings")} />
             {hasResolved && appointments.length === 0 ? (
               zeroState(
                 t("No appointments yet"),
@@ -395,7 +392,6 @@ const VehiclesService = () => {
             )}
           </TabsContent>
           <TabsContent value="rentals" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Agreements")} />
             {hasResolved && rentals.length === 0 ? (
               zeroState(
                 t("No rental agreements yet"),
@@ -413,7 +409,6 @@ const VehiclesService = () => {
             )}
           </TabsContent>
           <TabsContent value="listings" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("For sale")} />
             {hasResolved && listings.length === 0 ? (
               zeroState(
                 t("No sales listings yet"),

@@ -205,7 +205,6 @@ const CategoriesManager = ({
     <>
       <SectionHeader
         className="pt-1"
-        title={t("Category tree")}
         actions={
           categories.length > 0 ? (
             <Button variant="outline" onClick={openCreate}>

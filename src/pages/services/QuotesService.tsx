@@ -455,7 +455,7 @@ const QuotesService = () => {
         showFatalError={Boolean(error) && !hasResolved}
         onRetry={() => void refetch()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="breakdown"
               title={t("Quotes")}

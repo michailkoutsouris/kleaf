@@ -27,8 +27,8 @@ test.afterEach(async () => {
 
 /** The bridge: the package's, or the one desktop/build.mjs built for running from source. */
 async function bridgePath(app: ElectronApplication) {
-  if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), "lmk-mcp");
-  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/lmk-mcp`, import.meta.url));
+  if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), "kleaf-mcp");
+  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/kleaf-mcp`, import.meta.url));
 }
 
 /** Starts the bridge as an agent's MCP client does and sends it JSON-RPC requests, one per line. */

@@ -280,7 +280,7 @@ const SalesService = () => {
 
   useSetPageActions(
     <>
-      <Button variant="outline" onClick={handleExportCsv} disabled={sales.length === 0}>
+      <Button variant="ghost" onClick={handleExportCsv} disabled={sales.length === 0}>
         <Download />
         {t("Export CSV")}
       </Button>
@@ -375,7 +375,7 @@ const SalesService = () => {
         showFatalError={Boolean(pageError) && !hasResolvedReportsPage}
         onRetry={() => void reloadPage()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="hero"
               title={t("Total Revenue")}
@@ -440,7 +440,6 @@ const SalesService = () => {
           {pageError && hasResolvedReportsPage ? <StaleDataNotice /> : null}
 
           <TabsContent value="ledger" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Transactions")} />
             {hasResolvedReportsPage && sales.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="sales" />}
@@ -479,7 +478,7 @@ const SalesService = () => {
             <SectionHeader className="pt-1" title={`${t("Collected by quarter")} · ${vatYear}`} actions={vatQuarterSwitcher} />
             {vatSummary.lines > 0 ? (
               <>
-                <div className="korvin-metric-grid">
+                <div className="kleaf-metric-grid">
                   <MetricTile
                     variant="progress"
                     title={t("VAT collected")}

@@ -346,8 +346,10 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
-    minWidth: 600,
-    minHeight: 360,
+    // The shell with its sidebar open has no narrow layout: 1024px leaves the page a usable
+    // column, and 680px fits a 1366x768 screen's work area and a full form dialog.
+    minWidth: 1024,
+    minHeight: 680,
     show: !BACKGROUND_WINDOWS,
     title: "kleaf",
     icon: join(DIST, "favicon.png"),
@@ -433,7 +435,7 @@ function buildMenu() {
 
 /** Only the app's own pages may call the preload API. */
 function fromApp(event: IpcMainInvokeEvent) {
-  if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error("Refused: not an kleaf window.");
+  if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error("Refused: not a kleaf window.");
   return BrowserWindow.fromWebContents(event.sender)!;
 }
 
@@ -670,7 +672,7 @@ function registerIpc() {
     fromApp(event);
     const reply = CONNECTOR_SUPPORTED ? await call({ op: "connectorStatus" }) : null;
     return {
-      bridgePath: app.isPackaged ? join(process.resourcesPath, "lmk-mcp") : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, "lmk-mcp"),
+      bridgePath: app.isPackaged ? join(process.resourcesPath, "kleaf-mcp") : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, "kleaf-mcp"),
       connectorDir: process.env.LMK_CONNECTOR_DIR,
       supported: CONNECTOR_SUPPORTED, on: (reply?.body as { on?: boolean } | null)?.on === true };
   });

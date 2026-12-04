@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { sourceTitle } from "@/components/calendar/calendar-shared";
+import { ColorDot } from "@/components/ui/color-dot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
@@ -83,11 +84,7 @@ export function CalendarEventDetailDialog({
           label: t("Calendar"),
           value: (
             <>
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: event.color ?? calendar?.color }}
-              />
+              <ColorDot color={event.color ?? calendar?.color} />
               {sourceTitle(calendar)}
             </>
           ),

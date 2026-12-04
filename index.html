@@ -78,7 +78,7 @@
       </div>
     </div>
     <style>
-      /* Boot loader: always dark — matches --background: 0 0% 1% (.dark) */
+      /* Boot loader: always dark — matches the dark --background and --muted-foreground (src/index.css .dark) */
       #boot-loader {
         position: fixed;
         inset: 0;
@@ -86,7 +86,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: hsl(0 0% 1%);
+        background: hsl(210 11% 3.5%);
       }
       .boot-loader-inner {
         display: flex;
@@ -98,7 +98,7 @@
       .boot-spinner {
         width: 1.75rem;
         height: 1.75rem;
-        color: hsl(0 0% 72%);
+        color: hsl(218.6 6.4% 59%);
         animation: boot-spin 1s linear infinite;
       }
       @keyframes boot-spin {

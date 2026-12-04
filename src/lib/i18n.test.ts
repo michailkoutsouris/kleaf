@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -58,7 +58,7 @@ describe("translation keys", () => {
   it("are all used by the code", () => {
     const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "worker/src", "data", "public", "index.html"], { encoding: "utf8" })
       .split("\0")
-      .filter((path) => /\.(tsx?|m?js|html|json)$/.test(path) && !/^src\/lib\/(translations\/|i18n\.before-split\.json)|\.(test|spec)\.tsx?$|^desktop\/e2e\//.test(path));
+      .filter((path) => existsSync(path) && /\.(tsx?|m?js|html|json)$/.test(path) && !/^src\/lib\/(translations\/|i18n\.before-split\.json)|\.(test|spec)\.tsx?$|^desktop\/e2e\//.test(path));
     const literals = new Set<string>();
     for (const path of sources) {
       const text = readFileSync(path, "utf8");

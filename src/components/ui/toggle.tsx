@@ -4,18 +4,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/* THE pressed toggle: a button that stays on (`pressed`, aria-pressed).
+   States, one place: rest is quiet text, hover the hover wash, on the
+   selected wash with the heading colour; focus is the global outline;
+   disabled half opacity. A row of them (weekdays, presets, staff) is a
+   `role="group"` of Toggles; one choice out of a few is a SegmentedControl. */
 const toggleVariants = cva(
-  "inline-flex items-center justify-center rounded-md border border-border-strong/70 bg-secondary/72 text-[0.8125rem] font-medium leading-none transition-colors duration-fast ease-korvin hover:bg-secondary/88 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:border-border-strong data-[state=on]:bg-secondary data-[state=on]:text-foreground",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent text-control font-normal leading-none text-muted-foreground transition-[color,background-color,border-color] duration-fast ease-kleaf hover:bg-fill-hover hover:text-foreground data-[state=on]:bg-fill-selected data-[state=on]:text-heading disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "",
-        outline: "border-border bg-card hover:bg-secondary/72 data-[state=on]:border-border data-[state=on]:bg-border data-[state=on]:text-foreground",
+        /** With an edge, for a toggle that sits among outline buttons. */
+        outline: "border-border-strong",
       },
       size: {
-        default: "h-[var(--control-h)] px-[max(0.95rem,var(--control-px))]",
-        sm: "h-[calc(var(--control-h)-0.5rem)] px-[0.75rem] text-xs",
-        lg: "h-[calc(var(--control-h)+0.3rem)] px-[1.25rem] text-sm",
+        default: "h-[var(--control-h)] px-3",
+        sm: "h-7 px-2.5 text-xs",
       },
     },
     defaultVariants: {
@@ -34,4 +39,4 @@ const Toggle = React.forwardRef<
 
 Toggle.displayName = TogglePrimitive.Root.displayName;
 
-export { toggleVariants };
+export { Toggle, toggleVariants };

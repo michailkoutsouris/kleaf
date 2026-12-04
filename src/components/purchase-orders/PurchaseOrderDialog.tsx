@@ -596,7 +596,7 @@ const PurchaseOrderDialog = ({
               <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="supplier">
-                    {t("Supplier")} <span className="korvin-dialog-required">*</span>
+                    {t("Supplier")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Select
                     value={supplierId}
@@ -668,7 +668,7 @@ const PurchaseOrderDialog = ({
                     aria-describedby={itemsError ? "purchase-order-items-error" : undefined}
                   />
                   {availableItems.length > 0 ? (
-                    <div className="rounded-lg border border-border">
+                    <div className="kleaf-inset-list">
                       {!itemSearchQuery && (
                         <p className="px-3 pt-2 text-xs text-muted-foreground">
                           {t("Browse inventory items, or type to filter")}
@@ -698,7 +698,7 @@ const PurchaseOrderDialog = ({
                       </ScrollArea>
                     </div>
                   ) : (
-                    <p className="text-[0.8125rem] text-muted-foreground">
+                    <p className="text-control text-muted-foreground">
                       {itemSearchQuery
                         ? t("No inventory items found matching your search.")
                         : t("No inventory items available. Add an inventory item first.")}
@@ -718,7 +718,7 @@ const PurchaseOrderDialog = ({
                       <LineItemRow key={lineId}>
                         <LineItemFields>
                           <div className="min-w-0 md:pt-[1.4375rem]">
-                            <p className="truncate text-[0.8125rem] font-medium leading-[var(--control-h)]">
+                            <p className="truncate text-control font-medium leading-[var(--control-h)]">
                               {item.itemName}
                             </p>
                           </div>
@@ -783,7 +783,7 @@ const PurchaseOrderDialog = ({
                                 type="button"
                                 variant="ghost"
                                 size="icon-sm"
-                                className="korvin-dialog-danger-action"
+                                className="kleaf-dialog-danger-action"
                                 onClick={() => handleRemoveItem(lineId)}
                                 aria-label={t("Remove item")}
                               >
@@ -822,7 +822,7 @@ const PurchaseOrderDialog = ({
                   })}
                 </LineItemList>
               ) : isReadOnly || isEditingItemlessOrder ? (
-                <p className="text-[0.8125rem] text-muted-foreground">{t("No items on this order.")}</p>
+                <p className="text-control text-muted-foreground">{t("No items on this order.")}</p>
               ) : null}
 
               <LineItemTotals>

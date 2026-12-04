@@ -94,7 +94,7 @@ export function ProfileAvatarButton({
             size="icon"
             aria-label={ariaLabel}
             className={cn(
-              "group hover:bg-secondary data-[state=open]:bg-secondary",
+              "group hover:bg-fill-hover data-[state=open]:bg-fill-selected",
               surfaceClassName,
             )}
           >

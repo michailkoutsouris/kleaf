@@ -129,7 +129,7 @@ describe("/operations/register-closure", () => {
 
     // Each tile's figure; a breakdown's legend and an attention tile's records repeat amounts beside it.
     const figures = screen
-      .getAllByText((_, element) => element?.classList.contains("korvin-metric-figure") ?? false)
+      .getAllByText((_, element) => element?.classList.contains("kleaf-metric-figure") ?? false)
       .map((figure) => figure.firstChild?.textContent);
     expect(figures).toEqual(
       expect.arrayContaining([200, 300, 100, 12].map((amount) => formatMoney(amount, "USD"))),

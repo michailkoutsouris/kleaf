@@ -92,7 +92,7 @@ describe("PurchaseOrdersTable expandable order items", () => {
       screen.getByText("Order items", { selector: "p" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Product" })).toHaveClass(
-      "korvin-dt-head",
+      "kleaf-dt-head",
       "normal-case",
     );
     expect(screen.getByText("Cabin air filter")).toBeInTheDocument();

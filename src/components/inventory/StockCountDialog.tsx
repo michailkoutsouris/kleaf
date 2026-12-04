@@ -122,7 +122,7 @@ const StockCountDialog = ({
 
               <Field>
                 <FieldLabel htmlFor="countedQuantity">
-                  {t("Counted Quantity")} <span className="korvin-dialog-required">*</span>
+                  {t("Counted Quantity")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <div className="flex items-center gap-2">
                   <Input

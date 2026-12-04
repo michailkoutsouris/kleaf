@@ -28,7 +28,7 @@ recipes); `AGENTS.md`, "Shared UI primitives", lists each pattern's one home.
 - A page's title goes to the page head (the page panel's title row) through `PageHeader` (the page shell calls it); page-level actions through `useSetPageActions`.
 - Every state (hover, pressed, focus, disabled, loading, invalid, selected, empty, error) lives in the primitive: never style one per page.
 - Motion comes from the named classes and the `--dur-*` / `--ease-*` tokens: never a hand-written duration or curve.
-- Labels and controls pair via `FieldLabel` and `korvin-field-control`; group a long form with `FieldSection`.
+- Labels and controls pair via `FieldLabel` and `kleaf-field-control`; group a long form with `FieldSection`.
 - Use `SearchField` for searchable lists outside a table; it provides the shared search styling, `Esc` clear behavior, and integrates with global `/` search focus.
 
 ## Styling contract (authoritative)

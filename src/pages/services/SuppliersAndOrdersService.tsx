@@ -338,7 +338,7 @@ const SuppliersAndOrdersService = () => {
     <>
       {activeTab === "suppliers" ? (
         <>
-          <Button variant="outline" onClick={() => setImportOpen(true)}>
+          <Button variant="ghost" onClick={() => setImportOpen(true)}>
             <Upload className="h-4 w-4" />
             {t("Import")}
           </Button>
@@ -369,7 +369,7 @@ const SuppliersAndOrdersService = () => {
         showFatalError={Boolean(supplierServerError) && suppliersData === undefined}
         onRetry={() => void reloadSuppliers()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="status"
               title={t("Total Suppliers")}
@@ -426,7 +426,6 @@ const SuppliersAndOrdersService = () => {
               the zero state invites the first record, the table draws loading,
               a failed load and "no match". */}
           <TabsContent value="suppliers" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Directory")} />
             {suppliersData !== undefined && suppliers.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
@@ -457,7 +456,6 @@ const SuppliersAndOrdersService = () => {
           </TabsContent>
 
           <TabsContent value="orders" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Order book")} />
             {hasResolvedProcurementPage && orders.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
@@ -488,7 +486,6 @@ const SuppliersAndOrdersService = () => {
           {/* Expenses: header-only supplier bills (formerly the /core Bills
               tab). Rows are canonical purchase orders with no line items. */}
           <TabsContent value="bills" className="space-y-4">
-            <SectionHeader className="pt-1" title={t("Expense ledger")} />
             <RecurringExpensesPanel suppliers={coreSuppliers} />
             {coreData !== undefined && coreBills.length === 0 ? (
               <DataTableZeroState

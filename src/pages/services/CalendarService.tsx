@@ -71,7 +71,7 @@ import { api } from "@/lib/rpc-api";
 
 /** An event chip takes its calendar's colour as a quiet tint and edge (index.css), and names itself in full on hover. */
 function dressEvent(arg: EventMountArg) {
-  arg.el.style.setProperty("--korvin-event-color", arg.backgroundColor || DEFAULT_EVENT_COLOR);
+  arg.el.style.setProperty("--kleaf-event-color", arg.backgroundColor || DEFAULT_EVENT_COLOR);
   arg.el.setAttribute("data-tip", arg.event.title);
 }
 
@@ -383,11 +383,11 @@ const CalendarService = () => {
 
   useSetPageActions(
     <div className="flex items-center gap-2">
-      <Button type="button" variant="outline" onClick={() => setLocalCalendarsOpen(true)}>
+      <Button type="button" variant="ghost" onClick={() => setLocalCalendarsOpen(true)}>
         <CalendarGlyph />
         {t("Local calendars")}
       </Button>
-      <Button type="button" variant="outline" onClick={() => setExportOpen(true)}>
+      <Button type="button" variant="ghost" onClick={() => setExportOpen(true)}>
         <Download />
         {t("Export Calendar")}
       </Button>
@@ -442,8 +442,8 @@ const CalendarService = () => {
           }
         />
 
-        <section className="korvin-calendar-frame" aria-label={t("Calendar")}>
-          <header className="korvin-calendar-bar">
+        <section className="kleaf-calendar-frame" aria-label={t("Calendar")}>
+          <header className="kleaf-calendar-bar">
             <div className="flex shrink-0 items-center gap-1">
               <Button
                 type="button"
@@ -468,7 +468,7 @@ const CalendarService = () => {
               </Button>
             </div>
             {/* The period's title opens a calendar: pick any day to go to it. */}
-            <div className="korvin-calendar-title" aria-live="polite">
+            <div className="kleaf-calendar-title" aria-live="polite">
               <DatePickerField
                 value={calendarDate}
                 onChange={(next) => next && calendarRef.current?.getApi().gotoDate(next)}
@@ -493,14 +493,14 @@ const CalendarService = () => {
           </header>
 
           {hasResolved && events.length > 0 && visibleCount === 0 ? (
-            <p className="korvin-calendar-note" role="status">
+            <p className="kleaf-calendar-note" role="status">
               {t("No events match the current calendar selection.")}
             </p>
           ) : null}
 
           <div
             ref={calendarShellRef}
-            className={`korvin-calendar-shell korvin-calendar-view-${currentView}`}
+            className={`kleaf-calendar-shell kleaf-calendar-view-${currentView}`}
           >
             <FullCalendar
               ref={calendarRef}

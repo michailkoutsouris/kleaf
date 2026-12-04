@@ -213,7 +213,7 @@ export function PurchaseOrderDetailDialog({
               <Skeleton className="h-3 w-48" />
             </div>
           ) : items.length === 0 ? (
-            <p className="text-[0.8125rem] text-muted-foreground">{t("No items on this order.")}</p>
+            <p className="text-control text-muted-foreground">{t("No items on this order.")}</p>
           ) : (
             <Table>
               <TableHeader>

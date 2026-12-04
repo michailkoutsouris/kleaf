@@ -67,7 +67,7 @@ export function LocationSelect({
     <Field>
       <FieldLabel htmlFor={id}>
         {label ?? t("Location")}{" "}
-        {required ? <span className="korvin-dialog-required">*</span> : null}
+        {required ? <span className="kleaf-dialog-required">*</span> : null}
       </FieldLabel>
       <div className="flex items-center gap-2">
         <Select

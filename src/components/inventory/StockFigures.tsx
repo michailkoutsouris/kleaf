@@ -15,7 +15,7 @@ export type StockFigure = {
  */
 export function StockFigures({ items, className }: { items: StockFigure[]; className?: string }) {
   return (
-    <dl className={cn("grid auto-cols-fr grid-flow-col divide-x divide-border rounded-md border border-border", className)}>
+    <dl className={cn("grid auto-cols-fr grid-flow-col divide-x divide-border rounded-md border-hairline border-border", className)}>
       {items.map((item) => (
         <div key={item.label} className="min-w-0 px-3 py-2.5">
           <dt className="text-xs text-muted-foreground">{item.label}</dt>

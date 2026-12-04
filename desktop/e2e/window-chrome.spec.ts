@@ -46,13 +46,16 @@ test("the window is frameless: the page fills it, the bars drag it and their con
 
   // The gate's logo bar is the title bar of a locked window.
   await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
-  expect(await appRegion(page, ".korvin-gate-bar")).toBe("drag");
+  expect(await appRegion(page, ".kleaf-gate-bar")).toBe("drag");
 
   // Resize the native window itself, including its draggable title bar.
+  // Asked for less, the window stops at its minimum: the shell has no narrow layout.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(600, 360));
-  await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([600, 360]);
-  const actions = page.locator(".korvin-gate-bar .korvin-gate-ways button");
-  await expect(actions).toHaveCount(3);
+  await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([1024, 680]);
+  // The bar holds only the theme and the language; the other ways in are links at the panel's foot.
+  await expect(page.locator(".kleaf-gate-bar button")).toHaveCount(2);
+  const actions = page.locator(".kleaf-unlock-panel .kleaf-gate-ways button");
+  await expect(actions).toHaveCount(2);
   for (const action of await actions.all()) await expect(action).toBeInViewport();
   await app.evaluate(({ BrowserWindow }, bounds) => BrowserWindow.getAllWindows()[0].setBounds(bounds), info.window);
 
@@ -88,8 +91,8 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   // The notification center lies over the page head below 1360px: it takes its own clicks too.
   const bell = page.locator("[data-topbar] [data-notification-bell]");
   await bell.click();
-  await expect(page.locator("#korvin-notifications")).toBeVisible();
-  expect(await appRegion(page, ".korvin-notifications")).toBe("no-drag");
+  await expect(page.locator("#kleaf-notifications")).toBeVisible();
+  expect(await appRegion(page, ".kleaf-notifications")).toBe("no-drag");
   await bell.click();
   await expect(bell).toHaveAttribute("aria-expanded", "false");
 
@@ -105,7 +108,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   await page.getByRole("button", { name: "Add Customer" }).first().click();
   await expect(page.getByRole("dialog", { name: "Add Customer" })).toBeVisible();
   expect(await appRegion(page, "[role=dialog]")).toBe("no-drag");
-  expect(await appRegion(page, ".korvin-overlay")).toBe("no-drag");
+  expect(await appRegion(page, ".kleaf-overlay")).toBe("no-drag");
 });
 
 test("the window's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {

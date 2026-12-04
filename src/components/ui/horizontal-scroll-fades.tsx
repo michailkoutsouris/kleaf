@@ -83,7 +83,7 @@ function HorizontalScrollFades({
         ref={viewportRef}
         data-horizontal-scroll-viewport
         className={cn(
-          "korvin-scrollbar-hidden overflow-x-auto",
+          "kleaf-scrollbar-hidden overflow-x-auto",
           viewportClassName,
         )}
       >
@@ -94,7 +94,7 @@ function HorizontalScrollFades({
         aria-hidden="true"
         data-horizontal-scroll-fade="left"
         className={cn(
-          "pointer-events-none absolute inset-y-0 left-0 z-20 w-12 bg-gradient-to-r from-background via-background/70 to-transparent transition-opacity duration-200 ease-korvin",
+          "pointer-events-none absolute inset-y-0 left-0 z-20 w-12 bg-gradient-to-r from-background via-background/70 to-transparent transition-opacity duration-fast ease-kleaf",
           edges.left ? "opacity-100" : "opacity-0",
         )}
       />
@@ -102,7 +102,7 @@ function HorizontalScrollFades({
         aria-hidden="true"
         data-horizontal-scroll-fade="right"
         className={cn(
-          "pointer-events-none absolute inset-y-0 right-0 z-20 w-12 bg-gradient-to-l from-background via-background/70 to-transparent transition-opacity duration-200 ease-korvin",
+          "pointer-events-none absolute inset-y-0 right-0 z-20 w-12 bg-gradient-to-l from-background via-background/70 to-transparent transition-opacity duration-fast ease-kleaf",
           edges.right ? "opacity-100" : "opacity-0",
         )}
       />

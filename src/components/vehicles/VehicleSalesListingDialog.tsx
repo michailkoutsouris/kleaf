@@ -270,7 +270,7 @@ const VehicleSalesListingDialog = ({
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Field>
                 <FieldLabel htmlFor="listing-vehicle">
-                  {t("Vehicle")} <span className="korvin-dialog-required">*</span>
+                  {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
                   id="listing-vehicle"

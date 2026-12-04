@@ -442,7 +442,7 @@ const InvoicingService = () => {
   };
 
   useSetPageActions(
-    <Button variant="outline" onClick={() => setAccountantOpen(true)}>
+    <Button variant="ghost" onClick={() => setAccountantOpen(true)}>
       <Upload />
       {t("Accountant export")}
     </Button>,
@@ -688,7 +688,7 @@ const InvoicingService = () => {
         showFatalError={Boolean(invoicesError) && !hasResolved}
         onRetry={() => void reloadInvoices()}
         metrics={
-          <div className="korvin-metric-grid">
+          <div className="kleaf-metric-grid">
             <MetricTile
               variant="hero"
               title={t("Invoiced this month")}
@@ -851,7 +851,7 @@ const InvoicingService = () => {
 
       {printing
         ? createPortal(
-            <div className="korvin-print-only">
+            <div className="kleaf-print-only">
               <InvoicePreview invoice={printing} paymentSettings={paymentSettings} />
             </div>,
             document.body,

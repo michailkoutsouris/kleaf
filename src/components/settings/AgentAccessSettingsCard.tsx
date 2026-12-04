@@ -115,7 +115,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
             <Button
               variant="outline"
               size="settings-action"
-              className="korvin-dialog-danger-action"
+              className="kleaf-dialog-danger-action"
               aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
               onClick={() => setRevoking(grant)}
             >
@@ -185,7 +185,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KorvinDesk
         description={t("Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.")}
         contentClassName="sm:max-w-lg"
       >
-        <p aria-label={t("Token")} className="korvin-secret-text text-sm">
+        <p aria-label={t("Token")} className="kleaf-secret-text text-sm">
           {token}
         </p>
         {setup && <div className="space-y-3">

@@ -63,9 +63,9 @@ function markVisualPreferencesSettling(root: HTMLElement) {
   }
 
   window.clearTimeout(window.korvinVisualPreferenceSettleTimer);
-  root.dataset.korvinVisualSettling = "true";
+  root.dataset.kleafVisualSettling = "true";
   window.korvinVisualPreferenceSettleTimer = window.setTimeout(() => {
-    delete root.dataset.korvinVisualSettling;
+    delete root.dataset.kleafVisualSettling;
   }, VISUAL_SETTLE_MS);
 }
 

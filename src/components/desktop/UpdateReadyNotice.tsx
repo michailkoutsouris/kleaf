@@ -43,7 +43,7 @@ export function UpdateReadyNotice({ api }: { api: KorvinDesktop }) {
     if (!ready || ready === announced.current) return;
     announced.current = ready;
     toast({
-      id: "korvin-update-ready",
+      id: "kleaf-update-ready",
       title: t("An update is ready"),
       description: readyText(ready),
       actions: [

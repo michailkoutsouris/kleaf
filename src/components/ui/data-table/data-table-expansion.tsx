@@ -48,7 +48,7 @@ const DataTableExpandButton = ({
       <span
         aria-hidden="true"
         className={cn(
-          "transition-transform duration-fast ease-korvin motion-reduce:transition-none",
+          "transition-transform duration-fast ease-kleaf motion-reduce:transition-none",
           expanded ? "rotate-90" : undefined,
         )}
       >
@@ -75,7 +75,7 @@ const DataTableExpandedPanel = ({
   ...props
 }: DataTableExpandedPanelProps) => (
   <div
-    className={cn("space-y-2.5 bg-secondary/20 px-4 py-3 sm:px-5", className)}
+    className={cn("space-y-2.5 bg-fill-sunken px-4 py-3 sm:px-5", className)}
     {...props}
   >
     <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ const DataTableExpandedPanel = ({
         </span>
       )}
     </div>
-    <div className="korvin-dt-frame overflow-hidden rounded-lg border border-border">
+    <div className="kleaf-dt-frame overflow-hidden rounded-lg border border-border">
       {children}
     </div>
   </div>

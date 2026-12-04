@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle, Trash2, X } from "@/components/ui/phosphor-icons";
 import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
@@ -41,7 +42,6 @@ interface DeleteConfirmDialogProps {
   onCancel: () => void;
   isLoading?: boolean;
   holdLabel?: string;
-  /** Accepted for older callers; the button keeps its label while it works. */
   loadingButtonText?: string;
   /** When set (with `entityId`), the dialog dry-runs the delete server-side and
    *  blocks/cascades based on dependents instead of optimistic-then-revert. */
@@ -61,6 +61,7 @@ const DeleteConfirmDialog = ({
   onCancel,
   isLoading = false,
   holdLabel,
+  loadingButtonText,
   entityType,
   entityId,
 }: DeleteConfirmDialogProps) => {
@@ -128,19 +129,17 @@ const DeleteConfirmDialog = ({
         ) : null}
 
         {hasManual ? (
-          <div className="space-y-2 rounded-md border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-[hsl(var(--warning-foreground))]">
-              <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-              {t("Resolve these first — they can't be removed automatically")}
-            </div>
-            <ul className="space-y-0.5 pl-6 text-sm text-foreground">
+          <Alert variant="warning" role="note">
+            <AlertTriangle />
+            <AlertTitle>{t("Resolve these first — they can't be removed automatically")}</AlertTitle>
+            <ul className="space-y-0.5 text-foreground">
               {manual.map((b) => (
                 <li key={b.key} className="list-disc">
                   {b.count} × {t(b.label)}
                 </li>
               ))}
             </ul>
-          </div>
+          </Alert>
         ) : null}
 
         {hasCascade ? (
@@ -170,6 +169,7 @@ const DeleteConfirmDialog = ({
               variant="destructive"
               holdLabel={actionLabel}
               loading={busy}
+              loadingLabel={analyzing ? t("Loading…") : loadingButtonText ?? t("Deleting")}
               onClick={(event) => {
                 event.preventDefault();
                 onConfirm({ cascade: hasCascade });

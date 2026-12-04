@@ -142,8 +142,8 @@ describe("CustomerDialog local-first submit", () => {
         full_name: "Instant Customer",
       }),
     );
-    // While it saves, the button keeps its name, reports busy and takes no second click.
-    const saving = within(screen.getByRole("dialog")).getByRole("button", { name: "Add Customer" });
+    // While it saves, the button names the pending action and takes no second click.
+    const saving = within(screen.getByRole("dialog")).getByRole("button", { name: "Saving…" });
     expect(saving).toBeDisabled();
     expect(saving).toHaveAttribute("aria-busy", "true");
     expect(onClose).not.toHaveBeenCalled();

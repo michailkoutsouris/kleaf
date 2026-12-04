@@ -23,11 +23,19 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
       expect((await control.boundingBox())!.height).toBe(pageRow.height);
     }
     const footer = settings.locator("..");
-    await expect(footer.getByRole("button")).toHaveCount(1);
+    await expect(footer.getByRole("button")).toHaveCount(2);
     const tabs = page.getByRole("tablist", { name: "Settings sections" });
     await expect(tabs).toHaveAttribute("aria-orientation", "vertical");
-    await tabs.getByRole("tab", { name: "Preferences" }).click();
-    await page.getByRole("radio", { name: "Ctrl" }).click();
+    await expect(tabs.getByRole("tab", { name: "Preferences" })).toHaveCount(0);
+    await footer.getByRole("button", { name: "Preferences", exact: true }).click();
+    const ctrl = page.getByRole("radio", { name: "Ctrl", exact: true });
+    await ctrl.focus();
+    await ctrl.press("Home");
+    await expect(ctrl).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+    await tabs.getByRole("tab", { name: "Documents and taxes", exact: true }).click();
+    await page.keyboard.press("Control+e");
+    await expect(tabs.getByRole("tab", { name: "Business", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.reload();
     await page.keyboard.press("Control+d");
     await expect(page).toHaveURL(/dashboard$/);

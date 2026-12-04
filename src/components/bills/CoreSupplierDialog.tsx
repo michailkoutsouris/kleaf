@@ -195,7 +195,7 @@ const CoreSupplierDialog = ({
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="coreSupplierName">
-                  {t("Supplier Name")} <span className="korvin-dialog-required">*</span>
+                  {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="coreSupplierName"
@@ -216,7 +216,7 @@ const CoreSupplierDialog = ({
 
               <Field>
                 <FieldLabel htmlFor="coreSupplierTaxId">
-                  {t("Tax ID")} <span className="korvin-dialog-required">*</span>
+                  {t("Tax ID")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="coreSupplierTaxId"

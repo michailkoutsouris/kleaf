@@ -169,7 +169,7 @@ export function PriceListsDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="pls-name">
-                  {t("Name")} <span className="korvin-dialog-required">*</span>
+                  {t("Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="pls-name"

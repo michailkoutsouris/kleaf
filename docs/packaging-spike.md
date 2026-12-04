@@ -272,8 +272,8 @@ Explorer shows for the icon and tip has been checked by no person.
 printing check found the sheet hidden in print media on every OS.
 
 **Cause.** `src/index.css` hid everything while a print sheet is on screen
-with `body:has(.korvin-print-sheet) *` and showed the sheet with
-`.korvin-print-sheet`, which is less specific, so the sheet stayed hidden.
+with `body:has(.kleaf-print-sheet) *` and showed the sheet with
+`.kleaf-print-sheet`, which is less specific, so the sheet stayed hidden.
 
 **Change made.** The showing rule now carries the same `body:has(...)`
 prefix. The packaged test asserts that the print view shows the key and none

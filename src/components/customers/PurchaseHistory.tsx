@@ -13,6 +13,8 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { ShoppingCart } from "@/components/ui/phosphor-icons";
+import { TableSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatMoney } from "@/shared/currency";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
@@ -65,23 +67,17 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
-        {t("Loading...")}
-      </div>
+      <TableSkeleton rows={4} columns={4} />
     );
   }
 
   if (sales.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <ShoppingCart className="h-12 w-12 text-muted-foreground mb-4" />
-        <p className="text-muted-foreground">
-          {t("No purchase history found for this customer")}
-        </p>
-        <p className="text-sm text-muted-foreground mt-2">
-          {t("Sales will appear here once linked to this customer")}
-        </p>
-      </div>
+      <EmptyState
+        icon={<ShoppingCart />}
+        title={t("No purchase history found for this customer")}
+        description={t("Sales will appear here once linked to this customer")}
+      />
     );
   }
 
@@ -91,7 +87,7 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
         <div className="text-sm text-muted-foreground">
           {t("Total purchase value")}
         </div>
-        <div className="text-3xl font-semibold tracking-[-0.02em] text-foreground">
+        <div className="text-3xl font-medium tracking-display text-heading">
           {formatCurrency(totalPurchaseValue)}
         </div>
         <div className="mt-1 text-xs text-muted-foreground">

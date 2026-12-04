@@ -218,7 +218,7 @@ export default function ProductBundleManager({
           variant="outline"
           className="shrink-0"
           onClick={handleAdd}
-          loading={isSaving}
+          loading={isSaving} loadingLabel={t("Saving…")}
           disabled={!childProductId}
         >
           <Plus />

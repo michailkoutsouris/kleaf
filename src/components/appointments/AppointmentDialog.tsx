@@ -7,6 +7,8 @@ import {
   DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
+import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
+import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
@@ -167,11 +169,7 @@ export default function AppointmentDialog({
           description: person.department ?? person.officialTitleLabelEn,
           keywords: [person.fullName, person.department ?? ""],
           leftAdornment: (
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: person.calendarColor || "#3b82f6" }}
-              aria-hidden="true"
-            />
+            <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} className="size-2.5" />
           ),
         })),
     [personnel, serviceId],
@@ -434,7 +432,7 @@ export default function AppointmentDialog({
             <div className="grid gap-4 md:grid-cols-2">
               <Field data-field="service" data-field-invalid={errors.service ? "true" : undefined}>
                 <FieldLabel>
-                  {t("Service")} <span className="korvin-dialog-required">*</span>
+                  {t("Service")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
                   options={serviceOptions}
@@ -452,7 +450,7 @@ export default function AppointmentDialog({
               </Field>
               <Field data-field="staff" data-field-invalid={errors.staff ? "true" : undefined}>
                 <FieldLabel>
-                  {t("Staff member")} <span className="korvin-dialog-required">*</span>
+                  {t("Staff member")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
                   options={personnelOptions}

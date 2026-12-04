@@ -86,7 +86,7 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
       {...props}
     >
       <div className="space-y-1">
-        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-sm font-medium text-heading">{title}</p>
         {description ? (
           <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
             {description}

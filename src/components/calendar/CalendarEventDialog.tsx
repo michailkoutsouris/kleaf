@@ -8,6 +8,7 @@ import {
   type EventDialogPreset,
 } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { ColorInput } from "@/components/ui/color-input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
@@ -320,7 +321,7 @@ export function CalendarEventDialog({
           <FieldSection title={t("Event")}>
             <Field data-field="title">
               <FieldLabel htmlFor="calendar-event-title">
-                {t("Title")} <span className="korvin-dialog-required">*</span>
+                {t("Title")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
                 id="calendar-event-title"
@@ -356,22 +357,21 @@ export function CalendarEventDialog({
                   </SelectContent>
                 </Select>
               </Field>
-              <Button
-                type="button"
+              <Toggle
                 variant="outline"
-                aria-pressed={isCreatingCalendar}
-                onClick={() => setIsCreatingCalendar((current) => !current)}
+                pressed={isCreatingCalendar}
+                onPressedChange={setIsCreatingCalendar}
               >
                 <CalendarGlyph />
                 {t("New Calendar")}
-              </Button>
+              </Toggle>
             </div>
 
             {isCreatingCalendar ? (
               <div className="grid gap-4 md:grid-cols-2">
                 <Field data-field="newCalendarTitle">
                   <FieldLabel htmlFor="calendar-event-new-calendar">
-                    {t("Calendar name")} <span className="korvin-dialog-required">*</span>
+                    {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Input
                     id="calendar-event-new-calendar"
@@ -585,7 +585,7 @@ export function CalendarEventDialog({
               <X />
               {t("Cancel")}
             </Button>
-            <Button type="button" onClick={() => void handleSubmit()} loading={isSaving}>
+            <Button type="button" onClick={() => void handleSubmit()} loading={isSaving} loadingLabel={t("Saving…")}>
               {event ? <Save /> : <Plus />}
               {event ? t("Update Event") : t("Add Event")}
             </Button>

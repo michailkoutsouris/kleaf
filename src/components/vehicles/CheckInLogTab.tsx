@@ -340,7 +340,6 @@ export function CheckInLogTab({
     <>
       <SectionHeader
         className="pt-1"
-        title={t("Arrivals and departures")}
         actions={
           <FieldToggle htmlFor="check-in-auto-entries" label={t("Open an entry for each new repair order")}>
             <Switch
@@ -400,7 +399,7 @@ export function CheckInLogTab({
               <Field>
                 <FieldLabel htmlFor="check-in-plate">
                   {t("Vehicle plate")}{" "}
-                  <span className="korvin-dialog-required">*</span>
+                  <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
                   id="check-in-plate"

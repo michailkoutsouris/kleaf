@@ -172,7 +172,7 @@ function DatePickerField(props: DatePickerFieldProps) {
       {label != null && (
         <FieldLabel htmlFor={id}>
           {label}
-          {required && <span className="korvin-dialog-required"> *</span>}
+          {required && <span className="kleaf-dialog-required"> *</span>}
         </FieldLabel>
       )}
 

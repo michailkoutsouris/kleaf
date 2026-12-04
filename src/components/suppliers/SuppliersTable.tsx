@@ -188,7 +188,7 @@ const SuppliersTable = ({
             supplier.legalName && supplier.legalName !== supplier.name ? supplier.legalName : null;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar className="h-6 w-6 rounded-sm border border-border bg-secondary text-secondary-foreground">
+              <Avatar className="kleaf-icon-tile h-6 w-6 rounded-sm">
                 <LocalAvatarImage
                   kind="supplier"
                   id={supplier.id}
@@ -197,7 +197,7 @@ const SuppliersTable = ({
                   className="object-cover"
                 />
                 {/* The kind of supplier at a glance, until it has a photo. */}
-                <AvatarFallback className="rounded-sm bg-secondary text-[0.625rem] font-semibold">
+                <AvatarFallback className="rounded-sm bg-transparent text-[0.625rem] font-medium">
                   {supplier.avatarUrl ? (
                     getSupplierInitials(supplier)
                   ) : (

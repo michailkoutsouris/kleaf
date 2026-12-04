@@ -155,7 +155,7 @@ export function TrackingDialog({
                 description={t("Receive stock with serial numbers to register units.")}
               />
             ) : (
-              <div className="max-h-[45vh] overflow-y-auto rounded-md border border-border">
+              <div className="kleaf-inset-list max-h-[45vh] overflow-y-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -195,7 +195,7 @@ export function TrackingDialog({
               description={t("Receive stock with lot allocations to register batches.")}
             />
           ) : (
-            <div className="max-h-[50vh] overflow-y-auto rounded-md border border-border">
+            <div className="kleaf-inset-list max-h-[50vh] overflow-y-auto">
               <Table>
                 <TableHeader>
                   <TableRow>

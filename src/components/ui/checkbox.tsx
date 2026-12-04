@@ -1,9 +1,14 @@
 import * as React from "react";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check } from "@/components/ui/phosphor-icons";
+import { Check, Minus } from "@/components/ui/phosphor-icons";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * A checkbox. At rest it has a field's soft edge on a field's fill; under the
+ * pointer the edge firms up; on (or partly on) it is filled with the "on"
+ * colour and carries a bold tick (or a dash).
+ */
 const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
@@ -12,13 +17,17 @@ const Checkbox = React.forwardRef<
     ref={ref}
     className={cn(
       // 16px to look at, 32px to hit.
-      "peer relative h-4 w-4 shrink-0 rounded-[0.28rem] border border-input bg-input text-transparent transition-[background-color,color,border-color,box-shadow] duration-fast ease-korvin before:absolute before:-inset-2 before:content-[''] hover:border-muted-foreground data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
+      "peer relative grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-input bg-input text-control-on-foreground transition-[background-color,border-color] duration-fast ease-kleaf before:absolute before:-inset-2 before:content-[''] data-[state=unchecked]:enabled:hover:border-control-edge data-[state=checked]:border-control-on data-[state=indeterminate]:border-control-on data-[state=checked]:bg-control-on data-[state=indeterminate]:bg-control-on aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
       className,
     )}
     {...props}
   >
-    <CheckboxPrimitive.Indicator className={cn("flex items-center justify-center text-current")}>
-      <Check className="h-3.5 w-3.5" />
+    <CheckboxPrimitive.Indicator className="grid place-items-center text-current">
+      {props.checked === "indeterminate" ? (
+        <Minus weight="bold" className="size-3" />
+      ) : (
+        <Check weight="bold" className="size-3" />
+      )}
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ));

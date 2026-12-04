@@ -88,7 +88,7 @@ const ServicePageShell = ({
 }: ServicePageShellProps) => {
   return (
     <PageTransition>
-      <div className={cn("korvin-page w-full", className)} data-width={width}>
+      <div className={cn("kleaf-page w-full", className)} data-width={width}>
         <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} media={media} />
 
         {loadError && !showFatalError ? (
