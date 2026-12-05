@@ -86,7 +86,11 @@ function listenOnPipe(exe: string, dir: string | undefined, serve: (stream: Dupl
     child.once("error", (error) => refuse(error.message));
     child.once("close", () => {
       for (const stream of clients.values()) stream.destroy();
-      if (address) return gone();
+      if (address) {
+        // It said why if it stopped by itself (the pipe could not be kept); turned off, it says nothing.
+        if (said.trim()) console.error("[connector] the pipe program stopped:", said.trim());
+        return gone();
+      }
       console.error("[connector] the pipe program refused to listen:", said.trim());
       refuse(said.trim());
     });
@@ -264,27 +268,37 @@ export function createConnector(
     };
   }
 
+  // One start or stop at a time: a stop asked for while a start still waits for its pipe comes after it.
+  let turning: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(step: () => Promise<T>) => {
+    const done = turning.then(step);
+    turning = done.catch(() => undefined);
+    return done;
+  };
+
   return {
     /** Starts listening. Refuses when the channel can't be kept to this OS user: there is no other one. */
-    async start() {
-      if (listening) return;
-      if (process.platform !== "win32") return void (listening = await listenOnSocket());
-      if (!options.pipeServer) throw pipeRefused("Its pipe program is missing.");
-      const pipe = await listenOnPipe(options.pipeServer, options.dir, serve, () => {
-        // The pipe program stopped by itself: its clients went with it.
-        if (listening === pipe) listening = null;
-      });
-      listening = pipe;
-    },
+    start: () =>
+      inTurn(async () => {
+        if (listening) return;
+        if (process.platform !== "win32") return void (listening = await listenOnSocket());
+        if (!options.pipeServer) throw pipeRefused("Its pipe program is missing.");
+        const pipe = await listenOnPipe(options.pipeServer, options.dir, serve, () => {
+          // The pipe program stopped by itself: its clients went with it.
+          if (listening === pipe) listening = null;
+        });
+        listening = pipe;
+      }),
 
     /** Stops listening and ends every bridge's connection. */
-    async stop() {
-      const closing = listening;
-      listening = null;
-      if (!closing) return;
-      for (const stream of connections) stream.destroy();
-      await closing.close();
-    },
+    stop: () =>
+      inTurn(async () => {
+        const closing = listening;
+        listening = null;
+        if (!closing) return;
+        for (const stream of connections) stream.destroy();
+        await closing.close();
+      }),
 
     /** The socket's path or the pipe's name while listening, else null. */
     address: () => listening?.address ?? null,

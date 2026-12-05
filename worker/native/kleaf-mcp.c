@@ -420,6 +420,7 @@ int main(void) {
 static wchar_t pipe_path[PIPE_NAME_MAX];
 static user_buffer self;       /* this process's user */
 static HANDLE app;             /* the connection to the app, or NULL */
+static HANDLE app_stop;        /* set to end the thread reading `app` */
 static HANDLE app_event;       /* the main thread's, for its own reads and writes on the pipe */
 static unsigned generation;    /* counts the connections: the thread reading an older one stops */
 static CRITICAL_SECTION state; /* one thread at a time in everything above this section, and on stdout */
@@ -428,14 +429,14 @@ static int client_write(const char *data, size_t length) { return std_write(GetS
 static int app_open(void) { return app != NULL; }
 static int app_write(const char *data, size_t length) { return pipe_write(app, app_event, data, length, WRITE_TIMEOUT_MS); }
 
-/* Ends the read its thread waits in; that thread closes the handle. */
+/* Ends the thread reading the connection, whether it waits in a read or is about to; that thread closes the handles. */
 static void app_close(void) {
-  if (app) CancelIoEx(app, NULL);
+  if (app) SetEvent(app_stop);
   app = NULL;
   generation++;
 }
 
-struct connection { HANDLE pipe; unsigned generation; };
+struct connection { HANDLE pipe, stop; unsigned generation; };
 
 /* One thread per connection: the app's output, until it ends or the connection is dropped. */
 static DWORD WINAPI read_app(LPVOID started) {
@@ -445,7 +446,7 @@ static DWORD WINAPI read_app(LPVOID started) {
   free(started);
   if (!event || !buffer) exit(1);
   for (int reading = 1; reading;) {
-    DWORD got = pipe_read(connection.pipe, event, NULL, buffer, 64 * 1024, INFINITE);
+    DWORD got = pipe_read(connection.pipe, event, connection.stop, buffer, 64 * 1024, INFINITE);
     EnterCriticalSection(&state);
     reading = connection.generation == generation;
     if (reading && got > 0) from_app(buffer, got);
@@ -453,6 +454,7 @@ static DWORD WINAPI read_app(LPVOID started) {
     LeaveCriticalSection(&state);
   }
   CloseHandle(connection.pipe);
+  CloseHandle(connection.stop);
   CloseHandle(event);
   free(buffer);
   return 0;
@@ -476,13 +478,16 @@ static void connect_app(void) {
     while (length < sizeof answer - 1 && pipe_read(pipe, app_event, NULL, answer + length, 1, READY_TIMEOUT_MS) == 1) {
       if (answer[length++] != '\n') continue;
       struct connection *started = greeted(answer, (long)length) ? malloc(sizeof *started) : NULL;
-      if (!started) break;
+      HANDLE stop = started ? CreateEventW(NULL, TRUE, FALSE, NULL) : NULL;
+      if (!stop) break;
       started->pipe = pipe;
+      started->stop = stop;
       started->generation = ++generation;
       HANDLE thread = CreateThread(NULL, 0, read_app, started, 0, NULL);
       if (!thread) exit(1);
       CloseHandle(thread);
       app = pipe;
+      app_stop = stop;
       return;
     }
   }

@@ -108,6 +108,7 @@ static void from_app(const char *line, size_t length, HANDLE event) {
   for (int k = 0; k < MAX_CLIENTS; k++) {
     struct client *client = &clients[k];
     if (!client->pipe || client->id != id) continue;
+    if (WaitForSingleObject(client->stop, 0) == WAIT_OBJECT_0) continue; /* let go already: no second wait on it */
     /* A client that stopped reading is let go, as is one the app closes. */
     if (op != ':' || !pipe_write(client->pipe, event, line + i, length - i + 1, WRITE_TIMEOUT_MS)) SetEvent(client->stop);
   }
@@ -233,9 +234,18 @@ int main(void) {
   if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &security.lpSecurityDescriptor, NULL))
     fail("the pipe's security could not be built");
 
-  /* The first instance fails if anything else already holds the name. */
-  HANDLE listening = new_instance(name, &security, FILE_FLAG_FIRST_PIPE_INSTANCE);
-  if (listening == INVALID_HANDLE_VALUE) fail("the pipe could not be created");
+  /*
+   * The first instance fails if anything else already holds the name. A client that has not yet
+   * let go of the last run's pipe holds it for a moment, so that refusal is waited out for 2s.
+   */
+  HANDLE listening = INVALID_HANDLE_VALUE;
+  for (int waited = 0; listening == INVALID_HANDLE_VALUE; waited += 100) {
+    listening = new_instance(name, &security, FILE_FLAG_FIRST_PIPE_INSTANCE);
+    if (listening != INVALID_HANDLE_VALUE) break;
+    if (GetLastError() != ERROR_ACCESS_DENIED) fail("the pipe could not be created");
+    if (waited >= 2000) fail("the pipe could not be created: another program holds its name");
+    Sleep(100);
+  }
   if (!owned_by(listening, self.user.User.Sid)) fail("the pipe is not this user's");
   HANDLE event = CreateEventW(NULL, TRUE, FALSE, NULL);
   if (!event) fail("no event for the pipe");
