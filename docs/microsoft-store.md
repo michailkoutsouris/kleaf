@@ -34,7 +34,8 @@ that made them).
   every update, so a path into it would break an agent's settings. The package declares an app
   execution alias (`desktop/resources/appx-extensions.xml`), which Windows keeps in
   `%LOCALAPPDATA%\Microsoft\WindowsApps`, and Settings > Agents gives an agent that path. The
-  alias is why the package asks for Windows 10 version 1809 or later.
+  alias needs Windows 10 version 1709; the package asks for 1809, the oldest Windows 10 that
+  still gets security updates.
 
 ## The check in CI
 

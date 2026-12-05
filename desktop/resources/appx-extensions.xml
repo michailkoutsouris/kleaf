@@ -2,16 +2,17 @@
   The Microsoft Store's package only (appx.customExtensionsPath in electron-builder.config.ts).
   The MCP bridge under a name that stays the same across updates: Windows puts kleaf-mcp.exe in
   %LOCALAPPDATA%\Microsoft\WindowsApps, which is on the user's PATH, and runs the package's
-  app\resources\kleaf-mcp.exe as a console program. An agent's client is given that path, since
-  the package's own folder changes with every version.
+  app\resources\kleaf-mcp.exe. An agent's client is given that path, since the package's own
+  folder changes with every version.
+  The desktop form of the alias (uap3 with desktop:ExecutionAlias): the uap5 form with a console
+  subsystem is refused unless the whole application is declared multi-instance.
 -->
-<uap5:Extension
-    xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
-    xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+<uap3:Extension
+    xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
     Category="windows.appExecutionAlias"
     Executable="app\resources\kleaf-mcp.exe"
     EntryPoint="Windows.FullTrustApplication">
-  <uap5:AppExecutionAlias desktop4:Subsystem="console">
-    <uap5:ExecutionAlias Alias="kleaf-mcp.exe" />
-  </uap5:AppExecutionAlias>
-</uap5:Extension>
+  <uap3:AppExecutionAlias>
+    <desktop:ExecutionAlias Alias="kleaf-mcp.exe" />
+  </uap3:AppExecutionAlias>
+</uap3:Extension>
