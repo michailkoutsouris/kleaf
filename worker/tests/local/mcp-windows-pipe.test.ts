@@ -63,7 +63,8 @@ const open = async (pipe: string, who: "self" | "second account") =>
     await promisify(execFile)(
       "powershell.exe",
       ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", join(__dirname, "open-pipe-as-account.ps1"), "-Pipe", pipe.replace("\\\\.\\pipe\\", ""), ...(who === "self" ? ["-Self"] : [])],
-      { encoding: "utf8", timeout: 40_000 },
+      // Windows 11 arm64 takes up to 40 seconds to compile the script's C# the first time.
+      { encoding: "utf8", timeout: 120_000 },
     )
   ).stdout.trim();
 
@@ -122,12 +123,12 @@ describe.runIf(process.platform === "win32" && SECOND_ACCOUNT)("a client running
 
     expect(await open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} was denied$`, "i"));
     expect(await open(pipe, "self")).toMatch(/ connected: \{"ready":true\}$/);
-  }, 90_000);
+  }, 300_000);
 
   it("is refused by the check of its user when the pipe itself would let it in", async () => {
     const { pipe } = await listening("agent-pipe-open.exe");
 
     expect(await open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} connected: \\{"refused":"kleaf refused this connection: it comes from another user account on this computer\\."\\}$`, "i"));
     expect(await open(pipe, "self")).toMatch(/ connected: \{"ready":true\}$/);
-  }, 90_000);
+  }, 300_000);
 });
