@@ -3,7 +3,7 @@
 // format its OS's monitor records.
 import { describe, expect, it } from "vitest";
 
-import { expandIpv6, toUpdateHost, updateHostAttempts } from "./egress";
+import { expandIpv6, isRouteProbe, toUpdateHost, updateHostAttempts } from "./egress";
 
 const GITHUB = new Set(["140.82.121.3", expandIpv6("2606:50c0:8000::153")]);
 
@@ -42,6 +42,15 @@ describe("an outbound attempt to the update host", () => {
     "2026 Nov 25 09:00:00 kleaf[812] connect family=1 port=0 ip4=0.0.0.0 ip6=0000:0000:0000:0000:0000:0000:0000:0000 path=/var/run/mDNSResponder",
   ])("fails the gate: %s", (attempt) => {
     expect(toUpdateHost(attempt, GITHUB)).toBe(false);
+  });
+});
+
+describe("Chromium's IPv6 route probe", () => {
+  it("is told apart from a connection, whatever the update check is set to", () => {
+    const probe = "2026 Dec  5 11:35:13 kleaf Helper[71150] connect family=30 port=443 ip4=0.0.0.0 ip6=2001:4860:4860:0000:0000:0000:0000:8888 path=";
+    expect(isRouteProbe(probe)).toBe(true);
+    expect(isRouteProbe(probe.replace("8888", "8844"))).toBe(false);
+    expect(isRouteProbe("2026 Dec  5 11:35:13 kleaf[812] connect family=2 port=443 ip4=140.82.121.3 ip6=0000:0000:0000:0000:0000:0000:0000:0000 path=")).toBe(false);
   });
 });
 

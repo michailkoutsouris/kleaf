@@ -39,7 +39,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import { fuseProblems, makeTestBuild } from "../fuses";
-import { updateHostAddresses, updateHostAttempts } from "./egress";
+import { isRouteProbe, updateHostAddresses, updateHostAttempts } from "./egress";
 import { MEASUREMENTS, recordMeasurements as record } from "./measurements";
 
 const RELEASE = "desktop/build/release";
@@ -201,7 +201,7 @@ async function offlineChecked(command: string[], label: string, { app, updates =
   const result = await offline(command, { app });
   const addresses = updates ? await updateHostAddresses() : new Set<string>();
   const toUpdate = updates ? updateHostAttempts(result.attempts, addresses) : [];
-  const elsewhere = result.attempts.filter((attempt) => !toUpdate.includes(attempt));
+  const elsewhere = result.attempts.filter((attempt) => !toUpdate.includes(attempt) && !isRouteProbe(attempt));
   const file = join(MEASUREMENTS, `egress-${target}.json`);
   const runs = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
   await mkdir(MEASUREMENTS, { recursive: true });

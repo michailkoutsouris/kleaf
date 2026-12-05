@@ -29,13 +29,15 @@ function inCidr(address: string, cidr: string) {
  * The update host's addresses: what its names resolve to here and now, and GitHub's own list of
  * its web addresses, because github.com answers each lookup with one of many and the app's answer
  * a moment ago need not be this one.
- * shortcut: the list is fetched without a token (60 an hour per address) and a refusal falls back
- * to the lookups alone; give the step a token if the macOS gate starts failing on a GitHub address.
+ * The list is asked for with the workflow's token when the step has one: without it GitHub allows
+ * 60 requests an hour from an address, which shared runners use up, and a refusal falls back to the
+ * lookups alone.
  */
 export async function updateHostAddresses(): Promise<Pick<Set<string>, "has">> {
   const found = await Promise.all(UPDATE_HOSTS.map((host) => lookup(host, { all: true }).catch(() => [])));
   const exact = new Set(found.flat().map(({ address, family }) => (family === 6 ? expandIpv6(address) : address)));
-  const meta: { web?: string[] } = await fetch("https://api.github.com/meta")
+  const token = process.env.GITHUB_TOKEN;
+  const meta: { web?: string[] } = await fetch("https://api.github.com/meta", token ? { headers: { authorization: `Bearer ${token}` } } : {})
     .then((response) => (response.ok ? response.json() : {}))
     .catch(() => ({}));
   const ranges = meta.web ?? [];
@@ -48,6 +50,9 @@ export async function updateHostAddresses(): Promise<Pick<Set<string>, "has">> {
  * records the connect() call.
  */
 const IPV6_PROBE = "2001:4860:4860:0000:0000:0000:0000:8888";
+
+/** A route probe: a connect() that sends nothing, so not an outbound attempt whether or not updates are on. */
+export const isRouteProbe = (attempt: string) => attempt.includes(` connect family=30 `) && attempt.includes(` ip6=${IPV6_PROBE} `);
 
 const isUpdateName = (name: string) => UPDATE_HOSTS.some((host) => name === host || name.startsWith(`${host}.`));
 

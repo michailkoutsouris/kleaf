@@ -144,6 +144,8 @@ jobs:
           if-no-files-found: error
 
       - name: Install and launch every package with the network disconnected
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # to read GitHub's published addresses (desktop/ci/egress.ts)
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
       - name: The Microsoft Store's package registers, runs as a packaged app and attempts nothing outbound
         if: runner.os == 'Windows'
@@ -242,6 +244,8 @@ jobs:
           path: test-results/foreign-backups
           merge-multiple: true
       - name: Install and launch every package with the network disconnected
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # to read GitHub's published addresses (desktop/ci/egress.ts)
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
       - name: Make the test build
         run: |
@@ -319,6 +323,8 @@ jobs:
           (cd worker && bun install --frozen-lockfile --ignore-scripts)
           APP_VERSION=0.0.1 bun run desktop:package --${{ matrix.arch }}
       - name: Install the older version with the network disconnected, and make its test build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           cd older
           ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
@@ -337,6 +343,8 @@ jobs:
           name: packages-${{ runner.os }}-${{ matrix.arch }}
           path: desktop/build/release
       - name: Install this version over it with the network disconnected, and make its test build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           bun desktop/ci/spike.ts install-over
           bun desktop/ci/spike.ts test-build
