@@ -101,6 +101,15 @@ jobs:
           else
             echo "::warning::No test printer"
           fi
+      # A hidden window draws one frame a second on Windows and Linux, so every action a test
+      # takes waits two seconds; a shown one draws sixty. macOS draws a hidden window at full speed.
+      - name: Show the test windows
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
+          # Xvfb has no window manager, which the test of the window's own maximise button needs.
+          [ "$RUNNER_OS" != Linux ] || echo "KORVIN_NO_WINDOW_MANAGER=1" >> "$GITHUB_ENV"
       - name: Windows test printer and screen
         if: runner.os == 'Windows'
         shell: pwsh
@@ -220,6 +229,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # A hidden window draws one frame a second on Windows and Linux, so every action a test
+      # takes waits two seconds; a shown one draws sixty. macOS draws a hidden window at full speed.
+      - name: Show the test windows
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
+          # Xvfb has no window manager, which the test of the window's own maximise button needs.
+          [ "$RUNNER_OS" != Linux ] || echo "KORVIN_NO_WINDOW_MANAGER=1" >> "$GITHUB_ENV"
       - name: Windows screen
         if: runner.os == 'Windows'
         shell: pwsh
@@ -300,6 +318,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # A hidden window draws one frame a second on Windows and Linux, so every action a test
+      # takes waits two seconds; a shown one draws sixty. macOS draws a hidden window at full speed.
+      - name: Show the test windows
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
+          # Xvfb has no window manager, which the test of the window's own maximise button needs.
+          [ "$RUNNER_OS" != Linux ] || echo "KORVIN_NO_WINDOW_MANAGER=1" >> "$GITHUB_ENV"
       - name: Windows screen
         if: runner.os == 'Windows'
         shell: pwsh
