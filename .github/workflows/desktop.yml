@@ -23,6 +23,13 @@ on:
       - "worker/bun.lock"
       - ".github/workflows/desktop.yml"
   pull_request:
+  # By hand, for one failing test: `gh workflow run "Desktop packages" --ref <branch> -f tests=<pattern>`
+  # runs only the suite's tests whose title matches (dots for spaces), on every target, in minutes.
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Only the suite's tests whose title matches this pattern (dots for spaces)
+        default: ""
 
 permissions:
   contents: read
@@ -151,8 +158,9 @@ jobs:
       - name: Desktop suite on the test build, all outbound traffic blocked and monitored
         env:
           KORVIN_EXPORT_BACKUP: ${{ github.workspace }}/test-results/milestone-backups
+          ONLY_TESTS: ${{ inputs.tests }}
         # Less the in-suite traffic monitor's own check, which makes a host lookup on purpose (next step).
-        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts --grep-invert traffic.monitor.notices
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts --grep-invert traffic.monitor.notices ${ONLY_TESTS:+-g "$ONLY_TESTS"}
       - name: The in-suite traffic monitor notices a lookup and a socket
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts offline.spec.ts -g "traffic monitor notices"
       - uses: actions/upload-artifact@v4
@@ -188,7 +196,7 @@ jobs:
   restore-elsewhere:
     name: Restore elsewhere, ${{ matrix.name }}
     needs: package
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !inputs.tests }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -259,7 +267,7 @@ jobs:
   install-over:
     name: Install over an older version, ${{ matrix.name }}
     needs: package
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !inputs.tests }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:

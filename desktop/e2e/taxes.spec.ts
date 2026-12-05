@@ -14,6 +14,7 @@ test.beforeEach(async () => {
   space = await workspace();
 });
 test.afterEach(async () => {
+  if (test.info().status !== test.info().expectedStatus) await page?.screenshot({ path: test.info().outputPath("failure.png") }).catch(() => undefined);
   await app?.close().catch(() => undefined);
   app = undefined;
   await space.cleanup();

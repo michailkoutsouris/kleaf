@@ -33,6 +33,10 @@ const windowInfo = (application: ElectronApplication) =>
   });
 
 /** The CSS app-region of the element matching `selector`, which is what makes a bar drag the window. */
+/** The content is the whole window: no title bar or border of the OS's own (a pixel of rounding is neither). */
+const fills = ({ content, window }: Awaited<ReturnType<typeof windowInfo>>) =>
+  (["x", "y", "width", "height"] as const).every((side) => Math.abs(content[side] - window[side]) <= 1);
+
 const appRegion = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue("-webkit-app-region"));
 
@@ -40,8 +44,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   let page: Page;
   ({ app, page } = await launch(space.userData));
   const info = await windowInfo(app);
-  // No title bar and no borders of the OS's own: the content is the whole window.
-  expect(info.content).toEqual(info.window);
+  expect(fills(info)).toBe(true);
   expect(info.resizable).toBe(true);
 
   // The gate's logo bar is the title bar of a locked window.
@@ -117,7 +120,7 @@ test("the window's own buttons minimise, maximise, restore and close the window,
   let page: Page;
   ({ app, page } = await launch(space.userData, { KORVIN_WINDOW_CONTROLS: "custom" }));
   const running = app;
-  expect((await windowInfo(running)).content).toEqual((await windowInfo(running)).window);
+  expect(fills(await windowInfo(running))).toBe(true);
 
   // On the gate, before any business file is open.
   await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
