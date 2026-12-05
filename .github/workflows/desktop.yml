@@ -35,7 +35,8 @@ jobs:
   package:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    # The suite alone took 84 minutes on Windows x64 on 2026-12-05, and longer on Linux and arm64.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:

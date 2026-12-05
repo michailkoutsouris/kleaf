@@ -21,6 +21,7 @@ describe("an outbound attempt to the update host", () => {
     // macOS: DTrace's connect() records.
     "2026 Nov 25 09:00:00 kleaf[812] connect family=2 port=443 ip4=140.82.121.3 ip6=0000:0000:0000:0000:0000:0000:0000:0000 path=",
     "2026 Nov 25 09:00:00 kleaf[812] connect family=30 port=443 ip4=0.0.0.0 ip6=2606:50c0:8000:0000:0000:0000:0000:0153 path=",
+    "2026 Dec  5 01:58:06 kleaf Helper[5346] connect family=30 port=443 ip4=0.0.0.0 ip6=2001:4860:4860:0000:0000:0000:0000:8888 path=", // Chromium's IPv6 route probe
   ])("is allowed: %s", (attempt) => {
     expect(toUpdateHost(attempt, GITHUB)).toBe(true);
   });

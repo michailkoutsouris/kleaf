@@ -329,7 +329,8 @@ const find = (ext: string) => {
 const windowsExe = () => {
   const local = process.env.LOCALAPPDATA!;
   return [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
-    .flatMap((dir) => ["lm-korvin", "kleaf"].map((folder) => join(dir, folder, "kleaf.exe")))
+    // "LM Korvin": an install over a version from before the rename stays in that version's folder.
+    .flatMap((dir) => ["lm-korvin", "kleaf", "LM Korvin"].map((folder) => join(dir, folder, "kleaf.exe")))
     .find(existsSync);
 };
 const LINUX_EXE = "/opt/kleaf/lm-korvin";
