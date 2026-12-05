@@ -48,7 +48,7 @@ import {
   testFeed,
   UPDATE_PARTITION,
 } from "./network-policy";
-import { createUpdates, type UpdateError, type UpdateSettings } from "./updates";
+import { createUpdates, updateChannel, type UpdateError, type UpdateSettings } from "./updates";
 import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, windowControls, windowState } from "./window-chrome";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
@@ -317,6 +317,7 @@ function createUpdater() {
       for (const request of inFlight) request.abort();
       void updateSession.closeAllConnections();
     },
+    channel: updateChannel(process.platform, process.windowsStore === true),
     changed: (state) => {
       for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:update-state", state);
     },

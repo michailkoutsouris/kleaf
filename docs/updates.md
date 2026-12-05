@@ -1,18 +1,34 @@
 # Automatic updates
 
-kleaf works offline, with one exception: it checks the project's GitHub
-Releases for a newer version ([ADR-0004](adr/0004-updates-from-github-releases.md)).
-This page says what that check does, what it reveals and how to turn it off.
+kleaf works offline, with one exception: on macOS and Linux it checks the
+project's GitHub Releases for a newer version
+([ADR-0004](adr/0004-updates-from-github-releases.md)). This page says what
+that check does, what it reveals and how to turn it off.
+
+## On Windows
+
+A Windows copy of kleaf never checks for, downloads or installs an update
+itself, and so makes no network request at all:
+
+- **From the Microsoft Store:** the Store installs updates, as it does for
+  every app it delivers. Microsoft signs the Store's package.
+- **From the installer on the download page:** the installer is unsigned, so
+  nothing could prove who published an update, and kleaf does not install what
+  it cannot check. To update, download the newer installer and run it over the
+  installed version. Your business files stay where they are.
+
+Settings > Updates says which of the two a copy is. The rest of this page is
+about macOS and Linux.
 
 ## What happens
 
 - At launch and once a day, the app asks GitHub Releases whether a newer
   version exists. It checks nowhere else, and never while the check is off.
 - A newer version downloads in the background. The app checks the download's
-  SHA-512 against the release's update metadata. On macOS and Windows it also
-  checks the code signature: an update installs only when it is signed like the
-  app itself (on Windows, by the publisher named in the app; on macOS, by the
-  same Developer ID). Linux packages are checked by their SHA-512 alone.
+  SHA-512 against the release's update metadata. On macOS it also checks the
+  code signature: an update installs only when it is signed like the app
+  itself, by the same Developer ID. Linux packages are checked by their SHA-512
+  alone.
 - When the download is ready, the app offers **Restart to update** (also in
   Settings > About kleaf). Choosing it first writes a backup of the open
   business file into its backup folder, then locks the business file once any
@@ -24,8 +40,6 @@ This page says what that check does, what it reveals and how to turn it off.
   whether or not it was open when the update installed.
 - Nothing installs on its own: quitting without choosing Restart to update
   keeps the current version, and the next launch offers the update again.
-- Every copy can update itself: on Windows kleaf ships only the NSIS
-  installer, never an MSI, so no Windows copy is left without updates.
 
 ## What the check reveals
 
@@ -76,9 +90,9 @@ outbound request at all; to update, download a newer release from
 - `desktop/e2e/updates.spec.ts` (Seam 3, on the packaged test build in CI):
   against a local fake release feed, the check at launch, the background
   download, Restart to update with its backup first, a download broken off by
-  turning the check off, and the update session's reach. On Windows the fake,
-  unsigned update is refused at download. Installing a real update needs signed
-  releases (#66).
+  turning the check off, and the update session's reach. On Windows the one
+  test is that the release feed is asked nothing. Installing a real update on
+  macOS needs signed releases (#66).
 - The blocked-egress gate (`desktop/ci/spike.ts`, `desktop/ci/egress.ts`)
   launches every package with the check on and allows attempts to the update
   host only; the kept install launches again with the check off and must make no

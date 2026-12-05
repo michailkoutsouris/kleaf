@@ -124,6 +124,7 @@ jobs:
           path: |
             desktop/build/release/*.dmg
             desktop/build/release/*.exe
+            desktop/build/release/*.appx
             desktop/build/release/*.AppImage
             desktop/build/release/*.deb
             desktop/build/release/*.rpm
@@ -134,6 +135,9 @@ jobs:
 
       - name: Install and launch every package with the network disconnected
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun desktop/ci/spike.ts install
+      - name: The Microsoft Store's package registers, runs as a packaged app and attempts nothing outbound
+        if: runner.os == 'Windows'
+        run: bun desktop/ci/spike.ts store
       - name: Linux glibc floor
         if: runner.os == 'Linux'
         run: bun desktop/ci/spike.ts glibc

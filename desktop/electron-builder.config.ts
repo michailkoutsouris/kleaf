@@ -1,7 +1,7 @@
 // electron-builder packages the staged app (desktop/build/app, from
 // `node desktop/build.mjs desktop/build/app`) into unsigned installers for
-// the current OS: dmg on macOS, NSIS on Windows (the only Windows package, so
-// every Windows copy updates itself), AppImage, deb and rpm on Linux, for x64 or arm64 (`bun run desktop:package --x64`, `--arm64`, or both).
+// the current OS: dmg on macOS, NSIS and the Microsoft Store's appx on Windows,
+// AppImage, deb and rpm on Linux, for x64 or arm64 (`bun run desktop:package --x64`, `--arm64`, or both).
 // Beside them it writes the update metadata electron-updater reads from the
 // project's GitHub Releases (latest-mac.yml, latest.yml, latest-linux*.yml).
 import type { Configuration } from "electron-builder";
@@ -21,6 +21,23 @@ const AUTHOR = "kleaf contributors";
 // The MCP bridge an agent's client starts (docs/adr/0005-mcp-bridge-native-relay.md), built by
 // desktop/build.mjs. Windows packages get it with the named pipe and its peer checks (#60).
 const BRIDGE = { from: "worker/build/native/${platform}-${arch}/kleaf-mcp", to: "kleaf-mcp" };
+
+/**
+ * The package's identity in the Microsoft Store, from Partner Center (Product identity). Not
+ * secrets: the Store refuses a package whose identity is not the one it reserved.
+ */
+const STORE_IDENTITY = {
+  identityName: "kleaf",
+  publisher: "CN=kleaf",
+  publisherDisplayName: AUTHOR,
+};
+
+/**
+ * The Windows packages: the NSIS installer for the download page, and the Microsoft Store's
+ * package, which only Windows can build. The project signs neither, so no Windows copy installs
+ * an update itself (desktop/updates.ts): the Store updates its package, a person the other.
+ */
+export const windowsTargets = (host: NodeJS.Platform = process.platform) => (host === "win32" ? ["nsis", "appx"] : ["nsis"]);
 
 const config: Configuration = {
   appId: "com.lmkorvin.desktop",
@@ -98,12 +115,16 @@ const config: Configuration = {
       ],
     },
   },
-  win: {
-    target: ["nsis"],
-    // electron-updater installs an update only when its installer's signature
-    // names this publisher, the SignPath Foundation certificate (#66): until
-    // releases are signed, every downloaded update is refused.
-    signtoolOptions: { publisherName: ["SignPath Foundation"] },
+  win: { target: windowsTargets() },
+  // The Microsoft Store's package (docs/microsoft-store.md). It goes to the Store unsigned: the
+  // Store signs it with Microsoft's certificate and delivers its updates.
+  appx: {
+    ...STORE_IDENTITY,
+    applicationId: "kleaf",
+    displayName: "kleaf",
+    backgroundColor: "#08090a",
+    // The interface languages; the first is the package's default.
+    languages: ["en-US", "el-GR", "de-DE", "fr-FR", "es-ES", "it-IT"],
   },
   // Story 18 on Windows: a business file is a folder ending in .korvin, and Explorer gives file types
   // to files only, so the installer gives those folders an "Open in kleaf" verb (installer.nsh).

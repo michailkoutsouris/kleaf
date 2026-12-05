@@ -6,9 +6,13 @@
 // (KORVIN_UPDATE_FEED takes only a loopback address, and a release ignores it).
 //
 // Installing a real update is out of reach here: the fake update is no app, and
-// a real one must be signed (macOS and Windows, #66). So Restart to update ends
-// in the install being attempted: the app quits to install, or reports that
-// the update could not be installed.
+// a real one must be signed (macOS, #66). So Restart to update ends in the
+// install being attempted: the app quits to install, or reports that the update
+// could not be installed.
+//
+// A Windows copy does not update itself (desktop/updates.ts): its installer is
+// unsigned, and the Microsoft Store updates its own package. There the one test
+// is that the release feed is asked nothing.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readdir } from "node:fs/promises";
@@ -16,7 +20,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 
-import { addCustomer, createBusinessFile, goTo, launch, PACKAGED, unlock, workspace } from "./app";
+import { addCustomer, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -116,7 +120,23 @@ const recordMessageBoxes = (app: ElectronApplication) =>
     }) as never;
   });
 
+/** Whether this copy updates itself from the release feed: not on Windows (desktop/updates.ts). */
+const SELF_UPDATING = process.platform !== "win32";
+
+test("a Windows copy asks the release feed nothing and reports no update check", async () => {
+  test.skip(SELF_UPDATING, "Only Windows copies do not update themselves");
+  feed = await fakeReleaseFeed("999.0.0");
+  ({ app, page } = await launch(space.userData, { KORVIN_UPDATE_FEED: feed.url }, [], { updates: true }));
+  await createBusinessFile(app, page, join(space.dir, "Update Test.korvin"));
+  await goTo(page, "/settings/organization?tab=settings-about");
+  const about = page.getByRole("region", { name: "About kleaf" });
+  await expect(about).toBeVisible();
+  await expect(about.getByText("Last update check")).toHaveCount(0);
+  expect(feed.requests).toEqual([]);
+});
+
 test("checks the release feed at launch, downloads the update in the background, and backs up the business file before Restart to update installs it", async () => {
+  test.skip(!SELF_UPDATING, "A Windows copy does not update itself");
   feed = await fakeReleaseFeed("999.0.0");
   ({ app, page } = await launch(space.userData, { KORVIN_UPDATE_FEED: feed.url }, [], { updates: true }));
   const folder = join(space.dir, "Backup drive");
@@ -131,14 +151,6 @@ test("checks the release feed at launch, downloads the update in the background,
   // Nothing that tells this computer apart: no per-install id, no languages.
   expect([...feed.headers]).not.toContain("x-user-staging-id");
   expect([...feed.headers]).not.toContain("accept-language");
-
-  if (process.platform === "win32" && PACKAGED) {
-    // Windows installs an update only with the publisher's signature (app-update.yml's
-    // publisherName); this made-up installer has none, so the download is refused.
-    await expect.poll(lastUpdateCheck, { timeout: 60_000 }).toMatch(/^Failed · /);
-    await expect(page.getByRole("button", { name: "Restart to update" })).toHaveCount(0);
-    return;
-  }
 
   const notice = page.getByRole("region", { name: /^Notifications/ }).getByRole("button", { name: "Restart to update" });
   await expect(notice).toBeVisible({ timeout: 60_000 });
@@ -172,6 +184,7 @@ test("checks the release feed at launch, downloads the update in the background,
 });
 
 test("with the update check off kleaf asks the release feed nothing, and turning it off breaks off a download at once", async () => {
+  test.skip(!SELF_UPDATING, "A Windows copy does not update itself");
   feed = await fakeReleaseFeed("999.0.0", { slow: true });
   ({ app, page } = await launch(space.userData, { KORVIN_UPDATE_FEED: feed.url }, [], { updates: true }));
   await createBusinessFile(app, page, join(space.dir, "Update Off.korvin"));
@@ -200,6 +213,7 @@ test("with the update check off kleaf asks the release feed nothing, and turning
 });
 
 test("the update session reaches the release feed and nothing else, only while the check is on, and the windows reach neither", async () => {
+  test.skip(!SELF_UPDATING, "A Windows copy does not update itself");
   feed = await fakeReleaseFeed("0.0.1"); // nothing newer: no download
   ({ app, page } = await launch(space.userData, { KORVIN_UPDATE_FEED: feed.url }, [], { updates: true }));
   await createBusinessFile(app, page, join(space.dir, "Update Session.korvin"));

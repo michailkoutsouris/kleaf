@@ -29,6 +29,22 @@ export function UpdateSettingsCard({ api }: { api: KorvinDesktop }) {
     }
   };
 
+  // A copy that does not update itself has no check to turn on or off.
+  if (state && state.channel !== "github") {
+    return (
+      <SettingsSection
+        title={t("Updates")}
+        description={
+          state.channel === "store"
+            ? t("This copy of kleaf came from the Microsoft Store, which installs its updates. kleaf itself asks no server for a newer version.")
+            : t(
+                "This copy of kleaf does not update itself: its Windows installer is unsigned, so nothing could prove where an update came from. To update, install a newer version over this one. kleaf itself asks no server for a newer version.",
+              )
+        }
+      />
+    );
+  }
+
   return (
     <SettingsSection
       title={t("Updates")}

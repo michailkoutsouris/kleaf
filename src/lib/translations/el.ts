@@ -19,6 +19,8 @@ export const el: Record<string, string> = {
   "Find app and update information, or report a problem.": "Δείτε πληροφορίες για την εφαρμογή και τις ενημερώσεις ή αναφέρετε ένα πρόβλημα.",
   "The version of kleaf installed on this computer.": "Η έκδοση του kleaf που είναι εγκατεστημένη σε αυτόν τον υπολογιστή.",
   "When the app last checked for a new version.": "Πότε η εφαρμογή έλεγξε τελευταία φορά για νέα έκδοση.",
+  "This copy of kleaf came from the Microsoft Store, which installs its updates. kleaf itself asks no server for a newer version.": "Αυτό το αντίγραφο του kleaf προέρχεται από το Microsoft Store, το οποίο εγκαθιστά τις ενημερώσεις του. Το ίδιο το kleaf δεν ρωτά κανέναν διακομιστή για νεότερη έκδοση.",
+  "This copy of kleaf does not update itself: its Windows installer is unsigned, so nothing could prove where an update came from. To update, install a newer version over this one. kleaf itself asks no server for a newer version.": "Αυτό το αντίγραφο του kleaf δεν ενημερώνεται μόνο του: το πρόγραμμα εγκατάστασης για Windows δεν είναι υπογεγραμμένο, οπότε τίποτα δεν θα αποδείκνυε από πού προέρχεται μια ενημέρωση. Για ενημέρωση, εγκαταστήστε μια νεότερη έκδοση πάνω από αυτήν. Το ίδιο το kleaf δεν ρωτά κανέναν διακομιστή για νεότερη έκδοση.",
   "Where to find release notes and download published versions.": "Εδώ θα βρείτε σημειώσεις εκδόσεων και λήψεις δημοσιευμένων εκδόσεων.",
   "Restart the app to install the downloaded update.": "Επανεκκινήστε την εφαρμογή για να εγκαταστήσετε την ενημέρωση που κατεβάσατε.",
   "Hold to delete": "Πατήστε παρατεταμένα για διαγραφή",

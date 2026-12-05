@@ -6,6 +6,8 @@ We chose this over "no network at all" because an offline-only app depends on it
 
 Every package the project ships updates itself, so Windows gets the NSIS installer only. An MSI copy cannot use electron-updater, and its users would have been left on manual reinstalls.
 
+**Amended 2026-12-05 for Windows.** The paragraph above assumed a signed NSIS installer. The project has no free way to sign one, and an update whose publisher cannot be checked must not install itself. Windows therefore gets its verified build and its updates from the Microsoft Store, whose package Microsoft signs. The NSIS installer stays on the download page unsigned and is updated by hand. No Windows copy contacts the update host ([updates.md](../updates.md)).
+
 ## Considered options
 
 - **No update check (the original round 2 decision):** fully offline, but Chromium fixes reach only people who reinstall by hand.

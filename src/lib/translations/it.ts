@@ -20,6 +20,8 @@ export const it: Record<string, string> = {
   "Find app and update information, or report a problem.": "Consulti le informazioni sull’app e sugli aggiornamenti o segnali un problema.",
   "The version of kleaf installed on this computer.": "La versione di kleaf installata su questo computer.",
   "When the app last checked for a new version.": "Quando l’app ha verificato l’ultima volta la disponibilità di una nuova versione.",
+  "This copy of kleaf came from the Microsoft Store, which installs its updates. kleaf itself asks no server for a newer version.": "Questa copia di kleaf proviene dal Microsoft Store, che ne installa gli aggiornamenti. kleaf non chiede a nessun server se esiste una versione più recente.",
+  "This copy of kleaf does not update itself: its Windows installer is unsigned, so nothing could prove where an update came from. To update, install a newer version over this one. kleaf itself asks no server for a newer version.": "Questa copia di kleaf non si aggiorna da sola: il programma di installazione per Windows non è firmato, quindi nulla potrebbe dimostrare da dove proviene un aggiornamento. Per aggiornare, installi una versione più recente sopra questa. kleaf non chiede a nessun server se esiste una versione più recente.",
   "Where to find release notes and download published versions.": "Dove trovare le note di rilascio e scaricare le versioni pubblicate.",
   "Restart the app to install the downloaded update.": "Riavvii l’app per installare l’aggiornamento scaricato.",
   "Hold to delete": "Tieni premuto per eliminare",

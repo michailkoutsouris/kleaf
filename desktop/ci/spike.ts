@@ -19,6 +19,9 @@
 //   bun desktop/ci/spike.ts glibc       records the minimum glibc of Electron and of the SQLite module
 //   bun desktop/ci/spike.ts uninstall   uninstalls the kept package (Windows, Linux) and checks that
 //                                       "Open in kleaf" went with it
+//   bun desktop/ci/spike.ts store       Windows: registers the Microsoft Store's package, checks its
+//                                       identity, and launches it offline: it must run as a packaged
+//                                       app and make no outbound attempt (the Store updates it)
 //
 // Blocking and monitoring per OS: Linux runs the command in its own network namespace whose only
 // route leads into a dummy interface, captured with tcpdump; macOS traces every connect() of the
@@ -504,6 +507,60 @@ async function glibc() {
   console.log(JSON.stringify({ electron: { glibc: result.electron.glibc, glibcxx: result.electron.glibcxx }, sqliteModule: { glibc: result.sqliteModule.glibc, glibcxx: result.sqliteModule.glibcxx } }));
 }
 
+// ── the Microsoft Store's package ───────────────────────────────────────────
+
+/**
+ * Windows: registers the Store's package from its unpacked files (the Store signs it, so this one
+ * carries no signature Add-AppxPackage would accept), checks the identity the Store reads, and
+ * launches it with the network blocked. It must run with its package identity, which shows in
+ * where Windows keeps its user data, and attempt nothing outbound: the Store updates it.
+ */
+async function store() {
+  const file = readdirSync(RELEASE).find((name) => name.endsWith(".appx"));
+  if (!file) throw new Error(`No Microsoft Store package in ${RELEASE}`);
+  const layout = mkdtempSync(join(tmpdir(), "kleaf-store-"));
+  const makeappx = ps(
+    `(Get-ChildItem "\${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin" -Recurse -Filter makeappx.exe | Where-Object FullName -match '\\\\x64\\\\' | Sort-Object FullName | Select-Object -Last 1).FullName`,
+  ).trim();
+  if (!makeappx) throw new Error("No makeappx.exe in the Windows SDK");
+  run(makeappx, ["unpack", "/o", "/p", join(process.cwd(), RELEASE, file), "/d", layout], { stdio: "ignore" });
+
+  const manifest = readFileSync(join(layout, "AppxManifest.xml"), "utf8");
+  const attribute = (name: string) => manifest.match(new RegExp(`<Identity[^>]*\\s${name}="([^"]+)"`))?.[1] ?? "";
+  const identity = { name: attribute("Name"), publisher: attribute("Publisher"), version: attribute("Version"), architecture: attribute("ProcessorArchitecture") };
+  if (identity.architecture !== process.arch) throw new Error(`The Store package is for ${identity.architecture}, not ${process.arch}`);
+  if (!/^\d+\.\d+\.\d+\.0$/.test(identity.version)) throw new Error(`The Store takes a version ending in .0, not ${identity.version}`);
+  const exe = join(layout, "app", "kleaf.exe");
+  if (!existsSync(exe)) throw new Error("The Store package holds no app\\kleaf.exe");
+  const problems = await fuseProblems(exe);
+  if (problems.length) throw new Error(`Store package: ${problems.join("; ")}`);
+
+  // Developer mode lets Windows register a package from its files.
+  ps(`reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1 | Out-Null
+    Add-AppxPackage -Register '${join(layout, "AppxManifest.xml")}'`);
+  const registered = JSON.parse(ps(`Get-AppxPackage -Name '${identity.name}' | Select-Object PackageFamilyName, PackageFullName | ConvertTo-Json`)) as {
+    PackageFamilyName: string;
+    PackageFullName: string;
+  };
+  // A packaged app's files under AppData are kept in the package's own folder.
+  const userData = join(process.env.LOCALAPPDATA!, "Packages", registered.PackageFamilyName, "LocalCache", "Roaming", "LM Korvin");
+  const launcher = join(layout, "..", `kleaf-store-${Date.now()}.cmd`);
+  writeFileSync(
+    launcher,
+    `@echo off\r\npowershell -NoProfile -Command "Start-Process 'shell:AppsFolder\\${registered.PackageFamilyName}!kleaf'; Start-Sleep 25; if (-not (Get-Process -Name 'kleaf' -ErrorAction SilentlyContinue)) { exit 3 }; Stop-Process -Name 'kleaf' -Force"\r\nexit /b %errorlevel%\r\n`,
+  );
+  try {
+    await offlineChecked([launcher], "launch the Microsoft Store package", { app: exe });
+    if (!existsSync(userData) || readdirSync(userData).length === 0) {
+      throw new Error(`The Store package kept no user data in ${userData}: it did not run as a packaged app`);
+    }
+  } finally {
+    ps(`Remove-AppxPackage -Package '${registered.PackageFullName}'`);
+  }
+  await record({ storePackage: { file, bytes: statSync(join(RELEASE, file)).size, ...identity, family: registered.PackageFamilyName, userData } });
+  console.log(`Microsoft Store package: registered as ${registered.PackageFamilyName}, launched offline with no outbound attempt`);
+}
+
 // ── main ────────────────────────────────────────────────────────────────────
 
 const [command, ...rest] = process.argv.slice(2);
@@ -512,10 +569,11 @@ else if (command === "install-over") await installOver();
 else if (command === "test-build") await testBuild();
 else if (command === "glibc") await glibc();
 else if (command === "uninstall") await uninstall();
+else if (command === "store") await store();
 else if (command === "offline" && rest[0] === "--") {
   const exe = existsSync(KEPT) ? readFileSync(KEPT, "utf8") : undefined;
   await offlineChecked(rest.slice(1), process.env.KORVIN_EGRESS_LABEL || "packaged suite", { app: exe });
 } else {
-  console.error("usage: bun desktop/ci/spike.ts install | install-over | test-build | glibc | uninstall | offline -- <command...>");
+  console.error("usage: bun desktop/ci/spike.ts install | install-over | test-build | glibc | uninstall | store | offline -- <command...>");
   process.exit(2);
 }

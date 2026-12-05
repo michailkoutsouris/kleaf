@@ -11,7 +11,7 @@ import { setLanguage } from "@/lib/i18n";
 const toast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }), toast: (...args: unknown[]) => toast(...args) }));
 
-const STATE: UpdateState = { on: true, lastCheck: null, ready: null };
+const STATE: UpdateState = { on: true, lastCheck: null, ready: null, channel: "github" };
 
 /** The preload API (desktop/preload.ts) as far as updates go, starting at `state`. */
 function fakeDesktop(state: Partial<UpdateState> = {}, restartReply = { status: 200, body: null as unknown }) {
@@ -43,6 +43,26 @@ describe("the update check setting", () => {
     await user.click(toggle);
     expect(mocks.setUpdateCheck).toHaveBeenCalledWith(false);
     await waitFor(() => expect(toggle).not.toBeChecked());
+  });
+});
+
+describe("a copy that does not update itself", () => {
+  it.each([
+    ["store", /came from the Microsoft Store, which installs its updates/],
+    ["manual", /does not update itself: its Windows installer is unsigned/],
+  ] as const)("from %s says who updates it, offers no check and reports none in About", async (channel, text) => {
+    const { api } = fakeDesktop({ on: false, channel });
+    render(
+      <>
+        <UpdateSettingsCard api={api} />
+        <AboutSettingsCard api={api} />
+      </>,
+    );
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.getByText(/asks no server for a newer version/)).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Check for updates automatically" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Last update check")).not.toBeInTheDocument());
   });
 });
 
