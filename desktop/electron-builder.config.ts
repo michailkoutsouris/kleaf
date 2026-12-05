@@ -128,6 +128,10 @@ const config: Configuration = {
     backgroundColor: "#08090a",
     // The interface languages; the first is the package's default.
     languages: ["en-US", "el-GR", "de-DE", "fr-FR", "es-ES", "it-IT"],
+    // The MCP bridge as the command kleaf-mcp.exe (desktop/resources/appx-extensions.xml); the path is
+    // read from the staged app's folder. A console alias needs Windows 10 1809 or later.
+    customExtensionsPath: "../../resources/appx-extensions.xml",
+    minVersion: "10.0.17763.0",
   },
   // Story 18 on Windows: a business file is a folder ending in .korvin, and Explorer gives file types
   // to files only, so the installer gives those folders an "Open in kleaf" verb (installer.nsh).

@@ -671,7 +671,11 @@ function registerIpc() {
     const reply = await call({ op: "connectorStatus" });
     const bridge = process.platform === "win32" ? "kleaf-mcp.exe" : "kleaf-mcp";
     return {
-      bridgePath: app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, bridge),
+      // The Store's package moves with every update, so its bridge has a command of its own
+      // (desktop/resources/appx-extensions.xml) where Windows keeps app commands.
+      bridgePath: process.windowsStore
+        ? join(process.env.LOCALAPPDATA ?? "", "Microsoft", "WindowsApps", bridge)
+        : app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, bridge),
       connectorDir: process.env.LMK_CONNECTOR_DIR,
       on: (reply.body as { on?: boolean } | null)?.on === true };
   });

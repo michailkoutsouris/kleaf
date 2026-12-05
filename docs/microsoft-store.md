@@ -30,7 +30,11 @@ that made them).
   put them and are not touched.
 - **"Open in kleaf"** on a business file folder is written by the NSIS installer. The Store copy
   does not have it.
-- **The MCP bridge** is undecided for the Store copy (#60).
+- **The MCP bridge** has a command of its own, `kleaf-mcp.exe`. The package's folder changes with
+  every update, so a path into it would break an agent's settings. The package declares an app
+  execution alias (`desktop/resources/appx-extensions.xml`), which Windows keeps in
+  `%LOCALAPPDATA%\Microsoft\WindowsApps`, and Settings > Agents gives an agent that path. The
+  alias is why the package asks for Windows 10 version 1809 or later.
 
 ## The check in CI
 

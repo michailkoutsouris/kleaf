@@ -552,6 +552,10 @@ async function store() {
     `@echo off\r\npowershell -NoProfile -Command "Start-Process 'shell:AppsFolder\\${registered.PackageFamilyName}!kleaf'; Start-Sleep 25; if (-not (Get-Process -Name 'kleaf' -ErrorAction SilentlyContinue)) { exit 3 }; Stop-Process -Name 'kleaf' -Force"\r\nexit /b %errorlevel%\r\n`,
   );
   try {
+    // The bridge by its command, as an agent's client starts it: with no app to reach it still answers.
+    const bridge = join(process.env.LOCALAPPDATA!, "Microsoft", "WindowsApps", "kleaf-mcp.exe");
+    const answer = execFileSync(bridge, [], { input: '{"jsonrpc":"2.0","id":7,"method":"ping"}\n', encoding: "utf8", timeout: 30_000 });
+    if (answer.trim() !== '{"jsonrpc":"2.0","id":7,"result":{}}') throw new Error(`The Store package's kleaf-mcp.exe command answered: ${answer}`);
     await offlineChecked([launcher], "launch the Microsoft Store package", { app: exe });
     if (!existsSync(userData) || readdirSync(userData).length === 0) {
       throw new Error(`The Store package kept no user data in ${userData}: it did not run as a packaged app`);
@@ -560,7 +564,7 @@ async function store() {
     ps(`Remove-AppxPackage -Package '${registered.PackageFullName}'`);
   }
   await record({ storePackage: { file, bytes: statSync(join(RELEASE, file)).size, ...identity, family: registered.PackageFamilyName, userData } });
-  console.log(`Microsoft Store package: registered as ${registered.PackageFamilyName}, launched offline with no outbound attempt`);
+  console.log(`Microsoft Store package: registered as ${registered.PackageFamilyName}, launched offline with no outbound attempt, and its kleaf-mcp.exe command answers`);
 }
 
 // ── main ────────────────────────────────────────────────────────────────────

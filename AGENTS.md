@@ -901,18 +901,26 @@ anything in the product itself:
   adding a registry entry over a read RPC.
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agent access (`localConnector` in
-  `desktop-settings.json`; Windows has none until #60). It listens on
+  `desktop-settings.json`). On macOS and Linux it listens on
   `agent.sock` in the 0700 folder `~/.lm-korvin` (`LMK_CONNECTOR_DIR`
-  overrides it), never on a TCP port or an abstract socket. It refuses a peer
-  of another OS user (`worker/native/peer-user.c`, a Node-API addon), and
-  serves MCP with the official TypeScript SDK v2 in both protocol eras.
+  overrides it), never on a TCP port or an abstract socket, and refuses a peer
+  of another OS user (`worker/native/peer-user.c`, a Node-API addon). On
+  Windows the service starts `agent-pipe.exe` (`worker/native/agent-pipe.c`),
+  which owns a named pipe that only this logon session may open and no network
+  client can reach, checks each client's user, and passes the clients' lines
+  over its standard input and output; if the pipe can't be made that way the
+  connector refuses to start. It serves MCP with the official TypeScript SDK
+  v2 in both protocol eras.
 - *The bridge* `kleaf-mcp` (`worker/native/kleaf-mcp.c`) is what an agent's
   client starts, with the token as `LMK_GRANT`. It relays to the connector and
   never starts the app. With no app to reach, it lists the tools and answers
   every call with the locked error itself, and when the app goes away it
   answers the requests it had relayed and not yet seen answered the same way. `worker/native/build.ts` builds it
-  and the addon with `cc` (the test setup and `desktop/build.mjs` run it), and
-  the packages ship the bridge as a resource, a second binary to sign (#66).
+  and the addon with `cc`, and on Windows `kleaf-mcp.exe` and `agent-pipe.exe`
+  with Visual Studio's compiler (the test setup and `desktop/build.mjs` run
+  it), and the packages ship the bridge as a resource, a second binary to sign
+  (#66). The Store's package gives it the command `kleaf-mcp.exe`
+  (`docs/microsoft-store.md`).
 - Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
   (Seam 1: both tools, no prices, row caps, the rate limit, and a revoke, a
   lock and a window's save beside an agent's read), `mcp-bridge.test.ts`

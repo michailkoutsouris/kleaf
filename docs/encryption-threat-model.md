@@ -69,8 +69,9 @@ feature that is planned but not in the app yet is marked as such.
   settings, usually as plain text. Any program running under your account that
   reads it can use the grant while the business file is unlocked and the
   connector is on. Programs of other OS accounts cannot: the connector listens
-  only on a socket in a folder of your account and refuses a connection from
-  another account. Revoking the grant or opening another business file makes
+  only on a socket in a folder of your account (on Windows, on a named pipe that
+  only your Windows session can open and that refuses clients from the network)
+  and refuses a connection from another account. Revoking the grant or opening another business file makes
   the token useless.
 - **Files you export.** PDFs, CSV exports, printouts, email drafts, files you
   save from the app and copies you make with SQLCipher tools are ordinary files.

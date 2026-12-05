@@ -14,7 +14,7 @@ kleaf.app say the same thing; change them there first.
 | Website | `https://kleaf.app` |
 | Support | `https://github.com/michailkoutsouris/kleaf/issues` |
 | Licence terms | `https://kleaf.app/licence/` (AGPL-3.0-or-later) |
-| System requirements | Windows 10 or 11, x64 or ARM64. No account, no internet connection. |
+| System requirements | Windows 10 version 1809 or later, or Windows 11. x64 or ARM64. No account, no internet connection. |
 
 **Why the package has `runFullTrust`** (Submission options asks):
 
@@ -23,7 +23,10 @@ kleaf is a desktop app built with Electron, a Win32 application in an MSIX packa
 runFullTrust to run at all. It uses that access to read and write the encrypted business file the
 person creates in a folder they choose, to write backups to a folder or drive they choose, to
 print, and to save PDF and CSV exports through the standard save dialog. It makes no network
-connection.
+connection. An AI agent the person runs on the same computer can work with the business file only
+after the person turns that on in Settings; the app then starts a helper program from its own
+package that listens on a named pipe which only that person's Windows session can open and which
+refuses network clients.
 ```
 
 **Notes for certification:**
@@ -39,8 +42,8 @@ frame): `dashboard`, `inventory`, `invoicing`, `history`, each in `-dark` and `-
 interface is English; the other languages' listings reuse them until there are captures per
 language.
 
-**Not in the listing yet:** agent access (the local MCP connector). It does not run on Windows
-(#60), so the Store listing does not mention it.
+**Agent access** (the local MCP connector) runs on Windows, so each language's product features
+end with it. The Store copy gives an agent the command `kleaf-mcp.exe` (`docs/microsoft-store.md`).
 
 ## English (en-US)
 
@@ -93,6 +96,7 @@ kleaf is a preview. Try it with made-up records, and keep backups, before you tr
 - Dashboard: What needs attention today, such as lots about to expire and follow-ups that are due.
 - Reports: Ready-made reports and a builder for your own, with charts and PDF export. Payment reminders go out as a mail draft or a printed letter.
 - History: Every change, who or what made it, and a way to reverse it.
+- Agent access: Switch it on, and an AI agent on the same computer can look things up in your business file while you work. Each agent has its own switches for what it may read, change and see.
 
 **Search terms:** ERP, Invoicing, Inventory, Sales, Customers, Quotes, Reports
 
@@ -154,6 +158,7 @@ kleaf is a preview. Try it with made-up records, and keep backups, before you tr
 - Πίνακας ελέγχου: Ό,τι θέλει προσοχή σήμερα, όπως παρτίδες που λήγουν και επικοινωνίες που εκκρεμούν.
 - Αναφορές: Έτοιμες αναφορές και εργαλείο για τις δικές σου, με γραφήματα και εξαγωγή σε PDF. Οι υπενθυμίσεις πληρωμής φεύγουν ως πρόχειρο email ή εκτυπωμένη επιστολή.
 - Ιστορικό: Κάθε αλλαγή, ποιος ή τι την έκανε, και τρόπος να την αναιρέσεις.
+- Πρόσβαση πρακτόρων: Ενεργοποίησέ την και ένας πράκτορας AI στον ίδιο υπολογιστή μπορεί να ψάχνει στο αρχείο της επιχείρησής σου ενώ δουλεύεις. Κάθε πράκτορας έχει τους δικούς του διακόπτες για το τι μπορεί να διαβάζει, να αλλάζει και να βλέπει.
 
 **Search terms:** ERP, Τιμολόγηση, Αποθήκη, Πωλήσεις, Πελάτες, Προσφορές, Αναφορές
 
@@ -215,6 +220,7 @@ kleaf ist eine Vorabversion. Probier es mit erfundenen Daten aus und mach Sicher
 - Dashboard: Was heute Aufmerksamkeit braucht, etwa bald ablaufende Chargen und fällige Nachfassaktionen.
 - Berichte: Fertige Berichte und ein Baukasten für eigene, mit Diagrammen und PDF-Export. Zahlungserinnerungen gehen als Mailentwurf oder gedruckter Brief raus.
 - Verlauf: Jede Änderung, wer oder was sie gemacht hat, und ein Weg, sie rückgängig zu machen.
+- Agentenzugriff: Schalte ihn ein, und ein KI-Agent auf demselben Computer kann in deiner Geschäftsdatei nachschlagen, während du arbeitest. Jeder Agent hat eigene Schalter dafür, was er lesen, ändern und sehen darf.
 
 **Search terms:** ERP, Rechnungsstellung, Lager, Verkäufe, Kunden, Angebote, Berichte
 
@@ -276,6 +282,7 @@ kleaf est une préversion. Essaie-le avec des données inventées et fais des sa
 - Tableau de bord: Ce qui demande ton attention aujourd’hui, comme les lots bientôt périmés et les relances à faire.
 - Rapports: Des rapports prêts à l’emploi et un outil pour créer les tiens, avec graphiques et export PDF. Les relances de paiement partent en brouillon d’e-mail ou en lettre imprimée.
 - Historique: Chaque modification, qui ou quoi l’a faite, et un moyen de l’annuler.
+- Accès des agents: Active-le, et un agent IA sur le même ordinateur peut consulter ton fichier d’entreprise pendant que tu travailles. Chaque agent a ses propres interrupteurs pour ce qu’il peut lire, modifier et voir.
 
 **Search terms:** ERP, Facturation, Stocks, Ventes, Clients, Devis, Rapports
 
@@ -337,6 +344,7 @@ kleaf es una versión preliminar. Pruébalo con registros inventados y haz copia
 - Panel de control: Lo que requiere atención hoy, como lotes a punto de caducar y seguimientos pendientes.
 - Informes: Informes listos para usar y un generador para crear los tuyos, con gráficos y exportación a PDF. Los recordatorios de pago salen como borrador de correo o carta impresa.
 - Historial: Cada cambio, quién o qué lo hizo, y una forma de revertirlo.
+- Acceso de agentes: Actívalo y un agente de IA en el mismo ordenador podrá consultar tu archivo de empresa mientras trabajas. Cada agente tiene sus propios interruptores para lo que puede leer, cambiar y ver.
 
 **Search terms:** ERP, Facturación, Inventario, Ventas, Clientes, Presupuestos, Informes
 
@@ -398,6 +406,7 @@ kleaf è un'anteprima. Provalo con dati inventati e fai dei backup prima di affi
 - Dashboard: Ciò che richiede attenzione oggi, come lotti in scadenza e solleciti da fare.
 - Report: Report pronti e uno strumento per crearne di tuoi, con grafici ed esportazione in PDF. I solleciti di pagamento escono come bozza di email o lettera stampata.
 - Cronologia: Ogni modifica, chi o cosa l'ha fatta, e un modo per annullarla.
+- Accesso degli agenti: Attivalo, e un agente IA sullo stesso computer può consultare il tuo file aziendale mentre lavori. Ogni agente ha i propri interruttori per ciò che può leggere, modificare e vedere.
 
 **Search terms:** ERP, Fatturazione, Magazzino, Vendite, Clienti, Preventivi, Report
 
