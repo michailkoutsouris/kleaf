@@ -40,12 +40,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS arm64, runner: macos-15, arch: arm64 }
-          - { name: macOS x64, runner: macos-15-intel, arch: x64 }
-          - { name: Windows x64, runner: windows-2022, arch: x64 }
-          - { name: Windows arm64, runner: windows-11-arm, arch: arm64 }
-          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
-          - { name: Linux arm64, runner: ubuntu-22.04-arm, arch: arm64 }
+          - { name: macOS arm64, runner: blacksmith-6vcpu-macos-15, arch: arm64 }
+          - { name: macOS x64, runner: blacksmith-6vcpu-macos-15, arch: x64 }
+          - { name: Windows x64, runner: blacksmith-4vcpu-windows-2025, arch: x64 }
+          - { name: Windows arm64, runner: blacksmith-4vcpu-windows-2025, arch: arm64 }
+          - { name: Linux x64, runner: blacksmith-4vcpu-ubuntu-2404, arch: x64 }
+          - { name: Linux arm64, runner: blacksmith-4vcpu-ubuntu-2404-arm, arch: arm64 }
     env:
       APP_VERSION: 0.1.0
     defaults:
@@ -188,9 +188,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS arm64, runner: macos-15, arch: arm64 }
-          - { name: Windows x64, runner: windows-2022, arch: x64 }
-          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
+          - { name: macOS arm64, runner: blacksmith-6vcpu-macos-15, arch: arm64 }
+          - { name: Windows x64, runner: blacksmith-4vcpu-windows-2025, arch: x64 }
+          - { name: Linux x64, runner: blacksmith-4vcpu-ubuntu-2404, arch: x64 }
     defaults:
       run:
         shell: bash
@@ -259,9 +259,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS arm64, runner: macos-15, arch: arm64 }
-          - { name: Windows x64, runner: windows-2022, arch: x64 }
-          - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
+          - { name: macOS arm64, runner: blacksmith-6vcpu-macos-15, arch: arm64 }
+          - { name: Windows x64, runner: blacksmith-4vcpu-windows-2025, arch: x64 }
+          - { name: Linux x64, runner: blacksmith-4vcpu-ubuntu-2404, arch: x64 }
     env:
       # The older version: the newest release once there is one. Until then, the
       # integration branch just before business files were upgraded on open.
