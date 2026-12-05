@@ -55,9 +55,10 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   // Asked for less, the window stops at its minimum: the shell has no narrow layout.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(600, 360));
   // Within a pixel a side: Windows, Linux and an Intel Mac count the window's own edge in.
+  // A size that is off is reported as how far over the minimum it is.
   await expect
-    .poll(() => page.evaluate(() => [innerWidth - 1024, innerHeight - 680].every((over) => over >= 0 && over <= 2)))
-    .toBe(true);
+    .poll(() => page.evaluate(() => [innerWidth - 1024, innerHeight - 680].map((over) => (over >= 0 && over <= 2 ? "minimum" : over))))
+    .toEqual(["minimum", "minimum"]);
   // Beside the window's own buttons (drawn by the app on Windows and Linux), the bar holds only the
   // theme and the language; the other ways in are links at the panel's foot.
   await expect(page.locator(".kleaf-gate-bar .kleaf-gate-tools button")).toHaveCount(2);
