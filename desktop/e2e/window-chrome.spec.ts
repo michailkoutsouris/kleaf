@@ -58,8 +58,9 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   await expect
     .poll(() => page.evaluate(() => [innerWidth - 1024, innerHeight - 680].every((over) => over >= 0 && over <= 2)))
     .toBe(true);
-  // The bar holds only the theme and the language; the other ways in are links at the panel's foot.
-  await expect(page.locator(".kleaf-gate-bar button")).toHaveCount(2);
+  // Beside the window's own buttons (drawn by the app on Windows and Linux), the bar holds only the
+  // theme and the language; the other ways in are links at the panel's foot.
+  await expect(page.locator(".kleaf-gate-bar .kleaf-gate-tools button")).toHaveCount(2);
   const actions = page.locator(".kleaf-unlock-panel .kleaf-gate-ways button");
   await expect(actions).toHaveCount(2);
   for (const action of await actions.all()) await expect(action).toBeInViewport();
