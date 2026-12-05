@@ -255,7 +255,7 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
               <Input
                 id="tax-code-name"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
                 required
                 maxLength={200}
               />
@@ -272,14 +272,14 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
                 max="100"
                 step="0.0001"
                 value={form.rate}
-                onChange={(e) => setForm({ ...form, rate: e.target.value })}
+                onChange={(e) => setForm((form) => ({ ...form, rate: e.target.value }))}
                 required
               />
             </Field>
           </div>
           <Field>
             <FieldLabel htmlFor="tax-code-kind">{t("Kind")}</FieldLabel>
-            <Select value={form.kind} onValueChange={(kind) => setForm({ ...form, kind: kind as TaxKind })}>
+            <Select value={form.kind} onValueChange={(kind) => setForm((form) => ({ ...form, kind: kind as TaxKind }))}>
               <SelectTrigger id="tax-code-kind">
                 <SelectValue />
               </SelectTrigger>
@@ -297,7 +297,7 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             <Textarea
               id="tax-code-note"
               value={form.note}
-              onChange={(e) => setForm({ ...form, note: e.target.value })}
+              onChange={(e) => setForm((form) => ({ ...form, note: e.target.value }))}
               placeholder={t("The legal wording for an exempt or reverse-charge line")}
               maxLength={2000}
               rows={2}
@@ -307,7 +307,7 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             id="tax-code-on-top"
             label={t("Apply on top of earlier taxes")}
             checked={form.applyOnTop}
-            onCheckedChange={(applyOnTop) => setForm({ ...form, applyOnTop })}
+            onCheckedChange={(applyOnTop) => setForm((form) => ({ ...form, applyOnTop }))}
           />
           <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax code")} onClose={onClose} />
         </form>
@@ -367,7 +367,7 @@ function TaxGroupDialog({
             <Input
               id="tax-group-name"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
               required
               maxLength={200}
             />
@@ -392,7 +392,7 @@ function TaxGroupDialog({
             label={t("Business default")}
             checked={form.isDefault}
             disabled={wasDefault}
-            onCheckedChange={(isDefault) => setForm({ ...form, isDefault })}
+            onCheckedChange={(isDefault) => setForm((form) => ({ ...form, isDefault }))}
           />
           <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax group")} onClose={onClose} />
         </form>
