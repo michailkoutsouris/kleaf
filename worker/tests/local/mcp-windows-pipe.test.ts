@@ -5,12 +5,13 @@
 // tests also run agent-pipe-open.exe, the same program built with a pipe anyone
 // may open (tests/local/native-setup.ts). CI names a second local account in
 // KORVIN_SECOND_ACCOUNT, with its password; without one those tests are skipped.
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createConnector } from "../../src/local/connector";
@@ -53,13 +54,18 @@ const reach = (path: string) =>
 /** The same pipe as a client on another computer names it: through the network redirector. */
 const overNetwork = (pipe: string) => pipe.replace("\\\\.\\", "\\\\localhost\\");
 
-/** Opens the pipe as the bridge does, as this account or the second one, and says what happened. */
-const open = (pipe: string, who: "self" | "second account") =>
-  execFileSync(
-    "powershell.exe",
-    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", join(__dirname, "open-pipe-as-account.ps1"), "-Pipe", pipe.replace("\\\\.\\pipe\\", ""), ...(who === "self" ? ["-Self"] : [])],
-    { encoding: "utf8" },
-  ).trim();
+/**
+ * Opens the pipe as the bridge does, as this account or the second one, and says what happened.
+ * Not a blocking call: the app that answers the pipe runs in this process.
+ */
+const open = async (pipe: string, who: "self" | "second account") =>
+  (
+    await promisify(execFile)(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", join(__dirname, "open-pipe-as-account.ps1"), "-Pipe", pipe.replace("\\\\.\\pipe\\", ""), ...(who === "self" ? ["-Self"] : [])],
+      { encoding: "utf8", timeout: 40_000 },
+    )
+  ).stdout.trim();
 
 describe.runIf(process.platform === "win32")("the local connector's named pipe", () => {
   it("is one pipe named after this user's connector, and stops when the connector does", async () => {
@@ -114,14 +120,14 @@ describe.runIf(process.platform === "win32" && SECOND_ACCOUNT)("a client running
   it("cannot open the pipe", async () => {
     const { pipe } = await listening();
 
-    expect(open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} was denied$`, "i"));
-    expect(open(pipe, "self")).toMatch(/ connected: \{"ready":true\}$/);
-  }, 60_000);
+    expect(await open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} was denied$`, "i"));
+    expect(await open(pipe, "self")).toMatch(/ connected: \{"ready":true\}$/);
+  }, 90_000);
 
   it("is refused by the check of its user when the pipe itself would let it in", async () => {
     const { pipe } = await listening("agent-pipe-open.exe");
 
-    expect(open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} connected: \\{"refused":"kleaf refused this connection: it comes from another user account on this computer\\."\\}$`, "i"));
-    expect(open(pipe, "self")).toMatch(/ connected: \{"ready":true\}$/);
-  }, 60_000);
+    expect(await open(pipe, "second account")).toMatch(new RegExp(`\\\\${ACCOUNT} connected: \\{"refused":"kleaf refused this connection: it comes from another user account on this computer\\."\\}$`, "i"));
+    expect(await open(pipe, "self")).toMatch(/ connected: \{"ready":true\}$/);
+  }, 90_000);
 });
