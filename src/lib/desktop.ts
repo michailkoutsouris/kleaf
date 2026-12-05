@@ -47,8 +47,8 @@ export type UpdateState = {
   channel: "github" | "store" | "manual";
 };
 
-/** The local connector for agents (MCP), off by default; `supported` is false on Windows for now. */
-export type LocalConnectorState = { bridgePath?: string; connectorDir?: string; supported: boolean; on: boolean };
+/** The local connector for agents (MCP), off by default. */
+export type LocalConnectorState = { bridgePath?: string; connectorDir?: string; on: boolean };
 
 export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 

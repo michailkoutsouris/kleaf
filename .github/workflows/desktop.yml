@@ -18,6 +18,7 @@ on:
       - "package.json"
       - "bun.lock"
       - "worker/src/**"
+      - "worker/native/**"
       - "worker/drizzle-local/**"
       - "worker/package.json"
       - "worker/bun.lock"

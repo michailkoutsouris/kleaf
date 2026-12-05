@@ -128,9 +128,6 @@ type DesktopSettings = {
   language?: string;
 } & UpdateSettings;
 
-/** The local connector for agents (MCP); Windows has none until its named pipe and peer checks land (#60). */
-const CONNECTOR_SUPPORTED = process.platform !== "win32";
-
 const settings = createJsonFile<DesktopSettings>(join(app.getPath("userData"), "desktop-settings.json"));
 const readSettings = settings.read;
 const saveSettings = settings.update;
@@ -671,16 +668,16 @@ function registerIpc() {
   // Whether it listens: a connector that could not start at launch shows off.
   ipcMain.handle("korvin:local-connector", async (event) => {
     fromApp(event);
-    const reply = CONNECTOR_SUPPORTED ? await call({ op: "connectorStatus" }) : null;
+    const reply = await call({ op: "connectorStatus" });
+    const bridge = process.platform === "win32" ? "kleaf-mcp.exe" : "kleaf-mcp";
     return {
-      bridgePath: app.isPackaged ? join(process.resourcesPath, "kleaf-mcp") : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, "kleaf-mcp"),
+      bridgePath: app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, bridge),
       connectorDir: process.env.LMK_CONNECTOR_DIR,
-      supported: CONNECTOR_SUPPORTED, on: (reply?.body as { on?: boolean } | null)?.on === true };
+      on: (reply.body as { on?: boolean } | null)?.on === true };
   });
   ipcMain.handle("korvin:set-local-connector", async (event, on: unknown) => {
     fromApp(event);
     if (typeof on !== "boolean") return invalid("Turn the local connector on or off.");
-    if (!CONNECTOR_SUPPORTED) return invalid("The local connector is not available on Windows yet.");
     const reply = await call({ op: "connector", on });
     if (reply.status !== 200) return reply;
     connectorOn = on;
@@ -770,7 +767,7 @@ if (!app.requestSingleInstanceLock()) {
     // Sleep locks on every OS; Electron reports screen lock on macOS and Windows only.
     powerMonitor.on("suspend", () => void lockEverywhere());
     powerMonitor.on("lock-screen", () => void lockEverywhere());
-    connectorOn = CONNECTOR_SUPPORTED && (await readSettings()).localConnector === true;
+    connectorOn = (await readSettings()).localConnector === true;
     startService();
     createWindow();
     void updates.start(); // at launch, then daily, while the setting is on

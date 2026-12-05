@@ -38,7 +38,7 @@ vi.mock("@/lib/agent-grants-storage", () => ({
 }));
 
 /** The preload API (desktop/preload.ts) with the local connector as given. */
-function fakeDesktop(state = { supported: true, on: false }) {
+function fakeDesktop(state = { on: false }) {
   return {
     localConnector: vi.fn(async () => state),
     setLocalConnector: vi.fn(async () => ({ status: 200, body: null })),
@@ -61,16 +61,9 @@ describe("Agent access settings", () => {
     await waitFor(() => expect(connector).toBeChecked());
   });
 
-  it("does not offer the connector on Windows yet", async () => {
-    render(<AgentAccessSettingsCard api={fakeDesktop({ supported: false, on: false })} />);
-
-    expect(await screen.findByText("The local connector is not available on Windows yet.")).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Local connector" })).toBeDisabled();
-  });
-
   it("asks for the agent's name, warns what the agent may do with the data, and shows the token only once", async () => {
     const user = userEvent.setup();
-    const api = fakeDesktop({ supported: true, on: true });
+    const api = fakeDesktop({ on: true });
     createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: "", token: "lmk_shown_once" });
     render(<AgentAccessSettingsCard api={api} />);
 

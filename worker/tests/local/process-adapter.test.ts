@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
-import { createConnector, nativePeerUid } from "../../src/local/connector";
+import { createConnector, nativeParts } from "../../src/local/connector";
 import { createProcessAdapter } from "../../src/local/process-adapter";
 import { nativeTarget } from "../../native/build";
 import { createLocalService } from "../../src/local/service";
@@ -197,16 +197,19 @@ describe("desktop process adapter", () => {
     onTestFinished(() => service.lock());
     const dir = join(await mkdtemp(join(tmpdir(), "lmk-")), "connector");
     onTestFinished(() => rm(join(dir, ".."), { recursive: true, force: true }));
-    const handle = createProcessAdapter(service, createConnector(service, { dir, peerUid: nativePeerUid(nativeTarget()) }));
+    const connector = createConnector(service, { dir, ...nativeParts(nativeTarget()) });
+    const handle = createProcessAdapter(service, connector);
+    // The socket in the connector's folder; on Windows the named pipe, which is no file.
+    const listening = async () => (process.platform === "win32" ? (connector.address() ? ["agent.sock"] : []) : readdir(dir).catch(() => []));
 
     expect(await handle({ op: "connectorStatus" })).toEqual({ status: 200, body: { on: false } });
-    expect(await readdir(dir).catch(() => [])).toEqual([]); // nothing listens anywhere
+    expect(await listening()).toEqual([]); // nothing listens anywhere
 
     expect(await handle({ op: "connector", on: true })).toEqual({ status: 200, body: { on: true } });
-    expect(await readdir(dir)).toEqual(["agent.sock"]);
+    expect(await listening()).toEqual(["agent.sock"]);
     expect(await handle({ op: "connectorStatus" })).toEqual({ status: 200, body: { on: true } });
 
     expect(await handle({ op: "connector", on: false })).toEqual({ status: 200, body: { on: false } });
-    expect(await readdir(dir)).toEqual([]);
+    expect(await listening()).toEqual([]);
   });
 });

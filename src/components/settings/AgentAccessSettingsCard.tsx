@@ -92,23 +92,19 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
       <SettingsPanel>
         <SettingsRow
           title={t("Local connector")}
-          description={
-            connector?.supported === false
-              ? t("The local connector is not available on Windows yet.")
-              : t(
-                  "Off by default. When on, agents with a grant connect on this computer, from this user account only, while the business file is unlocked.",
-                )
-          }
+          description={t(
+            "Off by default. When on, agents with a grant connect on this computer, from this user account only, while the business file is unlocked.",
+          )}
         >
           <Switch
             aria-label={t("Local connector")}
             checked={connector?.on ?? false}
-            disabled={!connector?.supported || saving}
+            disabled={!connector || saving}
             onCheckedChange={(on) => void turn(on)}
           />
         </SettingsRow>
         <SettingsRow title={t("MCP server setup")} description={t("Connect an agent using a private stdio configuration.")}>
-          <Button variant="outline" size="settings-inline" disabled={!connector?.supported || !connector.bridgePath || saving}
+          <Button variant="outline" size="settings-inline" disabled={!connector?.bridgePath || saving}
             onClick={() => { setSetup(true); setCreating(true); }}>{t("Set up MCP")}</Button>
         </SettingsRow>
       </SettingsPanel>

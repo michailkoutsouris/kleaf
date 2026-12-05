@@ -3151,7 +3151,6 @@ export const el: Record<string, string> = {
   "An AI agent you run yourself can work with this business file through the local connector, with a grant you create here. Each grant has its own switches for what its agent may do. Nothing leaves this computer through kleaf.": "Ένας πράκτορας τεχνητής νοημοσύνης που εκτελείτε εσείς μπορεί να εργάζεται με αυτό το αρχείο επιχείρησης μέσω του τοπικού συνδέσμου, με μια άδεια που δημιουργείτε εδώ. Κάθε άδεια έχει τους δικούς της διακόπτες για το τι επιτρέπεται να κάνει ο πράκτοράς της. Τίποτα δεν φεύγει από αυτόν τον υπολογιστή μέσω του kleaf.",
   "Create agent grant": "Δημιουργία άδειας πράκτορα",
   "Local connector": "Τοπικός σύνδεσμος",
-  "The local connector is not available on Windows yet.": "Ο τοπικός σύνδεσμος δεν είναι ακόμη διαθέσιμος στα Windows.",
   "Off by default. When on, agents with a grant connect on this computer, from this user account only, while the business file is unlocked.": "Απενεργοποιημένος από προεπιλογή. Όταν είναι ενεργός, οι πράκτορες με άδεια συνδέονται σε αυτόν τον υπολογιστή, μόνο από αυτόν τον λογαριασμό χρήστη, όσο το αρχείο επιχείρησης είναι ξεκλείδωτο.",
   "Created {{date}}": "Δημιουργήθηκε {{date}}",
   "Last connected from {{client}}": "Τελευταία σύνδεση από {{client}}",

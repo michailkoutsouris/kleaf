@@ -1,0 +1,72 @@
+# Seam 2 (the MCP protocol) on Windows: the local connector's named pipe and its
+# checks of who connects (worker/native/agent-pipe.c, spec story 135). A few minutes
+# on each Windows line the runners offer, with a second local account to try as.
+name: MCP bridge on Windows
+
+on:
+  push:
+    branches: [main, "integration/**", "ticket/**"]
+    paths:
+      - "worker/native/**"
+      - "worker/src/local/connector.ts"
+      - "worker/src/local/agent-tools.ts"
+      - "worker/tests/local/mcp-*.test.ts"
+      - "worker/tests/local/native-setup.ts"
+      - "worker/tests/local/open-pipe-as-account.ps1"
+      - ".github/workflows/mcp-windows.yml"
+  pull_request:
+    paths:
+      - "worker/native/**"
+      - "worker/src/local/connector.ts"
+      - "worker/src/local/agent-tools.ts"
+      - "worker/tests/local/mcp-*.test.ts"
+      - "worker/tests/local/native-setup.ts"
+      - "worker/tests/local/open-pipe-as-account.ps1"
+      - ".github/workflows/mcp-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seam2:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows Server 2022 is built from Windows 10 (21H2); Server 2025 and Windows 11 from Windows 11 (24H2).
+          - { name: "Windows 10 line, x64", runner: windows-2022 }
+          - { name: "Windows 11 line, x64", runner: windows-2025 }
+          - { name: "Windows 11, arm64", runner: windows-11-arm }
+    defaults:
+      run:
+        shell: bash
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: A second local account to try the pipe as
+        shell: pwsh
+        run: |
+          # Fourteen characters: `net user` asks a question about a longer one.
+          $password = "Kf9-" + [guid]::NewGuid().ToString("N").Substring(0, 10)
+          Write-Output "::add-mask::$password"
+          net user korvin2 $password /add
+          "KORVIN_SECOND_ACCOUNT=korvin2" >> $env:GITHUB_ENV
+          "KORVIN_SECOND_ACCOUNT_PASSWORD=$password" >> $env:GITHUB_ENV
+      - name: Seam 2 over the named pipe, under Node
+        run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/mcp-bridge.test.ts tests/local/mcp-windows-pipe.test.ts tests/local/process-adapter.test.ts

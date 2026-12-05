@@ -45,6 +45,9 @@ export interface AgentToolDef {
 export const LOCKED_MESSAGE =
   "kleaf is locked. Open kleaf and unlock the business file, with the local connector on in Settings > Agent access.";
 
+/** What a connection from another user account on the computer is told. On Windows the pipe server says it (native/agent-pipe.c). */
+export const OTHER_USER_MESSAGE = "kleaf refused this connection: it comes from another user account on this computer.";
+
 /** What an agent's client is told about the server behind the bridge. */
 export const MCP_SERVER_INFO = { name: "kleaf", version: "1.0.0" };
 

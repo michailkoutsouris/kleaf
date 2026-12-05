@@ -21,9 +21,11 @@ if (app) await rm(app, { recursive: true, force: true });
 await Promise.all(desktopBundles(root, Boolean(app)).map((options) => build(options)));
 
 // The local connector's native parts (worker/native/build.ts): the bridge an
-// agent's client starts, kleaf-mcp, and the peer-check addon the service loads.
-// macOS builds both architectures, Linux its own; Windows has none yet (#60).
-const nativeArches = { darwin: ["arm64", "x64"], linux: [process.arch] }[process.platform] ?? [];
+// agent's client starts, kleaf-mcp, and what checks a connecting peer's user for
+// the service: an addon it loads, or on Windows a program it starts.
+// macOS builds both architectures, Linux and Windows their own.
+const nativeArches = { darwin: ["arm64", "x64"] }[process.platform] ?? [process.arch];
+const peerCheck = process.platform === "win32" ? "agent-pipe.exe" : "peer-user.node";
 for (const arch of nativeArches) execFileSync("bun", ["worker/native/build.ts", "--arch", arch], { stdio: "inherit" });
 
 if (app) {
@@ -34,7 +36,7 @@ if (app) {
   for (const arch of nativeArches) {
     const target = `worker/build/native/${process.platform}-${arch}`;
     await mkdir(join(app, target), { recursive: true });
-    await cp(join(target, "peer-user.node"), join(app, target, "peer-user.node"));
+    await cp(join(target, peerCheck), join(app, target, peerCheck));
   }
   await cp("worker/drizzle-local", join(app, "worker/drizzle-local"), { recursive: true });
 

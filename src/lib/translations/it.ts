@@ -2588,7 +2588,6 @@ export const it: Record<string, string> = {
   "An AI agent you run yourself can work with this business file through the local connector, with a grant you create here. Each grant has its own switches for what its agent may do. Nothing leaves this computer through kleaf.": "Un agente di IA che esegue lei stesso può lavorare con questo file aziendale tramite il connettore locale, con un'autorizzazione che crea qui. Ogni autorizzazione ha i propri interruttori per ciò che il suo agente può fare. Nulla lascia questo computer tramite kleaf.",
   "Create agent grant": "Crea autorizzazione agente",
   "Local connector": "Connettore locale",
-  "The local connector is not available on Windows yet.": "Il connettore locale non è ancora disponibile su Windows.",
   "Off by default. When on, agents with a grant connect on this computer, from this user account only, while the business file is unlocked.": "Disattivato per impostazione predefinita. Quando è attivo, gli agenti con un'autorizzazione si connettono su questo computer, solo da questo account utente, mentre il file aziendale è sbloccato.",
   "Created {{date}}": "Creata il {{date}}",
   "Last connected from {{client}}": "Ultima connessione da {{client}}",

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
+const WINDOWS = process.platform === "win32";
 let app: ElectronApplication | undefined;
 let page: Page;
 
@@ -27,8 +28,9 @@ test.afterEach(async () => {
 
 /** The bridge: the package's, or the one desktop/build.mjs built for running from source. */
 async function bridgePath(app: ElectronApplication) {
-  if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), "kleaf-mcp");
-  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/kleaf-mcp`, import.meta.url));
+  const bridge = WINDOWS ? "kleaf-mcp.exe" : "kleaf-mcp";
+  if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), bridge);
+  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
 }
 
 /** Starts the bridge as an agent's MCP client does and sends it JSON-RPC requests, one per line. */
@@ -59,12 +61,12 @@ function agent(bridge: string, env: Record<string, string>) {
 }
 
 test("the local connector is off until turned on, and a grant made in Settings lets the bridge do what its switches allow until the business file locks", async () => {
-  test.skip(process.platform === "win32", "The local connector comes to Windows with its named pipe (#60).");
   const connectorDir = join(space.dir, "connector");
   const socket = join(connectorDir, "agent.sock");
   ({ app, page } = await launch(space.userData, { LMK_CONNECTOR_DIR: connectorDir }));
   await createBusinessFile(app, page, join(space.dir, "Agents.korvin"));
-  expect(existsSync(socket)).toBe(false);
+  // macOS and Linux listen on a socket in a folder of this user's; Windows on a named pipe, which is no file.
+  if (!WINDOWS) expect(existsSync(socket)).toBe(false);
 
   await goTo(page, "/settings/organization?tab=settings-agents");
   const section = page.getByRole("region", { name: "Agent access" });
@@ -79,8 +81,10 @@ test("the local connector is off until turned on, and a grant made in Settings l
   expect(config.env.LMK_GRANT).toMatch(/^lmk_/);
   expect(config.env.LMK_CONNECTOR_DIR).toBe(connectorDir);
   expect(config.command).toBe(await bridgePath(app));
-  expect(statSync(socket).isSocket()).toBe(true);
-  expect(statSync(connectorDir).mode & 0o777).toBe(0o700);
+  if (!WINDOWS) {
+    expect(statSync(socket).isSocket()).toBe(true);
+    expect(statSync(connectorDir).mode & 0o777).toBe(0o700);
+  }
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(section.getByText("Claude Desktop")).toBeVisible();
 
