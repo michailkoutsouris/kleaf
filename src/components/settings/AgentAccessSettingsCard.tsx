@@ -1,7 +1,8 @@
-// Settings > Agent access, in the desktop app (spec stories 125, 126, 129, 133):
+// Settings > Agents, in the desktop app (spec stories 125, 126, 129, 133, #81):
 // the local connector, off by default and kept on this computer, and the agent
-// grants, kept in the business file. A grant's token is shown once, in the
-// dialog that creates it, and never again.
+// grants, kept in the business file. Each grant has its own switches for what
+// its agent may do. A grant's token is shown once, in the dialog that creates
+// it, and never again.
 import { useEffect, useState } from "react";
 
 import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
@@ -12,13 +13,22 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Check, Copy, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { createAgentGrant, revokeAgentGrant, type AgentGrant } from "@/lib/agent-grants-storage";
+import {
+  AGENT_AREAS,
+  createAgentGrant,
+  revokeAgentGrant,
+  updateAgentGrant,
+  type AgentArea,
+  type AgentGrant,
+  type AgentGrantSwitches,
+} from "@/lib/agent-grants-storage";
 import { desktopErrorText, type KorvinDesktop, type LocalConnectorState } from "@/lib/desktop";
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api as rpc } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -57,7 +67,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
     setRevokeBusy(true);
     try {
       await revokeAgentGrant(grant.id);
-      toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer read this business file.").replace("{{name}}", grant.agentName) });
+      toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer use this business file.").replace("{{name}}", grant.agentName) });
       setRevoking(null);
     } catch (error) {
       toast({ title: t("Couldn't revoke the agent grant"), description: errorText(error), variant: "destructive" });
@@ -71,7 +81,7 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
       aria-label={t("Agent access")}
       title={t("Agent access")}
       description={t(
-        "An AI agent you run yourself can search this business file's catalog and read its stock levels through the local connector, with a grant you create here. Prices are never shared, and nothing leaves this computer through kleaf.",
+        "An AI agent you run yourself can work with this business file through the local connector, with a grant you create here. Each grant has its own switches for what its agent may do. Nothing leaves this computer through kleaf.",
       )}
       actions={
         <Button variant="ghost" onClick={() => { setSetup(false); setCreating(true); }}>
@@ -101,35 +111,16 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
           <Button variant="outline" size="settings-inline" disabled={!connector?.supported || !connector.bridgePath || saving}
             onClick={() => { setSetup(true); setCreating(true); }}>{t("Set up MCP")}</Button>
         </SettingsRow>
-        {(grants ?? []).map((grant) => (
-          <SettingsRow
-            key={grant.id}
-            title={grant.agentName}
-            description={[
-              t("Created {{date}}").replace("{{date}}", formatDate(grant.createdAt)),
-              grant.clientLabel ? t("Last connected from {{client}}").replace("{{client}}", grant.clientLabel) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          >
-            <Button
-              variant="outline"
-              size="settings-action"
-              className="kleaf-dialog-danger-action"
-              aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
-              onClick={() => setRevoking(grant)}
-            >
-              <SettingsButtonContent icon={<Trash2 className="h-4 w-4" />} label={t("Revoke")} showLabelOnMobile />
-            </Button>
-          </SettingsRow>
-        ))}
       </SettingsPanel>
       {grants?.length === 0 ? <SettingsEmptyState icon={Robot}>{t("No agent has a grant.")}</SettingsEmptyState> : null}
+      {(grants ?? []).map((grant) => (
+        <AgentGrantPanel key={grant.id} grant={grant} onRevoke={() => setRevoking(grant)} />
+      ))}
 
       <DeleteConfirmDialog
         open={Boolean(revoking)}
         title={t("Revoke agent grant?")}
-        description={t("The agent can no longer read this business file. To let it back in, create a new grant.")}
+        description={t("The agent can no longer use this business file. To let it back in, create a new grant.")}
         itemName={revoking?.agentName}
         holdLabel={t("Hold to revoke")}
         isLoading={revokeBusy}
@@ -142,6 +133,149 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
         {creating ? <CreateGrantDialog api={api} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
       </Dialog>
     </SettingsSection>
+  );
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+const CHANGE_CAPS = [10, 50, 200, 1000];
+
+/** Each area's name and what it holds, as the person reads them. */
+const areaText = (area: AgentArea): [string, string] =>
+  ({
+    sales: [t("Sales and customers"), t("Customers, leads, quotes, sales and invoices. Invoices can be read, never issued.")],
+    stock: [t("Catalog and stock"), t("Products, services, stock levels and stock movements.")],
+    purchasing: [t("Suppliers and purchasing"), t("Suppliers, purchase orders and expenses.")],
+    schedule: [t("Calendar and appointments"), t("Calendar events and service appointments.")],
+    workshop: [t("Vehicles and workshop"), t("Vehicles, repair orders, rentals and vehicles for sale.")],
+    stays: [t("Bookings"), t("Accommodation bookings and their guests.")],
+    business: [t("Business"), t("Locations, staff, shifts, reports and History. Settings can be read, never changed.")],
+  })[area] as [string, string];
+
+/** One agent's grant: every switch saves at once, and the agent's next call follows it. */
+function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () => void }) {
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const named = (text: string) => text.replace("{{name}}", grant.agentName);
+
+  const save = async (switches: Partial<AgentGrantSwitches>) => {
+    setSaving(true);
+    try {
+      await updateAgentGrant(grant.id, switches);
+    } catch (error) {
+      toast({ title: t("Couldn't save changes"), description: errorText(error), variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+  const toggle = (label: string, checked: boolean, switches: (on: boolean) => Partial<AgentGrantSwitches>) => (
+    <Switch aria-label={named(label)} checked={checked} disabled={saving} onCheckedChange={(on) => void save(switches(on))} />
+  );
+
+  const ended = grant.expiresAt != null && grant.expiresAt <= Date.now();
+  const state = !grant.enabled ? t("Paused") : ended ? t("Access ended") : null;
+  return (
+    <SettingsPanel role="group" aria-label={grant.agentName} className="mt-4">
+      <SettingsRow
+        className="bg-secondary/50"
+        title={state ? `${grant.agentName} · ${state}` : grant.agentName}
+        description={[
+          t("Created {{date}}").replace("{{date}}", formatDate(grant.createdAt)),
+          grant.lastUsedAt ? t("Last used {{when}}").replace("{{when}}", formatTimeAgo(grant.lastUsedAt)) : null,
+          grant.clientLabel ? t("Last connected from {{client}}").replace("{{client}}", grant.clientLabel) : null,
+          grant.changesTotal
+            ? t("Changes: {{count}}, today {{today}}").replace("{{count}}", String(grant.changesTotal)).replace("{{today}}", String(grant.changesToday))
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        {toggle(t("{{name}} is on"), grant.enabled, (enabled) => ({ enabled }))}
+      </SettingsRow>
+
+      <p className="kleaf-eyebrow border-b border-border px-5 pb-2 pt-4">{t("What it may do")}</p>
+      <SettingsRow title={t("Read records")} description={t("Search and list records in the areas switched on below.")}>
+        {toggle(t("{{name}} may read records"), grant.canRead, (canRead) => ({ canRead }))}
+      </SettingsRow>
+      <SettingsRow
+        title={t("Add and change records")}
+        description={t("A change applies at once. History shows it under this agent's name, and you can reverse it there. An agent can never delete a record.")}
+      >
+        {toggle(t("{{name}} may add and change records"), grant.canChange, (canChange) => ({ canChange }))}
+      </SettingsRow>
+      <SettingsRow
+        title={t("See prices")}
+        description={t(
+          "Selling prices, costs and money totals. When off, those fields are left out and the agent cannot set them. Some records, such as orders, quotes and stock items, can then be added but not edited.",
+        )}
+      >
+        {toggle(t("{{name}} may see prices"), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}
+      </SettingsRow>
+
+      <p className="kleaf-eyebrow border-b border-border px-5 pb-2 pt-4">{t("Where")}</p>
+      {AGENT_AREAS.map((area) => {
+        const [title, description] = areaText(area);
+        return (
+          <SettingsRow key={area} title={title} description={description}>
+            {toggle(`{{name}}: ${title}`, grant.areas.includes(area), (on) => ({
+              areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))),
+            }))}
+          </SettingsRow>
+        );
+      })}
+
+      <p className="kleaf-eyebrow border-b border-border px-5 pb-2 pt-4">{t("Limits")}</p>
+      <SettingsRow
+        title={t("Access ends")}
+        description={
+          grant.expiresAt == null
+            ? t("This agent's access lasts until you revoke the grant.")
+            : t("The agent is refused from {{date}}.").replace("{{date}}", formatDate(grant.expiresAt))
+        }
+      >
+        <Select
+          value=""
+          disabled={saving}
+          onValueChange={(days) => void save({ expiresAt: days === "never" ? null : Date.now() + Number(days) * DAY })}
+        >
+          <SelectTrigger aria-label={named(t("When {{name}}'s access ends"))}>
+            <SelectValue placeholder={grant.expiresAt == null ? t("Never") : formatDate(grant.expiresAt)} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="never">{t("Never")}</SelectItem>
+            {[1, 7, 30, 90].map((days) => (
+              <SelectItem key={days} value={String(days)}>
+                {days === 1 ? t("In 1 day") : t("In {{count}} days").replace("{{count}}", String(days))}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingsRow>
+      <SettingsRow title={t("Changes per day")} description={t("Further changes are refused until the next day.")}>
+        <Select value={String(grant.dailyChangeCap)} disabled={saving} onValueChange={(cap) => void save({ dailyChangeCap: Number(cap) })}>
+          <SelectTrigger aria-label={named(t("Changes {{name}} may make in a day"))}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[...new Set([...CHANGE_CAPS, grant.dailyChangeCap])].sort((a, b) => a - b).map((cap) => (
+              <SelectItem key={cap} value={String(cap)}>
+                {cap}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingsRow>
+      <SettingsRow title={t("Revoke this grant")} description={t("The agent's token stops working at once.")}>
+        <Button
+          variant="outline"
+          size="settings-action"
+          className="kleaf-dialog-danger-action"
+          aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
+          onClick={onRevoke}
+        >
+          <SettingsButtonContent icon={<Trash2 className="h-4 w-4" />} label={t("Revoke")} showLabelOnMobile />
+        </Button>
+      </SettingsRow>
+    </SettingsPanel>
   );
 }
 
@@ -216,9 +350,10 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KorvinDesk
       <div className="space-y-4">
         <p className="text-sm font-medium text-destructive">
           {t(
-            "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with this business file's catalog and stock levels.",
+            "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with the parts of this business file you switch on for it.",
           )}
         </p>
+        <p className="text-sm">{t("A new grant can read the catalog and stock, without prices. You switch on more after creating it.")}</p>
         {setup && !setup.on && <p className="text-sm">{t("Creating this grant also turns on the local connector.")}</p>}
         <Field>
           <FieldLabel htmlFor="agent-name">{t("Agent name")}</FieldLabel>

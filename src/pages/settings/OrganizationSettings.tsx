@@ -175,6 +175,7 @@ const OrganizationSettings = () => {
     { id: "settings-documents", label: t("Documents and taxes") },
     { id: "settings-computer", label: t("This computer") },
     { id: "settings-security", label: t("Security and data") },
+    ...(desktop ? [{ id: "settings-agents", label: t("Agents") }] : []),
     { id: "settings-about", label: t("About") },
   ];
   const requestedTab = searchParams.get("tab") ?? (searchParams.has("about") ? "settings-about" : null);
@@ -333,12 +334,15 @@ const OrganizationSettings = () => {
           {/* ── Backups (desktop app only) ────────────────────────── */}
           <BackupSettingsCard />
 
-          {/* ── Agent access: the local connector and agent grants (desktop app only) ── */}
-          {desktop ? <AgentAccessSettingsCard api={desktop} /> : null}
-
           {/* ── Recovery key and database key: the dangerous settings, last on the page ── */}
           <BusinessFileKeys />
         </TabsContent>
+        {/* ── Agents: the local connector and each agent's grant (desktop app only) ── */}
+        {desktop ? (
+          <TabsContent value="settings-agents" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
+            <AgentAccessSettingsCard api={desktop} />
+          </TabsContent>
+        ) : null}
         <TabsContent value="settings-about" className="mt-0 min-w-0">
           <AboutSettingsCard />
         </TabsContent>

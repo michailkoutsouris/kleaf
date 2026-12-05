@@ -8,8 +8,24 @@ import type { KorvinDesktop } from "@/lib/desktop";
 
 const createAgentGrantMock = vi.hoisted(() => vi.fn());
 const revokeAgentGrantMock = vi.hoisted(() => vi.fn());
+const updateAgentGrantMock = vi.hoisted(() => vi.fn());
 const grants = vi.hoisted(() => [
-  { id: "AGT-TEST0001", agentName: "Claude Desktop", clientLabel: "claude-ai 0.14.1", createdAt: "2026-11-20T10:00:00.000Z" },
+  {
+    id: "AGT-TEST0001",
+    agentName: "Claude Desktop",
+    clientLabel: "claude-ai 0.14.1",
+    lastUsedAt: null,
+    createdAt: "2026-11-20T10:00:00.000Z",
+    enabled: true,
+    canRead: true,
+    canChange: false,
+    canSeePrices: false,
+    areas: ["stock"],
+    expiresAt: null,
+    dailyChangeCap: 50,
+    changesToday: 3,
+    changesTotal: 14,
+  },
 ]);
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants, isPending: false }) }));
@@ -17,6 +33,8 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/lib/agent-grants-storage", () => ({
   createAgentGrant: (...args: unknown[]) => createAgentGrantMock(...args),
   revokeAgentGrant: (...args: unknown[]) => revokeAgentGrantMock(...args),
+  updateAgentGrant: (...args: unknown[]) => updateAgentGrantMock(...args),
+  AGENT_AREAS: ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"],
 }));
 
 /** The preload API (desktop/preload.ts) with the local connector as given. */
@@ -72,6 +90,32 @@ describe("Agent access settings", () => {
     await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.queryByText("lmk_shown_once")).not.toBeInTheDocument();
+  });
+
+  it("shows each agent's switches as the grant has them, and saves a switch the moment it is turned", async () => {
+    const user = userEvent.setup();
+    updateAgentGrantMock.mockResolvedValue(undefined);
+    render(<AgentAccessSettingsCard api={fakeDesktop()} />);
+    const agent = within(screen.getByRole("group", { name: "Claude Desktop" }));
+    const toggle = (name: string) => agent.getByRole("switch", { name });
+
+    expect(agent.getByText(/Changes: 14, today 3/)).toBeInTheDocument();
+    expect(toggle("Claude Desktop is on")).toBeChecked();
+    expect(toggle("Claude Desktop may read records")).toBeChecked();
+    expect(toggle("Claude Desktop may add and change records")).not.toBeChecked();
+    expect(toggle("Claude Desktop may see prices")).not.toBeChecked();
+    expect(toggle("Claude Desktop: Catalog and stock")).toBeChecked();
+    expect(toggle("Claude Desktop: Sales and customers")).not.toBeChecked();
+
+    await user.click(toggle("Claude Desktop may add and change records"));
+    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { canChange: true });
+    await user.click(toggle("Claude Desktop is on"));
+    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { enabled: false });
+    // An area is added to the ones already on, in the order the page lists them.
+    await user.click(toggle("Claude Desktop: Sales and customers"));
+    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { areas: ["sales", "stock"] });
+    await user.click(toggle("Claude Desktop: Catalog and stock"));
+    expect(updateAgentGrantMock).toHaveBeenLastCalledWith("AGT-TEST0001", { areas: [] });
   });
 
   it("lists each grant with the client it reported as a label, and revokes it", async () => {

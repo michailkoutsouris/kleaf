@@ -52,10 +52,14 @@ feature that is planned but not in the app yet is marked as such.
 - **Someone at the unlocked computer.** While the business file is unlocked,
   anyone using the computer sees what you see. Lock the app (File > Lock) or
   the computer when you step away, and keep the idle period short.
-- **An agent with a grant sending what it reads online.** With the local
-  connector on (Settings > Agent access, off by default), an agent grant lets
-  an AI agent you choose search the open business file's catalog and read its
-  stock levels, without prices, a limited number of rows and calls at a time.
+- **An agent with a grant sending what it reads online, or changing records.**
+  With the local connector on (Settings > Agents, off by default), an agent
+  grant lets an AI agent you choose work with the open business file as far as
+  the grant's switches go: a new grant reads the catalog and stock levels
+  without prices, and you can switch on other areas, prices, and adding and
+  changing records. An agent never deletes, and its changes are in History
+  under its name, where you can reverse them. Rows and calls are limited, and
+  so are changes in a day.
   kleaf itself sends nothing online, but what the agent does with
   what it reads, such as sending it to its own online model, is up to the
   agent and its provider. Grant access only to agents you trust, and revoke

@@ -24,7 +24,9 @@ companies are involved.
   the public issue tracker in your browser, and an email draft opens in your
   mail app. The app itself sends nothing.
 - **Agent access is off unless you turn it on.** You can let an AI agent that
-  you run on the same computer search the catalog and read stock levels. kleaf
+  you run on the same computer work with your business file. Each agent has its
+  own switches in Settings > Agents: what it may read, whether it may add and
+  change records, whether it sees prices, and which areas it reaches. kleaf
   sends nothing anywhere when you do. What that agent does with what it reads,
   including sending it to its maker, is covered by the agent's own terms.
 
