@@ -73,3 +73,5 @@ jobs:
       # Only its connector test: the file's others fail on Windows when they delete a business file that is still open.
       - name: The connector's switch, as the app turns it on and off
         run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/process-adapter.test.ts -t "local connector"
+      - name: Sizes of what was built (docs/adr/0005-mcp-bridge-native-relay.md)
+        run: wc -c build/native/*/*.exe
