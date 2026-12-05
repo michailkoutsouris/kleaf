@@ -87,11 +87,11 @@ describe("a grant's switches", () => {
     expect((await run(service, token, "change_records", "customers.upsertCustomer", customer)).result).toMatchObject({ fullName: "Agent Made Co" });
   });
 
-  it("apply a change at once under the agent's name, count it, and stop at the day's cap", async () => {
+  it("apply a change at once under the agent's name and count it by the day", async () => {
     let clock = Date.parse("2026-12-05T10:00:00Z");
     const { service } = await freshBusinessFile({ now: () => new Date(clock) });
     const { id, token } = await grantToken(service);
-    await update(service, id, { areas: ["sales"], canChange: true, dailyChangeCap: 2 });
+    await update(service, id, { areas: ["sales"], canChange: true });
     const grant = async () => ((await call(service, "agentGrants.listGrants")) as Array<Record<string, unknown>>)[0];
 
     // The same arguments twice are two changes: an agent's repeat is not a retry.
@@ -102,11 +102,6 @@ describe("a grant's switches", () => {
     expect(entries.slice(0, 2).map((entry: { changeSource: string }) => entry.changeSource)).toEqual(["mcp:Claude Desktop", "mcp:Claude Desktop"]);
     expect(await grant()).toMatchObject({ changesToday: 2, changesTotal: 2 });
 
-    await expect(run(service, token, "change_records", "customers.upsertCustomer", customer)).rejects.toMatchObject({
-      status: 429,
-      code: "AGENT_CHANGE_CAP",
-      message: "This agent has made the 2 changes its grant allows in a day. It may make more tomorrow.",
-    });
     // A refused or failed change is not counted.
     await expect(run(service, token, "change_records", "customers.upsertCustomer", {})).rejects.toBeTruthy();
     expect(await grant()).toMatchObject({ changesToday: 2, changesTotal: 2 });
@@ -125,7 +120,7 @@ describe("a grant's switches", () => {
     for (const [tool, operation, args] of [
       ["change_records", "inventory.deleteInventoryItem", { id: bolt.id }],
       ["change_records", "settings.updateSettings", { businessName: "Mine now" }],
-      ["change_records", "agentGrants.updateGrant", { id, dailyChangeCap: 1000 }],
+      ["change_records", "agentGrants.updateGrant", { id, canChange: true }],
       ["change_records", "agentGrants.createGrant", { agentName: "Another" }],
       ["read_records", "agentGrants.listGrants", {}],
       ["change_records", "activity.reverse", { id: "1" }],

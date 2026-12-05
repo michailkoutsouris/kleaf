@@ -111,29 +111,25 @@ describe("agent grants", () => {
       canChange: false,
       canSeePrices: false,
       areas: ["stock"],
-      expiresAt: null,
-      dailyChangeCap: 50,
       changesToday: 0,
       changesTotal: 0,
       lastUsedAt: null,
     };
     expect(plain).toMatchObject(switches);
 
-    const ends = Date.parse("2027-01-31T00:00:00Z");
-    const changed = await update({ id: plain.id, canChange: true, canSeePrices: true, areas: ["sales", "stock"], expiresAt: ends, dailyChangeCap: 5 });
-    expect(changed).toMatchObject({ ...switches, canChange: true, canSeePrices: true, areas: ["sales", "stock"], expiresAt: ends, dailyChangeCap: 5 });
+    const changed = await update({ id: plain.id, canChange: true, canSeePrices: true, areas: ["sales", "stock"] });
+    expect(changed).toMatchObject({ ...switches, canChange: true, canSeePrices: true, areas: ["sales", "stock"] });
     // Only what was sent changes.
-    expect(await update({ id: plain.id, enabled: false, expiresAt: null })).toMatchObject({ enabled: false, canChange: true, expiresAt: null, dailyChangeCap: 5 });
+    expect(await update({ id: plain.id, enabled: false })).toMatchObject({ enabled: false, canChange: true, canSeePrices: true });
     expect((await listGrants(service))[0]).toMatchObject({ id: plain.id, enabled: false, areas: ["sales", "stock"] });
 
     await expect(update({ id: plain.id, areas: ["payroll"] })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
-    await expect(update({ id: plain.id, dailyChangeCap: 0 })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     await service.dispatch("agentGrants.revokeGrant", { id: plain.id, clientMutationId: crypto.randomUUID() }, "desktop");
     await expect(update({ id: plain.id, enabled: true })).rejects.toMatchObject({ status: 404 });
   });
 
-  it("refuse a paused grant and one whose access has ended, from the next call", async () => {
-    let clock = Date.parse("2026-12-05T10:00:00Z");
+  it("refuse a paused grant from the next call, and take it back once it is switched on", async () => {
+    const clock = Date.parse("2026-12-05T10:00:00Z");
     const { service } = await freshBusinessFile({ now: () => new Date(clock) });
     const update = (args: Record<string, unknown>) =>
       service.dispatch("agentGrants.updateGrant", { clientMutationId: crypto.randomUUID(), ...args }, "desktop");
@@ -141,12 +137,9 @@ describe("agent grants", () => {
 
     await update({ id: grant.id, enabled: false });
     await expect(service.authorizeAgent(grant.token!)).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED", message: expect.stringContaining("paused") });
-    await update({ id: grant.id, enabled: true, expiresAt: clock + 60_000 });
+    await update({ id: grant.id, enabled: true });
     await expect(service.authorizeAgent(grant.token!)).resolves.toMatchObject({ grantId: grant.id });
     expect((await listGrants(service))[0]).toMatchObject({ lastUsedAt: clock });
-
-    clock += 60_000;
-    await expect(service.authorizeAgent(grant.token!)).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED", message: expect.stringContaining("ended") });
   });
 
   it("put the agent's name in History, where its change can be undone", async () => {

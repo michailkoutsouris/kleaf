@@ -58,8 +58,7 @@ feature that is planned but not in the app yet is marked as such.
   the grant's switches go: a new grant reads the catalog and stock levels
   without prices, and you can switch on other areas, prices, and adding and
   changing records. An agent never deletes, and its changes are in History
-  under its name, where you can reverse them. Rows and calls are limited, and
-  so are changes in a day.
+  under its name, where you can reverse them. Rows and calls are limited.
   kleaf itself sends nothing online, but what the agent does with
   what it reads, such as sending it to its own online model, is up to the
   agent and its provider. Grant access only to agents you trust, and revoke

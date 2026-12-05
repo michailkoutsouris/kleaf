@@ -33,19 +33,17 @@ const mapGrant = (row: GrantRow, today: string, activity: GrantActivity = {}) =>
   canChange: row.canChange,
   canSeePrices: row.canSeePrices,
   areas: row.areas,
-  expiresAt: row.expiresAt,
-  dailyChangeCap: row.dailyChangeCap,
   changesToday: row.changesOn === today ? row.changesThatDay : 0,
   changesTotal: row.changesTotal,
 });
 
-/** The switches and limits in `args`, each only when it was sent. */
+/** The switches in `args`, each only when it was sent. */
 const permissionsIn = (args: Record<string, unknown>) =>
   Object.fromEntries(
-    (["enabled", "canRead", "canChange", "canSeePrices", "areas", "expiresAt", "dailyChangeCap"] as const)
+    (["enabled", "canRead", "canChange", "canSeePrices", "areas"] as const)
       .filter((name) => args[name] !== undefined)
       .map((name) => [name, args[name]]),
-  ) as Partial<Pick<GrantRow, "enabled" | "canRead" | "canChange" | "canSeePrices" | "areas" | "expiresAt" | "dailyChangeCap">>;
+  ) as Partial<Pick<GrantRow, "enabled" | "canRead" | "canChange" | "canSeePrices" | "areas">>;
 
 const POLICY = { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } as const;
 

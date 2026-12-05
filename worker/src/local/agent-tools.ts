@@ -140,7 +140,7 @@ export const AGENT_TOOLS: AgentToolDef[] = [
   },
 ];
 
-type AgentGrant = AgentPermissions & { grantId: string; changeSource: ChangeSource; dailyChangeCap: number; changesToday: number };
+type AgentGrant = AgentPermissions & { grantId: string; changeSource: ChangeSource };
 
 type AgentDispatch = {
   authorizeAgent(token: string, clientLabel?: string | null): Promise<AgentGrant>;
@@ -221,13 +221,6 @@ export async function runAgentTool(
       if (kind === "change") await keepHiddenFields(service, grant, operation, args);
     }
     if (kind === "change") {
-      if (grant.changesToday >= grant.dailyChangeCap) {
-        throw new RpcError({
-          status: 429,
-          code: "AGENT_CHANGE_CAP",
-          message: `This agent has made the ${grant.dailyChangeCap} changes its grant allows in a day. It may make more tomorrow.`,
-        });
-      }
       // The service's own fields: a fresh id a call, so an agent's repeat is a new change.
       delete args.deviceId;
       delete args.syncId;

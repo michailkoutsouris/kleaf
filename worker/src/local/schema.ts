@@ -1886,8 +1886,6 @@ export const agentGrants = sqliteTable(
     canChange: bool().notNull().default(false),
     canSeePrices: bool().notNull().default(false),
     areas: text({ mode: "json" }).$type<AgentArea[]>().notNull().default(["stock"]),
-    expiresAt: integer(),
-    dailyChangeCap: integer().notNull().default(50),
     // The agent's changes: how many on `changesOn` (a date in the business's time zone), and in all.
     changesOn: text(),
     changesThatDay: integer().notNull().default(0),

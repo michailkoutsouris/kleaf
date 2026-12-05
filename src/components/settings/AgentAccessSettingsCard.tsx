@@ -3,18 +3,18 @@
 // grants, kept in the business file. Each grant has its own switches for what
 // its agent may do. A grant's token is shown once, in the dialog that creates
 // it, and never again.
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Check, Copy, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
+import { Check, ChevronDown, Copy, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -30,6 +30,7 @@ import {
 import { desktopErrorText, type KorvinDesktop, type LocalConnectorState } from "@/lib/desktop";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { api as rpc } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
@@ -132,9 +133,6 @@ export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
   );
 }
 
-const DAY = 24 * 60 * 60 * 1000;
-const CHANGE_CAPS = [10, 50, 200, 1000];
-
 /** Each area's name and what it holds, as the person reads them. */
 const areaText = (area: AgentArea): [string, string] =>
   ({
@@ -151,6 +149,9 @@ const areaText = (area: AgentArea): [string, string] =>
 function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () => void }) {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  // The areas are set once, if ever: they stay folded away under Advanced.
+  const [advanced, setAdvanced] = useState(false);
+  const areasId = useId();
   const named = (text: string) => text.replace("{{name}}", grant.agentName);
 
   const save = async (switches: Partial<AgentGrantSwitches>) => {
@@ -167,13 +168,11 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
     <Switch aria-label={named(label)} checked={checked} disabled={saving} onCheckedChange={(on) => void save(switches(on))} />
   );
 
-  const ended = grant.expiresAt != null && grant.expiresAt <= Date.now();
-  const state = !grant.enabled ? t("Paused") : ended ? t("Access ended") : null;
   return (
     <SettingsPanel role="group" aria-label={grant.agentName} className="mt-4">
       <SettingsRow
         className="bg-secondary/50"
-        title={state ? `${grant.agentName} · ${state}` : grant.agentName}
+        title={grant.enabled ? grant.agentName : `${grant.agentName} · ${t("Paused")}`}
         description={[
           t("Created {{date}}").replace("{{date}}", formatDate(grant.createdAt)),
           grant.lastUsedAt ? t("Last used {{when}}").replace("{{when}}", formatTimeAgo(grant.lastUsedAt)) : null,
@@ -207,59 +206,38 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
         {toggle(t("{{name}} may see prices"), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}
       </SettingsRow>
 
-      <p className="kleaf-eyebrow border-b border-border px-5 pb-2 pt-4">{t("Where")}</p>
-      {AGENT_AREAS.map((area) => {
-        const [title, description] = areaText(area);
-        return (
-          <SettingsRow key={area} title={title} description={description}>
-            {toggle(`{{name}}: ${title}`, grant.areas.includes(area), (on) => ({
-              areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))),
-            }))}
-          </SettingsRow>
-        );
-      })}
-
-      <p className="kleaf-eyebrow border-b border-border px-5 pb-2 pt-4">{t("Limits")}</p>
       <SettingsRow
-        title={t("Access ends")}
-        description={
-          grant.expiresAt == null
-            ? t("This agent's access lasts until you revoke the grant.")
-            : t("The agent is refused from {{date}}.").replace("{{date}}", formatDate(grant.expiresAt))
-        }
+        title={t("Advanced")}
+        description={t("The parts of the business this agent reaches: {{count}} of {{total}} are on.")
+          .replace("{{count}}", String(grant.areas.length))
+          .replace("{{total}}", String(AGENT_AREAS.length))}
       >
-        <Select
-          value=""
-          disabled={saving}
-          onValueChange={(days) => void save({ expiresAt: days === "never" ? null : Date.now() + Number(days) * DAY })}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={named(t("Advanced settings for {{name}}"))}
+          aria-expanded={advanced}
+          aria-controls={areasId}
+          onClick={() => setAdvanced((open) => !open)}
         >
-          <SelectTrigger aria-label={named(t("When {{name}}'s access ends"))}>
-            <SelectValue placeholder={grant.expiresAt == null ? t("Never") : formatDate(grant.expiresAt)} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="never">{t("Never")}</SelectItem>
-            {[1, 7, 30, 90].map((days) => (
-              <SelectItem key={days} value={String(days)}>
-                {days === 1 ? t("In 1 day") : t("In {{count}} days").replace("{{count}}", String(days))}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-fast ease-kleaf", !advanced && "-rotate-90")} />
+        </Button>
       </SettingsRow>
-      <SettingsRow title={t("Changes per day")} description={t("Further changes are refused until the next day.")}>
-        <Select value={String(grant.dailyChangeCap)} disabled={saving} onValueChange={(cap) => void save({ dailyChangeCap: Number(cap) })}>
-          <SelectTrigger aria-label={named(t("Changes {{name}} may make in a day"))}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[...new Set([...CHANGE_CAPS, grant.dailyChangeCap])].sort((a, b) => a - b).map((cap) => (
-              <SelectItem key={cap} value={String(cap)}>
-                {cap}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </SettingsRow>
+      <CollapsibleRegion open={advanced}>
+        <div id={areasId} className="border-b border-border">
+          {AGENT_AREAS.map((area) => {
+            const [title, description] = areaText(area);
+            return (
+              <SettingsRow key={area} title={title} description={description}>
+                {toggle(`{{name}}: ${title}`, grant.areas.includes(area), (on) => ({
+                  areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))),
+                }))}
+              </SettingsRow>
+            );
+          })}
+        </div>
+      </CollapsibleRegion>
+
       <SettingsRow title={t("Revoke this grant")} description={t("The agent's token stops working at once.")}>
         <Button
           variant="outline"

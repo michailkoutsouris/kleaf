@@ -21,8 +21,6 @@ const grants = vi.hoisted(() => [
     canChange: false,
     canSeePrices: false,
     areas: ["stock"],
-    expiresAt: null,
-    dailyChangeCap: 50,
     changesToday: 3,
     changesTotal: 14,
   },
@@ -97,6 +95,16 @@ describe("Agent access settings", () => {
     expect(toggle("Claude Desktop may read records")).toBeChecked();
     expect(toggle("Claude Desktop may add and change records")).not.toBeChecked();
     expect(toggle("Claude Desktop may see prices")).not.toBeChecked();
+    // No limits to set: a grant lasts until it is revoked, and nothing caps its changes.
+    expect(agent.queryByText("Limits")).not.toBeInTheDocument();
+    expect(agent.queryByRole("combobox")).not.toBeInTheDocument();
+    // The areas are folded away under Advanced until it is opened.
+    expect(agent.getByText("The parts of the business this agent reaches: 1 of 7 are on.")).toBeInTheDocument();
+    expect(agent.queryByRole("switch", { name: "Claude Desktop: Catalog and stock" })).not.toBeInTheDocument();
+    const advanced = agent.getByRole("button", { name: "Advanced settings for Claude Desktop" });
+    expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await user.click(advanced);
+    expect(advanced).toHaveAttribute("aria-expanded", "true");
     expect(toggle("Claude Desktop: Catalog and stock")).toBeChecked();
     expect(toggle("Claude Desktop: Sales and customers")).not.toBeChecked();
 

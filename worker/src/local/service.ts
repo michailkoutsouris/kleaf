@@ -643,13 +643,11 @@ export function createLocalService(
             : "kleaf refused this agent: it gave no grant token. Create an agent grant in kleaf and give the agent its token as LMK_GRANT.",
         });
       }
-      if (!grant.enabled || (grant.expiresAt != null && grant.expiresAt <= now().getTime())) {
+      if (!grant.enabled) {
         throw new RpcError({
           status: 403,
           code: "AGENT_GRANT_REFUSED",
-          message: grant.enabled
-            ? "kleaf refused this agent: its grant has ended. The person who runs kleaf can extend it in Settings > Agents."
-            : "kleaf refused this agent: its grant is paused. The person who runs kleaf can switch it back on in Settings > Agents.",
+          message: "kleaf refused this agent: its grant is paused. The person who runs kleaf can switch it back on in Settings > Agents.",
         });
       }
       limitAgent(grant.publicId);
@@ -661,7 +659,6 @@ export function createLocalService(
         agentLabels.set(grant.publicId, label);
         announce({ rpc: "agentGrants.listGrants", changeSource });
       }
-      const today = dateInTimeZone(await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID), now());
       return {
         grantId: grant.publicId,
         changeSource,
@@ -669,12 +666,10 @@ export function createLocalService(
         canChange: grant.canChange,
         canSeePrices: grant.canSeePrices,
         areas: grant.areas,
-        dailyChangeCap: grant.dailyChangeCap,
-        changesToday: grant.changesOn === today ? grant.changesThatDay : 0,
       };
     },
 
-    /** Counts a change the agent of `grantId` just made, toward its daily cap and its total. */
+    /** Counts a change the agent of `grantId` just made, for the day and in all. */
     async noteAgentChange(grantId: string) {
       const current = open;
       if (!current) return;

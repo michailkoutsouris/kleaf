@@ -109,6 +109,8 @@ test("the local connector is off until turned on, and a grant made in Settings l
     };
     const add = () => client.call("change_records", { operation: "customers.upsertCustomer", arguments: { fullName: "Agent Made Co", country: "GR" } });
     expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
+    // The areas sit under Advanced, folded away until asked for.
+    await grant.getByRole("button", { name: "Advanced settings for Claude Desktop" }).click();
     await turn("Claude Desktop: Sales and customers", true);
     expect(await add()).toEqual({ error: expect.stringContaining("does not allow adding or changing records") });
     await turn("Claude Desktop may add and change records", true);

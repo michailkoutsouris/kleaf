@@ -75,7 +75,7 @@ describe("over the sample business", () => {
       (
         (await service.dispatch(
           "agentGrants.createGrant",
-          { clientMutationId: crypto.randomUUID(), agentName, areas: [...AGENT_AREAS], canChange: true, canSeePrices, dailyChangeCap: 1000 },
+          { clientMutationId: crypto.randomUUID(), agentName, areas: [...AGENT_AREAS], canChange: true, canSeePrices },
           "desktop",
         )) as { token: string }
       ).token;

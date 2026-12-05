@@ -45,12 +45,12 @@ describe("agent grants storage server-authoritative routing", () => {
     const { updateAgentGrant } = await import("./agent-grants-storage");
 
     await updateAgentGrant("AGT-TEST0001", { canSeePrices: true });
-    await updateAgentGrant("AGT-TEST0001", { areas: ["stock", "sales"], expiresAt: null });
+    await updateAgentGrant("AGT-TEST0001", { areas: ["stock", "sales"], enabled: true });
 
     const [[ref, first], [, second]] = rpcMutationMock.mock.calls;
     expect(ref).toBe("agentGrants.updateGrant");
     expect(first).toEqual({ id: "AGT-TEST0001", canSeePrices: true, clientMutationId: expect.stringMatching(/^cmid-/) });
-    expect(second).toEqual({ id: "AGT-TEST0001", areas: ["stock", "sales"], expiresAt: null, clientMutationId: expect.stringMatching(/^cmid-/) });
+    expect(second).toEqual({ id: "AGT-TEST0001", areas: ["stock", "sales"], enabled: true, clientMutationId: expect.stringMatching(/^cmid-/) });
     expect(second.clientMutationId).not.toBe(first.clientMutationId);
     expect(invalidateRpcMock).toHaveBeenCalledWith(["agentGrants.listGrants"]);
   });

@@ -15,9 +15,6 @@ export interface AgentGrantSwitches {
   canChange: boolean;
   canSeePrices: boolean;
   areas: AgentArea[];
-  /** When access ends, in epoch milliseconds; null: it does not end. */
-  expiresAt: number | null;
-  dailyChangeCap: number;
 }
 
 /** A grant that still works. `clientLabel` is what the agent's client last reported: a label only. */
