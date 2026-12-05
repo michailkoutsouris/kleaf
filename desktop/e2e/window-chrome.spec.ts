@@ -67,7 +67,8 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   await app.evaluate(({ BrowserWindow }, bounds) => BrowserWindow.getAllWindows()[0].setBounds(bounds), info.window);
 
   await createBusinessFile(app, page, join(space.dir, "Frameless.korvin"));
-  expect(await appRegion(page, "header")).toBe("drag");
+  // The shell's own bars take the gate's place a moment after the business file opens.
+  await expect.poll(() => appRegion(page, "header")).toBe("drag");
   expect(await appRegion(page, "[data-topbar]")).toBe("drag");
   // The top bar's controls take their own clicks: the sidebar toggle, the search and the bell.
   for (const control of ["[data-sidebar-toggle]", "[data-command-center]", "[data-notification-bell]"]) {

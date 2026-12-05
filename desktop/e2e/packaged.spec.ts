@@ -198,7 +198,13 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
 
   // The forced exit: every process of the app killed at once, mid-session and unlocked.
   const pids = (await appProcesses(app)).map((p) => p.pid);
-  for (const pid of pids) process.kill(pid, "SIGKILL");
+  for (const pid of pids) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // A helper that ended by itself, or with its parent, since the list was made.
+    }
+  }
   const alive = (pid: number) => {
     try {
       process.kill(pid, 0);
