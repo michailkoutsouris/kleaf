@@ -33,7 +33,7 @@
 // with the update check off, a launch must make no outbound attempt at all.
 import { execFileSync, spawn, spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -518,7 +518,8 @@ async function glibc() {
 async function store() {
   const file = readdirSync(RELEASE).find((name) => name.endsWith(".appx"));
   if (!file) throw new Error(`No Microsoft Store package in ${RELEASE}`);
-  const layout = mkdtempSync(join(tmpdir(), "kleaf-store-"));
+  // The full path: the firewall refuses a rule on the short (RUNNER~1) form of the temp folder.
+  const layout = realpathSync.native(mkdtempSync(join(tmpdir(), "kleaf-store-")));
   const makeappx = ps(
     `(Get-ChildItem "\${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin" -Recurse -Filter makeappx.exe | Where-Object FullName -match '\\\\x64\\\\' | Sort-Object FullName | Select-Object -Last 1).FullName`,
   ).trim();

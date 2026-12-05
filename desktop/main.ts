@@ -750,6 +750,9 @@ if (!app.requestSingleInstanceLock()) {
     });
     // The app protocol reads its pages from dist/ with file: requests, which the session must let through.
     applyNetworkPolicy(session.defaultSession, { origin: ORIGIN, files: `${pathToFileURL(DIST).href}/` });
+    // The update host's name is looked up by the operating system, as for any program. Chromium's
+    // own resolver would query the DNS servers itself and may open an HTTPS connection to them.
+    app.configureHostResolver({ enableBuiltInResolver: false, secureDnsMode: "off" });
     updates = createUpdater();
 
     // Every browser-style download asks where to save; cancelling writes nothing.

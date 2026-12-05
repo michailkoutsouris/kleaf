@@ -145,9 +145,9 @@ export async function createBusinessFile(
   backupFolder?: string,
   { country = "Greece", currency }: { country?: string; currency?: string } = {},
 ) {
-  const step = page.getByRole("heading", { level: 1, name: /^(Your router can take the day off\.|Choose your business country|Create your business file)$/ });
+  const step = page.getByRole("heading", { name: /^(Your router can take the day off\.|Choose your business country|Create your business file)$/ });
   await expect(step).toBeVisible();
-  // An older version (the install-over test's first phase) has no business-country step.
+  // An older version (the install-over test's first phase) has no business-country step, and its heading is not the page's first.
   if ((await step.textContent()) !== "Create your business file") await chooseBusinessCountry(page, country, currency);
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);

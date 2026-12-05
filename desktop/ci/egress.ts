@@ -31,7 +31,7 @@ const isUpdateName = (name: string) => UPDATE_HOSTS.some((host) => name === host
  * to mDNSResponder) shows no name: updateHostAttempts judges those over the run.
  */
 export function toUpdateHost(attempt: string, addresses: Set<string>) {
-  const query = attempt.match(/ (?:A|AAAA|HTTPS)\? (\S+?)\.? \(\d+\)$/);
+  const query = attempt.match(/ (?:A|AAAA|HTTPS|Type65)\? (\S+?)\.? \(\d+\)$/);
   if (query) return isUpdateName(query[1]);
   if (/ ICMP \S+ udp port 53 unreachable/.test(attempt)) return true;
 

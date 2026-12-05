@@ -62,6 +62,9 @@ addresses, over HTTPS, and only while the check is on:
   and `https://objects.githubusercontent.com/github-production-release-asset…`,
   where GitHub redirects a release file's download.
 
+The operating system looks up those names, as it does for any program: the app
+does not query DNS servers itself.
+
 The app's windows still reach nothing outside the app. On Linux, a deb or rpm
 update installs with `dpkg -i` or `rpm -U` from the downloaded file alone, which
 asks for your password; nothing fetches missing packages from your

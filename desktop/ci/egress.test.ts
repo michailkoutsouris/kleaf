@@ -13,6 +13,7 @@ describe("an outbound attempt to the update host", () => {
     "12:00:01.000001 lo    In  IP 127.0.0.1.41234 > 127.0.0.53.53: 52345+ [1au] A? github.com. (39)",
     "12:00:01.000002 korvin0 Out IP 10.199.0.2.41235 > 168.63.129.16.53: 2+ AAAA? release-assets.githubusercontent.com. (54)",
     "12:00:01.000003 korvin0 Out IP 10.199.0.2.41236 > 168.63.129.16.53: 3+ HTTPS? github.com.abc.internal.cloudapp.net. (60)", // a search domain
+    "01:41:30.032632 lo    In  IP 127.0.0.1.52137 > 127.0.0.53.53: 44304+ Type65? github.com. (28)", // an older tcpdump's name for HTTPS
     "12:00:01.000004 lo    In  IP 127.0.0.53 > 127.0.0.1: ICMP 127.0.0.53 udp port 53 unreachable, length 75",
     // Windows: the DNS client's log, and the firewall's audit of a blocked connection.
     "DNS lookup by kleaf 4321 1795585914149 github.com",
