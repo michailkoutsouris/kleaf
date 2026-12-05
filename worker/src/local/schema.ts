@@ -1866,6 +1866,10 @@ export const activityLog = sqliteTable(
  * this business file. What the agent's client reports about itself is a
  * display label the service keeps in memory, never stored. A revoked grant keeps its row.
  */
+/** The areas an agent grant switches on or off, grouped as the sidebar groups the pages. */
+export const AGENT_AREAS = ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"] as const;
+export type AgentArea = (typeof AGENT_AREAS)[number];
+
 export const agentGrants = sqliteTable(
   "agent_grants",
   {
@@ -1875,6 +1879,19 @@ export const agentGrants = sqliteTable(
     agentName: text().notNull(),
     tokenHash: text().notNull(),
     revokedAt: integer(),
+    // What this agent may do (#81, src/local/agent-policy.ts). The defaults are what a grant
+    // made before these columns allowed: reading the catalog and stock, without prices.
+    enabled: bool().notNull().default(true),
+    canRead: bool().notNull().default(true),
+    canChange: bool().notNull().default(false),
+    canSeePrices: bool().notNull().default(false),
+    areas: text({ mode: "json" }).$type<AgentArea[]>().notNull().default(["stock"]),
+    expiresAt: integer(),
+    dailyChangeCap: integer().notNull().default(50),
+    // The agent's changes: how many on `changesOn` (a date in the business's time zone), and in all.
+    changesOn: text(),
+    changesThatDay: integer().notNull().default(0),
+    changesTotal: integer().notNull().default(0),
   },
   (t) => [
     uniqueIndex("agent_grants_public").on(t.organizationId, t.publicId),

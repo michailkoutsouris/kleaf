@@ -109,7 +109,7 @@ async function agent(dir: string, token: string | undefined, era: Era = "legacy"
 }
 
 describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol era", (era) => {
-  it("lists catalog search and the stock summary, both read-only, and no other tool", async () => {
+  it("lists the five tools, and marks only change_records as one that changes records", async () => {
     const { dir, grant } = await runningApp();
     const { client } = await agent(dir, (await grant()).token, era);
     expect(client.getNegotiatedProtocolVersion()).toMatch(era === "modern" ? /^2026-07-28$/ : /^2025-/);
@@ -120,7 +120,40 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     expect(tools.map((tool) => [tool.name, tool.annotations])).toEqual([
       ["search_catalog", readOnly],
       ["stock_summary", readOnly],
+      ["list_operations", readOnly],
+      ["read_records", readOnly],
+      ["change_records", { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }],
     ]);
+  });
+
+  it("adds a record and reads it back through the general tools, as far as the grant's switches go", async () => {
+    const { dir, grant, service } = await runningApp();
+    const { id, token } = await grant();
+    const { client } = await agent(dir, token, era);
+    const run = async (name: string, args: Record<string, unknown> = {}) => {
+      const result = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: Array<{ text: string }> };
+      const text = result.content.map((block) => block.text).join("");
+      return result.isError ? { error: text } : (JSON.parse(text) as Record<string, any>);
+    };
+    const add = () => run("change_records", { operation: "customers.upsertCustomer", arguments: { fullName: "Bridge Made Co", country: "GR" } });
+
+    expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
+    await call(service, "agentGrants.updateGrant", { id, areas: ["sales", "stock"], canChange: true });
+
+    const { operations } = await run("list_operations", { area: "sales" });
+    expect(operations.find((op: { operation: string }) => op.operation === "customers.upsertCustomer")).toMatchObject({
+      kind: "change",
+      arguments: { fullName: "string", "email?": "string" },
+    });
+    const added = await add();
+    expect(added).toMatchObject({ result: { fullName: "Bridge Made Co" }, truncated: false });
+    const listed = await run("read_records", { operation: "customers.listCustomers" });
+    expect(listed.result.map((customer: { id: string }) => customer.id)).toEqual([added.result.id]);
+    expect(await run("change_records", { operation: "customers.deleteCustomer", arguments: { id: added.result.id } })).toEqual({
+      error: expect.stringContaining("No agent may use customers.deleteCustomer"),
+    });
+    const { entries } = await call(service, "activity.list");
+    expect(entries[0]).toMatchObject({ changeSource: "mcp:Claude Desktop", entityPublicId: added.result.id });
   });
 
   it("reads the seeded stock levels, and no cost or selling price whatever the arguments", async () => {
@@ -277,7 +310,7 @@ describe("the bridge when the app goes away mid-call", () => {
     for (const answer of await Promise.all(held)) expect(answer).toEqual({ error: expect.stringMatching(LOCKED) });
     // The bridge keeps serving: the next call is answered too.
     expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
-    expect((await client.listTools()).tools).toHaveLength(2);
+    expect((await client.listTools()).tools).toHaveLength(5);
   }, 20_000);
 });
 
