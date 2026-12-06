@@ -56,7 +56,8 @@ jobs:
           - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
           - { name: Linux arm64, runner: ubuntu-22.04-arm, arch: arm64 }
     env:
-      APP_VERSION: 0.1.0
+      # The version the packages carry. A release is the packages of the run on its commit.
+      APP_VERSION: 1.0.0
     defaults:
       run:
         shell: bash

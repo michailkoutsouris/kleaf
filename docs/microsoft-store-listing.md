@@ -73,7 +73,7 @@ Without internet: Works in full.
 Several people at once: No. One computer at a time.
 Certified e-invoicing: No. Documents are marked as not tax documents where the law asks for certified software.
 
-kleaf is a preview. Try it with made-up records, and keep backups, before you trust it with real ones.
+kleaf is in beta. Try it with made-up records, and keep backups, before you trust it with real ones.
 ```
 
 **Product features:**
@@ -135,7 +135,7 @@ kleaf is a preview. Try it with made-up records, and keep backups, before you tr
 Πολλοί χρήστες ταυτόχρονα: Όχι. Ένας υπολογιστής τη φορά.
 Πιστοποιημένη ηλεκτρονική τιμολόγηση: Όχι. Τα παραστατικά σημειώνονται ως μη φορολογικά όπου ο νόμος ζητά πιστοποιημένο λογισμικό.
 
-Το kleaf είναι δοκιμαστική έκδοση. Δοκίμασέ το με φανταστικές εγγραφές και κράτα αντίγραφα ασφαλείας πριν του εμπιστευτείς πραγματικά δεδομένα.
+Το kleaf είναι σε έκδοση beta. Δοκίμασέ το με φανταστικές εγγραφές και κράτα αντίγραφα ασφαλείας πριν του εμπιστευτείς πραγματικά δεδομένα.
 ```
 
 **Product features:**
@@ -197,7 +197,7 @@ Ohne Internet: Funktioniert vollständig.
 Mehrere Personen gleichzeitig: Nein. Ein Computer zur Zeit.
 Zertifizierte E-Rechnung: Nein. Wo das Gesetz zertifizierte Software verlangt, sind Belege als „kein Steuerbeleg“ gekennzeichnet.
 
-kleaf ist eine Vorabversion. Probier es mit erfundenen Daten aus und mach Sicherungen, bevor du ihm echte Daten anvertraust.
+kleaf ist eine Beta-Version. Probier es mit erfundenen Daten aus und mach Sicherungen, bevor du ihm echte Daten anvertraust.
 ```
 
 **Product features:**
@@ -259,7 +259,7 @@ Sans internet: Fonctionne entièrement.
 Plusieurs personnes à la fois: Non. Un ordinateur à la fois.
 Facturation électronique certifiée: Non. Les documents portent la mention « pas un document fiscal » là où la loi exige un logiciel certifié.
 
-kleaf est une préversion. Essaie-le avec des données inventées et fais des sauvegardes avant de lui confier de vraies données.
+kleaf est en version bêta. Essaie-le avec des données inventées et fais des sauvegardes avant de lui confier de vraies données.
 ```
 
 **Product features:**
@@ -321,7 +321,7 @@ Sin internet: Funciona por completo.
 Varias personas a la vez: No. Un ordenador cada vez.
 Facturación electrónica certificada: No. Los documentos se marcan como no fiscales donde la ley exige software certificado.
 
-kleaf es una versión preliminar. Pruébalo con registros inventados y haz copias de seguridad antes de confiarle registros reales.
+kleaf es una versión beta. Pruébalo con registros inventados y haz copias de seguridad antes de confiarle registros reales.
 ```
 
 **Product features:**
@@ -383,7 +383,7 @@ Senza internet: Funziona del tutto.
 Più persone insieme: No. Un computer alla volta.
 Fatturazione elettronica certificata: No. I documenti sono indicati come non fiscali dove la legge chiede software certificato.
 
-kleaf è un'anteprima. Provalo con dati inventati e fai dei backup prima di affidargli dati reali.
+kleaf è in versione beta. Provalo con dati inventati e fai dei backup prima di affidargli dati reali.
 ```
 
 **Product features:**
