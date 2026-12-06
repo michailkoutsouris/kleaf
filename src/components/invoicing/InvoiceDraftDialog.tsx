@@ -147,7 +147,7 @@ const InvoiceDraftDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
-      <FormDialogShell
+      <FormDialogShell sensitive
         title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
         description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
         contentClassName={createdInvoice ? "sm:max-w-4xl" : "sm:max-w-3xl"}

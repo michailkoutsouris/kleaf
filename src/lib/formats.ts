@@ -60,6 +60,75 @@ export function setFormatOverride(locale: string | null) {
   window.dispatchEvent(new Event(CHANGED_EVENT));
 }
 
+// ── Discreet mode ──────────────────────────────────────────────────────────
+// A preference of this computer: every amount on screen reads as hidden. It is here because the
+// amount formatter is what hides them, so no page has to remember to (docs/discreet-mode.md).
+const DISCREET_KEY = "discreetMode";
+
+/** An invisible character that opens every hidden amount, so one can be told in any text on screen. */
+export const HIDDEN_MARK = "\u2063";
+
+const readDiscreet = () => {
+  try {
+    return localStorage.getItem(DISCREET_KEY) === "on";
+  } catch {
+    return false;
+  }
+};
+let discreet = readDiscreet();
+// The style sheet blurs what is hidden (index.css, "Discreet mode"); set before the first paint.
+const markDocument = () => typeof document !== "undefined" && document.documentElement.toggleAttribute("data-discreet", discreet);
+markDocument();
+
+/** Whether discreet mode is on: amounts are hidden, and documents and dialogs with prices stay closed. */
+export const isDiscreet = (): boolean => discreet;
+
+export function setDiscreet(on: boolean) {
+  discreet = on;
+  markDocument();
+  try {
+    if (on) localStorage.setItem(DISCREET_KEY, "on");
+    else localStorage.removeItem(DISCREET_KEY);
+  } catch {
+    // Storage refused: the choice holds until the window reloads.
+  }
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+// Another window of the app turned it on or off.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== DISCREET_KEY || discreet === readDiscreet()) return;
+    discreet = !discreet;
+    markDocument();
+    window.dispatchEvent(new Event(CHANGED_EVENT));
+  });
+}
+
+/** Re-renders when discreet mode turns on or off. */
+export const useDiscreet = (): boolean => useSyncExternalStore(subscribeFormats, isDiscreet);
+
+/**
+ * A hidden amount in `format`'s own shape: the currency where the locale puts it, the figure as
+ * dots of one length, so neither the amount nor its size shows.
+ */
+export function hiddenAmount(format?: Intl.NumberFormat): string {
+  let shown = false;
+  const figure = () => (shown ? "" : ((shown = true), "•••••"));
+  const text = format
+    ? format.formatToParts(0).map((part) => (/^(integer|group|decimal|fraction)$/.test(part.type) ? figure() : part.value)).join("")
+    : figure();
+  return HIDDEN_MARK + text;
+}
+
+/** What discreet mode gives in place of an amount's formatter. */
+const hiddenFormat = (format: Intl.NumberFormat) =>
+  ({
+    format: () => hiddenAmount(format),
+    formatToParts: () => [{ type: "literal", value: hiddenAmount(format) }],
+    resolvedOptions: () => format.resolvedOptions(),
+  }) as unknown as Intl.NumberFormat;
+
 export function subscribeFormats(onChange: () => void): () => void {
   window.addEventListener(CHANGED_EVENT, onChange);
   return () => window.removeEventListener(CHANGED_EVENT, onChange);
@@ -121,8 +190,10 @@ export function formatNumber(
 }
 
 /** The number formatter itself, for code that keeps one (charts); ask again after a format change. */
-export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = formatLocale()) =>
-  cached("number", locale, options, () => new Intl.NumberFormat(locale, options));
+export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = formatLocale()) => {
+  const format = cached("number", locale, options, () => new Intl.NumberFormat(locale, options));
+  return discreet && options.style === "currency" ? hiddenFormat(format) : format;
+};
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 

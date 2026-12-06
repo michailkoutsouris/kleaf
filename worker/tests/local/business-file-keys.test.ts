@@ -242,6 +242,17 @@ function sqlcipherTool() {
   }
 }
 
+describe("checking the passphrase of the open business file", () => {
+  it("accepts the passphrase alone, and changes nothing", async () => {
+    const { service, recoveryKey } = await freshBusinessFile();
+
+    await expect(service.checkPassphrase("not the passphrase")).rejects.toMatchObject({ code: "WRONG_PASSPHRASE" });
+    await expect(service.checkPassphrase(recoveryKey)).rejects.toMatchObject({ code: "WRONG_PASSPHRASE" });
+    expect(await service.checkPassphrase(PASSPHRASE)).toEqual({ ok: true });
+    expect(service.status()).toMatchObject({ locked: false });
+  });
+});
+
 describe("revealing the database key", () => {
   it("needs the passphrase itself: a wrong one or the recovery key is refused", async () => {
     const { service, recoveryKey } = await freshBusinessFile();

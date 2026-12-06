@@ -19,7 +19,11 @@ type GrantRow = typeof agentGrants.$inferSelect;
 /** The hash a grant's token is found by; the token itself is never stored. */
 export const agentTokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-type GrantActivity = { agentLabels?: ReadonlyMap<string, string>; agentLastUsed?: ReadonlyMap<string, number> };
+type GrantActivity = {
+  agentLabels?: ReadonlyMap<string, string>;
+  agentLastUsed?: ReadonlyMap<string, number>;
+  agentConnections?: ReadonlyMap<string, number>;
+};
 
 /** A grant as the window shows it; `today` is the date in the business's time zone. */
 const mapGrant = (row: GrantRow, today: string, activity: GrantActivity = {}) => ({
@@ -27,6 +31,8 @@ const mapGrant = (row: GrantRow, today: string, activity: GrantActivity = {}) =>
   agentName: row.agentName,
   clientLabel: activity.agentLabels?.get(row.publicId) ?? null,
   lastUsedAt: activity.agentLastUsed?.get(row.publicId) ?? null,
+  /** A bridge with this grant's token is attached to the app this moment. */
+  connected: (activity.agentConnections?.get(row.tokenHash) ?? 0) > 0,
   createdAt: new Date(row.createdAt).toISOString(),
   enabled: row.enabled,
   canRead: row.canRead,

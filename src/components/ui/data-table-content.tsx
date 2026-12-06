@@ -91,6 +91,7 @@ const DataTableAmountText = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <span
     ref={ref}
+    data-amount=""
     className={cn(
       "font-mono text-[0.78rem] font-medium tracking-normal text-foreground tabular-nums",
       className,

@@ -31,7 +31,7 @@ import {
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDate, formatLocale } from "@/lib/formats";
+import { formatDate, formatLocale, isDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { deleteBill, type Bill, type Supplier } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
@@ -185,7 +185,8 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
           if (!term) return true;
           const bill = row.original;
           const remaining = Math.max(0, bill.amount - bill.paidAmount);
-          if (/^\d+([.,]\d+)?$/.test(term)) {
+          // Not in discreet mode: a search by amount would tell the amounts it hides.
+          if (!isDiscreet() && /^\d+([.,]\d+)?$/.test(term)) {
             const number = term.replace(",", ".");
             return [bill.amount, bill.paidAmount, remaining].some((amount) =>
               amount.toFixed(2).includes(number),

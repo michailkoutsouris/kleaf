@@ -19,6 +19,8 @@ export interface LocalSession {
   agentLabels?: ReadonlyMap<string, string>;
   /** When each grant's agent last called, this run of the app. */
   agentLastUsed?: ReadonlyMap<string, number>;
+  /** The bridges attached this moment, counted by token hash. */
+  agentConnections?: ReadonlyMap<string, number>;
 }
 
 export interface LocalRpcCtx {

@@ -31,7 +31,7 @@ import {
   Pencil,
   Trash2,
 } from "@/components/ui/phosphor-icons";
-import { businessDate, formatDate } from "@/lib/formats";
+import { businessDate, formatDate, isDiscreet } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -155,6 +155,8 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
           try {
             const normalized = term.toLowerCase();
             if (/^\d+\.?\d*$/.test(term)) {
+              // Discreet mode: a search by amount would tell the amounts it hides.
+              if (isDiscreet()) return [booking.num_nights, booking.num_guests].some((count) => String(count ?? "").includes(term));
               if (term.includes(".")) {
                 return [
                   booking.total_price,

@@ -25,6 +25,7 @@ export type ServiceRequest =
   | { op: "changePassphrase"; current: UnlockSecret; newPassphrase: string }
   | { op: "reissueRecoveryKey"; passphrase: string }
   | { op: "confirmRecoveryKey"; recoveryKey: string }
+  | { op: "checkPassphrase"; passphrase: string }
   | { op: "revealKey"; passphrase: string }
   | { op: "addKeyringSlot"; passphrase: string }
   | { op: "removeKeyringSlot" }
@@ -55,6 +56,7 @@ export function createProcessAdapter(service: LocalService, connector?: Connecto
       service.changePassphrase(r.current, r.newPassphrase),
     reissueRecoveryKey: (r: { passphrase: string }) => service.reissueRecoveryKey(r.passphrase),
     confirmRecoveryKey: (r: { recoveryKey: string }) => service.confirmRecoveryKey(r.recoveryKey),
+    checkPassphrase: (r: { passphrase: string }) => service.checkPassphrase(r.passphrase),
     revealKey: (r: { passphrase: string }) => service.revealKey(r.passphrase),
     addKeyringSlot: (r: { passphrase: string }) => service.addKeyringSlot(r.passphrase),
     removeKeyringSlot: () => service.removeKeyringSlot(),

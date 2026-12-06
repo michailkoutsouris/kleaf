@@ -360,7 +360,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <FormDialogShell title={t(kind.title)} description={t(STEP_NAMES[step - 1])} contentClassName="sm:max-w-3xl">
+      <FormDialogShell title={t(kind.title)} description={t(STEP_NAMES[step - 1])} contentClassName="sm:max-w-3xl" sensitive>
         <div className="space-y-4">
           <StepProgress step={step} total={3} />
 

@@ -1,6 +1,6 @@
 import { currencies } from "country-data-list";
 
-import { formatNumber } from "@/lib/formats";
+import { formatNumber, hiddenAmount, isDiscreet } from "@/lib/formats";
 
 export type CurrencyData = {
   code: string;
@@ -120,6 +120,8 @@ export function formatMoney(
   const currency = getCurrencyData(currencyCode);
   const value = Number(amount ?? 0);
   const fallbackDigits = currency?.decimals ?? 2;
+  // With a currency, the number formatter hides the amount itself (lib/formats.ts).
+  if (!currency && isDiscreet()) return hiddenAmount();
 
   return formatNumber(
     value,

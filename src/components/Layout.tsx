@@ -11,7 +11,9 @@ import {
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import BrandLogo from "@/components/BrandLogo";
+import { AgentConnectionIndicator } from "@/components/agents/AgentConnectionIndicator";
 import CommandPalette from "@/components/CommandPalette";
+import { DiscreetModeToggle } from "@/components/discreet/DiscreetModeToggle";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
@@ -22,6 +24,8 @@ import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { useKeyboardMacro, useMacroLabel } from "@/context/KeyboardMacroContext";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import { desktop } from "@/lib/desktop";
+import { blurHiddenAmounts } from "@/lib/discreet-mode";
+import { useDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import {
   DASHBOARD_CODE,
@@ -243,6 +247,8 @@ const Layout = ({ children }: LayoutProps) => {
   const windowState = useWindowState();
   const trafficLights = hasTrafficLights(desktop, windowState);
   const ownWindowControls = desktop?.windowChrome.controls === "custom";
+  const discreet = useDiscreet();
+  useEffect(() => (discreet ? blurHiddenAmounts() : undefined), [discreet]);
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   // Collapsed, the sidebar is hidden altogether, not folded to icons.
@@ -556,7 +562,8 @@ const Layout = ({ children }: LayoutProps) => {
 
       {/* ── The top bar: the window's title bar, on the canvas ─────────── */}
       {/* Left: the traffic lights' room (macOS), the sidebar toggle and the
-          logo. Centre: the search (the command palette). Right: the bell,
+          logo. Centre: the search (the command palette). Right: the agent
+          indicator, the discreet mode switch and the bell,
           then the window buttons on Windows and Linux. The bar drags the
           window; its controls take their own clicks. */}
       <div
@@ -612,6 +619,8 @@ const Layout = ({ children }: LayoutProps) => {
         </Button>
 
         <div className={cn("flex min-w-0 items-center justify-end self-stretch", !ownWindowControls && "pr-2")}>
+          {desktop ? <AgentConnectionIndicator api={desktop} /> : null}
+          {desktop ? <DiscreetModeToggle api={desktop} /> : null}
           <NotificationBell ref={bellRef} open={notificationsOpen} onClick={toggleNotifications} />
           <WindowControls />
         </div>
@@ -768,7 +777,8 @@ const Layout = ({ children }: LayoutProps) => {
           </header>
 
           <main id="main" tabIndex={-1} className="overflow-x-clip px-[var(--layout-pad)] pb-8 pt-6 outline-none">
-            <div className="kleaf-shell-content w-full">{children ?? <Outlet />}</div>
+            {/* Keyed on discreet mode: the page is built again, so no amount formatted before the switch stays on screen and no dialog stays open. */}
+            <div key={discreet ? "discreet" : "open"} className="kleaf-shell-content w-full">{children ?? <Outlet />}</div>
           </main>
         </div>
       </div>

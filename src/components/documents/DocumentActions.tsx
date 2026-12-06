@@ -11,6 +11,7 @@ import { Download, Mail, Printer } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction } from "@/lib/toast-actions";
 import { downloadBlob } from "@/lib/csv-export";
+import { blockedByDiscreetMode } from "@/lib/discreet-mode";
 import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
@@ -46,6 +47,7 @@ export function DocumentActions({
   }, [printing]);
 
   const run = async (kind: "pdf" | "email", work: (pdf: Blob) => Promise<void> | void) => {
+    if (blockedByDiscreetMode()) return;
     setBusy(kind);
     try {
       await work(await renderPdf());
@@ -89,7 +91,7 @@ export function DocumentActions({
           <Mail />
           {t("Email draft")}
         </Button>
-        <Button type="button" variant="outline" onClick={() => setPrinting(true)} disabled={busy !== null}>
+        <Button type="button" variant="outline" onClick={() => blockedByDiscreetMode() || setPrinting(true)} disabled={busy !== null}>
           <Printer />
           {t("Print")}
         </Button>

@@ -38,6 +38,7 @@ import {
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InvoiceActionsDialog } from "@/components/invoicing/InvoiceActionsDialog";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
+import { blockedByDiscreetMode } from "@/lib/discreet-mode";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -268,6 +269,7 @@ const InvoicingService = () => {
     failure: string,
     work: (pdf: Blob, shown: InvoiceRecord) => Promise<void> | void,
   ) => {
+    if (blockedByDiscreetMode()) return;
     const displayInvoice = getDisplayInvoice(invoice);
     setDownloadingId(invoice.publicId);
     try {
@@ -433,7 +435,7 @@ const InvoicingService = () => {
 
   /** One of a document's rarer actions, picked in its actions dialog. */
   const handleAction = (action: "print" | "email" | "delivery" | "fiscal" | "credit" | "remove", invoice: InvoiceRecord) => {
-    if (action === "print") setPrinting(getDisplayInvoice(invoice));
+    if (action === "print" && !blockedByDiscreetMode()) setPrinting(getDisplayInvoice(invoice));
     else if (action === "email") void handleEmailDraft(invoice);
     else if (action === "delivery") void handleAdvanceDelivery(invoice);
     else if (action === "fiscal") setFiscalFor(invoice);
@@ -782,7 +784,7 @@ const InvoicingService = () => {
         }}
       >
         {previewInvoice ? (
-          <FormDialogShell
+          <FormDialogShell sensitive
             title={t("Invoice preview")}
             description={invoiceDisplayNumber(previewInvoice)}
             contentClassName="max-w-[calc(100vw-1rem)] sm:max-w-[900px]"

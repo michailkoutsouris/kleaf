@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { useInSidecarLayout } from "@/components/ui/dialog-sidecar";
 import { Separator } from "@/components/ui/separator";
+import { holdsPrices, noteDiscreetModeBlocked } from "@/lib/discreet-mode";
+import { useDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +36,8 @@ interface FormDialogShellProps {
    *  half-filled form to a stray click). */
   allowDismiss?: boolean;
   confirmation?: boolean;
+  /** Shows a document, or prices that are not on screen when it opens: discreet mode keeps it closed. A dialog that shows an amount or a price field is kept closed without this. */
+  sensitive?: boolean;
 }
 
 // ── Keyboard: Enter submits, Escape cancels ─────────────────────────────────
@@ -232,6 +236,36 @@ const useDialogKeyFallback = (
   }, [ref, allowDismiss]);
 };
 
+/**
+ * Discreet mode (docs/discreet-mode.md): a dialog that shows a document, an amount or a price
+ * field closes before it is painted, and a notice says why. It is told by what the dialog holds
+ * (holdsPrices), so a new dialog needs nothing; what loads later is caught as it arrives.
+ */
+const useDiscreetGuard = (root: HTMLElement | null, sensitive: boolean) => {
+  const discreet = useDiscreet();
+  React.useLayoutEffect(() => {
+    if (!discreet || !root) return;
+    let closed = false;
+    const check = () => {
+      if (closed || !(sensitive || holdsPrices(root))) return;
+      // Its own Cancel, so the dialog's teardown runs; else the corner button, which closes the dialog itself.
+      const close = root.querySelector<HTMLElement>("[data-dialog-cancel]") ?? root.querySelector<HTMLElement>(".kleaf-dialog-dismiss");
+      if (!close) return; // nothing closes it: its amounts stay hidden, and its price fields are sealed (MoneyInput)
+      closed = true;
+      // Gone at once, with its overlay: the closing animation would show it for a moment.
+      root.style.visibility = "hidden";
+      const overlay = root.previousElementSibling;
+      if (overlay instanceof HTMLElement && overlay.hasAttribute("data-dialog-overlay")) overlay.style.visibility = "hidden";
+      noteDiscreetModeBlocked();
+      close.click();
+    };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [discreet, root, sensitive]);
+};
+
 type FooterChild = React.ReactElement<{
   variant?: string;
   holdToConfirm?: boolean;
@@ -304,9 +338,17 @@ const FormDialogShell = ({
   scrollBody = true,
   allowDismiss = false,
   confirmation = false,
+  sensitive = false,
 }: FormDialogShellProps) => {
   const sidecar = useInSidecarLayout();
-  const contentRef = React.useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement | null>(null);
+  // The pane as state too: a standalone dialog's node arrives a render late (it is in a portal).
+  const [content, setContent] = React.useState<HTMLDivElement | null>(null);
+  const attachContent = React.useCallback((node: HTMLDivElement | null) => {
+    contentRef.current = node;
+    setContent(node);
+  }, []);
+  useDiscreetGuard(content, sensitive);
 
   // Keyboard-routing nuance: for allowDismiss dialogs the Escape branch defers
   // to Radix's own close — but a sidecar HOST hard-blocks Radix Escape (a
@@ -364,7 +406,7 @@ const FormDialogShell = ({
   if (sidecar) {
     return (
       <div
-        ref={contentRef}
+        ref={attachContent}
         data-kleaf-dialog-content="true"
         data-state="open"
         // Focusable (not tabbable) so the sidecar host can pull focus back into
@@ -399,7 +441,7 @@ const FormDialogShell = ({
   return (
     <DialogContent
       dismissible={!confirmation}
-      ref={contentRef}
+      ref={attachContent}
       // Focusable (not tabbable) so an outside click that keeps the dialog open
       // can return focus here, keeping Enter/Escape/Tab working.
       tabIndex={-1}

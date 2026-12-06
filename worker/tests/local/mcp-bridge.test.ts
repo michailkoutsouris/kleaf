@@ -354,4 +354,22 @@ describe("the local connector", () => {
       expect.objectContaining({ id: claude.id, agentName: "Claude Desktop", clientLabel: "seam2-client 1.0.0" }),
     ]);
   });
+
+  it("marks a grant as connected while its agent's bridge is attached, and not after it leaves", async () => {
+    const { dir, grant, service } = await runningApp();
+    const claude = await grant("Claude Desktop");
+    const other = await grant("Codex");
+    const connected = async () =>
+      Object.fromEntries(
+        ((await call(service, "agentGrants.listGrants")) as Array<{ id: string; connected: boolean }>).map((row) => [row.id, row.connected]),
+      );
+    expect(await connected()).toEqual({ [claude.id]: false, [other.id]: false });
+
+    const { client, search } = await agent(dir, claude.token);
+    await search();
+    expect(await connected()).toEqual({ [claude.id]: true, [other.id]: false });
+
+    await client.close();
+    await expect.poll(connected).toEqual({ [claude.id]: false, [other.id]: false });
+  });
 });

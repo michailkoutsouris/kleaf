@@ -45,6 +45,7 @@ network access. Coding agents and humans follow the same rules, in `AGENTS.md`.
 - [SECURITY.md](SECURITY.md): report a vulnerability privately; supported versions.
 - [docs/encryption-threat-model.md](docs/encryption-threat-model.md): what encryption of the business file does and does not protect against.
 - [docs/updates.md](docs/updates.md): the automatic update check, what it reveals and how to turn it off.
+- [docs/discreet-mode.md](docs/discreet-mode.md): hiding amounts on screen, what stays closed while it is on, and what it does not protect.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): the Contributor Covenant 3.0.
 - [GOVERNANCE.md](GOVERNANCE.md): who decides and how maintainers are added.
 - [TRADEMARKS.md](TRADEMARKS.md): modified builds must use another name.

@@ -29,7 +29,9 @@ export const queryClient = new QueryClient({
 desktop?.onChanged((change) =>
   change?.rpc.startsWith("notifications.")
     ? invalidateRpc([rpcApi.notifications.list, rpcApi.notifications.unreadCount])
-    : invalidateAllRpc(),
+    : change?.rpc === String(rpcApi.agentGrants.listGrants) // an agent attached or left, or the connector turned: no record changed
+      ? invalidateRpc([rpcApi.agentGrants.listGrants])
+      : invalidateAllRpc(),
 );
 
 /** Refreshes every RPC query, for a change that can touch any module. */

@@ -648,6 +648,11 @@ function registerIpc() {
     if (typeof recoveryKey !== "string") return invalid("Enter the recovery key.");
     return call({ op: "confirmRecoveryKey", recoveryKey });
   });
+  ipcMain.handle("korvin:check-passphrase", (event, passphrase: unknown) => {
+    fromApp(event);
+    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
+    return call({ op: "checkPassphrase", passphrase });
+  });
   ipcMain.handle("korvin:reveal-key", (event, passphrase: unknown) => {
     fromApp(event);
     if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
@@ -686,6 +691,8 @@ function registerIpc() {
     if (reply.status !== 200) return reply;
     connectorOn = on;
     await saveSettings({ localConnector: on });
+    // The top bar's agent indicator, in every window, follows the switch.
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", { rpc: "agentGrants.listGrants", changeSource: "desktop" });
     return { status: 200, body: null };
   });
 

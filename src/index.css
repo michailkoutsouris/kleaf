@@ -1792,6 +1792,20 @@ tr[data-row-pending="true"] {
  * head and the gate's logo bar are what the person drags it by.        * Every control in them, and every layer that can   *
  * open over them, opts back out, or the OS would take its clicks as a   *
  * drag.                                                                 */
+/* Discreet mode (docs/discreet-mode.md). The formatter already gives dots in place of every amount
+   (lib/formats.ts); where an amount has its own element it is blurred too (a primitive's
+   data-amount, or data-hidden-amount from lib/discreet-mode.ts), and so is every chart, whose
+   shape is drawn from amounts. Nothing under the blur can be read, selected or hovered. */
+html[data-discreet] :is([data-amount], [data-hidden-amount], [data-chart]) {
+  filter: blur(0.3em);
+  pointer-events: none;
+  user-select: none;
+}
+
+html[data-discreet] [data-chart] {
+  filter: blur(12px);
+}
+
 .kleaf-drag {
   -webkit-app-region: drag;
 }

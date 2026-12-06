@@ -24,6 +24,8 @@ export interface AgentGrant extends AgentGrantSwitches {
   clientLabel: string | null;
   /** When the agent last called, since the app started. */
   lastUsedAt: number | null;
+  /** The agent's client is attached to the app this moment. */
+  connected: boolean;
   createdAt: string;
   changesToday: number;
   changesTotal: number;

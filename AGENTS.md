@@ -211,7 +211,10 @@ later browser view are thin adapters over it. Its interface is
   returns a new `recoveryKey` that is stored only by
   `confirmRecoveryKey(recoveryKey)` with that same key (a lock forgets it);
   `revealKey(passphrase)` returns the raw `databaseKey` as hex, never stored
-  or logged (`docs/open-with-sqlcipher.md`). The envelope is replaced
+  or logged (`docs/open-with-sqlcipher.md`). `checkPassphrase(passphrase)`
+  only says whether the passphrase opens the business file that is open
+  (`WRONG_PASSPHRASE` otherwise, the recovery key included) and changes
+  nothing; discreet mode's switch asks it before it turns off. The envelope is replaced
   atomically (write, flush, rename, flush the folder) and keeps every slot it
   does not rewrap.
 - "Remember on this computer" (Linux): `addKeyringSlot(passphrase)` adds a
@@ -882,8 +885,20 @@ anything in the product itself:
   `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
   live ones with `clientLabel`, what the agent's client last reported about
   itself this run, a display label only, held in the service's memory (an
-  agent's read writes nothing to the business file). Grants are access
-  settings, not in History.
+  agent's read writes nothing to the business file), and with `connected`,
+  whether a bridge holding that grant's token is attached to the connector
+  this moment (`agentConnected` in `service.ts` counts them by token hash and
+  announces `agentGrants.listGrants` when one attaches or leaves; the window
+  then refetches that one query). Grants are access settings, not in History.
+  The top bar's `AgentConnectionIndicator` (`src/components/agents/`) reads
+  that list and the connector's switch: off, listening with nobody attached,
+  or the names of the agents attached. It is absent until the connector is
+  on or a grant exists, and opens Settings > Agents.
+- *An agent may save what it read.* `asSaved` (`agent-tools.ts`) fits a
+  `change_records` argument to the operation's schema before it runs: a
+  field the read gave as `null` that the schema does not take as `null` is
+  left out, and a link the read names `xPublicId` is given as the `xId` the
+  save expects. Keep it there, not in each handler.
 - *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
   shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
   `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
@@ -900,7 +915,7 @@ anything in the product itself:
   `RATE_LIMITED`, so a grant at its limit slows no other caller. Add a tool by
   adding a registry entry over a read RPC.
 - *The local connector* (`src/local/connector.ts`) is off until the person
-  turns it on in Settings > Agent access (`localConnector` in
+  turns it on in Settings > Agents (`localConnector` in
   `desktop-settings.json`). On macOS and Linux it listens on
   `agent.sock` in the 0700 folder `~/.lm-korvin` (`LMK_CONNECTOR_DIR`
   overrides it), never on a TCP port or an abstract socket, and refuses a peer
@@ -1281,6 +1296,44 @@ Rules:
   critical axe finding on setup, unlock and customers.
 - Do not add permanent `transform-gpu` / `will-change-transform` to dialog/page
   containers — stale GPU rasters caused the "labels shift on first hover" bug.
+
+---
+
+## Discreet mode (`docs/discreet-mode.md`)
+
+The top bar's eye switch hides every amount on screen, for when someone else
+can see it. It is a preference of this computer (`localStorage`), on at one
+click, off only with the business file's passphrase. It is screen privacy,
+not access control: the business file, backups and an agent's grant are
+untouched.
+
+- **The formatter hides amounts, pages do not.** `numberFormat` with
+  `style: "currency"` and `formatMoney` (`src/lib/formats.ts`,
+  `src/shared/currency.ts`) return a hidden amount, the currency in its place
+  and five dots, opened by the invisible `HIDDEN_MARK`. So an amount must go
+  through `formatMoney` / `formatNumber`; one written with `toFixed` or
+  `String(price)` shows in discreet mode and is a bug.
+- **Blur** is CSS on `html[data-discreet]` for `[data-amount]`,
+  `[data-hidden-amount]` and `[data-chart]` (`index.css`).
+  `DataTableAmountText` and `MetricTile` mark themselves; `blurHiddenAmounts`
+  (`src/lib/discreet-mode.ts`) marks any other element whose whole text is a
+  hidden amount.
+- **A price field is a `MoneyInput`**, never a bare number input: in discreet
+  mode it shows dots and takes no typing, and it is how a dialog is known to
+  hold prices.
+- **Dialogs close themselves.** `FormDialogShell` closes any dialog that
+  holds a `MoneyInput` or a hidden amount, when it opens or when one loads
+  later, and shows the notice with "Turn off discreet mode". A dialog that
+  shows a document, an export or raw figures from a file sets `sensitive`,
+  which closes it whatever it holds.
+- **Anything that makes a file or prints** starts with
+  `if (blockedByDiscreetMode()) return;`. `downloadBlob` already does, so
+  every CSV and PDF download is covered; a new print or share path is not.
+- A search or filter that matches on an amount is off while the mode is on
+  (the range filter of an amount column, the amount search in Bills and
+  Bookings). History shows no figure of a changed record.
+- Tests: `src/lib/formats.test.ts`, `form-dialog-shell.discreet.test.tsx`,
+  `DiscreetModeToggle.test.tsx`, `desktop/e2e/discreet-mode.spec.ts`.
 
 ---
 

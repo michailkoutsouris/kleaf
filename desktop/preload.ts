@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("korvinDesktop", {
     ipcRenderer.invoke("korvin:change-passphrase", current, newPassphrase),
   reissueRecoveryKey: (passphrase: string) => ipcRenderer.invoke("korvin:reissue-recovery-key", passphrase),
   confirmRecoveryKey: (recoveryKey: string) => ipcRenderer.invoke("korvin:confirm-recovery-key", recoveryKey),
+  checkPassphrase: (passphrase: string) => ipcRenderer.invoke("korvin:check-passphrase", passphrase),
   revealKey: (passphrase: string) => ipcRenderer.invoke("korvin:reveal-key", passphrase),
   idlePeriod: () => ipcRenderer.invoke("korvin:idle-period"),
   setIdlePeriod: (minutes: number) => ipcRenderer.invoke("korvin:set-idle-period", minutes),

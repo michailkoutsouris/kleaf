@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { ArrowDown, ArrowUp, CheckCircle2, ChevronRight, type LucideIcon, Minus } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { showsHiddenAmount } from "@/lib/discreet-mode";
 import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
@@ -133,6 +134,9 @@ const MetricTile = (props: MetricTileProps) => {
   ]
     .filter(Boolean)
     .join(" ");
+  // Discreet mode: a tile whose figure is a hidden amount blurs it, with its line and its chart, which are drawn from it.
+  const hidden = showsHiddenAmount(view.value) || undefined;
+  const amount = (node: React.ReactNode) => (hidden || showsHiddenAmount(node) ? "" : undefined);
   const alert = items?.length && !loading ? tone : undefined;
   const shown = items && items.length > ITEMS_SHOWN ? items.slice(0, ITEMS_SHOWN - 1) : items;
 
@@ -206,7 +210,7 @@ const MetricTile = (props: MetricTileProps) => {
           {loading ? (
             <Skeleton className="kleaf-metric-figure my-1 h-5 w-24" />
           ) : (
-            <p id={`${id}-figure`} className="kleaf-metric-figure">
+            <p id={`${id}-figure`} className="kleaf-metric-figure" data-amount={amount(view.value)}>
               {view.value}
               {view.unit ? (
                 <span className="ml-1.5 text-control font-medium tracking-normal text-muted-foreground">
@@ -228,7 +232,7 @@ const MetricTile = (props: MetricTileProps) => {
                   {shown!.map((item) => (
                     <li key={item.key}>
                       <span className="truncate">{item.label}</span>
-                      {item.detail ? <span className="shrink-0 text-muted-foreground">{item.detail}</span> : null}
+                      {item.detail ? <span className="shrink-0 text-muted-foreground" data-amount={amount(item.detail)}>{item.detail}</span> : null}
                     </li>
                   ))}
                   {items.length > shown!.length ? (
@@ -240,7 +244,7 @@ const MetricTile = (props: MetricTileProps) => {
               )}
             </div>
           ) : view.chart ? (
-            <div id={variant === "breakdown" || variant === "progress" ? `${id}-detail` : undefined} className="kleaf-metric-chart">
+            <div id={variant === "breakdown" || variant === "progress" ? `${id}-detail` : undefined} className="kleaf-metric-chart" data-amount={amount(view.chart)}>
               {loading ? (
                 <Skeleton className="h-10 w-full rounded-md" />
               ) : (
@@ -253,6 +257,7 @@ const MetricTile = (props: MetricTileProps) => {
           ) : view.hint ? (
             <p
               id={`${id}-hint`}
+              data-amount={amount(view.hint)}
               className="kleaf-metric-hint truncate text-xs text-muted-foreground"
             >
               {view.hint}
