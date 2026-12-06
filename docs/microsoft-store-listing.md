@@ -89,8 +89,8 @@ refuses network clients.
 ```text
 kleaf needs no account, no sign-in and no internet connection, so there are no test credentials.
 
-First launch: click through the three introduction screens, choose any business country and click
-Continue. On "Create your business file" type any passphrase of 8 or more characters twice, click
+First launch: click through the three introduction screens, choose a business country with a
+currency of its own, for example Greece, and click Continue. On "Create your business file" type any passphrase of 8 or more characters twice, click
 "Create business file" and choose where to save the file. On "Your recovery key" tick "I have
 stored my recovery key somewhere safe" and click Continue, then click "Not now" on "Choose a
 backup folder". The app opens on the dashboard of an empty business.
@@ -161,10 +161,10 @@ kleaf is in beta. Try it with made-up records, and keep backups, before you trus
 - `1-dashboard`: The kleaf dashboard, listing what needs attention today above sales and payment tiles.
 - `2-sales`: The sales page, with revenue tiles above a ledger of sales and each sale's customer and payment method.
 - `3-invoicing`: The invoicing page, a list of issued documents.
-- `4-inventory`: The inventory page, a table of stock per location.
+- `4-inventory`: The inventory page, a table of items with their stock, cost and selling price.
 - `5-vehicles`: The vehicles page, a fleet register with tabs for repair orders, rentals, sales listings and the check-in log.
 - `6-reports`: The report builder, where a data source, a measure and a grouping give totals and a chart.
-- `7-history`: The history page, a log of changes with a way to reverse each one.
+- `7-history`: The history page, a log of changes with a Reverse button on those that can be undone.
 - `8-discreet-mode`: Discreet mode on the dashboard, with every amount hidden until you enter your passphrase.
 - `9-dashboard-dark`: The dashboard in the dark theme.
 
@@ -229,10 +229,10 @@ kleaf is in beta. Try it with made-up records, and keep backups, before you trus
 - `1-dashboard`: Ο πίνακας ελέγχου του kleaf, με ό,τι θέλει προσοχή σήμερα πάνω από τις κάρτες πωλήσεων και πληρωμών.
 - `2-sales`: Η σελίδα πωλήσεων, με κάρτες εσόδων πάνω από το βιβλίο πωλήσεων και τον πελάτη και τον τρόπο πληρωμής κάθε πώλησης.
 - `3-invoicing`: Η σελίδα τιμολόγησης, μια λίστα με τα παραστατικά που εκδόθηκαν.
-- `4-inventory`: Η σελίδα της αποθήκης, ένας πίνακας με το απόθεμα ανά τοποθεσία.
+- `4-inventory`: Η σελίδα της αποθήκης, ένας πίνακας με τα είδη, το απόθεμα, το κόστος και την τιμή πώλησής τους.
 - `5-vehicles`: Η σελίδα οχημάτων, ένα μητρώο στόλου με καρτέλες για εντολές επισκευής, ενοικιάσεις, αγγελίες πώλησης και βιβλίο αφίξεων.
 - `6-reports`: Το εργαλείο αναφορών, όπου μια πηγή δεδομένων, μια μέτρηση και μια ομαδοποίηση δίνουν σύνολα και γράφημα.
-- `7-history`: Η σελίδα του ιστορικού, μια καταγραφή αλλαγών με τρόπο αναίρεσης για καθεμία.
+- `7-history`: Η σελίδα του ιστορικού, μια καταγραφή αλλαγών με κουμπί αναίρεσης σε όσες αναιρούνται.
 - `8-discreet-mode`: Η διακριτική λειτουργία στον πίνακα ελέγχου, με κάθε ποσό κρυμμένο μέχρι να δώσεις τη φράση πρόσβασης.
 - `9-dashboard-dark`: Ο πίνακας ελέγχου στο σκούρο θέμα.
 
@@ -297,10 +297,10 @@ kleaf ist eine Beta-Version. Probier es mit erfundenen Daten aus und mach Sicher
 - `1-dashboard`: Das kleaf-Dashboard. Oben steht, was heute Aufmerksamkeit braucht, darunter Kacheln zu Verkäufen und Zahlungen.
 - `2-sales`: Die Verkaufsseite, mit Umsatzkacheln über dem Verkaufsjournal und zu jedem Verkauf Kunde und Zahlungsart.
 - `3-invoicing`: Die Seite Rechnungsstellung, eine Liste ausgestellter Belege.
-- `4-inventory`: Die Lagerseite, eine Tabelle mit dem Bestand pro Standort.
+- `4-inventory`: Die Lagerseite, eine Tabelle der Artikel mit Bestand, Einkaufs- und Verkaufspreis.
 - `5-vehicles`: Die Fahrzeugseite, ein Fuhrparkregister mit Reitern für Reparaturaufträge, Vermietungen, Verkaufsanzeigen und das Ankunftsprotokoll.
 - `6-reports`: Der Berichtsbaukasten, in dem Datenquelle, Kennzahl und Gruppierung Summen und ein Diagramm ergeben.
-- `7-history`: Die Verlaufsseite, ein Protokoll der Änderungen, die sich jeweils rückgängig machen lassen.
+- `7-history`: Die Verlaufsseite, ein Protokoll der Änderungen, mit einer Schaltfläche zum Rückgängigmachen, wo das geht.
 - `8-discreet-mode`: Der diskrete Modus auf dem Dashboard, in dem jeder Betrag verborgen bleibt, bis du deine Passphrase eingibst.
 - `9-dashboard-dark`: Das Dashboard im dunklen Design.
 
@@ -365,10 +365,10 @@ kleaf est en version bêta. Essaie-le avec des données inventées et fais des s
 - `1-dashboard`: Le tableau de bord de kleaf, avec ce qui demande ton attention aujourd’hui au-dessus des tuiles de ventes et de paiements.
 - `2-sales`: La page des ventes, avec des tuiles de chiffre d’affaires au-dessus du journal des ventes et, pour chacune, le client et le mode de paiement.
 - `3-invoicing`: La page de facturation, une liste des documents émis.
-- `4-inventory`: La page des stocks, un tableau du stock par emplacement.
+- `4-inventory`: La page des stocks, un tableau des articles avec leur stock, leur coût et leur prix de vente.
 - `5-vehicles`: La page des véhicules, un registre de flotte avec des onglets pour les ordres de réparation, les locations, les annonces de vente et le journal d’entrées.
 - `6-reports`: L’outil de rapports, où une source de données, une mesure et un regroupement donnent des totaux et un graphique.
-- `7-history`: La page d’historique, un journal des modifications avec un moyen d’annuler chacune.
+- `7-history`: La page d’historique, un journal des modifications avec un bouton pour annuler celles qui peuvent l’être.
 - `8-discreet-mode`: Le mode discret sur le tableau de bord, avec chaque montant masqué jusqu’à ce que tu saisisses ta phrase secrète.
 - `9-dashboard-dark`: Le tableau de bord en thème sombre.
 
@@ -433,10 +433,10 @@ kleaf es una versión beta. Pruébalo con registros inventados y haz copias de s
 - `1-dashboard`: El panel de control de kleaf, con lo que requiere atención hoy encima de los recuadros de ventas y pagos.
 - `2-sales`: La página de ventas, con recuadros de ingresos encima del libro de ventas y el cliente y la forma de pago de cada una.
 - `3-invoicing`: La página de facturación, una lista de documentos emitidos.
-- `4-inventory`: La página de inventario, una tabla de existencias por ubicación.
+- `4-inventory`: La página de inventario, una tabla de artículos con sus existencias, su coste y su precio de venta.
 - `5-vehicles`: La página de vehículos, un registro de flota con pestañas para órdenes de reparación, alquileres, anuncios de venta y el registro de entradas.
 - `6-reports`: El generador de informes, donde un origen de datos, una medida y una agrupación dan totales y un gráfico.
-- `7-history`: La página de historial, un registro de cambios con una forma de revertir cada uno.
+- `7-history`: La página de historial, un registro de cambios con un botón para revertir los que se pueden revertir.
 - `8-discreet-mode`: El modo discreto en el panel de control, con todos los importes ocultos hasta que escribes tu frase de contraseña.
 - `9-dashboard-dark`: El panel de control con el tema oscuro.
 
@@ -501,9 +501,9 @@ kleaf è in versione beta. Provalo con dati inventati e fai dei backup prima di 
 - `1-dashboard`: La dashboard di kleaf, con ciò che richiede attenzione oggi sopra i riquadri di vendite e pagamenti.
 - `2-sales`: La pagina delle vendite, con i riquadri dei ricavi sopra il registro delle vendite e, per ciascuna, cliente e metodo di pagamento.
 - `3-invoicing`: La pagina della fatturazione, un elenco dei documenti emessi.
-- `4-inventory`: La pagina del magazzino, una tabella delle giacenze per sede.
+- `4-inventory`: La pagina del magazzino, una tabella degli articoli con giacenza, costo e prezzo di vendita.
 - `5-vehicles`: La pagina dei veicoli, un registro della flotta con schede per ordini di riparazione, noleggi, annunci di vendita e registro delle consegne.
 - `6-reports`: Lo strumento dei report, dove un'origine dati, una misura e un raggruppamento danno totali e un grafico.
-- `7-history`: La pagina della cronologia, un registro delle modifiche con un modo per annullarle una per una.
+- `7-history`: La pagina della cronologia, un registro delle modifiche con un pulsante per annullare quelle che lo consentono.
 - `8-discreet-mode`: La modalità discreta nella dashboard, con ogni importo nascosto finché non inserisci la passphrase.
 - `9-dashboard-dark`: La dashboard con il tema scuro.

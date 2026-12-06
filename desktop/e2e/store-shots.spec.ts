@@ -2,7 +2,7 @@
 // from this build and the sample business. Skipped unless STORE_SHOTS names the folder to write to:
 //   bun run desktop:build && STORE_SHOTS=~/Downloads/kleaf-store/screenshots \
 //     npx playwright test --config desktop/e2e/playwright.config.ts store-shots
-import { test, type ElectronApplication, type Page } from "@playwright/test";
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -31,7 +31,8 @@ test("store shots", async () => {
   try {
     const file = join(space.dir, "Sample.korvin");
     const today = new Date().toISOString().slice(0, 10);
-    spawnSync("bun", ["run", "sample", file, "--seed", "1", "--date", today], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
+    const made = spawnSync("bun", ["run", "sample", file, "--seed", "1", "--date", today], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
+    expect(made.status, made.stderr).toBe(0);
     for (const language of LANGUAGES) {
       mkdirSync(join(OUT!, language), { recursive: true });
       let page: Page;
