@@ -33,6 +33,10 @@ const windowInfo = (application: ElectronApplication) =>
   });
 
 /** The CSS app-region of the element matching `selector`, which is what makes a bar drag the window. */
+/** The content is the whole window: no title bar or border of the OS's own (a pixel of rounding is neither). */
+const fills = ({ content, window }: Awaited<ReturnType<typeof windowInfo>>) =>
+  (["x", "y", "width", "height"] as const).every((side) => Math.abs(content[side] - window[side]) <= 1);
+
 const appRegion = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue("-webkit-app-region"));
 
@@ -40,8 +44,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   let page: Page;
   ({ app, page } = await launch(space.userData));
   const info = await windowInfo(app);
-  // No title bar and no borders of the OS's own: the content is the whole window.
-  expect(info.content).toEqual(info.window);
+  expect(fills(info)).toBe(true);
   expect(info.resizable).toBe(true);
 
   // The gate's logo bar is the title bar of a locked window.
@@ -51,16 +54,23 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   // Resize the native window itself, including its draggable title bar.
   // Asked for less, the window stops at its minimum: the shell has no narrow layout.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(600, 360));
-  await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([1024, 680]);
-  // The bar holds only the theme and the language; the other ways in are links at the panel's foot.
-  await expect(page.locator(".kleaf-gate-bar button")).toHaveCount(2);
+  // Within a few pixels: Windows, Linux and an Intel Mac count the window's own edge in, and
+  // Windows 11 on arm64 has stopped 4px over in height.
+  // A size that is off is reported as how far over the minimum it is.
+  await expect
+    .poll(() => page.evaluate(() => [innerWidth - 1024, innerHeight - 680].map((over) => (over >= 0 && over <= 8 ? "minimum" : over))))
+    .toEqual(["minimum", "minimum"]);
+  // Beside the window's own buttons (drawn by the app on Windows and Linux), the bar holds only the
+  // theme and the language; the other ways in are links at the panel's foot.
+  await expect(page.locator(".kleaf-gate-bar .kleaf-gate-tools button")).toHaveCount(2);
   const actions = page.locator(".kleaf-unlock-panel .kleaf-gate-ways button");
   await expect(actions).toHaveCount(2);
   for (const action of await actions.all()) await expect(action).toBeInViewport();
   await app.evaluate(({ BrowserWindow }, bounds) => BrowserWindow.getAllWindows()[0].setBounds(bounds), info.window);
 
   await createBusinessFile(app, page, join(space.dir, "Frameless.korvin"));
-  expect(await appRegion(page, "header")).toBe("drag");
+  // The shell's own bars take the gate's place a moment after the business file opens.
+  await expect.poll(() => appRegion(page, "header")).toBe("drag");
   expect(await appRegion(page, "[data-topbar]")).toBe("drag");
   // The top bar's controls take their own clicks: the sidebar toggle, the search and the bell.
   for (const control of ["[data-sidebar-toggle]", "[data-command-center]", "[data-notification-bell]"]) {
@@ -85,8 +95,12 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   // The search in the top bar's centre opens the command palette.
   await page.locator("[data-topbar] [data-command-center]").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Pressed again if need be: a hidden window on Windows and Linux draws a frame only every few
+  // hundred milliseconds, and the palette does not take Escape before it has settled.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 2_000 });
+  }).toPass();
 
   // The notification center lies over the page head below 1360px: it takes its own clicks too.
   const bell = page.locator("[data-topbar] [data-notification-bell]");
@@ -113,11 +127,12 @@ test("the window is frameless: the page fills it, the bars drag it and their con
 
 test("the window's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {
   // Minimising needs a window on screen that may take the foreground: run with KORVIN_FOREGROUND=1.
+  // On Linux it needs a window manager too (desktop/ci/display.sh gives the runner's screen one).
   test.skip(process.env.KORVIN_FOREGROUND !== "1", "needs a foreground window (KORVIN_FOREGROUND=1)");
   let page: Page;
   ({ app, page } = await launch(space.userData, { KORVIN_WINDOW_CONTROLS: "custom" }));
   const running = app;
-  expect((await windowInfo(running)).content).toEqual((await windowInfo(running)).window);
+  expect(fills(await windowInfo(running))).toBe(true);
 
   // On the gate, before any business file is open.
   await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();

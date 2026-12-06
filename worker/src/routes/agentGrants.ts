@@ -1,5 +1,6 @@
-// Agent grants (spec stories 125-134): permissions, created in the app, for a
-// named AI agent to read through the local connector. A grant's token is shown
+// Agent grants (spec stories 125-134, #81): permissions, created in the app, for a
+// named AI agent to work through the local connector. A grant's switches say what
+// its agent may do (local/agent-policy.ts enforces them). A grant's token is shown
 // once and only its SHA-256 is stored, so revoking the grant or opening another
 // business file cuts the agent off. Grants are access settings, not records:
 // they are not in History.
@@ -18,12 +19,31 @@ type GrantRow = typeof agentGrants.$inferSelect;
 /** The hash a grant's token is found by; the token itself is never stored. */
 export const agentTokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-const mapGrant = (row: GrantRow, labels?: ReadonlyMap<string, string>) => ({
+type GrantActivity = { agentLabels?: ReadonlyMap<string, string>; agentLastUsed?: ReadonlyMap<string, number> };
+
+/** A grant as the window shows it; `today` is the date in the business's time zone. */
+const mapGrant = (row: GrantRow, today: string, activity: GrantActivity = {}) => ({
   id: row.publicId,
   agentName: row.agentName,
-  clientLabel: labels?.get(row.publicId) ?? null,
+  clientLabel: activity.agentLabels?.get(row.publicId) ?? null,
+  lastUsedAt: activity.agentLastUsed?.get(row.publicId) ?? null,
   createdAt: new Date(row.createdAt).toISOString(),
+  enabled: row.enabled,
+  canRead: row.canRead,
+  canChange: row.canChange,
+  canSeePrices: row.canSeePrices,
+  areas: row.areas,
+  changesToday: row.changesOn === today ? row.changesThatDay : 0,
+  changesTotal: row.changesTotal,
 });
+
+/** The switches in `args`, each only when it was sent. */
+const permissionsIn = (args: Record<string, unknown>) =>
+  Object.fromEntries(
+    (["enabled", "canRead", "canChange", "canSeePrices", "areas"] as const)
+      .filter((name) => args[name] !== undefined)
+      .map((name) => [name, args[name]]),
+  ) as Partial<Pick<GrantRow, "enabled" | "canRead" | "canChange" | "canSeePrices" | "areas">>;
 
 const POLICY = { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } as const;
 
@@ -44,7 +64,7 @@ const listGrants: RpcHandler = async ({ db, session }) =>
       .from(agentGrants)
       .where(and(eq(agentGrants.organizationId, session.organizationId), isNull(agentGrants.revokedAt)))
       .orderBy(asc(agentGrants.createdAt), asc(agentGrants.agentName))
-  ).map((row) => mapGrant(row, session.agentLabels));
+  ).map((row) => mapGrant(row, session.today, session));
 
 /**
  * Creates a grant for the named agent and returns it with its token, the only
@@ -81,14 +101,45 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
           agentName,
           tokenHash: agentTokenHash(token),
           createdAt: Date.now(),
+          ...permissionsIn(args),
         })
         .returning();
       created = true;
-      return { result: mapGrant(row!), entityKinds: ["agentGrants"], touchedSyncIds: [publicId] };
+      return { result: mapGrant(row!, session.today), entityKinds: ["agentGrants"], touchedSyncIds: [publicId] };
     },
   );
   return created ? { ...grant, token } : grant;
 };
+
+/** Changes a grant's switches and limits: the agent's next call follows them. */
+const updateGrant: RpcHandler = async ({ pool, session, args }) =>
+  runOrgMutation(
+    {
+      pool,
+      organizationId: session.organizationId,
+      operationName: "agentGrants.updateGrant",
+      clientMutationId: String(args.clientMutationId ?? ""),
+      request: args,
+      deviceId: args.deviceId,
+      actorUserId: session.userId,
+      policy: POLICY,
+    },
+    async ({ tx }) => {
+      const publicId = normalizePublicId(String(args.id));
+      const grant = await getGrant(tx, session.organizationId, publicId);
+      if (!grant || grant.revokedAt != null) throw new HttpError(404, "Agent grant not found");
+      const [row] = await tx
+        .update(agentGrants)
+        .set({ ...permissionsIn(args), updatedAt: Date.now() })
+        .where(eq(agentGrants.id, grant.id))
+        .returning();
+      return {
+        result: mapGrant(row!, session.today, session),
+        entityKinds: ["agentGrants"],
+        touchedSyncIds: [publicId],
+      };
+    },
+  );
 
 /** Revokes a grant: the agent's next call is refused. Revoking it again changes nothing. */
 const revokeGrant: RpcHandler = async ({ pool, session, args }) =>
@@ -118,7 +169,8 @@ const revokeGrant: RpcHandler = async ({ pool, session, args }) =>
 export const agentGrantHandlers: Record<string, RpcHandler> = {
   "agentGrants.listGrants": listGrants,
   "agentGrants.createGrant": createGrant,
+  "agentGrants.updateGrant": updateGrant,
   "agentGrants.revokeGrant": revokeGrant,
 };
 
-export const agentGrantMutations = ["agentGrants.createGrant", "agentGrants.revokeGrant"];
+export const agentGrantMutations = ["agentGrants.createGrant", "agentGrants.updateGrant", "agentGrants.revokeGrant"];

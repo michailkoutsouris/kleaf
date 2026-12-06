@@ -1,8 +1,9 @@
 // Seam 1: the tools an agent grant allows, run through the local service's
-// dispatch with the grant's change source (spec stories 131 and 136). v1 has
-// two read-only tools, catalog search and a stock summary; neither result
-// carries a cost or selling price, and each is capped in rows. The concurrency
-// cases put an agent's read beside a revoke, a lock and a window's save.
+// dispatch with the grant's change source (spec stories 131 and 136, #81).
+// Catalog search and the stock summary are written by hand and never carry a
+// price; the three general tools reach what the grant's switches allow. Each
+// is capped in rows. The concurrency cases put an agent's read beside a revoke,
+// a lock and a window's save.
 import { describe, expect, it } from "vitest";
 
 import { AGENT_CALLS_PER_MINUTE, AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
@@ -42,13 +43,120 @@ async function catalogFile() {
 }
 
 describe("the agent's tools", () => {
-  it("are catalog search and the stock summary, both marked read-only, over RPCs that write nothing", () => {
+  it("are four that only read and one that changes records, marked so for the agent's client", () => {
     const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     expect(AGENT_TOOLS.map((tool) => [tool.name, tool.annotations])).toEqual([
       ["search_catalog", readOnly],
       ["stock_summary", readOnly],
+      ["list_operations", readOnly],
+      ["read_records", readOnly],
+      ["change_records", { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }],
     ]);
-    expect(AGENT_TOOLS.filter((tool) => MUTATION_NAMES.has(tool.rpc))).toEqual([]);
+    expect(AGENT_TOOLS.filter((tool) => tool.rpc && MUTATION_NAMES.has(tool.rpc))).toEqual([]);
+  });
+});
+
+describe("a grant's switches", () => {
+  const update = (service: LocalService, id: string, switches: Record<string, unknown>) => call(service, "agentGrants.updateGrant", { id, ...switches });
+  const run = (service: LocalService, token: string, tool: string, operation?: string, args?: Record<string, unknown>) =>
+    runAgentTool(service, { token, tool, input: operation ? { operation, arguments: args } : {} }) as Promise<any>;
+  const customer = { fullName: "Agent Made Co", country: "GR" };
+
+  it("open only reading the stock area until the person switches more on", async () => {
+    const { service, bolt } = await stockFile();
+    const { id, token } = await grantToken(service);
+
+    const { operations, seesPrices } = await run(service, token, "list_operations");
+    expect(seesPrices).toBe(false);
+    expect(new Set(operations.map((op: { area: string; kind: string }) => `${op.area} ${op.kind}`))).toEqual(new Set(["stock read"]));
+    expect((await run(service, token, "read_records", "inventory.getInventoryItem", { id: bolt.id })).result).toMatchObject({ name: "Bolt M8" });
+    await expect(run(service, token, "read_records", "customers.listCustomers")).rejects.toMatchObject({
+      code: "AGENT_NOT_ALLOWED",
+      message: "This agent's grant does not include the sales area. The person who runs kleaf can change it in Settings > Agents.",
+    });
+    await expect(run(service, token, "change_records", "inventory.upsertInventoryCategory", { name: "Bolts" })).rejects.toMatchObject({
+      message: expect.stringContaining("does not allow adding or changing records"),
+    });
+
+    await update(service, id, { areas: ["sales"], canRead: false, canChange: true });
+    await expect(run(service, token, "read_records", "customers.listCustomers")).rejects.toMatchObject({
+      message: expect.stringContaining("does not allow reading records"),
+    });
+    // The two hand-written tools read the stock area, which is off now.
+    await expect(stock(service, token)).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED" });
+    expect((await run(service, token, "change_records", "customers.upsertCustomer", customer)).result).toMatchObject({ fullName: "Agent Made Co" });
+  });
+
+  it("apply a change at once under the agent's name and count it by the day", async () => {
+    let clock = Date.parse("2026-12-05T10:00:00Z");
+    const { service } = await freshBusinessFile({ now: () => new Date(clock) });
+    const { id, token } = await grantToken(service);
+    await update(service, id, { areas: ["sales"], canChange: true });
+    const grant = async () => ((await call(service, "agentGrants.listGrants")) as Array<Record<string, unknown>>)[0];
+
+    // The same arguments twice are two changes: an agent's repeat is not a retry.
+    const first = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;
+    const second = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;
+    expect(second.id).not.toBe(first.id);
+    const { entries } = await call(service, "activity.list");
+    expect(entries.slice(0, 2).map((entry: { changeSource: string }) => entry.changeSource)).toEqual(["mcp:Claude Desktop", "mcp:Claude Desktop"]);
+    expect(await grant()).toMatchObject({ changesToday: 2, changesTotal: 2 });
+
+    // A refused or failed change is not counted.
+    await expect(run(service, token, "change_records", "customers.upsertCustomer", {})).rejects.toBeTruthy();
+    expect(await grant()).toMatchObject({ changesToday: 2, changesTotal: 2 });
+
+    clock += 24 * 60 * 60 * 1000;
+    expect(await grant()).toMatchObject({ changesToday: 0, changesTotal: 2 });
+    await run(service, token, "change_records", "customers.upsertCustomer", customer);
+    expect(await grant()).toMatchObject({ changesToday: 1, changesTotal: 3 });
+  });
+
+  it("never reach deleting, settings, grants or an operation that does not exist, whatever is switched on", async () => {
+    const { service, bolt } = await stockFile();
+    const { id, token } = await grantToken(service);
+    await update(service, id, { areas: ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"], canChange: true, canSeePrices: true });
+
+    for (const [tool, operation, args] of [
+      ["change_records", "inventory.deleteInventoryItem", { id: bolt.id }],
+      ["change_records", "settings.updateSettings", { businessName: "Mine now" }],
+      ["change_records", "agentGrants.updateGrant", { id, canChange: true }],
+      ["change_records", "agentGrants.createGrant", { agentName: "Another" }],
+      ["read_records", "agentGrants.listGrants", {}],
+      ["change_records", "activity.reverse", { id: "1" }],
+      ["read_records", "inventory.dropEverything", {}],
+      ["read_records", "", {}],
+    ] as const) {
+      await expect(run(service, token, tool, operation, args)).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED", message: expect.stringContaining("No agent may use") });
+    }
+    // A change cannot be slipped through the reading tool, which the agent's client treats as harmless.
+    await expect(run(service, token, "read_records", "inventory.upsertInventoryCategory", { name: "Bolts" })).rejects.toMatchObject({
+      message: expect.stringContaining("use change_records"),
+    });
+    expect((await call(service, "inventory.getInventoryItem", { id: bolt.id })).name).toBe("Bolt M8");
+    const { operations } = await run(service, token, "list_operations");
+    expect(operations.filter((op: { operation: string }) => /delete|^settings\.(save|update)|^agentGrants\./.test(op.operation))).toEqual([]);
+  });
+
+  it("leave money out of what is read and refuse it in what is sent, unless the grant sees prices", async () => {
+    const { service, bolt } = await stockFile();
+    const { id, token } = await grantToken(service);
+    await update(service, id, { canChange: true });
+    const item = async () => (await run(service, token, "read_records", "inventory.getInventoryItem", { id: bolt.id })).result;
+
+    expect(JSON.stringify(await item())).not.toMatch(/1\.37|4\.19|2\.83|1\.29|price|cost/i);
+    expect(await item()).toMatchObject({ name: "Bolt M8", currentStock: 40 });
+    await expect(
+      run(service, token, "change_records", "inventory.createStockMovement", { itemId: bolt.id, movementType: "in", quantity: 1, unitCost: 0.01 }),
+    ).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED", message: expect.stringContaining("unitCost") });
+    // Without the price the same movement goes through, at the item's own cost.
+    await run(service, token, "change_records", "inventory.createStockMovement", { itemId: bolt.id, movementType: "in", quantity: 1 });
+    await expect(run(service, token, "read_records", "productComponents.getProductComponentCost", { productId: "ITM-1" })).rejects.toMatchObject({
+      message: expect.stringContaining("does not allow seeing prices"),
+    });
+
+    await update(service, id, { canSeePrices: true });
+    expect(await item()).toMatchObject({ costPrice: 1.37, sellingPrice: 4.19, currentStock: 41 });
   });
 });
 

@@ -8,10 +8,11 @@ import { mkdir, open as openFile, readdir, readFile, rename, rm, rmdir, stat, wr
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
+import { dateInTimeZone } from "../lib/zonedDateTime";
 import { agentTokenHash } from "../routes/agentGrants";
 import { AGENT_CALLS_PER_MINUTE } from "./agent-tools";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
@@ -200,6 +201,8 @@ export function createLocalService(
   const agentCalls = new Map<string, number[]>();
   /** What each grant's agent client last reported about itself this run: a display label only. */
   const agentLabels = new Map<string, string>();
+  /** When each grant's agent last called this run: shown on its card, never written to the file. */
+  const agentLastUsed = new Map<string, number>();
 
   function limitAgent(grantId: string) {
     const perMinute = options.agentCallsPerMinute ?? AGENT_CALLS_PER_MINUTE;
@@ -614,7 +617,7 @@ export function createLocalService(
      * past that it is RATE_LIMITED. `clientLabel`, what the agent's client
      * reports about itself, is kept in memory only as the grant's display label.
      */
-    async authorizeAgent(token: string, clientLabel?: string | null): Promise<{ grantId: string; changeSource: ChangeSource }> {
+    async authorizeAgent(token: string, clientLabel?: string | null) {
       const current = open;
       if (!current) throw lockedError();
       const [grant] = token
@@ -640,7 +643,15 @@ export function createLocalService(
             : "kleaf refused this agent: it gave no grant token. Create an agent grant in kleaf and give the agent its token as LMK_GRANT.",
         });
       }
+      if (!grant.enabled) {
+        throw new RpcError({
+          status: 403,
+          code: "AGENT_GRANT_REFUSED",
+          message: "kleaf refused this agent: its grant is paused. The person who runs kleaf can switch it back on in Settings > Agents.",
+        });
+      }
       limitAgent(grant.publicId);
+      agentLastUsed.set(grant.publicId, now().getTime());
       const changeSource: ChangeSource = `mcp:${grant.agentName}`;
       const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
       // In memory: an agent's read writes nothing to the file. A new label refreshes the grants list on screen.
@@ -648,8 +659,32 @@ export function createLocalService(
         agentLabels.set(grant.publicId, label);
         announce({ rpc: "agentGrants.listGrants", changeSource });
       }
-      return { grantId: grant.publicId, changeSource };
+      return {
+        grantId: grant.publicId,
+        changeSource,
+        canRead: grant.canRead,
+        canChange: grant.canChange,
+        canSeePrices: grant.canSeePrices,
+        areas: grant.areas,
+      };
     },
+
+    /** Counts a change the agent of `grantId` just made, for the day and in all. */
+    async noteAgentChange(grantId: string) {
+      const current = open;
+      if (!current) return;
+      const today = dateInTimeZone(await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID), now());
+      await current.writer.db
+        .update(agentGrants)
+        .set({
+          changesThatDay: sql`case when ${agentGrants.changesOn} = ${today} then ${agentGrants.changesThatDay} + 1 else 1 end`,
+          changesOn: today,
+          changesTotal: sql`${agentGrants.changesTotal} + 1`,
+        })
+        .where(and(eq(agentGrants.organizationId, LOCAL_ORGANIZATION_ID), eq(agentGrants.publicId, grantId)));
+      announce({ rpc: "agentGrants.listGrants", changeSource: "desktop" });
+    },
+
 
     status() {
       return {
@@ -692,12 +727,15 @@ export function createLocalService(
       const isMutation = MUTATION_NAMES.has(name);
       if (isMutation) requireClientMutationId(validArgs);
 
+      const timeZone = await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID);
       const session: LocalSession = {
         organizationId: LOCAL_ORGANIZATION_ID,
         userId: null,
         changeSource,
-        timeZone: await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID),
+        timeZone,
+        today: dateInTimeZone(timeZone, now()),
         agentLabels,
+        agentLastUsed,
       };
       let committed = false;
       const writes = writePool(current.writer);

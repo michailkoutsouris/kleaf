@@ -36,16 +36,19 @@ export const mailtoHref = ({ to, subject, body }: Pick<EmailDraft, "to" | "subje
 /**
  * Automatic updates (desktop/updates.ts): `on` is the setting, `lastCheck` the
  * last check of the release feed, `ready` a downloaded version waiting for
- * Restart to update.
+ * Restart to update. `channel` says who installs updates: this app ("github"),
+ * the Microsoft Store ("store"), or the person by hand ("manual": an unsigned
+ * Windows installer, whose updates nothing could verify).
  */
 export type UpdateState = {
   on: boolean;
   lastCheck: { at: string; ok: boolean } | null;
   ready: string | null;
+  channel: "github" | "store" | "manual";
 };
 
-/** The local connector for agents (MCP), off by default; `supported` is false on Windows for now. */
-export type LocalConnectorState = { bridgePath?: string; connectorDir?: string; supported: boolean; on: boolean };
+/** The local connector for agents (MCP), off by default. */
+export type LocalConnectorState = { bridgePath?: string; connectorDir?: string; on: boolean };
 
 export { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "./idle-periods";
 

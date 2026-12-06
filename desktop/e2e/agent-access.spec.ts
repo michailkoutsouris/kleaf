@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
+const WINDOWS = process.platform === "win32";
 let app: ElectronApplication | undefined;
 let page: Page;
 
@@ -27,8 +28,9 @@ test.afterEach(async () => {
 
 /** The bridge: the package's, or the one desktop/build.mjs built for running from source. */
 async function bridgePath(app: ElectronApplication) {
-  if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), "kleaf-mcp");
-  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/kleaf-mcp`, import.meta.url));
+  const bridge = WINDOWS ? "kleaf-mcp.exe" : "kleaf-mcp";
+  if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), bridge);
+  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
 }
 
 /** Starts the bridge as an agent's MCP client does and sends it JSON-RPC requests, one per line. */
@@ -50,18 +52,23 @@ function agent(bridge: string, env: Record<string, string>) {
     const { result } = await request("tools/call", { name: "search_catalog", arguments: { query } });
     return result.isError ? { error: result.content[0].text as string } : { items: JSON.parse(result.content[0].text).items };
   };
-  return { request, search, stop: () => child.kill() };
+  /** Calls a tool and gives its JSON result, or the error the agent is told. */
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const { result } = await request("tools/call", { name, arguments: args });
+    return result.isError ? { error: result.content[0].text as string } : (JSON.parse(result.content[0].text) as Record<string, any>);
+  };
+  return { request, search, call, stop: () => child.kill() };
 }
 
-test("the local connector is off until turned on, and a grant made in Settings lets the bridge search until the business file locks", async () => {
-  test.skip(process.platform === "win32", "The local connector comes to Windows with its named pipe (#60).");
+test("the local connector is off until turned on, and a grant made in Settings lets the bridge do what its switches allow until the business file locks", async () => {
   const connectorDir = join(space.dir, "connector");
   const socket = join(connectorDir, "agent.sock");
   ({ app, page } = await launch(space.userData, { LMK_CONNECTOR_DIR: connectorDir }));
   await createBusinessFile(app, page, join(space.dir, "Agents.korvin"));
-  expect(existsSync(socket)).toBe(false);
+  // macOS and Linux listen on a socket in a folder of this user's; Windows on a named pipe, which is no file.
+  if (!WINDOWS) expect(existsSync(socket)).toBe(false);
 
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=settings-agents");
   const section = page.getByRole("region", { name: "Agent access" });
   const connector = section.getByRole("switch", { name: "Local connector" });
   await expect(connector).not.toBeChecked();
@@ -74,8 +81,10 @@ test("the local connector is off until turned on, and a grant made in Settings l
   expect(config.env.LMK_GRANT).toMatch(/^lmk_/);
   expect(config.env.LMK_CONNECTOR_DIR).toBe(connectorDir);
   expect(config.command).toBe(await bridgePath(app));
-  expect(statSync(socket).isSocket()).toBe(true);
-  expect(statSync(connectorDir).mode & 0o777).toBe(0o700);
+  if (!WINDOWS) {
+    expect(statSync(socket).isSocket()).toBe(true);
+    expect(statSync(connectorDir).mode & 0o777).toBe(0o700);
+  }
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(section.getByText("Claude Desktop")).toBeVisible();
 
@@ -91,6 +100,30 @@ test("the local connector is off until turned on, and a grant made in Settings l
     expect(opened.result.serverInfo).toEqual({ name: "kleaf", version: "1.0.0" });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
+
+    // The grant's switches decide what the same agent reaches, from its next call.
+    const grant = section.getByRole("group", { name: "Claude Desktop" });
+    const turn = async (name: string, on: boolean) => {
+      await grant.getByRole("switch", { name }).click();
+      await expect(grant.getByRole("switch", { name })).toBeChecked({ checked: on });
+    };
+    const add = () => client.call("change_records", { operation: "customers.upsertCustomer", arguments: { fullName: "Agent Made Co", country: "GR" } });
+    expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
+    // The areas sit under Advanced, folded away until asked for.
+    await grant.getByRole("button", { name: "Advanced settings for Claude Desktop" }).click();
+    await turn("Claude Desktop: Sales and customers", true);
+    expect(await add()).toEqual({ error: expect.stringContaining("does not allow adding or changing records") });
+    await turn("Claude Desktop may add and change records", true);
+    expect(await add()).toMatchObject({ result: { fullName: "Agent Made Co" } });
+    await expect(grant.getByText(/Changes: 1, today 1/)).toBeVisible();
+    const listed = await client.call("read_records", { operation: "customers.listCustomers" });
+    expect(listed.result.map((customer: { fullName: string }) => customer.fullName)).toEqual(["Agent Made Co"]);
+    expect(await client.call("change_records", { operation: "customers.deleteCustomer", arguments: { id: listed.result[0].id } })).toEqual({
+      error: expect.stringContaining("No agent may use customers.deleteCustomer"),
+    });
+    await turn("Claude Desktop is on", false);
+    expect(await client.search("anything")).toEqual({ error: expect.stringContaining("its grant is paused") });
+    await turn("Claude Desktop is on", true);
 
     await clickMenu(app, "lock");
     expect(await client.search("anything")).toEqual({ error: expect.stringMatching(/^kleaf is locked\./) });

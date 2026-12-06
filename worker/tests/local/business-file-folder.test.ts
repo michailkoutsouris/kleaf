@@ -24,14 +24,14 @@ async function createdAndRestored() {
 /** The folder's files, less the backup settings a backup folder adds. */
 const filesIn = async (path: string) => (await readdir(path)).filter((name) => name !== BUSINESS_FILE.backups).sort();
 
-/** Explorer's attributes of `path`, e.g. "Hidden, System, Archive". */
+/**
+ * The attribute letters Windows keeps for `path`, e.g. "ASH" for a hidden system file. Read with
+ * attrib, not PowerShell, which takes up to 40 seconds to start on the Windows arm64 runner.
+ */
 const windowsAttributes = (path: string) =>
-  execFileSync("powershell", ["-NoProfile", "-Command", "(Get-Item -Force -LiteralPath $env:KORVIN_PATH).Attributes.ToString()"], {
-    encoding: "utf8",
-    env: { ...process.env, KORVIN_PATH: path },
-  })
-    .trim()
-    .split(", ");
+  execFileSync("attrib", [path], { encoding: "utf8" })
+    .match(/^(.*?)[A-Za-z]:\\/)![1]
+    .replace(/\s/g, "");
 
 describe("a business file folder in the file manager", () => {
   it.runIf(process.platform === "win32")(
@@ -44,8 +44,8 @@ describe("a business file folder in the file manager", () => {
         expect(ini.subarray(2).toString("utf16le")).toBe(
           `[.ShellClassInfo]\r\nIconResource=${process.execPath},0\r\nInfoTip=kleaf business file\r\n`,
         );
-        expect(windowsAttributes(join(path, "desktop.ini"))).toEqual(expect.arrayContaining(["Hidden", "System"]));
-        expect(windowsAttributes(path)).toEqual(expect.arrayContaining(["Directory", "System"]));
+        expect(windowsAttributes(join(path, "desktop.ini"))).toMatch(/^(?=.*S)(?=.*H)/);
+        expect(windowsAttributes(path)).toContain("S");
         // Beside the encrypted database, never in it; and only these files.
         expect(await filesIn(path)).toEqual([BUSINESS_FILE.database, BUSINESS_FILE.envelope, "desktop.ini"].sort());
       }

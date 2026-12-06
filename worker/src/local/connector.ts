@@ -1,23 +1,27 @@
 // The local connector: the app's end of the MCP bridge (spec stories 125-135,
 // docs/adr/0005-mcp-bridge-native-relay.md). Off by default; while on, the app
-// listens on one Unix socket, agent.sock, in a 0700 folder of this OS user
-// (never an abstract socket, never a TCP port) and checks every connecting
-// peer's OS user with a native addon. The bridge, kleaf-mcp, opens a connection
-// with the agent grant's token and relays the agent's MCP messages, which the
-// official MCP TypeScript SDK v2 serves here in both protocol eras. Every tool
-// call runs through the local service's dispatch with the grant's change
-// source (agent-tools.ts), so a revoke, a lock or another business file
-// answers the next call.
+// listens on one channel only this OS user can open, never a TCP port, and its
+// native code checks every connecting peer's OS user. On macOS and Linux that
+// is a Unix socket, agent.sock, in a 0700 folder (never an abstract socket) and
+// a native addon. On Windows it is a named pipe that only this logon session
+// may open and no network client can reach, owned by a small native program
+// the app starts (native/agent-pipe.c): Node can set neither. The bridge,
+// kleaf-mcp, opens a connection with the agent grant's token and relays the
+// agent's MCP messages, which the official MCP TypeScript SDK v2 serves here
+// in both protocol eras. Every tool call runs through the local service's
+// dispatch with the grant's change source (agent-tools.ts), so a revoke, a
+// lock or another business file answers the next call.
 import { McpServer, fromJsonSchema, type JsonSchemaType, type ServerContext } from "@modelcontextprotocol/server";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { spawn } from "node:child_process";
 import { chmod, lstat, mkdir, rm } from "node:fs/promises";
-import { createServer, type Server, type Socket } from "node:net";
+import { createServer, type Socket } from "node:net";
 import { userInfo } from "node:os";
 import { join } from "node:path";
-import { PassThrough } from "node:stream";
+import { Duplex, PassThrough } from "node:stream";
 
 import { isRpcError, RpcError } from "../lib/rpc-error";
-import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, runAgentTool } from "./agent-tools";
+import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, OTHER_USER_MESSAGE, runAgentTool } from "./agent-tools";
 import type { LocalService } from "./service";
 
 export const CONNECTOR_SOCKET = "agent.sock";
@@ -26,15 +30,121 @@ export const CONNECTOR_SOCKET = "agent.sock";
 export const connectorDir = (env: NodeJS.ProcessEnv = process.env) =>
   env.LMK_CONNECTOR_DIR || join(userInfo().homedir, ".lm-korvin");
 
-/** The peer check's native addon, built by native/build.ts into `nativeDir`. */
+/** The peer check's native addon, built by native/build.ts into `nativeDir` and loaded at the first connection. */
 export function nativePeerUid(nativeDir: string): (fd: number) => number {
-  const addon = { exports: {} as { peerUid: (fd: number) => number } };
-  process.dlopen(addon, join(nativeDir, "peer-user.node"));
-  return addon.exports.peerUid;
+  let peerUid: ((fd: number) => number) | undefined;
+  return (fd) => {
+    if (!peerUid) {
+      const addon = { exports: {} as { peerUid: (fd: number) => number } };
+      process.dlopen(addon, join(nativeDir, "peer-user.node"));
+      peerUid = addon.exports.peerUid;
+    }
+    return peerUid(fd);
+  };
 }
 
+/** The connector's native part on this OS, from the folder native/build.ts builds into. */
+export const nativeParts = (nativeDir: string) =>
+  process.platform === "win32" ? { pipeServer: join(nativeDir, "agent-pipe.exe") } : { peerUid: nativePeerUid(nativeDir) };
+
 const MAX_HELLO = 1024;
-const OTHER_USER = "kleaf refused this connection: it comes from another user account on this computer.";
+const READY_TIMEOUT_MS = 10_000;
+const pipeRefused = (why: string) =>
+  new RpcError({
+    status: 409,
+    code: "CONNECTOR_PIPE_REFUSED",
+    message: `kleaf could not open a private connection for agents on this computer, so the local connector stays off. ${why}`.trim(),
+  });
+
+/** What listens while the connector is on. */
+interface Listening {
+  address: string;
+  close(): Promise<void>;
+}
+
+/**
+ * Windows: starts the pipe server and hands `serve` each client it admits. The
+ * program makes the pipe for this logon session only, refuses network clients
+ * and checks each client's user; here its lines become one stream per client.
+ * Rejects when the pipe can't be made that way: nothing else is listened on.
+ */
+function listenOnPipe(exe: string, dir: string | undefined, serve: (stream: Duplex) => void, gone: () => void) {
+  return new Promise<Listening>((resolve, reject) => {
+    const child = spawn(exe, [], { env: dir ? { ...process.env, LMK_CONNECTOR_DIR: dir } : process.env, windowsHide: true });
+    const clients = new Map<string, Duplex>();
+    const exited = new Promise<void>((done) => child.once("close", () => done()));
+    let address = "";
+    let said = "";
+    const refuse = (why: string) => {
+      clearTimeout(waiting);
+      child.kill();
+      reject(pipeRefused(why));
+    };
+    const waiting = setTimeout(() => refuse("Its pipe program did not start."), READY_TIMEOUT_MS);
+    child.stdin.on("error", () => undefined); // written to after it left
+    child.stderr.setEncoding("utf8").on("data", (text: string) => (said += text));
+    child.once("error", (error) => refuse(error.message));
+    child.once("close", () => {
+      for (const stream of clients.values()) stream.destroy();
+      if (address) {
+        // It said why if it stopped by itself (the pipe could not be kept); turned off, it says nothing.
+        if (said.trim()) console.error("[connector] the pipe program stopped:", said.trim());
+        return gone();
+      }
+      console.error("[connector] the pipe program refused to listen:", said.trim());
+      refuse(said.trim());
+    });
+
+    const line = (data: Buffer) => {
+      if (!address) {
+        const text = data.toString("utf8");
+        if (!text.startsWith("ready ")) return;
+        address = text.slice(6);
+        clearTimeout(waiting);
+        return resolve({
+          address,
+          close: async () => {
+            child.stdin.end(); // it exits, which closes every client's pipe
+            // Stopped by force if it has not left in two seconds, so that turning the connector off never hangs.
+            const forced = setTimeout(() => child.kill(), 2_000);
+            await exited;
+            clearTimeout(forced);
+          },
+        });
+      }
+      const at = data.findIndex((byte) => byte < 48 || byte > 57);
+      const id = data.subarray(0, at).toString();
+      const op = String.fromCharCode(data[at]!);
+      if (op === ":") return void clients.get(id)?.push(Buffer.concat([data.subarray(at + 1), NEWLINE]));
+      if (op === "-") return void clients.get(id)?.destroy();
+      if (op !== "+") return;
+      let unsent = Buffer.alloc(0);
+      const stream = new Duplex({
+        read() {},
+        // The program passes whole lines, as MCP's messages are.
+        write(chunk: Buffer, _encoding, done) {
+          unsent = Buffer.concat([unsent, chunk]);
+          for (let end; (end = unsent.indexOf(10)) >= 0; unsent = unsent.subarray(end + 1)) {
+            child.stdin.write(Buffer.concat([Buffer.from(`${id}:`), unsent.subarray(0, end + 1)]));
+          }
+          done();
+        },
+        destroy(error, done) {
+          if (clients.delete(id)) child.stdin.write(`${id}-\n`);
+          done(error);
+        },
+      });
+      clients.set(id, stream);
+      serve(stream);
+    };
+    let rest = Buffer.alloc(0);
+    child.stdout.on("data", (chunk: Buffer) => {
+      rest = Buffer.concat([rest, chunk]);
+      for (let end; (end = rest.indexOf(10)) >= 0; rest = rest.subarray(end + 1)) line(rest.subarray(0, end));
+    });
+  });
+}
+const NEWLINE = Buffer.from("\n");
 
 /** What an agent is told when a call fails: the locked error, a refusal or a validation message. */
 function agentError(error: unknown) {
@@ -73,97 +183,128 @@ function agentServer(service: LocalService, token: string) {
 }
 
 /**
- * `peerUid` reads a connected socket's peer user (nativePeerUid); `dir` is the
- * connector's folder (connectorDir()).
+ * `peerUid` reads a connected socket's peer user on macOS and Linux
+ * (nativePeerUid); `pipeServer` is the pipe program on Windows; nativeParts()
+ * gives the one this OS needs. `dir` is the connector's folder (connectorDir()),
+ * which on Windows only names the pipe.
  */
 export function createConnector(
   service: LocalService,
-  options: { peerUid: (fd: number) => number; dir?: string },
+  options: { peerUid?: (fd: number) => number; pipeServer?: string; dir?: string },
 ) {
-  const dir = options.dir ?? connectorDir();
-  const path = join(dir, CONNECTOR_SOCKET);
-  const connections = new Set<Socket>();
-  let server: Server | null = null;
+  const connections = new Set<Duplex>();
+  let listening: Listening | null = null;
 
-  function accept(socket: Socket) {
-    connections.add(socket);
-    socket.on("close", () => connections.delete(socket));
-    socket.on("error", () => socket.destroy());
-    let peer: number | null = null;
-    try {
-      peer = options.peerUid((socket as unknown as { _handle: { fd: number } })._handle.fd);
-    } catch (error) {
-      console.error("[connector] a connecting peer's user could not be read:", error);
-    }
-    if (peer !== process.getuid!()) return void socket.end(`${JSON.stringify({ refused: OTHER_USER })}\n`);
-
-    // The first line is the bridge's {"token"}; everything after it is MCP.
+  /** A connection whose peer is this OS user: the first line is the bridge's {"token"}, everything after it is MCP. */
+  function serve(stream: Duplex) {
+    connections.add(stream);
     const input = new PassThrough();
+    stream.on("close", () => {
+      connections.delete(stream);
+      input.end();
+    });
+    stream.on("error", () => stream.destroy());
     let hello: Buffer | null = Buffer.alloc(0);
-    socket.on("data", (chunk: Buffer) => {
+    stream.on("data", (chunk: Buffer) => {
       if (!hello) return void input.write(chunk);
       hello = Buffer.concat([hello, chunk]);
       const end = hello.indexOf(10);
-      if (end < 0) return void (hello.length > MAX_HELLO && socket.destroy());
+      if (end < 0) return void (hello.length > MAX_HELLO && stream.destroy());
       let token = "";
       try {
         token = String(JSON.parse(hello.subarray(0, end).toString("utf8")).token ?? "");
       } catch {
-        return void socket.destroy();
+        return void stream.destroy();
       }
       const rest = hello.subarray(end + 1);
       hello = null;
-      socket.write(`${JSON.stringify({ ready: true })}\n`);
-      const handle = serveStdio(() => agentServer(service, token), { transport: new StdioServerTransport(input, socket) });
-      socket.on("close", () => void handle.close());
+      stream.write(`${JSON.stringify({ ready: true })}\n`);
+      const handle = serveStdio(() => agentServer(service, token), { transport: new StdioServerTransport(input, stream) });
+      stream.on("close", () => void handle.close());
       if (rest.length) input.write(rest);
     });
-    socket.on("end", () => input.end());
+    stream.on("end", () => input.end());
   }
 
-  return {
-    /** Starts listening; refused on Windows until its named pipe and peer checks land (#60). */
-    async start() {
-      if (process.platform === "win32") {
-        throw new RpcError({
-          status: 501,
-          code: "CONNECTOR_UNSUPPORTED",
-          message: "The local connector is not available on Windows yet.",
-        });
-      }
-      if (server) return;
-      await mkdir(dir, { recursive: true, mode: 0o700 });
-      const folder = await lstat(dir);
-      if (!folder.isDirectory() || folder.uid !== process.getuid!()) {
-        throw new RpcError({
-          status: 409,
-          code: "CONNECTOR_FOLDER_UNSAFE",
-          message: `The local connector's folder (${dir}) must be a folder of this user account.`,
-        });
-      }
-      if ((folder.mode & 0o777) !== 0o700) await chmod(dir, 0o700);
-      await rm(path, { force: true }); // left by an app that did not stop it
-      const listening = createServer(accept);
-      await new Promise<void>((resolve, reject) => {
-        listening.once("error", reject);
-        listening.listen({ path, readableAll: false, writableAll: false }, resolve);
+  /** macOS and Linux: the peer's user is checked before anything is read from it. */
+  function accept(socket: Socket) {
+    let peer: number | null = null;
+    try {
+      peer = options.peerUid!((socket as unknown as { _handle: { fd: number } })._handle.fd);
+    } catch (error) {
+      console.error("[connector] a connecting peer's user could not be read:", error);
+    }
+    if (peer === process.getuid!()) return serve(socket);
+    // Told why, with nothing read from it; kept until it closes so that stop() ends it too.
+    connections.add(socket);
+    socket.on("close", () => connections.delete(socket));
+    socket.on("error", () => socket.destroy());
+    socket.end(`${JSON.stringify({ refused: OTHER_USER_MESSAGE })}\n`);
+  }
+
+  async function listenOnSocket(): Promise<Listening> {
+    const dir = options.dir ?? connectorDir();
+    const path = join(dir, CONNECTOR_SOCKET);
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    const folder = await lstat(dir);
+    if (!folder.isDirectory() || folder.uid !== process.getuid!()) {
+      throw new RpcError({
+        status: 409,
+        code: "CONNECTOR_FOLDER_UNSAFE",
+        message: `The local connector's folder (${dir}) must be a folder of this user account.`,
       });
-      await chmod(path, 0o600);
-      server = listening;
-    },
+    }
+    if ((folder.mode & 0o777) !== 0o700) await chmod(dir, 0o700);
+    await rm(path, { force: true }); // left by an app that did not stop it
+    const server = createServer(accept);
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen({ path, readableAll: false, writableAll: false }, resolve);
+    });
+    await chmod(path, 0o600);
+    return {
+      address: path,
+      close: async () => {
+        await new Promise((resolve) => server.close(resolve));
+        await rm(path, { force: true });
+      },
+    };
+  }
+
+  // One start or stop at a time: a stop asked for while a start still waits for its pipe comes after it.
+  let turning: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(step: () => Promise<T>) => {
+    const done = turning.then(step);
+    turning = done.catch(() => undefined);
+    return done;
+  };
+
+  return {
+    /** Starts listening. Refuses when the channel can't be kept to this OS user: there is no other one. */
+    start: () =>
+      inTurn(async () => {
+        if (listening) return;
+        if (process.platform !== "win32") return void (listening = await listenOnSocket());
+        if (!options.pipeServer) throw pipeRefused("Its pipe program is missing.");
+        const pipe = await listenOnPipe(options.pipeServer, options.dir, serve, () => {
+          // The pipe program stopped by itself: its clients went with it.
+          if (listening === pipe) listening = null;
+        });
+        listening = pipe;
+      }),
 
     /** Stops listening and ends every bridge's connection. */
-    async stop() {
-      const closing = server;
-      server = null;
-      if (!closing) return;
-      for (const socket of connections) socket.destroy();
-      await new Promise((resolve) => closing.close(resolve));
-      await rm(path, { force: true });
-    },
+    stop: () =>
+      inTurn(async () => {
+        const closing = listening;
+        listening = null;
+        if (!closing) return;
+        for (const stream of connections) stream.destroy();
+        await closing.close();
+      }),
 
-    /** The socket path while listening, else null. */
-    address: () => (server ? (server.address() as string) : null),
+    /** The socket's path or the pipe's name while listening, else null. */
+    address: () => listening?.address ?? null,
   };
 }
 

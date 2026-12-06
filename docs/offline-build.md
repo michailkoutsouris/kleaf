@@ -14,7 +14,7 @@ then installs from the cache with `--offline` and runs `bun run build`,
 | --- | --- | --- |
 | The app's interface (a single-page app) | `bun run build` | `dist/` |
 | The desktop app from source: the interface, the Electron shell and the local service | `bun run desktop:build` | `dist/`, `desktop/build/` and `worker/build/desktop/` |
-| The unsigned installers for this operating system: dmg (and the zip macOS updates from) on macOS, NSIS on Windows, AppImage, deb and rpm on Linux | `bun run desktop:package` (add `--x64` or `--arm64`) | `desktop/build/release/` |
+| The unsigned installers for this operating system: dmg (and the zip macOS updates from) on macOS, NSIS and the Microsoft Store's appx on Windows, AppImage, deb and rpm on Linux | `bun run desktop:package` (add `--x64` or `--arm64`) | `desktop/build/release/` |
 
 `bun run desktop` builds the desktop app the same way and starts it with
 Electron. Signed checksums, the SBOM and build attestations arrive with ticket

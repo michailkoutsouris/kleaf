@@ -4,7 +4,7 @@
 // packaged app against a local fake release feed is desktop/e2e/updates.spec.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createUpdates, type UpdateSettings, type Updater } from "./updates";
+import { createUpdates, updateChannel, type UpdateChannel, type UpdateSettings, type Updater } from "./updates";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -29,10 +29,16 @@ function updateFound(version: string) {
   return { result: { isUpdateAvailable: true, updateInfo: { version }, downloadPromise, cancellationToken }, settle, cancellationToken };
 }
 
-function setUp({ saved = {} as UpdateSettings, updater = fakeUpdater(), prepare = async () => null as null | { code: string; message: string } } = {}) {
+function setUp({
+  saved = {} as UpdateSettings,
+  updater = fakeUpdater(),
+  prepare = async () => null as null | { code: string; message: string },
+  channel = "github" as UpdateChannel,
+} = {}) {
   const settings = { ...saved };
   const options = {
     updater,
+    channel,
     settings: {
       read: vi.fn(async () => ({ ...settings })),
       save: vi.fn(async (change: UpdateSettings) => void Object.assign(settings, change)),
@@ -75,7 +81,7 @@ describe("when kleaf checks for updates", () => {
 
   it("has no copy that can't check: every package updates itself (SPE-24)", async () => {
     const { updates } = setUp();
-    expect(await updates.state()).toEqual({ on: true, lastCheck: null, ready: null });
+    expect(await updates.state()).toEqual({ on: true, lastCheck: null, ready: null, channel: "github" });
   });
 
   it("records when the last check ran and whether it reached the release feed", async () => {
@@ -210,5 +216,28 @@ describe("Restart to update", () => {
     expect((await updates.restart()).status).toBe(409);
     expect(prepare).not.toHaveBeenCalled();
     expect(updater.quitAndInstall).not.toHaveBeenCalled();
+  });
+});
+
+describe("a copy that does not update itself", () => {
+  it("is the Microsoft Store's package and every other Windows copy, whose installer is unsigned", () => {
+    expect(updateChannel("win32", true)).toBe("store");
+    expect(updateChannel("win32", false)).toBe("manual");
+    expect(updateChannel("darwin", false)).toBe("github");
+    expect(updateChannel("linux", false)).toBe("github");
+  });
+
+  it.each(["store", "manual"] as const)("from %s never checks, carries no update traffic and cannot be turned on", async (channel) => {
+    const found = updateFound("2.0.0");
+    const { updates, updater, stored } = setUp({ channel, updater: fakeUpdater(async () => found.result) });
+    await updates.start();
+    await updates.setOn(true);
+    await vi.advanceTimersByTimeAsync(2 * DAY);
+
+    expect(updater.checkForUpdates).not.toHaveBeenCalled();
+    expect(updates.allowsTraffic()).toBe(false);
+    expect(stored).toEqual({});
+    expect(await updates.state()).toEqual({ on: false, lastCheck: null, ready: null, channel });
+    expect((await updates.restart()).status).toBe(409);
   });
 });

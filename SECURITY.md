@@ -42,7 +42,7 @@ kleaf is maintained by volunteers, so there is no bug bounty.
 
 ## Supported versions
 
-The available downloads are previews. Until the first stable release, fixes
+kleaf 1.0 is a beta. Until the first stable release, fixes
 go to the development branch.
 
 Starting with the first stable release, security fixes go to the latest stable release only. kleaf checks the project's GitHub Releases at launch and once a day, downloads
@@ -54,7 +54,7 @@ the bundled Chromium keeps receiving security fixes.
 | Version | Security fixes |
 | --- | --- |
 | Latest stable release, once available | Yes |
-| Earlier releases and previews | Development branch only |
+| Earlier releases, previews and betas | Development branch only |
 | Development branch | Yes |
 
 ## Scope

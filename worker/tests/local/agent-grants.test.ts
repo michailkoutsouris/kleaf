@@ -55,8 +55,8 @@ describe("agent grants", () => {
     const claude = await createGrant(service, "Claude Desktop");
     const cursor = await createGrant(service, "Cursor");
 
-    expect(await service.authorizeAgent(claude.token!)).toEqual({ grantId: claude.id, changeSource: "mcp:Claude Desktop" });
-    expect(await service.authorizeAgent(cursor.token!)).toEqual({ grantId: cursor.id, changeSource: "mcp:Cursor" });
+    expect(await service.authorizeAgent(claude.token!)).toMatchObject({ grantId: claude.id, changeSource: "mcp:Claude Desktop" });
+    expect(await service.authorizeAgent(cursor.token!)).toMatchObject({ grantId: cursor.id, changeSource: "mcp:Cursor" });
 
     await revokeGrant(service, claude.id);
 
@@ -97,7 +97,49 @@ describe("agent grants", () => {
     expect(await service.authorizeAgent(grant.token!, "claude-ai 0.14.1")).toMatchObject({ grantId: grant.id });
     expect((await listGrants(service))[0]).toMatchObject({ agentName: "Claude Desktop", clientLabel: "claude-ai 0.14.1" });
     // Another grant's name as the client label changes nothing about whose call it is.
-    expect(await service.authorizeAgent(grant.token!, "Cursor")).toEqual({ grantId: grant.id, changeSource: "mcp:Claude Desktop" });
+    expect(await service.authorizeAgent(grant.token!, "Cursor")).toMatchObject({ grantId: grant.id, changeSource: "mcp:Claude Desktop" });
+  });
+
+  it("start as reading stock only, and take the switches the window sends", async () => {
+    const { service } = await freshBusinessFile();
+    const update = (args: Record<string, unknown>) =>
+      service.dispatch("agentGrants.updateGrant", { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<Record<string, unknown>>;
+    const plain = await createGrant(service, "Claude Desktop");
+    const switches = {
+      enabled: true,
+      canRead: true,
+      canChange: false,
+      canSeePrices: false,
+      areas: ["stock"],
+      changesToday: 0,
+      changesTotal: 0,
+      lastUsedAt: null,
+    };
+    expect(plain).toMatchObject(switches);
+
+    const changed = await update({ id: plain.id, canChange: true, canSeePrices: true, areas: ["sales", "stock"] });
+    expect(changed).toMatchObject({ ...switches, canChange: true, canSeePrices: true, areas: ["sales", "stock"] });
+    // Only what was sent changes.
+    expect(await update({ id: plain.id, enabled: false })).toMatchObject({ enabled: false, canChange: true, canSeePrices: true });
+    expect((await listGrants(service))[0]).toMatchObject({ id: plain.id, enabled: false, areas: ["sales", "stock"] });
+
+    await expect(update({ id: plain.id, areas: ["payroll"] })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await service.dispatch("agentGrants.revokeGrant", { id: plain.id, clientMutationId: crypto.randomUUID() }, "desktop");
+    await expect(update({ id: plain.id, enabled: true })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("refuse a paused grant from the next call, and take it back once it is switched on", async () => {
+    const clock = Date.parse("2026-12-05T10:00:00Z");
+    const { service } = await freshBusinessFile({ now: () => new Date(clock) });
+    const update = (args: Record<string, unknown>) =>
+      service.dispatch("agentGrants.updateGrant", { clientMutationId: crypto.randomUUID(), ...args }, "desktop");
+    const grant = await createGrant(service, "Claude Desktop");
+
+    await update({ id: grant.id, enabled: false });
+    await expect(service.authorizeAgent(grant.token!)).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED", message: expect.stringContaining("paused") });
+    await update({ id: grant.id, enabled: true });
+    await expect(service.authorizeAgent(grant.token!)).resolves.toMatchObject({ grantId: grant.id });
+    expect((await listGrants(service))[0]).toMatchObject({ lastUsedAt: clock });
   });
 
   it("put the agent's name in History, where its change can be undone", async () => {

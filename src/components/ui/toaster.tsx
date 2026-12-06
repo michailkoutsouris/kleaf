@@ -138,20 +138,25 @@ export function Toaster() {
     // just pressed Save, and it lands where your hand already is) was not hovered on purpose: it
     // keeps its time until the pointer really moves on it. (After a layout change the browser
     // reports "the pointer is over this now" without any movement, which is what this tells apart.)
-    let pointer = { x: -1, y: -1, movedAt: 0 };
+    // No wait after the last movement: a pointer that moves onto a toast reports the new place in
+    // its mouseover, before the mousemove; a quick save can put the toast there within a few milliseconds.
+    let pointer = { x: -1, y: -1 };
     const unnoticed = new WeakSet<HTMLElement>();
     const onMouseOver = (event: MouseEvent) => {
       const toast = toastOf(event.target);
       if (!toast || !event.isTrusted) return;
-      const atRest = event.clientX === pointer.x && event.clientY === pointer.y && event.timeStamp - pointer.movedAt > 50;
+      const atRest = event.clientX === pointer.x && event.clientY === pointer.y;
       if (unnoticed.has(toast) || (atRest && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))) {
         unnoticed.add(toast);
         event.stopPropagation();
+        // When the element the pointer was on is still there, React has already told the toast
+        // "entered", from that element's mouseout, which ran before this event: take it back.
+        toast.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: null }));
       }
     };
     const onMouseMove = (event: MouseEvent) => {
       if (event.clientX === pointer.x && event.clientY === pointer.y) return;
-      pointer = { x: event.clientX, y: event.clientY, movedAt: event.timeStamp };
+      pointer = { x: event.clientX, y: event.clientY };
       const toast = toastOf(event.target);
       if (!toast || !unnoticed.has(toast)) return;
       unnoticed.delete(toast);

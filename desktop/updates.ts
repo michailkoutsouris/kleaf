@@ -7,14 +7,24 @@
 // version opens a business file only after its backup. Turning the setting off
 // stops all update traffic at once. The update session's network policy
 // (network-policy.ts) lets electron-updater reach the update host and nothing else.
+//
+// Only a copy that can check what it downloads updates itself (`channel`): on
+// Windows the installer is unsigned, so nothing proves who published an update,
+// and a copy from the Microsoft Store is updated by the Store. Those copies ask
+// the release feed nothing and install nothing.
 import { refuse, type Reply } from "./reply";
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /** The last check of the release feed: when it ran, and whether it (and any download) succeeded. */
 export type LastCheck = { at: string; ok: boolean };
+/** Who installs updates: this app from GitHub Releases, the Microsoft Store, or the person by hand. */
+export type UpdateChannel = "github" | "store" | "manual";
+/** The channel of this copy: the Store's package, an unsigned Windows installer, or a copy that updates itself. */
+export const updateChannel = (platform: NodeJS.Platform, windowsStore: boolean): UpdateChannel =>
+  windowsStore ? "store" : platform === "win32" ? "manual" : "github";
 /** `ready` is the downloaded version waiting for a restart. */
-export type UpdateState = { on: boolean; lastCheck: LastCheck | null; ready: string | null };
+export type UpdateState = { on: boolean; lastCheck: LastCheck | null; ready: string | null; channel: UpdateChannel };
 /** What desktop-settings.json keeps about updates. */
 export type UpdateSettings = { updateCheck?: boolean; lastUpdateCheck?: LastCheck };
 export type UpdateError = { code: string; message: string };
@@ -38,6 +48,7 @@ export function createUpdates({
   stopTraffic,
   changed,
   installFailed,
+  channel = "github",
   now = () => new Date(),
 }: {
   updater: Updater;
@@ -50,6 +61,8 @@ export function createUpdates({
   changed(state: UpdateState): void;
   /** An install that failed after Restart to update began. */
   installFailed(message: string): void;
+  /** Anything but "github": this copy never checks, downloads or installs. */
+  channel?: UpdateChannel;
   now?: () => Date;
 }) {
   let daily: ReturnType<typeof setInterval> | undefined;
@@ -66,11 +79,13 @@ export function createUpdates({
     installFailed(error.message);
   });
 
-  const isOn = async () => (await settings.read()).updateCheck !== false;
+  const selfUpdating = channel === "github";
+  const isOn = async () => selfUpdating && (await settings.read()).updateCheck !== false;
 
   async function state(): Promise<UpdateState> {
+    if (!selfUpdating) return { on: false, lastCheck: null, ready: null, channel };
     const saved = await settings.read();
-    return { on: saved.updateCheck !== false, lastCheck: saved.lastUpdateCheck ?? null, ready };
+    return { on: saved.updateCheck !== false, lastCheck: saved.lastUpdateCheck ?? null, ready, channel };
   }
 
   async function record(ok: boolean) {
@@ -125,6 +140,7 @@ export function createUpdates({
 
     /** Turning it on starts the daily check; turning it off stops all update traffic at once. */
     async setOn(value: boolean) {
+      if (!selfUpdating) return;
       on = value;
       await settings.save({ updateCheck: value });
       if (on) scheduleDaily();

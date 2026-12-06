@@ -2,9 +2,10 @@
 // TypeScript SDK v2, with no AI model, starts the shipped bridge (kleaf-mcp,
 // built by tests/local/native-setup.ts) over stdio, as an agent's client does,
 // against a real local service with a fresh business file and its local
-// connector on a Unix socket in a temporary 0700 folder. It covers both
-// protocol eras, both read-only tools, their row cap and the per-grant rate
-// limit (spec stories 131 and 136).
+// connector on a Unix socket in a temporary 0700 folder (on Windows, on a named
+// pipe named after that folder; tests/local/mcp-windows-pipe.test.ts has what
+// only Windows does). It covers both protocol eras, both read-only tools,
+// their row cap and the per-grant rate limit (spec stories 131 and 136).
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
@@ -13,13 +14,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import { createConnector, nativePeerUid } from "../../src/local/connector";
+import { createConnector, nativeParts, nativePeerUid } from "../../src/local/connector";
 import type { LocalService } from "../../src/local/service";
-import { nativeTarget } from "../../native/build";
+import { BRIDGE as BRIDGE_NAME, nativeTarget } from "../../native/build";
 import { freshBusinessFile, PASSPHRASE, type ServiceOptions } from "./helpers";
 
 const NATIVE = nativeTarget();
-const BRIDGE = join(NATIVE, "kleaf-mcp");
+const BRIDGE = join(NATIVE, BRIDGE_NAME);
+const WINDOWS = process.platform === "win32";
 const LOCKED = /^kleaf is locked\./;
 type Era = "legacy" | "modern" | "auto";
 
@@ -72,7 +74,7 @@ async function runningApp(options: { peerUid?: (fd: number) => number; service?:
     { id: cups.id, sku: "CUP-1", name: "Espresso cup", unit: "pcs", location: { id: shop.publicId, name: "Shop" }, quantityOnHand: 30 },
   ];
   const dir = await socketFolder();
-  const connector = createConnector(service, { dir, peerUid: options.peerUid ?? nativePeerUid(NATIVE) });
+  const connector = createConnector(service, { dir, ...nativeParts(NATIVE), ...(options.peerUid ? { peerUid: options.peerUid } : {}) });
   await connector.start();
   onTestFinished(() => connector.stop());
   const grant = async (agentName = "Claude Desktop") =>
@@ -109,7 +111,7 @@ async function agent(dir: string, token: string | undefined, era: Era = "legacy"
 }
 
 describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol era", (era) => {
-  it("lists catalog search and the stock summary, both read-only, and no other tool", async () => {
+  it("lists the five tools, and marks only change_records as one that changes records", async () => {
     const { dir, grant } = await runningApp();
     const { client } = await agent(dir, (await grant()).token, era);
     expect(client.getNegotiatedProtocolVersion()).toMatch(era === "modern" ? /^2026-07-28$/ : /^2025-/);
@@ -120,7 +122,40 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     expect(tools.map((tool) => [tool.name, tool.annotations])).toEqual([
       ["search_catalog", readOnly],
       ["stock_summary", readOnly],
+      ["list_operations", readOnly],
+      ["read_records", readOnly],
+      ["change_records", { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }],
     ]);
+  });
+
+  it("adds a record and reads it back through the general tools, as far as the grant's switches go", async () => {
+    const { dir, grant, service } = await runningApp();
+    const { id, token } = await grant();
+    const { client } = await agent(dir, token, era);
+    const run = async (name: string, args: Record<string, unknown> = {}) => {
+      const result = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: Array<{ text: string }> };
+      const text = result.content.map((block) => block.text).join("");
+      return result.isError ? { error: text } : (JSON.parse(text) as Record<string, any>);
+    };
+    const add = () => run("change_records", { operation: "customers.upsertCustomer", arguments: { fullName: "Bridge Made Co", country: "GR" } });
+
+    expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
+    await call(service, "agentGrants.updateGrant", { id, areas: ["sales", "stock"], canChange: true });
+
+    const { operations } = await run("list_operations", { area: "sales" });
+    expect(operations.find((op: { operation: string }) => op.operation === "customers.upsertCustomer")).toMatchObject({
+      kind: "change",
+      arguments: { fullName: "string", "email?": "string" },
+    });
+    const added = await add();
+    expect(added).toMatchObject({ result: { fullName: "Bridge Made Co" }, truncated: false });
+    const listed = await run("read_records", { operation: "customers.listCustomers" });
+    expect(listed.result.map((customer: { id: string }) => customer.id)).toEqual([added.result.id]);
+    expect(await run("change_records", { operation: "customers.deleteCustomer", arguments: { id: added.result.id } })).toEqual({
+      error: expect.stringContaining("No agent may use customers.deleteCustomer"),
+    });
+    const { entries } = await call(service, "activity.list");
+    expect(entries[0]).toMatchObject({ changeSource: "mcp:Claude Desktop", entityPublicId: added.result.id });
   });
 
   it("reads the seeded stock levels, and no cost or selling price whatever the arguments", async () => {
@@ -235,8 +270,10 @@ describe("the bridge with no app to reach", () => {
     expect(await search({ query: "coffee" })).toEqual({ error: expect.stringMatching(LOCKED) });
     expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
     // Nothing was started: no socket appeared where the app would listen.
-    await expect(stat(join(dir, "agent.sock"))).rejects.toMatchObject({ code: "ENOENT" });
-    expect(await readFile(join(__dirname, "../../native/kleaf-mcp.c"), "utf8")).not.toMatch(/\b(exec\w*|posix_spawn\w*|fork|system|popen)\s*\(/);
+    if (!WINDOWS) await expect(stat(join(dir, "agent.sock"))).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readFile(join(__dirname, "../../native/kleaf-mcp.c"), "utf8")).not.toMatch(
+      /\b(exec\w*|posix_spawn\w*|fork|system|popen|CreateProcess\w*|ShellExecute\w*|WinExec|_w?spawn\w*)\s*\(/,
+    );
   });
 
   it("reaches the app once it is running, with the same client still connected", async () => {
@@ -277,12 +314,12 @@ describe("the bridge when the app goes away mid-call", () => {
     for (const answer of await Promise.all(held)) expect(answer).toEqual({ error: expect.stringMatching(LOCKED) });
     // The bridge keeps serving: the next call is answered too.
     expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
-    expect((await client.listTools()).tools).toHaveLength(2);
+    expect((await client.listTools()).tools).toHaveLength(5);
   }, 20_000);
 });
 
 describe("the local connector", () => {
-  it("listens only on a Unix socket in a folder only this OS user can open", async () => {
+  it.skipIf(WINDOWS)("listens only on a Unix socket in a folder only this OS user can open", async () => {
     const { dir, connector } = await runningApp();
 
     expect(connector.address()).toBe(join(dir, "agent.sock"));
@@ -290,14 +327,14 @@ describe("the local connector", () => {
     expect((await stat(join(dir, "agent.sock"))).isSocket()).toBe(true);
   });
 
-  it("refuses a connection from another OS user", async () => {
+  it.skipIf(WINDOWS)("refuses a connection from another OS user", async () => {
     const { dir, grant } = await runningApp({ peerUid: () => process.getuid!() + 1 });
     const { search } = await agent(dir, (await grant()).token);
 
     expect(await search()).toEqual({ error: expect.stringMatching(/another user account/) });
   });
 
-  it("checks the peer's OS user through its native code", async () => {
+  it.skipIf(WINDOWS)("checks the peer's OS user through its native code", async () => {
     const { dir } = await runningApp();
     const peerUid = nativePeerUid(NATIVE);
     const socket = connect(join(dir, "agent.sock"));

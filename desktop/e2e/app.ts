@@ -122,8 +122,15 @@ export async function chooseBusinessCountry(page: Page, country: string, currenc
     await page.getByRole("button", { name: "Skip my imaginary signup" }).click();
     await page.getByRole("button", { name: "Invoices first, source code later" }).click();
   }
-  await page.getByRole("combobox", { name: "Business country" }).click();
-  await page.getByRole("option", { name: country, exact: true }).click();
+  const combobox = page.getByRole("combobox", { name: "Business country" });
+  const option = page.getByRole("option", { name: country, exact: true });
+  // A click that lands while the list is still opening chooses nothing and leaves the list open
+  // (seen once on the macOS arm64 runner): click again until the country shows as chosen.
+  await expect(async () => {
+    if (!(await option.isVisible())) await combobox.click({ timeout: 2_000 });
+    await option.click({ timeout: 2_000 });
+    await expect(combobox).toContainText(country, { timeout: 2_000 });
+  }).toPass();
   if (currency) {
     await page.getByRole("combobox", { name: "Business currency" }).click();
     await page.getByPlaceholder("Search currency").fill(currency);
@@ -145,9 +152,9 @@ export async function createBusinessFile(
   backupFolder?: string,
   { country = "Greece", currency }: { country?: string; currency?: string } = {},
 ) {
-  const step = page.getByRole("heading", { level: 1, name: /^(Your router can take the day off\.|Choose your business country|Create your business file)$/ });
+  const step = page.getByRole("heading", { name: /^(Your router can take the day off\.|Choose your business country|Create your business file)$/ });
   await expect(step).toBeVisible();
-  // An older version (the install-over test's first phase) has no business-country step.
+  // An older version (the install-over test's first phase) has no business-country step, and its heading is not the page's first.
   if ((await step.textContent()) !== "Create your business file") await chooseBusinessCountry(page, country, currency);
   await expect(page.getByRole("heading", { name: "Create your business file" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
@@ -247,7 +254,8 @@ export function internetSockets(pids: number[], { listening = false } = {}): str
   let protocol = "";
   for (const line of out.split("\n")) {
     if (line.startsWith("P")) protocol = line.slice(1);
-    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
+    // `*:*` is a socket with no address and no port yet: it has sent and received nothing (as on Windows above).
+    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) if (end !== "*:*") sockets.push(`${protocol} ${end}`);
   }
   return sockets;
 }
@@ -352,14 +360,26 @@ export async function holdToConfirm(button: Locator) {
   await page.locator("[data-kleaf-dialog-content]").evaluateAll(async (dialogs) => {
     await Promise.allSettled(dialogs.flatMap((dialog) => dialog.getAnimations()).map((animation) => animation.finished));
   });
-  await button.focus();
-  await page.keyboard.down("Space");
-  try {
-    await expect(button).toHaveAttribute("data-hold-phase", "holding");
-    await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
-  } finally {
-    await page.keyboard.up("Space");
-  }
+  // A hold is called off when the button or the window loses focus on the way (a menu still closing,
+  // a print sheet going away), and the person would hold again: so does this, until the action has run.
+  let held = false;
+  await expect(async () => {
+    if (held && (await button.count()) === 0) return; // it ran, and took the page that kept the mark with it
+    held = true;
+    await button.evaluate((element) => {
+      delete document.body.dataset.testHoldRan;
+      element.addEventListener("click", () => (document.body.dataset.testHoldRan = "yes"), { once: true });
+    });
+    await button.focus();
+    await page.keyboard.down("Space");
+    try {
+      await expect(button).toHaveAttribute("data-hold-phase", "holding", { timeout: 5_000 });
+      await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
+    } finally {
+      await page.keyboard.up("Space");
+    }
+    expect(await page.evaluate(() => document.body.dataset.testHoldRan)).toBe("yes");
+  }).toPass({ timeout: 90_000 });
 }
 
 /** Opens `combobox` and picks the option named exactly `option`. */

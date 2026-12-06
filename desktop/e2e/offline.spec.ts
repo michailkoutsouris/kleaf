@@ -231,15 +231,21 @@ async function outboundAttempts(run: (app: ElectronApplication, page: Page) => P
 
   const log: NetLog = JSON.parse(await readFile(netLogPath, "utf8"));
   const source = Object.fromEntries(Object.entries(log.constants.logSourceType).map(([name, id]) => [id, name]));
+  // Each kind of network source once, and with its address where the log has one, so a failure says what was asked for.
   const network = log.events
-    .map((event) => source[event.source.type] ?? String(event.source.type))
-    .filter((type) => /URL_REQUEST|SOCKET|HOST_RESOLVER|DNS|CONNECT_JOB|HTTP_STREAM|WEBSOCKET|QUIC_SESSION$/.test(type));
-  return { network: [...new Set(network)], sockets: [...sockets] };
+    .map((event) => ({ type: source[event.source.type] ?? String(event.source.type), url: event.params?.url }))
+    .filter(({ type }) => /URL_REQUEST|SOCKET|HOST_RESOLVER|DNS|CONNECT_JOB|HTTP_STREAM|WEBSOCKET|QUIC_SESSION$/.test(type))
+    .map(({ type, url }) => (url ? `${type} ${url}` : type));
+  const withAddress = new Set(network.filter((entry) => entry.includes(" ")).map((entry) => entry.split(" ")[0]));
+  // Not outbound: a request for the app's own origin. Linux asks for its spellchecker dictionary once at the
+  // address the network policy gave it, which is under that origin and reaches no host (desktop/network-policy.ts).
+  const outbound = (entry: string) => !entry.startsWith("URL_REQUEST app://korvin/") && (entry.includes(" ") || !withAddress.has(entry));
+  return { network: [...new Set(network)].filter(outbound), sockets: [...sockets] };
 }
 
 type NetLog = {
   constants: { logSourceType: Record<string, number> };
-  events: Array<{ source: { type: number } }>;
+  events: Array<{ source: { type: number }; params?: { url?: string } }>;
 };
 
 test("the traffic monitor notices a host lookup in Chromium and an internet socket in Node", async () => {

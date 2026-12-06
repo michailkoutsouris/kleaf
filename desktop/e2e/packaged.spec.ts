@@ -198,7 +198,13 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
 
   // The forced exit: every process of the app killed at once, mid-session and unlocked.
   const pids = (await appProcesses(app)).map((p) => p.pid);
-  for (const pid of pids) process.kill(pid, "SIGKILL");
+  for (const pid of pids) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // A helper that ended by itself, or with its parent, since the list was made.
+    }
+  }
   const alive = (pid: number) => {
     try {
       process.kill(pid, 0);
@@ -416,6 +422,10 @@ test("a business file shows as one item on macOS and as a marked folder on Windo
 
 /** Accessibility violations on the current screen (axe-core), by rule. */
 async function accessibility(page: Page) {
+  // A screen still fading in has see-through text, which reads as poor contrast: let what ends, end.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished)),
+  );
   // Legacy mode runs axe in the window itself; the default opens a blank page, which Electron refuses.
   const { violations } = await new AxeBuilder({ page }).setLegacyMode(true).analyze();
   return violations.map(({ id, impact, nodes }) => ({ id, impact, nodes: nodes.length }));

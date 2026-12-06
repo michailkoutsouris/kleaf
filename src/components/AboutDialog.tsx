@@ -53,6 +53,7 @@ function AboutUpdates({ api }: { api: KorvinDesktop }) {
   const [state] = useUpdateState(api);
   const restart = useRestartToUpdate(api);
 
+  if (state && state.channel !== "github") return null; // no check to report: the Store or the person updates this copy
   return (
     <>
       <SettingsRow
