@@ -75,9 +75,11 @@ jobs:
         run: |
           sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth tcpdump gnome-keyring dbus-x11 libglib2.0-bin cups cups-pdf tcl libssl-dev
+          sudo apt-get install -y --no-install-recommends rpm libfuse2 xvfb xauth openbox tcpdump gnome-keyring dbus-x11 libglib2.0-bin cups cups-pdf tcl libssl-dev
           # What the deb depends on, which any desktop Ubuntu has: dpkg installs offline but resolves nothing.
           sudo apt-get install -y --no-install-recommends libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
+          # A desktop has this too: it records the installed app as one that opens folders ("Open With kleaf").
+          sudo apt-get install -y --no-install-recommends desktop-file-utils
           sudo systemctl start cups
           # Ubuntu 22.04 packages SQLCipher 3.4.1, which cannot read the SQLCipher 4 format: build the 4.6.1 tool.
           SRC="$RUNNER_TEMP/sqlcipher-4.6.1"
@@ -107,10 +109,7 @@ jobs:
       - name: Show the test windows
         if: runner.os != 'macOS'
         shell: bash
-        run: |
-          echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
-          # Xvfb has no window manager, which the test of the window's own maximise button needs.
-          [ "$RUNNER_OS" != Linux ] || echo "KORVIN_NO_WINDOW_MANAGER=1" >> "$GITHUB_ENV"
+        run: echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
       - name: Windows test printer and screen
         if: runner.os == 'Windows'
         shell: pwsh
@@ -171,7 +170,7 @@ jobs:
           KORVIN_EXPORT_BACKUP: ${{ github.workspace }}/test-results/milestone-backups
           ONLY_TESTS: ${{ inputs.tests }}
         # Less the in-suite traffic monitor's own check, which makes a host lookup on purpose (next step).
-        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts --grep-invert traffic.monitor.notices ${ONLY_TESTS:+-g "$ONLY_TESTS"}
+        run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'desktop/ci/display.sh ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts --grep-invert traffic.monitor.notices ${ONLY_TESTS:+-g "$ONLY_TESTS"}
       - name: The in-suite traffic monitor notices a lookup and a socket
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts offline.spec.ts -g "traffic monitor notices"
       - uses: actions/upload-artifact@v4
@@ -233,10 +232,7 @@ jobs:
       - name: Show the test windows
         if: runner.os != 'macOS'
         shell: bash
-        run: |
-          echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
-          # Xvfb has no window manager, which the test of the window's own maximise button needs.
-          [ "$RUNNER_OS" != Linux ] || echo "KORVIN_NO_WINDOW_MANAGER=1" >> "$GITHUB_ENV"
+        run: echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
       - name: Windows screen
         if: runner.os == 'Windows'
         shell: pwsh
@@ -322,10 +318,7 @@ jobs:
       - name: Show the test windows
         if: runner.os != 'macOS'
         shell: bash
-        run: |
-          echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
-          # Xvfb has no window manager, which the test of the window's own maximise button needs.
-          [ "$RUNNER_OS" != Linux ] || echo "KORVIN_NO_WINDOW_MANAGER=1" >> "$GITHUB_ENV"
+        run: echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
       - name: Windows screen
         if: runner.os == 'Windows'
         shell: pwsh
