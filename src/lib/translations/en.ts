@@ -3596,4 +3596,7 @@ export const en: Record<string, string> = {
   "The local connector is off": "The local connector is off",
   "Connected: {{names}}": "Connected: {{names}}",
   "No agent is connected": "No agent is connected",
+  "MCP off": "MCP off",
+  "MCP ready": "MCP ready",
+  "MCP: {{names}}": "MCP: {{names}}",
 };

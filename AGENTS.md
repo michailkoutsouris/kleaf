@@ -890,9 +890,11 @@ anything in the product itself:
   this moment (`agentConnected` in `service.ts` counts them by token hash and
   announces `agentGrants.listGrants` when one attaches or leaves; the window
   then refetches that one query). Grants are access settings, not in History.
-  The top bar's `AgentConnectionIndicator` (`src/components/agents/`) reads
-  that list and the connector's switch: off, listening with nobody attached,
-  or the names of the agents attached. It is absent until the connector is
+  The top bar's `AgentConnectionIndicator` (`src/components/agents/`), a
+  ghost label with a status light right of the search, reads that list and
+  the connector's switch: "MCP off" (grey), "MCP ready" (amber, listening
+  with nobody attached), or "MCP:" and the names of the agents attached
+  (green). It is absent until the connector is
   on or a grant exists, and opens Settings > Agents.
 - *An agent may save what it read.* `asSaved` (`agent-tools.ts`) fits a
   `change_records` argument to the operation's schema before it runs: a

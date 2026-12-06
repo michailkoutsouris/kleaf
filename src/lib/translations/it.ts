@@ -3100,4 +3100,7 @@ export const it: Record<string, string> = {
   "The local connector is off": "Il connettore locale è disattivato",
   "Connected: {{names}}": "Connessi: {{names}}",
   "No agent is connected": "Nessun agente è connesso",
+  "MCP off": "MCP disattivato",
+  "MCP ready": "MCP pronto",
+  "MCP: {{names}}": "MCP: {{names}}",
 };
