@@ -11,4 +11,7 @@ export default defineConfig({
   expect: { timeout: process.env.KORVIN_APP ? 30_000 : 15_000 },
   workers: 1,
   reporter: [["list"]],
+  // On a pull request's run Playwright would fetch the base commit from GitHub for its report,
+  // an outbound attempt of the harness's own that the blocked-egress gate then counts on Linux.
+  captureGitInfo: { commit: false, diff: false },
 });

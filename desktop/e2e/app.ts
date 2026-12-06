@@ -122,8 +122,15 @@ export async function chooseBusinessCountry(page: Page, country: string, currenc
     await page.getByRole("button", { name: "Skip my imaginary signup" }).click();
     await page.getByRole("button", { name: "Invoices first, source code later" }).click();
   }
-  await page.getByRole("combobox", { name: "Business country" }).click();
-  await page.getByRole("option", { name: country, exact: true }).click();
+  const combobox = page.getByRole("combobox", { name: "Business country" });
+  const option = page.getByRole("option", { name: country, exact: true });
+  // A click that lands while the list is still opening chooses nothing and leaves the list open
+  // (seen once on the macOS arm64 runner): click again until the country shows as chosen.
+  await expect(async () => {
+    if (!(await option.isVisible())) await combobox.click({ timeout: 2_000 });
+    await option.click({ timeout: 2_000 });
+    await expect(combobox).toContainText(country, { timeout: 2_000 });
+  }).toPass();
   if (currency) {
     await page.getByRole("combobox", { name: "Business currency" }).click();
     await page.getByPlaceholder("Search currency").fill(currency);
