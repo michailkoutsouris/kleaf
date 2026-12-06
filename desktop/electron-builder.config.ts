@@ -28,9 +28,9 @@ const WINDOWS_BRIDGE = { from: `${BRIDGE.from}.exe`, to: "kleaf-mcp.exe" };
  * secrets: the Store refuses a package whose identity is not the one it reserved.
  */
 const STORE_IDENTITY = {
-  identityName: "kleaf",
-  publisher: "CN=kleaf",
-  publisherDisplayName: AUTHOR,
+  identityName: "LM12Development.kleaf",
+  publisher: "CN=23C4DC68-88CE-4CBD-9A4B-3101B47E2ECA",
+  publisherDisplayName: "LM12 Development",
 };
 
 /**

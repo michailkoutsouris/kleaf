@@ -516,6 +516,9 @@ async function glibc() {
  * launches it with the network blocked. It must run with its package identity, which shows in
  * where Windows keeps its user data, and attempt nothing outbound: the Store updates it.
  */
+/** The package family name Partner Center shows for the reserved name (Product identity). */
+const STORE_FAMILY = "LM12Development.kleaf_snpbe9k8dp022";
+
 async function store() {
   const file = readdirSync(RELEASE).find((name) => name.endsWith(".appx"));
   if (!file) throw new Error(`No Microsoft Store package in ${RELEASE}`);
@@ -544,6 +547,10 @@ async function store() {
     PackageFamilyName: string;
     PackageFullName: string;
   };
+  // Windows derives the family name from the identity name and the publisher: a typing mistake in either shows here.
+  if (registered.PackageFamilyName !== STORE_FAMILY) {
+    throw new Error(`The Store package registered as ${registered.PackageFamilyName}, and Partner Center reserved ${STORE_FAMILY}`);
+  }
   // A packaged app's files under AppData are kept in the package's own folder.
   const userData = join(process.env.LOCALAPPDATA!, "Packages", registered.PackageFamilyName, "LocalCache", "Roaming", "LM Korvin");
   const launcher = join(layout, "..", `kleaf-store-${Date.now()}.cmd`);

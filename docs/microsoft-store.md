@@ -15,7 +15,9 @@ Windows installs an unsigned package from nowhere else.
 Its identity is `STORE_IDENTITY` in `desktop/electron-builder.config.ts`: the package identity
 name, the publisher (`CN=...`) and the publisher display name, copied from Partner Center
 (Product identity). They are not secrets. The Store refuses a package whose identity differs from
-the one it reserved, so placeholder values build and test, but cannot be submitted.
+the one it reserved. The reserved name is kleaf, its package family name is
+`LM12Development.kleaf_snpbe9k8dp022` and its Store ID is `9PHGLJLS0G7V`; Windows derives the
+family name from the identity name and the publisher, and the check in CI compares it.
 
 The tile images are in `desktop/resources/appx` (`desktop/resources/README.md` has the commands
 that made them).
