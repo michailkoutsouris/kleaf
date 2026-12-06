@@ -254,7 +254,8 @@ export function internetSockets(pids: number[], { listening = false } = {}): str
   let protocol = "";
   for (const line of out.split("\n")) {
     if (line.startsWith("P")) protocol = line.slice(1);
-    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) sockets.push(`${protocol} ${end}`);
+    // `*:*` is a socket with no address and no port yet: it has sent and received nothing (as on Windows above).
+    if (line.startsWith("n")) for (const end of line.slice(1).split("->")) if (end !== "*:*") sockets.push(`${protocol} ${end}`);
   }
   return sockets;
 }
@@ -359,14 +360,26 @@ export async function holdToConfirm(button: Locator) {
   await page.locator("[data-kleaf-dialog-content]").evaluateAll(async (dialogs) => {
     await Promise.allSettled(dialogs.flatMap((dialog) => dialog.getAnimations()).map((animation) => animation.finished));
   });
-  await button.focus();
-  await page.keyboard.down("Space");
-  try {
-    await expect(button).toHaveAttribute("data-hold-phase", "holding");
-    await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
-  } finally {
-    await page.keyboard.up("Space");
-  }
+  // A hold is called off when the button or the window loses focus on the way (a menu still closing,
+  // a print sheet going away), and the person would hold again: so does this, until the action has run.
+  let held = false;
+  await expect(async () => {
+    if (held && (await button.count()) === 0) return; // it ran, and took the page that kept the mark with it
+    held = true;
+    await button.evaluate((element) => {
+      delete document.body.dataset.testHoldRan;
+      element.addEventListener("click", () => (document.body.dataset.testHoldRan = "yes"), { once: true });
+    });
+    await button.focus();
+    await page.keyboard.down("Space");
+    try {
+      await expect(button).toHaveAttribute("data-hold-phase", "holding", { timeout: 5_000 });
+      await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
+    } finally {
+      await page.keyboard.up("Space");
+    }
+    expect(await page.evaluate(() => document.body.dataset.testHoldRan)).toBe("yes");
+  }).toPass({ timeout: 90_000 });
 }
 
 /** Opens `combobox` and picks the option named exactly `option`. */
