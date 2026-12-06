@@ -26,7 +26,8 @@ async function openCalendar(page: Page) {
 }
 
 async function openEvent(page: Page, title: string) {
-  await page.locator(".fc-list-event").filter({ hasText: title }).click();
+  // An event that runs past midnight has a row on each of its two days.
+  await page.locator(".fc-list-event").filter({ hasText: title }).first().click();
   return page.getByRole("dialog", { name: title });
 }
 
@@ -45,7 +46,7 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await dialog.getByPlaceholder("New Calendar").fill("Workshop");
   await dialog.getByRole("button", { name: "Add Event" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator(".fc-list-event").filter({ hasText: "Team meeting" })).toBeVisible();
+  await expect(page.locator(".fc-list-event").filter({ hasText: "Team meeting" }).first()).toBeVisible();
 
   dialog = await openEvent(page, "Team meeting");
   await expect(dialog.getByText("Workshop").first()).toBeVisible();
@@ -54,7 +55,7 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await dialog.getByPlaceholder("Event title").fill("Team sync");
   await dialog.getByRole("button", { name: "Update Event" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator(".fc-list-event").filter({ hasText: "Team sync" })).toBeVisible();
+  await expect(page.locator(".fc-list-event").filter({ hasText: "Team sync" }).first()).toBeVisible();
 
   // The local calendar is renamed; it cannot be deleted while the event is on it.
   await page.getByRole("button", { name: "Local calendars" }).click();
