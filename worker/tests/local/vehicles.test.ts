@@ -87,6 +87,12 @@ describe("vehicles on the business file", () => {
     expect(await call(service, "vehicles.listVehicles", { ownership: "customer" })).toHaveLength(1);
   });
 
+  it("keeps the customer of a vehicle saved with no ownership, which is a customer's", async () => {
+    const { service, customerId } = await garage();
+    const vehicle = await mutate(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", customerId });
+    expect(vehicle).toMatchObject({ ownership: "customer", customerId });
+  });
+
   it("creating, editing or deleting a vehicle creates no repair order, appointment, sale, rental or stock movement", async () => {
     const { service, path, customerId } = await garage();
     const db = await inspect(path);

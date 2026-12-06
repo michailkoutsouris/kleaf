@@ -112,6 +112,29 @@ describe("a grant's switches", () => {
     expect(await grant()).toMatchObject({ changesToday: 1, changesTotal: 3 });
   });
 
+  it("take back a record just as it was read, its empty fields included", async () => {
+    const { service } = await freshBusinessFile();
+    const { id, token } = await grantToken(service);
+    await update(service, id, { areas: ["sales"], canChange: true });
+    const added = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;
+    const read = (await run(service, token, "read_records", "customers.getCustomer", { id: added.id })).result;
+    expect(read.companyName).toBeNull(); // read as null, and refused as null by the save's arguments
+    const saved = (await run(service, token, "change_records", "customers.upsertCustomer", { ...read, notes: "Edited" })).result;
+    expect(saved).toMatchObject({ id: added.id, fullName: "Agent Made Co", notes: "Edited" });
+  });
+
+  it("keep a record's links through an edit, though a read names them otherwise than the save", async () => {
+    const { service } = await freshBusinessFile();
+    const { id, token } = await grantToken(service);
+    await update(service, id, { areas: ["sales"], canChange: true, canSeePrices: true });
+    const added = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;
+    const quote = (await run(service, token, "change_records", "quotes.upsertQuote", { customerId: added.id, notes: "First" })).result;
+    const read = (await run(service, token, "read_records", "quotes.getQuote", { id: quote.id })).result;
+    expect(read).toMatchObject({ customerPublicId: added.id }); // the read's name for the save's customerId
+    const saved = (await run(service, token, "change_records", "quotes.upsertQuote", { ...read, notes: "Second" })).result;
+    expect(saved).toMatchObject({ customerPublicId: added.id, notes: "Second" });
+  });
+
   it("never reach deleting, settings, grants or an operation that does not exist, whatever is switched on", async () => {
     const { service, bolt } = await stockFile();
     const { id, token } = await grantToken(service);

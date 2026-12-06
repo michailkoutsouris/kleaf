@@ -120,7 +120,8 @@ const upsertVehicle: RpcHandler = async ({ pool, session, args }) => {
     }]);
     const existing = args.id ? await getVehicleRow(tx, orgId, String(args.id)) : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Vehicle was deleted");
-    const customerPublicId = args.ownership === "customer" ? await resolveCustomer(tx, orgId, args.customerId) : null;
+    // A vehicle saved with no ownership is a customer's (buildPayload), so it keeps its customer.
+    const customerPublicId = (args.ownership ?? "customer") === "customer" ? await resolveCustomer(tx, orgId, args.customerId) : null;
     const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
       ? await requireLocation(tx, orgId, args.locationId)
       : undefined;
