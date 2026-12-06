@@ -126,3 +126,40 @@ describe("the locales Settings offers", () => {
     expect([...FORMAT_LOCALES].sort()).toEqual([...presetLocales, "en-US"].sort());
   });
 });
+
+describe("discreet mode", () => {
+  it("hides every amount in its currency's place, and leaves plain numbers, percentages and dates", async () => {
+    const formats = await formatsOn("en-US");
+    const { formatMoney } = await import("@/shared/currency");
+    const changed = vi.fn();
+    formats.subscribeFormats(changed);
+    expect(formatMoney(1234.5, "EUR")).toBe("€1,234.50");
+
+    formats.setDiscreet(true);
+
+    expect(changed).toHaveBeenCalled();
+    expect(document.documentElement).toHaveAttribute("data-discreet");
+    expect(formatMoney(1234.5, "EUR")).toBe(`${formats.HIDDEN_MARK}€•••••`);
+    expect(formatMoney(7, "EUR")).toBe(formatMoney(1234567.89, "EUR"));
+    expect(formatMoney(1234.5, null)).toBe(`${formats.HIDDEN_MARK}•••••`);
+    expect(formats.numberFormat({ style: "currency", currency: "USD" }).format(99)).toBe(`${formats.HIDDEN_MARK}$•••••`);
+    expect(formats.formatNumber(1234.56, { minimumFractionDigits: 2 })).toBe("1,234.56");
+    expect(formats.formatNumber(0.24, { style: "percent" })).toBe("24%");
+    expect(formats.formatDate(NOV_25)).toBe("11/25/2026");
+
+    formats.setDiscreet(false);
+    expect(document.documentElement).not.toHaveAttribute("data-discreet");
+    expect(formatMoney(1234.5, "EUR")).toBe("€1,234.50");
+  });
+
+  it("puts the dots where the locale puts the figure, and stays on across a restart", async () => {
+    const formats = await formatsOn("de-DE");
+    formats.setDiscreet(true);
+
+    const restarted = await formatsOn("de-DE");
+    const { formatMoney } = await import("@/shared/currency");
+    expect(restarted.isDiscreet()).toBe(true);
+    expect(formatMoney(1234.5, "EUR")).toBe(`${restarted.HIDDEN_MARK}•••••\u00a0€`);
+    restarted.setDiscreet(false);
+  });
+});

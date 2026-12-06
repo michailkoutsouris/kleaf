@@ -4,6 +4,7 @@ import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { ChevronDown, Save, Tag } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
@@ -206,8 +207,7 @@ export function PersonnelAppointmentTopicsSection({
                                   </span>
                                 </span>
                               </label>
-                              <Input
-                                type="number"
+                              <MoneyInput
                                 min={0}
                                 step={0.01}
                                 disabled={!selected}

@@ -43,7 +43,7 @@ export interface AgentToolDef {
  * connector off. The bridge answers with it when it can't reach the app.
  */
 export const LOCKED_MESSAGE =
-  "kleaf is locked. Open kleaf and unlock the business file, with the local connector on in Settings > Agent access.";
+  "kleaf is locked. Open kleaf and unlock the business file, with the local connector on in Settings > Agents.";
 
 /** What a connection from another user account on the computer is told. On Windows the pipe server says it (native/agent-pipe.c). */
 export const OTHER_USER_MESSAGE = "kleaf refused this connection: it comes from another user account on this computer.";
@@ -192,6 +192,32 @@ async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, opera
 }
 
 /**
+ * Makes a record an agent read fit the operation that saves it, so it can be sent back as it is.
+ * A read names a linked record `customerPublicId` where the save takes `customerId`, and gives an
+ * empty field as null where most saves take an empty field only as left out: the link is carried
+ * over, and the nulls the save's arguments refuse are left out.
+ */
+function asSaved(operation: string, args: Record<string, unknown>) {
+  const schema = rpcSchemas[operation]!;
+  const described = describeArguments(schema);
+  for (const name of described && typeof described === "object" ? Object.keys(described) : []) {
+    const link = name.replace(/\?$/, "");
+    const read = args[link.replace(/Id$/, "PublicId")];
+    if (link.endsWith("Id") && args[link] == null && read != null) args[link] = read;
+  }
+  const parsed = schema.safeParse(args);
+  if (parsed.success) return;
+  for (const { path } of parsed.error.issues) {
+    let holder: unknown = args;
+    for (const key of path.slice(0, -1)) holder = (holder as Record<string | number, unknown> | null)?.[key];
+    const last = path.at(-1);
+    if (holder && !Array.isArray(holder) && typeof last === "string" && (holder as Record<string, unknown>)[last] === null) {
+      delete (holder as Record<string, unknown>)[last];
+    }
+  }
+}
+
+/**
  * Runs one tool call for an agent: the grant's token and switches are checked
  * on every call, so a revoked, paused or narrowed grant, or another business
  * file, refuses the next one. It returns at most AGENT_ROW_CAP rows a list,
@@ -221,13 +247,15 @@ export async function runAgentTool(
     const operation = String(input.operation ?? "");
     const kind = tool.name === "read_records" ? "read" : "change";
     allowed(grant, operation, kind);
-    const args = { ...((input.arguments ?? {}) as Record<string, unknown>) };
+    // A copy in the form the bridge sends: asSaved changes it, and JSON holds no undefined.
+    const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
     if (!grant.canSeePrices) {
       const field = moneyFieldIn(args);
       if (field) throw refuse(`This agent's grant does not allow seeing or setting prices, and ${field} is one. Leave it out.`);
       if (kind === "change") await keepHiddenFields(service, grant, operation, args);
     }
     if (kind === "change") {
+      asSaved(operation, args);
       // The service's own fields: a fresh id a call, so an agent's repeat is a new change.
       delete args.deviceId;
       delete args.syncId;

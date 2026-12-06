@@ -105,7 +105,7 @@ export function DeliveryNoteDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell title={t("Issue delivery note")} contentClassName="sm:max-w-2xl">
+      <FormDialogShell sensitive title={t("Issue delivery note")} contentClassName="sm:max-w-2xl">
         <form onSubmit={submit} noValidate>
           {saleSummary ? (
             <FieldSection title={t("Sale")}>

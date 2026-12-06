@@ -116,6 +116,8 @@ export type KorvinDesktop = {
   reissueRecoveryKey(passphrase: string): Promise<DesktopReply<{ recoveryKey: string } | DesktopError>>;
   confirmRecoveryKey(recoveryKey: string): Promise<DesktopReply<null | DesktopError>>;
   /** The raw database key as hex, for standard SQLCipher tools. Never store it. */
+  /** Whether this is the business file's passphrase; it opens nothing. */
+  checkPassphrase(passphrase: string): Promise<DesktopReply<{ ok: true } | DesktopError>>;
   revealKey(passphrase: string): Promise<DesktopReply<{ databaseKey: string } | DesktopError>>;
   /** Minutes with no input before the business file locks, saved on this computer. */
   idlePeriod(): Promise<number>;

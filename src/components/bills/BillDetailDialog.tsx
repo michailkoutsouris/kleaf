@@ -161,7 +161,7 @@ export function BillDetailDialog({
       onOpenChange={(o) => (!o ? onClose() : undefined)}
       actions={sidecarActions}
     >
-      <FormDialogShell
+      <FormDialogShell sensitive
         contentClassName="sm:max-w-2xl"
         allowDismiss
         title={

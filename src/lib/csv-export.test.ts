@@ -1,7 +1,7 @@
 // Every CSV the app writes goes through buildCsvContent: the accountant export,
 // the report builder's CSV and the list exports.
 import Papa from "papaparse";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { buildCsvContent, type CsvFormat } from "./csv-export";
 
@@ -57,5 +57,26 @@ describe("separators and decimals", () => {
     const content = buildCsvContent(["Net", "Tax"], [[1234.56, 0.5]], { separator: ";", decimal: "," });
 
     expect(content).toBe("\ufeffNet;Tax\r\n1234,56;0,5\r\n");
+  });
+});
+
+describe("discreet mode", () => {
+  it("lets no export leave the app while it is on", async () => {
+    const { downloadCsv } = await import("./csv-export");
+    const { setDiscreet } = await import("@/lib/formats");
+    const made = vi.fn(() => "blob:made");
+    vi.stubGlobal("URL", Object.assign(window.URL, { createObjectURL: made, revokeObjectURL: vi.fn() }));
+    try {
+      setDiscreet(true);
+      downloadCsv("sales.csv", ["Total"], [[12]]);
+      expect(made).not.toHaveBeenCalled();
+
+      setDiscreet(false);
+      downloadCsv("sales.csv", ["Total"], [[12]]);
+      expect(made).toHaveBeenCalledTimes(1);
+    } finally {
+      setDiscreet(false);
+      vi.unstubAllGlobals();
+    }
   });
 });

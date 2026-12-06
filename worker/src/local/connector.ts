@@ -219,6 +219,7 @@ export function createConnector(
       const rest = hello.subarray(end + 1);
       hello = null;
       stream.write(`${JSON.stringify({ ready: true })}\n`);
+      stream.on("close", service.agentConnected(token));
       const handle = serveStdio(() => agentServer(service, token), { transport: new StdioServerTransport(input, stream) });
       stream.on("close", () => void handle.close());
       if (rest.length) input.write(rest);

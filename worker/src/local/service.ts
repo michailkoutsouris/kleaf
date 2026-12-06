@@ -203,6 +203,8 @@ export function createLocalService(
   const agentLabels = new Map<string, string>();
   /** When each grant's agent last called this run: shown on its card, never written to the file. */
   const agentLastUsed = new Map<string, number>();
+  /** The bridges attached this moment, counted by the hash of the token each gave: an agent is connected while one is. */
+  const agentConnections = new Map<string, number>();
 
   function limitAgent(grantId: string) {
     const perMinute = options.agentCallsPerMinute ?? AGENT_CALLS_PER_MINUTE;
@@ -573,6 +575,12 @@ export function createLocalService(
       if (issued === pending) issued = null; // after the write, so a failed one can be confirmed again
     },
 
+    /** Whether `passphrase` is the business file's. It opens nothing and gives nothing back: discreet mode asks it before turning off. */
+    async checkPassphrase(passphrase: string): Promise<{ ok: true }> {
+      (await unwrapWithPassphrase(selectedFile().envelope, passphrase)).fill(0);
+      return { ok: true };
+    },
+
     /**
      * The raw data key, as hex, for opening the database in standard SQLCipher
      * tools. Only the passphrase proves it (not the recovery key or a device
@@ -669,6 +677,27 @@ export function createLocalService(
       };
     },
 
+    /**
+     * A bridge attached with `token`: its grant's agent shows as connected until what this returns
+     * is called. A label only, like the client's name: every call still checks the token.
+     */
+    agentConnected(token: string): () => void {
+      const key = agentTokenHash(token);
+      const count = (change: number) => {
+        const attached = (agentConnections.get(key) ?? 0) + change;
+        if (attached > 0) agentConnections.set(key, attached);
+        else agentConnections.delete(key);
+        announce({ rpc: "agentGrants.listGrants", changeSource: "desktop" });
+      };
+      count(1);
+      let gone = false;
+      return () => {
+        if (gone) return;
+        gone = true;
+        count(-1);
+      };
+    },
+
     /** Counts a change the agent of `grantId` just made, for the day and in all. */
     async noteAgentChange(grantId: string) {
       const current = open;
@@ -736,6 +765,7 @@ export function createLocalService(
         today: dateInTimeZone(timeZone, now()),
         agentLabels,
         agentLastUsed,
+        agentConnections,
       };
       let committed = false;
       const writes = writePool(current.writer);

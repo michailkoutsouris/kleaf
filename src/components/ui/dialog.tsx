@@ -198,6 +198,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
+    data-dialog-overlay=""
     className={cn(
       DIALOG_OVERLAY_CLASS, "z-50",
       className,

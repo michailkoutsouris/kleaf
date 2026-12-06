@@ -35,7 +35,7 @@ import { toast } from "@/hooks/use-toast";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "@/lib/storage";
-import { businessDate, formatDate, useBusinessTimeZone } from "@/lib/formats";
+import { businessDate, formatDate, hiddenAmount, isDiscreet, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -153,6 +153,8 @@ const humanizeField = (key: string) =>
 
 const formatValue = (v: unknown): string => {
   if (v == null || v === "") return "—";
+  // Discreet mode: a snapshot does not say which of its figures are amounts, so none of them shows.
+  if (isDiscreet() && (typeof v === "object" || /^-?\d+([.,]\d+)?$/.test(String(v)))) return hiddenAmount();
   const s = typeof v === "object" ? JSON.stringify(v) : String(v);
   return s.length > 48 ? `${s.slice(0, 48)}…` : s;
 };

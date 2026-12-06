@@ -131,8 +131,11 @@ async function offline(
     await new Promise((resolve) => setTimeout(resolve, 1_000));
     spawnSync("sudo", ["pkill", "-INT", "-x", "dtrace"]);
     await new Promise((resolve) => dtrace.once("exit", resolve));
+    // Family 32 is AF_SYSTEM, a socket to the kernel itself (the resolver sorts a host's addresses
+    // through one): it reaches nothing outside the computer.
     const local = (line: string) =>
-      / family=2 .*ip4=127\./.test(line) || / family=30 .*ip6=(0000:){7}0001 /.test(line) || (/ family=1 /.test(line) && !/mDNSResponder/.test(line));
+      / family=2 .*ip4=127\./.test(line) || / family=30 .*ip6=(0000:){7}0001 /.test(line) || / family=32 /.test(line) ||
+      (/ family=1 /.test(line) && !/mDNSResponder/.test(line));
     const lines = readFileSync(trace, "utf8").split("\n").filter((line) => line && line !== "ready");
     await writeFile(join(MEASUREMENTS, `connects-${target}-${Date.now()}.log`), lines.join("\n"));
     return { attempts: lines.filter((line) => !local(line)), status: result.status ?? 1 };

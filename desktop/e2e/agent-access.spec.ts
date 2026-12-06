@@ -72,6 +72,9 @@ test("the local connector is off until turned on, and a grant made in Settings l
   const section = page.getByRole("region", { name: "Agent access" });
   const connector = section.getByRole("switch", { name: "Local connector" });
   await expect(connector).not.toBeChecked();
+  // The top bar says nothing about agents until they are set up on this computer.
+  const indicator = page.locator("[data-agent-indicator]");
+  await expect(indicator).toHaveCount(0);
   await section.getByRole("button", { name: "Set up MCP" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/including sending it to an online AI service/)).toBeVisible();
@@ -87,6 +90,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
   }
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(section.getByText("Claude Desktop")).toBeVisible();
+  await expect(indicator).toHaveAccessibleName("Agents. No agent is connected");
 
   const bridge = await bridgePath(app);
   if (PACKAGED) await recordMeasurements({ mcpBridgeBytes: statSync(bridge).size });
@@ -100,6 +104,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
     expect(opened.result.serverInfo).toEqual({ name: "kleaf", version: "1.0.0" });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
+    await expect(indicator).toHaveAccessibleName("Agents. Connected: Claude Desktop");
 
     // The grant's switches decide what the same agent reaches, from its next call.
     const grant = section.getByRole("group", { name: "Claude Desktop" });
@@ -130,6 +135,12 @@ test("the local connector is off until turned on, and a grant made in Settings l
     await unlock(page);
     // The same agent, with no restart, reads again once the business file is unlocked.
     await expect.poll(() => client.search("anything")).toEqual({ items: [] });
+    // The agent's client leaves: the top bar follows, with no reload.
+    await expect(indicator).toHaveAttribute("data-state", "connected");
+    client.stop();
+    await expect(indicator).toHaveAccessibleName("Agents. No agent is connected");
+    await connector.click();
+    await expect(indicator).toHaveAccessibleName("Agents. The local connector is off");
   } finally {
     client.stop();
   }
