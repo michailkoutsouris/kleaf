@@ -90,7 +90,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
   }
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(section.getByText("Claude Desktop")).toBeVisible();
-  await expect(indicator).toHaveAccessibleName("Agents. No agent is connected");
+  await expect(indicator).toHaveAccessibleName("MCP ready");
 
   const bridge = await bridgePath(app);
   if (PACKAGED) await recordMeasurements({ mcpBridgeBytes: statSync(bridge).size });
@@ -104,7 +104,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
     expect(opened.result.serverInfo).toEqual({ name: "kleaf", version: "1.0.0" });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
-    await expect(indicator).toHaveAccessibleName("Agents. Connected: Claude Desktop");
+    await expect(indicator).toHaveAccessibleName("MCP: Claude Desktop");
 
     // The grant's switches decide what the same agent reaches, from its next call.
     const grant = section.getByRole("group", { name: "Claude Desktop" });
@@ -138,9 +138,9 @@ test("the local connector is off until turned on, and a grant made in Settings l
     // The agent's client leaves: the top bar follows, with no reload.
     await expect(indicator).toHaveAttribute("data-state", "connected");
     client.stop();
-    await expect(indicator).toHaveAccessibleName("Agents. No agent is connected");
+    await expect(indicator).toHaveAccessibleName("MCP ready");
     await connector.click();
-    await expect(indicator).toHaveAccessibleName("Agents. The local connector is off");
+    await expect(indicator).toHaveAccessibleName("MCP off");
   } finally {
     client.stop();
   }

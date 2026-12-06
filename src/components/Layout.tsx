@@ -561,10 +561,11 @@ const Layout = ({ children }: LayoutProps) => {
       </a>
 
       {/* ── The top bar: the window's title bar, on the canvas ─────────── */}
-      {/* Left: the traffic lights' room (macOS), the sidebar toggle and the
-          logo. Centre: the search (the command palette). Right: the agent
-          indicator, the discreet mode switch and the bell,
-          then the window buttons on Windows and Linux. The bar drags the
+      {/* Left: the traffic lights' room (macOS), the logo and the sidebar
+          toggle, then past the divider the discreet mode switch. Centre: the
+          search (the command palette). Right: the agent label beside the
+          search, the bell at the far end, then the window buttons on Windows
+          and Linux. The bar drags the
           window; its controls take their own clicks. */}
       <div
         data-topbar
@@ -577,30 +578,37 @@ const Layout = ({ children }: LayoutProps) => {
             className={cn(
               "flex shrink-0 items-center pl-2",
               trafficLights && "pl-[5.25rem]",
-              sidebarCollapsed ? "pr-1" : "w-[var(--sidebar-w)]",
+              // The toggle ends the sidebar's top, just left of the divider.
+              sidebarCollapsed ? "gap-1 pr-1" : "w-[var(--sidebar-w)] justify-between pr-1.5",
             )}
           >
             {/* Named by the logo's own text alternative. */}
             <Link to={DASHBOARD_PATH} className="inline-flex min-w-0 items-center rounded-sm px-1">
               <BrandLogo className="h-4" />
             </Link>
+            <Button
+              variant="quiet"
+              size="icon"
+              data-sidebar-toggle
+              className="shrink-0"
+              onClick={toggleSidebar}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="kleaf-sidebar"
+              aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0" />
+              ) : (
+                <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
+              )}
+            </Button>
           </div>
-          <Button
-            variant="quiet"
-            size="icon"
-            data-sidebar-toggle
-            className={cn("shrink-0", !sidebarCollapsed && "ml-1.5")}
-            onClick={toggleSidebar}
-            aria-expanded={!sidebarCollapsed}
-            aria-controls="kleaf-sidebar"
-            aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
-          >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0" />
-            ) : (
-              <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
-            )}
-          </Button>
+          {/* Past the divider, where the page begins: the discreet mode switch. */}
+          {desktop ? (
+            <span className={cn("flex shrink-0", !sidebarCollapsed && "ml-1.5")}>
+              <DiscreetModeToggle api={desktop} />
+            </span>
+          ) : null}
         </div>
 
         <Button
@@ -618,9 +626,10 @@ const Layout = ({ children }: LayoutProps) => {
           </kbd>
         </Button>
 
-        <div className={cn("flex min-w-0 items-center justify-end self-stretch", !ownWindowControls && "pr-2")}>
+        <div className={cn("flex min-w-0 items-center self-stretch", !ownWindowControls && "pr-2")}>
+          {/* The agent label starts the bar's right part, beside the search. */}
           {desktop ? <AgentConnectionIndicator api={desktop} /> : null}
-          {desktop ? <DiscreetModeToggle api={desktop} /> : null}
+          <span className="flex-1" />
           <NotificationBell ref={bellRef} open={notificationsOpen} onClick={toggleNotifications} />
           <WindowControls />
         </div>

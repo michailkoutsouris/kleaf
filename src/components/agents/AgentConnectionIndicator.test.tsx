@@ -29,12 +29,12 @@ describe("the top bar's agent indicator", () => {
 
   it("says the local connector is off when a grant exists but nothing listens", async () => {
     await indicator(false, [{ agentName: "Claude Code", enabled: true, connected: false }]);
-    expect(screen.getByRole("button", { name: "Agents. The local connector is off" })).toHaveAttribute("data-state", "off");
+    expect(screen.getByRole("button", { name: "MCP off" })).toHaveAttribute("data-state", "off");
   });
 
   it("says no agent is connected while the connector listens to nobody", async () => {
     await indicator(true, [{ agentName: "Claude Code", enabled: true, connected: false }]);
-    expect(await screen.findByRole("button", { name: "Agents. No agent is connected" })).toHaveAttribute("data-state", "idle");
+    expect(await screen.findByRole("button", { name: "MCP ready" })).toHaveAttribute("data-state", "idle");
   });
 
   it("names the agents attached this moment, and leaves out one that is turned off", async () => {
@@ -43,6 +43,6 @@ describe("the top bar's agent indicator", () => {
       { agentName: "Codex", enabled: true, connected: false },
       { agentName: "Cursor", enabled: false, connected: true },
     ]);
-    expect(await screen.findByRole("button", { name: "Agents. Connected: Claude Code" })).toHaveAttribute("data-state", "connected");
+    expect(await screen.findByRole("button", { name: "MCP: Claude Code" })).toHaveAttribute("data-state", "connected");
   });
 });

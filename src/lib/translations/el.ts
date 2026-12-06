@@ -3663,4 +3663,7 @@ export const el: Record<string, string> = {
   "The local connector is off": "Ο τοπικός σύνδεσμος είναι απενεργοποιημένος",
   "Connected: {{names}}": "Συνδεδεμένοι: {{names}}",
   "No agent is connected": "Δεν είναι συνδεδεμένος κανένας πράκτορας",
+  "MCP off": "MCP ανενεργό",
+  "MCP ready": "MCP έτοιμο",
+  "MCP: {{names}}": "MCP: {{names}}",
 };
