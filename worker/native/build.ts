@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, OTHER_USER_MESSAGE } from "../src/local/agent-tools";
+import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, OTHER_SESSION_MESSAGE, OTHER_USER_MESSAGE } from "../src/local/agent-tools";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -36,7 +36,8 @@ function generatedHeader() {
     define("TOOLS_LIST", JSON.stringify(tools)) +
     define("SERVER_INFO", JSON.stringify(MCP_SERVER_INFO)) +
     define("LOCKED_MESSAGE", JSON.stringify(LOCKED_MESSAGE)) +
-    define("OTHER_USER_MESSAGE", JSON.stringify(OTHER_USER_MESSAGE))
+    define("OTHER_USER_MESSAGE", JSON.stringify(OTHER_USER_MESSAGE)) +
+    define("OTHER_SESSION_MESSAGE", JSON.stringify(OTHER_SESSION_MESSAGE))
   );
 }
 

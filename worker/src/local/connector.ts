@@ -105,7 +105,10 @@ function listenOnPipe(exe: string, dir: string | undefined, serve: (stream: Dupl
           address,
           close: async () => {
             child.stdin.end(); // it exits, which closes every client's pipe
+            // Stopped by force if it has not left in two seconds, so that turning the connector off never hangs.
+            const forced = setTimeout(() => child.kill(), 2_000);
             await exited;
+            clearTimeout(forced);
           },
         });
       }

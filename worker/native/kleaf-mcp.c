@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* TOOLS_LIST, SERVER_INFO and LOCKED_MESSAGE, as JSON, from the app's tool registry. */
+/* TOOLS_LIST, SERVER_INFO, LOCKED_MESSAGE and OTHER_SESSION_MESSAGE, as JSON, from the app's tool registry. */
 #include "kleaf-mcp-generated.h"
 
 #define MAX_LINE (8 * 1024 * 1024)
@@ -467,7 +467,13 @@ static void connect_app(void) {
     /* The app may learn who this is (it checks the user), and act as nobody. */
     pipe = CreateFileW(pipe_path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING,
                        FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, NULL);
-    if (pipe == INVALID_HANDLE_VALUE && (GetLastError() != ERROR_PIPE_BUSY || !WaitNamedPipeW(pipe_path, 2000))) return;
+    if (pipe != INVALID_HANDLE_VALUE) break;
+    DWORD error = GetLastError();
+    if (error == ERROR_PIPE_BUSY && WaitNamedPipeW(pipe_path, 2000)) continue;
+    /* There, and closed to this process: the app keeps its pipe to the sign-in it runs in. */
+    if (error == ERROR_ACCESS_DENIED) strcpy(refusal, OTHER_SESSION_MESSAGE);
+    else if (!strcmp(refusal, OTHER_SESSION_MESSAGE)) refusal[0] = '\0';
+    return;
   }
   if (pipe == INVALID_HANDLE_VALUE) return;
   char answer[1024];

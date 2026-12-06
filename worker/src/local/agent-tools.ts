@@ -48,6 +48,13 @@ export const LOCKED_MESSAGE =
 /** What a connection from another user account on the computer is told. On Windows the pipe server says it (native/agent-pipe.c). */
 export const OTHER_USER_MESSAGE = "kleaf refused this connection: it comes from another user account on this computer.";
 
+/**
+ * What the Windows bridge answers when the connector's pipe exists but is closed to it: the pipe
+ * is kept to one sign-in, so an agent started in another session of the same account cannot open it.
+ */
+export const OTHER_SESSION_MESSAGE =
+  "kleaf is open in another Windows sign-in session of this user account, which this agent cannot reach. Start the agent in the same session as kleaf.";
+
 /** What an agent's client is told about the server behind the bridge. */
 export const MCP_SERVER_INFO = { name: "kleaf", version: "1.0.0" };
 
