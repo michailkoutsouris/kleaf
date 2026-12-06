@@ -149,6 +149,9 @@ export function Toaster() {
       if (unnoticed.has(toast) || (atRest && !(event.relatedTarget instanceof Node && toast.contains(event.relatedTarget)))) {
         unnoticed.add(toast);
         event.stopPropagation();
+        // When the element the pointer was on is still there, React has already told the toast
+        // "entered", from that element's mouseout, which ran before this event: take it back.
+        toast.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: null }));
       }
     };
     const onMouseMove = (event: MouseEvent) => {

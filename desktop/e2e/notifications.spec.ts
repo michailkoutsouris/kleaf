@@ -94,6 +94,37 @@ test("a toast lands in the notification center and stays there across a lock and
   expect(await rpc(page, "notifications.list")).toEqual([]);
 });
 
+test("a toast that lands under a pointer at rest still leaves on time, and one the pointer moves onto stays", async () => {
+  ({ app, page } = await launch(space.userData));
+  await createBusinessFile(app, page, join(space.dir, "Resting Pointer.korvin"));
+  await goTo(page, "/operations/vehicles?tab=check-in-log");
+  const toasts = page.locator("[data-sileo-toast]");
+  // A switch worked from the keyboard shows a toast without the pointer moving.
+  const toggle = async () => {
+    await page.getByRole("switch", { name: "Open an entry for each new repair order" }).focus();
+    await page.keyboard.press("Space");
+    await expect(toasts).toHaveCount(1);
+  };
+
+  // Where a toast lands: show one and note the place of its title bar.
+  await toggle();
+  const bar = (await toasts.locator("[data-sileo-header]").boundingBox())!;
+  const spot = { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 };
+  await expect(toasts).toHaveCount(0, { timeout: 15_000 });
+
+  // The pointer rests there, on the page, and the next toast rises under it: it keeps its six seconds.
+  await page.mouse.move(spot.x, spot.y);
+  await toggle();
+  await expect(toasts).toHaveCount(0, { timeout: 15_000 });
+
+  // A pointer that moves onto a toast holds it.
+  await page.mouse.move(300, 300);
+  await toggle();
+  await page.mouse.move(spot.x, spot.y);
+  await page.waitForTimeout(12_000);
+  await expect(toasts).toHaveCount(1);
+});
+
 test("the sample business's overdue sale is recorded once, silently, and not again after another unlock", async () => {
   const file = join(space.dir, "Sample.korvin");
   const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
