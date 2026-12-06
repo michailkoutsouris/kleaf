@@ -90,10 +90,11 @@ refuses network clients.
 kleaf needs no account, no sign-in and no internet connection, so there are no test credentials.
 
 First launch: click through the three introduction screens, choose a business country with a
-currency of its own, for example Greece, and click Continue. On "Create your business file" type any passphrase of 8 or more characters twice, click
-"Create business file" and choose where to save the file. On "Your recovery key" tick "I have
-stored my recovery key somewhere safe" and click Continue, then click "Not now" on "Choose a
-backup folder". The app opens on the dashboard of an empty business.
+currency of its own, for example Greece, and click Continue. On "Create your business file" type
+any passphrase of 8 or more characters twice, click "Create business file" and choose where to
+save the file. On "Your recovery key" tick "I have stored my recovery key somewhere safe" and
+click Continue, then click "Not now" on "Choose a backup folder". The app opens on the dashboard
+of an empty business.
 
 The app does not update itself: the Store delivers its updates. The package's app execution alias
 kleaf-mcp.exe is a helper for an AI agent on the same computer. It does nothing until the person
