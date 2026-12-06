@@ -130,8 +130,6 @@ jobs:
 
       # Seam 1 on this OS: a business file folder gets the icon and type name Explorer or KDE reads.
       - name: The business file folder on this OS (local service)
-        # Hangs on the Windows arm64 runner (first seen 2026-12-05, cause unknown): reported, not blocking.
-        continue-on-error: ${{ matrix.name == 'Windows arm64' }}
         working-directory: worker
         run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/business-file-folder.test.ts
 

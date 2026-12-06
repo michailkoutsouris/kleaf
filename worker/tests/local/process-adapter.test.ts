@@ -13,8 +13,9 @@ import { PASSPHRASE, tempFolder } from "./helpers";
 /** The adapter the desktop shell's utility process runs, over a fresh service. */
 async function adapter() {
   const service = createLocalService({ argon2: ARGON2_FLOOR });
-  onTestFinished(() => service.lock());
   const path = join(await tempFolder(), "Desktop business.korvin");
+  // After the folder is made: the last registered runs first, and Windows deletes no folder whose file is open.
+  onTestFinished(() => service.lock());
   const handle = createProcessAdapter(service);
   const api = (name: string, args: unknown, method = "POST") =>
     handle({ op: "api", method, path: `/api/rpc/${name}`, body: JSON.stringify(args) });
@@ -159,6 +160,8 @@ describe("desktop process adapter", () => {
       status: 200,
       body: [expect.objectContaining({ fullName: "Backed Up Customer" })],
     });
+    // The restored file's folder was made after the adapter, so it is deleted first: close the file before that.
+    expect(await handle({ op: "lock" })).toMatchObject({ status: 200 });
   });
 
   it("runs the key lifecycle operations and answers a wrong passphrase with 401", async () => {
