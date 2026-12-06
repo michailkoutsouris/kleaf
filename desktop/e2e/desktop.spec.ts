@@ -239,8 +239,13 @@ test("saving a customer in one window refreshes the customer list in another, wi
   // Left alone, the second window asks the service for nothing: there is no poll.
   const calls: string[] = [];
   second.on("request", (request) => calls.push(request.url()));
-  await second.waitForTimeout(3_000);
-  expect(calls).toEqual([]);
+  // Opening the windows can still record a notification, which is announced to both and refreshes
+  // the bell: that is a change, not a poll, so the three quiet seconds are counted once it has passed.
+  await expect(async () => {
+    calls.length = 0;
+    await second.waitForTimeout(3_000);
+    expect(calls).toEqual([]);
+  }).toPass({ timeout: 30_000 });
 
   await addCustomer(page, "Seen In Both Windows");
   await expect(second.getByText("Seen In Both Windows").first()).toBeVisible();
