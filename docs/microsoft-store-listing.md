@@ -1,22 +1,77 @@
 # Microsoft Store listing
 
-What goes into Partner Center for kleaf. `docs/microsoft-store.md` has the package and the
-submission steps. The texts per language are assembled from the website's copy, so the Store and
-kleaf.app say the same thing; change them there first.
+What goes into Partner Center for kleaf, page by page. `docs/microsoft-store.md` has the package
+and the order of the submission. The texts per language are assembled from the website's copy, so
+the Store and kleaf.app say the same thing; change them there first. Discreet mode is the
+exception: its feature line and caption are written here and are not on the website yet.
 
-## The same in every language
+Microsoft's limits, for anyone editing: short description under 270 characters, description up to
+10,000, at most 20 product features of up to 200 characters each, at most 7 search terms, a
+screenshot caption up to 200 characters. The website's line for agent access is longer than 200
+characters in five languages, so the Store's is shortened.
+
+## Pricing and availability
 
 | Field | Value |
 | --- | --- |
-| Price | Free |
+| Markets | All of them (the default) |
+| Visibility | Public: "Make this product available and discoverable in the Microsoft Store" (the default) |
+| Schedule | As soon as possible (the default) |
+| Base price | Free |
+| Free trial | None |
+
+## Properties
+
+| Field | Value |
+| --- | --- |
 | Category | Business |
+| Subcategory | Inventory + logistics |
+| Personal information | Yes. The app holds the customer and staff records the person types in, on their computer, and sends them nowhere. Answering Yes asks for the privacy policy, which a package with `runFullTrust` is asked for anyway. |
 | Privacy policy | `https://kleaf.app/privacy/` (`PRIVACY.md`) |
 | Website | `https://kleaf.app` |
-| Support | `https://github.com/michailkoutsouris/kleaf/issues` |
-| Licence terms | `https://kleaf.app/licence/` (AGPL-3.0-or-later) |
-| System requirements | Windows 10 version 1809 or later, or Windows 11. x64 or ARM64. No account, no internet connection. |
+| Support contact info | `https://github.com/michailkoutsouris/kleaf/issues` |
+| Product declarations | Keep "Customers can install this product to alternate drives or removable storage". Untick "Windows can include this product's data in automatic backups to OneDrive": the folder holds settings only, and nothing of kleaf's should leave the computer unasked. Tick none of the others: no purchases, no accessibility testing against Microsoft's list, no pen input, and kleaf generates nothing with an AI model (an agent the person runs is another program). |
+| System requirements | Leave empty. The Store shows the Windows version (10 version 1809 or later) and the architectures (x64, ARM64) from the package. |
+| Display mode | None |
 
-**Why the package has `runFullTrust`** (Submission options asks):
+## Age ratings
+
+The questionnaire (IARC) first asks for the kind of app: the one for utilities and productivity,
+not a game, a social app or a browser. Every question about content gets No: kleaf has no
+violence or other rated content, no contact between users, no sharing of a location, no
+purchases and no web browser. The questionnaire sends the publisher's name and email address to
+IARC. It can be taken again with Edit.
+
+## Packages
+
+`kleaf-<version>-win-x64.appx` and `kleaf-<version>-win-arm64.appx` from the same run of the
+Desktop packages workflow, both in one submission. Device family: Windows 10/11 Desktop only.
+
+## Store listings, the same in every language
+
+| Field | Value |
+| --- | --- |
+| What's new in this version | Empty on the first submission |
+| Store logo, 1:1 App tile icon | `desktop/resources/icon.png` at 300 x 300: `magick desktop/resources/icon.png -resize 300x300 -depth 8 store-tile-icon-300.png` |
+| Copyright and trademark info | © 2026 The kleaf contributors |
+| Additional license terms | kleaf is free software under the GNU Affero General Public License, version 3 or later: https://kleaf.app/licence/ |
+| Developed by | Empty |
+
+**Screenshots:** nine per language, 2880 x 1800 PNG with no window frame, taken from the app with
+the sample business by `desktop/e2e/store-shots.spec.ts` (the command is at its top). They are
+not in the repository. Each language has its own folder, and the captions below are in the order
+of the files: `1-dashboard`, `2-sales`, `3-invoicing`, `4-inventory`, `5-vehicles`, `6-reports`,
+`7-history`, `8-discreet-mode`, `9-dashboard-dark`. The sample business's own names stay Greek in
+every language.
+
+**Agent access** (the local MCP connector) runs on Windows, so each language's product features
+end with it. The Store copy gives an agent the command `kleaf-mcp.exe` (`docs/microsoft-store.md`).
+
+## Submission options
+
+**Publishing hold:** "Publish this submission as soon as it passes certification" (the default).
+
+**Why the package has `runFullTrust`** (Restricted capabilities asks):
 
 ```text
 kleaf is a desktop app built with Electron, a Win32 application in an MSIX package, so it needs
@@ -32,18 +87,19 @@ refuses network clients.
 **Notes for certification:**
 
 ```text
-kleaf needs no account and no internet connection. On first launch choose "Create a business
-file", pick any folder and any passphrase, and the app opens on an empty business. The app does
-not update itself: the Store delivers its updates.
+kleaf needs no account, no sign-in and no internet connection, so there are no test credentials.
+
+First launch: click through the three introduction screens, choose a business country with a
+currency of its own, for example Greece, and click Continue. On "Create your business file" type
+any passphrase of 8 or more characters twice, click "Create business file" and choose where to
+save the file. On "Your recovery key" tick "I have stored my recovery key somewhere safe" and
+click Continue, then click "Not now" on "Choose a backup folder". The app opens on the dashboard
+of an empty business.
+
+The app does not update itself: the Store delivers its updates. The package's app execution alias
+kleaf-mcp.exe is a helper for an AI agent on the same computer. It does nothing until the person
+turns on agent access in Settings > Agents, which is off by default.
 ```
-
-**Screenshots:** the captures in the website repository, `shots-src/` (2880 x 1800 PNG, no window
-frame): `dashboard`, `inventory`, `invoicing`, `history`, each in `-dark` and `-light`. Their
-interface is English; the other languages' listings reuse them until there are captures per
-language.
-
-**Agent access** (the local MCP connector) runs on Windows, so each language's product features
-end with it. The Store copy gives an agent the command `kleaf-mcp.exe` (`docs/microsoft-store.md`).
 
 ## English (en-US)
 
@@ -96,16 +152,22 @@ kleaf is in beta. Try it with made-up records, and keep backups, before you trus
 - Dashboard: What needs attention today, such as lots about to expire and follow-ups that are due.
 - Reports: Ready-made reports and a builder for your own, with charts and PDF export. Payment reminders go out as a mail draft or a printed letter.
 - History: Every change, who or what made it, and a way to reverse it.
+- Discreet mode: One click hides every amount on screen, for when a customer can see it. Dialogs with prices stay closed and nothing is exported. Turning it off asks for your passphrase.
 - Agent access: Switch it on, and an AI agent on the same computer can look things up in your business file while you work. Each agent has its own switches for what it may read, change and see.
 
 **Search terms:** ERP, Invoicing, Inventory, Sales, Customers, Quotes, Reports
 
 **Screenshot captions:**
 
-- `dashboard`: The kleaf dashboard, listing what needs attention today above sales and payment tiles.
-- `inventory`: The inventory page, a table of stock per location.
-- `invoicing`: The invoicing page, a list of issued documents.
-- `history`: The history page, a log of changes with a way to reverse each one.
+- `1-dashboard`: The kleaf dashboard, listing what needs attention today above sales and payment tiles.
+- `2-sales`: The sales page, with revenue tiles above a ledger of sales and each sale's customer and payment method.
+- `3-invoicing`: The invoicing page, a list of issued documents.
+- `4-inventory`: The inventory page, a table of items with their stock, cost and selling price.
+- `5-vehicles`: The vehicles page, a fleet register with tabs for repair orders, rentals, sales listings and the check-in log.
+- `6-reports`: The report builder, where a data source, a measure and a grouping give totals and a chart.
+- `7-history`: The history page, a log of changes with a Reverse button on those that can be undone.
+- `8-discreet-mode`: Discreet mode on the dashboard, with every amount hidden until you enter your passphrase.
+- `9-dashboard-dark`: The dashboard in the dark theme.
 
 ## Greek (el-GR)
 
@@ -158,16 +220,22 @@ kleaf is in beta. Try it with made-up records, and keep backups, before you trus
 - Πίνακας ελέγχου: Ό,τι θέλει προσοχή σήμερα, όπως παρτίδες που λήγουν και επικοινωνίες που εκκρεμούν.
 - Αναφορές: Έτοιμες αναφορές και εργαλείο για τις δικές σου, με γραφήματα και εξαγωγή σε PDF. Οι υπενθυμίσεις πληρωμής φεύγουν ως πρόχειρο email ή εκτυπωμένη επιστολή.
 - Ιστορικό: Κάθε αλλαγή, ποιος ή τι την έκανε, και τρόπος να την αναιρέσεις.
-- Πρόσβαση πρακτόρων: Ενεργοποίησέ την και ένας πράκτορας AI στον ίδιο υπολογιστή μπορεί να ψάχνει στο αρχείο της επιχείρησής σου ενώ δουλεύεις. Κάθε πράκτορας έχει τους δικούς του διακόπτες για το τι μπορεί να διαβάζει, να αλλάζει και να βλέπει.
+- Διακριτική λειτουργία: Με ένα κλικ κρύβεται κάθε ποσό στην οθόνη, για όταν τη βλέπει ένας πελάτης. Οι διάλογοι με τιμές μένουν κλειστοί και τίποτα δεν εξάγεται. Κλείνει μόνο με τη φράση πρόσβασης.
+- Πρόσβαση πρακτόρων: Ενεργοποίησέ την και ένας πράκτορας AI στον ίδιο υπολογιστή ψάχνει στο αρχείο σου ενώ δουλεύεις. Κάθε πράκτορας έχει δικούς του διακόπτες για ό,τι διαβάζει, αλλάζει και βλέπει.
 
 **Search terms:** ERP, Τιμολόγηση, Αποθήκη, Πωλήσεις, Πελάτες, Προσφορές, Αναφορές
 
 **Screenshot captions:**
 
-- `dashboard`: Ο πίνακας ελέγχου του kleaf, με ό,τι θέλει προσοχή σήμερα πάνω από τις κάρτες πωλήσεων και πληρωμών.
-- `inventory`: Η σελίδα της αποθήκης, ένας πίνακας με το απόθεμα ανά τοποθεσία.
-- `invoicing`: Η σελίδα τιμολόγησης, μια λίστα με τα παραστατικά που εκδόθηκαν.
-- `history`: Η σελίδα του ιστορικού, μια καταγραφή αλλαγών με τρόπο αναίρεσης για καθεμία.
+- `1-dashboard`: Ο πίνακας ελέγχου του kleaf, με ό,τι θέλει προσοχή σήμερα πάνω από τις κάρτες πωλήσεων και πληρωμών.
+- `2-sales`: Η σελίδα πωλήσεων, με κάρτες εσόδων πάνω από το βιβλίο πωλήσεων και τον πελάτη και τον τρόπο πληρωμής κάθε πώλησης.
+- `3-invoicing`: Η σελίδα τιμολόγησης, μια λίστα με τα παραστατικά που εκδόθηκαν.
+- `4-inventory`: Η σελίδα της αποθήκης, ένας πίνακας με τα είδη, το απόθεμα, το κόστος και την τιμή πώλησής τους.
+- `5-vehicles`: Η σελίδα οχημάτων, ένα μητρώο στόλου με καρτέλες για εντολές επισκευής, ενοικιάσεις, αγγελίες πώλησης και βιβλίο αφίξεων.
+- `6-reports`: Το εργαλείο αναφορών, όπου μια πηγή δεδομένων, μια μέτρηση και μια ομαδοποίηση δίνουν σύνολα και γράφημα.
+- `7-history`: Η σελίδα του ιστορικού, μια καταγραφή αλλαγών με κουμπί αναίρεσης σε όσες αναιρούνται.
+- `8-discreet-mode`: Η διακριτική λειτουργία στον πίνακα ελέγχου, με κάθε ποσό κρυμμένο μέχρι να δώσεις τη φράση πρόσβασης.
+- `9-dashboard-dark`: Ο πίνακας ελέγχου στο σκούρο θέμα.
 
 ## German (de-DE)
 
@@ -220,16 +288,22 @@ kleaf ist eine Beta-Version. Probier es mit erfundenen Daten aus und mach Sicher
 - Dashboard: Was heute Aufmerksamkeit braucht, etwa bald ablaufende Chargen und fällige Nachfassaktionen.
 - Berichte: Fertige Berichte und ein Baukasten für eigene, mit Diagrammen und PDF-Export. Zahlungserinnerungen gehen als Mailentwurf oder gedruckter Brief raus.
 - Verlauf: Jede Änderung, wer oder was sie gemacht hat, und ein Weg, sie rückgängig zu machen.
-- Agentenzugriff: Schalte ihn ein, und ein KI-Agent auf demselben Computer kann in deiner Geschäftsdatei nachschlagen, während du arbeitest. Jeder Agent hat eigene Schalter dafür, was er lesen, ändern und sehen darf.
+- Diskreter Modus: Ein Klick verbirgt jeden Betrag auf dem Bildschirm, etwa wenn ein Kunde mitschaut. Dialoge mit Preisen bleiben zu, exportiert wird nichts. Ausschalten geht nur mit der Passphrase.
+- Agentenzugriff: Schalte ihn ein, und ein KI-Agent auf demselben Computer kann in deiner Geschäftsdatei nachschlagen, während du arbeitest. Pro Agent legst du fest, was er lesen, ändern und sehen darf.
 
 **Search terms:** ERP, Rechnungsstellung, Lager, Verkäufe, Kunden, Angebote, Berichte
 
 **Screenshot captions:**
 
-- `dashboard`: Das kleaf-Dashboard. Oben steht, was heute Aufmerksamkeit braucht, darunter Kacheln zu Verkäufen und Zahlungen.
-- `inventory`: Die Lagerseite, eine Tabelle mit dem Bestand pro Standort.
-- `invoicing`: Die Seite Rechnungsstellung, eine Liste ausgestellter Belege.
-- `history`: Die Verlaufsseite, ein Protokoll der Änderungen, die sich jeweils rückgängig machen lassen.
+- `1-dashboard`: Das kleaf-Dashboard. Oben steht, was heute Aufmerksamkeit braucht, darunter Kacheln zu Verkäufen und Zahlungen.
+- `2-sales`: Die Verkaufsseite, mit Umsatzkacheln über dem Verkaufsjournal und zu jedem Verkauf Kunde und Zahlungsart.
+- `3-invoicing`: Die Seite Rechnungsstellung, eine Liste ausgestellter Belege.
+- `4-inventory`: Die Lagerseite, eine Tabelle der Artikel mit Bestand, Einkaufs- und Verkaufspreis.
+- `5-vehicles`: Die Fahrzeugseite, ein Fuhrparkregister mit Reitern für Reparaturaufträge, Vermietungen, Verkaufsanzeigen und das Ankunftsprotokoll.
+- `6-reports`: Der Berichtsbaukasten, in dem Datenquelle, Kennzahl und Gruppierung Summen und ein Diagramm ergeben.
+- `7-history`: Die Verlaufsseite, ein Protokoll der Änderungen, mit einer Schaltfläche zum Rückgängigmachen, wo das geht.
+- `8-discreet-mode`: Der diskrete Modus auf dem Dashboard, in dem jeder Betrag verborgen bleibt, bis du deine Passphrase eingibst.
+- `9-dashboard-dark`: Das Dashboard im dunklen Design.
 
 ## French (fr-FR)
 
@@ -282,16 +356,22 @@ kleaf est en version bêta. Essaie-le avec des données inventées et fais des s
 - Tableau de bord: Ce qui demande ton attention aujourd’hui, comme les lots bientôt périmés et les relances à faire.
 - Rapports: Des rapports prêts à l’emploi et un outil pour créer les tiens, avec graphiques et export PDF. Les relances de paiement partent en brouillon d’e-mail ou en lettre imprimée.
 - Historique: Chaque modification, qui ou quoi l’a faite, et un moyen de l’annuler.
-- Accès des agents: Active-le, et un agent IA sur le même ordinateur peut consulter ton fichier d’entreprise pendant que tu travailles. Chaque agent a ses propres interrupteurs pour ce qu’il peut lire, modifier et voir.
+- Mode discret: Un clic masque tous les montants à l’écran, quand un client peut le voir. Les fenêtres avec des prix restent fermées et rien n’est exporté. Pour le désactiver, il faut la phrase secrète.
+- Accès des agents: Active-le, et un agent IA sur le même ordinateur peut consulter ton fichier d’entreprise pendant que tu travailles. Tu règles pour chaque agent ce qu’il peut lire, modifier et voir.
 
 **Search terms:** ERP, Facturation, Stocks, Ventes, Clients, Devis, Rapports
 
 **Screenshot captions:**
 
-- `dashboard`: Le tableau de bord de kleaf, avec ce qui demande ton attention aujourd’hui au-dessus des tuiles de ventes et de paiements.
-- `inventory`: La page des stocks, un tableau du stock par emplacement.
-- `invoicing`: La page de facturation, une liste des documents émis.
-- `history`: La page d’historique, un journal des modifications avec un moyen d’annuler chacune.
+- `1-dashboard`: Le tableau de bord de kleaf, avec ce qui demande ton attention aujourd’hui au-dessus des tuiles de ventes et de paiements.
+- `2-sales`: La page des ventes, avec des tuiles de chiffre d’affaires au-dessus du journal des ventes et, pour chacune, le client et le mode de paiement.
+- `3-invoicing`: La page de facturation, une liste des documents émis.
+- `4-inventory`: La page des stocks, un tableau des articles avec leur stock, leur coût et leur prix de vente.
+- `5-vehicles`: La page des véhicules, un registre de flotte avec des onglets pour les ordres de réparation, les locations, les annonces de vente et le journal d’entrées.
+- `6-reports`: L’outil de rapports, où une source de données, une mesure et un regroupement donnent des totaux et un graphique.
+- `7-history`: La page d’historique, un journal des modifications avec un bouton pour annuler celles qui peuvent l’être.
+- `8-discreet-mode`: Le mode discret sur le tableau de bord, avec chaque montant masqué jusqu’à ce que tu saisisses ta phrase secrète.
+- `9-dashboard-dark`: Le tableau de bord en thème sombre.
 
 ## Spanish (es-ES)
 
@@ -344,16 +424,22 @@ kleaf es una versión beta. Pruébalo con registros inventados y haz copias de s
 - Panel de control: Lo que requiere atención hoy, como lotes a punto de caducar y seguimientos pendientes.
 - Informes: Informes listos para usar y un generador para crear los tuyos, con gráficos y exportación a PDF. Los recordatorios de pago salen como borrador de correo o carta impresa.
 - Historial: Cada cambio, quién o qué lo hizo, y una forma de revertirlo.
-- Acceso de agentes: Actívalo y un agente de IA en el mismo ordenador podrá consultar tu archivo de empresa mientras trabajas. Cada agente tiene sus propios interruptores para lo que puede leer, cambiar y ver.
+- Modo discreto: Un clic oculta todos los importes en pantalla, cuando un cliente puede verla. Los diálogos con precios no se abren y no se exporta nada. Solo se desactiva con la frase de contraseña.
+- Acceso de agentes: Actívalo y un agente de IA en el mismo ordenador podrá consultar tu archivo de empresa mientras trabajas. Cada agente tiene sus interruptores para lo que puede leer, cambiar y ver.
 
 **Search terms:** ERP, Facturación, Inventario, Ventas, Clientes, Presupuestos, Informes
 
 **Screenshot captions:**
 
-- `dashboard`: El panel de control de kleaf, con lo que requiere atención hoy encima de los recuadros de ventas y pagos.
-- `inventory`: La página de inventario, una tabla de existencias por ubicación.
-- `invoicing`: La página de facturación, una lista de documentos emitidos.
-- `history`: La página de historial, un registro de cambios con una forma de revertir cada uno.
+- `1-dashboard`: El panel de control de kleaf, con lo que requiere atención hoy encima de los recuadros de ventas y pagos.
+- `2-sales`: La página de ventas, con recuadros de ingresos encima del libro de ventas y el cliente y la forma de pago de cada una.
+- `3-invoicing`: La página de facturación, una lista de documentos emitidos.
+- `4-inventory`: La página de inventario, una tabla de artículos con sus existencias, su coste y su precio de venta.
+- `5-vehicles`: La página de vehículos, un registro de flota con pestañas para órdenes de reparación, alquileres, anuncios de venta y el registro de entradas.
+- `6-reports`: El generador de informes, donde un origen de datos, una medida y una agrupación dan totales y un gráfico.
+- `7-history`: La página de historial, un registro de cambios con un botón para revertir los que se pueden revertir.
+- `8-discreet-mode`: El modo discreto en el panel de control, con todos los importes ocultos hasta que escribes tu frase de contraseña.
+- `9-dashboard-dark`: El panel de control con el tema oscuro.
 
 ## Italian (it-IT)
 
@@ -406,14 +492,19 @@ kleaf è in versione beta. Provalo con dati inventati e fai dei backup prima di 
 - Dashboard: Ciò che richiede attenzione oggi, come lotti in scadenza e solleciti da fare.
 - Report: Report pronti e uno strumento per crearne di tuoi, con grafici ed esportazione in PDF. I solleciti di pagamento escono come bozza di email o lettera stampata.
 - Cronologia: Ogni modifica, chi o cosa l'ha fatta, e un modo per annullarla.
-- Accesso degli agenti: Attivalo, e un agente IA sullo stesso computer può consultare il tuo file aziendale mentre lavori. Ogni agente ha i propri interruttori per ciò che può leggere, modificare e vedere.
+- Modalità discreta: Un clic nasconde ogni importo sullo schermo, per quando un cliente può vederlo. Le finestre con prezzi restano chiuse e non si esporta nulla. Per disattivarla serve la passphrase.
+- Accesso degli agenti: Attivalo, e un agente IA sullo stesso computer può consultare il tuo file aziendale mentre lavori. Ogni agente ha i suoi interruttori per cosa può leggere, modificare e vedere.
 
 **Search terms:** ERP, Fatturazione, Magazzino, Vendite, Clienti, Preventivi, Report
 
 **Screenshot captions:**
 
-- `dashboard`: La dashboard di kleaf, con ciò che richiede attenzione oggi sopra i riquadri di vendite e pagamenti.
-- `inventory`: La pagina del magazzino, una tabella delle giacenze per sede.
-- `invoicing`: La pagina della fatturazione, un elenco dei documenti emessi.
-- `history`: La pagina della cronologia, un registro delle modifiche con un modo per annullarle una per una.
-
+- `1-dashboard`: La dashboard di kleaf, con ciò che richiede attenzione oggi sopra i riquadri di vendite e pagamenti.
+- `2-sales`: La pagina delle vendite, con i riquadri dei ricavi sopra il registro delle vendite e, per ciascuna, cliente e metodo di pagamento.
+- `3-invoicing`: La pagina della fatturazione, un elenco dei documenti emessi.
+- `4-inventory`: La pagina del magazzino, una tabella degli articoli con giacenza, costo e prezzo di vendita.
+- `5-vehicles`: La pagina dei veicoli, un registro della flotta con schede per ordini di riparazione, noleggi, annunci di vendita e registro delle consegne.
+- `6-reports`: Lo strumento dei report, dove un'origine dati, una misura e un raggruppamento danno totali e un grafico.
+- `7-history`: La pagina della cronologia, un registro delle modifiche con un pulsante per annullare quelle che lo consentono.
+- `8-discreet-mode`: La modalità discreta nella dashboard, con ogni importo nascosto finché non inserisci la passphrase.
+- `9-dashboard-dark`: La dashboard con il tema scuro.

@@ -52,12 +52,18 @@ This is not the Store's certification. Partner Center runs that on submission.
 
 ## Submitting (the maintainer)
 
+`docs/microsoft-store-listing.md` has the value for every field, in the order of these pages.
+
 1. Partner Center, Apps and games, the reserved name. Start a submission.
-2. Packages: upload the x64 and the arm64 appx from the same run of the Desktop packages workflow.
-3. Properties: category Business; the privacy policy address.
-4. Store listings: the texts and screenshots in `docs/microsoft-store-listing.md`, one listing per
-   language.
-5. Submission options: the Store asks why the package has the `runFullTrust` capability. Every
-   Electron app has it; the answer is in the listing document.
-6. Each later version is a new submission with the two new packages. The version must be higher
-   than the published one and end in `.0`, which the build takes care of.
+2. Pricing and availability: free, every market, public.
+3. Properties: category Business, the privacy policy address, the website and the support address.
+4. Age ratings: the questionnaire, with No to every question about content.
+5. Packages: upload the x64 and the arm64 appx from the same run of the Desktop packages workflow.
+6. Store listings: the texts, the nine screenshots and the 300 x 300 logo, one listing per language
+   the package has (English, Greek, German, French, Spanish, Italian).
+7. Submission options: the Store asks why the package has the `runFullTrust` capability. Every
+   Electron app has it; the answer and the notes for certification are in the listing document.
+8. Submit to the Store. Certification takes up to three business days. A failure comes with a
+   report, and the fix goes in as a new submission.
+9. Each later version is a new submission with the two new packages and a "What's new" text. The
+   version must be higher than the published one and end in `.0`, which the build takes care of.
