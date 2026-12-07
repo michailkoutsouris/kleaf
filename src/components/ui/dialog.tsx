@@ -184,7 +184,26 @@ export function isInteractionInFloatingLayer(
 const DIALOG_OVERLAY_CLASS =
   "kleaf-overlay kleaf-no-drag fixed inset-0 bg-overlay/35 backdrop-blur-[2px] dark:bg-overlay/70";
 
-const Dialog = DialogPrimitive.Root;
+/** Whether the dialog around is open; undefined outside one, or when it is not controlled. */
+const DialogOpenContext = React.createContext<boolean | undefined>(undefined);
+
+/**
+ * What a dialog shows while it plays its closing animation: what it showed open. The page that
+ * closes a dialog often clears its record at once, and the dialog would show its "nothing here"
+ * state for the length of the animation.
+ */
+function useFrozenWhileClosing<T>(node: T): T {
+  const closing = React.useContext(DialogOpenContext) === false;
+  const last = React.useRef(node);
+  if (!closing) last.current = node;
+  return last.current;
+}
+
+const Dialog = ({ open, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) => (
+  <DialogOpenContext.Provider value={open}>
+    <DialogPrimitive.Root open={open} {...props} />
+  </DialogOpenContext.Provider>
+);
 
 const DialogTrigger = DialogPrimitive.Trigger;
 
@@ -399,6 +418,8 @@ DialogScrollBody.displayName = "DialogScrollBody";
 export {
   DIALOG_OVERLAY_CLASS,
   Dialog,
+  DialogOpenContext,
+  useFrozenWhileClosing,
   DialogTrigger,
   DialogClose,
   DialogDismissButton,

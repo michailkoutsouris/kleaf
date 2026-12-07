@@ -229,7 +229,12 @@ const CategoriesManager = ({
           }
         />
       ) : (
-        <DataTable table={table} summaryLabel={t("Categories")} pendingRowIds={pendingRowIds} />
+        <DataTable
+          table={table}
+          onRowClick={(category) => setCategoryDialog({ open: true, category })}
+          summaryLabel={t("Categories")}
+          pendingRowIds={pendingRowIds}
+        />
       )}
 
       <CategoryDialog

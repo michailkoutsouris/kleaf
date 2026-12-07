@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rowAction, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -26,18 +26,12 @@ const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, n
 
 const stock = async (id: string) => ((await rpc("inventory.getInventoryItem", { id })) as { currentStock: number }).currentStock;
 
-/** Picks `action` in the order's actions dialog and applies it; returns the dialog. */
-async function orderAction(action: string) {
-  await row("Acme Parts").getByRole("button", { name: "More actions" }).click();
-  const actions = page.getByRole("dialog", { name: /^Order actions/ });
-  await actions.getByRole("radio", { name: new RegExp(action) }).click();
-  await actions.getByRole("button", { name: "Apply" }).click();
-  return actions;
-}
+/** Picks `action` in the order's More actions menu. */
+const orderAction = (action: string) => rowAction(page, row("Acme Parts"), new RegExp(action));
 
 /** Receives `quantity` bolts in the Receive Items dialog. */
 async function receive(quantity: string) {
-  await expect(await orderAction("Receive items")).toBeHidden();
+  await orderAction("Receive items");
   const dialog = page.getByRole("dialog", { name: "Receive Items" });
   await dialog.getByRole("row").filter({ hasText: "Bolt M8" }).getByRole("spinbutton").fill(quantity);
   await dialog.getByRole("button", { name: "Receive Items" }).click();
@@ -74,10 +68,7 @@ test("the owner creates an order, approves it and receives it in part and then i
   await expect(row("Acme Parts")).toContainText("Needs approval");
   expect(await stock(bolt.id)).toBe(10);
 
-  // The actions dialog stays open on the order's new status.
-  const actions = await orderAction("Approve order");
-  await expect(actions.getByRole("heading")).toContainText("Approved");
-  await actions.getByRole("button", { name: "Cancel" }).click();
+  await orderAction("Approve order");
   await expect(row("Acme Parts")).toContainText("Approved");
   await expect(row("Acme Parts")).not.toContainText("Needs approval");
 

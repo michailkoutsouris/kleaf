@@ -17,7 +17,7 @@ vi.mock("@/components/purchase-orders/PurchaseOrderDetailDialog", () => ({
 }));
 
 vi.mock("@/components/purchase-orders/PurchaseOrderActionsDialog", () => ({
-  PurchaseOrderActionsDialog: () => null,
+  PurchaseOrderActionsMenu: () => null,
 }));
 
 const SUPPLIER: InventorySupplier = {

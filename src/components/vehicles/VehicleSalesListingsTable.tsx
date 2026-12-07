@@ -248,7 +248,6 @@ const VehicleSalesListingsTable = ({
               {!closed ? (
                 <DataTableIconActionButton
                   aria-label={t("Send for invoicing")}
-                  tone="accent"
                   onClick={() => onMarkSold(listing)}
                 >
                   <Invoice className="h-4 w-4" />
@@ -300,6 +299,8 @@ const VehicleSalesListingsTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        // A sold or withdrawn listing is not edited any more.
+        onRowClick={(listing) => listing.listingStatus !== "sold" && listing.listingStatus !== "withdrawn" && onEdit(listing)}
         summaryLabel={t("Sales Listings")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

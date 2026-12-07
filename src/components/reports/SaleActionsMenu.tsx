@@ -1,18 +1,11 @@
-import { useEffect, useState } from "react";
-
-import {
-  ACTION_TONES,
-  ActionsDialog,
-  type ActionsDialogOption,
-} from "@/components/ui/actions-dialog";
+import { ACTION_TONES, type ActionsDialogOption } from "@/components/ui/actions-dialog";
+import { ActionsMenu } from "@/components/ui/actions-menu";
 import { ClipboardList, Trash2, Truck } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { CustomerSaleRecord } from "@/lib/storage";
 
-interface SaleActionsDialogProps {
-  /** The sale whose actions are open; null closes the dialog. */
-  sale: CustomerSaleRecord | null;
-  onClose: () => void;
+interface SaleActionsMenuProps {
+  sale: CustomerSaleRecord;
   onDeliveryNote: (sale: CustomerSaleRecord) => void;
   onFiscalDocuments: (sale: CustomerSaleRecord) => void;
   onDelete: (sale: CustomerSaleRecord) => void;
@@ -20,15 +13,9 @@ interface SaleActionsDialogProps {
 
 /**
  * What is done to a sale now and then: its row keeps the two frequent actions
- * (send for invoicing, edit) and opens this for the rest.
+ * (send for invoicing, edit) and lists the rest in this menu.
  */
-export function SaleActionsDialog({ sale, onClose, onDeliveryNote, onFiscalDocuments, onDelete }: SaleActionsDialogProps) {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (sale) setSelectedKey(null);
-  }, [sale]);
-
+export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDelete }: SaleActionsMenuProps) {
   const documents: Array<ActionsDialogOption & { run: (sale: CustomerSaleRecord) => void }> = [
     {
       key: "delivery-note",
@@ -58,27 +45,13 @@ export function SaleActionsDialog({ sale, onClose, onDeliveryNote, onFiscalDocum
     },
   ];
 
-  const submit = () => {
-    const selected = [...documents, ...record].find((option) => option.key === selectedKey);
-    if (!sale || !selected) return;
-    onClose();
-    selected.run(sale);
-  };
-
   return (
-    <ActionsDialog
-      open={sale !== null}
-      onClose={onClose}
-      title={t("Sale actions")}
-      description={sale ? `${sale.id} · ${sale.customerName?.trim() || t("Unknown customer")}` : undefined}
+    <ActionsMenu
       sections={[
         { key: "documents", title: t("Documents"), options: documents },
         { key: "record", title: t("Sale"), options: record },
       ]}
-      selectedKey={selectedKey}
-      onSelect={setSelectedKey}
-      onSubmit={submit}
-      submitLabel={t("Continue")}
+      onAction={(key) => [...documents, ...record].find((option) => option.key === key)?.run(sale)}
     />
   );
 }

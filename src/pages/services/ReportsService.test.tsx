@@ -281,11 +281,9 @@ describe("/operations/sales", () => {
     const rowsDesc = within(salesTable).getAllByRole("row");
     expect(rowsDesc[1]).toHaveTextContent("SAL-AAAABBBD");
 
-    // Delete is one of the sale's rarer actions: More actions, pick it, continue.
+    // Delete is one of the sale's rarer actions, in the row's More actions menu.
     await user.click(screen.getAllByRole("button", { name: "More actions" })[0]);
-    const actions = await screen.findByRole("dialog", { name: /Sale actions/ });
-    await user.click(within(actions).getByRole("radio", { name: /Delete sale/ }));
-    await user.click(within(actions).getByRole("button", { name: /Continue/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete sale" }));
 
     expect(await screen.findByText("Delete Sale")).toBeInTheDocument();
     const deleteDialog = screen.getByRole("alertdialog");

@@ -1,5 +1,7 @@
 import { useEffect, useState, type ComponentType } from "react";
 
+import { ActionsMenu } from "@/components/ui/actions-menu";
+
 import {
   ACTION_TONES,
   ActionsDialog,
@@ -23,12 +25,7 @@ import type {
   PurchaseOrderStatus,
 } from "@/lib/storage";
 
-interface PurchaseOrderActionsDialogProps {
-  open: boolean;
-  onClose: () => void;
-  /** Freshest list row — its status drives which actions are enabled. */
-  order: PurchaseOrder | null;
-  busy: boolean;
+interface PurchaseOrderActionOptions {
   /** Valid status transitions from the current status (cancel excluded — that
    *  is the last, confirmed option). Computed by the table. */
   availableStatuses: PurchaseOrderStatus[];
@@ -40,6 +37,14 @@ interface PurchaseOrderActionsDialogProps {
   onApprove: (order: PurchaseOrder) => void;
   onReceive: (order: PurchaseOrder) => void;
   onDelete: (order: PurchaseOrder) => void;
+}
+
+interface PurchaseOrderActionsDialogProps extends PurchaseOrderActionOptions {
+  open: boolean;
+  onClose: () => void;
+  /** Freshest list row — its status drives which actions are enabled. */
+  order: PurchaseOrder | null;
+  busy: boolean;
 }
 
 // Status transitions surfaced as actions (cancel has its own section).
@@ -87,27 +92,20 @@ const STATUS_ACTIONS: Array<{
   },
 ];
 
-export function PurchaseOrderActionsDialog({
-  open,
-  onClose,
-  order,
-  busy,
-  availableStatuses,
-  canApprove,
-  canReceive,
-  canDelete,
-  onStatusChange,
-  onApprove,
-  onReceive,
-  onDelete,
-}: PurchaseOrderActionsDialogProps) {
-  // Pick one action, commit via the footer (no immediate-fire on click).
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) setSelectedKey(null);
-  }, [open, order?.id]);
-
+/** An order's actions, in their groups: for its row's menu and its detail dialog's Actions. */
+function purchaseOrderActions(
+  order: PurchaseOrder | null,
+  {
+    availableStatuses,
+    canApprove,
+    canReceive,
+    canDelete,
+    onStatusChange,
+    onApprove,
+    onReceive,
+    onDelete,
+  }: PurchaseOrderActionOptions,
+) {
   const statusLabel = order ? purchaseOrderStatusLabel(order.status) : "";
   const unavailable = t("Not available for a {{status}} order.").replace("{{status}}", statusLabel);
 
@@ -172,10 +170,32 @@ export function PurchaseOrderActionsDialog({
       ]
     : [];
 
+  const sections = [
+    { key: "order", title: t("Order"), options: orderActions },
+    { key: "status", title: t("Status"), options: statusItems },
+    { key: "remove", options: removal },
+  ];
+  return { statusLabel, sections, all: [...orderActions, ...statusItems, ...removal] };
+}
+
+export function PurchaseOrderActionsDialog({
+  open,
+  onClose,
+  order,
+  busy,
+  ...options
+}: PurchaseOrderActionsDialogProps) {
+  // Pick one action, commit via the footer (no immediate-fire on click).
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) setSelectedKey(null);
+  }, [open, order?.id]);
+
+  const { statusLabel, sections, all } = purchaseOrderActions(order, options);
+
   const submit = () => {
-    const selected = [...orderActions, ...statusItems, ...removal].find(
-      (action) => action.key === selectedKey,
-    );
+    const selected = all.find((action) => action.key === selectedKey);
     if (selected?.enabled) selected.run();
   };
 
@@ -193,14 +213,16 @@ export function PurchaseOrderActionsDialog({
       }
       description={order?.id}
       aria-label={t("Order actions")}
-      sections={[
-        { key: "order", title: t("Order"), options: orderActions },
-        { key: "status", title: t("Status"), options: statusItems },
-        { key: "remove", options: removal },
-      ]}
+      sections={sections}
       selectedKey={selectedKey}
       onSelect={setSelectedKey}
       onSubmit={submit}
     />
   );
+}
+
+/** An order's every other step, in its row's menu; one that does not apply now says why. */
+export function PurchaseOrderActionsMenu({ order, busy, ...options }: PurchaseOrderActionOptions & { order: PurchaseOrder; busy: boolean }) {
+  const { sections, all } = purchaseOrderActions(order, options);
+  return <ActionsMenu disabled={busy} sections={sections} onAction={(key) => all.find((action) => action.key === key)?.run()} />;
 }

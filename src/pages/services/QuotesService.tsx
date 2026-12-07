@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";import {
   getCoreRowModel,
@@ -11,7 +11,7 @@ import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/q
   type ColumnDef,
 } from "@tanstack/react-table";
 
-import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
+import { QuoteActionsMenu } from "@/components/quotes/QuoteActionsDialog";
 import { QuoteDialog } from "@/components/quotes/QuoteDialog";
 import { QuoteDetailDialog } from "@/components/quotes/QuoteDetailDialog";
 import {
@@ -45,7 +45,6 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
   ArrowRight,
   CheckCircle2,
-  MoreHorizontal,
   FileText,
   PaperPlaneRight,
   Pencil,
@@ -87,7 +86,6 @@ const QuotesService = () => {
   const [deleting, setDeleting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [actionsId, setActionsId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = `kleaf - ${t("Quotes")}`;
@@ -110,10 +108,6 @@ const QuotesService = () => {
   );
   // Actions dialog reads the freshest row too, so its enabled/disabled options
   // re-evaluate in place after a lifecycle action.
-  const actionsQuote = useMemo(
-    () => (actionsId ? quotes.find((q) => q.id === actionsId) ?? null : null),
-    [actionsId, quotes],
-  );
 
   const money = (v: number) => formatMoney(v, currencyCode);
 
@@ -246,6 +240,10 @@ const QuotesService = () => {
       setDeleting(false);
     }
   };
+
+  // The row menus live in the memoized columns: they call the handlers of the latest render.
+  const latest = useRef({ runStatus, handleConvert });
+  latest.current = { runStatus, handleConvert };
 
   const quoteColumns = useMemo<ColumnDef<QuoteRecord>[]>(
     () => [
@@ -412,12 +410,13 @@ const QuotesService = () => {
               >
                 <Trash2 />
               </DataTableIconActionButton>
-              <DataTableIconActionButton
-                aria-label={t("More actions")}
-                onClick={() => setActionsId(quote.id)}
-              >
-                <MoreHorizontal />
-              </DataTableIconActionButton>
+              <QuoteActionsMenu
+                quote={quote}
+                busy={busyId !== null}
+                onSend={(target) => void latest.current.runStatus(target, "sent", "Quote marked as sent")}
+                onAccept={(target) => void latest.current.handleConvert(target)}
+                onDecline={(target) => void latest.current.runStatus(target, "declined", "Quote marked as declined")}
+              />
             </DataTableRowActions>
           );
         },
@@ -426,7 +425,7 @@ const QuotesService = () => {
         size: 116,
       },
     ],
-    [currencyCode, customerOptions, productOptions],
+    [currencyCode, customerOptions, productOptions, busyId],
   );
 
   const quoteTable = useReactTable({
@@ -536,24 +535,6 @@ const QuotesService = () => {
         onAccept={(quote) => {
           void handleConvert(quote).then((ok) => {
             if (ok) setDetailId(null);
-          });
-        }}
-        onDecline={(quote) =>
-          void runStatus(quote, "declined", "Quote marked as declined")
-        }
-      />
-
-      <QuoteActionsDialog
-        open={Boolean(actionsQuote)}
-        onClose={() => setActionsId(null)}
-        quote={actionsQuote}
-        busy={busyId !== null}
-        onSend={(quote) =>
-          void runStatus(quote, "sent", "Quote marked as sent")
-        }
-        onAccept={(quote) => {
-          void handleConvert(quote).then((ok) => {
-            if (ok) setActionsId(null);
           });
         }}
         onDecline={(quote) =>

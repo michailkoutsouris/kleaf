@@ -111,7 +111,7 @@ export function ToastBody({
             ),
           )}
           {dismissible ? (
-            <a href="#" role="button" data-sileo-button data-quiet className="kleaf-toast-action" onClick={run()} onKeyDown={pressOnSpace}>
+            <a href="#" role="button" data-sileo-button data-dismiss className="kleaf-toast-action" onClick={run()} onKeyDown={pressOnSpace}>
               {t("Dismiss")}
             </a>
           ) : null}

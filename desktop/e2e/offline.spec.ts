@@ -549,10 +549,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
 
     // The customer said yes: the owner accepts the quote with its own action, which records the sale.
     await page.keyboard.press("Escape");
-    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "More actions" }).click();
-    const actions = page.getByRole("dialog", { name: /^Quote actions/ });
-    await actions.getByRole("radio", { name: /Accept & convert to sale/ }).click();
-    await actions.getByRole("button", { name: "Apply" }).click();
+    await rowAction(page, page.getByRole("row").filter({ hasText: quote.documentNumber }), /Accept & convert to sale/);
     await expect(page.getByText("Quote accepted")).toBeVisible();
     const [sale] = await rpc(page, "customerSales.listCustomerSales");
     expect(sale).toMatchObject({ customerId: customer.publicId, amount: 200, paymentStatus: "unpaid" });

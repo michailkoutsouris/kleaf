@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   getCoreRowModel,
@@ -19,7 +19,6 @@ import {
   Eye,
   FileText,
   Invoice,
-  MoreHorizontal,
   Receipt,
   Upload,
   X,
@@ -36,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { InvoiceActionsDialog } from "@/components/invoicing/InvoiceActionsDialog";
+import { InvoiceActionsMenu } from "@/components/invoicing/InvoiceActionsMenu";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { blockedByDiscreetMode } from "@/lib/discreet-mode";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
@@ -157,7 +156,6 @@ const InvoicingService = () => {
   // The document whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
   // The document whose rarer actions are open.
-  const [actionsFor, setActionsFor] = useState<InvoiceRecord | null>(null);
   // The document being removed steps back in the table until the list is read again.
   const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   // The document on the print sheet: Chromium's print path shows it alone.
@@ -433,7 +431,7 @@ const InvoicingService = () => {
     }
   };
 
-  /** One of a document's rarer actions, picked in its actions dialog. */
+  /** One of a document's rarer actions, picked in its row's menu. */
   const handleAction = (action: "print" | "email" | "delivery" | "fiscal" | "credit" | "remove", invoice: InvoiceRecord) => {
     if (action === "print" && !blockedByDiscreetMode()) setPrinting(getDisplayInvoice(invoice));
     else if (action === "email") void handleEmailDraft(invoice);
@@ -442,6 +440,9 @@ const InvoicingService = () => {
     else if (action === "credit") setPendingCredit(invoice);
     else setPendingDelete(invoice);
   };
+  // The row menus live in the memoized columns: they call the handler of the latest render.
+  const handleActionRef = useRef(handleAction);
+  handleActionRef.current = handleAction;
 
   useSetPageActions(
     <Button variant="ghost" onClick={() => setAccountantOpen(true)}>
@@ -642,7 +643,7 @@ const InvoicingService = () => {
               </DataTableIconActionButton>
               {/* The row's next step: a draft is issued, an issued document is saved as its PDF. */}
               {draft ? (
-                <DataTableIconActionButton tone="accent" holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
+                <DataTableIconActionButton holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
                   <Check />
                 </DataTableIconActionButton>
               ) : (
@@ -650,9 +651,12 @@ const InvoicingService = () => {
                   <Download />
                 </DataTableIconActionButton>
               )}
-              <DataTableIconActionButton aria-label={t("More actions")} onClick={() => setActionsFor(invoice)}>
-                <MoreHorizontal />
-              </DataTableIconActionButton>
+              <InvoiceActionsMenu
+                invoice={invoice}
+                credited={creditedPublicIds.has(invoice.publicId)}
+                busy={downloadingId === invoice.publicId}
+                onAction={(action, target) => handleActionRef.current(action, target)}
+              />
             </DataTableRowActions>
           );
         },
@@ -661,7 +665,7 @@ const InvoicingService = () => {
         size: 116,
       },
     ],
-    [downloadingId, languageOverrides],
+    [downloadingId, languageOverrides, creditedPublicIds],
   );
 
   const invoiceTable = useReactTable({
@@ -761,13 +765,6 @@ const InvoicingService = () => {
         )}
       </ServicePageShell>
       <AccountantExportDialog open={accountantOpen} onClose={() => setAccountantOpen(false)} />
-      <InvoiceActionsDialog
-        invoice={actionsFor}
-        credited={actionsFor ? creditedPublicIds.has(actionsFor.publicId) : false}
-        busy={actionsFor ? downloadingId === actionsFor.publicId : false}
-        onClose={() => setActionsFor(null)}
-        onAction={handleAction}
-      />
       {fiscalFor ? (
         <FiscalDocumentsDialog
           open

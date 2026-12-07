@@ -527,7 +527,6 @@ const RegisterClosuresTable = ({
           column.id === "actions" ? (
             <DataTableActionsCell key={column.id}>
               <DataTableIconActionButton
-                tone="accent"
                 aria-label={t("Accept suggestion")}
                 onClick={() => void handleAcceptSuggestion(suggestion)}
                 disabled={isAccepting}

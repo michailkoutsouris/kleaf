@@ -14,11 +14,13 @@ import {
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
-import { ACTION_TONES, ActionsDialog } from "@/components/ui/actions-dialog";
+import { ACTION_TONES } from "@/components/ui/actions-dialog";
+import { ActionsMenu } from "@/components/ui/actions-menu";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -41,6 +43,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
   ArrowRight,
+  ArrowsLeftRight,
   Building2,
   CalendarDays,
   CheckCircle2,
@@ -51,7 +54,6 @@ import {
   GripVertical,
   Handshake,
   History,
-  MoreHorizontal,
   Mail,
   NotebookPen,
   Pencil,
@@ -111,21 +113,18 @@ import { formatMoney } from "@/shared/currency";
 const PIPELINE: Array<{
   stage: LeadStage;
   label: string;
-  /** What it means for a lead to be here, in the Move lead dialog. */
-  description: string;
   dotClassName: string;
   tone: keyof typeof ACTION_TONES;
   icon: typeof Handshake;
 }> = [
-  { stage: "new", label: "New", description: "Just captured: nobody has been in touch yet.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: Plus },
-  { stage: "contacted", label: "Contacted", description: "You have been in touch.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: ChatCircle },
-  { stage: "offer", label: "Offer", description: "An offer is with them.", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: FileText },
-  { stage: "won", label: "Won", description: "They said yes. The lead becomes a customer.", dotClassName: "bg-success-solid", tone: "success", icon: CheckCircle2 },
-  { stage: "lost", label: "Lost", description: "It did not go through.", dotClassName: "bg-destructive", tone: "danger", icon: CircleOff },
+  { stage: "new", label: "New", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: Plus },
+  { stage: "contacted", label: "Contacted", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: ChatCircle },
+  { stage: "offer", label: "Offer", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: FileText },
+  { stage: "won", label: "Won", dotClassName: "bg-success-solid", tone: "success", icon: CheckCircle2 },
+  { stage: "lost", label: "Lost", dotClassName: "bg-destructive", tone: "danger", icon: CircleOff },
 ];
 
 /** The More actions option that opens the activity log; the others are stages. */
-const OPEN_ACTIVITY = "open-activity";
 
 const SOURCE_LABELS: Record<string, string> = {
   referral: "Referral",
@@ -379,9 +378,6 @@ export default function CrmService() {
   const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
   const [movingLeadId, setMovingLeadId] = useState<string | null>(null);
   const [stageOverrides, setStageOverrides] = useState<Record<string, LeadStage>>({});
-  // The lead whose stage is being chosen in the Move lead dialog, and the stage picked.
-  const [movingFor, setMovingFor] = useState<LeadRecord | null>(null);
-  const [moveTo, setMoveTo] = useState<string | null>(null);
   // Shown under the title once a save is refused for it, and cleared as it is typed.
   const [titleError, setTitleError] = useState<string>();
   const leadFormRef = useRef<HTMLFormElement>(null);
@@ -1021,42 +1017,63 @@ export default function CrmService() {
                                   className="justify-between border-t border-border p-1"
                                   onDragStart={(event) => event.stopPropagation()}
                                 >
-                                  {/* The two frequent actions; the activity log and moving the
-                                      lead (the keyboard's way to do what dragging does) are behind More actions. */}
-                                  <Button
-                                    type="button"
-                                    draggable={false}
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    onClick={() => setActivityLead(lead)}
-                                    aria-label={t("New activity")}
-                                  >
-                                    <NotebookPen />
-                                  </Button>
+                                  {/* Moving is also a menu: dragging is the pointer's way, this is the keys'. */}
                                   <div className="flex items-center">
-                                    <Button
+                                    <DataTableIconActionButton
                                       type="button"
                                       draggable={false}
-                                      size="icon-sm"
-                                      variant="ghost"
+                                      onClick={() => setActivityLead(lead)}
+                                      aria-label={t("New activity")}
+                                    >
+                                      <NotebookPen />
+                                    </DataTableIconActionButton>
+                                    <DataTableIconActionButton
+                                      type="button"
+                                      draggable={false}
+                                      onClick={() => setTimelineLead(lead)}
+                                      aria-label={t("Open activity")}
+                                    >
+                                      <History />
+                                    </DataTableIconActionButton>
+                                  </div>
+                                  <div className="flex items-center">
+                                    <ActionsMenu
+                                      icon={ArrowsLeftRight}
+                                      label={t("Move lead")}
+                                      sections={[
+                                        {
+                                          key: "stage",
+                                          title: t("Move lead"),
+                                          options: PIPELINE.map(({ stage, label, tone, icon }) => ({
+                                            key: stage,
+                                            icon,
+                                            accent: ACTION_TONES[tone],
+                                            title: t(label),
+                                            description: "",
+                                            enabled: lead.stage !== stage,
+                                            reason: t("The lead is in this stage."),
+                                          })),
+                                        },
+                                      ]}
+                                      onAction={(stage) => void moveLead(lead, stage as LeadStage)}
+                                    />
+                                    <DataTableIconActionButton
+                                      type="button"
+                                      draggable={false}
                                       onClick={() => openLead(lead)}
                                       aria-label={t("Edit lead")}
                                     >
                                       <Pencil />
-                                    </Button>
-                                    <Button
+                                    </DataTableIconActionButton>
+                                    <DataTableIconActionButton
                                       type="button"
                                       draggable={false}
-                                      size="icon-sm"
-                                      variant="ghost"
-                                      onClick={() => {
-                                        setMoveTo(null);
-                                        setMovingFor(lead);
-                                      }}
-                                      aria-label={t("More actions")}
+                                      tone="danger"
+                                      onClick={() => setPendingDelete(lead)}
+                                      aria-label={t("Delete lead")}
                                     >
-                                      <MoreHorizontal />
-                                    </Button>
+                                      <Trash2 />
+                                    </DataTableIconActionButton>
                                   </div>
                                 </CardFooter>
                               </Card>
@@ -1072,51 +1089,6 @@ export default function CrmService() {
           </div>
         )}
       </ServicePageShell>
-
-      <ActionsDialog
-        open={movingFor !== null}
-        onClose={() => setMovingFor(null)}
-        title={t("More actions")}
-        description={movingFor?.title}
-        sections={[
-          {
-            key: "activity",
-            title: t("Activity log"),
-            options: [
-              {
-                key: OPEN_ACTIVITY,
-                icon: History,
-                accent: ACTION_TONES.neutral,
-                title: t("Open activity"),
-                description: t("Every call, email, meeting and note so far."),
-              },
-            ],
-          },
-          {
-            key: "stage",
-            title: t("Move lead"),
-            options: PIPELINE.map(({ stage, label, description, tone, icon }) => ({
-              key: stage,
-              icon,
-              accent: ACTION_TONES[tone],
-              title: t(label),
-              description: t(description),
-              enabled: movingFor?.stage !== stage,
-              reason: t("The lead is in this stage."),
-            })),
-          },
-        ]}
-        selectedKey={moveTo}
-        onSelect={setMoveTo}
-        onSubmit={() => {
-          const lead = movingFor;
-          if (!lead || !moveTo) return;
-          setMovingFor(null);
-          if (moveTo === OPEN_ACTIVITY) setTimelineLead(lead);
-          else void moveLead(lead, moveTo as LeadStage);
-        }}
-        submitLabel={moveTo === OPEN_ACTIVITY ? t("Open activity") : t("Move lead")}
-      />
 
       <DialogSidecarHost
         open={form !== null}

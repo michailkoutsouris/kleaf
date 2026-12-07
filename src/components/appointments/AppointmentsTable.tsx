@@ -381,6 +381,7 @@ export default function AppointmentsTable({
     <>
       <DataTable
         table={table}
+        onRowClick={onEdit}
         summaryLabel={t("appointments")}
         pendingRowIds={pendingRowIds}
         emptyContent={

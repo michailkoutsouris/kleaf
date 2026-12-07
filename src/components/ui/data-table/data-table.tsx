@@ -52,8 +52,8 @@ import {
      than being masked. Once that side is scrolled to its end nothing sits
      under the column any more, so the glass switches off entirely (plain
      opaque cell) — driven by the data-dt-scroll-* flags below.
-   • Row actions are always-visible buttons in an "actions" column,
-     never a dots menu. Rows with `onRowClick` show a pointer; the row
+   • Row actions are always-visible buttons in an "actions" column, three
+     at most, the rest in a More actions menu. Rows with `onRowClick` show a pointer; the row
      hover tint is the only affordance — no text underline.
 
    `rowContextMenu` optionally wraps each row in the shared right-click
@@ -86,6 +86,16 @@ function useNewRowIds<TData>(table: TanstackTable<TData>, active: boolean) {
     if (active && (known.current || ids.length > 0)) known.current = new Set(ids);
   });
   return fresh.size > 0 && fresh.size <= MAX_NEW_ROWS ? fresh : null;
+}
+
+/** What a row's click leaves alone: the row's own controls, and what they open in a portal (a menu, a popover). */
+const ROW_CONTROL = "a, button, input, select, textarea, label, [role='button'], [role='checkbox'], [role='switch'], [role='menuitem'], [role='option'], [data-row-click-ignore]";
+
+function isOwnRowClick(event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) {
+  const target = event.target as Element;
+  if (!event.currentTarget.contains(target)) return false;
+  const control = target.closest(ROW_CONTROL);
+  return !control || !event.currentTarget.contains(control);
 }
 
 /** TanStack's fallback column width — meaningless as a real size. */
@@ -157,7 +167,11 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   rowContextMenu?: (row: TData) => React.ReactNode;
   /** Extra text for the pagination's summary slot (e.g. entity naming). */
   summaryLabel?: string;
-  /** Optional primary row action for drill-down tables. */
+  /**
+   * The row's click: its most obvious action (open it, or edit it). Clicks on the row's own buttons,
+   * links and fields, and in what they open, are theirs. A table without one whose rows expand
+   * (`renderExpandedRow`) opens and closes the row on its click.
+   */
   onRowClick?: (row: TData) => void;
   /** Optional row classes, resolved from the authoritative row value. */
   rowClassName?: string | ((row: TData) => string | undefined);
@@ -312,6 +326,12 @@ export function DataTable<TData>({
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </TableCell>
               ));
+              // A row's click: the table's own, else opening or closing the row when it expands.
+              const rowAction = onRowClick
+                ? () => onRowClick(row.original)
+                : renderExpandedRow && row.getCanExpand()
+                  ? () => row.toggleExpanded()
+                  : undefined;
               const tableRow = (
                 <TableRow
                   key={row.id}
@@ -323,22 +343,27 @@ export function DataTable<TData>({
                   className={cn(
                     "!border-b-0",
                     newRowIds?.has(row.id) && "kleaf-row-in",
-                    onRowClick && "cursor-pointer",
+                    rowAction && "cursor-pointer",
                     typeof rowClassName === "function"
                       ? rowClassName(row.original)
                       : rowClassName,
                   )}
                   onClick={
-                    onRowClick ? () => onRowClick(row.original) : undefined
+                    rowAction
+                      ? (event) => {
+                          if (isOwnRowClick(event)) rowAction();
+                        }
+                      : undefined
                   }
-                  tabIndex={onRowClick ? 0 : undefined}
+                  tabIndex={rowAction ? 0 : undefined}
+                  aria-expanded={!onRowClick && rowAction ? row.getIsExpanded() : undefined}
                   onKeyDown={
-                    onRowClick
+                    rowAction
                       ? (event) => {
                           if (event.target !== event.currentTarget) return;
                           if (event.key === "Enter" || event.key === " ") {
                             event.preventDefault();
-                            onRowClick(row.original);
+                            rowAction();
                           }
                         }
                       : undefined

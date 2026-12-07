@@ -294,6 +294,7 @@ const LocationsTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        onRowClick={onEdit}
         summaryLabel={t("locations")}
         pendingRowIds={pendingRowIds}
         rowContextMenu={(location) => (

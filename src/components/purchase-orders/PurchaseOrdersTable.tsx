@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -36,14 +36,14 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { PurchaseOrderActionsDialog } from "@/components/purchase-orders/PurchaseOrderActionsDialog";
+import { PurchaseOrderActionsMenu } from "@/components/purchase-orders/PurchaseOrderActionsDialog";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
 import {
   PO_STATUS_LABELS,
   PurchaseOrderStatusBadge,
   purchaseOrderStatusLabel,
 } from "@/components/purchase-orders/purchase-order-ui";
-import { MoreHorizontal, PackageCheck, Pencil } from "@/components/ui/phosphor-icons";
+import { PackageCheck, Pencil } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -224,7 +224,6 @@ const PurchaseOrdersTable = ({
   const [removingId, setRemovingId] = useState<string | null>(null);
   useEffect(() => setRemovingId(null), [orders]);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [actionsId, setActionsId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // The detail / actions dialogs read the freshest row by id, so their status,
@@ -233,15 +232,10 @@ const PurchaseOrdersTable = ({
     () => (detailId ? (orders.find((o) => o.id === detailId) ?? null) : null),
     [detailId, orders],
   );
-  const actionsOrder = useMemo(
-    () => (actionsId ? (orders.find((o) => o.id === actionsId) ?? null) : null),
-    [actionsId, orders],
-  );
 
   // Asking to delete or cancel closes our dialogs first so the confirmation isn't stacked.
   const handleDeleteClick = (order: PurchaseOrder) => {
     setDetailId(null);
-    setActionsId(null);
     setDeletingOrder(order);
   };
 
@@ -363,9 +357,12 @@ const PurchaseOrdersTable = ({
   // Opening the receive flow closes our dialogs first so it isn't stacked.
   const openReceive = (order: PurchaseOrder) => {
     setDetailId(null);
-    setActionsId(null);
     onReceive(order);
   };
+
+  // The row menus live in the memoized columns: they read the latest render's state and handlers.
+  const latest = useRef({ busy: false, availableStatusesFor, needsApproval, canDelete, handleStatusChange, handleApprove, openReceive, handleDeleteClick });
+  latest.current = { busy: busyId !== null, availableStatusesFor, needsApproval, canDelete, handleStatusChange, handleApprove, openReceive, handleDeleteClick };
 
   const columns = useMemo<ColumnDef<PurchaseOrder>[]>(
     () => [
@@ -524,7 +521,7 @@ const PurchaseOrdersTable = ({
         cell: ({ row }) => {
           const order = row.original;
           // Three at most: the frequent one (receiving), editing, and the
-          // dialog that holds every other step. A click on the row views it.
+          // menu that holds every other step. A click on the row views it.
           return (
             <DataTableRowActions onClick={(event) => event.stopPropagation()}>
               <DataTableIconActionButton
@@ -541,12 +538,18 @@ const PurchaseOrdersTable = ({
               >
                 <Pencil className="h-4 w-4" />
               </DataTableIconActionButton>
-              <DataTableIconActionButton
-                aria-label={t("More actions")}
-                onClick={() => setActionsId(order.id)}
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </DataTableIconActionButton>
+              <PurchaseOrderActionsMenu
+                order={order}
+                busy={latest.current.busy}
+                availableStatuses={latest.current.availableStatusesFor(order)}
+                canApprove={latest.current.needsApproval(order)}
+                canReceive={canReceive(order)}
+                canDelete={latest.current.canDelete(order)}
+                onStatusChange={(target, status) => void latest.current.handleStatusChange(target, status)}
+                onApprove={(target) => void latest.current.handleApprove(target)}
+                onReceive={(target) => latest.current.openReceive(target)}
+                onDelete={(target) => latest.current.handleDeleteClick(target)}
+              />
             </DataTableRowActions>
           );
         },
@@ -609,21 +612,6 @@ const PurchaseOrdersTable = ({
         canApprove={detailOrder ? needsApproval(detailOrder) : false}
         canReceive={detailOrder ? canReceive(detailOrder) : false}
         canDelete={detailOrder ? canDelete(detailOrder) : false}
-        onStatusChange={handleStatusChange}
-        onApprove={handleApprove}
-        onReceive={openReceive}
-        onDelete={handleDeleteClick}
-      />
-
-      <PurchaseOrderActionsDialog
-        open={Boolean(actionsOrder)}
-        onClose={() => setActionsId(null)}
-        order={actionsOrder}
-        busy={busyId !== null}
-        availableStatuses={availableStatusesFor(actionsOrder)}
-        canApprove={actionsOrder ? needsApproval(actionsOrder) : false}
-        canReceive={actionsOrder ? canReceive(actionsOrder) : false}
-        canDelete={actionsOrder ? canDelete(actionsOrder) : false}
         onStatusChange={handleStatusChange}
         onApprove={handleApprove}
         onReceive={openReceive}

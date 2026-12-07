@@ -747,6 +747,12 @@
     opacity: 0.5;
   }
 
+  /* An action that cannot run now but says why (ActionsMenu): it keeps the pointer, for its tooltip. */
+  .kleaf-option[aria-disabled="true"][data-reason] {
+    pointer-events: auto;
+    cursor: not-allowed;
+  }
+
   /* Room on the left for the tick, so every label starts at the same x. */
   .kleaf-option-inset {
     padding-left: 2rem;
@@ -1667,18 +1673,19 @@
   animation: kleaf-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
 }
 
-/* A quick-add button beside a dialog. It floats on the dimmed, blurred page,
-   so it cannot be see-through (its label would sit on the blur): it is a
-   piece of the dialog's own surface, with the wash laid over that on hover. */
-.kleaf-sidecar-action,
-.kleaf-sidecar-action:hover {
+/* A quick-add button beside a dialog: the outline button, as a dialog's Cancel
+   looks on the dialog's surface. It floats on the dimmed, blurred page, so it
+   cannot be see-through (its label would sit on the blur): it is a piece of the
+   dialog's own surface, with the wash laid over that on hover. Scoped to the
+   strip so it outranks the outline button's own translucent hover. */
+.kleaf-sidecar-actions .kleaf-sidecar-action,
+.kleaf-sidecar-actions .kleaf-sidecar-action:hover {
   border: var(--hairline-w) solid hsl(var(--border-strong));
   background-color: hsl(var(--card));
   color: hsl(var(--foreground));
-  box-shadow: var(--shadow-soft-lg);
 }
 
-.kleaf-sidecar-action:hover {
+.kleaf-sidecar-actions .kleaf-sidecar-action:hover {
   background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
 }
 
@@ -1960,8 +1967,8 @@ html[data-discreet] [data-chart] {
   margin-top: 0;
 }
 
-/* The app's small outline button. The first action is in the accent's text
-   colour and Dismiss is a ghost. */
+/* The app's small outline button, Dismiss included. The first action is in the
+   accent's text colour. */
 [data-sileo-viewport] .kleaf-toast-action {
   --sileo-btn-color: hsl(var(--toast-text));
   --sileo-btn-bg: transparent;
@@ -1978,19 +1985,8 @@ html[data-discreet] [data-chart] {
   text-decoration: none;
 }
 
-[data-sileo-viewport] .kleaf-toast-action:first-child:not([data-quiet]) {
+[data-sileo-viewport] .kleaf-toast-action:first-child:not([data-dismiss]) {
   --sileo-btn-color: hsl(var(--toast-action));
-}
-
-[data-sileo-viewport] .kleaf-toast-action[data-quiet] {
-  --sileo-btn-color: hsl(var(--toast-muted));
-  --sileo-btn-bg: transparent;
-  --sileo-btn-bg-hover: transparent;
-  border-color: transparent;
-}
-
-[data-sileo-viewport] .kleaf-toast-action[data-quiet]:hover {
-  color: hsl(var(--toast-text));
 }
 
 [data-sileo-viewport] .kleaf-toast-action:focus-visible {

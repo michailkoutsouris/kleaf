@@ -19,7 +19,8 @@ interface DataTableActionsCellProps {
 
 interface DataTableIconActionButtonProps
   extends Omit<ButtonProps, "size" | "variant"> {
-  tone?: "default" | "danger" | "accent";
+  /** Row actions take no accent colour; only a removing action turns red under the pointer. */
+  tone?: "default" | "danger";
 }
 
 const ACTION_TONE_CLASSES: Record<
@@ -32,7 +33,6 @@ const ACTION_TONE_CLASSES: Record<
   default: "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
   danger:
     "text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive",
-  accent: "text-accent-ink hover:bg-primary/10 hover:text-accent-ink",
 };
 
 const DataTableActionsHead = ({ className }: DataTableActionsHeadProps) => {

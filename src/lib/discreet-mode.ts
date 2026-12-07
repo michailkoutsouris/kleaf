@@ -54,7 +54,7 @@ export const holdsPrices = (root: HTMLElement): boolean =>
   (root.textContent ?? "").includes(HIDDEN_MARK) ||
   Array.from(root.querySelectorAll<HTMLInputElement>("input")).some((input) => input.value.includes(HIDDEN_MARK));
 
-// "€•••••", "+ ••••• USD": an element with no more text than this holds an amount and nothing else.
+// "$•••••", "+ ••••• USD": an element with no more text than this holds an amount and nothing else.
 const STANDALONE = 16;
 
 /**

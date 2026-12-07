@@ -283,7 +283,6 @@ const RepairOrdersTable = ({
               {!closed && onSendForInvoicing ? (
                 <DataTableIconActionButton
                   aria-label={t("Send for invoicing")}
-                  tone="accent"
                   onClick={() => onSendForInvoicing(order)}
                   disabled={acting}
                 >
@@ -340,6 +339,8 @@ const RepairOrdersTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        // An invoiced or cancelled order is not edited any more.
+        onRowClick={(order) => order.status !== "invoiced" && order.status !== "cancelled" && onEdit(order)}
         summaryLabel={t("Repair Orders")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

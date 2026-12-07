@@ -53,8 +53,8 @@ feature that is planned but not in the app yet is marked as such.
   anyone using the computer sees what you see. Lock the app (File > Lock) or
   the computer when you step away, and keep the idle period short.
 - **An agent with a grant sending what it reads online, or changing records.**
-  With the local connector on (Settings > Agents, off by default), an agent
-  grant lets an AI agent you choose work with the open business file as far as
+  With the local connector on (Settings > Agents, off by default), an
+  agent grant lets an AI agent you choose work with the open business file as far as
   the grant's switches go: a new grant reads the catalog and stock levels
   without prices, and you can switch on other areas, prices, and adding and
   changing records. An agent never deletes, and its changes are in History

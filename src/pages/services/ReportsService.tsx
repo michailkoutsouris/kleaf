@@ -3,7 +3,7 @@ import { Plus, Users, TrendingUp, Coins, Calculator, Download } from "@/componen
 
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
 import { ReceivablesSection, type Aging } from "@/components/reports/ReceivablesSection";
-import { SaleActionsDialog } from "@/components/reports/SaleActionsDialog";
+import { SaleActionsMenu } from "@/components/reports/SaleActionsMenu";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -90,7 +90,6 @@ const SalesService = () => {
     customerName: string | null;
   }>({ open: false, sale: null, customerName: null });
   // The sale whose rarer actions (delivery note, fiscal documents, delete) are open.
-  const [actionsFor, setActionsFor] = useState<CustomerSaleRecord | null>(null);
   // The sale being deleted steps back in the table until the list is read again.
   const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   const [deliveryDialog, setDeliveryDialog] = useState<{
@@ -459,7 +458,14 @@ const SalesService = () => {
                 pendingRowIds={pendingRowIds}
                 onEditSale={handleEditSale}
                 onSendForInvoicing={handleSendForInvoicing}
-                onMoreActions={setActionsFor}
+                moreActions={(sale) => (
+                  <SaleActionsMenu
+                    sale={sale}
+                    onDeliveryNote={handleIssueDeliveryNote}
+                    onFiscalDocuments={handleFiscalDocuments}
+                    onDelete={handleDeleteSale}
+                  />
+                )}
               />
             )}
           </TabsContent>
@@ -518,14 +524,6 @@ const SalesService = () => {
           </TabsContent>
         </Tabs>
       </ServicePageShell>
-
-      <SaleActionsDialog
-        sale={actionsFor}
-        onClose={() => setActionsFor(null)}
-        onDeliveryNote={handleIssueDeliveryNote}
-        onFiscalDocuments={handleFiscalDocuments}
-        onDelete={handleDeleteSale}
-      />
 
       <CustomerSaleDialog
         open={saleDialog.open}

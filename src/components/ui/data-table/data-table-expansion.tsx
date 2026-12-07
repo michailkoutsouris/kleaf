@@ -78,7 +78,8 @@ const DataTableExpandedPanel = ({
     className={cn("space-y-2.5 bg-fill-sunken px-4 py-3 sm:px-5", className)}
     {...props}
   >
-    <div className="flex items-center gap-2">
+    {/* Inset by the frame's corner, like every label above a rounded box. */}
+    <div className="flex items-center gap-2 px-[var(--radius-lg)]">
       <p className="text-xs font-semibold text-foreground">{title}</p>
       {count === undefined ? null : (
         <span className="font-mono text-[0.7rem] text-muted-foreground">

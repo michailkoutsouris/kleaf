@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DIALOG_OVERLAY_CLASS,
+  DialogOpenContext,
   isInteractionInFloatingLayer,
   restoreDialogFocus,
 } from "@/components/ui/dialog";
@@ -262,6 +263,7 @@ export function DialogSidecarHost({
   }
 
   return (
+    <DialogOpenContext.Provider value={open}>
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         {/* The overlay is the scroll container: the dialog keeps its natural
@@ -271,6 +273,7 @@ export function DialogSidecarHost({
             gives the card's shadow room so it isn't cropped at the edges. */}
         <DialogPrimitive.Overlay
           ref={overlayRef}
+          data-dialog-overlay=""
           className={cn(
             // Scrolls both axes (no visible scrollbar): vertically when a tall
             // pane overflows; horizontally when the host + a second pane don't
@@ -459,5 +462,6 @@ export function DialogSidecarHost({
         ) : null}
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+    </DialogOpenContext.Provider>
   );
 }

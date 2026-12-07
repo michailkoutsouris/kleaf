@@ -124,6 +124,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
   return (
     <DataTable
       table={table}
+      onRowClick={(item) => onCount(item.id)}
       summaryLabel={t("items")}
       loading={isPending}
       error={error && data === undefined ? t("Unable to load data. Please try again.") : undefined}

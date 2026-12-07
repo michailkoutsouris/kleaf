@@ -38,12 +38,16 @@ function renderDialog(content: React.ReactNode, { sensitive = false }: { sensiti
 afterEach(() => act(() => setDiscreet(false)));
 
 describe("a dialog in discreet mode", () => {
-  it("opens as usual when it holds no price", () => {
+  it("opens as usual when it holds no price, and still takes the pointer once shown", async () => {
     setDiscreet(true);
     const onCancel = renderDialog(<input aria-label="name" />);
 
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.queryByText(NOTICE)).toBeNull();
+    // Radix makes a modal layer take the pointer with an inline pointer-events: auto; the reveal must keep it.
+    const dialog = screen.getByRole("dialog", { hidden: true });
+    await waitFor(() => expect(dialog.style.getPropertyValue("opacity")).toBe(""));
+    expect(dialog.style.pointerEvents).toBe("auto");
   });
 
   it.each([

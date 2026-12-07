@@ -399,10 +399,8 @@ export async function pickDate(trigger: Locator, date: string) {
   await calendar.locator(".kleaf-cal-day-button", { hasText: new RegExp(`^${day}$`) }).click();
 }
 
-/** One of a table row's rarer actions: its More actions dialog, the action picked, Continue. */
-export async function rowAction(page: Page, row: Locator, action: string) {
+/** One of a table row's rarer actions: picked from its More actions menu. */
+export async function rowAction(page: Page, row: Locator, action: string | RegExp) {
   await row.getByRole("button", { name: "More actions" }).click();
-  const dialog = page.getByRole("dialog").filter({ has: page.getByRole("radiogroup") });
-  await dialog.getByRole("radio", { name: action }).click();
-  await dialog.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("menuitem", { name: action }).click();
 }

@@ -1,18 +1,11 @@
-import { useEffect, useState } from "react";
-
-import {
-  ACTION_TONES,
-  ActionsDialog,
-  type ActionsDialogOption,
-} from "@/components/ui/actions-dialog";
+import { ACTION_TONES, type ActionsDialogOption } from "@/components/ui/actions-dialog";
+import { ActionsMenu } from "@/components/ui/actions-menu";
 import { ArrowsLeftRight, Barcode, ClipboardList, Trash2 } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { InventoryItem } from "@/lib/storage";
 
-interface InventoryItemActionsDialogProps {
-  /** The item whose actions are open; null closes the dialog. */
-  item: InventoryItem | null;
-  onClose: () => void;
+interface InventoryItemActionsMenuProps {
+  item: InventoryItem;
   onCountStock: (item: InventoryItem) => void;
   onTransferStock: (item: InventoryItem) => void;
   onViewTracking: (item: InventoryItem) => void;
@@ -23,22 +16,15 @@ type ItemAction = ActionsDialogOption & { run: (item: InventoryItem) => void };
 
 /**
  * What is done to an inventory item now and then: its row keeps the two
- * frequent actions (adjust stock, edit) and opens this for the rest.
+ * frequent actions (adjust stock, edit) and lists the rest in this menu.
  */
-export function InventoryItemActionsDialog({
+export function InventoryItemActionsMenu({
   item,
-  onClose,
   onCountStock,
   onTransferStock,
   onViewTracking,
   onDelete,
-}: InventoryItemActionsDialogProps) {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (item) setSelectedKey(null);
-  }, [item]);
-
+}: InventoryItemActionsMenuProps) {
   const stock: ItemAction[] = [
     {
       key: "count",
@@ -56,7 +42,7 @@ export function InventoryItemActionsDialog({
       description: t("Move part of this item's stock to another location."),
       run: onTransferStock,
     },
-    ...(item?.trackingMode
+    ...(item.trackingMode
       ? [
           {
             key: "tracking",
@@ -83,27 +69,13 @@ export function InventoryItemActionsDialog({
     },
   ];
 
-  const submit = () => {
-    const selected = [...stock, ...record].find((option) => option.key === selectedKey);
-    if (!item || !selected) return;
-    onClose();
-    selected.run(item);
-  };
-
   return (
-    <ActionsDialog
-      open={item !== null}
-      onClose={onClose}
-      title={t("Item actions")}
-      description={item ? `${item.name} (${item.sku})` : undefined}
+    <ActionsMenu
       sections={[
         { key: "stock", title: t("Stock"), options: stock },
         { key: "record", title: t("Item"), options: record },
       ]}
-      selectedKey={selectedKey}
-      onSelect={setSelectedKey}
-      onSubmit={submit}
-      submitLabel={t("Continue")}
+      onAction={(key) => [...stock, ...record].find((option) => option.key === key)?.run(item)}
     />
   );
 }

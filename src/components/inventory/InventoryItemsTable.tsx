@@ -18,7 +18,7 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, AlertTriangle, ArrowUpDown, MoreHorizontal } from "@/components/ui/phosphor-icons";
+import { Pencil, AlertTriangle, ArrowUpDown } from "@/components/ui/phosphor-icons";
 import { formatNumber } from "@/lib/formats";
 import {
   deleteInventoryItem,
@@ -31,7 +31,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { InventoryItemActionsDialog } from "@/components/inventory/InventoryItemActionsDialog";
+import { InventoryItemActionsMenu } from "@/components/inventory/InventoryItemActionsMenu";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
@@ -106,7 +106,6 @@ const InventoryItemsTable = ({
     itemName: string | null;
   }>({ open: false, itemId: null, itemName: null });
   // The rarer actions of a row (count, transfer, register, delete) open here.
-  const [actionsItem, setActionsItem] = useState<InventoryItem | null>(null);
   // The row being deleted steps back at once and stays so until the list is
   // read again without it; a refusal brings it back.
   const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
@@ -373,12 +372,13 @@ const InventoryItemsTable = ({
             >
               <Pencil className="h-4 w-4" />
             </DataTableIconActionButton>
-            <DataTableIconActionButton
-              onClick={() => setActionsItem(item)}
-              aria-label={t("More actions")}
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </DataTableIconActionButton>
+            <InventoryItemActionsMenu
+              item={item}
+              onCountStock={onCountStock}
+              onTransferStock={onTransferStock}
+              onViewTracking={onViewTracking}
+              onDelete={(target) => setDeleteDialog({ open: true, itemId: target.id, itemName: target.name })}
+            />
           </DataTableRowActions>
         );
       },
@@ -392,6 +392,9 @@ const InventoryItemsTable = ({
     categories,
     onEdit,
     onAdjustStock,
+    onCountStock,
+    onTransferStock,
+    onViewTracking,
     currencyCode,
   ]);
 
@@ -420,18 +423,9 @@ const InventoryItemsTable = ({
   // this table owns search, filters and "no match".
   return (
     <>
-      <DataTable table={table} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={pendingRowIds}>
+      <DataTable table={table} onRowClick={onEdit} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={pendingRowIds}>
         <DataTableToolbar table={table} />
       </DataTable>
-
-      <InventoryItemActionsDialog
-        item={actionsItem}
-        onClose={() => setActionsItem(null)}
-        onCountStock={onCountStock}
-        onTransferStock={onTransferStock}
-        onViewTracking={onViewTracking}
-        onDelete={(item) => setDeleteDialog({ open: true, itemId: item.id, itemName: item.name })}
-      />
 
       <DeleteConfirmDialog
         open={deleteDialog.open}

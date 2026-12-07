@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { getCoreRowModel, getFilteredRowModel, useReactTable, type ColumnFiltersState } from "@tanstack/react-table";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
@@ -42,5 +43,54 @@ describe("DataTable filterRequest", () => {
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     again.rerender(<Harness filterRequest={[{ id: "status", value: ["inactive"] }]} />);
     expect(screen.queryByText("Alpha")).toBeNull();
+  });
+});
+
+function ClickHarness({ onRowClick, onButton }: { onRowClick?: (row: Row) => void; onButton: () => void }) {
+  const table = useReactTable<Row>({
+    data: ROWS,
+    columns: [
+      { id: "name", accessorKey: "name" },
+      { id: "actions", cell: () => <button type="button" onClick={onButton}>Edit</button> },
+    ],
+    getRowId: (row) => row.id,
+    getRowCanExpand: () => true,
+    getCoreRowModel: getCoreRowModel(),
+  });
+  return (
+    <DataTable
+      table={table}
+      onRowClick={onRowClick}
+      renderExpandedRow={(row) => <p>{`${row.name} lines`}</p>}
+      hidePagination
+    />
+  );
+}
+
+describe("DataTable row action", () => {
+  it("runs the row's click on the row itself, never on a control inside it", async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    const onButton = vi.fn();
+    render(<ClickHarness onRowClick={onRowClick} onButton={onButton} />);
+
+    await user.click(screen.getByText("Alpha"));
+    expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
+    await user.click(screen.getAllByRole("button", { name: "Edit" })[1]);
+    expect(onButton).toHaveBeenCalledTimes(1);
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens and closes an expandable row from the row when it has no click of its own", async () => {
+    const user = userEvent.setup();
+    render(<ClickHarness onButton={vi.fn()} />);
+
+    await user.click(screen.getByText("Alpha"));
+    expect(screen.getByText("Alpha lines")).toBeInTheDocument();
+    screen.getByText("Beta").closest("tr")?.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("Beta lines")).toBeInTheDocument();
+    await user.click(screen.getByText("Alpha"));
+    expect(screen.queryByText("Alpha lines")).toBeNull();
   });
 });

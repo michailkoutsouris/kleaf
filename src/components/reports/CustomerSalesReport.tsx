@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   getCoreRowModel,
   getExpandedRowModel,
@@ -42,7 +42,6 @@ import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import {
   Invoice,
-  MoreHorizontal,
   Pencil,
   Banknote,
   CreditCard,
@@ -116,7 +115,8 @@ interface CustomerSalesReportProps {
   onEditSale?: (sale: CustomerSaleRecord) => void;
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
   /** The sale's rarer actions (delivery note, fiscal documents, delete), in an actions dialog. */
-  onMoreActions?: (sale: CustomerSaleRecord) => void;
+  /** The row's menu of rarer actions (SaleActionsMenu). */
+  moreActions?: (sale: CustomerSaleRecord) => ReactNode;
 }
 
 const customerTypeOf = (customer: Customer | undefined) =>
@@ -128,7 +128,7 @@ const CustomerSalesReport = ({
   pendingRowIds,
   onEditSale,
   onSendForInvoicing,
-  onMoreActions,
+  moreActions,
 }: CustomerSalesReportProps) => {
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const language = useLanguage();
@@ -155,7 +155,7 @@ const CustomerSalesReport = ({
     [sales],
   );
 
-  const canManageRows = Boolean(onEditSale || onSendForInvoicing || onMoreActions);
+  const canManageRows = Boolean(onEditSale || onSendForInvoicing || moreActions);
 
   const columns = useMemo<ColumnDef<CustomerSaleRecord>[]>(() => {
     const defs: ColumnDef<CustomerSaleRecord>[] = [
@@ -444,7 +444,6 @@ const CustomerSalesReport = ({
             <DataTableRowActions>
               {onSendForInvoicing ? (
                 <DataTableIconActionButton
-                  tone="accent"
                   onClick={() => onSendForInvoicing(sale)}
                   aria-label={t("Send for invoicing")}
                 >
@@ -459,14 +458,7 @@ const CustomerSalesReport = ({
                   <Pencil />
                 </DataTableIconActionButton>
               ) : null}
-              {onMoreActions ? (
-                <DataTableIconActionButton
-                  onClick={() => onMoreActions(sale)}
-                  aria-label={t("More actions")}
-                >
-                  <MoreHorizontal />
-                </DataTableIconActionButton>
-              ) : null}
+              {moreActions?.(sale)}
             </DataTableRowActions>
           );
         },
@@ -483,7 +475,7 @@ const CustomerSalesReport = ({
     customerLookup,
     customers,
     onEditSale,
-    onMoreActions,
+    moreActions,
     onSendForInvoicing,
   ]);
 

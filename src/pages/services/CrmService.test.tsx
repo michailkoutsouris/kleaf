@@ -72,14 +72,9 @@ const renderCrmService = (path = "/operations/crm") =>
     </MemoryRouter>,
   );
 
-/** The activity log sits behind the card's More actions. */
+/** The activity log is a card action of its own. */
 async function openActivity(user: ReturnType<typeof userEvent.setup>, card: HTMLElement) {
-  const more = t("More actions");
-  const open = t("Open activity");
-  await user.click(within(card).getByRole("button", { name: more }));
-  const dialog = await screen.findByRole("dialog", { name: new RegExp(more) });
-  await user.click(within(dialog).getByRole("radio", { name: new RegExp(open) }));
-  await user.click(within(dialog).getByRole("button", { name: new RegExp(open) }));
+  await user.click(within(card).getByRole("button", { name: t("Open activity") }));
 }
 
 const lead: LeadRecord = {
@@ -140,10 +135,10 @@ describe("/operations/crm", () => {
   it("moves a draggable lead to another pipeline column", async () => {
     renderCrmService();
 
-    expect(screen.getByLabelText("More actions")).toBeInTheDocument();
     expect(screen.getByLabelText("Edit lead")).toBeInTheDocument();
-    // Deleting is not a card action: it is set apart in the lead's own dialog.
-    expect(screen.queryByLabelText("Delete lead")).not.toBeInTheDocument();
+    // No dots menu: a lead has nothing else to do, so Delete takes its place.
+    expect(screen.queryByLabelText("More actions")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Delete lead")).toBeInTheDocument();
     // Formats follow the computer (en-US in jsdom), not the English interface.
     expect(screen.getByText("Jul 20, 2026")).toBeInTheDocument();
     expect(
@@ -170,9 +165,8 @@ describe("/operations/crm", () => {
     // At rest the card is a hairline: no shadow, no lift, no module tint.
     expect(card!.className).not.toMatch(/hover:shadow|shadow-(sm|md|lg)|translate|scale|bg-primary/);
     // Its actions are icon buttons, named for assistive tech and the tooltip.
-    // Two frequent actions, then More actions: no more than three on a card.
-    expect(within(card!).getAllByRole("button")).toHaveLength(3);
-    for (const name of ["New activity", "Edit lead", "More actions"]) {
+    expect(within(card!).getAllByRole("button")).toHaveLength(5);
+    for (const name of ["New activity", "Open activity", "Move lead", "Edit lead", "Delete lead"]) {
       const action = within(card!).getByRole("button", { name });
       expect(action).toHaveTextContent(/^$/);
       expect(action).toHaveAttribute("data-tip", name);
@@ -466,22 +460,20 @@ describe("/operations/crm", () => {
     expect(card).not.toBeNull();
     expect(within(card!).getAllByText("Σύσταση")).toHaveLength(1);
 
-    for (const name of ["Νέα δραστηριότητα", "Επεξεργασία ευκαιρίας", "Περισσότερες ενέργειες"]) {
+    for (const name of ["Νέα δραστηριότητα", "Επεξεργασία ευκαιρίας", "Διαγραφή ευκαιρίας"]) {
       expect(within(card!).getByLabelText(name)).toHaveTextContent(/^$/);
     }
   });
 
-  it("moves a lead from its card's More actions, for those who do not drag", async () => {
+  it("moves a lead from its card's Move lead menu, for those who do not drag", async () => {
     const user = userEvent.setup();
     renderCrmService();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
-    await user.click(within(card!).getByRole("button", { name: "More actions" }));
-    const dialog = await screen.findByRole("dialog", { name: /More actions/ });
+    await user.click(within(card!).getByRole("button", { name: "Move lead" }));
     // The stage it is in stays listed, and says why it cannot be picked.
-    expect(within(dialog).getByRole("radio", { name: /The lead is in this stage/ })).toBeDisabled();
-    await user.click(within(dialog).getByRole("radio", { name: /Offer/ }));
-    await user.click(within(dialog).getByRole("button", { name: /Move lead/ }));
+    expect(screen.getByRole("menuitem", { name: "New" })).toHaveAttribute("data-tip", "The lead is in this stage.");
+    await user.click(screen.getByRole("menuitem", { name: "Offer" }));
 
     await waitFor(() => {
       expect(updateLeadStageMock).toHaveBeenCalledWith("LED-1", "offer");

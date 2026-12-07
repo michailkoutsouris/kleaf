@@ -431,6 +431,7 @@ const PersonnelTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
+        onRowClick={onEdit}
         summaryLabel={t("Personnel").toLowerCase()}
         pendingRowIds={pendingRowIds}
       >

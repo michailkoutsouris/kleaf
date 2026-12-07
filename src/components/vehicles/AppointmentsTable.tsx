@@ -306,7 +306,6 @@ const AppointmentsTable = ({
               !appointment.repairOrderPublicId ? (
                 <DataTableIconActionButton
                   aria-label={t("Convert to Repair Order")}
-                  tone="accent"
                   onClick={() => void runConvert(appointment)}
                   disabled={acting}
                 >
@@ -360,6 +359,7 @@ const AppointmentsTable = ({
     <>
       <DataTable
         table={table}
+        onRowClick={onEdit}
         summaryLabel={t("appointments")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

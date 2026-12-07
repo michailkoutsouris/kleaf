@@ -1,42 +1,29 @@
-import { useEffect, useState } from "react";
-
-import {
-  ACTION_TONES,
-  ActionsDialog,
-  type ActionsDialogOption,
-} from "@/components/ui/actions-dialog";
+import { ACTION_TONES, type ActionsDialogOption } from "@/components/ui/actions-dialog";
+import { ActionsMenu } from "@/components/ui/actions-menu";
 import { ClipboardList, Mail, Printer, Trash2, Truck, Undo2 } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
-import { invoiceDisplayNumber, type InvoiceRecord } from "@/lib/invoices-storage";
+import type { InvoiceRecord } from "@/lib/invoices-storage";
 
 type InvoiceAction = "print" | "email" | "delivery" | "fiscal" | "credit" | "remove";
 
-interface InvoiceActionsDialogProps {
-  /** The document whose actions are open; null closes the dialog. */
-  invoice: InvoiceRecord | null;
+interface InvoiceActionsMenuProps {
+  invoice: InvoiceRecord;
   /** Whether the document already has a credit note (one per document). */
   credited: boolean;
   /** Whether this document's PDF is being rendered (a save or an email draft is under way). */
   busy?: boolean;
-  onClose: () => void;
   onAction: (action: InvoiceAction, invoice: InvoiceRecord) => void;
 }
 
 /**
  * What is done to a business document now and then. Its row keeps preview and
- * Save PDF (or Issue, on a draft) and opens this for the rest; an action that
- * does not apply stays listed with the reason.
+ * Save PDF (or Issue, on a draft) and lists the rest in this menu; an action
+ * that does not apply stays listed with the reason.
  */
-export function InvoiceActionsDialog({ invoice, credited, busy = false, onClose, onAction }: InvoiceActionsDialogProps) {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (invoice) setSelectedKey(null);
-  }, [invoice]);
-
-  const draft = invoice?.documentNumber == null;
-  const cancelled = invoice?.cancelledAt != null;
-  const deliveryNote = invoice?.documentKind === "delivery_note";
+export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }: InvoiceActionsMenuProps) {
+  const draft = invoice.documentNumber == null;
+  const cancelled = invoice.cancelledAt != null;
+  const deliveryNote = invoice.documentKind === "delivery_note";
   const notIssued = draft ? t("Issue the document first.") : undefined;
   const creditReason = draft
     ? t("Issue the document first.")
@@ -44,7 +31,7 @@ export function InvoiceActionsDialog({ invoice, credited, busy = false, onClose,
       ? t("This document was cancelled.")
       : credited
         ? t("This document already has a credit note.")
-        : invoice?.documentKind === "credit_note" || deliveryNote
+        : invoice.documentKind === "credit_note" || deliveryNote
           ? t("Only an invoice or a receipt can be credited.")
           : undefined;
 
@@ -77,7 +64,7 @@ export function InvoiceActionsDialog({ invoice, credited, busy = false, onClose,
             accent: ACTION_TONES.info,
             title: t("Advance delivery status"),
             description: t("Move the delivery on: issued, in transit, delivered."),
-            enabled: !cancelled && invoice?.deliveryDetails?.status !== "delivered",
+            enabled: !cancelled && invoice.deliveryDetails?.status !== "delivered",
             reason: cancelled ? t("This document was cancelled.") : t("The goods were delivered."),
           },
         ]
@@ -109,28 +96,14 @@ export function InvoiceActionsDialog({ invoice, credited, busy = false, onClose,
     },
   ];
 
-  const submit = () => {
-    const selected = [...send, ...followUp, ...record].find((option) => option.key === selectedKey);
-    if (!invoice || !selected || selected.enabled === false) return;
-    onClose();
-    onAction(selected.key, invoice);
-  };
-
   return (
-    <ActionsDialog
-      open={invoice !== null}
-      onClose={onClose}
-      title={t("Document actions")}
-      description={invoice ? `${invoiceDisplayNumber(invoice)} · ${invoice.customerSnapshot.name || "—"}` : undefined}
+    <ActionsMenu
       sections={[
         { key: "send", title: t("For the customer"), options: send },
         { key: "follow-up", title: t("Follow-up"), options: followUp },
         { key: "record", title: t("Document"), options: record },
       ]}
-      selectedKey={selectedKey}
-      onSelect={setSelectedKey}
-      onSubmit={submit}
-      submitLabel={t("Continue")}
+      onAction={(key) => onAction(key as InvoiceAction, invoice)}
     />
   );
 }

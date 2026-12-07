@@ -251,7 +251,7 @@ const RentalAgreementsTable = ({
           return (
             <DataTableRowActions>
               {!closed ? (
-                <DataTableIconActionButton aria-label={t("Send for invoicing")} tone="accent" onClick={() => onClose(rental)}>
+                <DataTableIconActionButton aria-label={t("Send for invoicing")} onClick={() => onClose(rental)}>
                   <Invoice className="h-4 w-4" />
                 </DataTableIconActionButton>
               ) : null}
@@ -301,6 +301,8 @@ const RentalAgreementsTable = ({
     <>
       <DataTable
         table={table}
+        // A completed or cancelled agreement is not edited any more.
+        onRowClick={(rental) => rental.agreementStatus !== "completed" && rental.agreementStatus !== "cancelled" && onEdit(rental)}
         summaryLabel={t("Rental Agreements")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

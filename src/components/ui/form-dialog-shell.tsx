@@ -13,6 +13,7 @@ import {
   DialogTitle,
   isInteractionInFloatingLayer,
   restoreDialogFocus,
+  useFrozenWhileClosing,
 } from "@/components/ui/dialog";
 import { useInSidecarLayout } from "@/components/ui/dialog-sidecar";
 import { Separator } from "@/components/ui/separator";
@@ -236,33 +237,72 @@ const useDialogKeyFallback = (
   }, [ref, allowDismiss]);
 };
 
+/** How long a dialog's content must stay put before discreet mode shows it, and the longest it waits. */
+const DISCREET_SETTLE_MS = 80;
+const DISCREET_MAX_WAIT_MS = 800;
+
 /**
  * Discreet mode (docs/discreet-mode.md): a dialog that shows a document, an amount or a price
  * field closes before it is painted, and a notice says why. It is told by what the dialog holds
- * (holdsPrices), so a new dialog needs nothing; what loads later is caught as it arrives.
+ * (holdsPrices), so a new dialog needs nothing. While discreet mode is on, a dialog is drawn
+ * see-through until its content has settled (a record that loads brings its amounts a moment
+ * later), so one that closes is never seen, its overlay and quick-add buttons included.
  */
 const useDiscreetGuard = (root: HTMLElement | null, sensitive: boolean) => {
   const discreet = useDiscreet();
   React.useLayoutEffect(() => {
     if (!discreet || !root) return;
-    let closed = false;
-    const check = () => {
-      if (closed || !(sensitive || holdsPrices(root))) return;
-      // Its own Cancel, so the dialog's teardown runs; else the corner button, which closes the dialog itself.
-      const close = root.querySelector<HTMLElement>("[data-dialog-cancel]") ?? root.querySelector<HTMLElement>(".kleaf-dialog-dismiss");
-      if (!close) return; // nothing closes it: its amounts stay hidden, and its price fields are sealed (MoneyInput)
-      closed = true;
-      // Gone at once, with its overlay: the closing animation would show it for a moment.
-      root.style.visibility = "hidden";
-      const overlay = root.previousElementSibling;
-      if (overlay instanceof HTMLElement && overlay.hasAttribute("data-dialog-overlay")) overlay.style.visibility = "hidden";
-      noteDiscreetModeBlocked();
-      close.click();
+    // A related dialog beside a host hides only itself; any other dialog its whole layer.
+    const layer = root.closest(".kleaf-sidecar-pane") ? [root] : [root.closest<HTMLElement>("[data-dialog-overlay]") ?? root];
+    const overlay = layer[0].previousElementSibling;
+    if (overlay instanceof HTMLElement && overlay.hasAttribute("data-dialog-overlay")) layer.push(overlay);
+    // Opacity, not visibility, so the dialog can still take focus as it opens; important, so the opening animation cannot override it.
+    // Revealing puts back what was there (Radix sets pointer-events: auto inline on a modal layer), unless something replaced ours since.
+    const hidden = { opacity: "0", "pointer-events": "none" } as const;
+    const saved = layer.map((el) => ({ opacity: el.style.opacity, "pointer-events": el.style.pointerEvents }));
+    const show = (visible: boolean) => {
+      layer.forEach((el, index) => {
+        for (const prop of ["opacity", "pointer-events"] as const) {
+          if (!visible) el.style.setProperty(prop, hidden[prop], "important");
+          else if (el.style.getPropertyPriority(prop) === "important") el.style.setProperty(prop, saved[index][prop]);
+        }
+      });
     };
+    let closed = false;
+    let shown = false;
+    let settle = 0;
+    const reveal = () => {
+      if (closed || shown) return;
+      shown = true;
+      show(true);
+    };
+    const check = () => {
+      if (closed) return;
+      if (sensitive || holdsPrices(root)) {
+        // Its own Cancel, so the dialog's teardown runs; else the corner button, which closes the dialog itself.
+        const close = root.querySelector<HTMLElement>("[data-dialog-cancel]") ?? root.querySelector<HTMLElement>(".kleaf-dialog-dismiss");
+        if (!close) return reveal(); // nothing closes it: its amounts stay hidden, and its price fields are sealed (MoneyInput)
+        closed = true;
+        show(false);
+        noteDiscreetModeBlocked();
+        close.click();
+        return;
+      }
+      if (shown || root.querySelector('[aria-busy="true"]')) return;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(reveal, DISCREET_SETTLE_MS);
+    };
+    show(false);
     check();
+    const fallback = window.setTimeout(reveal, DISCREET_MAX_WAIT_MS);
     const observer = new MutationObserver(check);
     observer.observe(root, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(settle);
+      window.clearTimeout(fallback);
+      if (!closed) show(true);
+    };
   }, [discreet, root, sensitive]);
 };
 
@@ -365,7 +405,7 @@ const FormDialogShell = ({
   // sidecar pane swap). Routes to this pane only while it is the front dialog.
   useDialogKeyFallback(contentRef, keyboardAllowDismiss);
 
-  const inner = (
+  const inner = useFrozenWhileClosing(
     <ConfirmationDialogContext.Provider value={confirmation}>
       {title ? (
         <>
@@ -393,7 +433,7 @@ const FormDialogShell = ({
       ) : (
         <div className={cn("flex flex-col", bodyClassName)}>{children}</div>
       )}
-    </ConfirmationDialogContext.Provider>
+    </ConfirmationDialogContext.Provider>,
   );
 
   // Inside a sidecar, render as its OWN dialog card "pane" (same card chrome as

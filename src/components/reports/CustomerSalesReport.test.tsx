@@ -115,7 +115,17 @@ describe("CustomerSalesReport", () => {
     const onMoreActions = vi.fn();
 
     render(
-      <CustomerSalesReport customers={CUSTOMERS_FIXTURES} sales={SALES_FIXTURES} onEditSale={vi.fn()} onSendForInvoicing={vi.fn()} onMoreActions={onMoreActions} />,
+      <CustomerSalesReport
+        customers={CUSTOMERS_FIXTURES}
+        sales={SALES_FIXTURES}
+        onEditSale={vi.fn()}
+        onSendForInvoicing={vi.fn()}
+        moreActions={(sale) => (
+          <button type="button" onClick={() => onMoreActions(sale)}>
+            More actions
+          </button>
+        )}
+      />,
     );
 
     // Three row actions at most: nothing else sits in the row.

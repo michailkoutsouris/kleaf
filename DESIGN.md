@@ -317,7 +317,7 @@ without asking:
 | Row leaving | `tr[data-row-pending]` | `DataTable pendingRowIds` | Dims to 40% and stops taking clicks at once |
 | Press | `active:scale-[0.97]` | `Button` | Gives under the pointer, 90ms |
 | Notification center | `.kleaf-notifications` | `NotificationCenter` | Slides 16px in from the right and fades, 220ms ease-out; leaves the same way, 150ms ease-in, then leaves the tab order. The page narrows beside it on the sidebar's padding glide (320ms). Under reduced motion it appears and goes at once |
-| Toast | Sileo's springs; leaving `--dur-slow` + `--dur-instant`, ease-in | `Toaster` (`ui/toaster.tsx`) | Sileo draws a toast as a head (a solid badge in the status colour, the title) joined to a body (the description, related actions as small outline buttons, Dismiss a ghost). It takes the app's look through tokens: the floating surface and its edge, the popup radius (6px folded), the floating shadow. Toasts rise into the page panel's bottom-right corner (left of the notification center while it is open); the newest is open, older ones fold to their head until hovered or focused; done, each flies up into the top bar's bell. Under reduced motion it appears and goes without moving |
+| Toast | Sileo's springs; leaving `--dur-slow` + `--dur-instant`, ease-in | `Toaster` (`ui/toaster.tsx`) | Sileo draws a toast as a head (a solid badge in the status colour, the title) joined to a body (the description, related actions as small outline buttons, Dismiss included). It takes the app's look through tokens: the floating surface and its edge, the popup radius (6px folded), the floating shadow. Toasts rise into the page panel's bottom-right corner (left of the notification center while it is open); the newest is open, older ones fold to their head until hovered or focused; done, each flies up into the top bar's bell. Under reduced motion it appears and goes without moving |
 | Skeleton | `.kleaf-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
 | Collapse in place | `CollapsibleRegion` | card details, the toolbar's search | Height and opacity, 200ms |
 | Add mark | `.kleaf-animated-plus` | `AnimatedAddIcon`, in a page's primary button only | Lands on the spring when it mounts; turns a quarter while its button is hovered |
@@ -689,7 +689,8 @@ Checklist:
    single-line rows, `getRowId`, actions pinned right as always-visible
    `DataTableIconActionButton`s inside `DataTableRowActions` (three at most;
    the rest behind a last "More actions" button that opens an
-   `ActionsDialog`), `onRowClick` to the detail page where one exists. A
+   `ActionsMenu`), `onRowClick` to the detail page where one exists, else
+   to the most obvious action (edit, or expanding the row). A
    status changed from the list is a `StatusSelect` in its cell, not a row
    action.
 6. One home per state: loading is the shell's skeleton

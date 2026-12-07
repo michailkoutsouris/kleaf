@@ -191,7 +191,8 @@ const TabsList = React.forwardRef<
       ref={setListRef}
       className={cn(
         // Text tabs: each only as wide as its words, left-aligned on one hairline the current tab's line sits on.
-        "relative flex min-h-[var(--control-h)] w-full flex-wrap items-stretch gap-x-6 rounded-none border-b border-border bg-transparent p-0",
+        // The bar sits in from both sides by the cards' corner, so it lines up with their straight edges.
+        "relative mx-[var(--radius-lg)] flex min-h-[var(--control-h)] flex-wrap items-stretch gap-x-6 rounded-none border-b border-border bg-transparent p-0",
         className,
       )}
       data-macro-tabs={macroKeys ? "" : undefined}

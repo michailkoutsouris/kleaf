@@ -924,6 +924,7 @@ const ProductsServices = () => {
             ) : (
               <DataTable
                 table={catalogTableInstance}
+                onRowClick={openEditDialog}
                 summaryLabel={t("catalog entries")}
                 pendingRowIds={pendingRowIds}
               >
@@ -944,6 +945,7 @@ const ProductsServices = () => {
             ) : (
               <DataTable
                 table={templateTableInstance}
+                onRowClick={openCreateDialog}
                 summaryLabel={t("templates")}
                 loading={!hasResolvedProductsPage}
                 emptyContent={t("No templates match your search yet.")}

@@ -228,6 +228,7 @@ export function ReceivablesSection({
       ) : (
         <DataTable
           table={table}
+          onRowClick={(row) => row.customerPublicId && setReminding({ id: row.customerPublicId, name: row.customerName })}
           summaryLabel={t("customers")}
           loading={loading}
           error={error}
