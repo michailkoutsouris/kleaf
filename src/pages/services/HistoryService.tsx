@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { ACTION_TONES } from "@/components/ui/actions-dialog";
+import { ACTION_TONES } from "@/components/ui/actions-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

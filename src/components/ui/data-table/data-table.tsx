@@ -173,6 +173,8 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
    * (`renderExpandedRow`) opens and closes the row on its click.
    */
   onRowClick?: (row: TData) => void;
+  /** Whether a row's click does anything now (a closed record whose actions are all off does not). */
+  rowClickable?: (row: TData) => boolean;
   /** Optional row classes, resolved from the authoritative row value. */
   rowClassName?: string | ((row: TData) => string | undefined);
   /** Optional non-data rows rendered before the table model (for suggestions). */
@@ -213,6 +215,7 @@ export function DataTable<TData>({
   rowContextMenu,
   summaryLabel,
   onRowClick,
+  rowClickable,
   rowClassName,
   beforeRows,
   emptyContent,
@@ -295,7 +298,7 @@ export function DataTable<TData>({
           {beforeRows}
           {loading ? (
             Array.from({ length: SKELETON_ROWS }, (_, row) => (
-              <TableRow key={`loading-${row}`} className="!border-b-0 hover:bg-transparent" aria-hidden="true">
+              <TableRow key={`loading-${row}`} className="!border-b-0" aria-hidden="true">
                 {Array.from({ length: columnCount }, (_, column) => (
                   <TableCell key={column}>
                     <Skeleton className={cn("h-3", SKELETON_WIDTHS[(row + column * 2) % SKELETON_WIDTHS.length])} />
@@ -304,7 +307,7 @@ export function DataTable<TData>({
               </TableRow>
             ))
           ) : error && !table.getRowModel().rows?.length ? (
-            <TableRow className="!border-b-0 hover:bg-transparent">
+            <TableRow className="!border-b-0">
               <TableCell colSpan={columnCount} className="p-0">
                 <DataTableErrorState message={error} onRetry={onRetry} />
               </TableCell>
@@ -328,7 +331,9 @@ export function DataTable<TData>({
               ));
               // A row's click: the table's own, else opening or closing the row when it expands.
               const rowAction = onRowClick
-                ? () => onRowClick(row.original)
+                ? rowClickable && !rowClickable(row.original)
+                  ? undefined
+                  : () => onRowClick(row.original)
                 : renderExpandedRow && row.getCanExpand()
                   ? () => row.toggleExpanded()
                   : undefined;
@@ -341,7 +346,7 @@ export function DataTable<TData>({
                   data-row-pending={pendingRowIds?.has(row.id) || undefined}
                   aria-busy={pendingRowIds?.has(row.id) || undefined}
                   className={cn(
-                    "!border-b-0",
+                    "!border-b-0 hover:bg-fill-hover",
                     newRowIds?.has(row.id) && "kleaf-row-in",
                     rowAction && "cursor-pointer",
                     typeof rowClassName === "function"
@@ -389,7 +394,7 @@ export function DataTable<TData>({
                 renderExpandedRow && row.getIsExpanded() ? (
                   <TableRow
                     key={`${row.id}-expanded`}
-                    className="!border-b-0 hover:bg-transparent"
+                    className="!border-b-0"
                   >
                     <TableCell colSpan={cells.length} className="p-0">
                       {renderExpandedRow(row.original, cells.length)}

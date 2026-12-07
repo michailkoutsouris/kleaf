@@ -129,7 +129,7 @@ test("the owner builds a bundle from catalog items", async () => {
   await row(page, "Wash and cut").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   // Bundle items are a section of the one page, below the item's details.
-  await choose(edit.getByRole("combobox", { name: "Child catalog item" }), "Shampoo");
+  await choose(edit.getByRole("combobox", { name: "Child catalog item" }), /^Shampoo/);
   await edit.getByRole("button", { name: "Add bundle item" }).click();
   await expect(edit.getByRole("row").filter({ hasText: "Shampoo" })).toBeVisible();
   await edit.getByRole("button", { name: "Cancel" }).click();

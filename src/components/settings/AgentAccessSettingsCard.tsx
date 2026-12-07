@@ -7,16 +7,20 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 
 import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { AGENT_ICON_KEYS, AgentIcon, agentIcon, agentIconFromName, agentIconName, type AgentIconKey } from "@/components/agents/agent-icons";
+import { clientForAgent, clientIcon, clientName, clientSnippet, clientSteps, MCP_CLIENTS, type McpClient } from "@/components/agents/client-setup";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Check, ChevronDown, Copy, Download, Link2, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
+import { Check, ChevronDown, Copy, Download, Link2, PauseCircle, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -151,12 +155,44 @@ const areaText = (area: AgentArea): [string, string] =>
     business: [t("Business"), t("Locations, staff, shifts, reports and History. Settings can be read, never changed.")],
   })[area] as [string, string];
 
+/** A row's title that opens and folds what follows it; its ::after makes the whole row (`relative`) the target. */
+function DisclosureTitle({
+  open,
+  onToggle,
+  controls,
+  label,
+  children,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  controls: string;
+  label?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className="inline-flex items-center gap-2 text-left after:absolute after:inset-0 after:content-['']"
+    >
+      <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-kleaf", !open && "-rotate-90")} />
+      {children}
+    </button>
+  );
+}
+
 /** One agent's grant: every switch saves at once, and the agent's next call follows it. */
 function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () => void }) {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  // Folded on every visit: the header names the agent and says whether it is on.
+  const [open, setOpen] = useState(false);
   // The areas are set once, if ever: they stay folded away under Advanced.
   const [advanced, setAdvanced] = useState(false);
+  const bodyId = useId();
   const areasId = useId();
   const named = (text: string) => text.replace("{{name}}", grant.agentName);
 
@@ -170,15 +206,25 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
       setSaving(false);
     }
   };
-  const toggle = (label: string, checked: boolean, switches: (on: boolean) => Partial<AgentGrantSwitches>) => (
-    <Switch aria-label={named(label)} checked={checked} disabled={saving} onCheckedChange={(on) => void save(switches(on))} />
+  const toggle = (label: string, checked: boolean, switches: (on: boolean) => Partial<AgentGrantSwitches>, className?: string) => (
+    <Switch aria-label={named(label)} checked={checked} disabled={saving} onCheckedChange={(on) => void save(switches(on))} className={className} />
   );
 
   return (
     <SettingsPanel role="group" aria-label={grant.agentName} className="mt-4">
       <SettingsRow
-        className="bg-secondary/50"
-        title={grant.enabled ? grant.agentName : `${grant.agentName} · ${t("Paused")}`}
+        className={cn("relative bg-secondary/50", !open && "border-b-0")}
+        title={
+          <DisclosureTitle open={open} onToggle={() => setOpen((shown) => !shown)} controls={bodyId}>
+            <AgentIcon icon={agentIcon(grant.icon, grant.agentName)} />
+            <span>{grant.agentName}</span>
+            {grant.enabled ? null : (
+              <Badge variant="secondary" icon={PauseCircle}>
+                {t("Paused")}
+              </Badge>
+            )}
+          </DisclosureTitle>
+        }
         description={[
           t("Created {{date}}").replace("{{date}}", formatDate(grant.createdAt)),
           grant.lastUsedAt ? t("Last used {{when}}").replace("{{when}}", formatTimeAgo(grant.lastUsedAt)) : null,
@@ -193,68 +239,74 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
         {toggle(t("{{name}} is on"), grant.enabled, (enabled) => ({ enabled }))}
       </SettingsRow>
 
-      <p className="kleaf-eyebrow border-b border-border px-5 pb-2 pt-4">{t("What it may do")}</p>
-      <SettingsRow title={t("Read records")} description={t("Search and list records in the areas switched on below.")}>
-        {toggle(t("{{name}} may read records"), grant.canRead, (canRead) => ({ canRead }))}
-      </SettingsRow>
-      <SettingsRow
-        title={t("Add and change records")}
-        description={t("A change applies at once. History shows it under this agent's name, and you can reverse it there. An agent can never delete a record.")}
-      >
-        {toggle(t("{{name}} may add and change records"), grant.canChange, (canChange) => ({ canChange }))}
-      </SettingsRow>
-      <SettingsRow
-        title={t("See prices")}
-        description={t(
-          "Selling prices, costs and money totals. When off, those fields are left out and the agent cannot set them. Some records, such as orders, quotes and stock items, can then be added but not edited.",
-        )}
-      >
-        {toggle(t("{{name}} may see prices"), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}
-      </SettingsRow>
+      <CollapsibleRegion open={open}>
+        <div id={bodyId}>
+          <SettingsRow title={t("Read records")} description={t("Search and list records in the areas switched on below.")}>
+            {toggle(t("{{name}} may read records"), grant.canRead, (canRead) => ({ canRead }))}
+          </SettingsRow>
+          <SettingsRow
+            title={t("Add and change records")}
+            description={t("A change applies at once. History shows it under this agent's name, and you can reverse it there. An agent can never delete a record.")}
+          >
+            {toggle(t("{{name}} may add and change records"), grant.canChange, (canChange) => ({ canChange }))}
+          </SettingsRow>
+          <SettingsRow
+            title={t("See prices")}
+            description={t(
+              "Selling prices, costs and money totals. When off, those fields are left out and the agent cannot set them. Some records, such as orders, quotes and stock items, can then be added but not edited.",
+            )}
+          >
+            {toggle(t("{{name}} may see prices"), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}
+          </SettingsRow>
 
-      <SettingsRow
-        title={t("Advanced")}
-        description={t("The parts of the business this agent reaches: {{count}} of {{total}} are on.")
-          .replace("{{count}}", String(grant.areas.length))
-          .replace("{{total}}", String(AGENT_AREAS.length))}
-      >
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={named(t("Advanced settings for {{name}}"))}
-          aria-expanded={advanced}
-          aria-controls={areasId}
-          onClick={() => setAdvanced((open) => !open)}
-        >
-          <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-fast ease-kleaf", !advanced && "-rotate-90")} />
-        </Button>
-      </SettingsRow>
-      <CollapsibleRegion open={advanced}>
-        <div id={areasId} className="border-b border-border">
-          {AGENT_AREAS.map((area) => {
-            const [title, description] = areaText(area);
-            return (
-              <SettingsRow key={area} title={title} description={description} className="bg-fill-sunken/60 pl-9">
-                {toggle(`{{name}}: ${title}`, grant.areas.includes(area), (on) => ({
-                  areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))),
-                }))}
-              </SettingsRow>
-            );
-          })}
+          <SettingsRow
+            className="relative"
+            title={
+              <DisclosureTitle
+                open={advanced}
+                onToggle={() => setAdvanced((shown) => !shown)}
+                controls={areasId}
+                label={named(t("Advanced settings for {{name}}"))}
+              >
+                {t("Advanced")}
+              </DisclosureTitle>
+            }
+            description={t("The parts of the business this agent reaches: {{count}} of {{total}} are on.")
+              .replace("{{count}}", String(grant.areas.length))
+              .replace("{{total}}", String(AGENT_AREAS.length))}
+          />
+          <CollapsibleRegion open={advanced}>
+            <div id={areasId} className="border-b border-border">
+              {AGENT_AREAS.map((area) => {
+                const [title, description] = areaText(area);
+                return (
+                  <SettingsRow key={area} title={title} description={description} className="relative border-b-0 bg-fill-sunken/60 pl-9">
+                    {/* Static, so the switch's own hit area (::before) spans the row. */}
+                    {toggle(
+                      `{{name}}: ${title}`,
+                      grant.areas.includes(area),
+                      (on) => ({ areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))) }),
+                      "static before:inset-0",
+                    )}
+                  </SettingsRow>
+                );
+              })}
+            </div>
+          </CollapsibleRegion>
+
+          <SettingsRow title={t("Revoke this grant")} description={t("The agent's token stops working at once.")}>
+            <Button
+              variant="outline"
+              size="settings-action"
+              className="kleaf-dialog-danger-action"
+              aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
+              onClick={onRevoke}
+            >
+              <SettingsButtonContent icon={<Trash2 className="h-4 w-4" />} label={t("Revoke")} showLabelOnMobile />
+            </Button>
+          </SettingsRow>
         </div>
       </CollapsibleRegion>
-
-      <SettingsRow title={t("Revoke this grant")} description={t("The agent's token stops working at once.")}>
-        <Button
-          variant="outline"
-          size="settings-action"
-          className="kleaf-dialog-danger-action"
-          aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
-          onClick={onRevoke}
-        >
-          <SettingsButtonContent icon={<Trash2 className="h-4 w-4" />} label={t("Revoke")} showLabelOnMobile />
-        </Button>
-      </SettingsRow>
     </SettingsPanel>
   );
 }
@@ -262,6 +314,9 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
 function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
   const { toast } = useToast();
   const [agentName, setAgentName] = useState("");
+  // The logo follows the name until the person picks one.
+  const [pickedIcon, setPickedIcon] = useState<AgentIconKey | null>(null);
+  const icon = pickedIcon ?? agentIconFromName(agentName);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -273,7 +328,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
         if (reply.status !== 200) throw new Error(desktopErrorText(reply.body));
         onEnabled();
       }
-      setToken((await createAgentGrant(agentName.trim())).token);
+      setToken((await createAgentGrant(agentName.trim(), icon)).token);
     } catch (error) {
       toast({ title: t("Couldn't create the agent grant"), description: errorText(error), variant: "destructive" });
     } finally {
@@ -299,10 +354,10 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
             ? t("The token is shown only now: connect the agent before you close this.")
             : t("Give the agent this token as KLEAF_GRANT in its MCP settings. It is shown only now.")
         }
-        contentClassName={setup ? "sm:max-w-xl" : "sm:max-w-lg"}
+        contentClassName={setup ? "sm:max-w-3xl" : "sm:max-w-2xl"}
       >
-        <div className="space-y-6">
-          <DialogSection title={t("Token")}>
+        <div>
+          <FieldSection title={t("Token")}>
             <div className="flex items-stretch gap-2">
               <p aria-label={t("Token")} className="kleaf-secret-text min-w-0 flex-1 text-sm">
                 {token}
@@ -311,8 +366,17 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
-          </DialogSection>
-          {setup?.bridgePath ? <ConnectSections token={token} setup={setup} copy={copy} /> : null}
+          </FieldSection>
+          {setup?.bridgePath ? (
+            <ConnectSections
+              token={token}
+              command={setup.bridgePath}
+              connectorDir={setup.connectorDir}
+              platform={api.windowChrome?.platform}
+              suggested={clientForAgent(icon, agentName)}
+              copy={copy}
+            />
+          ) : null}
         </div>
         <FormDialogFooter>
           <Button onClick={onClose}>
@@ -336,7 +400,27 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
         {setup && !setup.on && <p className="text-sm">{t("Creating this grant also turns on the local connector.")}</p>}
         <Field>
           <FieldLabel htmlFor="agent-name">{t("Agent name")}</FieldLabel>
-          <Input id="agent-name" autoComplete="off" maxLength={100} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
+          <div className="flex gap-2">
+            <Select value={icon} onValueChange={(value) => setPickedIcon(value as AgentIconKey)}>
+              {/* A square that shows only the logo: the list names them. */}
+              <SelectTrigger aria-label={t("Agent icon")} className="w-[var(--control-h)] shrink-0 justify-center px-0 [&>span]:flex [&>svg]:hidden">
+                <SelectValue>
+                  <AgentIcon icon={icon} />
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {AGENT_ICON_KEYS.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    <span className="flex items-center gap-2">
+                      <AgentIcon icon={key} />
+                      {agentIconName(key)}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input id="agent-name" autoComplete="off" maxLength={100} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
+          </div>
         </Field>
         <p className="text-sm text-muted-foreground">
           {t("History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.").replace(
@@ -359,29 +443,32 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
   );
 }
 
-/** A part of a dialog under its own small heading. */
-function DialogSection({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id}>
-      <h3 id={id} className="kleaf-eyebrow mb-2">
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
 /**
- * How to connect the agent, two ways: the MCP configuration to add by hand, or the setup prompt,
- * one text the agent takes in its chat with the configuration, the token and the skill. The skill
- * alone has its own section below.
+ * How to connect the agent, two ways: the steps and the settings entry for the person's MCP client,
+ * or the setup prompt, one text the agent takes in its chat with the entry, the token and the skill.
+ * The skill alone has its own section below.
  */
-function ConnectSections({ token, setup, copy }: { token: string; setup: LocalConnectorState; copy: (value: string) => Promise<void> }) {
+function ConnectSections({
+  token,
+  command,
+  connectorDir,
+  platform,
+  suggested,
+  copy,
+}: {
+  token: string;
+  command: string;
+  connectorDir?: string;
+  platform?: string;
+  suggested: McpClient;
+  copy: (value: string) => Promise<void>;
+}) {
   const [method, setMethod] = useState<"config" | "prompt">("config");
-  const env = { KLEAF_GRANT: token, ...(setup.connectorDir ? { KLEAF_CONNECTOR_DIR: setup.connectorDir } : {}) };
-  const config = JSON.stringify({ mcpServers: { kleaf: { command: setup.bridgePath, args: [], env } } }, null, 2);
-  const prompt = agentSetupPrompt({ config, skill: agentSkill });
+  const [client, setClient] = useState(suggested);
+  const env = { KLEAF_GRANT: token, ...(connectorDir ? { KLEAF_CONNECTOR_DIR: connectorDir } : {}) };
+  const entry = { command, env };
+  const snippet = clientSnippet(client, entry);
+  const prompt = agentSetupPrompt({ config: clientSnippet("other", entry), skill: agentSkill });
   const methods = [
     { value: "config" as const, label: t("MCP configuration"), content: t("MCP configuration") },
     { value: "prompt" as const, label: t("Setup prompt"), content: t("Setup prompt") },
@@ -389,26 +476,46 @@ function ConnectSections({ token, setup, copy }: { token: string; setup: LocalCo
 
   return (
     <>
-      <DialogSection title={t("Connect the agent")}>
+      <FieldSection title={t("Connect the agent")}>
         <SegmentedControl<"config" | "prompt"> value={method} onValueChange={setMethod} ariaLabel={t("How to connect the agent")} items={methods} className="w-full" itemClassName="flex-1" />
         {method === "config" ? (
-          <div className="mt-4 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {t(
-                "Merge the server entry into your MCP client’s private settings and reload the client. For a form-based client, select stdio and enter the command and environment shown below. Keep kleaf open and unlocked.",
-              )}
-            </p>
+          <>
+            <Field>
+              <FieldLabel>{t("MCP client")}</FieldLabel>
+              <Select value={client} onValueChange={(value) => setClient(value as McpClient)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MCP_CLIENTS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      <span className="flex items-center gap-2">
+                        <AgentIcon icon={clientIcon(option)} />
+                        {clientName(option)}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+              {clientSteps(client, platform).map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
             <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-fill-sunken p-3 font-mono text-xs">
-              {config}
+              {snippet}
             </pre>
-            <Button variant="outline" onClick={() => void copy(config)}>
-              <Copy className="h-4 w-4" />
-              {t("Copy MCP configuration")}
-            </Button>
-            <p className="text-sm text-muted-foreground">{t("Then ask the agent to search the catalog, to test the connection.")}</p>
-          </div>
+            <div className="space-y-3">
+              <Button variant="outline" onClick={() => void copy(snippet)}>
+                <Copy className="h-4 w-4" />
+                {t("Copy MCP configuration")}
+              </Button>
+              <p className="text-sm text-muted-foreground">{t("Then ask the agent to search the catalog, to test the connection.")}</p>
+            </div>
+          </>
         ) : (
-          <div className="mt-4 space-y-3">
+          <>
             <p className="text-sm text-muted-foreground">
               {t(
                 "One text with everything the agent needs: the server, its token, how to connect and test it, and the agent skill. Paste it into a chat with the agent, or attach the file, and the agent sets itself up.",
@@ -430,18 +537,20 @@ function ConnectSections({ token, setup, copy }: { token: string; setup: LocalCo
                 {t("Save as file")}
               </Button>
             </div>
-          </div>
+          </>
         )}
-      </DialogSection>
-      <DialogSection title={t("Agent skill")}>
+      </FieldSection>
+      <FieldSection title={t("Agent skill")}>
         <p className="text-sm text-muted-foreground">
           {t("Optional, and already in the setup prompt: how the agent should work with kleaf. Save the copied text as kleaf/SKILL.md in the agent’s skills folder.")}
         </p>
-        <Button variant="outline" className="mt-3" onClick={() => void copy(agentSkill)}>
-          <Copy className="h-4 w-4" />
-          {t("Copy agent skill")}
-        </Button>
-      </DialogSection>
+        <div>
+          <Button variant="outline" onClick={() => void copy(agentSkill)}>
+            <Copy className="h-4 w-4" />
+            {t("Copy agent skill")}
+          </Button>
+        </div>
+      </FieldSection>
     </>
   );
 }

@@ -340,7 +340,8 @@ const RepairOrdersTable = ({
       <DataTable
         table={table} filterRequest={filterRequest}
         // An invoiced or cancelled order is not edited any more.
-        onRowClick={(order) => order.status !== "invoiced" && order.status !== "cancelled" && onEdit(order)}
+        onRowClick={onEdit}
+        rowClickable={(order) => order.status !== "invoiced" && order.status !== "cancelled"}
         summaryLabel={t("Repair Orders")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

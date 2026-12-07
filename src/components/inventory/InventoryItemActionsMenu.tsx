@@ -1,5 +1,4 @@
-import { ACTION_TONES, type ActionsDialogOption } from "@/components/ui/actions-dialog";
-import { ActionsMenu } from "@/components/ui/actions-menu";
+import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ArrowsLeftRight, Barcode, ClipboardList, Trash2 } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { InventoryItem } from "@/lib/storage";
@@ -12,7 +11,7 @@ interface InventoryItemActionsMenuProps {
   onDelete: (item: InventoryItem) => void;
 }
 
-type ItemAction = ActionsDialogOption & { run: (item: InventoryItem) => void };
+type ItemAction = ActionsMenuOption & { run: (item: InventoryItem) => void };
 
 /**
  * What is done to an inventory item now and then: its row keeps the two

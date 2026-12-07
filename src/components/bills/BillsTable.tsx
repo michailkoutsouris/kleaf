@@ -13,7 +13,7 @@ import {
 import { Pencil, Wallet, Trash2 } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
-import { BillStatusBadge, ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
+import { BillStatusBadge, PaymentMenu } from "@/components/bills/ExpensePayment";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -71,25 +71,15 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
   const [detailBillId, setDetailBillId] = useState<string | number | null>(
     null,
   );
-  const [actionsBillId, setActionsBillId] = useState<string | number | null>(
-    null,
-  );
 
-  // Both the detail and the payment dialogs read the freshest row by id, so
-  // they re-evaluate in place after a payment change (no stale snapshot).
+  // The detail dialog reads the freshest row by id, so it re-evaluates in place
+  // after a payment change (no stale snapshot).
   const detailBill = useMemo(
     () =>
       detailBillId != null
         ? bills.find((b) => String(b.id) === String(detailBillId)) ?? null
         : null,
     [detailBillId, bills],
-  );
-  const actionsBill = useMemo(
-    () =>
-      actionsBillId != null
-        ? bills.find((b) => String(b.id) === String(actionsBillId)) ?? null
-        : null,
-    [actionsBillId, bills],
   );
 
   const locale = formatLocale(); // memo key: formats changed
@@ -334,12 +324,15 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
           const bill = row.original;
           return (
             <DataTableRowActions onClick={(event) => event.stopPropagation()}>
-              <DataTableIconActionButton
-                onClick={() => setActionsBillId(bill.id)}
-                aria-label={t("Manage payment")}
-              >
-                <Wallet className="h-4 w-4" />
-              </DataTableIconActionButton>
+              <PaymentMenu
+                bill={bill}
+                onSaved={onUpdate}
+                trigger={
+                  <DataTableIconActionButton aria-label={t("Manage payment")}>
+                    <Wallet className="h-4 w-4" />
+                  </DataTableIconActionButton>
+                }
+              />
               <DataTableIconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
                 <Pencil className="h-4 w-4" />
               </DataTableIconActionButton>
@@ -363,6 +356,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       getSupplierName,
       moneyFormatter,
       onEdit,
+      onUpdate,
       suppliers,
     ],
   );
@@ -417,13 +411,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         supplierName={
           detailBill ? getSupplierName(detailBill.supplierId) : ""
         }
-        onSaved={onUpdate}
-      />
-
-      <ExpenseActionsDialog
-        open={Boolean(actionsBill)}
-        onClose={() => setActionsBillId(null)}
-        bill={actionsBill}
         onSaved={onUpdate}
       />
     </>

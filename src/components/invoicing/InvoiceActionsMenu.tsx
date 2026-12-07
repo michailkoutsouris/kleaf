@@ -1,5 +1,4 @@
-import { ACTION_TONES, type ActionsDialogOption } from "@/components/ui/actions-dialog";
-import { ActionsMenu } from "@/components/ui/actions-menu";
+import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardList, Mail, Printer, Trash2, Truck, Undo2 } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
@@ -35,7 +34,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
           ? t("Only an invoice or a receipt can be credited.")
           : undefined;
 
-  const send: Array<ActionsDialogOption & { key: InvoiceAction }> = [
+  const send: Array<ActionsMenuOption & { key: InvoiceAction }> = [
     {
       key: "print",
       icon: Printer,

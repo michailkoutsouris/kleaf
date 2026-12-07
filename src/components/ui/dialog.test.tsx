@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
 import { describe, expect, it } from "vitest";
 
-import { DialogOpenContext, useFrozenWhileClosing } from "@/components/ui/dialog";
+import { Dialog, DialogOpenContext, DialogTrigger, useFrozenWhileClosing } from "@/components/ui/dialog";
 
 function Probe({ text }: { text: string }) {
   return <p>{useFrozenWhileClosing(text)}</p>;
@@ -21,5 +23,24 @@ describe("useFrozenWhileClosing", () => {
     expect(screen.getByText("Acme")).toBeInTheDocument();
     view.rerender(at(true, "Beta"));
     expect(screen.getByText("Beta")).toBeInTheDocument();
+  });
+});
+
+function OpenProbe() {
+  return <span data-testid="open">{String(React.useContext(DialogOpenContext))}</span>;
+}
+
+describe("Dialog", () => {
+  it("tells its content whether it is open even when nobody controls it", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog>
+        <DialogTrigger>Open</DialogTrigger>
+        <OpenProbe />
+      </Dialog>,
+    );
+    expect(screen.getByTestId("open")).toHaveTextContent("false");
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByTestId("open")).toHaveTextContent("true");
   });
 });

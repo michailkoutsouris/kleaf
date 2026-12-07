@@ -70,6 +70,12 @@ type DialogKeyEvent = Pick<
   "key" | "shiftKey" | "metaKey" | "ctrlKey" | "altKey" | "preventDefault"
 >;
 
+const POPPER = "[data-radix-popper-content-wrapper]";
+
+/** A popper is open, or the key came from one: a Select removes its list before this runs, so the open check alone misses it. */
+const inPopper = (target: HTMLElement | null) =>
+  Boolean(document.querySelector(POPPER) || target?.closest(POPPER));
+
 /** Returns true when it acted (clicked a cancel/submit button). */
 const performDialogKey = (
   root: HTMLElement,
@@ -88,7 +94,7 @@ const performDialogKey = (
     // An open dropdown/popover/date-picker owns Escape — it closes just the
     // popper. Without this, one Escape would close both the popper AND the
     // dialog. (Every popper portals into this wrapper — verified.)
-    if (document.querySelector("[data-radix-popper-content-wrapper]")) {
+    if (inPopper(target)) {
       return false;
     }
     const cancel = root.querySelector<HTMLElement>("[data-dialog-cancel]");
@@ -129,7 +135,7 @@ const performDialogKey = (
     }
   }
   // A searchable dropdown / select / date popover is open — Enter belongs to it.
-  if (document.querySelector("[data-radix-popper-content-wrapper]")) {
+  if (inPopper(target)) {
     return false;
   }
 
@@ -210,6 +216,8 @@ const useDialogKeyFallback = (
           : null;
       // Focus is inside some dialog pane (any state) — that pane owns the key.
       if (active?.closest('[data-kleaf-dialog-content="true"]')) return;
+      // The key came from a popper (a Select's list) that took itself and the focus away on the way up.
+      if (inPopper(event.target instanceof HTMLElement ? event.target : null)) return;
 
       const root = ref.current;
       if (!root) return;

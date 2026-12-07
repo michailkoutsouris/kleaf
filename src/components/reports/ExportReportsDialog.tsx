@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
-import { ACTION_TONES } from "@/components/ui/actions-dialog";
+import { ACTION_TONES } from "@/components/ui/actions-menu";
 import { FieldSection } from "@/components/ui/field";
 import { Download, FileText, TableChart, X } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -152,7 +152,7 @@ export function ExportReportsDialog({
           <EmptyState density="compact" icon={<Download />} title={t("Save a report first to export it.")} />
         ) : (
           <div>
-            <FieldSection title={t("Format")} className="md:grid-cols-1">
+            <FieldSection title={t("Format")} stacked>
               <div role="radiogroup" aria-label={t("Format")} className="grid gap-2 sm:grid-cols-2">
                 {FORMATS.map((f) => (
                   <RadioOptionCard
@@ -168,7 +168,7 @@ export function ExportReportsDialog({
               </div>
             </FieldSection>
 
-            <FieldSection title={t("Select reports to export")} className="md:grid-cols-1">
+            <FieldSection title={t("Select reports to export")} stacked>
               <div className="kleaf-inset-list">
                 {saved.map((r) => (
                   <label key={r.publicId} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-fill-hover">

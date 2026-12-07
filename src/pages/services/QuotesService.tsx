@@ -11,7 +11,7 @@ import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/q
   type ColumnDef,
 } from "@tanstack/react-table";
 
-import { QuoteActionsMenu } from "@/components/quotes/QuoteActionsDialog";
+import { QuoteActionsMenu } from "@/components/quotes/QuoteActionsMenu";
 import { QuoteDialog } from "@/components/quotes/QuoteDialog";
 import { QuoteDetailDialog } from "@/components/quotes/QuoteDetailDialog";
 import {

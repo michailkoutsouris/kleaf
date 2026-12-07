@@ -46,7 +46,7 @@ describe("DataTable filterRequest", () => {
   });
 });
 
-function ClickHarness({ onRowClick, onButton }: { onRowClick?: (row: Row) => void; onButton: () => void }) {
+function ClickHarness({ onRowClick, onButton, rowClickable }: { onRowClick?: (row: Row) => void; onButton: () => void; rowClickable?: (row: Row) => boolean }) {
   const table = useReactTable<Row>({
     data: ROWS,
     columns: [
@@ -61,6 +61,7 @@ function ClickHarness({ onRowClick, onButton }: { onRowClick?: (row: Row) => voi
     <DataTable
       table={table}
       onRowClick={onRowClick}
+      rowClickable={rowClickable}
       renderExpandedRow={(row) => <p>{`${row.name} lines`}</p>}
       hidePagination
     />
@@ -92,5 +93,17 @@ describe("DataTable row action", () => {
     expect(screen.getByText("Beta lines")).toBeInTheDocument();
     await user.click(screen.getByText("Alpha"));
     expect(screen.queryByText("Alpha lines")).toBeNull();
+  });
+
+  it("leaves a row that cannot act now without a click or a pointer", async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    render(<ClickHarness onRowClick={onRowClick} onButton={vi.fn()} rowClickable={(row) => row.status === "active"} />);
+
+    await user.click(screen.getByText("Beta"));
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(screen.getByText("Beta").closest("tr")).not.toHaveClass("cursor-pointer");
+    await user.click(screen.getByText("Alpha"));
+    expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
   });
 });

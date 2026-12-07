@@ -743,7 +743,7 @@ const RepairOrderDialog = ({
             </div>
           </FieldSection>
 
-          <FieldSection title={t("Items")} className="md:grid-cols-1">
+          <FieldSection title={t("Items")} stacked>
             <LineItemList>
               {lines.map((line, index) => {
                 const moreId = `repair-line-more-${index}`;

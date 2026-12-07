@@ -267,6 +267,25 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
     popper.remove();
   });
 
+  it("leaves Escape and Enter to a select whose list is gone by the time the key arrives", () => {
+    const { onCancel, onSubmit } = renderShell();
+    // Focus sat in the list, which is not in the pane; once the list goes, it falls to <body>.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    for (const key of ["Escape", "Enter"]) {
+      const popper = document.createElement("div");
+      popper.setAttribute("data-radix-popper-content-wrapper", "");
+      const option = document.createElement("div");
+      option.setAttribute("role", "option");
+      popper.appendChild(option);
+      document.body.appendChild(popper);
+      // A Radix Select takes its list down while the key is still on its way up.
+      popper.addEventListener("keydown", () => popper.remove());
+      fireEvent.keyDown(option, { key });
+    }
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("does not route keys to a pane inside a closing ancestor (exit animation)", () => {
     const { onSubmit } = renderShell();
     // Simulate the sidecar host mid exit-animation: the pane says "open" but

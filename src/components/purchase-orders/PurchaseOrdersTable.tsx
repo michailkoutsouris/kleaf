@@ -36,7 +36,7 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { PurchaseOrderActionsMenu } from "@/components/purchase-orders/PurchaseOrderActionsDialog";
+import { PurchaseOrderActionsMenu } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
 import {
   PO_STATUS_LABELS,

@@ -168,8 +168,8 @@ test("the owner works a lead through the pipeline to a customer", async () => {
     ["Kostas P.", "TransHellas"],
   ]);
 
-  // The activity log is a card action of its own.
-  await card.getByRole("button", { name: "Open activity" }).click();
+  // A click on the card opens its activity log.
+  await card.getByRole("heading").click();
   const timeline = page.getByRole("dialog").filter({ hasText: "Activity log" });
   await expect(timeline.getByText("Discussed pricing")).toBeVisible();
   await expect(timeline.getByText(/offer → won/)).toBeVisible();

@@ -626,7 +626,8 @@ const Layout = ({ children }: LayoutProps) => {
           </kbd>
         </Button>
 
-        <div className={cn("flex min-w-0 items-center self-stretch", !ownWindowControls && "pr-2")}>
+        {/* -ml-1.5 takes the grid gap down to the 6px the discreet switch keeps from the divider. */}
+        <div className={cn("-ml-1.5 flex min-w-0 items-center self-stretch", !ownWindowControls && "pr-2")}>
           {/* The agent label starts the bar's right part, beside the search. */}
           {desktop ? <AgentConnectionIndicator api={desktop} /> : null}
           <span className="flex-1" />

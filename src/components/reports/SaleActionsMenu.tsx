@@ -1,5 +1,4 @@
-import { ACTION_TONES, type ActionsDialogOption } from "@/components/ui/actions-dialog";
-import { ActionsMenu } from "@/components/ui/actions-menu";
+import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardList, Trash2, Truck } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { CustomerSaleRecord } from "@/lib/storage";
@@ -16,7 +15,7 @@ interface SaleActionsMenuProps {
  * (send for invoicing, edit) and lists the rest in this menu.
  */
 export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDelete }: SaleActionsMenuProps) {
-  const documents: Array<ActionsDialogOption & { run: (sale: CustomerSaleRecord) => void }> = [
+  const documents: Array<ActionsMenuOption & { run: (sale: CustomerSaleRecord) => void }> = [
     {
       key: "delivery-note",
       icon: Truck,

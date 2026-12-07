@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";
-import { QuoteActionsDialog } from "@/components/quotes/QuoteActionsDialog";
+import { quoteLifecycle } from "@/components/quotes/QuoteActionsMenu";
 import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
 import { noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { Badge } from "@/components/ui/badge";
@@ -117,25 +117,15 @@ export function QuoteDetailDialog({
 
   const status = view.status;
 
-  // Offer the Actions dialog as a sidecar button. The Actions dialog itself
-  // disables options that the current status doesn't support (they stay
-  // visible with their reason).
+  // The sidecar Actions button opens the quote's lifecycle menu (the row's More actions);
+  // an action the status does not allow stays listed with its reason.
+  const lifecycle = quoteLifecycle(view, { onSend, onAccept, onDecline });
   const actions: SidecarAction[] = [
     {
       id: "actions",
       label: t("Actions"),
       icon: FlowArrow,
-      render: ({ close }) => (
-        <QuoteActionsDialog
-          open
-          onClose={close}
-          quote={view}
-          busy={busy}
-          onSend={onSend}
-          onAccept={onAccept}
-          onDecline={onDecline}
-        />
-      ),
+      menu: { sections: lifecycle.sections, onAction: lifecycle.run, disabled: busy },
     },
   ];
 
@@ -180,7 +170,7 @@ export function QuoteDetailDialog({
             />
           </FieldSection>
 
-          <FieldSection title={t("Items")} className="md:grid-cols-1">
+          <FieldSection title={t("Items")} stacked>
             {items.length > 0 ? (
               <div className="kleaf-inset-list overflow-hidden">
                 <Table>

@@ -72,9 +72,9 @@ const renderCrmService = (path = "/operations/crm") =>
     </MemoryRouter>,
   );
 
-/** The activity log is a card action of its own. */
+/** The card's click opens its activity log. */
 async function openActivity(user: ReturnType<typeof userEvent.setup>, card: HTMLElement) {
-  await user.click(within(card).getByRole("button", { name: t("Open activity") }));
+  await user.click(within(card).getByRole("heading", { name: "Fleet service contract" }));
 }
 
 const lead: LeadRecord = {
@@ -165,8 +165,8 @@ describe("/operations/crm", () => {
     // At rest the card is a hairline: no shadow, no lift, no module tint.
     expect(card!.className).not.toMatch(/hover:shadow|shadow-(sm|md|lg)|translate|scale|bg-primary/);
     // Its actions are icon buttons, named for assistive tech and the tooltip.
-    expect(within(card!).getAllByRole("button")).toHaveLength(4);
-    for (const name of ["New activity", "Open activity", "Edit lead", "Delete lead"]) {
+    expect(within(card!).getAllByRole("button")).toHaveLength(3);
+    for (const name of ["New activity", "Edit lead", "Delete lead"]) {
       const action = within(card!).getByRole("button", { name });
       expect(action).toHaveTextContent(/^$/);
       expect(action).toHaveAttribute("data-tip", name);
@@ -315,15 +315,16 @@ describe("/operations/crm", () => {
     });
   });
 
-  it("opens the activity log only from the Activity action", async () => {
+  it("opens the activity log from a click on the card, not from its buttons", async () => {
     const user = userEvent.setup();
     renderCrmService();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
 
-    fireEvent.click(within(card!).getByText("Fleet service contract"));
+    await user.click(within(card!).getByRole("button", { name: "Edit lead" }));
     expect(screen.queryByText("Activity log · New")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
 
     await openActivity(user, card!);
     expect(await screen.findByText("Activity log · New")).toBeInTheDocument();

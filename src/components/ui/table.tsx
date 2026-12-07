@@ -16,8 +16,8 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // Ledger-sheet look: the table sits OPEN on its page — no card box, no
     // border, no fill. Eyebrow-caps headers over one strong rule (TableHead /
     // TableHeader), hairline row dividers, and the horizontal inset comes from
-    // the cells' own --table-cell-px padding, so the row hover tint still
-    // sweeps edge to edge. The wrapper only provides horizontal scrolling for
+    // the cells' own --table-cell-px padding, so a list row's hover tint
+    // sweeps edge to edge (only `DataTable` rows tint: a bare row does nothing on a click). The wrapper only provides horizontal scrolling for
     // overflowing tables (sticky cells track it as the nearest scroller).
     <div
       className={cn(
@@ -90,7 +90,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "group border-b border-border transition-colors duration-fast ease-kleaf hover:bg-fill-hover data-[state=selected]:bg-accent-soft",
+      "group border-b border-border transition-colors duration-fast ease-kleaf data-[state=selected]:bg-accent-soft",
       className,
     )}
     {...props}

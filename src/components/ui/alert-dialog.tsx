@@ -3,14 +3,14 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants, type ButtonProps } from "@/components/ui/button";
-import { DIALOG_OVERLAY_CLASS } from "@/components/ui/dialog";
+import { DIALOG_OVERLAY_CLASS, useFrozenWhileClosing, withOpenContext } from "@/components/ui/dialog";
 import { useReturnFocus } from "@/components/ui/return-focus";
 import {
   handleDialogKeyDown,
   useDialogKeyFallback,
 } from "@/components/ui/form-dialog-shell";
 
-const AlertDialog = AlertDialogPrimitive.Root;
+const AlertDialog = withOpenContext(AlertDialogPrimitive.Root);
 
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
 
@@ -34,8 +34,9 @@ AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, onOpenAutoFocus, onCloseAutoFocus, onKeyDown, ...props }, ref) => {
+>(({ className, children, onOpenAutoFocus, onCloseAutoFocus, onKeyDown, ...props }, ref) => {
   const returnFocus = useReturnFocus();
+  const shown = useFrozenWhileClosing(children);
   const contentRef =
     React.useRef<React.ElementRef<typeof AlertDialogPrimitive.Content>>(null);
 
@@ -83,7 +84,9 @@ const AlertDialogContent = React.forwardRef<
           className
         )}
         {...props}
-      />
+      >
+        {shown}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
 });

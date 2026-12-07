@@ -2,8 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { ACTION_TONES } from "@/components/ui/actions-dialog";
-import { ActionsMenu } from "@/components/ui/actions-menu";
+import { ACTION_TONES, ActionsMenu } from "@/components/ui/actions-menu";
 import { Mail, Trash2 } from "@/components/ui/phosphor-icons";
 
 describe("ActionsMenu", () => {

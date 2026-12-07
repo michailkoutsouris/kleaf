@@ -71,3 +71,54 @@ describe("DialogSidecarHost related pane", () => {
     }
   });
 });
+
+describe("DialogSidecarHost menu action", () => {
+  it("opens the record's actions as a menu, and a pick that needs input opens the pane", async () => {
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const { Check, Wallet } = await import("@/components/ui/phosphor-icons");
+    const user = userEvent.setup();
+    const ran: string[] = [];
+    render(
+      <DialogSidecarHost
+        open
+        onOpenChange={() => {}}
+        actions={[
+          {
+            id: "payment",
+            label: "Manage payment",
+            menu: {
+              sections: [
+                {
+                  key: "payment",
+                  options: [
+                    { key: "paid", icon: Check, accent: "", title: "Mark as paid", description: "" },
+                    { key: "partial", icon: Wallet, accent: "", title: "Mark as partially paid", description: "" },
+                  ],
+                },
+              ],
+              onAction: (key, { openPane }) => {
+                ran.push(key);
+                if (key === "partial") openPane();
+              },
+            },
+            render: () => <FormDialogShell title="Amount pane"><div /></FormDialogShell>,
+          },
+        ]}
+      >
+        <FormDialogShell title="Host pane">
+          <div>Host body</div>
+        </FormDialogShell>
+      </DialogSidecarHost>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Manage payment" }));
+    await user.click(screen.getByRole("menuitem", { name: "Mark as paid" }));
+    expect(ran).toEqual(["paid"]);
+    expect(screen.queryByText("Amount pane")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Manage payment" }));
+    await user.click(screen.getByRole("menuitem", { name: "Mark as partially paid" }));
+    expect(ran).toEqual(["paid", "partial"]);
+    expect(screen.getByText("Amount pane")).toBeInTheDocument();
+  });
+});

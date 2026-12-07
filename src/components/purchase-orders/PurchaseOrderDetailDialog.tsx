@@ -1,10 +1,7 @@
 import { useMemo, useRef } from "react";
 
-import {
-  ExpenseActionsDialog,
-  billFromOrder,
-} from "@/components/bills/ExpenseActionsDialog";
-import { PurchaseOrderActionsDialog } from "@/components/purchase-orders/PurchaseOrderActionsDialog";
+import { billFromOrder, paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
+import { purchaseOrderActions } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FlowArrow, PackageCheck, Wallet, X } from "@/components/ui/phosphor-icons";
+import { FlowArrow, PackageCheck, X } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -85,6 +82,7 @@ export function PurchaseOrderDetailDialog({
   const shown = useRef(order);
   if (order) shown.current = order;
   const view = order ?? shown.current;
+  const payment = usePaymentActions(view ? billFromOrder(view) : null);
 
   // getPurchaseOrder returns line items (the list omits them). It's not
   // invalidated by status/payment mutations, so it drives only items — the live
@@ -147,36 +145,25 @@ export function PurchaseOrderDetailDialog({
 
   if (!view) return null;
 
+  // Both sidecar buttons open menus: the order's actions (its row's More actions) and its payment.
+  const orderActions = purchaseOrderActions(view, {
+    availableStatuses,
+    canApprove,
+    canReceive,
+    canDelete,
+    onStatusChange,
+    onApprove,
+    onReceive,
+    onDelete,
+  });
   const actions: SidecarAction[] = [
     {
       id: "actions",
       label: t("Actions"),
       icon: FlowArrow,
-      render: ({ close }) => (
-        <PurchaseOrderActionsDialog
-          open
-          onClose={close}
-          order={view}
-          busy={busy}
-          availableStatuses={availableStatuses}
-          canApprove={canApprove}
-          canReceive={canReceive}
-          canDelete={canDelete}
-          onStatusChange={onStatusChange}
-          onApprove={onApprove}
-          onReceive={onReceive}
-          onDelete={onDelete}
-        />
-      ),
+      menu: { sections: orderActions.sections, onAction: orderActions.run, disabled: busy },
     },
-    {
-      id: "payment",
-      label: t("Manage payment"),
-      icon: Wallet,
-      render: ({ close }) => (
-        <ExpenseActionsDialog open onClose={close} bill={billFromOrder(view)} />
-      ),
-    },
+    paymentSidecarAction(billFromOrder(view), payment),
   ];
 
   return (
@@ -206,7 +193,7 @@ export function PurchaseOrderDetailDialog({
         />
 
         {/* One column: the lines need the dialog's whole width. */}
-        <FieldSection title={t("Items")} className="mt-5 border-t md:grid-cols-1">
+        <FieldSection title={t("Items")} stacked className="mt-5 border-t">
           {full === undefined ? (
             <div aria-busy="true" className="space-y-2">
               <Skeleton className="h-3 w-64" />
@@ -254,14 +241,14 @@ export function PurchaseOrderDetailDialog({
         </FieldSection>
 
         {view.notes ? (
-          <FieldSection title={t("Notes")} className="md:grid-cols-1">
+          <FieldSection title={t("Notes")} stacked>
             <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
           </FieldSection>
         ) : null}
 
         {/* From creation onward. */}
         {statusEvents.length > 0 ? (
-          <FieldSection title={t("Status history")} className="md:grid-cols-1">
+          <FieldSection title={t("Status history")} stacked>
             <FactList
               items={statusEvents.map((ev) => ({
                 label: (

@@ -300,7 +300,8 @@ const VehicleSalesListingsTable = ({
       <DataTable
         table={table} filterRequest={filterRequest}
         // A sold or withdrawn listing is not edited any more.
-        onRowClick={(listing) => listing.listingStatus !== "sold" && listing.listingStatus !== "withdrawn" && onEdit(listing)}
+        onRowClick={onEdit}
+        rowClickable={(listing) => listing.listingStatus !== "sold" && listing.listingStatus !== "withdrawn"}
         summaryLabel={t("Sales Listings")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

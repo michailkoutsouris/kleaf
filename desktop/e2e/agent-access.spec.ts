@@ -108,8 +108,9 @@ test("the local connector is off until turned on, and a grant made in Settings l
     await expect(indicator).toHaveAccessibleName(/^MCP: Claude Desktop · /);
     await expect(indicator).toHaveAttribute("data-state", "working");
 
-    // The grant's switches decide what the same agent reaches, from its next call.
+    // The grant's switches decide what the same agent reaches, from its next call. Its section opens folded.
     const grant = section.getByRole("group", { name: "Claude Desktop" });
+    await grant.getByRole("button", { name: "Claude Desktop", exact: true }).click();
     const turn = async (name: string, on: boolean) => {
       await grant.getByRole("switch", { name }).click();
       await expect(grant.getByRole("switch", { name })).toBeChecked({ checked: on });

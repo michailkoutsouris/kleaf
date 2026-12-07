@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import CoreSupplierDialog from "@/components/bills/CoreSupplierDialog";
-import { ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
+import { paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Save, Wallet, X } from "@/components/ui/phosphor-icons";
+import { Plus, Save, X } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -181,20 +181,10 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     setSupplierId(String(created.id));
   };
 
+  const payment = usePaymentActions(bill ?? null);
   const sidecarActions: SidecarAction[] = [
-    // Payment lives in its own pane — offered only for an already-saved bill.
-    ...(bill
-      ? [
-          {
-            id: "payment",
-            label: t("Manage payment"),
-            icon: Wallet,
-            render: ({ close }) => (
-              <ExpenseActionsDialog open onClose={close} bill={bill} />
-            ),
-          } as SidecarAction,
-        ]
-      : []),
+    // Payment is a menu on its own button — offered only for an already-saved bill.
+    ...(bill ? [paymentSidecarAction(bill, payment)] : []),
     {
       id: "supplier",
       label: t("New supplier"),

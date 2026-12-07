@@ -7,14 +7,7 @@ import { EmptyState } from "@/components/ui/state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { SearchField } from "@/components/ui/search-field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   Table,
   TableBody,
@@ -46,7 +39,6 @@ export default function ProductBundleManager({
   const [isLoading, setIsLoading] = useState(true);
   const [components, setComponents] = useState<ProductBundleComponent[]>([]);
   const [catalogItems, setCatalogItems] = useState<StoreCatalogItem[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
   const [childProductId, setChildProductId] = useState("");
   const [quantityRequired, setQuantityRequired] = useState("1");
   const [notes, setNotes] = useState("");
@@ -88,17 +80,10 @@ export default function ProductBundleManager({
 
   const availableChildren = useMemo(() => {
     const existingIds = new Set(components.map((component) => component.childProductId));
-    return catalogItems.filter((item) => {
-      if (item.id === product.id || item.itemType === "bundle" || existingIds.has(item.id)) {
-        return false;
-      }
-      if (!searchQuery) {
-        return true;
-      }
-      const haystack = `${item.customName} ${item.categoryLabel}`.toLowerCase();
-      return haystack.includes(searchQuery.toLowerCase());
-    });
-  }, [catalogItems, components, product.id, searchQuery]);
+    return catalogItems.filter(
+      (item) => item.id !== product.id && item.itemType !== "bundle" && !existingIds.has(item.id),
+    );
+  }, [catalogItems, components, product.id]);
 
   const handleAdd = async () => {
     if (!childProductId) {
@@ -119,7 +104,6 @@ export default function ProductBundleManager({
       setChildProductId("");
       setQuantityRequired("1");
       setNotes("");
-      setSearchQuery("");
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),
@@ -169,34 +153,29 @@ export default function ProductBundleManager({
       onKeyDown={(event) => {
         if (event.key !== "Enter") return;
         event.stopPropagation();
-        if (event.target instanceof HTMLInputElement && childProductId && !isSaving) {
+        // The picker's search box is portaled but bubbles here through React: its Enter picks, it does not add.
+        const ownField = event.currentTarget.contains(event.target as Node);
+        if (ownField && event.target instanceof HTMLInputElement && childProductId && !isSaving) {
           event.preventDefault();
           void handleAdd();
         }
       }}
     >
-      <SearchField
-        placeholder={t("Search catalog items...")}
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        onClear={() => setSearchQuery("")}
-        clearLabel={t("Clear search")}
-      />
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_8rem]">
         <Field>
           <FieldLabel>{t("Child catalog item")}</FieldLabel>
-          <Select value={childProductId} onValueChange={setChildProductId}>
-            <SelectTrigger>
-              <SelectValue placeholder={t("Select catalog item")} />
-            </SelectTrigger>
-            <SelectContent>
-              {availableChildren.map((item) => (
-                <SelectItem key={item.id} value={item.id}>
-                  {item.customName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <EntityPicker
+            options={availableChildren.map((item) => ({
+              value: item.id,
+              label: item.customName,
+              description: item.categoryLabel || undefined,
+            }))}
+            value={childProductId || undefined}
+            onChange={(id) => setChildProductId(id ?? "")}
+            allowClear={false}
+            placeholder={t("Select catalog item")}
+            searchPlaceholder={t("Search catalog items...")}
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="bundle-quantity">{t("Quantity required")}</FieldLabel>

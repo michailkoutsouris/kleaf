@@ -519,7 +519,7 @@ export default function ReportBuilderService() {
     >
       <div className="space-y-4">
         {/* ── saved reports: one click opens one ───────────────────────── */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[var(--radius-lg)]">
           <h2 className="text-control font-medium">{t("Saved reports")}</h2>
           {saved.length === 0 ? (
             <p className="text-control text-muted-foreground">{t("No saved reports yet")}</p>

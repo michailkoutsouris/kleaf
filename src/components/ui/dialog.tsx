@@ -184,7 +184,7 @@ export function isInteractionInFloatingLayer(
 const DIALOG_OVERLAY_CLASS =
   "kleaf-overlay kleaf-no-drag fixed inset-0 bg-overlay/35 backdrop-blur-[2px] dark:bg-overlay/70";
 
-/** Whether the dialog around is open; undefined outside one, or when it is not controlled. */
+/** Whether the dialog around is open; undefined outside one. */
 const DialogOpenContext = React.createContext<boolean | undefined>(undefined);
 
 /**
@@ -199,11 +199,35 @@ function useFrozenWhileClosing<T>(node: T): T {
   return last.current;
 }
 
-const Dialog = ({ open, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) => (
-  <DialogOpenContext.Provider value={open}>
-    <DialogPrimitive.Root open={open} {...props} />
-  </DialogOpenContext.Provider>
-);
+type DialogRootProps = {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: React.ReactNode;
+};
+
+/** A Radix dialog root that tells its content whether it is open, controlled or not (for useFrozenWhileClosing). */
+function withOpenContext<P extends DialogRootProps>(Root: React.ComponentType<P>) {
+  const Wrapped = ({ open, defaultOpen, onOpenChange, ...props }: P) => {
+    const [own, setOwn] = React.useState(defaultOpen ?? false);
+    const isOpen = open ?? own;
+    return (
+      <DialogOpenContext.Provider value={isOpen}>
+        <Root
+          {...(props as P)}
+          open={isOpen}
+          onOpenChange={(next: boolean) => {
+            if (open === undefined) setOwn(next);
+            onOpenChange?.(next);
+          }}
+        />
+      </DialogOpenContext.Provider>
+    );
+  };
+  return Wrapped;
+}
+
+const Dialog = withOpenContext(DialogPrimitive.Root);
 
 const DialogTrigger = DialogPrimitive.Trigger;
 
@@ -249,10 +273,11 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     dismissible?: boolean;
   }
->(({ className, children, dismissible = true, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+>(({ className, children: liveChildren, dismissible = true, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
   // The dialog arrives from the direction of what opened it (lib/opened-from.ts).
   const { fadeState, setScrollRef } = useDialogScrollFades(ref, setOpenedFrom);
   const returnFocus = useReturnFocus();
+  const children = useFrozenWhileClosing(liveChildren);
 
   return (
     <DialogPortal>
@@ -420,6 +445,7 @@ export {
   Dialog,
   DialogOpenContext,
   useFrozenWhileClosing,
+  withOpenContext,
   DialogTrigger,
   DialogClose,
   DialogDismissButton,

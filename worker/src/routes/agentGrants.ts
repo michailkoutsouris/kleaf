@@ -29,6 +29,7 @@ type GrantActivity = {
 const mapGrant = (row: GrantRow, today: string, activity: GrantActivity = {}) => ({
   id: row.publicId,
   agentName: row.agentName,
+  icon: row.icon ?? null,
   clientLabel: activity.agentLabels?.get(row.publicId) ?? null,
   // This run's exact time, else the one saved to the file (at most a minute older than the call).
   lastUsedAt: activity.agentLastUsed?.get(row.publicId) ?? row.lastUsedAt ?? null,
@@ -106,6 +107,7 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
           organizationId: session.organizationId,
           publicId,
           agentName,
+          icon: (args.icon as string | null | undefined) ?? null,
           tokenHash: agentTokenHash(token),
           createdAt: Date.now(),
           ...permissionsIn(args),

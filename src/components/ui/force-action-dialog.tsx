@@ -5,7 +5,7 @@ import {
   handleDialogKeyDown,
   useDialogKeyFallback,
 } from "@/components/ui/form-dialog-shell";
-import { DIALOG_OVERLAY_CLASS, DialogFooter } from "@/components/ui/dialog";
+import { DIALOG_OVERLAY_CLASS, DialogFooter, useFrozenWhileClosing, withOpenContext } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
  * context and only the Overlay/Content need the dedicated z-index tier.
  */
 
-const ForceActionDialog = DialogPrimitive.Root;
+const ForceActionDialog = withOpenContext(DialogPrimitive.Root);
 
 const ForceActionDialogPortal = DialogPrimitive.Portal;
 
@@ -77,6 +77,7 @@ const ForceActionDialogContent = React.forwardRef<
     // where focus sits; allowDismiss=true keeps the Escape branch inert (this
     // dialog deliberately blocks Escape via onEscapeKeyDown below).
     useDialogKeyFallback(contentRef, true);
+    const shown = useFrozenWhileClosing(children);
 
     return (
     <ForceActionDialogPortal>
@@ -117,7 +118,7 @@ const ForceActionDialogContent = React.forwardRef<
         )}
         {...props}
       >
-        {children}
+        {shown}
       </DialogPrimitive.Content>
     </ForceActionDialogPortal>
     );

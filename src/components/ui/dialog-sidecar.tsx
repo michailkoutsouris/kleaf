@@ -8,7 +8,8 @@ import {
   isInteractionInFloatingLayer,
   restoreDialogFocus,
 } from "@/components/ui/dialog";
-import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/phosphor-icons";
+import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus } from "@/components/ui/phosphor-icons";
 import { useReturnFocus } from "@/components/ui/return-focus";
 import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
@@ -36,8 +37,16 @@ export interface SidecarAction {
   label: string;
   /** Icon for the related page (usually its module icon); plays on button hover. */
   icon?: React.ComponentType<{ className?: string }>;
-  /** Renders the related "add" dialog (e.g. `<CustomerDialog open onClose=… />`). */
-  render: (api: SidecarRenderApi) => React.ReactNode;
+  /** Renders the related dialog as a pane (e.g. `<CustomerDialog open onClose=… />`); a `menu`
+   *  action shows it only when a pick calls `openPane`. */
+  render?: (api: SidecarRenderApi) => React.ReactNode;
+  /** The record's actions as a menu under the button (the row's More actions), not a pane. */
+  menu?: {
+    sections: ActionsMenuSection[];
+    /** Runs a pick; one that needs input of its own calls `openPane` to show `render` beside the host. */
+    onAction: (key: string, api: { openPane: () => void }) => void;
+    disabled?: boolean;
+  };
 }
 
 interface SidecarLayout {
@@ -369,21 +378,36 @@ export function DialogSidecarHost({
               related pane is open. */}
           {actions.length > 0 && !secondaryOpen ? (
             <div className="kleaf-sidecar-actions order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-2 xl:order-2 xl:w-56 xl:flex-col xl:items-stretch">
-              {actions.map((action) => (
-                <Button
-                  key={action.id}
-                  type="button"
-                  variant="outline"
-                  onClick={() => openSecondary(action.id)}
-                  className="kleaf-sidecar-action group/quick h-11 justify-start gap-2.5 px-3.5 text-sm"
-                >
-                  {action.icon ? (
-                    <action.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground group-hover/quick:text-foreground" />
-                  ) : null}
-                  <span className="min-w-0 flex-1 truncate text-left">{action.label}</span>
-                  <Plus aria-hidden="true" className="text-muted-foreground group-hover/quick:text-foreground" />
-                </Button>
-              ))}
+              {actions.map((action) => {
+                const Mark = action.menu ? ChevronDown : Plus;
+                const button = (
+                  <Button
+                    key={action.id}
+                    type="button"
+                    variant="outline"
+                    onClick={action.menu ? undefined : () => openSecondary(action.id)}
+                    className="kleaf-sidecar-action group/quick h-11 justify-start gap-2.5 px-3.5 text-sm"
+                  >
+                    {action.icon ? (
+                      <action.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground group-hover/quick:text-foreground" />
+                    ) : null}
+                    <span className="min-w-0 flex-1 truncate text-left">{action.label}</span>
+                    <Mark aria-hidden="true" className="text-muted-foreground group-hover/quick:text-foreground" />
+                  </Button>
+                );
+                const { menu } = action;
+                return menu ? (
+                  <ActionsMenu
+                    key={action.id}
+                    trigger={button}
+                    sections={menu.sections}
+                    disabled={menu.disabled}
+                    onAction={(key) => menu.onAction(key, { openPane: () => openSecondary(action.id) })}
+                  />
+                ) : (
+                  button
+                );
+              })}
             </div>
           ) : null}
 
@@ -398,7 +422,7 @@ export function DialogSidecarHost({
                 }}
                 className="kleaf-sidecar-pane order-2 flex min-h-0 xl:order-3"
               >
-                {activeAction.render({ close: closeSecondary })}
+                {activeAction.render?.({ close: closeSecondary })}
               </div>
             </SidecarLayoutContext.Provider>
           ) : null}

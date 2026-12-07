@@ -85,7 +85,8 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
       )}
       {...props}
     >
-      <div className="space-y-1">
+      {/* Stacked, the label sits over the control: in by the control's corner. */}
+      <div className={cn("space-y-1", stacked && "px-[var(--radius-md)]")}>
         <p className="text-sm font-medium text-heading">{title}</p>
         {description ? (
           <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">

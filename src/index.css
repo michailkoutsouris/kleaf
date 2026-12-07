@@ -792,6 +792,25 @@
     margin-inline: var(--field-label-inset, var(--radius-md));
   }
 
+  /* A control's hint, warning and error sit in by the same corner as its label. */
+  [data-slot="field"]:has(.kleaf-field-control) > :is(
+    [data-slot="field-description"],
+    [data-slot="field-hint"],
+    [data-slot="field-warning"],
+    [data-slot="field-error"]
+  ) {
+    margin-inline: var(--radius-md);
+  }
+
+  /* A stacked section's title over a bordered box (FieldSection `stacked`) sits in by the box's corner. */
+  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.kleaf-inset-list, .kleaf-subpanel, .rounded-md.border, .rounded-md.border-hairline)) {
+    padding-inline: var(--radius-md);
+  }
+
+  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.rounded-lg.border, .rounded-lg.border-hairline)) {
+    padding-inline: var(--radius-lg);
+  }
+
   .kleaf-field-label-row {
     padding-inline: var(--radius-md);
   }

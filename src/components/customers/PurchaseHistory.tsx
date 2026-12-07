@@ -103,7 +103,7 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
               const saleNotes = sale.notes?.trim();
 
               return (
-                <TableRow key={sale.id} className="hover:bg-transparent">
+                <TableRow key={sale.id}>
                   <TableCell className="pl-0 align-top">
                     <DataTableTextStack>
                       <DataTableDateText>{formatDate(sale.date)}</DataTableDateText>

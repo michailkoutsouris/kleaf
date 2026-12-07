@@ -1869,6 +1869,11 @@ export const activityLog = sqliteTable(
 /** The areas an agent grant switches on or off, grouped as the sidebar groups the pages. */
 export const AGENT_AREAS = ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"] as const;
 export type AgentArea = (typeof AGENT_AREAS)[number];
+/** The logos a grant can show (src/components/agents/agent-icons.tsx); "other" is the generic robot. */
+export const AGENT_ICONS = [
+  "claude", "openai", "gemini", "copilot", "cursor", "windsurf", "mistral", "perplexity",
+  "deepseek", "grok", "meta", "ollama", "lmstudio", "other",
+] as const;
 
 export const agentGrants = sqliteTable(
   "agent_grants",
@@ -1892,6 +1897,8 @@ export const agentGrants = sqliteTable(
     changesTotal: integer().notNull().default(0),
     // When the agent last called (epoch ms), saved at most once a minute: the window's "used 2 min ago".
     lastUsedAt: integer(),
+    // The logo the window shows for this agent (AGENT_ICONS); null shows one guessed from its name.
+    icon: text(),
   },
   (t) => [
     uniqueIndex("agent_grants_public").on(t.organizationId, t.publicId),

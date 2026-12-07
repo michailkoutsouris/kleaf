@@ -597,7 +597,7 @@ const CustomerSaleDialog = ({
             </div>
           </FieldSection>
 
-          <FieldSection title={t("Line items")} className="md:grid-cols-1">
+          <FieldSection title={t("Line items")} stacked>
             {!hasCatalogItems && !catalogLoading ? (
               <p className="text-control text-muted-foreground">
                 {t("No catalog entries yet. Create them under Products & Services before recording sales.")}

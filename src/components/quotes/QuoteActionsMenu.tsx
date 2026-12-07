@@ -1,29 +1,21 @@
-import { useEffect, useState } from "react";
-
-import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";
-import {
-  ACTION_TONES,
-  ActionsDialog,
-  type ActionsDialogOption,
-} from "@/components/ui/actions-dialog";
-import { ActionsMenu } from "@/components/ui/actions-menu";
+import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import {
   CheckCircle2,
   CircleOff,
   PaperPlaneRight,
 } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
-import { type QuoteRecord, type QuoteStatus } from "@/lib/quotes-storage";
+import { type QuoteRecord } from "@/lib/quotes-storage";
 
 
-type QuoteHandlers = {
+export type QuoteHandlers = {
   onSend: (quote: QuoteRecord) => void;
   onAccept: (quote: QuoteRecord) => void;
   onDecline: (quote: QuoteRecord) => void;
 };
 
 /** A quote's lifecycle actions, for its row's menu and its detail dialog's Actions. */
-function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, onDecline }: QuoteHandlers) {
+export function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, onDecline }: QuoteHandlers) {
   const status = quote?.status ?? "draft";
   const editable = status === "draft" || status === "sent";
 
@@ -52,7 +44,7 @@ function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, onDecline
         ? t("This quote is already declined.")
         : undefined;
 
-  const lifecycle: Array<ActionsDialogOption & { run: () => void }> = quote
+  const lifecycle: Array<ActionsMenuOption & { run: () => void }> = quote
     ? [
         {
           key: "send",
@@ -86,75 +78,13 @@ function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, onDecline
         },
       ]
     : [];
-  return { status, lifecycle };
-}
-
-interface QuoteActionsDialogProps {
-  open: boolean;
-  onClose: () => void;
-  /** Freshest list row — its status drives which actions are enabled. */
-  quote: QuoteRecord | null;
-  busy: boolean;
-  onSend: (quote: QuoteRecord) => void;
-  onAccept: (quote: QuoteRecord) => void;
-  onDecline: (quote: QuoteRecord) => void;
-}
-
-export function QuoteActionsDialog({
-  open,
-  onClose,
-  quote,
-  busy,
-  onSend,
-  onAccept,
-  onDecline,
-}: QuoteActionsDialogProps) {
-  // Pick one action, commit via the footer (universal actions-dialog format).
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) setSelectedKey(null);
-  }, [open, quote?.id]);
-
-  const { status, lifecycle } = quoteLifecycle(quote, { onSend, onAccept, onDecline });
-
-  const submit = () => {
-    const selected = lifecycle.find((action) => action.key === selectedKey);
-    if (selected && selected.enabled !== false) selected.run();
-  };
-
-  return (
-    <ActionsDialog
-      open={open}
-      onClose={onClose}
-      loading={!quote}
-      busy={busy}
-      title={t("Quote actions")}
-      badge={
-        quote
-          ? { label: t(QUOTE_STATUS_LABELS[status]), variant: QUOTE_STATUS_VARIANT[status] }
-          : undefined
-      }
-      description={quote?.id}
-      aria-label={t("Quote actions")}
-      sections={[
-        { key: "lifecycle", title: t("Lifecycle"), options: lifecycle },
-      ]}
-      selectedKey={selectedKey}
-      onSelect={setSelectedKey}
-      onSubmit={submit}
-    />
-  );
+  const sections = [{ key: "lifecycle", title: t("Lifecycle"), options: lifecycle }];
+  const run = (key: string) => lifecycle.find((action) => action.key === key)?.run();
+  return { sections, run };
 }
 
 /** A quote's lifecycle actions in its row's menu; an action that does not apply says why. */
 export function QuoteActionsMenu({ quote, busy, ...handlers }: QuoteHandlers & { quote: QuoteRecord; busy: boolean }) {
-  const { lifecycle } = quoteLifecycle(quote, handlers);
-  return (
-    <ActionsMenu
-      disabled={busy}
-      sections={[{ key: "lifecycle", title: t("Lifecycle"), options: lifecycle }]}
-      onAction={(key) => lifecycle.find((action) => action.key === key)?.run()}
-    />
-  );
+  const { sections, run } = quoteLifecycle(quote, handlers);
+  return <ActionsMenu disabled={busy} sections={sections} onAction={run} />;
 }

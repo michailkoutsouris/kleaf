@@ -48,7 +48,6 @@ import {
   Clock,
   GripVertical,
   Handshake,
-  History,
   Mail,
   NotebookPen,
   Pencil,
@@ -909,13 +908,24 @@ export default function CrmService() {
                                 data-lead-id={lead.id}
                                 draggable={!isMoving}
                                 onDragStart={(event) => handleDragStart(event, lead)}
+                                // The card's click opens its activity log; its buttons keep their own.
+                                tabIndex={0}
+                                onClick={(event) => {
+                                  if (!(event.target as Element).closest("button, a")) setTimelineLead(lead);
+                                }}
+                                onKeyDown={(event) => {
+                                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                                    event.preventDefault();
+                                    setTimelineLead(lead);
+                                  }
+                                }}
                                 onDragEnd={() => {
                                   setDraggedLeadId(null);
                                   setDragOverStage(null);
                                 }}
                                 className={cn(
                                   // At rest a hairline; it lifts only while it is being dragged.
-                                  "group cursor-grab overflow-hidden transition-opacity duration-fast active:cursor-grabbing",
+                                  "group cursor-pointer overflow-hidden transition-opacity duration-fast active:cursor-grabbing",
                                   isDragging && "opacity-40",
                                   isMoving && "pointer-events-none opacity-60",
                                 )}
@@ -1008,24 +1018,14 @@ export default function CrmService() {
                                   className="justify-between border-t border-border p-1"
                                   onDragStart={(event) => event.stopPropagation()}
                                 >
-                                  <div className="flex items-center">
-                                    <DataTableIconActionButton
-                                      type="button"
-                                      draggable={false}
-                                      onClick={() => setActivityLead(lead)}
-                                      aria-label={t("New activity")}
-                                    >
-                                      <NotebookPen />
-                                    </DataTableIconActionButton>
-                                    <DataTableIconActionButton
-                                      type="button"
-                                      draggable={false}
-                                      onClick={() => setTimelineLead(lead)}
-                                      aria-label={t("Open activity")}
-                                    >
-                                      <History />
-                                    </DataTableIconActionButton>
-                                  </div>
+                                  <DataTableIconActionButton
+                                    type="button"
+                                    draggable={false}
+                                    onClick={() => setActivityLead(lead)}
+                                    aria-label={t("New activity")}
+                                  >
+                                    <NotebookPen />
+                                  </DataTableIconActionButton>
                                   <div className="flex items-center">
                                     <DataTableIconActionButton
                                       type="button"

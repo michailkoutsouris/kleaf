@@ -16,7 +16,7 @@ vi.mock("@/components/purchase-orders/PurchaseOrderDetailDialog", () => ({
   PurchaseOrderDetailDialog: () => null,
 }));
 
-vi.mock("@/components/purchase-orders/PurchaseOrderActionsDialog", () => ({
+vi.mock("@/components/purchase-orders/PurchaseOrderActionsMenu", () => ({
   PurchaseOrderActionsMenu: () => null,
 }));
 

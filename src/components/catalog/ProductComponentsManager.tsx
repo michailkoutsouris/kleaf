@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SearchField } from "@/components/ui/search-field";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { Badge } from "@/components/ui/badge";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
@@ -16,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,7 +57,6 @@ const ProductComponentsManager = ({
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     component: ProductInventoryComponent | null;
@@ -99,19 +97,8 @@ const ProductComponentsManager = ({
   // Filter available inventory items (not already added as components)
   const availableItems = useMemo(() => {
     const addedItemIds = new Set(components.map((c) => c.inventoryItemId));
-    let filtered = inventoryItems.filter((item) => !addedItemIds.has(item.id));
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (item) =>
-          item.name.toLowerCase().includes(query) ||
-          item.sku?.toLowerCase().includes(query)
-      );
-    }
-
-    return filtered.slice(0, 15); // Limit results
-  }, [inventoryItems, components, searchQuery]);
+    return inventoryItems.filter((item) => !addedItemIds.has(item.id));
+  }, [inventoryItems, components]);
 
   const handleAddComponent = async (inventoryItem: InventoryItem) => {
     setIsSaving(true);
@@ -132,7 +119,6 @@ const ProductComponentsManager = ({
       );
       setTotalComponentCost(newTotal);
 
-      setSearchQuery("");
       toast({
         title: t("Changes saved"),
         description: t("Component added successfully"),
@@ -291,58 +277,30 @@ const ProductComponentsManager = ({
       }}
     >
       <Field>
-        <FieldLabel htmlFor="component-search">{t("Add Component")}</FieldLabel>
-        <SearchField
-          id="component-search"
-          placeholder={t("Search inventory items...")}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          onClear={() => setSearchQuery("")}
-          clearLabel={t("Clear search")}
-          disabled={isSaving}
+        <FieldLabel>{t("Add Component")}</FieldLabel>
+        <EntityPicker
+          options={availableItems.map((item) => ({
+            value: item.id,
+            label: item.name,
+            description: [item.sku, formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)]
+              .filter(Boolean)
+              .join(" · "),
+            keywords: item.sku ? [item.sku] : [],
+          }))}
+          value={undefined}
+          onChange={(id) => {
+            const item = availableItems.find((candidate) => candidate.id === id);
+            if (item) void handleAddComponent(item);
+          }}
+          allowClear={false}
+          placeholder={t("Choose an inventory item")}
+          searchPlaceholder={t("Search inventory items...")}
+          emptyLabel={t("No inventory items found matching your search.")}
+          disabled={isSaving || availableItems.length === 0}
         />
-        {availableItems.length > 0 ? (
-          <div className="kleaf-inset-list">
-            {!searchQuery && (
-              <FieldHint className="px-3 pt-2">
-                {t("Browse inventory items, or type to filter")}
-              </FieldHint>
-            )}
-            <ScrollArea className="max-h-48">
-              <div className="space-y-0.5 p-1">
-                {availableItems.map((item) => (
-                  <Button
-                    key={item.id}
-                    type="button"
-                    variant="ghost"
-                    className="h-auto w-full justify-between gap-3 px-2 py-1.5 text-left"
-                    onClick={() => handleAddComponent(item)}
-                    disabled={isSaving}
-                  >
-                    <span className="min-w-0 truncate">
-                      {item.name}
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {item.sku} · {formatUnitLabel(item.unit)}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {t("Stock")}: {item.currentStock}
-                      <span className="ml-3 font-mono tabular-nums text-foreground">
-                        {formatCurrency(item.costPrice)}
-                      </span>
-                    </span>
-                  </Button>
-                ))}
-              </div>
-            </ScrollArea>
-          </div>
-        ) : (
-          <FieldHint>
-            {searchQuery
-              ? t("No inventory items found matching your search.")
-              : t("No inventory items available. Add an inventory item first.")}
-          </FieldHint>
-        )}
+        {inventoryItems.length === 0 ? (
+          <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
+        ) : null}
       </Field>
 
       {components.length === 0 ? (
@@ -358,9 +316,8 @@ const ProductComponentsManager = ({
               <TableRow>
                 <TableHead>{t("Item")}</TableHead>
                 <TableHead className="w-24">{t("Qty")}</TableHead>
-                <TableHead className="w-24">{t("Unit Cost")}</TableHead>
-                <TableHead className="w-24">{t("Waste %")}</TableHead>
-                <TableHead className="w-28 text-right">{t("Total")}</TableHead>
+                <TableHead className="w-20">{t("Waste %")}</TableHead>
+                <TableHead className="w-24 text-right">{t("Total")}</TableHead>
                 <TableHead className="w-10">
                   <span className="sr-only">{t("Actions")}</span>
                 </TableHead>
@@ -370,17 +327,17 @@ const ProductComponentsManager = ({
               {components.map((component) => (
                 <TableRow key={component.id || component.inventoryItemId}>
                   <TableCell>
+                    {/* Code and unit cost under the name, so the row fits the dialog. */}
                     <div className="flex min-w-0 items-center gap-2">
                       <span className="truncate font-medium">{component.itemName}</span>
-                      {component.sku ? (
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                          {component.sku}
-                        </span>
-                      ) : null}
                       {component.currentStock !== undefined &&
                         component.currentStock < component.quantityRequired && (
                           <Badge variant="warning">{t("Low stock")}</Badge>
                         )}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {component.sku ? <span className="font-mono">{component.sku} · </span> : null}
+                      {t("Unit Cost")}: <span className="font-mono tabular-nums">{formatCurrency(component.unitCost)}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -396,9 +353,6 @@ const ProductComponentsManager = ({
                       disabled={isSaving}
                       aria-label={`${t("Qty")}: ${component.itemName}${component.unit ? ` (${formatUnitLabel(component.unit)})` : ""}`}
                     />
-                  </TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">
-                    {formatCurrency(component.unitCost)}
                   </TableCell>
                   <TableCell>
                     <Input

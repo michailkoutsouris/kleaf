@@ -80,44 +80,42 @@ const product: StoreCatalogItem = {
 
 const renderManager = () => render(<ProductComponentsManager product={product} />);
 
+/** Opens the Add Component picker once the inventory has loaded. */
+async function openPicker(user: ReturnType<typeof userEvent.setup>) {
+  renderManager();
+  const picker = await screen.findByRole("combobox");
+  await waitFor(() => expect(picker).toBeEnabled());
+  await user.click(picker);
+}
+
 describe("ProductComponentsManager inventory item picker", () => {
-  it("renders a browse list of items when the search field is empty", async () => {
-    renderManager();
-    await waitFor(() => {
-      expect(screen.getByText("Βραστήρας δωματίου")).toBeInTheDocument();
-      expect(screen.getByText("Κάψουλες καφέ")).toBeInTheDocument();
-    });
-    expect(
-      screen.getByText(/browse inventory items, or type to filter/i),
-    ).toBeInTheDocument();
+  it("lists every inventory item with its code, stock and cost", async () => {
+    const user = userEvent.setup();
+    await openPicker(user);
+    expect(screen.getByRole("option", { name: /Βραστήρας δωματίου/ })).toHaveTextContent("INV-00001");
+    expect(screen.getByRole("option", { name: /Κάψουλες καφέ/ })).toHaveTextContent("30");
   });
 
-  it("filters by SKU even when names are Greek", async () => {
+  it("finds an item by its SKU even when names are Greek, best match first", async () => {
     const user = userEvent.setup();
-    renderManager();
-    await waitFor(() => {
-      expect(screen.getByText("Βραστήρας δωματίου")).toBeInTheDocument();
-    });
-    const searchInput = screen.getByPlaceholderText(/search inventory items/i);
-    await user.type(searchInput, "inv-00002");
-    await waitFor(() => {
-      expect(screen.getByText("Κάψουλες καφέ")).toBeInTheDocument();
-      expect(screen.queryByText("Βραστήρας δωματίου")).not.toBeInTheDocument();
-    });
+    await openPicker(user);
+    await user.type(screen.getByPlaceholderText(/search inventory items/i), "inv-00002");
+    await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("Κάψουλες καφέ"));
   });
 
   it("shows an empty state when search matches nothing", async () => {
     const user = userEvent.setup();
-    renderManager();
-    await waitFor(() => {
-      expect(screen.getByText("Βραστήρας δωματίου")).toBeInTheDocument();
-    });
-    const searchInput = screen.getByPlaceholderText(/search inventory items/i);
-    await user.type(searchInput, "zzz-no-match");
-    await waitFor(() => {
-      expect(
-        screen.getByText(/no inventory items found matching your search/i),
-      ).toBeInTheDocument();
-    });
+    await openPicker(user);
+    await user.type(screen.getByPlaceholderText(/search inventory items/i), "zzz-no-match");
+    expect(await screen.findByText(/no inventory items found matching your search/i)).toBeInTheDocument();
+  });
+
+  it("adds the picked item as a component", async () => {
+    const { addProductComponent } = await import("@/lib/storage");
+    vi.mocked(addProductComponent).mockResolvedValue({ id: "PIC-1", inventoryItemId: "ITM-B", itemName: "Κάψουλες καφέ", quantityRequired: 1, unitCost: 3 } as never);
+    const user = userEvent.setup();
+    await openPicker(user);
+    await user.click(screen.getByRole("option", { name: /Κάψουλες καφέ/ }));
+    expect(addProductComponent).toHaveBeenCalledWith("CAT-1", expect.objectContaining({ inventoryItemId: "ITM-B", quantityRequired: 1, unitCost: 3 }));
   });
 });

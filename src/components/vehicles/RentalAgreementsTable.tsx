@@ -302,7 +302,8 @@ const RentalAgreementsTable = ({
       <DataTable
         table={table}
         // A completed or cancelled agreement is not edited any more.
-        onRowClick={(rental) => rental.agreementStatus !== "completed" && rental.agreementStatus !== "cancelled" && onEdit(rental)}
+        onRowClick={onEdit}
+        rowClickable={(rental) => rental.agreementStatus !== "completed" && rental.agreementStatus !== "cancelled"}
         summaryLabel={t("Rental Agreements")}
         hidePagination={related}
         pendingRowIds={remove.pendingRowIds}

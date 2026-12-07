@@ -7,7 +7,7 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 
-import { BillStatusBadge } from "@/components/bills/ExpenseActionsDialog";
+import { BillStatusBadge } from "@/components/bills/ExpensePayment";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { Button } from "@/components/ui/button";
 import { X } from "@/components/ui/phosphor-icons";

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 
-import { BillStatusBadge, ExpenseActionsDialog } from "@/components/bills/ExpenseActionsDialog";
+import { BillStatusBadge, paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
 import { Button } from "@/components/ui/button";
 import {
   DialogSidecarHost,
@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Wallet, X } from "@/components/ui/phosphor-icons";
+import { X } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -70,25 +70,9 @@ export function BillDetailDialog({
   if (bill) shown.current = bill;
   const view = bill ?? shown.current;
 
-  // Payment management is offered as a sidecar pane beside the read-only view.
-  const sidecarActions: SidecarAction[] =
-    bill
-      ? [
-          {
-            id: "payment",
-            label: t("Manage payment"),
-            icon: Wallet,
-            render: ({ close }) => (
-              <ExpenseActionsDialog
-                open
-                onClose={close}
-                bill={bill}
-                onSaved={onSaved}
-              />
-            ),
-          },
-        ]
-      : [];
+  // Payment is a menu on the sidecar button beside the read-only view.
+  const payment = usePaymentActions(bill, onSaved);
+  const sidecarActions: SidecarAction[] = bill ? [paymentSidecarAction(bill, payment)] : [];
 
   const { data: full } = useRpcQuery<PurchaseOrder | null>(
     api.purchaseOrders.getPurchaseOrder,
@@ -182,7 +166,7 @@ export function BillDetailDialog({
         />
 
         {/* One column: the figures need the dialog's whole width. */}
-        <FieldSection title={t("Amount")} className="mt-5 border-t md:grid-cols-1">
+        <FieldSection title={t("Amount")} stacked className="mt-5 border-t">
           {/* Lines only on an expense that came from an order with items. */}
           {items.length > 0 ? (
             <Table>
@@ -216,14 +200,14 @@ export function BillDetailDialog({
         </FieldSection>
 
         {full?.notes && full.notes !== view.name ? (
-          <FieldSection title={t("Notes")} className="md:grid-cols-1">
+          <FieldSection title={t("Notes")} stacked>
             <p className="whitespace-pre-wrap text-sm text-muted-foreground">{full.notes}</p>
           </FieldSection>
         ) : null}
 
         {/* From creation onward; each entry carries what had been paid by then. */}
         {paymentEvents.length > 0 ? (
-          <FieldSection title={t("Payment history")} className="md:grid-cols-1">
+          <FieldSection title={t("Payment history")} stacked>
             <FactList
               items={paymentEvents.map((ev) => ({
                 label: (

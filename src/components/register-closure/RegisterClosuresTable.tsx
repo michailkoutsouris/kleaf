@@ -212,10 +212,10 @@ const RegisterClosuresTable = ({
     }
   };
 
+  // A closure that is off opens its warnings first (they lead on to editing); any other opens its edit.
   const handleRowClick = (closure: RegisterClosureRecord) => {
-    if (closure.warnings.length > 0) {
-      setWarningDialog({ open: true, closure });
-    }
+    if (closure.warnings.length > 0) setWarningDialog({ open: true, closure });
+    else onEdit(closure);
   };
 
   const handleAcceptSuggestion = async (suggestion: ClosureSuggestion) => {
@@ -575,9 +575,7 @@ const RegisterClosuresTable = ({
           cn(
             // kleaf-dt-row-attention mirrors this warning hover onto the
             // pinned actions cell (see index.css).
-            closure.warnings.length > 0 &&
-              "cursor-pointer kleaf-dt-row-attention hover:bg-warning/5",
-            closure.warnings.length === 0 && "cursor-default",
+            closure.warnings.length > 0 && "kleaf-dt-row-attention hover:bg-warning/5",
           )
         }
       >

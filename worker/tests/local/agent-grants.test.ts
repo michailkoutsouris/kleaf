@@ -128,6 +128,23 @@ describe("agent grants", () => {
     await expect(update({ id: plain.id, enabled: true })).rejects.toMatchObject({ status: 404 });
   });
 
+  it("keep the logo the window picked for the agent, and refuse one it does not know", async () => {
+    const { service } = await freshBusinessFile();
+    const create = (args: Record<string, unknown>) =>
+      service.dispatch("agentGrants.createGrant", { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<Grant & { icon: string | null }>;
+
+    const picked = await create({ agentName: "My helper", icon: "gemini" });
+    const plain = await createGrant(service, "Claude Desktop");
+    expect(picked.icon).toBe("gemini");
+    // No logo sent: the window guesses one from the name.
+    expect(plain).toMatchObject({ icon: null });
+    expect(await listGrants(service)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: picked.id, icon: "gemini" }), expect.objectContaining({ id: plain.id, icon: null })]),
+    );
+
+    await expect(create({ agentName: "Bot", icon: "https://example.com/logo.svg" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
   it("refuse a paused grant from the next call, and take it back once it is switched on", async () => {
     const clock = Date.parse("2026-12-05T10:00:00Z");
     const { service } = await freshBusinessFile({ now: () => new Date(clock) });

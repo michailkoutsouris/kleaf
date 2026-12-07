@@ -416,7 +416,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
             </div>
           </FieldSection>
 
-          <FieldSection title={t("Items")} className="md:grid-cols-1">
+          <FieldSection title={t("Items")} stacked>
             {!hasCatalog ? (
               <p className="text-control text-muted-foreground">
                 {t("No catalog entries yet. Create them under Products & Services before preparing a quote.")}

@@ -2,9 +2,10 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import {
-  ExpenseActionsDialog,
+  paymentSidecarAction,
+  usePaymentActions,
   billFromOrder,
-} from "@/components/bills/ExpenseActionsDialog";
+} from "@/components/bills/ExpensePayment";
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { LocationDialog } from "@/components/locations/LocationDialog";
 import {
@@ -43,7 +44,6 @@ import {
   Plus,
   Trash2,
   SlidersHorizontal,
-  Wallet,
   X,
   Save,
 } from "@/components/ui/phosphor-icons";
@@ -495,30 +495,13 @@ const PurchaseOrderDialog = ({
     handleAddItem(created);
   };
 
+  const payment = usePaymentActions(order ? billFromOrder(order) : null, ({ status }) => {
+    setPaymentStatus(status === "partially_paid" ? "partial" : status);
+    onUpdate();
+  });
   const sidecarActions: SidecarAction[] = [
-    // Payment lives in its own pane — offered only for an already-saved order.
-    ...(order
-      ? [
-          {
-            id: "payment",
-            label: t("Manage payment"),
-            icon: Wallet,
-            render: ({ close }) => (
-              <ExpenseActionsDialog
-                open
-                onClose={close}
-                bill={billFromOrder(order)}
-                onSaved={({ status }) => {
-                  setPaymentStatus(
-                    status === "partially_paid" ? "partial" : status,
-                  );
-                  onUpdate();
-                }}
-              />
-            ),
-          } as SidecarAction,
-        ]
-      : []),
+    // Payment is a menu on its own button — offered only for an already-saved order.
+    ...(order ? [paymentSidecarAction(billFromOrder(order), payment)] : []),
     {
       id: "supplier",
       label: t("New supplier"),
@@ -654,7 +637,7 @@ const PurchaseOrderDialog = ({
             </FieldSection>
 
             {/* One column: a line needs the dialog's whole width. */}
-            <FieldSection title={t("Items")} className="md:grid-cols-1">
+            <FieldSection title={t("Items")} stacked>
               {!isReadOnly ? (
                 <div className="grid gap-2">
                   <SearchField

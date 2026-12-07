@@ -21,6 +21,8 @@ export interface AgentGrantSwitches {
 export interface AgentGrant extends AgentGrantSwitches {
   id: string;
   agentName: string;
+  /** The logo picked for the agent (src/components/agents/agent-icons.tsx); null on a grant made before logos. */
+  icon: string | null;
   clientLabel: string | null;
   /** When the agent last called, since the app started. */
   lastUsedAt: number | null;
@@ -34,9 +36,10 @@ export interface AgentGrant extends AgentGrantSwitches {
 const GRANT_QUERIES = [rpcApi.agentGrants.listGrants];
 
 /** Creates a grant; its token comes back this once and is never shown again. */
-export async function createAgentGrant(agentName: string): Promise<AgentGrant & { token: string }> {
+export async function createAgentGrant(agentName: string, icon?: string): Promise<AgentGrant & { token: string }> {
   const grant = await rpcMutation<AgentGrant & { token: string }>(rpcApi.agentGrants.createGrant, {
     agentName,
+    icon,
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(GRANT_QUERIES);

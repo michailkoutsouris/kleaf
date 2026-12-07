@@ -167,7 +167,7 @@ themes.
 
 Tones for a chip, an icon tile or a notice are the `.kleaf-tone-*` classes
 (index.css: `neutral`, `accent`, `success`, `warning`, `destructive`), one
-tint per status; `ACTION_TONES` (`ui/actions-dialog.tsx`) maps an action's
+tint per status; `ACTION_TONES` (`ui/actions-menu.tsx`) maps an action's
 meaning onto them. Tailwind palette colours (`emerald-500`, `amber-600` and
 the like) are not used anywhere; a vehicle's paint swatch and the colours
 people give their own data (`ColorDot`, `ColorInput`) are the exceptions,

@@ -204,18 +204,23 @@ FieldToggle.displayName = "FieldToggle";
 function FieldSection({
   title,
   description,
+  stacked = false,
   className,
   children,
   ...props
 }: Omit<React.ComponentProps<"section">, "title"> & {
   title: React.ReactNode;
   description?: React.ReactNode;
+  /** The title over the content (a table, a list) instead of beside it; it then sits in by the content's corner. */
+  stacked?: boolean;
 }) {
   return (
     <section
       data-slot="field-section"
+      data-stacked={stacked || undefined}
       className={cn(
-        "grid gap-x-6 gap-y-3 border-t border-border py-5 first:border-t-0 first:pt-1 last:pb-1 grid-cols-[10.5rem_minmax(0,1fr)]",
+        "grid gap-x-6 gap-y-3 border-t border-border py-5 first:border-t-0 first:pt-1 last:pb-1",
+        stacked ? "grid-cols-1" : "grid-cols-[10.5rem_minmax(0,1fr)]",
         className,
       )}
       {...props}
@@ -224,7 +229,8 @@ function FieldSection({
         <h3 className="text-control font-medium text-heading">{title}</h3>
         {description ? <p className="text-xs leading-snug text-muted-foreground">{description}</p> : null}
       </div>
-      <div className="grid min-w-0 gap-4">{children}</div>
+      {/* One shrinkable column: a wide table scrolls in its own frame, never the dialog sideways. */}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">{children}</div>
     </section>
   );
 }
