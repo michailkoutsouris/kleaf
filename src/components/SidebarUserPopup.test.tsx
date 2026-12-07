@@ -63,7 +63,7 @@ describe("Settings controls", () => {
     try {
       await openSettings();
       const about = screen.getByRole("region", { name: "About kleaf" });
-      expect(within(about).getByRole("img", { name: "kleaf" })).toHaveAttribute("src", "/logo-light.png");
+      expect(within(about).getByRole("img", { name: "kleaf" })).toHaveAttribute("src", "/logo-light.svg");
       expect(within(about).getByText("test")).toBeInTheDocument();
       expect(within(about).getByText("https://github.com/michailkoutsouris/kleaf/releases")).toBeInTheDocument();
       await userEvent.click(within(about).getByRole("button", { name: "Report an issue" }));

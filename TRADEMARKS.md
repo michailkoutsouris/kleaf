@@ -3,7 +3,7 @@
 The code of kleaf is free software under the GNU Affero General Public
 License, version 3 or later. That licence covers the code, not the name: it
 does not grant any right to the name "kleaf" or to the kleaf logo
-(`public/logo-light.png`, `public/logo-dark.png`, `public/favicon.png`),
+(`public/logo-light.svg`, `public/logo-dark.svg`, `public/favicon.png`),
 together "the marks" below. Section 7(e) of the licence allows exactly this.
 This policy says how you may use the marks, so that people can tell an
 official build from a fork.
