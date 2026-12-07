@@ -3404,8 +3404,6 @@ export const en: Record<string, string> = {
   "Expected Total Sales": "Expected Total Sales",
   "Expected Cash Sales": "Expected Cash Sales",
   "Say what happened.": "Say what happened.",
-  "Move lead": "Move lead",
-  "The lead is in this stage.": "The lead is in this stage.",
   "Classification": "Classification",
   "Production": "Production",
   "Changes here are saved right away.": "Changes here are saved right away.",

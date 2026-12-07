@@ -1,4 +1,4 @@
-import { Fragment, useRef, type ComponentType } from "react";
+import { Fragment, useRef } from "react";
 
 import { ACTION_TONES, type ActionsDialogSection } from "@/components/ui/actions-dialog";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
@@ -22,9 +22,6 @@ interface ActionsMenuProps {
   /** The trigger's name; defaults to More actions. */
   label?: string;
   disabled?: boolean;
-  /** The trigger's glyph; defaults to the dots. */
-  icon?: ComponentType<{ className?: string }>;
-  align?: "start" | "end";
 }
 
 /**
@@ -32,14 +29,7 @@ interface ActionsMenuProps {
  * record has, in groups divided by a rule. An action that cannot run now stays in the list,
  * greyed, and says why under the pointer or the keys.
  */
-export function ActionsMenu({
-  sections,
-  onAction,
-  label = t("More actions"),
-  disabled,
-  icon: Icon = MoreHorizontal,
-  align = "end",
-}: ActionsMenuProps) {
+export function ActionsMenu({ sections, onAction, label = t("More actions"), disabled }: ActionsMenuProps) {
   const chosen = useRef<string | null>(null);
   const groups = sections.filter((section) => section.options.length > 0);
 
@@ -47,11 +37,11 @@ export function ActionsMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <DataTableIconActionButton aria-label={label} disabled={disabled}>
-          <Icon />
+          <MoreHorizontal />
         </DataTableIconActionButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align={align}
+        align="end"
         onCloseAutoFocus={() => {
           const key = chosen.current;
           chosen.current = null;

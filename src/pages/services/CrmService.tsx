@@ -14,8 +14,6 @@ import {
   ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
-import { ACTION_TONES } from "@/components/ui/actions-dialog";
-import { ActionsMenu } from "@/components/ui/actions-menu";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,14 +41,11 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
   ArrowRight,
-  ArrowsLeftRight,
   Building2,
   CalendarDays,
   CheckCircle2,
   ChatCircle,
-  CircleOff,
   Clock,
-  FileText,
   GripVertical,
   Handshake,
   History,
@@ -114,17 +109,13 @@ const PIPELINE: Array<{
   stage: LeadStage;
   label: string;
   dotClassName: string;
-  tone: keyof typeof ACTION_TONES;
-  icon: typeof Handshake;
 }> = [
-  { stage: "new", label: "New", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: Plus },
-  { stage: "contacted", label: "Contacted", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: ChatCircle },
-  { stage: "offer", label: "Offer", dotClassName: "bg-muted-foreground/50", tone: "neutral", icon: FileText },
-  { stage: "won", label: "Won", dotClassName: "bg-success-solid", tone: "success", icon: CheckCircle2 },
-  { stage: "lost", label: "Lost", dotClassName: "bg-destructive", tone: "danger", icon: CircleOff },
+  { stage: "new", label: "New", dotClassName: "bg-muted-foreground/50" },
+  { stage: "contacted", label: "Contacted", dotClassName: "bg-muted-foreground/50" },
+  { stage: "offer", label: "Offer", dotClassName: "bg-muted-foreground/50" },
+  { stage: "won", label: "Won", dotClassName: "bg-success-solid" },
+  { stage: "lost", label: "Lost", dotClassName: "bg-destructive" },
 ];
-
-/** The More actions option that opens the activity log; the others are stages. */
 
 const SOURCE_LABELS: Record<string, string> = {
   referral: "Referral",
@@ -1017,7 +1008,6 @@ export default function CrmService() {
                                   className="justify-between border-t border-border p-1"
                                   onDragStart={(event) => event.stopPropagation()}
                                 >
-                                  {/* Moving is also a menu: dragging is the pointer's way, this is the keys'. */}
                                   <div className="flex items-center">
                                     <DataTableIconActionButton
                                       type="button"
@@ -1037,26 +1027,6 @@ export default function CrmService() {
                                     </DataTableIconActionButton>
                                   </div>
                                   <div className="flex items-center">
-                                    <ActionsMenu
-                                      icon={ArrowsLeftRight}
-                                      label={t("Move lead")}
-                                      sections={[
-                                        {
-                                          key: "stage",
-                                          title: t("Move lead"),
-                                          options: PIPELINE.map(({ stage, label, tone, icon }) => ({
-                                            key: stage,
-                                            icon,
-                                            accent: ACTION_TONES[tone],
-                                            title: t(label),
-                                            description: "",
-                                            enabled: lead.stage !== stage,
-                                            reason: t("The lead is in this stage."),
-                                          })),
-                                        },
-                                      ]}
-                                      onAction={(stage) => void moveLead(lead, stage as LeadStage)}
-                                    />
                                     <DataTableIconActionButton
                                       type="button"
                                       draggable={false}

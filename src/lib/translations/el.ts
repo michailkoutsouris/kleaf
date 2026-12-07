@@ -3471,8 +3471,6 @@ export const el: Record<string, string> = {
   "Expected Total Sales": "Αναμενόμενες Συνολικές Πωλήσεις",
   "Expected Cash Sales": "Αναμενόμενες Πωλήσεις Μετρητών",
   "Say what happened.": "Γράψτε τι συνέβη.",
-  "Move lead": "Μετακίνηση ευκαιρίας",
-  "The lead is in this stage.": "Η ευκαιρία βρίσκεται σε αυτό το στάδιο.",
   "Classification": "Ταξινόμηση",
   "Production": "Παραγωγή",
   "Changes here are saved right away.": "Οι αλλαγές εδώ αποθηκεύονται αμέσως.",

@@ -165,8 +165,8 @@ describe("/operations/crm", () => {
     // At rest the card is a hairline: no shadow, no lift, no module tint.
     expect(card!.className).not.toMatch(/hover:shadow|shadow-(sm|md|lg)|translate|scale|bg-primary/);
     // Its actions are icon buttons, named for assistive tech and the tooltip.
-    expect(within(card!).getAllByRole("button")).toHaveLength(5);
-    for (const name of ["New activity", "Open activity", "Move lead", "Edit lead", "Delete lead"]) {
+    expect(within(card!).getAllByRole("button")).toHaveLength(4);
+    for (const name of ["New activity", "Open activity", "Edit lead", "Delete lead"]) {
       const action = within(card!).getByRole("button", { name });
       expect(action).toHaveTextContent(/^$/);
       expect(action).toHaveAttribute("data-tip", name);
@@ -463,21 +463,6 @@ describe("/operations/crm", () => {
     for (const name of ["Νέα δραστηριότητα", "Επεξεργασία ευκαιρίας", "Διαγραφή ευκαιρίας"]) {
       expect(within(card!).getByLabelText(name)).toHaveTextContent(/^$/);
     }
-  });
-
-  it("moves a lead from its card's Move lead menu, for those who do not drag", async () => {
-    const user = userEvent.setup();
-    renderCrmService();
-
-    const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
-    await user.click(within(card!).getByRole("button", { name: "Move lead" }));
-    // The stage it is in stays listed, and says why it cannot be picked.
-    expect(screen.getByRole("menuitem", { name: "New" })).toHaveAttribute("data-tip", "The lead is in this stage.");
-    await user.click(screen.getByRole("menuitem", { name: "Offer" }));
-
-    await waitFor(() => {
-      expect(updateLeadStageMock).toHaveBeenCalledWith("LED-1", "offer");
-    });
   });
 
   it("says under the title why a lead cannot be saved", async () => {

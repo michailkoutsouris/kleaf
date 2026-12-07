@@ -2908,8 +2908,6 @@ export const fr: Record<string, string> = {
   "Expected Total Sales": "Ventes totales attendues",
   "Expected Cash Sales": "Ventes en espèces attendues",
   "Say what happened.": "Indiquez ce qui s'est passé.",
-  "Move lead": "Déplacer le prospect",
-  "The lead is in this stage.": "Le prospect est à cette étape.",
   "Classification": "Classification",
   "Production": "Production",
   "Changes here are saved right away.": "Les modifications faites ici sont enregistrées immédiatement.",
