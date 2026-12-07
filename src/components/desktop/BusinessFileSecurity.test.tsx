@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { BusinessFileKeysSection, BusinessFileSecuritySection } from "@/components/desktop/BusinessFileSecurity";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/lib/desktop";
 
 const toast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
@@ -13,7 +13,7 @@ const NEW_KEY = "ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567-ABCD-EFGH-IJKL-MNOP-QRS
 const OLD_KEY = "WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ-WXYZ";
 const DATABASE_KEY = "ab".repeat(32);
 
-function fakeDesktop(overrides: Partial<KorvinDesktop> = {}) {
+function fakeDesktop(overrides: Partial<KleafDesktop> = {}) {
   return {
     changePassphrase: vi.fn(async () => ({ status: 200, body: null })),
     reissueRecoveryKey: vi.fn(async () => ({ status: 200, body: { recoveryKey: NEW_KEY } })),
@@ -23,7 +23,7 @@ function fakeDesktop(overrides: Partial<KorvinDesktop> = {}) {
     rememberOnThisComputer: vi.fn(async () => ({ status: 200, body: null })),
     forgetOnThisComputer: vi.fn(async () => ({ status: 200, body: null })),
     ...overrides,
-  } as unknown as KorvinDesktop;
+  } as unknown as KleafDesktop;
 }
 
 function setup(api = fakeDesktop()) {

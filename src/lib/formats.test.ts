@@ -5,9 +5,9 @@ import presetFile from "../../data/country-presets.json";
 const presets = presetFile.presets;
 
 // The desktop shell hands the computer's locale to the UI as
-// `korvinDesktop.systemLocale` (desktop/preload.ts); the helper reads it on load.
+// `kleafDesktop.systemLocale` (desktop/preload.ts); the helper reads it on load.
 async function formatsOn(systemLocale: string | undefined) {
-  vi.stubGlobal("korvinDesktop", systemLocale === undefined ? undefined : { systemLocale });
+  vi.stubGlobal("kleafDesktop", systemLocale === undefined ? undefined : { systemLocale });
   vi.resetModules();
   return import("@/lib/formats");
 }

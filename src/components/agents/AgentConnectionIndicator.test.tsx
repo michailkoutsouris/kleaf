@@ -3,14 +3,14 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { AgentConnectionIndicator } from "@/components/agents/AgentConnectionIndicator";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/lib/desktop";
 
 const grants = vi.hoisted(() => ({ rows: [] as Array<{ agentName: string; enabled: boolean; connected: boolean }> }));
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants.rows, dataUpdatedAt: 1 }) }));
 
 async function indicator(on: boolean, rows: typeof grants.rows) {
   grants.rows = rows;
-  const api = { localConnector: vi.fn(async () => ({ on })) } as unknown as KorvinDesktop;
+  const api = { localConnector: vi.fn(async () => ({ on })) } as unknown as KleafDesktop;
   const view = render(
     <MemoryRouter>
       <AgentConnectionIndicator api={api} />

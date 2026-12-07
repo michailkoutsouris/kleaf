@@ -15,7 +15,7 @@ async function createdAndRestored() {
   const { service, path } = await freshBusinessFile();
   await service.setBackupFolder(await tempFolder());
   const backup = await service.backUp();
-  const restored = join(await tempFolder(), "Restored business.korvin");
+  const restored = join(await tempFolder(), "Restored business.kleaf");
   await service.restore(backup.path!, { passphrase: PASSPHRASE }, restored);
   await service.lock();
   return [path, restored];
@@ -55,7 +55,7 @@ describe("a business file folder in the file manager", () => {
   it.runIf(process.platform === "linux")("on Linux, gets a .directory file with the app's icon and type name for KDE", async () => {
     for (const path of await createdAndRestored()) {
       expect(await readFile(join(path, ".directory"), "utf8")).toBe(
-        "[Desktop Entry]\nIcon=lm-korvin\nComment=kleaf business file\n",
+        "[Desktop Entry]\nIcon=kleaf\nComment=kleaf business file\n",
       );
       expect(await filesIn(path)).toEqual([BUSINESS_FILE.database, BUSINESS_FILE.envelope, ".directory"].sort());
     }

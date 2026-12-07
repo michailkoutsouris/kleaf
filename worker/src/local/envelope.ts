@@ -52,7 +52,7 @@ export type RecoverySlot = WrappedKey & { kdf: "hkdf-sha256" };
 export type KeyringSlot = WrappedKey & { kdf: "hkdf-sha256" };
 
 export type KeyEnvelope = {
-  format: "lm-korvin-key-envelope";
+  format: "kleaf-key-envelope";
   version: 1;
   fileId: string;
   slots: { passphrase: PassphraseSlot; recovery: RecoverySlot; keyring?: KeyringSlot };
@@ -64,7 +64,7 @@ const encoder = new TextEncoder();
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const aad = (fileId: string, slot: SlotName) =>
-  encoder.encode(`lm-korvin/key-envelope/v1/${fileId}/${slot}`);
+  encoder.encode(`kleaf/key-envelope/v1/${fileId}/${slot}`);
 
 function deriveArgon2(passphrase: string, salt: Uint8Array, params: Argon2Params) {
   return argon2id({
@@ -81,7 +81,7 @@ function deriveArgon2(passphrase: string, salt: Uint8Array, params: Argon2Params
 async function deriveHkdf(secret: Uint8Array, salt: Uint8Array, slot: "recovery" | "keyring") {
   const ikm = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "HKDF", hash: "SHA-256", salt, info: encoder.encode(`lm-korvin ${slot} slot v1`) },
+    { name: "HKDF", hash: "SHA-256", salt, info: encoder.encode(`kleaf ${slot} slot v1`) },
     ikm,
     256,
   );
@@ -191,7 +191,7 @@ export async function createEnvelope(
   const fileId = crypto.randomUUID();
   const { slot: recovery, recoveryKey } = await newRecoverySlot(fileId, dataKey);
   const envelope: KeyEnvelope = {
-    format: "lm-korvin-key-envelope",
+    format: "kleaf-key-envelope",
     version: 1,
     fileId,
     slots: { passphrase: await passphraseSlot(fileId, dataKey, passphrase, argon2), recovery },
@@ -264,7 +264,7 @@ export function parseEnvelope(text: string): KeyEnvelope {
   } catch {
     // reported below
   }
-  if (parsed?.format !== "lm-korvin-key-envelope" || !parsed.slots?.passphrase || !parsed.slots.recovery) {
+  if (parsed?.format !== "kleaf-key-envelope" || !parsed.slots?.passphrase || !parsed.slots.recovery) {
     throw businessFileDamaged();
   }
   if (parsed.version !== 1) {

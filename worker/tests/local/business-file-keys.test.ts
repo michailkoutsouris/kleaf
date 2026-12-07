@@ -173,7 +173,7 @@ describe("backups around a key change", () => {
 
     const restorer = createLocalService({ argon2: ARGON2_FLOOR });
     onTestFinished(() => restorer.lock());
-    const target = async () => join(await tempFolder(), "Restored.korvin");
+    const target = async () => join(await tempFolder(), "Restored.kleaf");
     await restorer.restore(before, { passphrase: PASSPHRASE }, await target());
     await expect(restorer.restore(after, { passphrase: PASSPHRASE }, await target())).rejects.toMatchObject({
       code: "WRONG_PASSPHRASE",

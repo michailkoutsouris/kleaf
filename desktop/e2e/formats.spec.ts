@@ -1,5 +1,5 @@
 // Formats follow the computer's locale, and the in-app override, whatever the
-// interface language. With KORVIN_APP set this runs on the packaged test build
+// interface language. With KLEAF_APP set this runs on the packaged test build
 // (Seam 3). The dashboard's values join once the sales modules run on the
 // business file; until then it has none to format.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -57,7 +57,7 @@ test("under a German computer locale the English app formats the German way, unt
   const german = germanComputer();
   test.skip(!german, "this OS sets its locale per account, not per process");
   ({ app, page } = await launch(space.userData, german!.env, german!.switches));
-  await createBusinessFile(app, page, join(space.dir, "Formats.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Formats.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Anna Format");
   await setBusinessCurrency(page, "GBP");

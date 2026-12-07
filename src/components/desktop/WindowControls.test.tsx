@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { hasTrafficLights, WindowControls } from "@/components/desktop/WindowControls";
-import type { KorvinDesktop, WindowState } from "@/lib/desktop";
+import type { KleafDesktop, WindowState } from "@/lib/desktop";
 
 function fakeDesktop(controls: "native" | "custom", platform = "win32") {
   let notify: (state: WindowState) => void = () => {};
@@ -16,7 +16,7 @@ function fakeDesktop(controls: "native" | "custom", platform = "win32") {
       notify = callback;
       return () => {};
     }),
-  } as unknown as KorvinDesktop;
+  } as unknown as KleafDesktop;
   return { api, setState: (state: WindowState) => act(() => notify(state)) };
 }
 

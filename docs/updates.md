@@ -72,10 +72,9 @@ distribution's mirrors.
 
 ## Upgrading from an earlier build
 
-Install the first kleaf release manually from the [release page](https://github.com/michailkoutsouris/kleaf/releases).
-Earlier builds allow requests to the old release path only, so they cannot
-follow GitHub's redirect to the renamed repository. kleaf uses the same local
-app data and opens existing `.korvin` business files.
+kleaf 1.0.4 starts afresh. It keeps its settings in a new folder, and it opens
+only business files and backups made by 1.0.4 or later: one made by 1.0.3 or
+earlier does not open in it.
 
 ## Turning it off
 

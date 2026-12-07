@@ -40,7 +40,7 @@ const QUOTE: QuoteRecord = {
 };
 
 const PROFILE = {
-  companyName: "Korvin Workshop",
+  companyName: "Kleaf Workshop",
   taxId: "GB123456789",
   taxOffice: "",
   businessProfession: "Repairs",
@@ -59,7 +59,7 @@ describe("a quote as a document for the customer", () => {
     expect(document).toMatchObject({
       title: "Quote / Pro-forma invoice QUO-00007",
       fileName: "Quote Pro-forma invoice QUO-00007.pdf",
-      business: { name: "Korvin Workshop", details: ["High Street 1, SW1A 1AA London", "Repairs", "VAT / Tax ID GB123456789"] },
+      business: { name: "Kleaf Workshop", details: ["High Street 1, SW1A 1AA London", "Repairs", "VAT / Tax ID GB123456789"] },
       customer: { name: "Acme Ltd", details: ["buy@acme.example"] },
       facts: [
         ["Issue date", "25/11/2026"],
@@ -77,7 +77,7 @@ describe("a quote as a document for the customer", () => {
       total: ["Amount due", "£288.00"],
       notes: "Delivery within a week.",
       to: "buy@acme.example",
-      subject: "Quote / Pro-forma invoice QUO-00007 · Korvin Workshop",
+      subject: "Quote / Pro-forma invoice QUO-00007 · Kleaf Workshop",
     });
     expect(document.body).toBe(
       [
@@ -85,7 +85,7 @@ describe("a quote as a document for the customer", () => {
         "",
         "Please find attached our quote QUO-00007 for £288.00, valid until 24/12/2026.",
         "",
-        "Korvin Workshop",
+        "Kleaf Workshop",
       ].join("\n"),
     );
   });

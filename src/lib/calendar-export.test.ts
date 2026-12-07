@@ -83,7 +83,7 @@ describe("calendar export", () => {
 
     expect(files).toHaveLength(1);
     expect(files[0].fileName).toBe("sales-and-ops.ics");
-    expect(files[0].content).toContain("X-KORVIN-CALENDAR-ID:sales");
+    expect(files[0].content).toContain("X-KLEAF-CALENDAR-ID:sales");
     expect(files[0].content).not.toContain("BEGIN:VEVENT");
   });
 });

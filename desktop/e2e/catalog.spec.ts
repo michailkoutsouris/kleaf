@@ -24,7 +24,7 @@ const row = (page: Page, text: string) => page.getByRole("row").filter({ hasText
 /** A new business file with a default location (every catalog item has one), on the products and services page. */
 async function openCatalog(name: string) {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, `${name}.korvin`));
+  await createBusinessFile(app, page, join(space.dir, `${name}.kleaf`));
   const saved = await page.evaluate(() =>
     fetch("/api/rpc/locations.upsertLocation", {
       method: "POST",

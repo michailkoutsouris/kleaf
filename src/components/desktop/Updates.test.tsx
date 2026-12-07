@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AboutSettingsCard } from "@/components/AboutDialog";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
-import type { KorvinDesktop, UpdateState } from "@/lib/desktop";
+import type { KleafDesktop, UpdateState } from "@/lib/desktop";
 import { setLanguage } from "@/lib/i18n";
 
 const toast = vi.fn();
@@ -25,7 +25,7 @@ function fakeDesktop(state: Partial<UpdateState> = {}, restartReply = { status: 
       return () => (listener = undefined);
     }),
   };
-  return { api: api as unknown as KorvinDesktop, mocks: api, announce: (next: Partial<UpdateState>) => listener?.({ ...STATE, ...next }) };
+  return { api: api as unknown as KleafDesktop, mocks: api, announce: (next: Partial<UpdateState>) => listener?.({ ...STATE, ...next }) };
 }
 
 beforeEach(() => setLanguage("en"));

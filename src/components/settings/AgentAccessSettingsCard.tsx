@@ -27,7 +27,7 @@ import {
   type AgentGrant,
   type AgentGrantSwitches,
 } from "@/lib/agent-grants-storage";
-import { desktopErrorText, type KorvinDesktop, type LocalConnectorState } from "@/lib/desktop";
+import { desktopErrorText, type KleafDesktop, type LocalConnectorState } from "@/lib/desktop";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
 
-export function AgentAccessSettingsCard({ api }: { api: KorvinDesktop }) {
+export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
   const { toast } = useToast();
   const [connector, setConnector] = useState<LocalConnectorState>();
   const [saving, setSaving] = useState(false);
@@ -253,7 +253,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
   );
 }
 
-function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KorvinDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
+function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
   const { toast } = useToast();
   const [agentName, setAgentName] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -285,12 +285,12 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KorvinDesk
   };
 
   if (token) {
-    const env = { LMK_GRANT: token, ...(setup?.connectorDir ? { LMK_CONNECTOR_DIR: setup.connectorDir } : {}) };
+    const env = { KLEAF_GRANT: token, ...(setup?.connectorDir ? { KLEAF_CONNECTOR_DIR: setup.connectorDir } : {}) };
     const config = JSON.stringify({ mcpServers: { "kleaf": { command: setup?.bridgePath, args: [], env } } }, null, 2);
     return (
       <FormDialogShell
         title={t("The agent's token")}
-        description={t("Give the agent this token as LMK_GRANT in its MCP settings. It is shown only now.")}
+        description={t("Give the agent this token as KLEAF_GRANT in its MCP settings. It is shown only now.")}
         contentClassName="sm:max-w-lg"
       >
         <p aria-label={t("Token")} className="kleaf-secret-text text-sm">

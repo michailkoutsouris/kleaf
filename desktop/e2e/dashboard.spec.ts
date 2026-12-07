@@ -2,7 +2,7 @@
 // SQLite; email digests removed"): its page data and Needs attention load from
 // the business file, each item opens its record, and the desktop shell shows
 // one OS notification per app start, after the first unlock, when something
-// needs attention. With KORVIN_APP set this runs on the packaged test build.
+// needs attention. With KLEAF_APP set this runs on the packaged test build.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -83,7 +83,7 @@ async function recordNotifications(electronApp: ElectronApplication) {
 
 test("the dashboard loads from the business file, and Needs attention lists the seeded records and opens each lot and lead", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Dashboard Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Dashboard Test.kleaf"));
   const failures: string[] = [];
   page.on("response", (response) => {
     if (/\/api\/rpc\/(pageData\.getDashboardPageData|reminders\.listReminders)$/.test(response.url()) && !response.ok()) {
@@ -121,7 +121,7 @@ test("the dashboard loads from the business file, and Needs attention lists the 
 
 test("one OS notification per app start, after the first unlock, and only when something needs attention", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Notice Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Notice Test.kleaf"));
   // Creating the business file is not an unlock: nothing is shown yet.
   await rpc("locations.upsertLocation", { name: "Shop", type: "store" });
   await rpc("inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
@@ -131,26 +131,26 @@ test("one OS notification per app start, after the first unlock, and only when s
   ({ app, page } = await launch(space.userData));
   const notices = await recordNotifications(app);
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await expect.poll(notices).toEqual([{ title: "kleaf", body: "2 items need attention" }]);
 
   // Locking and unlocking in the same run shows nothing more.
   await clickMenu(app, "lock");
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await page.waitForLoadState("networkidle");
   expect(await notices()).toHaveLength(1);
 });
 
 test("no OS notification when nothing needs attention", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Quiet Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Quiet Test.kleaf"));
   await app.close();
 
   ({ app, page } = await launch(space.userData));
   const notices = await recordNotifications(app);
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await expect(page.getByText("No sales or bills have been recorded yet.", { exact: false })).toBeVisible();
   // The notice is read after the unlock answers; give it the time the case above needs.
   await page.waitForTimeout(2_000);

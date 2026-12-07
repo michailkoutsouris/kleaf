@@ -8,7 +8,7 @@
   try {
     // Preferences belong to this computer (there are no user accounts).
     var rawVisualPreferences = window.localStorage.getItem(
-      "korvin:visual-preferences",
+      "kleaf:visual-preferences",
     );
     var visualPreferences = rawVisualPreferences
       ? JSON.parse(rawVisualPreferences)

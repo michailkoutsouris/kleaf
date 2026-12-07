@@ -14,7 +14,7 @@ export type CachedVisualPreferences = {
   updatedAt: number;
 };
 
-const VISUAL_PREFERENCES_STORAGE_KEY = "korvin:visual-preferences";
+const VISUAL_PREFERENCES_STORAGE_KEY = "kleaf:visual-preferences";
 const VISUAL_SETTLE_MS = 250;
 
 const normalizeVisualLanguage = (language?: string | null): Language =>
@@ -62,9 +62,9 @@ function markVisualPreferencesSettling(root: HTMLElement) {
     return;
   }
 
-  window.clearTimeout(window.korvinVisualPreferenceSettleTimer);
+  window.clearTimeout(window.kleafVisualPreferenceSettleTimer);
   root.dataset.kleafVisualSettling = "true";
-  window.korvinVisualPreferenceSettleTimer = window.setTimeout(() => {
+  window.kleafVisualPreferenceSettleTimer = window.setTimeout(() => {
     delete root.dataset.kleafVisualSettling;
   }, VISUAL_SETTLE_MS);
 }
@@ -138,6 +138,6 @@ export function applyVisualPreferences(
 
 declare global {
   interface Window {
-    korvinVisualPreferenceSettleTimer?: number;
+    kleafVisualPreferenceSettleTimer?: number;
   }
 }

@@ -24,7 +24,7 @@ kill_tree() {
 
 run_app() {
   user_data="$work/user-data"
-  KORVIN_USER_DATA_DIR="$user_data" sh -c "$1" </dev/null >"$work/app.log" 2>&1 &
+  KLEAF_USER_DATA_DIR="$user_data" sh -c "$1" </dev/null >"$work/app.log" 2>&1 &
   pid=$!
   # The app has started once Electron writes to its user-data folder.
   until [ -n "$(ls -A "$user_data" 2>/dev/null)" ]; do

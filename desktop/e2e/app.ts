@@ -6,19 +6,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The unpackaged app's entry: this checkout's build, or another one's (KORVIN_MAIN, e.g. an older version). */
-export const MAIN = process.env.KORVIN_MAIN || fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+/** The unpackaged app's entry: this checkout's build, or another one's (KLEAF_MAIN, e.g. an older version). */
+export const MAIN = process.env.KLEAF_MAIN || fileURLToPath(new URL("../build/main.cjs", import.meta.url));
 /**
  * The packaged test build's executable, when the suite drives it (Seam 3);
  * otherwise the unpackaged app from the repository.
  */
-export const PACKAGED = process.env.KORVIN_APP || null;
+export const PACKAGED = process.env.KLEAF_APP || null;
 export const PASSPHRASE = "correct horse battery staple";
 /**
- * Chromium switches for the test machine, not the app (KORVIN_TEST_SWITCHES, space-separated):
+ * Chromium switches for the test machine, not the app (KLEAF_TEST_SWITCHES, space-separated):
  * CI's Windows runners have a 1024-pixel screen, too narrow for the desktop layout the tests use.
  */
-const TEST_SWITCHES = process.env.KORVIN_TEST_SWITCHES?.split(" ").filter(Boolean) ?? [];
+const TEST_SWITCHES = process.env.KLEAF_TEST_SWITCHES?.split(" ").filter(Boolean) ?? [];
 
 /** A temp folder for one test: the app's user data and the business files. */
 export async function workspace() {
@@ -46,8 +46,8 @@ export async function launch(
   const app = await electron.launch({
     // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
     ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
-    // Hidden windows, so a run doesn't take over the screen; KORVIN_FOREGROUND=1 shows them.
-    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...(process.env.KORVIN_FOREGROUND === "1" ? {} : { KORVIN_BACKGROUND_WINDOWS: "1" }), ...env },
+    // Hidden windows, so a run doesn't take over the screen; KLEAF_FOREGROUND=1 shows them.
+    env: { ...process.env, KLEAF_USER_DATA_DIR: userData, ...(process.env.KLEAF_FOREGROUND === "1" ? {} : { KLEAF_BACKGROUND_WINDOWS: "1" }), ...env },
   });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.
@@ -66,7 +66,7 @@ export async function launch(
 export function startAgain(userData: string, args: string[]) {
   const [command, ...before] = PACKAGED ? [PACKAGED] : [createRequire(import.meta.url)("electron") as string, MAIN];
   const run = spawnSync(command, [...before, ...args], {
-    env: { ...process.env, KORVIN_USER_DATA_DIR: userData },
+    env: { ...process.env, KLEAF_USER_DATA_DIR: userData },
     timeout: 60_000,
   });
   if (run.status !== 0) throw new Error(`The second start exited with ${run.status ?? run.signal}: ${run.stderr}`);
@@ -180,7 +180,7 @@ export async function answerBackupFolderStep(app: ElectronApplication, page: Pag
   } else {
     await page.getByRole("button", { name: "Not now" }).click();
   }
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 }
 
 export async function unlock(page: Page, passphrase = PASSPHRASE) {
@@ -206,7 +206,7 @@ export async function addCustomer(page: Page, fullName: string) {
 }
 
 export async function goTo(page: Page, path: string) {
-  await page.goto(`app://korvin${path}`);
+  await page.goto(`app://kleaf${path}`);
 }
 
 /** Chooses the business currency (an ISO 4217 code) in Settings and saves it if it changed. */
@@ -328,7 +328,7 @@ export function openBusinessDatabase(file: string, databaseKey: string) {
 export async function revealedKey(page: Page): Promise<string> {
   const { body } = await page.evaluate(
     (passphrase) =>
-      (window as never as { korvinDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).korvinDesktop.revealKey(
+      (window as never as { kleafDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).kleafDesktop.revealKey(
         passphrase,
       ),
     PASSPHRASE,

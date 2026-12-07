@@ -23,7 +23,7 @@ export const VIEW_OPTIONS: Array<{ value: CalendarView; label: string }> = [
 ];
 
 const DEFAULT_CALENDAR_VIEW: CalendarView = "timeGridWeek";
-export const CALENDAR_VIEW_STORAGE_KEY = "korvin_operations_calendar_view";
+export const CALENDAR_VIEW_STORAGE_KEY = "kleaf_operations_calendar_view";
 export const CALENDAR_VIEW_VALUES = new Set<CalendarView>(
   VIEW_OPTIONS.map((view) => view.value),
 );

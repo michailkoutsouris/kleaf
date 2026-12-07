@@ -12,7 +12,7 @@ import { Mail, Printer, X } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { desktop, desktopErrorText, mailtoHref, type KorvinDesktop } from "@/lib/desktop";
+import { desktop, desktopErrorText, mailtoHref, type KleafDesktop } from "@/lib/desktop";
 import { getLanguage, t } from "@/lib/i18n";
 import type { InvoiceLanguage } from "@/lib/invoices-storage";
 import { api as rpc } from "@/lib/rpc-api";
@@ -37,7 +37,7 @@ export function PaymentReminderDialog({
 }: {
   customer: { id: string; name: string };
   onClose: () => void;
-  api?: KorvinDesktop;
+  api?: KleafDesktop;
 }) {
   const { toast } = useToast();
   const [language, setLanguage] = useState<InvoiceLanguage>(getLanguage());

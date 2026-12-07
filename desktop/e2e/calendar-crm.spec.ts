@@ -20,7 +20,7 @@ test.afterEach(async () => {
 
 /** The calendar page in its Agenda view, which lists every event of the week whatever its time of day. */
 async function openCalendar(page: Page) {
-  await page.evaluate(() => localStorage.setItem("korvin_operations_calendar_view", "listWeek"));
+  await page.evaluate(() => localStorage.setItem("kleaf_operations_calendar_view", "listWeek"));
   await goTo(page, "/operations/calendar");
   await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
 }
@@ -34,7 +34,7 @@ async function openEvent(page: Page, title: string) {
 test("the owner adds, edits and deletes events and local calendars, sees them in History and exports the calendar", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Calendar Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Calendar Test.kleaf"));
   await openCalendar(page);
   await expect(page.getByRole("radio", { name: /Timeline/ })).toHaveCount(0);
 
@@ -132,7 +132,7 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
 test("the owner works a lead through the pipeline to a customer", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "CRM Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "CRM Test.kleaf"));
   await goTo(page, "/operations/crm");
 
   await page.getByRole("button", { name: "New lead" }).first().click();

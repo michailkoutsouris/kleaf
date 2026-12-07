@@ -36,7 +36,7 @@ async function addLocation(page: Page, name: string, type?: string) {
 test("the owner adds, edits and deletes locations and changes the default", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Locations Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Locations Test.kleaf"));
   await goTo(page, "/operations/locations");
   await expect(page.getByText("No locations yet").first()).toBeVisible();
 
@@ -70,7 +70,7 @@ test("the owner adds, edits and deletes locations and changes the default", asyn
 test("the location picker pre-selects the default and quick-adds a new location", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Picker Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Picker Test.kleaf"));
   await goTo(page, "/operations/locations");
   await addLocation(page, "Central Warehouse");
   await addLocation(page, "Downtown Store", "Store");
@@ -97,7 +97,7 @@ test("the location picker pre-selects the default and quick-adds a new location"
 test("with the business profile left empty, every page on the business file works", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Empty Profile.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Empty Profile.kleaf"));
   // A page whose module is not on the business file yet gets 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
@@ -124,7 +124,7 @@ test("with the business profile left empty, every page on the business file work
 test("settings and the business profile survive lock and restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Settings Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Settings Test.kleaf"));
   await goTo(page, "/settings/organization");
 
   await page.getByRole("textbox", { name: "Company Name" }).fill("Example Workshop Ltd");

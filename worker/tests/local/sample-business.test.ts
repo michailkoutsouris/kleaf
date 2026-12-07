@@ -36,7 +36,7 @@ const call = (service: LocalService, name: string, args: Record<string, unknown>
 
 /** `today` undefined: the generator's own default date. */
 async function generated(seed: number, today: string | undefined = TODAY) {
-  const path = join(await tempFolder(), `Sample ${seed}.korvin`);
+  const path = join(await tempFolder(), `Sample ${seed}.kleaf`);
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await generateSampleBusiness(service, path, { seed, today });
   await service.lock();

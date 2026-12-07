@@ -26,9 +26,9 @@ import type { LocalService } from "./service";
 
 export const CONNECTOR_SOCKET = "agent.sock";
 
-/** The connector's folder: <home>/.lm-korvin, as the bridge computes it (LMK_CONNECTOR_DIR overrides both). */
+/** The connector's folder: <home>/.kleaf, as the bridge computes it (KLEAF_CONNECTOR_DIR overrides both). */
 export const connectorDir = (env: NodeJS.ProcessEnv = process.env) =>
-  env.LMK_CONNECTOR_DIR || join(userInfo().homedir, ".lm-korvin");
+  env.KLEAF_CONNECTOR_DIR || join(userInfo().homedir, ".kleaf");
 
 /** The peer check's native addon, built by native/build.ts into `nativeDir` and loaded at the first connection. */
 export function nativePeerUid(nativeDir: string): (fd: number) => number {
@@ -70,7 +70,7 @@ interface Listening {
  */
 function listenOnPipe(exe: string, dir: string | undefined, serve: (stream: Duplex) => void, gone: () => void) {
   return new Promise<Listening>((resolve, reject) => {
-    const child = spawn(exe, [], { env: dir ? { ...process.env, LMK_CONNECTOR_DIR: dir } : process.env, windowsHide: true });
+    const child = spawn(exe, [], { env: dir ? { ...process.env, KLEAF_CONNECTOR_DIR: dir } : process.env, windowsHide: true });
     const clients = new Map<string, Duplex>();
     const exited = new Promise<void>((done) => child.once("close", () => done()));
     let address = "";

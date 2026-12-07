@@ -23,7 +23,7 @@ const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText
 test("the owner records a staff member without a job title, adds one later and logs a shift", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Staff Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Staff Test.kleaf"));
   // A staff member needs a location; the dialog pre-selects the default one.
   await goTo(page, "/operations/locations");
   await page.getByRole("button", { name: "New location" }).first().click();

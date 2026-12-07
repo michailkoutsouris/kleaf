@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DiscreetModeToggle } from "@/components/discreet/DiscreetModeToggle";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/lib/desktop";
 import { requestDiscreetOff } from "@/lib/discreet-mode";
 import { isDiscreet, setDiscreet } from "@/lib/formats";
 
@@ -17,7 +17,7 @@ const fakeDesktop = () =>
         ? { status: 200, body: { ok: true } }
         : { status: 401, body: { code: "WRONG_PASSPHRASE", message: "That passphrase is not right." } },
     ),
-  }) as unknown as KorvinDesktop & { checkPassphrase: ReturnType<typeof vi.fn> };
+  }) as unknown as KleafDesktop & { checkPassphrase: ReturnType<typeof vi.fn> };
 
 afterEach(() => act(() => setDiscreet(false)));
 

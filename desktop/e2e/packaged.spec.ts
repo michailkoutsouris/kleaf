@@ -1,5 +1,5 @@
 // The first-milestone acceptance and the feasibility spike's checks (#12). With
-// KORVIN_APP set, these drive the installed test build: CI runs them on every
+// KLEAF_APP set, these drive the installed test build: CI runs them on every
 // target with all outbound traffic blocked and monitored (desktop/e2e/offline-run.ts).
 // Measurements go to test-results/measurements for docs/packaging-spike.md.
 import AxeBuilder from "@axe-core/playwright";
@@ -54,7 +54,7 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
   const folder = join(space.dir, "Backup drive");
   await mkdir(folder);
   // Setup asks for no business profile: it ends on the dashboard.
-  const recoveryKey = await createBusinessFile(app, page, join(space.dir, "Milestone.korvin"), folder);
+  const recoveryKey = await createBusinessFile(app, page, join(space.dir, "Milestone.kleaf"), folder);
 
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Milestone Customer");
@@ -91,12 +91,12 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
   await page.getByRole("button", { name: "Restore a backup" }).click();
   await answerOpenDialog(app, join(carried, backup));
   await page.getByRole("button", { name: "Choose backup file" }).click();
-  const restored = join(space.dir, "Restored.korvin");
+  const restored = join(space.dir, "Restored.kleaf");
   await answerSaveDialog(app, restored);
   await page.getByLabel("Passphrase", { exact: true }).fill("not the passphrase");
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("The passphrase is not correct. Check it and try again.");
-  expect(await readdir(space.dir)).not.toContain("Restored.korvin");
+  expect(await readdir(space.dir)).not.toContain("Restored.kleaf");
 
   await page.getByRole("button", { name: "Use the recovery key instead" }).click();
   await page.getByLabel("Recovery key", { exact: true }).fill(recoveryKey);
@@ -106,26 +106,26 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
   expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
 
   // CI restores this backup on the other operating systems too (the next test).
-  if (process.env.KORVIN_EXPORT_BACKUP) {
-    const out = join(process.env.KORVIN_EXPORT_BACKUP, `${process.platform}-${process.arch}`);
+  if (process.env.KLEAF_EXPORT_BACKUP) {
+    const out = join(process.env.KLEAF_EXPORT_BACKUP, `${process.platform}-${process.arch}`);
     await mkdir(out, { recursive: true });
-    await copyFile(join(carried, backup), join(out, "milestone.korvin-backup"));
+    await copyFile(join(carried, backup), join(out, "milestone.kleaf-backup"));
     await writeFile(join(out, "expected.json"), JSON.stringify({ recoveryKey, id, checksum }));
   }
 });
 
 test("backups made on other computers restore here with their recovery keys, with the same customer and attachment", async () => {
-  const from = process.env.KORVIN_FOREIGN_BACKUPS;
-  test.skip(!from, "set KORVIN_FOREIGN_BACKUPS to a folder of exported milestone backups");
+  const from = process.env.KLEAF_FOREIGN_BACKUPS;
+  test.skip(!from, "set KLEAF_FOREIGN_BACKUPS to a folder of exported milestone backups");
   test.setTimeout(300_000);
   const restoredFrom: Record<string, boolean> = {};
   for (const origin of await readdir(from!)) {
     const expected = JSON.parse(await readFile(join(from!, origin, "expected.json"), "utf8"));
     ({ app, page } = await launch(join(space.dir, `clean computer for ${origin}`)));
     await page.getByRole("button", { name: "Restore a backup" }).click();
-    await answerOpenDialog(app, join(from!, origin, "milestone.korvin-backup"));
+    await answerOpenDialog(app, join(from!, origin, "milestone.kleaf-backup"));
     await page.getByRole("button", { name: "Choose backup file" }).click();
-    await answerSaveDialog(app, join(space.dir, `From ${origin}.korvin`));
+    await answerSaveDialog(app, join(space.dir, `From ${origin}.kleaf`));
     await page.getByRole("button", { name: "Use the recovery key instead" }).click();
     await page.getByLabel("Recovery key", { exact: true }).fill(expected.recoveryKey);
     await page.getByRole("button", { name: "Restore", exact: true }).click();
@@ -159,7 +159,7 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
   ({ app, page } = await launch(space.userData));
   const folder = join(space.dir, "Backup drive");
   await mkdir(folder);
-  await createBusinessFile(app, page, join(space.dir, "Marker.korvin"), folder);
+  await createBusinessFile(app, page, join(space.dir, "Marker.kleaf"), folder);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Plaintextmarker Zq8Lm Customer");
   const id = await customerId(page, "Plaintextmarker Zq8Lm Customer");
@@ -188,11 +188,11 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
     win32: process.env.LOCALAPPDATA ?? "",
   }[process.platform as "darwin"] ?? (process.env.XDG_CACHE_HOME || join(places.home!, ".cache"));
   const owned = [space.dir, places.logs, places.crashDumps].filter(Boolean) as string[];
-  for (const name of ["kleaf", "LM Korvin", "com.lmkorvin.desktop", "lm-korvin"]) owned.push(join(cache, name));
+  for (const name of ["kleaf", "app.kleaf.desktop"]) owned.push(join(cache, name));
   if (process.platform === "darwin") {
     owned.push(
-      join(places.home!, "Library/Saved Application State/com.lmkorvin.desktop.savedState"),
-      join(execFileSync("getconf", ["DARWIN_USER_CACHE_DIR"], { encoding: "utf8" }).trim(), "com.lmkorvin.desktop"),
+      join(places.home!, "Library/Saved Application State/app.kleaf.desktop.savedState"),
+      join(execFileSync("getconf", ["DARWIN_USER_CACHE_DIR"], { encoding: "utf8" }).trim(), "app.kleaf.desktop"),
     );
   }
 
@@ -235,11 +235,11 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
 
 test("the shipped business file runs with WAL, full synchronous commits, memory-only temporary storage, foreign keys and the SQLCipher v4 format", async () => {
   ({ app, page } = await launch(space.userData));
-  const path = join(space.dir, "Settings.korvin");
+  const path = join(space.dir, "Settings.kleaf");
   await createBusinessFile(app, page, path);
 
   const { body } = await page.evaluate(() =>
-    (window as never as { korvinDesktop: { status(): Promise<{ body: { connections: Record<string, Record<string, unknown>> } }> } }).korvinDesktop.status(),
+    (window as never as { kleafDesktop: { status(): Promise<{ body: { connections: Record<string, Record<string, unknown>> } }> } }).kleafDesktop.status(),
   );
   const shipped = {
     journalMode: "wal",
@@ -279,12 +279,12 @@ test("a standard SQLCipher tool opens a copy of the business file with its revea
   const sqlcipher = process.env.SQLCIPHER;
   test.skip(!sqlcipher, "set SQLCIPHER to a SQLCipher command-line tool");
   ({ app, page } = await launch(space.userData));
-  const path = join(space.dir, "Interop.korvin");
+  const path = join(space.dir, "Interop.kleaf");
   await createBusinessFile(app, page, path);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Read By SQLCipher");
   const { body } = await page.evaluate((passphrase) =>
-    (window as never as { korvinDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).korvinDesktop.revealKey(passphrase),
+    (window as never as { kleafDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).kleafDesktop.revealKey(passphrase),
   PASSPHRASE);
   // docs/open-with-sqlcipher.md: lock first, work on a copy, key it first, SQLCipher 4 settings.
   await clickMenu(app, "lock");
@@ -305,13 +305,13 @@ test("a standard SQLCipher tool opens a copy of the business file with its revea
 const powershell = (script: string, env: Record<string, string>) =>
   execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, ...env } });
 
-// Explorer's verbs on the folder at $env:KORVIN_PATH, without their accelerator marks.
+// Explorer's verbs on the folder at $env:KLEAF_PATH, without their accelerator marks.
 const EXPLORER_ITEM = `$shell = New-Object -ComObject Shell.Application
   function item($path) { $shell.NameSpace((Split-Path $path)).ParseName((Split-Path $path -Leaf)) }
   function verbs($path) { @((item $path).Verbs() | ForEach-Object { $_.Name -replace '&', '' }) }`;
 const OPEN_IN_KLEAF = "Open in kleaf";
 /** The deb's and rpm's desktop entry, which offers the app for folders. */
-const LINUX_DESKTOP_ENTRY = "/usr/share/applications/lm-korvin.desktop";
+const LINUX_DESKTOP_ENTRY = "/usr/share/applications/kleaf.desktop";
 
 /**
  * How the OS's file manager shows the business file at `path`: on macOS as one
@@ -332,10 +332,10 @@ function fileManagerView(path: string, other: string) {
     const explorer = JSON.parse(
       powershell(
         `${EXPLORER_ITEM}
-        @{ folder = [bool](item $env:KORVIN_PATH).IsFolder; verbs = @(verbs $env:KORVIN_PATH); otherVerbs = @(verbs $env:KORVIN_OTHER);
-           attributes = (Get-Item -Force -LiteralPath $env:KORVIN_PATH).Attributes.ToString();
-           iniAttributes = (Get-Item -Force -LiteralPath (Join-Path $env:KORVIN_PATH 'desktop.ini')).Attributes.ToString() } | ConvertTo-Json -Compress`,
-        { KORVIN_PATH: path, KORVIN_OTHER: other },
+        @{ folder = [bool](item $env:KLEAF_PATH).IsFolder; verbs = @(verbs $env:KLEAF_PATH); otherVerbs = @(verbs $env:KLEAF_OTHER);
+           attributes = (Get-Item -Force -LiteralPath $env:KLEAF_PATH).Attributes.ToString();
+           iniAttributes = (Get-Item -Force -LiteralPath (Join-Path $env:KLEAF_PATH 'desktop.ini')).Attributes.ToString() } | ConvertTo-Json -Compress`,
+        { KLEAF_PATH: path, KLEAF_OTHER: other },
       ),
     );
     const ini = readFileSync(join(path, "desktop.ini")).subarray(2).toString("utf16le"); // past the byte-order mark
@@ -345,7 +345,7 @@ function fileManagerView(path: string, other: string) {
       readsDesktopIni: explorer.attributes.includes("System") && explorer.iniAttributes.includes("Hidden"),
       icon: ini.match(/^IconResource=(.*)$/m)?.[1].trim().toLowerCase(),
       typeName: ini.match(/^InfoTip=(.*)$/m)?.[1].trim(),
-      openInLmKorvin: explorer.verbs.includes(OPEN_IN_KLEAF),
+      openInKleaf: explorer.verbs.includes(OPEN_IN_KLEAF),
       onOtherFolders: explorer.otherVerbs.includes(OPEN_IN_KLEAF),
     };
   }
@@ -357,18 +357,18 @@ function fileManagerView(path: string, other: string) {
   return {
     folder: type === "inode/directory",
     directoryFile: readFileSync(join(path, ".directory"), "utf8"),
-    openWithLmKorvin: /^\s*lm-korvin\.desktop$/m.test(folderApps.split(/Registered applications:/)[1] ?? ""),
+    openWithKleaf: /^\s*kleaf\.desktop$/m.test(folderApps.split(/Registered applications:/)[1] ?? ""),
   };
 }
 
 /** Opens `path` from the file manager: a double-click on macOS, "Open in kleaf" on Windows, "Open With kleaf" on Linux. */
 function openFromFileManager(path: string, userData: string) {
   // The new start hands the business file over to the app already running on this user data.
-  const env = { ...process.env, KORVIN_USER_DATA_DIR: userData, KORVIN_PATH: path };
+  const env = { ...process.env, KLEAF_USER_DATA_DIR: userData, KLEAF_PATH: path };
   if (process.platform === "win32") {
     powershell(
       `${EXPLORER_ITEM}
-      (item $env:KORVIN_PATH).Verbs() | Where-Object { ($_.Name -replace '&', '') -eq '${OPEN_IN_KLEAF}' } | ForEach-Object { $_.DoIt() }
+      (item $env:KLEAF_PATH).Verbs() | Where-Object { ($_.Name -replace '&', '') -eq '${OPEN_IN_KLEAF}' } | ForEach-Object { $_.DoIt() }
       Start-Sleep 3`,
       env,
     );
@@ -386,13 +386,13 @@ const EXPECTED_VIEW: Partial<Record<NodeJS.Platform, Record<string, unknown>>> =
     readsDesktopIni: true,
     icon: `${PACKAGED},0`.toLowerCase(),
     typeName: "kleaf business file",
-    openInLmKorvin: true,
+    openInKleaf: true,
     onOtherFolders: false,
   },
   linux: {
     folder: true,
-    directoryFile: "[Desktop Entry]\nIcon=lm-korvin\nComment=kleaf business file\n",
-    openWithLmKorvin: true,
+    directoryFile: "[Desktop Entry]\nIcon=kleaf\nComment=kleaf business file\n",
+    openWithKleaf: true,
   },
 };
 
@@ -401,11 +401,11 @@ const EXPECTED_VIEW: Partial<Record<NodeJS.Platform, Record<string, unknown>>> =
 test("a business file shows as one item on macOS and as a marked folder on Windows and Linux, and opening it from the file manager opens it in the app", async () => {
   test.skip(!PACKAGED, "needs the installed app, registered with the OS");
   ({ app, page } = await launch(space.userData));
-  const opened = join(space.dir, "Opened From The File Manager.korvin");
+  const opened = join(space.dir, "Opened From The File Manager.kleaf");
   await createBusinessFile(app, page, opened);
   await clickMenu(app, "lock");
   await page.getByRole("button", { name: "Create a new business file" }).click();
-  await createBusinessFile(app, page, join(space.dir, "Another.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Another.kleaf"));
   const other = join(space.dir, "Holiday photos");
   await mkdir(other);
 
@@ -417,7 +417,7 @@ test("a business file shows as one item on macOS and as a marked folder on Windo
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
   await expect(page.getByText("Opened From The File Manager", { exact: true })).toBeVisible();
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 });
 
 /** Accessibility violations on the current screen (axe-core), by rule. */
@@ -443,14 +443,14 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
 
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat the passphrase").fill(PASSPHRASE);
-  await answerSaveDialog(app, join(space.dir, "Measured.korvin"));
+  await answerSaveDialog(app, join(space.dir, "Measured.kleaf"));
   await page.getByRole("button", { name: "Create business file" }).click();
   const shown = page.getByLabel("Recovery key", { exact: true });
   await expect(shown).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){13}$/);
   const key = (await shown.textContent())!;
 
   // Printing the recovery key: the print view shows only the printout, then Chromium's print path
-  // renders it to PDF and, where the OS has a printer for tests (KORVIN_TEST_PRINTER), to its queue.
+  // renders it to PDF and, where the OS has a printer for tests (KLEAF_TEST_PRINTER), to its queue.
   await page.emulateMedia({ media: "print" });
   const printView = await page.locator("body").innerText();
   await page.emulateMedia({ media: "screen" });
@@ -466,7 +466,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   await mkdir(join(pdfFile, ".."), { recursive: true });
   await writeFile(pdfFile, pdf);
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-  const printer = process.env.KORVIN_TEST_PRINTER;
+  const printer = process.env.KLEAF_TEST_PRINTER;
   const paper = printer
     ? await app.evaluate(
         ({ BrowserWindow }, deviceName) =>
@@ -492,7 +492,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
   const unlockScreen = await accessibility(page);
   // The unlock screen again in the dark theme, applied at start from this computer's preference.
-  await page.evaluate(() => localStorage.setItem("korvin:visual-preferences", JSON.stringify({ theme: "dark", language: "en" })));
+  await page.evaluate(() => localStorage.setItem("kleaf:visual-preferences", JSON.stringify({ theme: "dark", language: "en" })));
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
@@ -510,9 +510,9 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   await recordMeasurements({
     printing: { printView: printView.trim().split("\n").filter(Boolean), pdfBytes: pdf.length, pdfPages: (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length, printers, paper },
     accessibility: { setup, setupPassphrase, unlock: unlockScreen, unlockDark, customers },
-    // CI measures Linux twice: with no keyring daemon, and with GNOME Keyring unlocked (KORVIN_KEYRING).
+    // CI measures Linux twice: with no keyring daemon, and with GNOME Keyring unlocked (KLEAF_KEYRING).
     ...(keyring && {
-      [`keyring (${process.env.KORVIN_KEYRING ?? "no keyring daemon"})`]: { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
+      [`keyring (${process.env.KLEAF_KEYRING ?? "no keyring daemon"})`]: { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
     }),
   });
   if (printer) expect(paper).toEqual({ success: true, failureReason: "" });

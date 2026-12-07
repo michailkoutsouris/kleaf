@@ -96,7 +96,7 @@ export function isUpdateRequest(url: string, feed?: string | null) {
   return UPDATE_HOSTS.includes(host) && pathname.startsWith("/github-production-release-asset");
 }
 
-/** A test's fake release feed (KORVIN_UPDATE_FEED), honoured only on this computer's loopback. */
+/** A test's fake release feed (KLEAF_UPDATE_FEED), honoured only on this computer's loopback. */
 export const testFeed = (url: string | undefined) =>
   url && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+\//.test(url) ? url : null;
 

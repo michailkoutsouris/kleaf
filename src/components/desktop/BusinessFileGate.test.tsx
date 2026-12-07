@@ -4,12 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DesktopGate } from "@/components/desktop/BusinessFileGate";
-import type { BusinessFileStatus, KorvinDesktop } from "@/lib/desktop";
+import type { BusinessFileStatus, KleafDesktop } from "@/lib/desktop";
 
-const PATH = "/home/owner/My business.korvin";
+const PATH = "/home/owner/My business.kleaf";
 
 /** The preload API with one locked business file; unlocking flips what status() reports. */
-function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KorvinDesktop> = {}) {
+function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KleafDesktop> = {}) {
   let status: BusinessFileStatus = { path: PATH, locked: true, keyringUnlock };
   const unlocked = async () => {
     status = { path: PATH, locked: false, keyringUnlock: false };
@@ -21,10 +21,10 @@ function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KorvinDesktop> =
     unlock: vi.fn(unlocked),
     unlockWithKeyring: vi.fn(unlocked),
     ...overrides,
-  } as unknown as KorvinDesktop;
+  } as unknown as KleafDesktop;
 }
 
-async function renderGate(api: KorvinDesktop) {
+async function renderGate(api: KleafDesktop) {
   render(
     <UserPreferencesSyncProvider><DesktopGate api={api}>
       <p>The records</p>
@@ -189,7 +189,7 @@ describe("a business file this version can't use", () => {
   const refusing = (code: string, message: string) =>
     fakeDesktop(false, { unlock: vi.fn(async () => ({ status: 422, body: { code, message } })) });
 
-  async function unlockWith(api: KorvinDesktop) {
+  async function unlockWith(api: KleafDesktop) {
     const user = await renderGate(api);
     await user.type(await screen.findByLabelText("Passphrase"), "the passphrase");
     await user.click(screen.getByRole("button", { name: "Unlock" }));

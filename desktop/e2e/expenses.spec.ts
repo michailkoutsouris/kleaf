@@ -26,7 +26,7 @@ type Expense = { id: string; name: string; amount: number; date: string };
 
 test("the owner lists, creates and edits expenses, sees the due recurring expense and posts it with one click", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Expenses Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Expenses Test.kleaf"));
   // A call to a module not on the business file yet answers 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {

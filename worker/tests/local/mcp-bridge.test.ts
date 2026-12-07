@@ -30,7 +30,7 @@ const call = (service: LocalService, name: string, args: Record<string, unknown>
 
 /** A socket folder with a short path: a Unix socket path has a length limit (104 bytes on macOS). */
 async function socketFolder() {
-  const dir = await mkdtemp(join(tmpdir(), "lmk-"));
+  const dir = await mkdtemp(join(tmpdir(), "kleaf-"));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
   return join(dir, "connector");
 }
@@ -86,7 +86,7 @@ async function runningApp(options: { peerUid?: (fd: number) => number; service?:
 async function agent(dir: string, token: string | undefined, era: Era = "legacy") {
   const transport = new StdioClientTransport({
     command: BRIDGE,
-    env: { LMK_CONNECTOR_DIR: dir, ...(token === undefined ? {} : { LMK_GRANT: token }) },
+    env: { KLEAF_CONNECTOR_DIR: dir, ...(token === undefined ? {} : { KLEAF_GRANT: token }) },
     stderr: "pipe",
   });
   const client = new Client(
@@ -228,7 +228,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const claude = await grant();
 
     expect(await (await agent(dir, undefined, era)).search()).toEqual({ error: expect.stringMatching(/no grant token/) });
-    expect(await (await agent(dir, `lmk_${"x".repeat(43)}`, era)).search()).toEqual({
+    expect(await (await agent(dir, `kleaf_${"x".repeat(43)}`, era)).search()).toEqual({
       error: expect.stringMatching(/refused this agent/),
     });
 
@@ -252,7 +252,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const { dir, grant, service, path } = await runningApp();
     const { search } = await agent(dir, (await grant()).token, era);
 
-    await service.create(join(path, "..", "Second business.korvin"), PASSPHRASE);
+    await service.create(join(path, "..", "Second business.kleaf"), PASSPHRASE);
     expect(await search()).toEqual({ error: expect.stringMatching(/refused this agent/) });
   });
 });
@@ -264,7 +264,7 @@ describe("the bridge with no app to reach", () => {
     const dir = await socketFolder(); // no app listens here: closed, or its connector is off
 
     // A client that probes for the 2026 era first falls back to the 2025 handshake.
-    const { client, search } = await agent(dir, `lmk_${"x".repeat(43)}`, era);
+    const { client, search } = await agent(dir, `kleaf_${"x".repeat(43)}`, era);
 
     expect(await client.listTools()).toEqual(listed);
     expect(await search({ query: "coffee" })).toEqual({ error: expect.stringMatching(LOCKED) });

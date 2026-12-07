@@ -50,7 +50,7 @@ import {
   succeeded,
   type BusinessFileStatus,
   type DesktopError,
-  type KorvinDesktop,
+  type KleafDesktop,
 } from "@/lib/desktop";
 import { LANGUAGES, t, useLanguage, type Language } from "@/lib/i18n";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
@@ -60,7 +60,7 @@ const fileName = (path: string) =>
   path
     .split(/[\\/]/)
     .pop()!
-    .replace(/\.korvin$/, "");
+    .replace(/\.kleaf$/, "");
 
 const introPages = [
   [
@@ -448,7 +448,7 @@ function CreateScreen({
   onCreated,
   onBack,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   onCreated: (recoveryKey: string) => void;
   onBack?: () => void;
 }) {
@@ -677,7 +677,7 @@ function RestoreScreen({
   onRestored,
   onBack,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   onRestored: () => void;
   onBack: () => void;
 }) {
@@ -755,7 +755,7 @@ function BackupFolderScreen({
   restored,
   onBack,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   onDone: () => void;
   /** Reached by restoring a backup rather than as setup's last step. */
   restored: boolean;
@@ -826,7 +826,7 @@ function UnlockScreen({
   tryKeyring,
   onUnlocked,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   path: string;
   /** "Remember on this computer" is on: try the desktop keyring before asking for the passphrase. */
   tryKeyring: boolean;
@@ -914,7 +914,7 @@ function UnlockScreen({
   );
 }
 
-export function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
+export function DesktopGate({ api, children }: { api: KleafDesktop; children: ReactNode }) {
   useLanguage();
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [creationAttempt, setCreationAttempt] = useState(0);

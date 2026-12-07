@@ -8,15 +8,15 @@ export function RouteInteractionGuard() {
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    window.clearTimeout(window.korvinRouteSettleTimer);
+    window.clearTimeout(window.kleafRouteSettleTimer);
 
     root.dataset.kleafRouteSettling = "true";
-    window.korvinRouteSettleTimer = window.setTimeout(() => {
+    window.kleafRouteSettleTimer = window.setTimeout(() => {
       delete root.dataset.kleafRouteSettling;
     }, ROUTE_SETTLE_MS);
 
     return () => {
-      window.clearTimeout(window.korvinRouteSettleTimer);
+      window.clearTimeout(window.kleafRouteSettleTimer);
     };
   }, [location.pathname, location.search, location.hash]);
 
@@ -25,6 +25,6 @@ export function RouteInteractionGuard() {
 
 declare global {
   interface Window {
-    korvinRouteSettleTimer?: number;
+    kleafRouteSettleTimer?: number;
   }
 }

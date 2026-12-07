@@ -17,7 +17,7 @@ const GREEK_INVOICE: InvoiceRecord = {
   currency: "EUR",
   paymentMethod: "transfer",
   issuerSnapshot: {
-    name: "Korvin SA",
+    name: "Kleaf SA",
     taxId: "EL123456789",
     taxOffice: "Α Αθηνών",
     profession: "Εμπόριο",

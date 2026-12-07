@@ -25,7 +25,7 @@ test.afterEach(async () => {
 
 test("a report over seeded records renders its chart, is saved and exports as PDF and CSV where the owner chooses", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Reports Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Reports Test.kleaf"));
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);

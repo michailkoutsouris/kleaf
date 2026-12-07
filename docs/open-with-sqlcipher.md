@@ -24,7 +24,7 @@ safe as the business file itself.
 
 1. **Lock** kleaf (File > Lock) or quit it. Until then, recent changes can
    still be in `business.db-wal` instead of `business.db`.
-2. A business file is a folder, `<name>.korvin`. On macOS, right-click it and
+2. A business file is a folder, `<name>.kleaf`. On macOS, right-click it and
    choose **Show Package Contents** if it opens as one item.
 3. Copy `business.db` somewhere else and work on the copy. Writing to the
    original with another tool can leave it in a state kleaf refuses to

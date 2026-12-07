@@ -1,6 +1,6 @@
 # Makes a named pipe under the local connector's name before the app does, one anyone may
 # open, and prints who made it, then what the first client to connect sent in five seconds.
-# With KORVIN_SECOND_ACCOUNT and its password set it makes the pipe as that local account;
+# With KLEAF_SECOND_ACCOUNT and its password set it makes the pipe as that local account;
 # with -Self, as the account running this script; with -Closed, as that account and open to
 # nobody but Windows itself. For tests/local/mcp-windows-pipe.test.ts.
 param([Parameter(Mandatory = $true)][string]$Pipe, [switch]$Self, [switch]$Closed)
@@ -61,4 +61,4 @@ public static class PipeSquatter {
 '@
 
 if ($Self -or $Closed) { [Console]::Out.WriteLine([PipeSquatter]::Serve($Pipe, $Closed.IsPresent)) }
-else { [Console]::Out.WriteLine([PipeSquatter]::ServeAs($env:KORVIN_SECOND_ACCOUNT, $env:KORVIN_SECOND_ACCOUNT_PASSWORD, $Pipe)) }
+else { [Console]::Out.WriteLine([PipeSquatter]::ServeAs($env:KLEAF_SECOND_ACCOUNT, $env:KLEAF_SECOND_ACCOUNT_PASSWORD, $Pipe)) }

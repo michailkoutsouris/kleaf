@@ -24,7 +24,7 @@ const shown = (amount: string) => new RegExp(`^${amount.startsWith("-") ? "-" : 
 test("the owner closes the register against the day's sales, edits the closure, deletes it and undoes the deletion from History", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Closures Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Closures Test.kleaf"));
   // A call to a module not on the business file yet answers 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {

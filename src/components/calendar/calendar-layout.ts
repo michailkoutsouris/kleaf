@@ -19,7 +19,7 @@ const EMPTY_CALENDAR_LAYOUT_OVERRIDES: CalendarLayoutOverrides = {
   rows: {},
 };
 
-const CALENDAR_LAYOUT_STORAGE_KEY = "korvin_operations_calendar_layout_v1";
+const CALENDAR_LAYOUT_STORAGE_KEY = "kleaf_operations_calendar_layout_v1";
 const CALENDAR_LAYOUT_COL_MIN_PX = 80;
 const CALENDAR_LAYOUT_COL_MAX_PX = 4000;
 const CALENDAR_LAYOUT_ROW_MIN_PX = 28;
@@ -494,7 +494,7 @@ function startOfWeekUtc(date: Date) {
 
 const HANDLE_DATA_ATTR = "data-kleaf-handle";
 
-function clearKorvinHandles(container: HTMLElement | null) {
+function clearKleafHandles(container: HTMLElement | null) {
   if (!container) return;
   container
     .querySelectorAll(`[${HANDLE_DATA_ATTR}]`)
@@ -651,7 +651,7 @@ export function useCalendarLayoutResize({
     }
     if (view === "listWeek") {
       // Single-column list view — no columns or rows to resize.
-      clearKorvinHandles(shell);
+      clearKleafHandles(shell);
       shell.style.removeProperty("--kleaf-calendar-min-width");
       return;
     }
@@ -672,7 +672,7 @@ export function useCalendarLayoutResize({
     syncShellMinWidth(shell, columns, layoutOverrides.cols);
 
     // Always start clean so the handles map 1:1 to the freshly-rendered cells.
-    clearKorvinHandles(shell);
+    clearKleafHandles(shell);
 
     const cleanups: Array<() => void> = [];
 
@@ -830,7 +830,7 @@ export function useCalendarLayoutResize({
 
     return () => {
       cleanups.forEach((fn) => fn());
-      clearKorvinHandles(shell);
+      clearKleafHandles(shell);
     };
   }, [
     shellRef,

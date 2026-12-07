@@ -39,7 +39,7 @@ async function assignPriceList(priceList: string) {
 
 test("the owner creates, edits and deletes a price list with tiers and assigns it to a customer", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Price Lists Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Price Lists Test.kleaf"));
   expect((await rpc("locations.upsertLocation", { name: "HQ", type: "warehouse" })).status).toBe(200);
   for (const [customName, defaultPrice] of [["Widget", 100], ["Gadget", 50]] as const) {
     const saved = await rpc("catalog.upsertCatalogItem", {
@@ -122,7 +122,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
 
 test("a sale from a tax-included list and one from a tax-excluded list show their totals", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Price List Taxes Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Price List Taxes Test.kleaf"));
   expect((await rpc("locations.upsertLocation", { name: "Shop", type: "store" })).status).toBe(200);
   for (const [customName, defaultPrice] of [["Gadget", 5], ["Widget", 12.4]] as const) {
     expect((await rpc("catalog.upsertCatalogItem", { customName, defaultPrice, itemType: "product", manualTemplate: { templateName: customName } })).status).toBe(200);

@@ -39,7 +39,7 @@ bun run --cwd worker test:local   # local service tests on encrypted business fi
 On first start the app asks for your business country, then for a folder and a
 passphrase for the new business file. Use made-up records.
 
-`bun run sample` writes the **sample business file**, `worker/sample-business.korvin`:
+`bun run sample` writes the **sample business file**, `worker/sample-business.kleaf`:
 a Greek garage, shop, rental fleet and guest flat with made-up records in every
 module (names, addresses, `example.com` emails, `+30 690000…` phone numbers and
 checksum-valid tax IDs that are invented, not looked up). Open it in the app with
@@ -47,7 +47,7 @@ File > Open Business File… and these sample-only secrets, which open every sam
 file and must never protect real records:
 
 - passphrase: `sample business only`
-- recovery key: `O6BA-MULP-KIAE-NU2E-7DY4-KYBP-FLAD-7V2P-OG4O-63FR-SFJY-CSV5-STN6-ZXBM`
+- recovery key: `M4UF-ZPBB-K5SM-KOWD-GCND-SG2D-XR2U-JUWS-4FYS-5BLW-2ODW-WIB6-TL5R-TR3A`
 
 It is encrypted like any other business file, and every record goes through the
 local service's dispatch, so it shows in History. `bun run sample <folder> --seed 2
@@ -55,7 +55,7 @@ local service's dispatch, so it shows in History. `bun run sample <folder> --see
 same records, public ids included: the records sit around 2 November 2026
 unless `--date` places them around another day (`--date "$(date +%F)"` for
 today). To serve it to the web dev server:
-`KORVIN_BUSINESS_FILE=sample-business.korvin bun run dev:local` (the dev server opens only business files with the development or the sample passphrase, never one with real records). The app makes no outbound requests (run
+`KLEAF_BUSINESS_FILE=sample-business.kleaf bun run dev:local` (the dev server opens only business files with the development or the sample passphrase, never one with real records). The app makes no outbound requests (run
 from source, it does not even check for updates), so it works with the network off.
 
 CI follows this quickstart as written on a clean runner with no secrets

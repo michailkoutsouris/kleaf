@@ -26,7 +26,7 @@ const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, n
 
 test("the owner records stock into a lot with an expiry date, looks up a serial and reconciles a due stock count", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Tracking Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Tracking Test.kleaf"));
   // A call to a module not on the business file yet answers 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
@@ -104,7 +104,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
 test("the owner sells chosen serials and lots through the sale dialog, and undoing the sale in History puts them back", async () => {
   test.setTimeout(120_000);
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Tracked Sales Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Tracked Sales Test.kleaf"));
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);

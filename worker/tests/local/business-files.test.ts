@@ -20,8 +20,8 @@ const saveCustomer = (service: LocalService, fullName: string) =>
 describe("several business files", () => {
   it("each hold only their own records, and reopening the first shows its records again", async () => {
     const folder = await tempFolder();
-    const first = join(folder, "First business.korvin");
-    const second = join(folder, "Second business.korvin");
+    const first = join(folder, "First business.kleaf");
+    const second = join(folder, "Second business.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR });
     onTestFinished(() => service.lock());
 

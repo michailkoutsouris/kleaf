@@ -1,5 +1,5 @@
 # Opens the local connector's named pipe the way the bridge opens it and prints, on one
-# line, who tried and what happened. With KORVIN_SECOND_ACCOUNT and its password set it
+# line, who tried and what happened. With KLEAF_SECOND_ACCOUNT and its password set it
 # tries as that local account, signed in as if at this computer; with -Self, as the account
 # running this script. For tests/local/mcp-windows-pipe.test.ts.
 param([Parameter(Mandatory = $true)][string]$Pipe, [switch]$Self)
@@ -51,4 +51,4 @@ public static class PipeClient {
 '@
 
 if ($Self) { [Console]::Out.WriteLine([PipeClient]::Open($Pipe)) }
-else { [Console]::Out.WriteLine([PipeClient]::OpenAs($env:KORVIN_SECOND_ACCOUNT, $env:KORVIN_SECOND_ACCOUNT_PASSWORD, $Pipe)) }
+else { [Console]::Out.WriteLine([PipeClient]::OpenAs($env:KLEAF_SECOND_ACCOUNT, $env:KLEAF_SECOND_ACCOUNT_PASSWORD, $Pipe)) }

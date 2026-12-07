@@ -32,7 +32,7 @@ async function openSettings() {
 
 test("a new business file takes the computer's time zone, and choosing another changes today", async () => {
   ({ app, page } = await launch(space.userData, { TZ: "Asia/Tokyo" }));
-  await createBusinessFile(app, page, join(space.dir, "Zones.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Zones.kleaf"));
 
   const zone = await openSettings();
   await expect(zone).toHaveText("Asia/Tokyo");
@@ -51,7 +51,7 @@ test("a new business file takes the computer's time zone, and choosing another c
   await app.close();
   ({ app, page } = await launch(space.userData, { TZ: "Europe/Lisbon" }));
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await expect(await openSettings()).toHaveText("Pacific/Pago_Pago");
   await expect(page.getByText(todayIn("Pacific/Pago_Pago"), { exact: true })).toBeVisible();
 });

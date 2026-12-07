@@ -69,8 +69,8 @@ describe("over the sample business", () => {
 
   beforeAll(async () => {
     service = createLocalService({ argon2: ARGON2_FLOOR, agentCallsPerMinute: 100_000 });
-    const folder = await mkdtemp(join(tmpdir(), "korvin-test-"));
-    await generateSampleBusiness(service, join(folder, "Sample.korvin"));
+    const folder = await mkdtemp(join(tmpdir(), "kleaf-test-"));
+    await generateSampleBusiness(service, join(folder, "Sample.kleaf"));
     const grant = async (agentName: string, canSeePrices: boolean) =>
       (
         (await service.dispatch(

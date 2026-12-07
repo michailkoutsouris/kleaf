@@ -151,6 +151,13 @@ describe("repository hygiene", () => {
     expect(tracked.filter((path) => /^src\/.*convex/i.test(path))).toEqual([]);
   });
 
+  it("calls the app kleaf everywhere: no LM Korvin name is left", () => {
+    // The hosted-era records keep the names of what they describe.
+    const history = /^docs\/offline-(research\/|desktop-plan\.md$)|(^|\/)(bun\.lock|repo-hygiene\.test\.ts)$/;
+    const text = tracked.filter((path) => !history.test(path) && !/\.(png|ico|icns|jpe?g|gif|webp|woff2?|ttf|otf|pdf)$/i.test(path));
+    expect(text.filter((path) => /korvin|\blmk[_-]/i.test(read(path)))).toEqual([]);
+  });
+
   it("keeps hosted-era operational details out of the agent instructions", () => {
     expect(read("AGENTS.md")).not.toMatch(
       /lmkorvin\.com|workers\.dev|neon\.tech|neonctl|royal-fog|jolly-cherry|sentry\.io|wrangler secret|-R michailkoutsouris/i,

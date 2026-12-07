@@ -29,7 +29,7 @@ test("store shots", async () => {
   const space = await workspace();
   let app: ElectronApplication | undefined;
   try {
-    const file = join(space.dir, "Sample.korvin");
+    const file = join(space.dir, "Sample.kleaf");
     const today = new Date().toISOString().slice(0, 10);
     const made = spawnSync("bun", ["run", "sample", file, "--seed", "1", "--date", today], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
     expect(made.status, made.stderr).toBe(0);

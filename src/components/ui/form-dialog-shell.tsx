@@ -61,7 +61,7 @@ const CANCEL_VARIANTS = new Set(["outline", "secondary", "ghost"]);
  * now the one behind") and act a second time, e.g. one Escape closing both
  * sidecar panes.
  */
-const DIALOG_KEY_HANDLED = Symbol("korvinDialogKeyHandled");
+const DIALOG_KEY_HANDLED = Symbol("kleafDialogKeyHandled");
 type StampableEvent = { [DIALOG_KEY_HANDLED]?: boolean };
 
 type DialogKeyEvent = Pick<

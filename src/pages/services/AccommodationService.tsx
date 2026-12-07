@@ -66,8 +66,8 @@ const AccommodationService = () => {
       setEditingBooking(undefined);
       setBookingDialogOpen(true);
     };
-    window.addEventListener("korvin:add-booking", handleAddBooking);
-    return () => window.removeEventListener("korvin:add-booking", handleAddBooking);
+    window.addEventListener("kleaf:add-booking", handleAddBooking);
+    return () => window.removeEventListener("kleaf:add-booking", handleAddBooking);
   }, []);
 
   const handleAddBooking = () => {

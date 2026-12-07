@@ -50,9 +50,8 @@ dump_*.sql
 /backups/
 *.backup
 *.dump
-*.lmkorvin
 # Business files (encrypted, but never committed)
-*.korvin/
+*.kleaf/
 
 # Docker runtime and override files
 docker-compose.override.yml

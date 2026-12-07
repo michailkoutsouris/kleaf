@@ -4,7 +4,7 @@
 // client's user. That check can't be reached past the pipe's own security, so the
 // tests also run agent-pipe-open.exe, the same program built with a pipe anyone
 // may open (tests/local/native-setup.ts). CI names a second local account in
-// KORVIN_SECOND_ACCOUNT, with its password; without one those tests are skipped.
+// KLEAF_SECOND_ACCOUNT, with its password; without one those tests are skipped.
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -20,14 +20,14 @@ import { LOCKED_MESSAGE, OTHER_SESSION_MESSAGE } from "../../src/local/agent-too
 import { BRIDGE, nativeTarget } from "../../native/build";
 import { freshBusinessFile } from "./helpers";
 
-const ACCOUNT = process.env.KORVIN_SECOND_ACCOUNT;
-const SECOND_ACCOUNT = Boolean(ACCOUNT && process.env.KORVIN_SECOND_ACCOUNT_PASSWORD);
+const ACCOUNT = process.env.KLEAF_SECOND_ACCOUNT;
+const SECOND_ACCOUNT = Boolean(ACCOUNT && process.env.KLEAF_SECOND_ACCOUNT_PASSWORD);
 
 /** The pipe's name for a connector folder, as win-pipe.h writes it. */
 const pipeFor = (dir: string) => `\\\\.\\pipe\\kleaf-agent.${dir.replace(/[\\/:]/g, "_")}`;
 
 async function connectorFolder() {
-  const parent = await mkdtemp(join(tmpdir(), "lmk-"));
+  const parent = await mkdtemp(join(tmpdir(), "kleaf-"));
   onTestFinished(() => rm(parent, { recursive: true, force: true }));
   return join(parent, "connector");
 }
@@ -96,7 +96,7 @@ async function squat(dir: string, who: "self" | "second account" | "self, closed
 
 /** One tool call through the shipped bridge, as an agent's client makes it: the error the agent is shown. */
 async function bridgeCall(dir: string, token: string) {
-  const child = spawn(join(nativeTarget(), BRIDGE), [], { env: { ...process.env, LMK_CONNECTOR_DIR: dir, LMK_GRANT: token }, stdio: ["pipe", "pipe", "inherit"] });
+  const child = spawn(join(nativeTarget(), BRIDGE), [], { env: { ...process.env, KLEAF_CONNECTOR_DIR: dir, KLEAF_GRANT: token }, stdio: ["pipe", "pipe", "inherit"] });
   onTestFinished(() => void child.kill());
   const line = linesOf(child);
   const request = async (id: number, method: string, params: Record<string, unknown>) => {
@@ -152,7 +152,7 @@ describe.runIf(process.platform === "win32")("the local connector's named pipe",
     const dir = await connectorFolder();
     await squat(dir, "self, closed to everyone");
 
-    expect(await bridgeCall(dir, "lmk_any")).toBe(OTHER_SESSION_MESSAGE);
+    expect(await bridgeCall(dir, "kleaf_any")).toBe(OTHER_SESSION_MESSAGE);
   }, 300_000);
 
   it("refuses to start without its pipe program", async () => {
@@ -165,7 +165,7 @@ describe.runIf(process.platform === "win32")("the local connector's named pipe",
 });
 
 describe.runIf(process.platform === "win32" && SECOND_ACCOUNT)("the bridge, when another program holds the pipe's name", () => {
-  const TOKEN = "lmk_never_for_another_account";
+  const TOKEN = "kleaf_never_for_another_account";
 
   it("sends its token to no pipe that another Windows account made, and tells the agent kleaf is locked", async () => {
     const dir = await connectorFolder();

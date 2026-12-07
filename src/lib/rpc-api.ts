@@ -1,6 +1,6 @@
 // RPC reference object. Accessing `api.<module>.<function>` returns the dotted
 // RPC name (e.g. "customers.listCustomers"), which the HTTP transport
-// (rpc-client.ts) POSTs to `/api/rpc/<name>` on the lm-korvin Worker.
+// (rpc-client.ts) POSTs to `/api/rpc/<name>`, which the desktop shell hands to the local service.
 
 type RpcModule = Record<string, string>;
 

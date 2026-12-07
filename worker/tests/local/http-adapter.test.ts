@@ -129,7 +129,7 @@ describe("dev HTTP adapter's limits (SPE-28)", () => {
 
   it("serves only a business file whose passphrase is public: the development or the sample one", async () => {
     const own = async (passphrase: string) => {
-      const path = join(await tempFolder(), "Own.korvin");
+      const path = join(await tempFolder(), "Own.kleaf");
       const maker = createLocalService({ argon2: ARGON2_FLOOR });
       await maker.create(path, passphrase);
       await maker.lock();

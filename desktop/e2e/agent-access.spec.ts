@@ -1,7 +1,7 @@
 // Agent access in the desktop app (spec stories 125-135): the local connector
 // is off until it is turned on in Settings, and a grant made there lets the
 // bridge an agent's client starts search the catalog, until the business file
-// locks. Packaged (KORVIN_APP), it drives the bridge the package ships, and
+// locks. Packaged (KLEAF_APP), it drives the bridge the package ships, and
 // records its size for docs/adr/0005-mcp-bridge-native-relay.md.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { spawn } from "node:child_process";
@@ -63,8 +63,8 @@ function agent(bridge: string, env: Record<string, string>) {
 test("the local connector is off until turned on, and a grant made in Settings lets the bridge do what its switches allow until the business file locks", async () => {
   const connectorDir = join(space.dir, "connector");
   const socket = join(connectorDir, "agent.sock");
-  ({ app, page } = await launch(space.userData, { LMK_CONNECTOR_DIR: connectorDir }));
-  await createBusinessFile(app, page, join(space.dir, "Agents.korvin"));
+  ({ app, page } = await launch(space.userData, { KLEAF_CONNECTOR_DIR: connectorDir }));
+  await createBusinessFile(app, page, join(space.dir, "Agents.kleaf"));
   // macOS and Linux listen on a socket in a folder of this user's; Windows on a named pipe, which is no file.
   if (!WINDOWS) expect(existsSync(socket)).toBe(false);
 
@@ -81,8 +81,8 @@ test("the local connector is off until turned on, and a grant made in Settings l
   await dialog.getByLabel("Agent name").fill("Claude Desktop");
   await dialog.getByRole("button", { name: "Create grant" }).click();
   const config = JSON.parse(await dialog.locator("pre").innerText()).mcpServers["kleaf"];
-  expect(config.env.LMK_GRANT).toMatch(/^lmk_/);
-  expect(config.env.LMK_CONNECTOR_DIR).toBe(connectorDir);
+  expect(config.env.KLEAF_GRANT).toMatch(/^kleaf_/);
+  expect(config.env.KLEAF_CONNECTOR_DIR).toBe(connectorDir);
   expect(config.command).toBe(await bridgePath(app));
   if (!WINDOWS) {
     expect(statSync(socket).isSocket()).toBe(true);

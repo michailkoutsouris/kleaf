@@ -336,7 +336,7 @@ export function createLocalService(
     let record: BackupRecord;
     try {
       if (!folder) throw noBackupFolder();
-      const name = `${basename(selected.path).replace(/\.korvin$/, "")} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
+      const name = `${basename(selected.path).replace(/\.kleaf$/, "")} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
       let target = join(folder, name + BACKUP_EXTENSION);
       for (let n = 2; existsSync(target); n++) target = join(folder, `${name} (${n})${BACKUP_EXTENSION}`);
       await writeBackup(connections.reader, selected.envelope, target, at);
@@ -648,7 +648,7 @@ export function createLocalService(
           code: "AGENT_GRANT_REFUSED",
           message: token
             ? "kleaf refused this agent: its grant was revoked or belongs to another business file."
-            : "kleaf refused this agent: it gave no grant token. Create an agent grant in kleaf and give the agent its token as LMK_GRANT.",
+            : "kleaf refused this agent: it gave no grant token. Create an agent grant in kleaf and give the agent its token as KLEAF_GRANT.",
         });
       }
       if (!grant.enabled) {

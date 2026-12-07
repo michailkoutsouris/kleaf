@@ -67,9 +67,9 @@ jobs:
           # Fourteen characters: `net user` asks a question about a longer one.
           $password = "Kf9-" + [guid]::NewGuid().ToString("N").Substring(0, 10)
           Write-Output "::add-mask::$password"
-          net user korvin2 $password /add
-          "KORVIN_SECOND_ACCOUNT=korvin2" >> $env:GITHUB_ENV
-          "KORVIN_SECOND_ACCOUNT_PASSWORD=$password" >> $env:GITHUB_ENV
+          net user kleaf2 $password /add
+          "KLEAF_SECOND_ACCOUNT=kleaf2" >> $env:GITHUB_ENV
+          "KLEAF_SECOND_ACCOUNT_PASSWORD=$password" >> $env:GITHUB_ENV
       - name: Seam 2 over the named pipe, under Node
         run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/mcp-bridge.test.ts tests/local/mcp-windows-pipe.test.ts
       - name: The service as the desktop app runs it, and the connector's switch

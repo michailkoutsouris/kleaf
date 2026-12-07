@@ -7,7 +7,7 @@ feature that is planned but not in the app yet is marked as such.
 
 ## How a business file is protected
 
-- A business file is a folder (`<name>.korvin`). Its database, `business.db`,
+- A business file is a folder (`<name>.kleaf`). Its database, `business.db`,
   is encrypted with a random 256-bit **data key** in the SQLCipher 4 format:
   each page is encrypted with AES-256 and authenticated with HMAC-SHA512.
   Attachments are rows inside that database, so they are encrypted too. The

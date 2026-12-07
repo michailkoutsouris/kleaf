@@ -24,13 +24,13 @@ import {
   MIN_PASSPHRASE_LENGTH,
   succeeded,
   type KeyringSettings,
-  type KorvinDesktop,
+  type KleafDesktop,
 } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 
 type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
-type DialogProps = { api: KorvinDesktop; onClose: () => void };
+type DialogProps = { api: KleafDesktop; onClose: () => void };
 
 /** Outside the desktop app (the dev web build) there is no business file to protect. */
 export function BusinessFileSecurity() {
@@ -66,7 +66,7 @@ function SectionAction({
   );
 }
 
-export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
+export function BusinessFileSecuritySection({ api }: { api: KleafDesktop }) {
   const { toast } = useToast();
   const [open, setOpen] = useState<DialogName | null>(null);
   const [keyring, setKeyring] = useState<KeyringSettings | null>(null);
@@ -132,7 +132,7 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
 }
 
 // Apart from the rest, as the page's last section: each replaces or exposes the key that opens the business file, and asks for the passphrase first.
-export function BusinessFileKeysSection({ api }: { api: KorvinDesktop }) {
+export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
   const [open, setOpen] = useState<Extract<DialogName, "recovery" | "reveal"> | null>(null);
   const onClose = () => setOpen(null);
 

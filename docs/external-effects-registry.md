@@ -115,4 +115,4 @@ Every custom endpoint the local service's UI adapters (`handleApiRequest` in
 | --- | --- |
 | `POST /api/rpc/<name>` | None itself; each RPC is audited above. Served through `handleApiRequest` by the dev HTTP adapter and the desktop app protocol |
 | `GET /api/files/<id>` (local service: `http-adapter.ts` and the app protocol) | None: a stored file's bytes, read from the business file through `files.getFile` |
-| `app://korvin/*` (desktop shell) | None: serves `dist/` and forwards `/api/*` to the local service in-process; the session cancels every other address |
+| `app://kleaf/*` (desktop shell) | None: serves `dist/` and forwards `/api/*` to the local service in-process; the session cancels every other address |

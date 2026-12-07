@@ -1,6 +1,6 @@
 // "Remember on this computer" (Linux keyring) in the unpackaged desktop app.
 // CI runs this file on Linux twice: with no keyring (the option is hidden), and
-// with GNOME Keyring running and KORVIN_E2E_KEYRING set (offered, and it
+// with GNOME Keyring running and KLEAF_E2E_KEYRING set (offered, and it
 // unlocks after a restart). Anywhere else, macOS and Windows included, the
 // option is hidden.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 import { clickMenu, createBusinessFile, goTo, launch, PASSPHRASE, unlock, workspace } from "./app";
 
-const KEYRING_RUNNING = Boolean(process.env.KORVIN_E2E_KEYRING);
+const KEYRING_RUNNING = Boolean(process.env.KLEAF_E2E_KEYRING);
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -36,12 +36,12 @@ test("Remember on this computer is hidden without a real desktop keyring", async
   test.skip(KEYRING_RUNNING, "a keyring is running");
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "No Keyring.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "No Keyring.kleaf"));
   await goTo(page, "/settings/organization?tab=settings-security");
 
   await expect(page.getByRole("button", { name: "Change passphrase" })).toBeVisible();
   // What the main process found, so the hidden switch below is not just a settings page still loading.
-  const found = await page.evaluate(() => (window as { korvinDesktop?: { keyringSettings(): unknown } }).korvinDesktop!.keyringSettings());
+  const found = await page.evaluate(() => (window as { kleafDesktop?: { keyringSettings(): unknown } }).kleafDesktop!.keyringSettings());
   expect(found).toEqual({ status: 200, body: { offered: false, on: false } });
   await expect(page.getByText("Remember on this computer")).toHaveCount(0);
   await expect(rememberSwitch(page)).toHaveCount(0);
@@ -51,7 +51,7 @@ test("with a running keyring it is offered, unlocks after a restart, and turns o
   test.skip(!KEYRING_RUNNING, "needs a desktop keyring (Linux CI starts GNOME Keyring)");
   let page;
   ({ app, page } = await launch(space.userData));
-  const path = join(space.dir, "Remembered.korvin");
+  const path = join(space.dir, "Remembered.kleaf");
   await createBusinessFile(app, page, path);
   await goTo(page, "/settings/organization?tab=settings-security");
 

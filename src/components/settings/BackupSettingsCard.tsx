@@ -13,7 +13,7 @@ import {
   showRestoreScreen,
   type BackupRecord,
   type BackupStatus,
-  type KorvinDesktop,
+  type KleafDesktop,
 } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
@@ -26,7 +26,7 @@ function lastBackupText(last: BackupRecord | null) {
     : `${t("Failed")} · ${when} (${kind}): ${t(last.message ?? "")}`;
 }
 
-function BackupSettings({ api }: { api: KorvinDesktop }) {
+function BackupSettings({ api }: { api: KleafDesktop }) {
   const { toast } = useToast();
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [busy, setBusy] = useState<"backup" | "folder" | null>(null);

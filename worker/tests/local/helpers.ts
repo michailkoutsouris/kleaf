@@ -15,7 +15,7 @@ export type ServiceOptions = Parameters<typeof createLocalService>[0];
 
 /** A temp folder removed when the test ends. */
 export async function tempFolder() {
-  const dir = await mkdtemp(join(tmpdir(), "korvin-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "kleaf-test-"));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -26,7 +26,7 @@ export async function tempFolder() {
  * a calibrated cost, so each test stays fast.
  */
 export async function freshBusinessFile(options: ServiceOptions = {}, setup?: CountrySetup) {
-  const path = join(await tempFolder(), "Test business.korvin");
+  const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR, ...options });
   const { recoveryKey } = await service.create(path, PASSPHRASE, setup);
   onTestFinished(() => service.lock());

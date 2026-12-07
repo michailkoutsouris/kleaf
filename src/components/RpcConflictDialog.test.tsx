@@ -19,7 +19,7 @@ describe("RpcConflictDialog", () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent("korvin:version-conflict", {
+        new CustomEvent("kleaf:version-conflict", {
           detail: {
             rpcName: "customers.upsertCustomer",
             draft: { fullName: "Maria Example" },

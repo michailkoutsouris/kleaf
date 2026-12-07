@@ -108,7 +108,7 @@ describe("the quotes parity fixture", () => {
     expect(await call(service, "quotes.getQuote", { id: drop.id })).toBeNull();
   });
 
-  it("links a line to a catalog item whose public id predates the strict format (regression LM-KORVIN-K)", async () => {
+  it("links a line to a catalog item whose public id predates the strict format (a regression from the hosted version)", async () => {
     const { service, path, customer } = await quotesFile();
     const legacyId = "PSV-LEGACY7";
     const raw = await inspect(path, { writable: true });

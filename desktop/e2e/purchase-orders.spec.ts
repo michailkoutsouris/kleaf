@@ -46,7 +46,7 @@ async function receive(quantity: string) {
 
 test("the owner creates an order, approves it and receives it in part and then in full, stock rising once per receipt", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Purchase Orders Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Purchase Orders Test.kleaf"));
   // A call to a module not on the business file yet answers 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {

@@ -99,7 +99,7 @@ async function rpcCall<T>(
   try {
     response = await fetch(`${API_BASE}/rpc/${name}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Korvin-Request-Id": requestId },
+      headers: { "Content-Type": "application/json", "X-Kleaf-Request-Id": requestId },
       credentials: "include",
       body: JSON.stringify(args ?? {}),
       signal: options.signal,
@@ -128,7 +128,7 @@ async function rpcCall<T>(
       message,
       retryable:
         body.retryable ?? (response.status === 429 || response.status >= 500),
-      requestId: body.requestId ?? header(response, "X-Korvin-Request-Id") ?? requestId,
+      requestId: body.requestId ?? header(response, "X-Kleaf-Request-Id") ?? requestId,
       details: body.details ?? nested?.details,
     });
     if (
@@ -137,7 +137,7 @@ async function rpcCall<T>(
       typeof window !== "undefined"
     ) {
       window.dispatchEvent(
-        new CustomEvent<RpcVersionConflictDetail>("korvin:version-conflict", {
+        new CustomEvent<RpcVersionConflictDetail>("kleaf:version-conflict", {
           detail: { rpcName: name, draft: { ...args }, error: rpcError },
         }),
       );

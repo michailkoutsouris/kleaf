@@ -9,10 +9,10 @@ describe("canonical mutation request hashing", () => {
   it("is stable across object key order", async () => {
     const left = {
       expectedVersion: 4,
-      record: { name: "Korvin", enabled: true },
+      record: { name: "Kleaf", enabled: true },
     };
     const right = {
-      record: { enabled: true, name: "Korvin" },
+      record: { enabled: true, name: "Kleaf" },
       expectedVersion: 4,
     };
 

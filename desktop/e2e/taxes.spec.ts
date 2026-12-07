@@ -22,7 +22,7 @@ test.afterEach(async () => {
 
 test("the owner renames a seeded tax code in Settings, and a sale line shows its group's tax", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Taxes Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Taxes Test.kleaf"));
   await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
   await mutate(page, "catalog.upsertCatalogItem", {
     customName: "Book",

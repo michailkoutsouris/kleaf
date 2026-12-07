@@ -1,5 +1,5 @@
 // The main process's dialogs, notification and replies in the interface
-// language the window reports (korvinDesktop.setLanguage), from the window's
+// language the window reports (kleafDesktop.setLanguage), from the window's
 // own translation files. Menu labels stay English for now.
 import { translationTable } from "../src/lib/translations";
 

@@ -41,7 +41,7 @@ const STORE_IDENTITY = {
 export const windowsTargets = (host: NodeJS.Platform = process.platform) => (host === "win32" ? ["nsis", "appx"] : ["nsis"]);
 
 const config: Configuration = {
-  appId: "com.lmkorvin.desktop",
+  appId: "app.kleaf.desktop",
   productName: "kleaf",
   copyright: `${AUTHOR}, AGPL-3.0-or-later`,
   extraMetadata: { productName: "kleaf", description: DESCRIPTION, author: AUTHOR, homepage: PROJECT_URL },
@@ -99,7 +99,7 @@ const config: Configuration = {
     category: "public.app-category.business",
     minimumSystemVersion: "13.0",
     identity: null, // unsigned for now (ad-hoc on arm64)
-    // A business file is a folder, `<name>.korvin`, that Finder shows as one item (story 18).
+    // A business file is a folder, `<name>.kleaf`, that Finder shows as one item (story 18).
     extendInfo: {
       CFBundleDocumentTypes: [
         {
@@ -107,15 +107,15 @@ const config: Configuration = {
           CFBundleTypeRole: "Editor",
           LSHandlerRank: "Owner",
           LSTypeIsPackage: true,
-          LSItemContentTypes: ["com.lmkorvin.business-file"],
+          LSItemContentTypes: ["app.kleaf.business-file"],
         },
       ],
       UTExportedTypeDeclarations: [
         {
-          UTTypeIdentifier: "com.lmkorvin.business-file",
+          UTTypeIdentifier: "app.kleaf.business-file",
           UTTypeDescription: "kleaf business file",
           UTTypeConformsTo: ["com.apple.package", "public.composite-content"],
-          UTTypeTagSpecification: { "public.filename-extension": ["korvin"] },
+          UTTypeTagSpecification: { "public.filename-extension": ["kleaf"] },
         },
       ],
     },
@@ -135,11 +135,11 @@ const config: Configuration = {
     customExtensionsPath: "../../resources/appx-extensions.xml",
     minVersion: "10.0.17763.0",
   },
-  // Story 18 on Windows: a business file is a folder ending in .korvin, and Explorer gives file types
+  // Story 18 on Windows: a business file is a folder ending in .kleaf, and Explorer gives file types
   // to files only, so the installer gives those folders an "Open in kleaf" verb (installer.nsh).
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, include: "desktop/resources/installer.nsh" },
   linux: {
-    executableName: "lm-korvin",
+    executableName: "kleaf",
     // The MCP bridge (ADR-0005); Linux packages are covered by checksums and attestations.
     extraResources: [BRIDGE],
     target: ["AppImage", "deb", "rpm"],

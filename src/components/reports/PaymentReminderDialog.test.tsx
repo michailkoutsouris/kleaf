@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
 import { Dialog } from "@/components/ui/dialog";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/lib/desktop";
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {
@@ -40,7 +40,7 @@ function prepared(_name: string, args: { customerId: string; language: "el" | "e
 function renderDialog() {
   useRpcQueryMock.mockImplementation(prepared);
   const fetchSpy = vi.spyOn(globalThis, "fetch");
-  const api = { emailDraft: vi.fn(async () => ({ status: 200, body: { saved: false } })) } as unknown as KorvinDesktop & {
+  const api = { emailDraft: vi.fn(async () => ({ status: 200, body: { saved: false } })) } as unknown as KleafDesktop & {
     emailDraft: ReturnType<typeof vi.fn>;
   };
   render(

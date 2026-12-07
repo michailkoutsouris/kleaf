@@ -63,15 +63,15 @@ async function businessWithRecords() {
 }
 
 /**
- * The backup file's documented layout: 16-byte magic, uint32 format version,
+ * The backup file's documented layout: 13-byte magic, uint32 format version,
  * uint32 header length, JSON header, encrypted snapshot, SHA-256 of the rest.
  */
 function layout(bytes: Buffer) {
-  const headerEnd = 24 + bytes.readUInt32BE(20);
+  const headerEnd = 21 + bytes.readUInt32BE(17);
   return {
-    magic: bytes.subarray(0, 16).toString("latin1"),
-    version: bytes.readUInt32BE(16),
-    header: JSON.parse(bytes.subarray(24, headerEnd).toString("utf8")),
+    magic: bytes.subarray(0, 13).toString("latin1"),
+    version: bytes.readUInt32BE(13),
+    header: JSON.parse(bytes.subarray(21, headerEnd).toString("utf8")),
     snapshot: bytes.subarray(headerEnd, bytes.length - 32),
     checksum: bytes.subarray(bytes.length - 32).toString("hex"),
     headerEnd,
@@ -94,8 +94,8 @@ describe("backup and restore", () => {
 
     const target = await tempFolder();
     for (const [name, secret] of [
-      ["With passphrase.korvin", { passphrase: PASSPHRASE }],
-      ["With recovery key.korvin", { recoveryKey }],
+      ["With passphrase.kleaf", { passphrase: PASSPHRASE }],
+      ["With recovery key.kleaf", { recoveryKey }],
     ] as const) {
       const restored = join(target, name);
       await service.restore(backup.path!, secret, restored);
@@ -123,7 +123,7 @@ describe("a backup file", () => {
     const backup = await service.backUp();
     const bytes = await readFile(backup.path!);
     const file = layout(bytes);
-    expect(file.magic).toBe("LMKORVIN-BACKUP\n");
+    expect(file.magic).toBe("KLEAF-BACKUP\n");
     expect(file.version).toBe(1);
     expect(Object.keys(file.header.envelope.slots).sort()).toEqual(["passphrase", "recovery"]);
     expect(file.header.envelope.slots.passphrase).toEqual(envelope.slots.passphrase);
@@ -138,10 +138,10 @@ describe("a backup file", () => {
     const other = await freshBusinessFile();
     const target = await tempFolder();
 
-    await expect(service.restore(backup.path!, { passphrase: "not the passphrase" }, join(target, "A.korvin"))).rejects.toMatchObject({
+    await expect(service.restore(backup.path!, { passphrase: "not the passphrase" }, join(target, "A.kleaf"))).rejects.toMatchObject({
       code: "WRONG_PASSPHRASE",
     });
-    await expect(service.restore(backup.path!, { recoveryKey: other.recoveryKey }, join(target, "B.korvin"))).rejects.toMatchObject({
+    await expect(service.restore(backup.path!, { recoveryKey: other.recoveryKey }, join(target, "B.kleaf"))).rejects.toMatchObject({
       code: "WRONG_RECOVERY_KEY",
     });
     expect(await readdir(target)).toEqual([]);
@@ -177,12 +177,12 @@ describe("restore refuses a bad backup", () => {
     const cases = [
       {
         name: "newer format",
-        bytes: craft(bytes, (b) => b.writeUInt32BE(2, 16)),
+        bytes: craft(bytes, (b) => b.writeUInt32BE(2, 13)),
         error: { code: "BACKUP_VERSION_UNSUPPORTED", message: expect.stringMatching(/format this version of kleaf can't read/) },
       },
       {
         name: "unknown format",
-        bytes: craft(bytes, (b) => b.writeUInt32BE(0, 16)),
+        bytes: craft(bytes, (b) => b.writeUInt32BE(0, 13)),
         error: { code: "BACKUP_VERSION_UNSUPPORTED" },
       },
       {
@@ -208,9 +208,9 @@ describe("restore refuses a bad backup", () => {
       },
     ];
     for (const { name, bytes: content, error } of cases) {
-      const file = join(crafted, `${name}.korvin-backup`);
+      const file = join(crafted, `${name}.kleaf-backup`);
       await writeFile(file, content);
-      await expect(service.restore(file, { passphrase: PASSPHRASE }, join(target, `${name}.korvin`)), name).rejects.toMatchObject(error);
+      await expect(service.restore(file, { passphrase: PASSPHRASE }, join(target, `${name}.kleaf`)), name).rejects.toMatchObject(error);
       expect(await readdir(target), name).toEqual([]);
       expect(service.status(), name).toMatchObject({ path, locked: false });
     }
@@ -251,11 +251,11 @@ describe("restore never touches the open business file", () => {
   it("closes the open business file as closing does, and returns how its automatic backup went", async () => {
     const { service, folder } = await businessWithRecords();
     const backup = await service.backUp();
-    const copy = join(await tempFolder(), "Copied.korvin-backup");
+    const copy = join(await tempFolder(), "Copied.kleaf-backup");
     await copyFile(backup.path!, copy);
     await rm(folder, { recursive: true }); // the backup drive is gone
 
-    const restored = join(await tempFolder(), "Restored.korvin");
+    const restored = join(await tempFolder(), "Restored.kleaf");
     expect(await service.restore(copy, { passphrase: PASSPHRASE }, restored)).toMatchObject({
       ok: false,
       automatic: true,
@@ -269,7 +269,7 @@ describe("a backup taken while the app is writing", () => {
   it("holds only committed changes, and each change whole", async () => {
     const { service, path, recoveryKey } = await businessWithRecords();
     const restoreInto = async (backupPath: string) => {
-      const restored = join(await tempFolder(), "Restored.korvin");
+      const restored = join(await tempFolder(), "Restored.kleaf");
       await service.restore(backupPath, { recoveryKey }, restored);
       await service.lock();
       const db = await inspect(restored);
@@ -324,7 +324,7 @@ describe("an interrupted backup", () => {
     const { from, to } = await reachedRename;
     expect(await readdir(folder)).toEqual([from.slice(folder.length + 1)]);
     expect(from.endsWith(".partial")).toBe(true);
-    expect(to.endsWith(".korvin-backup")).toBe(true);
+    expect(to.endsWith(".kleaf-backup")).toBe(true);
     release();
     fsHooks.rename = null;
     expect((await running).path).toBe(to);
@@ -344,7 +344,7 @@ describe("an interrupted backup", () => {
 describe("automatic backups", () => {
   it("are written on close at most once a day, and only the 14 newest are kept, touching nothing else", async () => {
     let today = new Date(2026, 10, 1, 9, 0, 0);
-    const path = join(await tempFolder(), "Daily.korvin");
+    const path = join(await tempFolder(), "Daily.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
     const { recoveryKey } = await service.create(path, PASSPHRASE);
     onTestFinished(() => service.lock());
@@ -354,7 +354,7 @@ describe("automatic backups", () => {
     await service.unlock({ recoveryKey });
 
     const folder = await tempFolder();
-    const others = ["Other business 2026-10-01 090000 automatic.korvin-backup", "notes.txt"];
+    const others = ["Other business 2026-10-01 090000 automatic.kleaf-backup", "notes.txt"];
     for (const name of others) await writeFile(join(folder, name), "not ours");
     await service.setBackupFolder(folder);
     const manual = await service.backUp();
@@ -373,15 +373,15 @@ describe("automatic backups", () => {
     const files = await readdir(folder);
     const automatic = files.filter((name) => name.startsWith("Daily ") && name.includes("automatic")).sort();
     expect(automatic).toHaveLength(14);
-    expect(automatic[0]).toBe("Daily 2026-11-03 183000 automatic.korvin-backup");
-    expect(automatic.at(-1)).toBe("Daily 2026-11-16 183000 automatic.korvin-backup");
+    expect(automatic[0]).toBe("Daily 2026-11-03 183000 automatic.kleaf-backup");
+    expect(automatic.at(-1)).toBe("Daily 2026-11-16 183000 automatic.kleaf-backup");
     expect(files).toEqual(expect.arrayContaining([...others, basename(manual.path!)]));
     expect(files).toHaveLength(14 + others.length + 1);
   });
 
   it("hold what was entered after the day's first lock: a later lock with changes replaces the day's backup (SPE-1)", async () => {
     let today = new Date(2026, 10, 2, 10, 0, 0);
-    const path = join(await tempFolder(), "Workday.korvin");
+    const path = join(await tempFolder(), "Workday.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
     const { recoveryKey } = await service.create(path, PASSPHRASE);
     onTestFinished(() => service.lock());
@@ -400,7 +400,7 @@ describe("automatic backups", () => {
     const evening = await service.lock();
     expect(evening).toMatchObject({ ok: true, automatic: true });
     expect(await automatic()).toEqual([basename(evening!.path!)]);
-    const restored = join(await tempFolder(), "Restored.korvin");
+    const restored = join(await tempFolder(), "Restored.kleaf");
     await service.restore(evening!.path!, { recoveryKey }, restored);
     expect((await listCustomers(service)).map((c) => c.publicId)).toEqual([afternoon.publicId]);
     await service.open(path);

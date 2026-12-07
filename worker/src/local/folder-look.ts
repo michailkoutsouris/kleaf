@@ -30,6 +30,6 @@ export async function markBusinessFileFolder(path: string) {
     await run("attrib", ["+s", path]);
   } else if (process.platform === "linux") {
     // KDE's file managers. The icon is the one the deb and rpm install (linux.executableName).
-    await writeFile(join(path, ".directory"), `[Desktop Entry]\nIcon=lm-korvin\nComment=${TYPE_NAME}\n`);
+    await writeFile(join(path, ".directory"), `[Desktop Entry]\nIcon=kleaf\nComment=${TYPE_NAME}\n`);
   }
 }

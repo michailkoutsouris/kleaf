@@ -584,8 +584,8 @@ does.
 The window buttons (`WindowControls`) are 46 by 48px, named, focusable,
 and carry a tooltip; maximise becomes Restore while the window is maximised
 or full screen. The menu button runs the application menu's own items
-(`korvin:menu-command`), so the keyboard shortcuts and the button can never
-drift apart. `KORVIN_WINDOW_CONTROLS=custom` draws the app's own buttons on
+(`kleaf:menu-command`), so the keyboard shortcuts and the button can never
+drift apart. `KLEAF_WINDOW_CONTROLS=custom` draws the app's own buttons on
 macOS, which is how the tests and screenshots reach them there. Windows and
 Linux are verified by reading and by that macOS run only: resizing from the
 edges, Aero Snap by dragging and by Win+arrows, the menu's accelerators

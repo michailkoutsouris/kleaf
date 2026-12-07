@@ -26,13 +26,13 @@ describe("agent grants storage server-authoritative routing", () => {
   });
 
   it("creates a grant for the named agent with a fresh client mutation id each time, and returns its token", async () => {
-    rpcMutationMock.mockResolvedValue({ id: "AGT-TEST0001", agentName: "Claude Desktop", token: "lmk_once" });
+    rpcMutationMock.mockResolvedValue({ id: "AGT-TEST0001", agentName: "Claude Desktop", token: "kleaf_once" });
     const { createAgentGrant } = await import("./agent-grants-storage");
 
     const grant = await createAgentGrant("Claude Desktop");
     await createAgentGrant("Claude Desktop");
 
-    expect(grant.token).toBe("lmk_once");
+    expect(grant.token).toBe("kleaf_once");
     const [[firstRef, first], [secondRef, second]] = rpcMutationMock.mock.calls;
     expect([firstRef, secondRef]).toEqual(["agentGrants.createGrant", "agentGrants.createGrant"]);
     expect(first).toEqual({ agentName: "Claude Desktop", clientMutationId: expect.stringMatching(/^cmid-/) });

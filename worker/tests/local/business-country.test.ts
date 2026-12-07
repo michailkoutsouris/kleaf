@@ -20,7 +20,7 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
   call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
 
 async function createWith(setup: { country: string; currency?: string }) {
-  const path = join(await tempFolder(), "Test business.korvin");
+  const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, setup);
   onTestFinished(() => service.lock());
@@ -96,7 +96,7 @@ describe("creating a business file with a business country", () => {
     [{ country: "US" }, "UNKNOWN_BUSINESS_COUNTRY"],
     [{ country: "toString" }, "UNKNOWN_BUSINESS_COUNTRY"],
   ])("refuses %o before writing anything", async (setup, code) => {
-    const path = join(await tempFolder(), "Refused.korvin");
+    const path = join(await tempFolder(), "Refused.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR });
 
     await expect(service.create(path, PASSPHRASE, setup)).rejects.toMatchObject({ status: 400, code });

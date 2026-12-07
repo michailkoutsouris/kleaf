@@ -2,7 +2,7 @@
 // with its passphrase or recovery key. It never holds a device slot, so a
 // fingerprint, face or PIN can't open it. Layout:
 //
-//   "LMKORVIN-BACKUP\n"  16-byte magic
+//   "KLEAF-BACKUP\n"     13-byte magic
 //   uint32 BE            format version
 //   uint32 BE            header length
 //   header               JSON: { createdAt, envelope } (the passphrase and recovery slots)
@@ -19,9 +19,9 @@ import { parseEnvelope, type KeyEnvelope } from "./envelope";
 import { upgrade, type Migrations } from "./upgrade";
 
 export const BACKUP_FORMAT_VERSION = 1;
-export const BACKUP_EXTENSION = ".korvin-backup";
+export const BACKUP_EXTENSION = ".kleaf-backup";
 
-const MAGIC = Buffer.from("LMKORVIN-BACKUP\n");
+const MAGIC = Buffer.from("KLEAF-BACKUP\n");
 const PREFIX_BYTES = MAGIC.length + 8;
 const HASH_BYTES = 32;
 
@@ -44,7 +44,7 @@ function backupEnvelope({ format, version, fileId, slots }: KeyEnvelope): KeyEnv
  * writer connection is either wholly in the copy or not at all.
  */
 async function snapshot(reader: Connection) {
-  const dir = await mkdtemp(join(tmpdir(), "korvin-backup-"));
+  const dir = await mkdtemp(join(tmpdir(), "kleaf-backup-"));
   const file = join(dir, "snapshot.db");
   try {
     // The read connection refuses writes. VACUUM INTO writes only the new

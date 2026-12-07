@@ -1,5 +1,5 @@
 // The offline guarantee at the desktop shell: nothing leaves the computer
-// through kleaf. With KORVIN_APP set they drive the packaged test build
+// through kleaf. With KLEAF_APP set they drive the packaged test build
 // (Seam 3), which CI runs with all outbound traffic blocked and monitored.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { mkdir, readdir, readFile } from "node:fs/promises";
@@ -10,7 +10,7 @@ import { pdfText } from "../../src/test/pdf-text";
 import { holdToConfirm, addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, unlock, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -136,7 +136,7 @@ test("copying text goes through the shell, since the window itself may not write
     expect(
       await page.evaluate(() => navigator.clipboard.writeText("From the window").then(() => "written", (e: Error) => e.name)),
     ).toBe("NotAllowedError");
-    await page.evaluate(() => (window as never as { korvinDesktop: { copyText(t: string): Promise<void> } }).korvinDesktop.copyText("LOC-COPY1"));
+    await page.evaluate(() => (window as never as { kleafDesktop: { copyText(t: string): Promise<void> } }).kleafDesktop.copyText("LOC-COPY1"));
     expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe("LOC-COPY1");
   } finally {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), before);
@@ -145,7 +145,7 @@ test("copying text goes through the shell, since the window itself may not write
 
 test("Report an issue opens the public tracker's new-issue page in the system browser, with the app version", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Report Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Report Test.kleaf"));
   await app.evaluate(({ shell }) => {
     const opened: string[] = ((globalThis as never as { opened: string[] }).opened = []);
     shell.openExternal = (async (url: string) => void opened.push(url)) as never;
@@ -181,7 +181,7 @@ async function filesContaining(dir: string, text: string) {
 
 test("after a session that saves and searches customers, the app's browser profile holds no text from the records", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Marker Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Marker Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Plaintextmarker Qx7Vw Customer");
   // The command palette remembers what was searched (SPE-2): it must keep it in memory only.
@@ -239,7 +239,7 @@ async function outboundAttempts(run: (app: ElectronApplication, page: Page) => P
   const withAddress = new Set(network.filter((entry) => entry.includes(" ")).map((entry) => entry.split(" ")[0]));
   // Not outbound: a request for the app's own origin. Linux asks for its spellchecker dictionary once at the
   // address the network policy gave it, which is under that origin and reaches no host (desktop/network-policy.ts).
-  const outbound = (entry: string) => !entry.startsWith("URL_REQUEST app://korvin/") && (entry.includes(" ") || !withAddress.has(entry));
+  const outbound = (entry: string) => !entry.startsWith("URL_REQUEST app://kleaf/") && (entry.includes(" ") || !withAddress.has(entry));
   return { network: [...new Set(network)].filter(outbound), sockets: [...sockets] };
 }
 
@@ -273,10 +273,10 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
 
     const folder = join(space.dir, "Backup drive");
     await mkdir(folder);
-    await createBusinessFile(app, page, join(space.dir, "Egress Test.korvin"), folder);
+    await createBusinessFile(app, page, join(space.dir, "Egress Test.kleaf"), folder);
     await clickMenu(app, "lock");
     await unlock(page);
-    await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+    await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
     await goTo(page, "/operations/customers");
     await addCustomer(page, "Egress Check Customer");
@@ -307,7 +307,7 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     await answerOpenDialog(app, join(folder, backup));
     await page.getByRole("button", { name: "Choose backup file" }).click();
     await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
-    await answerSaveDialog(app, join(space.dir, "Egress Restored.korvin"));
+    await answerSaveDialog(app, join(space.dir, "Egress Restored.kleaf"));
     await page.getByRole("button", { name: "Restore", exact: true }).click();
     await answerBackupFolderStep(app, page);
     await goTo(page, "/operations/customers");
@@ -321,7 +321,7 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
 
 test("an appointment confirmation is saved as a PDF, sent as an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Confirmation Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Confirmation Test.kleaf"));
     const location = await mutate(page, "locations.upsertLocation", { name: "Studio", type: "office" });
     const topic = await mutate(page, "catalog.upsertCatalogItem", {
       customName: "Consultation",
@@ -357,7 +357,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
       shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
     });
 
-    await page.evaluate(() => localStorage.setItem("korvin:appointments:orario-schedule", JSON.stringify({ view: "list" })));
+    await page.evaluate(() => localStorage.setItem("kleaf:appointments:orario-schedule", JSON.stringify({ view: "list" })));
     await goTo(page, "/operations/appointments");
     await page.getByRole("button", { name: "Edit" }).first().click();
     const confirmation = page.getByRole("dialog", { name: "Edit Appointment" }).getByRole("group", { name: "Appointment confirmation" });
@@ -402,7 +402,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
 
 test("a sale recorded in the window takes stock, and its payment reminder opens as an email draft and prints as a letter, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Sales Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Sales Test.kleaf"));
     // A call to a module not on the business file yet answers 501; anything else failing is a fault.
     const failures: string[] = [];
     page.on("response", (response) => {
@@ -484,7 +484,7 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
 
 test("a quote is saved as a PDF, sent as an email draft and printed, and accepted into a sale, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Quote Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Quote Test.kleaf"));
     await mutate(page, "locations.upsertLocation", { name: "Garden", type: "site" });
     await mutate(page, "businessProfile.saveBusinessProfile", { companyName: "Κήπος Παπαδόπουλος", city: "Athens" });
     const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Иван Петров", email: "ivan@example.test", country: "GRC" });
@@ -577,7 +577,7 @@ const NOT_A_TAX_DOCUMENT = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟ�
 
 test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, Greek and Cyrillic names drawn in the PDF, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Invoice Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Invoice Test.kleaf"));
     // A call to a module not on the business file yet answers 501; anything else failing is a fault.
     const failures: string[] = [];
     page.on("response", (response) => {
@@ -641,7 +641,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     const mailto = new URL(opened[0]);
     expect(mailto.protocol).toBe("mailto:");
     expect(mailto.pathname).toBe("ivan@example.test");
-    expect(mailto.searchParams.get("subject")).toMatch(/^\S.* INV-00001 — Korvin Workshop$/);
+    expect(mailto.searchParams.get("subject")).toMatch(/^\S.* INV-00001 — Kleaf Workshop$/);
     expect(mailto.searchParams.get("body")).toContain("Иван Петров");
     expect(mailto.searchParams.get("body")).toContain("INV-00001");
 
@@ -684,7 +684,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
 
 test("a receipt, a delivery note and a credit note are each saved as a PDF, printed and drafted as an email, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Documents Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Documents Test.kleaf"));
     await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
     await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
     const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Мария Иванова", email: "maria@example.test", country: "GRC" });
@@ -742,7 +742,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       await expect.poll(async () => (await readFile(saved).catch(() => Buffer.alloc(0))).length).toBeGreaterThan(10_000);
       const { text, missing } = pdfText(await readFile(saved));
       expect(missing).toBe(0);
-      for (const shown of [`${title} ${number}`, "Korvin Workshop", "094014201", "Мария Иванова", "Επισκευή λέβητα"]) expect(text).toContain(shown);
+      for (const shown of [`${title} ${number}`, "Kleaf Workshop", "094014201", "Мария Иванова", "Επισκευή λέβητα"]) expect(text).toContain(shown);
 
       const drafted = join(space.dir, `${number} attachment.pdf`);
       await answerSaveDialog(app, drafted);

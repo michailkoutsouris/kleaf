@@ -22,15 +22,4 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 window.addEventListener("load", () => sessionStorage.removeItem("kleaf-chunk-reload"));
 
-// One-time boot cleanup: drop the retired local-first engine's IndexedDB so no
-// stale engine data lingers after the migration to TanStack Query.
-const RETIRED_ENGINE_DB = "lmkorvin-local-sync";
-if (typeof indexedDB !== "undefined") {
-  try {
-    indexedDB.deleteDatabase(RETIRED_ENGINE_DB);
-  } catch {
-    // Best-effort — ignore if the legacy DB doesn't exist or can't be removed.
-  }
-}
-
 createRoot(document.getElementById("root")!).render(<App />);

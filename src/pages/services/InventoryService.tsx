@@ -85,9 +85,9 @@ const InventoryService = () => {
       setEditingItem(undefined);
       setItemDialogOpen(true);
     };
-    window.addEventListener("korvin:add-inventory-item", handleAddItem);
+    window.addEventListener("kleaf:add-inventory-item", handleAddItem);
     return () =>
-      window.removeEventListener("korvin:add-inventory-item", handleAddItem);
+      window.removeEventListener("kleaf:add-inventory-item", handleAddItem);
   }, []);
 
   const inventorySupplierSort = useMemo(

@@ -5,11 +5,11 @@
 //                                       the installed release fuses, launches each one offline (the
 //                                       kept one also with the update check off), and keeps one
 //                                       installed; records installer sizes; prints the kept
-//                                       executable (for KORVIN_APP)
+//                                       executable (for KLEAF_APP)
 //   bun desktop/ci/spike.ts install-over
 //                                       installs this build's kept package type over an installed
 //                                       older version with the network disconnected, as a person
-//                                       updating by hand would; prints the executable (for KORVIN_APP)
+//                                       updating by hand would; prints the executable (for KLEAF_APP)
 //   bun desktop/ci/spike.ts test-build  turns the kept install into the test build (inspector on)
 //   bun desktop/ci/spike.ts offline -- <command...>
 //                                       runs <command> with all outbound traffic blocked and
@@ -66,24 +66,24 @@ async function offline(
   command: string[],
   { app }: { app?: string } = {},
 ): Promise<{ attempts: string[]; status: number; lookups?: string[] }> {
-  const dir = mkdtempSync(join(tmpdir(), "korvin-egress-"));
+  const dir = mkdtempSync(join(tmpdir(), "kleaf-egress-"));
   if (platform === "linux") {
-    // The namespace's only routes lead into korvin0, a dummy interface that drops what it is
+    // The namespace's only routes lead into kleaf0, a dummy interface that drops what it is
     // given; tcpdump records every packet bar the test harness's own loopback TCP.
     const pcap = join(dir, "egress.pcap");
     const script = `set -eu
       ip link set lo up
-      ip link add korvin0 type dummy
-      ip addr add 10.199.0.2/24 dev korvin0
-      ip -6 addr add fd00:199::2/64 dev korvin0 nodad
-      ip link set korvin0 up
-      ip route add default via 10.199.0.1 dev korvin0
-      ip -6 route add default via fd00:199::1 dev korvin0
+      ip link add kleaf0 type dummy
+      ip addr add 10.199.0.2/24 dev kleaf0
+      ip -6 addr add fd00:199::2/64 dev kleaf0 nodad
+      ip link set kleaf0 up
+      ip route add default via 10.199.0.1 dev kleaf0
+      ip -6 route add default via fd00:199::1 dev kleaf0
       tcpdump -i any -nn -U -w "$PCAP" 'not (tcp and (host 127.0.0.1 or host ::1)) and not icmp6' 2>/dev/null &
       DUMP=$!
       sleep 2
       set +e
-      sudo --preserve-env -u "$SUDO_USER" env "PATH=$KORVIN_PATH" "$@"
+      sudo --preserve-env -u "$SUDO_USER" env "PATH=$KLEAF_PATH" "$@"
       STATUS=$?
       sleep 1
       kill $DUMP
@@ -91,7 +91,7 @@ async function offline(
       exit $STATUS`;
     const result = spawnSync("sudo", ["--preserve-env", "unshare", "--net", "bash", "-c", script, "offline", ...command], {
       stdio: "inherit",
-      env: { ...process.env, PCAP: pcap, KORVIN_PATH: process.env.PATH }, // sudo resets PATH
+      env: { ...process.env, PCAP: pcap, KLEAF_PATH: process.env.PATH }, // sudo resets PATH
     });
     const packets = execFileSync("tcpdump", ["-nn", "-r", pcap], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     return { attempts: packets.split("\n").filter(Boolean), status: result.status ?? 1 };
@@ -147,7 +147,7 @@ async function offline(
   ps(`Set-NetFirewallProfile -All -Enabled True
     auditpol /set /subcategory:"Filtering Platform Connection" /failure:enable | Out-Null
     wevtutil sl Microsoft-Windows-DNS-Client/Operational /e:true
-    New-NetFirewallRule -DisplayName "korvin-offline" -Direction Outbound -Action Block -Program '${program}' | Out-Null`);
+    New-NetFirewallRule -DisplayName "kleaf-offline" -Direction Outbound -Action Block -Program '${program}' | Out-Null`);
   // Every process id the blocked executable has during the run, and when: DNS lookups are
   // attributed by process id, which Windows soon reuses for other programs.
   const pidsFile = join(dir, "pids.txt");
@@ -160,7 +160,7 @@ async function offline(
   const result = spawnSync(command[0], command.slice(1), { stdio: "inherit", shell: true });
   sampler.kill();
   await new Promise((resolve) => setTimeout(resolve, 5_000)); // the event logs are written late
-  ps(`Remove-NetFirewallRule -DisplayName "korvin-offline"`);
+  ps(`Remove-NetFirewallRule -DisplayName "kleaf-offline"`);
   const seen = (existsSync(pidsFile) ? readFileSync(pidsFile, "utf8").split(/\r?\n/).filter(Boolean) : []).map((line) => {
     const [pid, at] = line.split(" ");
     return { pid, at: Number(at) };
@@ -235,15 +235,15 @@ async function offlineChecked(command: string[], label: string, { app, updates =
 // ── "Open in kleaf" for business file folders (story 18) ────────────────
 
 /**
- * What opens a .korvin folder in the app on this OS, or null when nothing does:
+ * What opens a .kleaf folder in the app on this OS, or null when nothing does:
  * the command of Explorer's verb on Windows, the desktop entry's MimeType on Linux.
  */
 function openAction(): string | null {
   if (platform === "win32") {
-    const query = spawnSync("reg", ["query", "HKCR\\Directory\\shell\\LMKorvin.Open\\command", "/ve"], { encoding: "utf8" });
+    const query = spawnSync("reg", ["query", "HKCR\\Directory\\shell\\kleaf.Open\\command", "/ve"], { encoding: "utf8" });
     return query.status === 0 ? (query.stdout.match(/REG_SZ\s+(.+)/)?.[1].trim() ?? "") : null;
   }
-  const entry = "/usr/share/applications/lm-korvin.desktop";
+  const entry = "/usr/share/applications/kleaf.desktop";
   const types = existsSync(entry) ? readFileSync(entry, "utf8").match(/^MimeType=(.*)$/m)?.[1] : undefined;
   return types?.split(";").includes("inode/directory") ? `${entry}: MimeType=${types}` : null;
 }
@@ -266,7 +266,7 @@ async function uninstall() {
     spawnSync(join(dirname(exe), "Uninstall kleaf.exe"), ["/S"]);
     for (let i = 0; i < 60 && openAction() !== null; i++) await new Promise((resolve) => setTimeout(resolve, 1_000));
   } else {
-    sudo(["dpkg", "-r", "lm-korvin"]);
+    sudo(["dpkg", "-r", "kleaf"]);
   }
   expectOpenAction(platform === "win32" ? "nsis uninstall" : "deb uninstall", false);
   await record({ openActionAfterUninstall: null });
@@ -282,19 +282,19 @@ const fuseTarget = (exe: string) => (platform === "darwin" ? exe.replace(/\/Cont
  * its user data. The update check is on, as on a first launch, unless `updates` is false.
  */
 async function smoke(exe: string, label: string, { updates = true } = {}) {
-  const userData = mkdtempSync(join(tmpdir(), "korvin-smoke-"));
+  const userData = mkdtempSync(join(tmpdir(), "kleaf-smoke-"));
   if (!updates) writeFileSync(join(userData, "desktop-settings.json"), JSON.stringify({ updateCheck: false }));
-  const launcher = join(userData, "..", `korvin-smoke-${Date.now()}.${platform === "win32" ? "cmd" : "sh"}`);
+  const launcher = join(userData, "..", `kleaf-smoke-${Date.now()}.${platform === "win32" ? "cmd" : "sh"}`);
   // The launcher runs the app, waits, checks it is alive, then ends it.
   if (platform === "win32") {
     writeFileSync(
       launcher,
-      `@echo off\r\nset KORVIN_USER_DATA_DIR=${userData}\r\nstart "" "${exe}"\r\npowershell -NoProfile -Command "Start-Sleep 20; if (-not (Get-Process -Name '${basename(exe, ".exe")}' -ErrorAction SilentlyContinue)) { exit 3 }; Stop-Process -Name '${basename(exe, ".exe")}' -Force"\r\nexit /b %errorlevel%\r\n`,
+      `@echo off\r\nset KLEAF_USER_DATA_DIR=${userData}\r\nstart "" "${exe}"\r\npowershell -NoProfile -Command "Start-Sleep 20; if (-not (Get-Process -Name '${basename(exe, ".exe")}' -ErrorAction SilentlyContinue)) { exit 3 }; Stop-Process -Name '${basename(exe, ".exe")}' -Force"\r\nexit /b %errorlevel%\r\n`,
     );
   } else {
     writeFileSync(
       launcher,
-      `#!/bin/sh\nexport KORVIN_USER_DATA_DIR='${userData}'\n'${exe}' &\nPID=$!\nsleep 20\nkill -0 $PID || exit 3\nkill $PID\nsleep 2\nkill -9 $PID 2>/dev/null\nexit 0\n`,
+      `#!/bin/sh\nexport KLEAF_USER_DATA_DIR='${userData}'\n'${exe}' &\nPID=$!\nsleep 20\nkill -0 $PID || exit 3\nkill $PID\nsleep 2\nkill -9 $PID 2>/dev/null\nexit 0\n`,
       { mode: 0o755 },
     );
   }
@@ -332,11 +332,10 @@ const find = (ext: string) => {
 const windowsExe = () => {
   const local = process.env.LOCALAPPDATA!;
   return [join(local, "Programs"), process.env.ProgramFiles!, process.env["ProgramFiles(x86)"] ?? ""]
-    // "LM Korvin": an install over a version from before the rename stays in that version's folder.
-    .flatMap((dir) => ["lm-korvin", "kleaf", "LM Korvin"].map((folder) => join(dir, folder, "kleaf.exe")))
+    .map((dir) => join(dir, "kleaf", "kleaf.exe"))
     .find(existsSync);
 };
-const LINUX_EXE = "/opt/kleaf/lm-korvin";
+const LINUX_EXE = "/opt/kleaf/kleaf";
 const MAC_APP = "/Applications/kleaf.app";
 
 /**
@@ -369,7 +368,7 @@ async function install() {
   let kept: string;
 
   if (platform === "darwin") {
-    const mount = mkdtempSync(join(tmpdir(), "korvin-dmg-"));
+    const mount = mkdtempSync(join(tmpdir(), "kleaf-dmg-"));
     await installOffline("dmg", [
       "sh",
       "-c",
@@ -399,9 +398,9 @@ async function install() {
     const appimage = find(".AppImage");
     run("chmod", ["+x", appimage]);
     installed.AppImage = appimage;
-    const extracted = mkdtempSync(join(tmpdir(), "korvin-appimage-"));
+    const extracted = mkdtempSync(join(tmpdir(), "kleaf-appimage-"));
     run(appimage, ["--appimage-extract"], { cwd: extracted, stdio: "ignore" });
-    await checkInstalledFuses(join(extracted, "squashfs-root", "lm-korvin"), "AppImage");
+    await checkInstalledFuses(join(extracted, "squashfs-root", "kleaf"), "AppImage");
     await smoke(appimage, "AppImage");
     const exe = LINUX_EXE;
     await installOffline("rpm", ["sudo", "rpm", "-i", "--nodeps", "--force", find(".rpm")]);
@@ -409,7 +408,7 @@ async function install() {
     openActions.rpm = expectOpenAction("rpm", true);
     await checkInstalledFuses(exe, "rpm");
     await smoke(exe, "rpm");
-    sudo(["rpm", "-e", "--nodeps", "lm-korvin"]);
+    sudo(["rpm", "-e", "--nodeps", "kleaf"]);
     expectOpenAction("rpm uninstall", false);
     await installOffline("deb", ["sudo", "dpkg", "-i", find(".deb")]);
     kept = installed.deb = exe;
@@ -418,7 +417,7 @@ async function install() {
     await smoke(exe, "deb");
     await smoke(exe, "deb", { updates: false });
   }
-  await record({ installedOffline: installed, openInLmKorvin: openActions });
+  await record({ installedOffline: installed, openInKleaf: openActions });
   await writeFile(KEPT, kept);
   console.log(kept);
 }
@@ -432,7 +431,7 @@ async function install() {
 async function installOver() {
   let kept: string;
   if (platform === "darwin") {
-    const mount = mkdtempSync(join(tmpdir(), "korvin-dmg-"));
+    const mount = mkdtempSync(join(tmpdir(), "kleaf-dmg-"));
     await installOffline("dmg over the older version", [
       "sh",
       "-c",
@@ -555,7 +554,7 @@ async function store() {
     throw new Error(`The Store package registered as ${registered.PackageFamilyName}, and Partner Center reserved ${STORE_FAMILY}`);
   }
   // A packaged app's files under AppData are kept in the package's own folder.
-  const userData = join(process.env.LOCALAPPDATA!, "Packages", registered.PackageFamilyName, "LocalCache", "Roaming", "LM Korvin");
+  const userData = join(process.env.LOCALAPPDATA!, "Packages", registered.PackageFamilyName, "LocalCache", "Roaming", "kleaf");
   const launcher = join(layout, "..", `kleaf-store-${Date.now()}.cmd`);
   writeFileSync(
     launcher,
@@ -588,7 +587,7 @@ else if (command === "uninstall") await uninstall();
 else if (command === "store") await store();
 else if (command === "offline" && rest[0] === "--") {
   const exe = existsSync(KEPT) ? readFileSync(KEPT, "utf8") : undefined;
-  await offlineChecked(rest.slice(1), process.env.KORVIN_EGRESS_LABEL || "packaged suite", { app: exe });
+  await offlineChecked(rest.slice(1), process.env.KLEAF_EGRESS_LABEL || "packaged suite", { app: exe });
 } else {
   console.error("usage: bun desktop/ci/spike.ts install | install-over | test-build | glibc | uninstall | store | offline -- <command...>");
   process.exit(2);

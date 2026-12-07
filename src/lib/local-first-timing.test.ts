@@ -3,25 +3,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 
 type TimingGlobal = typeof globalThis & {
-  __LMKORVIN_LOCAL_FIRST_TIMING__?: unknown;
-  __LMKORVIN_LOCAL_FIRST_DEBUG__?: boolean;
-  __LMKORVIN_LOCAL_FIRST_TIMING_LABELS__?: unknown;
+  __KLEAF_LOCAL_FIRST_TIMING__?: unknown;
+  __KLEAF_LOCAL_FIRST_DEBUG__?: boolean;
+  __KLEAF_LOCAL_FIRST_TIMING_LABELS__?: unknown;
 };
 
 describe("local-first debug timing", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     const timingGlobal = globalThis as TimingGlobal;
-    delete timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING__;
-    delete timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING_LABELS__;
-    timingGlobal.__LMKORVIN_LOCAL_FIRST_DEBUG__ = true;
+    delete timingGlobal.__KLEAF_LOCAL_FIRST_TIMING__;
+    delete timingGlobal.__KLEAF_LOCAL_FIRST_TIMING_LABELS__;
+    timingGlobal.__KLEAF_LOCAL_FIRST_DEBUG__ = true;
   });
 
   afterEach(() => {
     const timingGlobal = globalThis as TimingGlobal;
-    delete timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING__;
-    delete timingGlobal.__LMKORVIN_LOCAL_FIRST_DEBUG__;
-    delete timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING_LABELS__;
+    delete timingGlobal.__KLEAF_LOCAL_FIRST_TIMING__;
+    delete timingGlobal.__KLEAF_LOCAL_FIRST_DEBUG__;
+    delete timingGlobal.__KLEAF_LOCAL_FIRST_TIMING_LABELS__;
   });
 
   it("throttles repeated debug logs for the same label", () => {

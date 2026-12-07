@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Korvin Motors", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+const PROFILE = { companyName: "Kleaf Motors", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -44,7 +44,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   let page: Page;
   ({ app, page } = await launch(space.userData));
   // Greece: a new rental opens its check-in entry on its own.
-  await createBusinessFile(app, page, join(space.dir, "Rentals Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Rentals Test.kleaf"));
   // A call to a module not on the business file yet answers 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {

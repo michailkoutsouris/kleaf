@@ -139,7 +139,7 @@ describe("backups and the keyring slot", () => {
     expect(bytes.includes(slot.salt)).toBe(false);
 
     for (const secret of [{ passphrase: PASSPHRASE }, { recoveryKey }]) {
-      const restoredPath = join(await tempFolder(), "Restored.korvin");
+      const restoredPath = join(await tempFolder(), "Restored.kleaf");
       await service.restore(backup.path!, secret, restoredPath);
       expect(service.status()).toMatchObject({ path: restoredPath, locked: false, keyringSlot: false });
       expect(await names(service)).toEqual(["Backed Up Customer"]);

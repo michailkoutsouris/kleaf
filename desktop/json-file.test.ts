@@ -9,7 +9,7 @@ import { createJsonFile } from "./json-file";
 
 let folder: string;
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "korvin-json-file-"));
+  folder = await mkdtemp(join(tmpdir(), "kleaf-json-file-"));
 });
 afterEach(() => rm(folder, { recursive: true, force: true }));
 
@@ -31,10 +31,10 @@ describe("a settings file", () => {
     const file = join(folder, "settings.json");
     const settings = createJsonFile<{ updateCheck?: boolean; lastBusinessFile?: string }>(file);
     await settings.update({ updateCheck: false });
-    await settings.write({ updateCheck: false, lastBusinessFile: "/x.korvin" });
-    expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ updateCheck: false, lastBusinessFile: "/x.korvin" });
+    await settings.write({ updateCheck: false, lastBusinessFile: "/x.kleaf" });
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ updateCheck: false, lastBusinessFile: "/x.kleaf" });
     // A left-over temporary file from a save cut short changes nothing that was saved.
     await writeFile(`${file}.tmp`, "{");
-    expect(await settings.read()).toEqual({ updateCheck: false, lastBusinessFile: "/x.korvin" });
+    expect(await settings.read()).toEqual({ updateCheck: false, lastBusinessFile: "/x.kleaf" });
   });
 });

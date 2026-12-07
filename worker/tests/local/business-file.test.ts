@@ -183,7 +183,7 @@ describe("passphrase slot cost", () => {
   });
 
   it("is calibrated on this computer when none is pinned, never below the floor", async () => {
-    const path = join(await tempFolder(), "Calibrated.korvin");
+    const path = join(await tempFolder(), "Calibrated.kleaf");
     const service = createLocalService();
     await service.create(path, PASSPHRASE);
     await service.lock();

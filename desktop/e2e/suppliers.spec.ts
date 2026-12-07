@@ -42,7 +42,7 @@ async function addSupplier(page: Page, supplier: { name: string; type?: string; 
 test("the owner lists, searches, filters, creates, edits, opens and deletes suppliers", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Suppliers Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Suppliers Test.kleaf"));
   // A call to a module not on the business file yet answers 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
@@ -112,7 +112,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
 test("a supplier's avatar is set from a local file and survives lock and restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Supplier Avatar.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Supplier Avatar.kleaf"));
   await goTo(page, "/operations/suppliers-orders");
   await addSupplier(page, { name: "Avatar Supplies" });
   const [{ id }] = await page.evaluate(() =>

@@ -163,14 +163,14 @@ const SuppliersAndOrdersService = () => {
       setIsBillDialogOpen(true);
     };
 
-    window.addEventListener("korvin:add-supplier", handleAddSupplier);
-    window.addEventListener("korvin:add-purchase-order", handleAddOrder);
-    window.addEventListener("korvin:add-bill", handleAddBill);
+    window.addEventListener("kleaf:add-supplier", handleAddSupplier);
+    window.addEventListener("kleaf:add-purchase-order", handleAddOrder);
+    window.addEventListener("kleaf:add-bill", handleAddBill);
 
     return () => {
-      window.removeEventListener("korvin:add-supplier", handleAddSupplier);
-      window.removeEventListener("korvin:add-purchase-order", handleAddOrder);
-      window.removeEventListener("korvin:add-bill", handleAddBill);
+      window.removeEventListener("kleaf:add-supplier", handleAddSupplier);
+      window.removeEventListener("kleaf:add-purchase-order", handleAddOrder);
+      window.removeEventListener("kleaf:add-bill", handleAddBill);
     };
   }, []);
 

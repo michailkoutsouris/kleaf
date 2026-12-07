@@ -57,7 +57,7 @@ if (app) {
     join(app, "package.json"),
     JSON.stringify(
       {
-        name: "lm-korvin", // Keep the installed Linux package identity for upgrades.
+        name: "kleaf",
         version: process.env.APP_VERSION || "0.1.0",
         // Product name, description, author and homepage: electron-builder.config.ts (extraMetadata).
         license: appLicense,

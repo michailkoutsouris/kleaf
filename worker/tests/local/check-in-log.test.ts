@@ -27,7 +27,7 @@ const refused = (promise: Promise<unknown>) =>
 
 /** A business file of `country` with a garage, a customer and a plated customer vehicle. */
 async function garage(country: string) {
-  const path = join(await tempFolder(), "Test business.korvin");
+  const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, { country, currency: "EUR" });
   onTestFinished(() => service.lock());
@@ -54,7 +54,7 @@ const entries = (service: LocalService) => call(service, "checkInLog.listEntries
 
 describe("the automatic-entries setting", () => {
   it.each(Object.keys(presetFile.presets))("starts as the %s preset says: on for Greece only", async (country) => {
-    const path = join(await tempFolder(), "Test business.korvin");
+    const path = join(await tempFolder(), "Test business.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR });
     await service.create(path, PASSPHRASE, { country, currency: "EUR" });
     onTestFinished(() => service.lock());

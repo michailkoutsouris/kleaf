@@ -6,7 +6,7 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
   const space = await workspace();
   const { app, page } = await launch(space.userData);
   try {
-    await createBusinessFile(app, page, join(space.dir, "Navigation.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Navigation.kleaf"));
     await goTo(page, "/dashboard");
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     const pins = nav.getByRole("region", { name: "Pinned pages" });

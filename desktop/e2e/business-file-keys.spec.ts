@@ -23,7 +23,7 @@ test.afterEach(async () => {
 test("settings change the passphrase, issue a new recovery key and reveal the database key", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  const oldRecoveryKey = await createBusinessFile(app, page, join(space.dir, "Keys Test.korvin"));
+  const oldRecoveryKey = await createBusinessFile(app, page, join(space.dir, "Keys Test.kleaf"));
   await goTo(page, "/settings/organization?tab=settings-security");
   const dialog = page.getByRole("dialog");
 

@@ -124,7 +124,7 @@ type QuickCreateTarget = {
   endMinute: number;
 };
 
-const STORAGE_KEY = "korvin:appointments:orario-schedule";
+const STORAGE_KEY = "kleaf:appointments:orario-schedule";
 // Two pixels a minute: an hour is 120px, so a working day fits about two screens.
 const PIXELS_PER_MINUTE = 2;
 const GRID_TOP_GAP = 12;

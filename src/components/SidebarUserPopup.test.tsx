@@ -34,7 +34,7 @@ function renderSettings() {
 describe("Settings controls", () => {
   beforeEach(() => {
     setLanguage("en");
-    window.localStorage.removeItem("korvin:visual-preferences");
+    window.localStorage.removeItem("kleaf:visual-preferences");
   });
 
   async function openSettings() {

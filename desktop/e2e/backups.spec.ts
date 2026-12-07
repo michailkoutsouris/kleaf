@@ -29,7 +29,7 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-const backups = (folder: string) => readdirSync(folder).filter((name) => name.endsWith(".korvin-backup"));
+const backups = (folder: string) => readdirSync(folder).filter((name) => name.endsWith(".kleaf-backup"));
 const backupsSection = (page: Page) => page.getByRole("region", { name: "Backups" });
 
 /** Records every message box the main process shows instead of showing it. */
@@ -50,7 +50,7 @@ test("setup asks for the backup folder; settings show the last backup, back up n
   ({ app, page } = await launch(space.userData));
   const folder = join(space.dir, "Backup drive");
   mkdirSync(folder);
-  await createBusinessFile(app, page, join(space.dir, "Settings Test.korvin"), folder);
+  await createBusinessFile(app, page, join(space.dir, "Settings Test.kleaf"), folder);
 
   await goTo(page, "/settings/organization?tab=settings-security");
   const section = backupsSection(page);
@@ -59,7 +59,7 @@ test("setup asks for the backup folder; settings show the last backup, back up n
 
   await section.getByRole("button", { name: "Back up now" }).click();
   await expect(section.getByText(/^Succeeded/)).toBeVisible();
-  expect(backups(folder)).toEqual([expect.stringMatching(/^Settings Test \d{4}-\d\d-\d\d \d{6}\.korvin-backup$/)]);
+  expect(backups(folder)).toEqual([expect.stringMatching(/^Settings Test \d{4}-\d\d-\d\d \d{6}\.kleaf-backup$/)]);
 
   const other = join(space.dir, "Other drive");
   mkdirSync(other);
@@ -73,7 +73,7 @@ test("closing writes the day's automatic backup once, and a failed one is shown,
   ({ app, page } = await launch(space.userData));
   const folder = join(space.dir, "Backup drive");
   mkdirSync(folder);
-  await createBusinessFile(app, page, join(space.dir, "Daily Test.korvin"), folder);
+  await createBusinessFile(app, page, join(space.dir, "Daily Test.kleaf"), folder);
 
   // The drive is gone when the business file closes: the failure is shown then, and in settings.
   const shown = await recordMessageBoxes(app);
@@ -89,12 +89,12 @@ test("closing writes the day's automatic backup once, and a failed one is shown,
   // The drive is back: closing the app tries again and writes the day's backup.
   mkdirSync(folder);
   await app.close();
-  expect(backups(folder)).toEqual([expect.stringMatching(/^Daily Test .* automatic\.korvin-backup$/)]);
+  expect(backups(folder)).toEqual([expect.stringMatching(/^Daily Test .* automatic\.kleaf-backup$/)]);
 
   // A second close the same day writes no second automatic backup.
   ({ app, page } = await launch(space.userData));
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await goTo(page, "/settings/organization?tab=settings-security");
   await expect(backupsSection(page).getByText(/^Succeeded .*\(automatic\)$/)).toBeVisible();
   await app.close();
@@ -106,7 +106,7 @@ test("the first-run screen restores a backup with the recovery key into a new bu
   ({ app, page } = await launch(space.userData));
   const folder = join(space.dir, "Backup drive");
   mkdirSync(folder);
-  const original = join(space.dir, "Original.korvin");
+  const original = join(space.dir, "Original.kleaf");
   const recoveryKey = await createBusinessFile(app, page, original, folder);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Restored Customer");
@@ -125,12 +125,12 @@ test("the first-run screen restores a backup with the recovery key into a new bu
   await page.getByRole("button", { name: "Choose backup file" }).click();
   await expect(page.getByText(backup)).toBeVisible();
 
-  const restored = join(space.dir, "Restored.korvin");
+  const restored = join(space.dir, "Restored.kleaf");
   await page.getByLabel("Passphrase", { exact: true }).fill("not the passphrase");
   await answerSaveDialog(app, restored);
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("The passphrase is not correct. Check it and try again.");
-  expect(readdirSync(space.dir)).not.toContain("Restored.korvin");
+  expect(readdirSync(space.dir)).not.toContain("Restored.kleaf");
 
   await page.getByRole("button", { name: "Use the recovery key instead" }).click();
   await page.getByLabel("Recovery key", { exact: true }).fill(recoveryKey);
@@ -151,7 +151,7 @@ test("settings offer restoring a backup inside the app, into a new business file
   ({ app, page } = await launch(space.userData));
   const folder = join(space.dir, "Backup drive");
   mkdirSync(folder);
-  const original = join(space.dir, "Inside Test.korvin");
+  const original = join(space.dir, "Inside Test.kleaf");
   await createBusinessFile(app, page, original, folder);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "In The Backup");
@@ -173,7 +173,7 @@ test("settings offer restoring a backup inside the app, into a new business file
   await answerOpenDialog(app, join(folder, backup));
   await page.getByRole("button", { name: "Choose backup file" }).click();
   await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
-  const restored = join(space.dir, "Restored Inside.korvin");
+  const restored = join(space.dir, "Restored Inside.kleaf");
   await answerSaveDialog(app, restored);
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await answerBackupFolderStep(app, page);

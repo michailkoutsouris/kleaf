@@ -2,7 +2,7 @@
 // notification history (every toast shown, the update alert and each new
 // Needs attention item). The history lives in the encrypted business file, so
 // it survives a lock and a restart; each Needs attention item is recorded once.
-// With KORVIN_APP set this runs on the packaged test build.
+// With KLEAF_APP set this runs on the packaged test build.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -38,7 +38,7 @@ async function openCenter() {
 
 test("a toast lands in the notification center and stays there across a lock and a restart; its action, Mark all read and Clear all work", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Notifications Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Notifications Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Notified Customer");
 
@@ -96,7 +96,7 @@ test("a toast lands in the notification center and stays there across a lock and
 
 test("a toast that lands under a pointer at rest still leaves on time, and one the pointer moves onto stays", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Resting Pointer.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Resting Pointer.kleaf"));
   await goTo(page, "/operations/vehicles?tab=check-in-log");
   const toasts = page.locator("[data-sileo-toast]");
   // A switch worked from the keyboard shows a toast without the pointer moving.
@@ -126,13 +126,13 @@ test("a toast that lands under a pointer at rest still leaves on time, and one t
 });
 
 test("the sample business's overdue sale is recorded once, silently, and not again after another unlock", async () => {
-  const file = join(space.dir, "Sample.korvin");
+  const file = join(space.dir, "Sample.kleaf");
   const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
   expect(made.status, made.stderr).toBe(0);
 
   ({ app, page } = await launch(space.userData, {}, [file]));
   await unlock(page, SAMPLE_PASSPHRASE);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
   const { reminders } = await rpc<{ reminders: Array<{ id: string; category: string; title: string }> }>(page, "reminders.listReminders");
   const overdue = reminders.find((reminder) => reminder.category === "receivable");

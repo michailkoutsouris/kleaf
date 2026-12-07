@@ -52,7 +52,7 @@ import { createUpdates, updateChannel, type UpdateError, type UpdateSettings } f
 import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, windowControls, windowState } from "./window-chrome";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 
-const ORIGIN = "app://korvin";
+const ORIGIN = "app://kleaf";
 const ROOT = resolve(__dirname, "../..");
 const DIST = join(ROOT, "dist");
 // The service bundle sits two levels under worker/ (see build.mjs), so its
@@ -66,11 +66,11 @@ protocol.registerSchemesAsPrivileged([
 ]);
 app.setName("kleaf");
 // Windows shows a notification only for the AUMID of the app's Start menu shortcut: the installers' appId.
-if (process.platform === "win32") app.setAppUserModelId("com.lmkorvin.desktop");
+if (process.platform === "win32") app.setAppUserModelId("app.kleaf.desktop");
 // No proxy resolution: on Windows it would look up "wpad" (proxy auto-discovery) at start.
 app.commandLine.appendSwitch("no-proxy-server");
 // Keep the original data directory so existing preferences and remembered files still load.
-app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("appData"), "LM Korvin"));
+app.setPath("userData", process.env.KLEAF_USER_DATA_DIR || join(app.getPath("appData"), "kleaf"));
 
 // ── the local service in a utility process ─────────────────────────────────
 
@@ -85,7 +85,7 @@ function startService() {
   const child = utilityProcess.fork(SERVICE_ENTRY, [], { serviceName: "kleaf local service" });
   child.on("message", (message: { id: number; reply: Reply } | { change: unknown }) => {
     if ("change" in message) {
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", message.change);
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:changed", message.change);
       return;
     }
     pending.get(message.id)?.(message.reply);
@@ -230,7 +230,7 @@ async function openBusinessFile(win: BrowserWindow) {
 function refuseNotBusinessFile(path: string) {
   dialog.showErrorBox(
     t("This is not a business file"),
-    `${path}\n\n${t("kleaf opens only business files: the folders ending in .korvin that it creates.")}`,
+    `${path}\n\n${t("kleaf opens only business files: the folders ending in .kleaf that it creates.")}`,
   );
 }
 
@@ -253,7 +253,7 @@ async function openBusinessFileAt(win: BrowserWindow, path: string) {
 // A test's local fake release feed, honoured from source and in the test build
 // (its inspector on), never in a release, whose feed is the project's GitHub
 // Releases (app-update.yml).
-const UPDATE_FEED = !app.isPackaged || inspectorUrl() ? testFeed(process.env.KORVIN_UPDATE_FEED) : null;
+const UPDATE_FEED = !app.isPackaged || inspectorUrl() ? testFeed(process.env.KLEAF_UPDATE_FEED) : null;
 
 // The system package manager installs a downloaded deb or rpm from the file
 // alone: never apt-get or dnf, which would fetch from the distribution's mirrors.
@@ -286,7 +286,7 @@ function createUpdater() {
     // An unpackaged run has no app-update.yml, where the download cache is named.
     if (!app.isPackaged) {
       const config = join(app.getPath("userData"), "dev-app-update.yml");
-      writeFileSync(config, "updaterCacheDirName: lm-korvin-updater-test\n");
+      writeFileSync(config, "updaterCacheDirName: kleaf-updater-test\n");
       updater.updateConfigPath = config; // before the feed: setting it forgets one
     }
     updater.setFeedURL({ provider: "generic", url: UPDATE_FEED });
@@ -316,7 +316,7 @@ function createUpdater() {
     },
     channel: updateChannel(process.platform, process.windowsStore === true),
     changed: (state) => {
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:update-state", state);
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:update-state", state);
     },
     installFailed: (detail) => {
       const options = {
@@ -335,10 +335,10 @@ function createUpdater() {
 let updates: ReturnType<typeof createUpdates>;
 
 /** Who draws minimise, maximise and close: macOS, or the app itself (window-chrome.ts). */
-const WINDOW_CONTROLS = windowControls(process.platform, process.env.KORVIN_WINDOW_CONTROLS);
+const WINDOW_CONTROLS = windowControls(process.platform, process.env.KLEAF_WINDOW_CONTROLS);
 // Test runs (desktop/e2e) keep their windows hidden so the person at the computer keeps it:
 // Chromium still renders, lays out and screenshots a hidden window.
-const BACKGROUND_WINDOWS = process.env.KORVIN_BACKGROUND_WINDOWS === "1";
+const BACKGROUND_WINDOWS = process.env.KLEAF_BACKGROUND_WINDOWS === "1";
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -375,7 +375,7 @@ function createWindow() {
   // A page's beforeunload must never keep records on screen through a lock.
   win.webContents.on("will-prevent-unload", (event) => event.preventDefault());
   // The app draws the maximise button and the room for the traffic lights from this.
-  const sendWindowState = () => win.webContents.send("korvin:window-state", windowState(win));
+  const sendWindowState = () => win.webContents.send("kleaf:window-state", windowState(win));
   win.on("maximize", sendWindowState);
   win.on("unmaximize", sendWindowState);
   win.on("enter-full-screen", sendWindowState);
@@ -454,18 +454,18 @@ function unlocked(reply: Reply) {
   if (reply.status !== 200) return reply;
   idleLock.arm();
   // Every window, the sender too: it may have reloaded while Argon2 ran.
-  for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:state-changed");
   void attentionNotice.afterUnlock();
   void reportBackupFailure(reply); // the backup written before an upgrade
   return reply;
 }
 
-/** Asks where a new business file goes; its path, ending in .korvin, or null when the person cancels. */
+/** Asks where a new business file goes; its path, ending in .kleaf, or null when the person cancels. */
 async function chooseNewBusinessFile(win: BrowserWindow, title: string, buttonLabel: string, defaultName: string) {
-  const defaultPath = join(app.getPath("documents"), `${defaultName}.korvin`);
+  const defaultPath = join(app.getPath("documents"), `${defaultName}.kleaf`);
   const { canceled, filePath } = await dialog.showSaveDialog(win, { title, buttonLabel, defaultPath });
   if (canceled || !filePath) return null;
-  return filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
+  return filePath.endsWith(".kleaf") ? filePath : `${filePath}.kleaf`;
 }
 
 /** A new business file is open (created or restored): the app starts on it next time, in `win` alone. */
@@ -489,28 +489,28 @@ const chosenBackups = new Map<number, string>();
 
 function registerIpc() {
   // The computer's locale for formats, read by the preload once per page; it is no secret.
-  ipcMain.on("korvin:system-locale", (event) => {
+  ipcMain.on("kleaf:system-locale", (event) => {
     event.returnValue = app.getSystemLocale();
   });
-  ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
+  ipcMain.handle("kleaf:status", (event) => (fromApp(event), status()));
 
   // The window's own title bar: who draws the window buttons, read by the preload once per page.
-  ipcMain.on("korvin:window-chrome", (event) => {
+  ipcMain.on("kleaf:window-chrome", (event) => {
     event.returnValue = { platform: process.platform, controls: WINDOW_CONTROLS };
   });
-  ipcMain.handle("korvin:window-state", (event) => windowState(fromApp(event)));
-  ipcMain.handle("korvin:window-control", (event, command: unknown) => {
+  ipcMain.handle("kleaf:window-state", (event) => windowState(fromApp(event)));
+  ipcMain.handle("kleaf:window-control", (event, command: unknown) => {
     const win = fromApp(event);
     if (isWindowCommand(command)) runWindowCommand(win, command);
   });
   // The app's menu button runs the application menu's own items, so each command has one definition.
-  ipcMain.handle("korvin:menu-command", (event, id: unknown) => {
+  ipcMain.handle("kleaf:menu-command", (event, id: unknown) => {
     const win = fromApp(event);
     // A role item (zoom, full screen) acts on the window and page it is handed.
     if (isMenuCommand(id)) Menu.getApplicationMenu()?.getMenuItemById(id)?.click(undefined, win, event.sender);
   });
   // The interface language, reported by every page as it loads and whenever the person changes it.
-  ipcMain.on("korvin:language", (event, value: unknown) => {
+  ipcMain.on("kleaf:language", (event, value: unknown) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`) || typeof value !== "string") return;
     const next = pickLanguage([value]);
     if (next === language) return;
@@ -518,7 +518,7 @@ function registerIpc() {
     void saveSettings({ language });
   });
 
-  ipcMain.handle("korvin:create", async (event, passphrase: unknown, setup: unknown) => {
+  ipcMain.handle("kleaf:create", async (event, passphrase: unknown, setup: unknown) => {
     const win = fromApp(event);
     if (typeof passphrase !== "string" || !passphrase) return invalid("Choose a passphrase.");
     // The local service checks the country against the presets before writing anything.
@@ -536,31 +536,31 @@ function registerIpc() {
     return reply;
   });
 
-  ipcMain.handle("korvin:open", (event) => openBusinessFile(fromApp(event)));
+  ipcMain.handle("kleaf:open", (event) => openBusinessFile(fromApp(event)));
 
-  ipcMain.handle("korvin:unlock", async (event, secret: unknown) => {
+  ipcMain.handle("kleaf:unlock", async (event, secret: unknown) => {
     fromApp(event);
     const checked = unlockSecret(secret);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     return unlocked(await call({ op: "unlock", secret: checked }));
   });
 
-  ipcMain.handle("korvin:unlock-with-keyring", async (event) => (fromApp(event), unlocked(await remember.unlock())));
+  ipcMain.handle("kleaf:unlock-with-keyring", async (event) => (fromApp(event), unlocked(await remember.unlock())));
 
   // "Remember on this computer" (Linux). Turning it on needs the passphrase typed again.
-  ipcMain.handle("korvin:keyring-settings", async (event) => (fromApp(event), { status: 200, body: await remember.settings() }));
-  ipcMain.handle("korvin:remember", (event, passphrase: unknown) => {
+  ipcMain.handle("kleaf:keyring-settings", async (event) => (fromApp(event), { status: 200, body: await remember.settings() }));
+  ipcMain.handle("kleaf:remember", (event, passphrase: unknown) => {
     fromApp(event);
     if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
     return remember.turnOn(passphrase);
   });
-  ipcMain.handle("korvin:forget", (event) => (fromApp(event), remember.turnOff()));
+  ipcMain.handle("kleaf:forget", (event) => (fromApp(event), remember.turnOff()));
 
-  ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
+  ipcMain.handle("kleaf:lock", (event) => (fromApp(event), lockEverywhere()));
 
-  ipcMain.handle("korvin:backup-status", (event) => (fromApp(event), call({ op: "backupStatus" })));
+  ipcMain.handle("kleaf:backup-status", (event) => (fromApp(event), call({ op: "backupStatus" })));
 
-  ipcMain.handle("korvin:choose-backup-folder", async (event) => {
+  ipcMain.handle("kleaf:choose-backup-folder", async (event) => {
     const win = fromApp(event);
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       title: t("Choose a backup folder"),
@@ -571,21 +571,21 @@ function registerIpc() {
     return call({ op: "setBackupFolder", path: filePaths[0] });
   });
 
-  ipcMain.handle("korvin:back-up", (event) => (fromApp(event), call({ op: "backUp" })));
+  ipcMain.handle("kleaf:back-up", (event) => (fromApp(event), call({ op: "backUp" })));
 
-  ipcMain.handle("korvin:choose-backup", async (event) => {
+  ipcMain.handle("kleaf:choose-backup", async (event) => {
     const win = fromApp(event);
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       title: t("Choose a backup to restore"),
       properties: ["openFile"],
-      filters: [{ name: t("kleaf backups"), extensions: ["korvin-backup"] }],
+      filters: [{ name: t("kleaf backups"), extensions: ["kleaf-backup"] }],
     });
     if (canceled || !filePaths[0]) return null;
     chosenBackups.set(event.sender.id, filePaths[0]);
     return basename(filePaths[0]);
   });
 
-  ipcMain.handle("korvin:restore", async (event, secret: unknown) => {
+  ipcMain.handle("kleaf:restore", async (event, secret: unknown) => {
     const win = fromApp(event);
     const backupPath = chosenBackups.get(event.sender.id);
     if (!backupPath) return invalid("Choose a backup first.");
@@ -603,7 +603,7 @@ function registerIpc() {
   });
 
   // The permission policy refuses the web clipboard, so copy buttons write through here.
-  ipcMain.handle("korvin:copy-text", (event, text: unknown) => {
+  ipcMain.handle("kleaf:copy-text", (event, text: unknown) => {
     fromApp(event);
     if (typeof text === "string") clipboard.writeText(text);
   });
@@ -611,7 +611,7 @@ function registerIpc() {
   // An email draft: open a mailto draft in the person's mail app. With a
   // document, save it where they choose first and reveal the file to attach.
   // Nothing is sent.
-  ipcMain.handle("korvin:email-draft", async (event, value: unknown) => {
+  ipcMain.handle("kleaf:email-draft", async (event, value: unknown) => {
     const win = fromApp(event);
     const draft = parseEmailDraft(value);
     if (!draft) return invalid("That document can't be saved.");
@@ -631,47 +631,47 @@ function registerIpc() {
   });
 
   // Key lifecycle (settings). Each needs the secret typed again; device unlock never counts.
-  ipcMain.handle("korvin:change-passphrase", (event, current: unknown, newPassphrase: unknown) => {
+  ipcMain.handle("kleaf:change-passphrase", (event, current: unknown, newPassphrase: unknown) => {
     fromApp(event);
     const checked = unlockSecret(current);
     if (!checked) return invalid("Enter the passphrase or the recovery key.");
     if (typeof newPassphrase !== "string" || !newPassphrase) return invalid("Choose a passphrase.");
     return call({ op: "changePassphrase", current: checked, newPassphrase });
   });
-  ipcMain.handle("korvin:reissue-recovery-key", (event, passphrase: unknown) => {
+  ipcMain.handle("kleaf:reissue-recovery-key", (event, passphrase: unknown) => {
     fromApp(event);
     if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
     return call({ op: "reissueRecoveryKey", passphrase });
   });
-  ipcMain.handle("korvin:confirm-recovery-key", (event, recoveryKey: unknown) => {
+  ipcMain.handle("kleaf:confirm-recovery-key", (event, recoveryKey: unknown) => {
     fromApp(event);
     if (typeof recoveryKey !== "string") return invalid("Enter the recovery key.");
     return call({ op: "confirmRecoveryKey", recoveryKey });
   });
-  ipcMain.handle("korvin:check-passphrase", (event, passphrase: unknown) => {
+  ipcMain.handle("kleaf:check-passphrase", (event, passphrase: unknown) => {
     fromApp(event);
     if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
     return call({ op: "checkPassphrase", passphrase });
   });
-  ipcMain.handle("korvin:reveal-key", (event, passphrase: unknown) => {
+  ipcMain.handle("kleaf:reveal-key", (event, passphrase: unknown) => {
     fromApp(event);
     if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
     return call({ op: "revealKey", passphrase });
   });
 
-  ipcMain.handle("korvin:idle-period", (event) => (fromApp(event), idlePeriod()));
+  ipcMain.handle("kleaf:idle-period", (event) => (fromApp(event), idlePeriod()));
 
-  ipcMain.handle("korvin:updates", (event) => (fromApp(event), updates.state()));
-  ipcMain.handle("korvin:set-update-check", async (event, on: unknown) => {
+  ipcMain.handle("kleaf:updates", (event) => (fromApp(event), updates.state()));
+  ipcMain.handle("kleaf:set-update-check", async (event, on: unknown) => {
     fromApp(event);
     if (typeof on !== "boolean") return invalid("Turn the update check on or off.");
     await updates.setOn(on);
     return { status: 200, body: null };
   });
-  ipcMain.handle("korvin:restart-to-update", (event) => (fromApp(event), updates.restart()));
+  ipcMain.handle("kleaf:restart-to-update", (event) => (fromApp(event), updates.restart()));
 
   // Whether it listens: a connector that could not start at launch shows off.
-  ipcMain.handle("korvin:local-connector", async (event) => {
+  ipcMain.handle("kleaf:local-connector", async (event) => {
     fromApp(event);
     const reply = await call({ op: "connectorStatus" });
     const bridge = process.platform === "win32" ? "kleaf-mcp.exe" : "kleaf-mcp";
@@ -681,10 +681,10 @@ function registerIpc() {
       bridgePath: process.windowsStore
         ? join(process.env.LOCALAPPDATA ?? "", "Microsoft", "WindowsApps", bridge)
         : app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, bridge),
-      connectorDir: process.env.LMK_CONNECTOR_DIR,
+      connectorDir: process.env.KLEAF_CONNECTOR_DIR,
       on: (reply.body as { on?: boolean } | null)?.on === true };
   });
-  ipcMain.handle("korvin:set-local-connector", async (event, on: unknown) => {
+  ipcMain.handle("kleaf:set-local-connector", async (event, on: unknown) => {
     fromApp(event);
     if (typeof on !== "boolean") return invalid("Turn the local connector on or off.");
     const reply = await call({ op: "connector", on });
@@ -692,11 +692,11 @@ function registerIpc() {
     connectorOn = on;
     await saveSettings({ localConnector: on });
     // The top bar's agent indicator, in every window, follows the switch.
-    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", { rpc: "agentGrants.listGrants", changeSource: "desktop" });
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:changed", { rpc: "agentGrants.listGrants", changeSource: "desktop" });
     return { status: 200, body: null };
   });
 
-  ipcMain.handle("korvin:set-idle-period", async (event, minutes: unknown) => {
+  ipcMain.handle("kleaf:set-idle-period", async (event, minutes: unknown) => {
     fromApp(event);
     if (!isIdlePeriod(minutes)) return invalid("Choose one of the offered idle periods.");
     await saveSettings({ idlePeriodMinutes: minutes });
@@ -739,7 +739,7 @@ if (!app.requestSingleInstanceLock()) {
     else if (launchFile) await rememberBusinessFile(launchFile);
     protocol.handle("app", async (request) => {
       const url = new URL(request.url);
-      if (url.host !== "korvin") return new Response("Not found", { status: 404 });
+      if (url.host !== "kleaf") return new Response("Not found", { status: 404 });
       if (url.pathname.startsWith("/api/")) {
         const reply = await call({ op: "api", method: request.method, path: url.pathname, body: await request.text() });
         // no-store: nothing from the records may land in Chromium's disk cache.

@@ -4,14 +4,14 @@ import { useUpdateState } from "@/components/desktop/UpdateReadyNotice";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { desktopErrorText, type KorvinDesktop } from "@/lib/desktop";
+import { desktopErrorText, type KleafDesktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
 /**
  * Desktop app only: the automatic update check (ADR-0004), on by default.
  * Turning it off stops all update traffic at once.
  */
-export function UpdateSettingsCard({ api }: { api: KorvinDesktop }) {
+export function UpdateSettingsCard({ api }: { api: KleafDesktop }) {
   const { toast } = useToast();
   const [state, setState] = useUpdateState(api);
   const [saving, setSaving] = useState(false);

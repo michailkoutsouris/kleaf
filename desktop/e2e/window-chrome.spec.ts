@@ -1,7 +1,7 @@
 // The window has no native frame on any OS: the shell's top bar and the page
 // panel's head (and the gate's logo bar) are its title bar. macOS keeps its
 // traffic lights; elsewhere the window draws minimise, maximise and close
-// top-right and offers the application menu. KORVIN_WINDOW_CONTROLS=custom
+// top-right and offers the application menu. KLEAF_WINDOW_CONTROLS=custom
 // draws those on macOS too, so they are tested wherever the suite runs.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
@@ -68,7 +68,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   for (const action of await actions.all()) await expect(action).toBeInViewport();
   await app.evaluate(({ BrowserWindow }, bounds) => BrowserWindow.getAllWindows()[0].setBounds(bounds), info.window);
 
-  await createBusinessFile(app, page, join(space.dir, "Frameless.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Frameless.kleaf"));
   // The shell's own bars take the gate's place a moment after the business file opens.
   await expect.poll(() => appRegion(page, "header")).toBe("drag");
   expect(await appRegion(page, "[data-topbar]")).toBe("drag");
@@ -118,7 +118,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   }
 
   // A dialog over the bar must take its own clicks, not drag the window.
-  await page.goto("app://korvin/operations/customers");
+  await page.goto("app://kleaf/operations/customers");
   await page.getByRole("button", { name: "Add Customer" }).first().click();
   await expect(page.getByRole("dialog", { name: "Add Customer" })).toBeVisible();
   expect(await appRegion(page, "[role=dialog]")).toBe("no-drag");
@@ -126,11 +126,11 @@ test("the window is frameless: the page fills it, the bars drag it and their con
 });
 
 test("the window's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {
-  // Minimising needs a window on screen that may take the foreground: run with KORVIN_FOREGROUND=1.
+  // Minimising needs a window on screen that may take the foreground: run with KLEAF_FOREGROUND=1.
   // On Linux it needs a window manager too (desktop/ci/display.sh gives the runner's screen one).
-  test.skip(process.env.KORVIN_FOREGROUND !== "1", "needs a foreground window (KORVIN_FOREGROUND=1)");
+  test.skip(process.env.KLEAF_FOREGROUND !== "1", "needs a foreground window (KLEAF_FOREGROUND=1)");
   let page: Page;
-  ({ app, page } = await launch(space.userData, { KORVIN_WINDOW_CONTROLS: "custom" }));
+  ({ app, page } = await launch(space.userData, { KLEAF_WINDOW_CONTROLS: "custom" }));
   const running = app;
   expect(fills(await windowInfo(running))).toBe(true);
 
@@ -142,7 +142,7 @@ test("the window's own buttons minimise, maximise, restore and close the window,
   await expect.poll(async () => (await windowInfo(running)).maximized).toBe(false);
   await expect(page.getByRole("button", { name: "Maximize" })).toBeVisible();
 
-  await createBusinessFile(running, page, join(space.dir, "Own Controls.korvin"));
+  await createBusinessFile(running, page, join(space.dir, "Own Controls.kleaf"));
 
   // In the shell: the same buttons, at the top bar's right end, each with a name.
   const controls = page.locator("[data-topbar] [data-window-controls]");
@@ -171,7 +171,7 @@ test("the window's own buttons minimise, maximise, restore and close the window,
   await controls.getByRole("button", { name: "Application menu" }).click();
   await page.getByRole("menuitem", { name: /^Lock/ }).click();
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
   // Close: the last window closing quits the app.
   const closed = new Promise<void>((resolve) => running.on("close", () => resolve()));

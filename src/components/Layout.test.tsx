@@ -7,8 +7,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { NAV_MODULES } from "@/lib/navigation";
 
-const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
-const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
+const SIDEBAR_COLLAPSED_KEY = "kleaf_sidebar_collapsed";
+const CLOSED_GROUPS_KEY = "kleaf_nav_closed_groups";
 
 vi.mock("@/components/BrandLogo", () => ({
   default: () => <div>Brand</div>,

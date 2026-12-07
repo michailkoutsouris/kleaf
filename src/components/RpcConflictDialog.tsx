@@ -36,8 +36,8 @@ export function RpcConflictDialog() {
       const detail = (event as CustomEvent<RpcVersionConflictDetail>).detail;
       if (detail?.rpcName && detail.error) setConflict(detail);
     };
-    window.addEventListener("korvin:version-conflict", handleConflict);
-    return () => window.removeEventListener("korvin:version-conflict", handleConflict);
+    window.addEventListener("kleaf:version-conflict", handleConflict);
+    return () => window.removeEventListener("kleaf:version-conflict", handleConflict);
   }, []);
 
   const details = (conflict?.error.details ?? {}) as ConflictDetails;

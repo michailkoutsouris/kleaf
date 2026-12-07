@@ -3,7 +3,7 @@ const isPerfEnabled =
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_PERF_MARKS === "true";
 
 function getMarkName(name: string, phase: "start" | "end") {
-  return `korvin:${name}:${phase}`;
+  return `kleaf:${name}:${phase}`;
 }
 
 export function markInteractionStart(name: string) {
@@ -21,7 +21,7 @@ export function markInteractionEnd(name: string) {
 
   const startMark = getMarkName(name, "start");
   const endMark = getMarkName(name, "end");
-  const measureName = `korvin:${name}`;
+  const measureName = `kleaf:${name}`;
 
   performance.mark(endMark);
 

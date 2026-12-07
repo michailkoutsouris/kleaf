@@ -95,7 +95,7 @@ describe("UserPreferencesSyncProvider", () => {
     document.documentElement.classList.remove("sharp");
     // applyVisualPreferences refreshes this cache on every apply; clear it so
     // one test's writes can't leak into another's boot-time hydration.
-    window.localStorage.removeItem("korvin:visual-preferences");
+    window.localStorage.removeItem("kleaf:visual-preferences");
   });
 
   it("applies a change at once and remembers it on this computer, with no server write", async () => {

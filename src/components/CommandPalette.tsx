@@ -357,7 +357,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           onOpenChange(false);
           navigate("/operations/register-closure");
           setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-sale"));
+            window.dispatchEvent(new CustomEvent("kleaf:add-sale"));
           }, 150);
         },
       },
@@ -372,7 +372,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           onOpenChange(false);
           navigate("/operations/suppliers-orders?tab=bills");
           setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-bill"));
+            window.dispatchEvent(new CustomEvent("kleaf:add-bill"));
           }, 150);
         },
       },
@@ -387,7 +387,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           onOpenChange(false);
           navigate("/operations/suppliers-orders");
           setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-supplier"));
+            window.dispatchEvent(new CustomEvent("kleaf:add-supplier"));
           }, 150);
         },
       },
@@ -402,7 +402,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           onOpenChange(false);
           navigate("/operations/suppliers-orders");
           setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-purchase-order"));
+            window.dispatchEvent(new CustomEvent("kleaf:add-purchase-order"));
           }, 150);
         },
       },
@@ -417,7 +417,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           onOpenChange(false);
           navigate("/operations/inventory");
           setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-inventory-item"));
+            window.dispatchEvent(new CustomEvent("kleaf:add-inventory-item"));
           }, 150);
         },
       },
@@ -432,7 +432,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           onOpenChange(false);
           navigate("/operations/accommodation");
           setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-booking"));
+            window.dispatchEvent(new CustomEvent("kleaf:add-booking"));
           }, 150);
         },
       },

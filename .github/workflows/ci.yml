@@ -139,16 +139,16 @@ jobs:
       - name: A second OS account the runner may run commands as
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
-            sudo sysadminctl -addUser korvin2 -password "$(openssl rand -hex 16)"
+            sudo sysadminctl -addUser kleaf2 -password "$(openssl rand -hex 16)"
           else
-            sudo useradd --create-home korvin2
+            sudo useradd --create-home kleaf2
           fi
-          sudo -n -u korvin2 true
+          sudo -n -u kleaf2 true
       # Seam 2 (spec story 135): the other account's agent client starts the shipped
       # bridge and can't use the connector, by the 0700 folder or the native peer check.
       - name: Seam 2 as a second OS account, under Node
         env:
-          KORVIN_SECOND_ACCOUNT: korvin2
+          KLEAF_SECOND_ACCOUNT: kleaf2
         run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/mcp-second-account.test.ts tests/local/mcp-bridge.test.ts
 
   desktop-linux-keyring:
@@ -188,7 +188,7 @@ jobs:
       - name: With GNOME Keyring running, the option is offered and unlocks after a restart
         env:
           XDG_CURRENT_DESKTOP: GNOME
-          KORVIN_E2E_KEYRING: gnome-keyring
+          KLEAF_E2E_KEYRING: gnome-keyring
         run: |
           xvfb-run -a dbus-run-session -- sh -c '
             printf "%s" "ci keyring password" | gnome-keyring-daemon --unlock --components=secrets >/dev/null

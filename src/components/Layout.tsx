@@ -73,12 +73,12 @@ interface LayoutProps {
   children?: ReactNode;
 }
 
-const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
-const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
+const SIDEBAR_COLLAPSED_KEY = "kleaf_sidebar_collapsed";
+const CLOSED_GROUPS_KEY = "kleaf_nav_closed_groups";
 
-const widthKey = "korvin_sidebar_width";
+const widthKey = "kleaf_sidebar_width";
 const maxPins = 4;
-const pinsKey = "korvin_sidebar_pins";
+const pinsKey = "kleaf_sidebar_pins";
 const minWidth = 192;
 const maxWidth = 360;
 const clampWidth = (width: number) => Math.max(minWidth, Math.min(maxWidth, width));

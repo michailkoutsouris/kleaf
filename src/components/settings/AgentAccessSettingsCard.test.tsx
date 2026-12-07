@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { AgentAccessSettingsCard } from "@/components/settings/AgentAccessSettingsCard";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/lib/desktop";
 
 const createAgentGrantMock = vi.hoisted(() => vi.fn());
 const revokeAgentGrantMock = vi.hoisted(() => vi.fn());
@@ -41,7 +41,7 @@ function fakeDesktop(state = { on: false }) {
     localConnector: vi.fn(async () => state),
     setLocalConnector: vi.fn(async () => ({ status: 200, body: null })),
     copyText: vi.fn(async () => undefined),
-  } as unknown as KorvinDesktop & Record<"setLocalConnector" | "copyText", ReturnType<typeof vi.fn>>;
+  } as unknown as KleafDesktop & Record<"setLocalConnector" | "copyText", ReturnType<typeof vi.fn>>;
 }
 
 describe("Agent access settings", () => {
@@ -62,7 +62,7 @@ describe("Agent access settings", () => {
   it("asks for the agent's name, warns what the agent may do with the data, and shows the token only once", async () => {
     const user = userEvent.setup();
     const api = fakeDesktop({ on: true });
-    createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: "", token: "lmk_shown_once" });
+    createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: "", token: "kleaf_shown_once" });
     render(<AgentAccessSettingsCard api={api} />);
 
     await user.click(screen.getByRole("button", { name: "Create agent grant" }));
@@ -74,13 +74,13 @@ describe("Agent access settings", () => {
     await user.click(within(dialog).getByRole("button", { name: "Create grant" }));
 
     expect(createAgentGrantMock).toHaveBeenCalledWith("Cursor");
-    expect(await screen.findByText("lmk_shown_once")).toBeInTheDocument();
+    expect(await screen.findByText("kleaf_shown_once")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Copy token" }));
-    expect(api.copyText).toHaveBeenCalledWith("lmk_shown_once");
+    expect(api.copyText).toHaveBeenCalledWith("kleaf_shown_once");
 
     await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.queryByText("lmk_shown_once")).not.toBeInTheDocument();
+    expect(screen.queryByText("kleaf_shown_once")).not.toBeInTheDocument();
   });
 
   it("shows each agent's switches as the grant has them, and saves a switch the moment it is turned", async () => {

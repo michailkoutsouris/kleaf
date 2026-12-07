@@ -13,7 +13,7 @@ type Entry = { id: string; action: string; entityType: string; entityPublicId: s
 
 /** A Greek garage (automatic check-in entries on) with a customer, a plated vehicle, a part and a labour service. */
 async function garage() {
-  const path = join(await tempFolder(), "Test business.korvin");
+  const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, { country: "GR" });
   onTestFinished(() => service.lock());

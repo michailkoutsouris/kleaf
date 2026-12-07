@@ -84,7 +84,7 @@ function sanitizeFileSegment(value: string) {
 function eventLines(event: CalendarEventRecord, now: Date) {
   const lines = [
     "BEGIN:VEVENT",
-    `UID:${escapeIcsText(`${event.id}@lm-korvin`)}`,
+    `UID:${escapeIcsText(`${event.id}@kleaf`)}`,
     `DTSTAMP:${formatUtcDateTime(now)}`,
     `SUMMARY:${escapeIcsText(event.title)}`,
   ];
@@ -131,7 +131,7 @@ export function buildIcsContent(
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeIcsText(`kleaf - ${calendar.title}`)}`,
-    `X-KORVIN-CALENDAR-ID:${calendar.id}`,
+    `X-KLEAF-CALENDAR-ID:${calendar.id}`,
     ...events.flatMap((event) => eventLines(event, now)),
     "END:VCALENDAR",
   ];

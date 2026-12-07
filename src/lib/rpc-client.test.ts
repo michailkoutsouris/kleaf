@@ -74,7 +74,7 @@ describe("rpc-client transport", () => {
   it("sends no organization or session header: there is no sign-in", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
     await rpcQuery(rpcApi.customers.listCustomers, {});
-    expect(Object.keys(fetchMock.mock.calls[0][1].headers)).toEqual(["Content-Type", "X-Korvin-Request-Id"]);
+    expect(Object.keys(fetchMock.mock.calls[0][1].headers)).toEqual(["Content-Type", "X-Kleaf-Request-Id"]);
   });
 
   it("maps structured conflict responses to RpcError", async () => {
@@ -131,7 +131,7 @@ describe("rpc-client transport", () => {
     const listener = (event: Event) => {
       conflict = event as CustomEvent;
     };
-    window.addEventListener("korvin:version-conflict", listener, { once: true });
+    window.addEventListener("kleaf:version-conflict", listener, { once: true });
 
     await expect(
       rpcMutation(rpcApi.customers.upsertCustomer, draft),
@@ -145,6 +145,6 @@ describe("rpc-client transport", () => {
         details: { currentVersion: 4 },
       },
     });
-    window.removeEventListener("korvin:version-conflict", listener);
+    window.removeEventListener("kleaf:version-conflict", listener);
   });
 });

@@ -14,12 +14,12 @@
 #define PIPE_NAME_MAX 256 /* Windows' limit for a pipe's whole name */
 
 /*
- * The pipe's name: one per Windows user, by the user's SID. LMK_CONNECTOR_DIR, the
+ * The pipe's name: one per Windows user, by the user's SID. KLEAF_CONNECTOR_DIR, the
  * override both ends share with macOS and Linux, names another one (the tests' own).
  */
 static int pipe_name(wchar_t *out, const wchar_t *user_sid) {
   wchar_t dir[PIPE_NAME_MAX];
-  DWORD length = GetEnvironmentVariableW(L"LMK_CONNECTOR_DIR", dir, PIPE_NAME_MAX);
+  DWORD length = GetEnvironmentVariableW(L"KLEAF_CONNECTOR_DIR", dir, PIPE_NAME_MAX);
   if (length >= PIPE_NAME_MAX) return 0;
   if (length == 0) return swprintf(out, PIPE_NAME_MAX, L"\\\\.\\pipe\\kleaf-agent.%ls", user_sid) > 0;
   for (wchar_t *c = dir; *c; c++)

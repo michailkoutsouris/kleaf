@@ -2,7 +2,7 @@
 // client running as another user account on the computer cannot use the local
 // connector. The 0700 folder keeps it from the socket; with the folder opened
 // up, the app's native peer check still refuses it. CI names an account it may
-// run commands as with `sudo -n -u` in KORVIN_SECOND_ACCOUNT; without one the
+// run commands as with `sudo -n -u` in KLEAF_SECOND_ACCOUNT; without one the
 // suite is skipped.
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -15,7 +15,7 @@ import { createConnector, nativePeerUid } from "../../src/local/connector";
 import { nativeTarget } from "../../native/build";
 import { freshBusinessFile } from "./helpers";
 
-const ACCOUNT = process.env.KORVIN_SECOND_ACCOUNT;
+const ACCOUNT = process.env.KLEAF_SECOND_ACCOUNT;
 const usable = (() => {
   if (!ACCOUNT || process.platform === "win32") return false;
   try {
@@ -37,7 +37,7 @@ async function runningApp() {
   );
   // Under /tmp, not the per-user temp folder (0700 on macOS), with the bridge copied in:
   // only the connector's own folder keeps the other account out.
-  const parent = await mkdtemp("/tmp/lmk-");
+  const parent = await mkdtemp("/tmp/kleaf-");
   onTestFinished(() => rm(parent, { recursive: true, force: true }));
   await chmod(parent, 0o711);
   await copyFile(join(nativeTarget(), "kleaf-mcp"), join(parent, "kleaf-mcp"));
@@ -60,7 +60,7 @@ async function otherAccountsAgent(dir: string, token: string) {
   await client.connect(
     new StdioClientTransport({
       command: "sudo",
-      args: ["-n", "-u", ACCOUNT!, "env", `LMK_CONNECTOR_DIR=${dir}`, `LMK_GRANT=${token}`, join(dir, "..", "kleaf-mcp")],
+      args: ["-n", "-u", ACCOUNT!, "env", `KLEAF_CONNECTOR_DIR=${dir}`, `KLEAF_GRANT=${token}`, join(dir, "..", "kleaf-mcp")],
       stderr: "pipe",
     }),
   );

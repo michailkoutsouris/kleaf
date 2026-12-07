@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/lib/desktop";
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {
@@ -22,7 +22,7 @@ function fakeDesktop(saved: number, reply = { status: 200, body: null as unknown
   return {
     idlePeriod: vi.fn(async () => saved),
     setIdlePeriod: vi.fn(async () => reply),
-  } as unknown as KorvinDesktop & { setIdlePeriod: ReturnType<typeof vi.fn> };
+  } as unknown as KleafDesktop & { setIdlePeriod: ReturnType<typeof vi.fn> };
 }
 
 describe("Idle period setting", () => {

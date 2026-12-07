@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRemember, type SafeStorageApi } from "./keyring";
 
 const PASSPHRASE = "correct horse battery staple";
-const BUSINESS_FILE = "/home/owner/My business.korvin";
+const BUSINESS_FILE = "/home/owner/My business.kleaf";
 
 /**
  * Chromium tags each ciphertext with the key that made it: "v11" the Secret
@@ -69,7 +69,7 @@ function fakeService() {
 
 let folder: string;
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "korvin-keyring-"));
+  folder = await mkdtemp(join(tmpdir(), "kleaf-keyring-"));
 });
 afterEach(() => rm(folder, { recursive: true, force: true }));
 

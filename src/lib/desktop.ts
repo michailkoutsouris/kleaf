@@ -63,7 +63,7 @@ export type WindowState = { maximized: boolean; fullScreen: boolean };
 /** The application menu's commands the app offers where the OS shows no menu bar. */
 export type MenuCommand = "new-window" | "open-business-file" | "lock" | "quit" | "zoom-in" | "zoom-out" | "reset-zoom" | "toggle-full-screen";
 
-export type KorvinDesktop = {
+export type KleafDesktop = {
   /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */
   systemLocale: string;
   windowChrome: WindowChrome;
@@ -139,9 +139,9 @@ export type KorvinDesktop = {
   onChanged(callback: (change?: { rpc: string; changeSource: string }) => void): () => void;
 };
 
-export const desktop = (globalThis as { korvinDesktop?: KorvinDesktop }).korvinDesktop;
+export const desktop = (globalThis as { kleafDesktop?: KleafDesktop }).kleafDesktop;
 
-const RESTORE_EVENT = "korvin:show-restore";
+const RESTORE_EVENT = "kleaf:show-restore";
 
 /** Shows the restore screen over the app (Settings → Backups); the gate listens for it. */
 export const showRestoreScreen = () => window.dispatchEvent(new Event(RESTORE_EVENT));

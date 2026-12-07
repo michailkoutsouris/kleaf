@@ -10,23 +10,23 @@ type TimingLabelState = {
 };
 
 type TimingGlobal = typeof globalThis & {
-  __LMKORVIN_LOCAL_FIRST_TIMING__?: TimingState;
-  __LMKORVIN_LOCAL_FIRST_DEBUG__?: boolean;
-  __LMKORVIN_LOCAL_FIRST_TIMING_LABELS__?: Map<string, TimingLabelState>;
+  __KLEAF_LOCAL_FIRST_TIMING__?: TimingState;
+  __KLEAF_LOCAL_FIRST_DEBUG__?: boolean;
+  __KLEAF_LOCAL_FIRST_TIMING_LABELS__?: Map<string, TimingLabelState>;
 };
 
 const MAX_DEBUG_LOGS_PER_LABEL_PER_SECOND = 5;
 
 function isLocalFirstTimingEnabled() {
   const timingGlobal = globalThis as TimingGlobal;
-  if (timingGlobal.__LMKORVIN_LOCAL_FIRST_DEBUG__) {
+  if (timingGlobal.__KLEAF_LOCAL_FIRST_DEBUG__) {
     return true;
   }
 
   try {
     return (
       typeof window !== "undefined" &&
-      window.localStorage.getItem("korvin_local_first_debug") === "1"
+      window.localStorage.getItem("kleaf_local_first_debug") === "1"
     );
   } catch {
     return import.meta.env.DEV || import.meta.env.MODE === "test";
@@ -47,8 +47,8 @@ export function markLocalFirstTiming(
       : Date.now();
   const timingGlobal = globalThis as TimingGlobal;
   const state =
-    timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING__ ??
-    (timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING__ = {
+    timingGlobal.__KLEAF_LOCAL_FIRST_TIMING__ ??
+    (timingGlobal.__KLEAF_LOCAL_FIRST_TIMING__ = {
       start: now,
       last: now,
     });
@@ -56,8 +56,8 @@ export function markLocalFirstTiming(
   const delta = Math.round(now - state.last);
   state.last = now;
   const labels =
-    timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING_LABELS__ ??
-    (timingGlobal.__LMKORVIN_LOCAL_FIRST_TIMING_LABELS__ = new Map());
+    timingGlobal.__KLEAF_LOCAL_FIRST_TIMING_LABELS__ ??
+    (timingGlobal.__KLEAF_LOCAL_FIRST_TIMING_LABELS__ = new Map());
   const labelState =
     labels.get(label) ??
     ({

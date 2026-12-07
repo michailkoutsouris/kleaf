@@ -96,7 +96,7 @@ describe("language switching", () => {
 
   it("tells the desktop shell, whose own dialogs follow it", () => {
     const setDesktopLanguage = vi.fn();
-    vi.stubGlobal("korvinDesktop", { setLanguage: setDesktopLanguage });
+    vi.stubGlobal("kleafDesktop", { setLanguage: setDesktopLanguage });
 
     setLanguage("fr");
 
@@ -144,7 +144,7 @@ const runBootScript = () => new Function(bootScript)();
 describe("the boot script", () => {
   it.each(Object.keys(LANGUAGES))("keeps a chosen %s across a restart", (lang) => {
     localStorage.setItem("language", lang);
-    localStorage.setItem("korvin:visual-preferences", JSON.stringify({ language: lang }));
+    localStorage.setItem("kleaf:visual-preferences", JSON.stringify({ language: lang }));
 
     runBootScript();
 

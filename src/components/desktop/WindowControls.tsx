@@ -13,13 +13,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FolderOpen, Lock, LogOut, MaximizeIcon, Menu, MinimizeIcon, PlusIcon, ZoomIn, ZoomOut } from "@/components/ui/phosphor-icons";
-import { desktop, type KorvinDesktop, type MenuCommand, type WindowState } from "@/lib/desktop";
+import { desktop, type KleafDesktop, type MenuCommand, type WindowState } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
 const RESTING: WindowState = { maximized: false, fullScreen: false };
 
 /** This window's state, kept current by the shell. */
-export function useWindowState(api: KorvinDesktop | undefined = desktop): WindowState {
+export function useWindowState(api: KleafDesktop | undefined = desktop): WindowState {
   const [state, setState] = useState(RESTING);
   useEffect(() => {
     if (!api) return;
@@ -35,7 +35,7 @@ export function useWindowState(api: KorvinDesktop | undefined = desktop): Window
 }
 
 /** Whether macOS's traffic lights sit over the window's top-left corner (they leave in full screen). */
-export const hasTrafficLights = (api: KorvinDesktop | undefined, state: WindowState) =>
+export const hasTrafficLights = (api: KleafDesktop | undefined, state: WindowState) =>
   api?.windowChrome.platform === "darwin" && api.windowChrome.controls === "native" && !state.fullScreen;
 
 // One-pixel glyphs on a 10px grid, as the OS draws them.
@@ -53,7 +53,7 @@ const MENU_ITEMS: Array<{ id: MenuCommand; label: string; keys: string; aria?: s
   { id: "quit", label: "Quit", keys: "Ctrl+Q", icon: LogOut, separated: true },
 ];
 
-export function WindowControls({ api = desktop }: { api?: KorvinDesktop }) {
+export function WindowControls({ api = desktop }: { api?: KleafDesktop }) {
   const state = useWindowState(api);
   if (!api || api.windowChrome.controls !== "custom") return null;
   const restore = state.maximized || state.fullScreen;

@@ -23,7 +23,7 @@ describe("a change announced by the local service", () => {
   it("refreshes every query, except that a notification write refreshes only the notification center", async () => {
     vi.resetModules();
     let announce: (change?: { rpc: string; changeSource: string }) => void = () => {};
-    vi.stubGlobal("korvinDesktop", { onChanged: (callback: typeof announce) => ((announce = callback), () => {}) });
+    vi.stubGlobal("kleafDesktop", { onChanged: (callback: typeof announce) => ((announce = callback), () => {}) });
     const { queryClient: client } = await import("@/lib/query-client");
     const keys = ["notifications.list", "notifications.unreadCount", "customers.listCustomers"].map((name) => rpcQueryKey(name));
     const invalidated = () => keys.map((key) => client.getQueryState(key)?.isInvalidated);

@@ -32,7 +32,7 @@ export const MASTER_KEYS: MasterKey[] = ["alt", "meta", "control"];
 export const DEFAULT_MASTER_KEY: MasterKey = "alt";
 
 /** Device-level preference (a keyboard differs per machine), so localStorage. */
-export const MASTER_KEY_STORAGE_KEY = "korvin_master_key";
+export const MASTER_KEY_STORAGE_KEY = "kleaf_master_key";
 
 const isMasterKey = (value: unknown): value is MasterKey =>
   value === "alt" || value === "meta" || value === "control";

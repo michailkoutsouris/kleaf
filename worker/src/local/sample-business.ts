@@ -16,8 +16,8 @@ import { BUSINESS_FILE, writeEnvelope, type LocalService } from "./service";
 
 export const SAMPLE_PASSPHRASE = "sample business only";
 /** Opens every sample business file: it is derived from a fixed text, so it is public. */
-export const SAMPLE_RECOVERY_KEY = "O6BA-MULP-KIAE-NU2E-7DY4-KYBP-FLAD-7V2P-OG4O-63FR-SFJY-CSV5-STN6-ZXBM";
-const SAMPLE_RECOVERY_SECRET = createHash("sha256").update("LM Korvin sample business file").digest();
+export const SAMPLE_RECOVERY_KEY = "M4UF-ZPBB-K5SM-KOWD-GCND-SG2D-XR2U-JUWS-4FYS-5BLW-2ODW-WIB6-TL5R-TR3A";
+const SAMPLE_RECOVERY_SECRET = createHash("sha256").update("kleaf sample business file").digest();
 
 /** The sample is a Greek business: its time zone is the Greek preset's. */
 export const SAMPLE_TIME_ZONE = presetFile.presets.GR.locale.timeZone;

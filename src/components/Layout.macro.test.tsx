@@ -153,7 +153,7 @@ describe("Layout keyboard macro (master modifier)", () => {
   });
 
   it("uses the shifted letters for a Cmd master (E = first tab, W inert)", () => {
-    window.localStorage.setItem("korvin_master_key", "meta");
+    window.localStorage.setItem("kleaf_master_key", "meta");
     renderLayout(
       "/operations/inventory",
       <Tabs defaultValue="items">

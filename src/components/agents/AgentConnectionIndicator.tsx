@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import type { AgentGrant } from "@/lib/agent-grants-storage";
-import type { KorvinDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { api as rpc } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export const AGENTS_SETTINGS_PATH = "/settings/organization?tab=settings-agents";
 
-export function AgentConnectionIndicator({ api }: { api: KorvinDesktop }) {
+export function AgentConnectionIndicator({ api }: { api: KleafDesktop }) {
   const navigate = useNavigate();
   const { data: grants, dataUpdatedAt } = useRpcQuery<AgentGrant[]>(rpc.agentGrants.listGrants, {});
   const [on, setOn] = useState(false);

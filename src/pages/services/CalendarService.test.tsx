@@ -170,7 +170,7 @@ const CALENDAR_DATA: CalendarPageData = {
 describe("/operations/calendar", () => {
   beforeEach(() => {
     setLanguage("en");
-    window.localStorage.removeItem("korvin_operations_calendar_view");
+    window.localStorage.removeItem("kleaf_operations_calendar_view");
     changeViewMock.mockReset();
     navigateMock.mockReset();
     useRpcQueryMock.mockReset();
@@ -329,7 +329,7 @@ describe("/operations/calendar", () => {
 
   it("restores and persists the cached calendar view", async () => {
     const user = userEvent.setup();
-    window.localStorage.setItem("korvin_operations_calendar_view", "dayGridMonth");
+    window.localStorage.setItem("kleaf_operations_calendar_view", "dayGridMonth");
 
     render(<CalendarService />);
 
@@ -340,14 +340,14 @@ describe("/operations/calendar", () => {
 
     await user.click(screen.getByRole("radio", { name: "Day" }));
 
-    expect(window.localStorage.getItem("korvin_operations_calendar_view")).toBe(
+    expect(window.localStorage.getItem("kleaf_operations_calendar_view")).toBe(
       "timeGridDay",
     );
   });
 
   it("opens on the week view when the cached view was the removed staff timeline", async () => {
     window.localStorage.setItem(
-      "korvin_operations_calendar_view",
+      "kleaf_operations_calendar_view",
       "resourceTimelineMonth",
     );
 

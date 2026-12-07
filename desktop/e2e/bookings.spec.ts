@@ -29,7 +29,7 @@ async function pickDay(page: Page, trigger: string, day: string) {
 test("the owner books a stay with its climate resilience fee, edits it, deletes it and undoes the deletion from History", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Stays Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Stays Test.kleaf"));
   // A call to a module not on the business file yet answers 501; anything else failing is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
@@ -109,7 +109,7 @@ test("a business file from another country words its tourist tax in the interfac
   let page: Page;
   ({ app, page } = await launch(space.userData));
   // Germany's preset words the tax in German and English; the English interface takes the English.
-  await createBusinessFile(app, page, join(space.dir, "Ortstaxe Test.korvin"), undefined, { country: "Germany" });
+  await createBusinessFile(app, page, join(space.dir, "Ortstaxe Test.kleaf"), undefined, { country: "Germany" });
   await goTo(page, "/operations/accommodation");
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add Booking" });

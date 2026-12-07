@@ -20,12 +20,12 @@ describe("an appointment confirmation", () => {
       topic: "Consultation",
       staff: "Alex",
       location: "Studio",
-      business: "Korvin Studio",
+      business: "Kleaf Studio",
     });
 
     expect(confirmation).toMatchObject({
       title: "Appointment confirmation",
-      business: "Korvin Studio",
+      business: "Kleaf Studio",
       greeting: "Hello Maria Papadopoulou,",
       message: "Your appointment is confirmed.",
       details: [
@@ -51,7 +51,7 @@ describe("an appointment confirmation", () => {
         "Staff member: Alex",
         "Location: Studio",
         "",
-        "Korvin Studio",
+        "Kleaf Studio",
       ].join("\n"),
     );
   });

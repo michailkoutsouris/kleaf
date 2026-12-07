@@ -25,7 +25,7 @@ describe("agent grants", () => {
     const grant = await createGrant(service, "Claude Desktop", cmid);
 
     expect(grant).toMatchObject({ id: expect.stringMatching(/^AGT-[A-Z0-9]{8}$/), agentName: "Claude Desktop" });
-    expect(grant.token).toMatch(/^lmk_[A-Za-z0-9_-]{43}$/);
+    expect(grant.token).toMatch(/^kleaf_[A-Za-z0-9_-]{43}$/);
     // A repeated client mutation id returns the grant, never its token again.
     const replay = await createGrant(service, "Claude Desktop", cmid);
     expect(replay).toEqual({ ...grant, token: undefined });
@@ -70,7 +70,7 @@ describe("agent grants", () => {
     const grant = await createGrant(service, "Claude Desktop");
 
     await expect(service.authorizeAgent("")).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED" });
-    await expect(service.authorizeAgent(`lmk_${"A".repeat(43)}`)).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED" });
+    await expect(service.authorizeAgent(`kleaf_${"A".repeat(43)}`)).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED" });
 
     await service.lock();
     await expect(service.authorizeAgent(grant.token!)).rejects.toMatchObject({ code: "LOCKED", status: 423 });
@@ -82,7 +82,7 @@ describe("agent grants", () => {
     const { service, path } = await freshBusinessFile();
     const grant = await createGrant(service, "Claude Desktop");
 
-    await service.create(join(path, "..", "Second business.korvin"), PASSPHRASE);
+    await service.create(join(path, "..", "Second business.kleaf"), PASSPHRASE);
     await expect(service.authorizeAgent(grant.token!)).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED" });
 
     await service.open(path);

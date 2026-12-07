@@ -3,7 +3,7 @@ import { readyText, useRestartToUpdate, useUpdateState } from "@/components/desk
 import { Button } from "@/components/ui/button";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Bug, RefreshCw } from "@/components/ui/phosphor-icons";
-import { desktop, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
+import { desktop, type KleafDesktop, type UpdateState } from "@/lib/desktop";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { newIssueUrl, RELEASES_URL } from "@/lib/project-links";
@@ -16,7 +16,7 @@ function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
 }
 
 /** The app version, the desktop app's update check, and where releases are published. */
-export function AboutSettingsCard({ api = desktop }: { api?: KorvinDesktop }) {
+export function AboutSettingsCard({ api = desktop }: { api?: KleafDesktop }) {
   return (
     <SettingsSection title={t("About kleaf")} aria-label={t("About kleaf")}
       description={t("Find app and update information, or report a problem.")} actions={
@@ -49,7 +49,7 @@ export function AboutSettingsCard({ api = desktop }: { api?: KorvinDesktop }) {
   );
 }
 
-function AboutUpdates({ api }: { api: KorvinDesktop }) {
+function AboutUpdates({ api }: { api: KleafDesktop }) {
   const [state] = useUpdateState(api);
   const restart = useRestartToUpdate(api);
 

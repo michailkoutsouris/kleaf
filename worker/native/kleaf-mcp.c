@@ -2,11 +2,11 @@
  * kleaf-mcp: the bridge an agent's MCP client starts over stdio (spec stories
  * 125-135, docs/adr/0005-mcp-bridge-native-relay.md). It relays the client's
  * newline-delimited JSON-RPC messages to the running kleaf, opening each
- * connection with the agent grant's token from LMK_GRANT. The MCP protocol
+ * connection with the agent grant's token from KLEAF_GRANT. The MCP protocol
  * itself is served by the app.
  *
  * On macOS and Linux it reaches the app over the local connector's Unix socket,
- * <home>/.lm-korvin/agent.sock (LMK_CONNECTOR_DIR overrides the folder). On
+ * <home>/.kleaf/agent.sock (KLEAF_CONNECTOR_DIR overrides the folder). On
  * Windows it is the connector's named pipe (win-pipe.h has its name), and the
  * bridge sends the token only once it has seen that this user owns that pipe.
  *
@@ -308,7 +308,7 @@ static int from_client(const char *data, size_t got) {
 
 /* A token is base64url: anything else is sent as no token, which the app refuses. */
 static void set_hello(void) {
-  const char *token = getenv("LMK_GRANT");
+  const char *token = getenv("KLEAF_GRANT");
   if (!token || strlen(token) > 200 || strspn(token, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != strlen(token))
     token = "";
   snprintf(hello, sizeof hello, "{\"token\":\"%s\"}\n", token);
@@ -370,7 +370,7 @@ static void connect_app(void) {
 }
 
 static void set_paths(void) {
-  const char *dir = getenv("LMK_CONNECTOR_DIR");
+  const char *dir = getenv("KLEAF_CONNECTOR_DIR");
   char home_dir[sizeof socket_path];
   if (!dir || !*dir) {
     struct passwd *user = getpwuid(getuid());
@@ -378,7 +378,7 @@ static void set_paths(void) {
       fprintf(stderr, "kleaf-mcp: this user account has no home folder\n");
       exit(1);
     }
-    snprintf(home_dir, sizeof home_dir, "%s/.lm-korvin", user->pw_dir);
+    snprintf(home_dir, sizeof home_dir, "%s/.kleaf", user->pw_dir);
     dir = home_dir;
   }
   if ((size_t)snprintf(socket_path, sizeof socket_path, "%s/agent.sock", dir) >= sizeof socket_path) {

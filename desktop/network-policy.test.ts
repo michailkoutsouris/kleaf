@@ -22,7 +22,7 @@ describe("the update host's endpoints", () => {
     "https://github.com/michailkoutsouris/kleaf/issues/new", // the project, but not its releases
     "https://github.com/michailkoutsouris/kleaf/releases-evil",
     "https://github.com/michailkoutsouris/kleaf/releases/../../other/releases/latest",
-    "https://github.com/someone-else/lm-korvin/releases/latest",
+    "https://github.com/someone-else/kleaf/releases/latest",
     "http://github.com/michailkoutsouris/kleaf/releases.atom", // not encrypted
     "https://github.com:8443/michailkoutsouris/kleaf/releases.atom",
     "https://user@github.com/michailkoutsouris/kleaf/releases.atom",
@@ -31,7 +31,7 @@ describe("the update host's endpoints", () => {
     "https://release-assets.githubusercontent.com/some-other-bucket/1234",
     "https://raw.githubusercontent.com/michailkoutsouris/kleaf/main/package.json",
     "https://example.com/",
-    "app://korvin/api/rpc/customers.listCustomers",
+    "app://kleaf/api/rpc/customers.listCustomers",
     "not a url",
   ])("refuses %s", (url) => {
     expect(isUpdateRequest(url)).toBe(false);
@@ -45,7 +45,7 @@ describe("the update host's endpoints", () => {
   });
 });
 
-describe("a test's release feed (KORVIN_UPDATE_FEED)", () => {
+describe("a test's release feed (KLEAF_UPDATE_FEED)", () => {
   it.each(["http://127.0.0.1:43123/", "http://localhost:9000/feed/", "http://[::1]:9000/"])("may be on this computer: %s", (url) => {
     expect(testFeed(url)).toBe(url);
   });

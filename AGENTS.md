@@ -96,7 +96,7 @@ Read before you change anything:
   `src/lib/formats.ts` (`formatNumber`, `formatDate`, `formatTimeAgo`,
   `weekStartsOn`, `countryName`; `formatMoney` in `src/shared/currency.ts` uses it).
   Formats follow the computer's locale, which the desktop shell hands over as
-  `korvinDesktop.systemLocale`, or the override in Settings > Formats (kept on
+  `kleafDesktop.systemLocale`, or the override in Settings > Formats (kept on
   this computer), never the interface language. Calendars and date pickers start
   the week on that locale's first day. Country names come from `Intl.DisplayNames`
   in the interface language. Business documents format in the document's language
@@ -191,7 +191,7 @@ later browser view are thin adapters over it. Its interface is
   older and newer ones). Tests: `worker/tests/local/upgrades.test.ts`.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
   demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
-  one `.korvin-backup` file: magic, format version, the passphrase and
+  one `.kleaf-backup` file: magic, format version, the passphrase and
   recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
   read connection (still encrypted with the data key, integrity-checked,
   written under a temporary name, flushed, renamed) and a SHA-256. Closing a
@@ -479,7 +479,7 @@ business date. `receivables.getReminder({ customerId, language })` is a read
 that prepares a payment reminder (the address on file, a subject and a body
 naming the customer and what they owe, in the document language, one of the
 interface's six) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
-email draft (`korvinDesktop.emailDraft` with no document: a `mailto:` draft)
+email draft (`kleafDesktop.emailDraft` with no document: a `mailto:` draft)
 or prints it as a letter (the `kleaf-print-only` sheet). Nothing is sent. The
 Sales page's read is `pageData.getReportsPageData`, and the calendar shows
 sales again. Tests:
@@ -505,7 +505,7 @@ lines, totals, validity, the draft's subject and body) and hands it to `Document
 (`src/components/documents/`), which the appointment confirmation shares:
 Save PDF (`QuotePdf`, the invoice template's style with Noto Sans embedded;
 a download, so the native save dialog), Email draft
-(`korvinDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:` draft
+(`kleafDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:` draft
 to the customer and reveals the file) and Print (its `kleaf-print-only`
 sheet). Nothing is sent. `src/test/pdf-text.ts` reads a rendered PDF back
 (its text through each font's ToUnicode table, the fonts used and any
@@ -592,7 +592,7 @@ and a rental's (see "Rental agreements and vehicle sales listings"). Nothing is 
 Print puts the invoice preview on the `kleaf-print-only` sheet, and Email
 draft hands the PDF and a draft naming the document (`invoiceEmailDraft` in
 `src/lib/invoice-format.ts`, in the document's language) to
-`korvinDesktop.emailDraft`. The PDF template embeds Noto Sans (Latin, Greek and
+`kleafDesktop.emailDraft`. The PDF template embeds Noto Sans (Latin, Greek and
 Cyrillic); `src/test/pdf-text.ts` reads back what a PDF draws for tests. Tests:
 `worker/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
 `src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
@@ -815,7 +815,7 @@ for the appointment's vehicle and customer, at its location (else the
 vehicle's), and the appointment moves to in progress. Repeating it returns that
 order. The confirmation for the customer is built in the window
 (`src/lib/appointment-confirmation.ts`): Save PDF (a download, so the native
-save dialog), Email draft (`korvinDesktop.emailDraft`: the shell saves the PDF,
+save dialog), Email draft (`kleafDesktop.emailDraft`: the shell saves the PDF,
 opens a `mailto:` draft and reveals the file) and Print (the `kleaf-print-only`
 sheet, alone on paper). Nothing is emailed. Tests:
 `worker/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
@@ -879,7 +879,7 @@ pickup to return and a listing's acquired, listed and sold dates. Tests:
 reads the open business file through the local connector, never through
 anything in the product itself:
 - *Agent grants* (`routes/agentGrants.ts`, AGT-): `agentGrants.createGrant`
-  takes the agent's name and returns the grant with its token (`lmk_` plus 43
+  takes the agent's name and returns the grant with its token (`kleaf_` plus 43
   base64url characters) this once; the business file keeps only its SHA-256,
   and a replayed client mutation id returns the grant without it.
   `revokeGrant` cuts the agent off at its next call; `listGrants` lists the
@@ -919,7 +919,7 @@ anything in the product itself:
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agents (`localConnector` in
   `desktop-settings.json`). On macOS and Linux it listens on
-  `agent.sock` in the 0700 folder `~/.lm-korvin` (`LMK_CONNECTOR_DIR`
+  `agent.sock` in the 0700 folder `~/.kleaf` (`KLEAF_CONNECTOR_DIR`
   overrides it), never on a TCP port or an abstract socket, and refuses a peer
   of another OS user (`worker/native/peer-user.c`, a Node-API addon). On
   Windows the service starts `agent-pipe.exe` (`worker/native/agent-pipe.c`),
@@ -929,7 +929,7 @@ anything in the product itself:
   connector refuses to start. It serves MCP with the official TypeScript SDK
   v2 in both protocol eras.
 - *The bridge* `kleaf-mcp` (`worker/native/kleaf-mcp.c`) is what an agent's
-  client starts, with the token as `LMK_GRANT`. It relays to the connector and
+  client starts, with the token as `KLEAF_GRANT`. It relays to the connector and
   never starts the app. With no app to reach, it lists the tools and answers
   every call with the locked error itself, and when the app goes away it
   answers the requests it had relayed and not yet seen answered the same way. `worker/native/build.ts` builds it
@@ -943,16 +943,16 @@ anything in the product itself:
   lock and a window's save beside an agent's read), `mcp-bridge.test.ts`
   (Seam 2: an SDK v2 client with no model starts the built bridge, in both
   protocol eras), `mcp-second-account.test.ts` (another OS account, with
-  `KORVIN_SECOND_ACCOUNT`; CI's `mcp-second-account` job) and
+  `KLEAF_SECOND_ACCOUNT`; CI's `mcp-second-account` job) and
   `desktop/e2e/agent-access.spec.ts`.
 
 **Dev HTTP adapter** (`src/local/http-adapter.ts`): serves dispatch as
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
 files as `GET /api/files/<id>`, so the SPA
 runs on the local service with the RPC client unchanged. `bun run dev:local`
-(root or `worker/`) opens or creates `worker/dev-business.korvin` (git-ignored;
-`KORVIN_BUSINESS_FILE` overrides it; a new one's business country is
-`KORVIN_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
+(root or `worker/`) opens or creates `worker/dev-business.kleaf` (git-ignored;
+`KLEAF_BUSINESS_FILE` overrides it; a new one's business country is
+`KLEAF_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
 `bun run dev` proxies `/api`. It runs on Node through `tsx`. It has no
 sign-in or pairing (it is not the deferred browser view), so it serves only a
 business file whose passphrase is public, the development one ("development
@@ -976,7 +976,7 @@ A failure there is logged, never thrown. The packaged app ships
 
 **The sample business file** (`src/local/sample-business.ts`, spec story 145):
 `bun run sample [folder] [--seed <n>] [--date <YYYY-MM-DD>]` (`scripts/sample-business.ts`,
-default `worker/sample-business.korvin`) creates a Greek business file with
+default `worker/sample-business.kleaf`) creates a Greek business file with
 made-up records in every module, each written through `dispatch` with change
 source `"desktop"`, never inserted directly, so it follows the schema and shows
 in History. Its passphrase and recovery key are the published sample-only
@@ -1021,14 +1021,14 @@ the app, and the dashboard and module pages show it).
 ## Desktop shell (`desktop/`)
 
 Electron, latest supported major (ADR-0001). `desktop/main.ts` serves `dist/`
-over `app://korvin` and forwards `/api/*` to the local service in a Node
+over `app://kleaf` and forwards `/api/*` to the local service in a Node
 utility process (`desktop/service-process.ts`, running `createProcessAdapter`
 from `worker/src/local/process-adapter.ts`), so no TCP port opens and the RPC
 client is unchanged. The desktop and dev HTTP adapters share one route,
 `handleApiRequest`.
 
 - Renderers run with context isolation and the sandbox on and no Node
-  integration. Their only API is `window.korvinDesktop` (`desktop/preload.ts`,
+  integration. Their only API is `window.kleafDesktop` (`desktop/preload.ts`,
   typed in `src/lib/desktop.ts`). The main process picks every path in a native
   dialog: never add a preload call that takes a path.
 - `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
@@ -1095,7 +1095,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   (`isMenuCommand` allows only those four), so a command has one definition
   and its accelerator keeps working. The bars are `-webkit-app-region: drag`
   (`.kleaf-drag`); controls in them and every layer that opens over them are
-  `no-drag`. `KORVIN_WINDOW_CONTROLS=custom` draws the app's own buttons on
+  `no-drag`. `KLEAF_WINDOW_CONTROLS=custom` draws the app's own buttons on
   macOS for `desktop/e2e/window-chrome.spec.ts`. Not yet verified on Windows
   and Linux themselves: edge resizing, snapping, the accelerators without a
   menu bar and the close button's hover (`docs/packaging-spike.md`).
@@ -1108,7 +1108,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   (`--no-proxy-server`; Windows would look up `wpad`). A Chromium feature that
   fetches on its own must be switched off at its source: the session block
   sees only requests from pages. The window cannot write the clipboard:
-  copy goes through `korvinDesktop.copyText`. The one outside address the app
+  copy goes through `kleafDesktop.copyText`. The one outside address the app
   hands over is the "Report an issue" page, opened in the system browser; an
   email draft is a `mailto:` link the shell builds itself (`desktop/email-draft.ts`),
   with or without a document saved beside it, and hands to the person's mail
@@ -1124,19 +1124,19 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   endpoints (`isUpdateRequest`) while the check is on and strips identifying
   headers; turning the check off aborts the updater's requests. Every package
   updates itself: Windows ships NSIS only, never an MSI, for that reason.
-  `KORVIN_UPDATE_FEED` (loopback
+  `KLEAF_UPDATE_FEED` (loopback
   only, and never in a release: only from source or in the test build) points
   it at a test's fake release feed.
 - Opening or creating another business file closes every other window and
   starts on the dashboard. Every download goes through a native save dialog.
 - On macOS a business file is a document package of the app's own file type
-  (`com.lmkorvin.business-file`): Finder shows it as one item, and opening it
+  (`app.kleaf.business-file`): Finder shows it as one item, and opening it
   there sends `open-file`, which opens it locked. Explorer and the Linux file
   managers give file types to files only, so there it stays a folder with the
   app's icon and type name (see "Local service") and an "Open in kleaf"
   action (`docs/packaging-spike.md`, item 1). The NSIS installer
   (`desktop/resources/installer.nsh`) writes the Explorer verb
-  `Directory\shell\LMKorvin.Open` for folders named `*.korvin`. On Linux the
+  `Directory\shell\kleaf.Open` for folders named `*.kleaf`. On Linux the
   desktop entry lists `inode/directory`, so Files and Dolphin offer the app
   under "Open With" for every folder. Uninstalling removes both.
 - A business file's path on the command line (`desktop/command-line.ts`; a
@@ -1147,7 +1147,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   Business File… and Finder get the same check.
 - The main process's dialogs, OS notification and IPC replies go through its
   own `t()` (`desktop/messages.ts`, the window's translation files), in the
-  interface language each page reports (`korvinDesktop.setLanguage`, also kept
+  interface language each page reports (`kleafDesktop.setLanguage`, also kept
   in `desktop-settings.json` for dialogs shown before a window opens).
   `desktop/messages.test.ts` fails for a string there with no English key.
   Menu labels are English for now.
@@ -1156,7 +1156,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
 it from source. The service bundle goes to `worker/build/desktop/` so its
 migrations folder and packages (the SQLite addon is never bundled) resolve as
 from `worker/src/local`. `bun run test:desktop` runs the Playwright Electron
-suite in `desktop/e2e/` (English UI; `KORVIN_USER_DATA_DIR` isolates a run).
+suite in `desktop/e2e/` (English UI; `KLEAF_USER_DATA_DIR` isolates a run).
 
 **Packaging** (`bun run desktop:package`, add `--x64` or `--arm64`): `node
 desktop/build.mjs desktop/build/app` stages the app with the repository's
@@ -1172,7 +1172,7 @@ the Node-options variable and the inspector off, ASAR-only loading and ASAR
 integrity on) are flipped and checked before any installer is made, so a wrong
 fuse fails the build. Playwright needs the inspector, so the **test build** is
 the installed release with that one fuse turned on (`bun desktop/fuses.ts
-test-build <app>`). `KORVIN_APP=<its executable> playwright test --config
+test-build <app>`). `KLEAF_APP=<its executable> playwright test --config
 desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
 `packaged.spec.ts` (the first-milestone acceptance and the spike checks).
 `.github/workflows/desktop.yml` does all of this on every target, installing
@@ -1187,7 +1187,7 @@ Results and the failed gate items are in `docs/packaging-spike.md`. Its
 to the newest release once there is one), runs `upgrades.spec.ts`'s
 install-over test in its `older` phase, installs this build over it
 (`spike.ts install-over`) and runs the `newer` phase, all offline-checked;
-locally, `KORVIN_MAIN=<another checkout's desktop/build/main.cjs>` runs the
+locally, `KLEAF_MAIN=<another checkout's desktop/build/main.cjs>` runs the
 older phase unpackaged.
 
 ## Shared UI primitives — never re-code these inline
@@ -1248,7 +1248,7 @@ it.** Canonical homes:
 | Content that slides open and shut in place (card details, a toolbar's search field) | `CollapsibleRegion` (`ui/collapsible.tsx`) | shut, it is `inert` as well as `aria-hidden`, so nothing focusable sits in a hidden region; never hand-roll an `aria-hidden` max-height or grid-rows wrapper |
 | Page shell (THE page) | `ServicePageShell` (`services/ServicePageShell.tsx`) with `useSetPageActions` (`context/PageActionsContext.tsx`) | every module page: it hands `title` to the page head (the page's one `h1`), then lays out a refresh error, `metrics` and the content, and draws the first-load skeleton (`showInitialSkeleton`) and the failed-load state (`showFatalError` + `onRetry`). A detail page also passes `breadcrumbs`, `media` and `description`; `width="narrow"` is for settings and step-by-step pages. Page actions go to the page head through `useSetPageActions`, primary last. A page and its header share the centred content column (`--content-max`). Secondary actions in the page head use ghost styling. There is **no per-module accent**: no page sets a background, a kicker or a tint (`DESIGN.md`, "Recipes") |
 | Page heading, breadcrumbs, key facts | `PageHeader`, `Breadcrumbs`, `DetailFacts`, `FactList` (`ui/page-header.tsx`); `PageSection` (`ui/section-header.tsx`) | `PageHeader` is what puts a title in the page head (the shell calls it; Settings calls it directly). `Breadcrumbs items={[{label, to}, {label}]}`: two levels, never an "Operations" level. `DetailFacts` is the one line of label/value pairs under a detail heading; `FactList` a block of them in a card, with no icon or tint per row; `PageSection` a titled part of a detail page |
-| The shell: sidebar, page panel, page head | `Layout.tsx`; the sidebar's contents are `NAV_GROUPS` (`lib/navigation.ts`) | add or move a module in `NAV_GROUPS` only (it also orders the master-key number shortcuts). Never render a page title or a page-level action bar inside a page, and never add a card page of links: the sidebar lists every module. The page panel (`[data-shell-scroll]`) is the scroll container, not the window: scroll it, listen to it (`OrganizationSettings` captures scroll on `window`), and stick things under the pinned strip at `top: var(--page-strip-h)`. Its head is sticky with a negative top (`.kleaf-page-head`, `data-stuck` once pinned). The sidebar is open or hidden altogether (`data-state="closed"`, remembered in `korvin_sidebar_collapsed`): there is no icon rail and no width at which the shell forces a layout. The top bar (`[data-topbar]`, the window's title bar) holds what is always there: the one sidebar toggle (`[data-sidebar-toggle]`, `aria-expanded`) and the logo on the left, after the traffic lights on macOS; the search (`[data-command-center]`, opens `CommandPalette`) in the centre; the notification bell (`NotificationBell`, `components/notifications/`) and the window buttons on the right. The bell opens the notification center (`NotificationCenter`, `#kleaf-notifications`): beside the page from a 1360px window (`.kleaf-shell-frame` gives up `--notifications-room`), over it below that; the root carries `data-notifications-open` while it is open, which also moves the toasts left of it. Put nothing that belongs to a page there, and never give the page head a sidebar button again. The window is never smaller than 1024 by 680 (`minWidth`/`minHeight` in `desktop/main.ts`), so the shell has no narrow-window code path |
+| The shell: sidebar, page panel, page head | `Layout.tsx`; the sidebar's contents are `NAV_GROUPS` (`lib/navigation.ts`) | add or move a module in `NAV_GROUPS` only (it also orders the master-key number shortcuts). Never render a page title or a page-level action bar inside a page, and never add a card page of links: the sidebar lists every module. The page panel (`[data-shell-scroll]`) is the scroll container, not the window: scroll it, listen to it (`OrganizationSettings` captures scroll on `window`), and stick things under the pinned strip at `top: var(--page-strip-h)`. Its head is sticky with a negative top (`.kleaf-page-head`, `data-stuck` once pinned). The sidebar is open or hidden altogether (`data-state="closed"`, remembered in `kleaf_sidebar_collapsed`): there is no icon rail and no width at which the shell forces a layout. The top bar (`[data-topbar]`, the window's title bar) holds what is always there: the one sidebar toggle (`[data-sidebar-toggle]`, `aria-expanded`) and the logo on the left, after the traffic lights on macOS; the search (`[data-command-center]`, opens `CommandPalette`) in the centre; the notification bell (`NotificationBell`, `components/notifications/`) and the window buttons on the right. The bell opens the notification center (`NotificationCenter`, `#kleaf-notifications`): beside the page from a 1360px window (`.kleaf-shell-frame` gives up `--notifications-room`), over it below that; the root carries `data-notifications-open` while it is open, which also moves the toasts left of it. Put nothing that belongs to a page there, and never give the page head a sidebar button again. The window is never smaller than 1024 by 680 (`minWidth`/`minHeight` in `desktop/main.ts`), so the shell has no narrow-window code path |
 | Page width | `.kleaf-shell-content`, `.kleaf-page` and `.kleaf-page-head-col` (index.css) | The centered column uses `--content-max`; keep tables, boards, calendars and charts within it. Wide tables scroll inside their frame. |
 | Window buttons and menu (Windows, Linux) | `WindowControls` (`components/desktop/WindowControls.tsx`), `.kleaf-window-control`, `.kleaf-drag` / `.kleaf-no-drag` (index.css) | the window is frameless: the shell's top bar, the page head and the gate's logo bar drag it. Anything new that opens over those bars must be `no-drag` (dialogs, overlays, poppers, toasts, the tooltip and the notification center already are) |
 | Loading | `Skeleton`, `PageSkeleton`, `DetailSkeleton`, `TableSkeleton`, `MetricTilesSkeleton`, `SkeletonRegion` (`ui/skeleton.tsx`); `DataTable loading`; `MetricTile loading`; `Button loading` | content that is loading keeps its shape; a spinner (`LoadingSpinner`) is only for an action in progress. Never a "Loading…" line or a centred spinner for a page or a list |

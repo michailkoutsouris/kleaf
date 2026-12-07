@@ -12,7 +12,7 @@ export type WindowControls = "native" | "custom";
 export const TRAFFIC_LIGHT_POSITION = { x: 16, y: 17 };
 
 /**
- * Who draws the window buttons. `override` is KORVIN_WINDOW_CONTROLS, which
+ * Who draws the window buttons. `override` is KLEAF_WINDOW_CONTROLS, which
  * lets the tests drive the app's own buttons on macOS.
  */
 export function windowControls(platform: NodeJS.Platform, override?: string): WindowControls {

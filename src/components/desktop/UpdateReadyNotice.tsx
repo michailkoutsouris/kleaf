@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useToast } from "@/hooks/use-toast";
-import { desktopErrorText, type KorvinDesktop, type UpdateState } from "@/lib/desktop";
+import { desktopErrorText, type KleafDesktop, type UpdateState } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { toastLinks } from "@/lib/toast-actions";
 
@@ -11,7 +11,7 @@ export const readyText = (version: string) => t("kleaf {{version}} is ready to i
  * Restart to update: the main process backs up and locks the open business
  * file, then installs and restarts. A refusal says why the update must wait.
  */
-export function useRestartToUpdate(api: KorvinDesktop) {
+export function useRestartToUpdate(api: KleafDesktop) {
   const { toast } = useToast();
   return useCallback(async () => {
     const reply = await api.restartToUpdate();
@@ -22,7 +22,7 @@ export function useRestartToUpdate(api: KorvinDesktop) {
 }
 
 /** The update state, as the main process last announced it. */
-export function useUpdateState(api: KorvinDesktop) {
+export function useUpdateState(api: KleafDesktop) {
   const [state, setState] = useState<UpdateState>();
   useEffect(() => {
     void api.updates().then(setState);
@@ -32,7 +32,7 @@ export function useUpdateState(api: KorvinDesktop) {
 }
 
 /** Announces a downloaded update once, with Restart to update (desktop app, unlocked). */
-export function UpdateReadyNotice({ api }: { api: KorvinDesktop }) {
+export function UpdateReadyNotice({ api }: { api: KleafDesktop }) {
   const { toast } = useToast();
   const restart = useRestartToUpdate(api);
   const [state] = useUpdateState(api);

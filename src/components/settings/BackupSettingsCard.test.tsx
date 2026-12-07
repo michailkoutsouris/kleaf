@@ -62,7 +62,7 @@ describe("Settings → Backups", () => {
 
     expect(await screen.findByText(/^Failed · .*\(automatic\): The backup folder can't be found/)).toBeInTheDocument();
 
-    const written = { at, ok: true, automatic: false, path: "/Volumes/Backup drive/Shop.korvin-backup" };
+    const written = { at, ok: true, automatic: false, path: "/Volumes/Backup drive/Shop.kleaf-backup" };
     fake.desktop.backUp.mockImplementation(async () => {
       fake.state.status = { ...fake.state.status, last: written };
       return { status: 200, body: written };

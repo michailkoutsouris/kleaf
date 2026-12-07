@@ -81,7 +81,7 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
   // One line: the name becomes the change source "mcp:<agent name>".
   const agentName = String(args.agentName ?? "").replace(/\s+/g, " ").trim();
   if (!agentName) throw new HttpError(400, "Name the agent.");
-  const token = `lmk_${randomBytes(32).toString("base64url")}`;
+  const token = `kleaf_${randomBytes(32).toString("base64url")}`;
   let created = false;
   const grant = await runOrgMutation(
     {

@@ -13,7 +13,7 @@ import { PASSPHRASE, tempFolder } from "./helpers";
 /** The adapter the desktop shell's utility process runs, over a fresh service. */
 async function adapter() {
   const service = createLocalService({ argon2: ARGON2_FLOOR });
-  const path = join(await tempFolder(), "Desktop business.korvin");
+  const path = join(await tempFolder(), "Desktop business.kleaf");
   // After the folder is made: the last registered runs first, and Windows deletes no folder whose file is open.
   onTestFinished(() => service.lock());
   const handle = createProcessAdapter(service);
@@ -87,7 +87,7 @@ describe("desktop process adapter", () => {
 
   it("opens another business file locked", async () => {
     const { handle, path } = await adapter();
-    const other = join(await tempFolder(), "Other business.korvin");
+    const other = join(await tempFolder(), "Other business.kleaf");
     await handle({ op: "create", path: other, passphrase: PASSPHRASE });
     await handle({ op: "create", path, passphrase: PASSPHRASE });
 
@@ -151,7 +151,7 @@ describe("desktop process adapter", () => {
     expect(backup).toMatchObject({ status: 200, body: { ok: true, automatic: false, path: expect.stringContaining(folder) } });
     expect(await handle({ op: "backupStatus" })).toEqual({ status: 200, body: { folder, last: backup.body } });
 
-    const restored = join(await tempFolder(), "Restored.korvin");
+    const restored = join(await tempFolder(), "Restored.kleaf");
     expect(
       await handle({ op: "restore", backupPath: backup.body.path, secret: { recoveryKey: body.recoveryKey }, path: restored }),
     ).toMatchObject({ status: 200, body: { ok: true, automatic: true } }); // the closed file's automatic backup
@@ -198,7 +198,7 @@ describe("desktop process adapter", () => {
   it("keeps the local connector off until it is turned on, and off again on request", async () => {
     const service = createLocalService({ argon2: ARGON2_FLOOR });
     onTestFinished(() => service.lock());
-    const dir = join(await mkdtemp(join(tmpdir(), "lmk-")), "connector");
+    const dir = join(await mkdtemp(join(tmpdir(), "kleaf-")), "connector");
     onTestFinished(() => rm(join(dir, ".."), { recursive: true, force: true }));
     const connector = createConnector(service, { dir, ...nativeParts(nativeTarget()) });
     const handle = createProcessAdapter(service, connector);

@@ -10,13 +10,13 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { PasswordInput } from "@/components/ui/password-input";
 import { Eye, EyeOff, X } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
-import { desktopErrorText, succeeded, type KorvinDesktop } from "@/lib/desktop";
+import { desktopErrorText, succeeded, type KleafDesktop } from "@/lib/desktop";
 import { dismissDiscreetNotice, onDiscreetOffRequest } from "@/lib/discreet-mode";
 import { isDiscreet, setDiscreet, useDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export function DiscreetModeToggle({ api }: { api: KorvinDesktop }) {
+export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
   const discreet = useDiscreet();
   const { toast } = useToast();
   const [asking, setAsking] = useState(false);
@@ -50,7 +50,7 @@ export function DiscreetModeToggle({ api }: { api: KorvinDesktop }) {
   );
 }
 
-function TurnOffDialog({ api, onClose }: { api: KorvinDesktop; onClose: () => void }) {
+function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => void }) {
   const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
