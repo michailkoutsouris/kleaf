@@ -230,13 +230,13 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60_000],
 ];
 
-/** How long ago (or ahead) a moment is, in its largest whole unit: "3 days ago"; "now" under a second. */
-export function formatTimeAgo(value: Date | string | number, now = Date.now()): string {
+/** How long ago (or ahead) a moment is, in its largest whole unit: "3 days ago" ("12 sec. ago" in the short style); "now" under a second. */
+export function formatTimeAgo(value: Date | string | number, now = Date.now(), style: Intl.RelativeTimeFormatStyle = "long"): string {
   const elapsed = (toDate(value)?.getTime() ?? now) - now;
   const [unit, size] = RELATIVE_UNITS.find(([, ms]) => Math.abs(elapsed) >= ms) ?? ["second", 1000];
   const count = Math.trunc(elapsed / size);
   // numeric "auto" says "now", not "0 seconds ago".
-  return new Intl.RelativeTimeFormat(formatLocale(), { numeric: count === 0 ? "auto" : "always" }).format(count, unit);
+  return new Intl.RelativeTimeFormat(formatLocale(), { numeric: count === 0 ? "auto" : "always", style }).format(count, unit);
 }
 
 /** The calendar date ("YYYY-MM-DD") it is now in `timeZone`. */

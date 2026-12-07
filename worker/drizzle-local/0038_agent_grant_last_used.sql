@@ -1,0 +1,1 @@
+ALTER TABLE `agent_grants` ADD `last_used_at` integer;

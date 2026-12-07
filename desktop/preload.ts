@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld("kleafDesktop", {
   emailDraft: (draft: unknown) => ipcRenderer.invoke("kleaf:email-draft", draft),
   onStateChanged: (callback: () => void) => subscribe("kleaf:state-changed", callback),
   onChanged: (callback: (change?: unknown) => void) => subscribe("kleaf:changed", callback),
+  onAgentActivity: (callback: (activity: unknown) => void) => subscribe("kleaf:agent-activity", callback),
   changePassphrase: (current: { passphrase: string } | { recoveryKey: string }, newPassphrase: string) =>
     ipcRenderer.invoke("kleaf:change-passphrase", current, newPassphrase),
   reissueRecoveryKey: (passphrase: string) => ipcRenderer.invoke("kleaf:reissue-recovery-key", passphrase),

@@ -104,7 +104,9 @@ test("the local connector is off until turned on, and a grant made in Settings l
     expect(opened.result.serverInfo).toEqual({ name: "kleaf", version: "1.0.0" });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
-    await expect(indicator).toHaveAccessibleName("MCP: Claude Desktop");
+    // The top bar names the agent and how long ago it called, and pulses while its calls come.
+    await expect(indicator).toHaveAccessibleName(/^MCP: Claude Desktop · /);
+    await expect(indicator).toHaveAttribute("data-state", "working");
 
     // The grant's switches decide what the same agent reaches, from its next call.
     const grant = section.getByRole("group", { name: "Claude Desktop" });
@@ -121,6 +123,8 @@ test("the local connector is off until turned on, and a grant made in Settings l
     await turn("Claude Desktop may add and change records", true);
     expect(await add()).toMatchObject({ result: { fullName: "Agent Made Co" } });
     await expect(grant.getByText(/Changes: 1, today 1/)).toBeVisible();
+    // The person sees what the agent changed as it happens.
+    await expect(page.getByText("Claude Desktop made a change")).toBeVisible();
     const listed = await client.call("read_records", { operation: "customers.listCustomers" });
     expect(listed.result.map((customer: { fullName: string }) => customer.fullName)).toEqual(["Agent Made Co"]);
     expect(await client.call("change_records", { operation: "customers.deleteCustomer", arguments: { id: listed.result[0].id } })).toEqual({
@@ -135,10 +139,9 @@ test("the local connector is off until turned on, and a grant made in Settings l
     await unlock(page);
     // The same agent, with no restart, reads again once the business file is unlocked.
     await expect.poll(() => client.search("anything")).toEqual({ items: [] });
-    // The agent's client leaves: the top bar follows, with no reload.
-    await expect(indicator).toHaveAttribute("data-state", "connected");
+    // The agent's client leaves: the top bar still names the agent last used, and how long ago.
     client.stop();
-    await expect(indicator).toHaveAccessibleName("MCP ready");
+    await expect(indicator).toHaveAccessibleName(/^MCP: Claude Desktop · /);
     await connector.click();
     await expect(indicator).toHaveAccessibleName("MCP off");
   } finally {

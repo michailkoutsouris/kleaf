@@ -75,6 +75,9 @@ export type KeyringSecret = { keyringSecret: string };
 export type LocalChange = { rpc: string; changeSource: ChangeSource };
 export type LocalService = ReturnType<typeof createLocalService>;
 
+/** How often an agent's last call is saved to the business file; the window shows the exact time from memory. */
+const LAST_USED_SAVE_MS = 60_000;
+
 /** One backup attempt: where it went, or why it failed. */
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
 
@@ -623,7 +626,8 @@ export function createLocalService(
      * grant or opening another business file cuts its agent off at the next
      * call. Each grant may make AGENT_CALLS_PER_MINUTE calls in any minute;
      * past that it is RATE_LIMITED. `clientLabel`, what the agent's client
-     * reports about itself, is kept in memory only as the grant's display label.
+     * reports about itself, is kept in memory only as the grant's display label;
+     * the time of the call is saved to the grant, at most once a minute.
      */
     async authorizeAgent(token: string, clientLabel?: string | null) {
       const current = open;
@@ -659,14 +663,20 @@ export function createLocalService(
         });
       }
       limitAgent(grant.publicId);
-      agentLastUsed.set(grant.publicId, now().getTime());
+      const usedAt = now().getTime();
+      agentLastUsed.set(grant.publicId, usedAt);
+      // The time of the last call outlasts a restart: saved at most once a minute, the rest in memory.
+      if (grant.lastUsedAt == null || usedAt - grant.lastUsedAt >= LAST_USED_SAVE_MS) {
+        await current.writer.db
+          .update(agentGrants)
+          .set({ lastUsedAt: usedAt })
+          .where(and(eq(agentGrants.organizationId, LOCAL_ORGANIZATION_ID), eq(agentGrants.publicId, grant.publicId)));
+      }
       const changeSource: ChangeSource = `mcp:${grant.agentName}`;
       const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
-      // In memory: an agent's read writes nothing to the file. A new label refreshes the grants list on screen.
-      if (label && agentLabels.get(grant.publicId) !== label) {
-        agentLabels.set(grant.publicId, label);
-        announce({ rpc: "agentGrants.listGrants", changeSource });
-      }
+      if (label) agentLabels.set(grant.publicId, label);
+      // Every call refreshes the grants list on screen: the top bar says which agent was used and when.
+      announce({ rpc: "agentGrants.listGrants", changeSource });
       return {
         grantId: grant.publicId,
         changeSource,

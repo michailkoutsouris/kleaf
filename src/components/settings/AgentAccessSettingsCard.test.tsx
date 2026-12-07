@@ -36,7 +36,7 @@ vi.mock("@/lib/agent-grants-storage", () => ({
 }));
 
 /** The preload API (desktop/preload.ts) with the local connector as given. */
-function fakeDesktop(state = { on: false }) {
+function fakeDesktop(state: { on: boolean; bridgePath?: string } = { on: false }) {
   return {
     localConnector: vi.fn(async () => state),
     setLocalConnector: vi.fn(async () => ({ status: 200, body: null })),
@@ -81,6 +81,30 @@ describe("Agent access settings", () => {
     await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.queryByText("kleaf_shown_once")).not.toBeInTheDocument();
+  });
+
+  it("sets an agent up with the MCP configuration, or one setup prompt that carries the token and the skill", async () => {
+    const user = userEvent.setup();
+    const api = fakeDesktop({ on: true, bridgePath: "/Applications/kleaf.app/kleaf-mcp" });
+    createAgentGrantMock.mockResolvedValue({ id: "AGT-TEST0003", agentName: "Codex", clientLabel: null, createdAt: "", token: "kleaf_setup_token" });
+    render(<AgentAccessSettingsCard api={api} />);
+
+    const setUp = screen.getByRole("button", { name: "Set up MCP" });
+    await waitFor(() => expect(setUp).toBeEnabled());
+    await user.click(setUp);
+    await user.type(within(screen.getByRole("dialog")).getByLabelText("Agent name"), "Codex");
+    await user.click(screen.getByRole("button", { name: "Create grant" }));
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Connect Codex" }));
+    expect(dialog.getByText(/"command": "\/Applications\/kleaf.app\/kleaf-mcp"/)).toBeInTheDocument();
+    await user.click(dialog.getByRole("radio", { name: "Setup prompt" }));
+    expect(dialog.getByRole("note")).toHaveTextContent("The token and the MCP setup then stay in that chat");
+    await user.click(dialog.getByRole("button", { name: "Copy setup prompt" }));
+    const prompt = String(api.copyText.mock.calls.at(-1)?.[0]);
+    expect(prompt).toContain('"KLEAF_GRANT": "kleaf_setup_token"');
+    expect(prompt).toContain("name: kleaf");
+    // The skill alone stays a section of its own, under both ways to connect.
+    expect(dialog.getByRole("button", { name: "Copy agent skill" })).toBeInTheDocument();
   });
 
   it("shows each agent's switches as the grant has them, and saves a switch the moment it is turned", async () => {

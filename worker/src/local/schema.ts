@@ -1890,6 +1890,8 @@ export const agentGrants = sqliteTable(
     changesOn: text(),
     changesThatDay: integer().notNull().default(0),
     changesTotal: integer().notNull().default(0),
+    // When the agent last called (epoch ms), saved at most once a minute: the window's "used 2 min ago".
+    lastUsedAt: integer(),
   },
   (t) => [
     uniqueIndex("agent_grants_public").on(t.organizationId, t.publicId),

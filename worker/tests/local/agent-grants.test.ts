@@ -142,6 +142,25 @@ describe("agent grants", () => {
     expect((await listGrants(service))[0]).toMatchObject({ lastUsedAt: clock });
   });
 
+  it("save when the agent last called, at most once a minute, and list the latest call", async () => {
+    let clock = Date.parse("2026-12-05T10:00:00Z");
+    const start = clock;
+    const { service, path } = await freshBusinessFile({ now: () => new Date(clock) });
+    const grant = await createGrant(service, "Claude Desktop");
+    const saved = async () => (await inspect(path)).all("SELECT last_used_at AS at FROM agent_grants")[0].at;
+
+    await service.authorizeAgent(grant.token!);
+    expect(await saved()).toBe(start);
+    clock += 30_000;
+    await service.authorizeAgent(grant.token!);
+    // The call half a minute later is listed but not written yet.
+    expect((await listGrants(service))[0]).toMatchObject({ lastUsedAt: clock });
+    expect(await saved()).toBe(start);
+    clock += 31_000;
+    await service.authorizeAgent(grant.token!);
+    expect(await saved()).toBe(clock);
+  });
+
   it("put the agent's name in History, where its change can be undone", async () => {
     const { service } = await freshBusinessFile();
     const grant = await createGrant(service, "Claude Desktop");

@@ -30,7 +30,9 @@ import { writeFile } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { agentActivityText } from "../src/lib/activity-labels";
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
+import { createAgentNotice, type ActivityEntry } from "./agent-notice";
 import { attentionText, createAttentionNotice } from "./attention-notice";
 import { businessFileArgument, isBusinessFile } from "./command-line";
 import { mailtoUrl, parseEmailDraft } from "./email-draft";
@@ -86,6 +88,7 @@ function startService() {
   child.on("message", (message: { id: number; reply: Reply } | { change: unknown }) => {
     if ("change" in message) {
       for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:changed", message.change);
+      agentNotice.changed(message.change as { rpc: string; changeSource: string });
       return;
     }
     pending.get(message.id)?.(message.reply);
@@ -446,6 +449,27 @@ const attentionNotice = createAttentionNotice({
   },
   show: (count) => {
     if (Notification.isSupported()) new Notification({ title: "kleaf", body: attentionText(count, t) }).show();
+  },
+});
+
+/** What an agent changes: a toast in every window, and the operating system's notification while kleaf is in the background. */
+const agentNotice = createAgentNotice({
+  entries: async () => {
+    const reply = await call({ op: "api", method: "POST", path: "/api/rpc/activity.list", body: JSON.stringify({ limit: 50 }) });
+    return reply.status === 200 ? (reply.body as { entries: ActivityEntry[] }).entries : [];
+  },
+  deliver: (activity) => {
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:agent-activity", activity);
+    // Background windows (the e2e runs) never have focus: no notification then, to keep the runs off the screen.
+    if (BACKGROUND_WINDOWS || BrowserWindow.getFocusedWindow() || !Notification.isSupported()) return;
+    const notification = new Notification(agentActivityText(activity, t));
+    notification.on("click", () => {
+      const win = focusedOrFirst();
+      if (!win) return;
+      win.show();
+      win.focus();
+    });
+    notification.show();
   },
 });
 

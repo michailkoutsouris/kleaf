@@ -1,6 +1,7 @@
 // The desktop shell's preload API (desktop/preload.ts), present only when the
 // app runs in the Electron window. Lifecycle calls answer like the API: a
 // status and a JSON body, the body of an error being the RpcError's JSON.
+import type { AgentActivity } from "@/lib/activity-labels";
 import { t } from "@/lib/i18n";
 
 export type DesktopReply<T = unknown> = { status: number; body: T };
@@ -137,6 +138,8 @@ export type KleafDesktop = {
   onStateChanged(callback: () => void): () => void;
   /** Records changed: a save in any window, or by an agent; `rpc` names the call that committed. */
   onChanged(callback: (change?: { rpc: string; changeSource: string }) => void): () => void;
+  /** Changes an agent made through the local connector, grouped by agent (desktop/agent-notice.ts). */
+  onAgentActivity?(callback: (activity: AgentActivity) => void): () => void;
 };
 
 export const desktop = (globalThis as { kleafDesktop?: KleafDesktop }).kleafDesktop;

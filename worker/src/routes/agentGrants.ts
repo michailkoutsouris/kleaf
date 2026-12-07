@@ -30,7 +30,8 @@ const mapGrant = (row: GrantRow, today: string, activity: GrantActivity = {}) =>
   id: row.publicId,
   agentName: row.agentName,
   clientLabel: activity.agentLabels?.get(row.publicId) ?? null,
-  lastUsedAt: activity.agentLastUsed?.get(row.publicId) ?? null,
+  // This run's exact time, else the one saved to the file (at most a minute older than the call).
+  lastUsedAt: activity.agentLastUsed?.get(row.publicId) ?? row.lastUsedAt ?? null,
   /** A bridge with this grant's token is attached to the app this moment. */
   connected: (activity.agentConnections?.get(row.tokenHash) ?? 0) > 0,
   createdAt: new Date(row.createdAt).toISOString(),

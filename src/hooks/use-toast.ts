@@ -35,8 +35,8 @@ export type Toast = {
   /** Overrides the time on screen (ms). */
   duration?: number;
   actions?: ToastAction[];
-  /** How the notification history keeps it: the update alert is one row per version. */
-  history?: { source: "update"; dedupeKey: string };
+  /** How the notification history keeps it once: the update alert per version, an agent's changes however many windows show them. */
+  history?: { source: "toast" | "update"; dedupeKey: string };
 };
 
 type ToastReturn = {

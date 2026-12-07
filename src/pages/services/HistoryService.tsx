@@ -37,6 +37,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "@/lib/storage";
 import { businessDate, formatDate, hiddenAmount, isDiscreet, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 
@@ -76,47 +77,7 @@ interface ReverseAnalysis {
   reason: string | null;
 }
 
-// Localized display name per entity type (entity_type stored snake_case).
-const ENTITY_TYPE_LABELS: Record<string, string> = {
-  customer: "Customer",
-  customer_import: "Customer import",
-  supplier_import: "Supplier import",
-  catalog_import: "Catalog import",
-  opening_stock_import: "Opening stock import",
-  vehicle: "Vehicle",
-  inventory_item: "Inventory item",
-  inventory_supplier: "Supplier",
-  inventory_category: "Category",
-  product_service: "Product / service",
-  customer_sale: "Sale",
-  invoice: "Invoice",
-  fiscal_document: "Recorded fiscal document",
-  purchase_order: "Purchase order",
-  service_appointment: "Appointment",
-  repair_order: "Repair order",
-  booking: "Booking",
-  rental_agreement: "Rental",
-  vehicle_sales_listing: "Vehicle listing",
-  register_closure: "Register closure",
-  settings: "Settings",
-  personnel: "Personnel",
-  work_shift: "Shift",
-  location: "Location",
-  quote: "Quote",
-  lead: "Lead",
-  lead_activity: "Lead activity",
-  price_list: "Price list",
-  recurring_expense: "Recurring expense",
-  calendar_event: "Calendar event",
-  calendar_source: "Calendar",
-  vehicle_check_in: "Check-in entry",
-  inventory_serial: "Serial number",
-  product_component: "Product component",
-  bundle_component: "Bundle component",
-  product_supplier: "Supplier link",
-};
-const entityTypeLabel = (type: string) =>
-  t(ENTITY_TYPE_LABELS[type] ?? type.replace(/_/g, " "));
+const entityTypeLabel = (type: string) => activityEntityLabel(type, t);
 
 // The glyph tells the actions apart; only a deletion takes a colour, so a log
 // of mostly "created" rows stays quiet.
@@ -124,10 +85,10 @@ const ACTION_META: Record<
   ActivityAction,
   { label: string; Icon: typeof PlusCircle; tone: keyof typeof ACTION_TONES }
 > = {
-  create: { label: "Created", Icon: PlusCircle, tone: "neutral" },
-  update: { label: "Updated", Icon: Pencil, tone: "neutral" },
-  delete: { label: "Deleted", Icon: Trash2, tone: "danger" },
-  reverse: { label: "Reversed", Icon: RotateCcw, tone: "neutral" },
+  create: { label: ACTION_LABELS.create, Icon: PlusCircle, tone: "neutral" },
+  update: { label: ACTION_LABELS.update, Icon: Pencil, tone: "neutral" },
+  delete: { label: ACTION_LABELS.delete, Icon: Trash2, tone: "danger" },
+  reverse: { label: ACTION_LABELS.reverse, Icon: RotateCcw, tone: "neutral" },
 };
 
 const META_FIELDS = new Set([

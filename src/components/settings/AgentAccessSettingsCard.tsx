@@ -3,18 +3,20 @@
 // grants, kept in the business file. Each grant has its own switches for what
 // its agent may do. A grant's token is shown once, in the dialog that creates
 // it, and never again.
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Check, ChevronDown, Copy, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
+import { Check, ChevronDown, Copy, Download, Link2, Plus, Robot, Trash2, X } from "@/components/ui/phosphor-icons";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +29,8 @@ import {
   type AgentGrant,
   type AgentGrantSwitches,
 } from "@/lib/agent-grants-storage";
+import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
+import { downloadBlob } from "@/lib/csv-export";
 import { desktopErrorText, type KleafDesktop, type LocalConnectorState } from "@/lib/desktop";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -105,8 +109,10 @@ export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
           />
         </SettingsRow>
         <SettingsRow title={t("MCP server setup")} description={t("Connect an agent using a private stdio configuration.")}>
-          <Button variant="outline" size="settings-inline" disabled={!connector?.bridgePath || saving}
-            onClick={() => { setSetup(true); setCreating(true); }}>{t("Set up MCP")}</Button>
+          <Button variant="outline" size="settings-action" disabled={!connector?.bridgePath || saving}
+            onClick={() => { setSetup(true); setCreating(true); }}>
+            <SettingsButtonContent icon={<Link2 className="h-4 w-4" />} label={t("Set up MCP")} showLabelOnMobile />
+          </Button>
         </SettingsRow>
       </SettingsPanel>
       {grants?.length === 0 ? <SettingsEmptyState icon={Robot}>{t("No agent has a grant.")}</SettingsEmptyState> : null}
@@ -228,7 +234,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
           {AGENT_AREAS.map((area) => {
             const [title, description] = areaText(area);
             return (
-              <SettingsRow key={area} title={title} description={description}>
+              <SettingsRow key={area} title={title} description={description} className="bg-fill-sunken/60 pl-9">
                 {toggle(`{{name}}: ${title}`, grant.areas.includes(area), (on) => ({
                   areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))),
                 }))}
@@ -285,31 +291,30 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
   };
 
   if (token) {
-    const env = { KLEAF_GRANT: token, ...(setup?.connectorDir ? { KLEAF_CONNECTOR_DIR: setup.connectorDir } : {}) };
-    const config = JSON.stringify({ mcpServers: { "kleaf": { command: setup?.bridgePath, args: [], env } } }, null, 2);
     return (
       <FormDialogShell
-        title={t("The agent's token")}
-        description={t("Give the agent this token as KLEAF_GRANT in its MCP settings. It is shown only now.")}
-        contentClassName="sm:max-w-lg"
+        title={setup ? t("Connect {{name}}").replace("{{name}}", agentName.trim()) : t("The agent's token")}
+        description={
+          setup
+            ? t("The token is shown only now: connect the agent before you close this.")
+            : t("Give the agent this token as KLEAF_GRANT in its MCP settings. It is shown only now.")
+        }
+        contentClassName={setup ? "sm:max-w-xl" : "sm:max-w-lg"}
       >
-        <p aria-label={t("Token")} className="kleaf-secret-text text-sm">
-          {token}
-        </p>
-        {setup && <div className="space-y-3">
-          <p className="text-sm">{t("Merge the server entry into your MCP client’s private settings and reload the client. For a form-based client, select stdio and enter the command and environment shown below. Keep kleaf open and unlocked.")}</p>
-          <pre className="overflow-auto whitespace-pre-wrap break-all rounded-md bg-secondary p-3 text-xs">{config}</pre>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void copy(config)}>{t("Copy MCP configuration")}</Button>
-            <Button variant="outline" onClick={() => void copy(agentSkill)}>{t("Copy agent skill")}</Button>
-          </div>
-          <p className="text-xs text-muted-foreground">{t("To install the optional skill, save the copied text as kleaf/SKILL.md in your agent’s skills directory. Test the connection by asking the agent to search the catalog.")}</p>
-        </div>}
+        <div className="space-y-6">
+          <DialogSection title={t("Token")}>
+            <div className="flex items-stretch gap-2">
+              <p aria-label={t("Token")} className="kleaf-secret-text min-w-0 flex-1 text-sm">
+                {token}
+              </p>
+              <Button variant="outline" size="icon" className="h-auto w-10 shrink-0" aria-label={t("Copy token")} tooltip={t("Copy token")} onClick={() => void copy(token)}>
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+          </DialogSection>
+          {setup?.bridgePath ? <ConnectSections token={token} setup={setup} copy={copy} /> : null}
+        </div>
         <FormDialogFooter>
-          <Button variant="outline" onClick={() => void copy(token)}>
-            <Copy className="h-4 w-4" />
-            {t("Copy token")}
-          </Button>
           <Button onClick={onClose}>
             <Check className="h-4 w-4" />
             {t("Done")}
@@ -351,5 +356,92 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
         </Button>
       </FormDialogFooter>
     </FormDialogShell>
+  );
+}
+
+/** A part of a dialog under its own small heading. */
+function DialogSection({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id} className="kleaf-eyebrow mb-2">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * How to connect the agent, two ways: the MCP configuration to add by hand, or the setup prompt,
+ * one text the agent takes in its chat with the configuration, the token and the skill. The skill
+ * alone has its own section below.
+ */
+function ConnectSections({ token, setup, copy }: { token: string; setup: LocalConnectorState; copy: (value: string) => Promise<void> }) {
+  const [method, setMethod] = useState<"config" | "prompt">("config");
+  const env = { KLEAF_GRANT: token, ...(setup.connectorDir ? { KLEAF_CONNECTOR_DIR: setup.connectorDir } : {}) };
+  const config = JSON.stringify({ mcpServers: { kleaf: { command: setup.bridgePath, args: [], env } } }, null, 2);
+  const prompt = agentSetupPrompt({ config, skill: agentSkill });
+  const methods = [
+    { value: "config" as const, label: t("MCP configuration"), content: t("MCP configuration") },
+    { value: "prompt" as const, label: t("Setup prompt"), content: t("Setup prompt") },
+  ];
+
+  return (
+    <>
+      <DialogSection title={t("Connect the agent")}>
+        <SegmentedControl<"config" | "prompt"> value={method} onValueChange={setMethod} ariaLabel={t("How to connect the agent")} items={methods} className="w-full" itemClassName="flex-1" />
+        {method === "config" ? (
+          <div className="mt-4 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "Merge the server entry into your MCP client’s private settings and reload the client. For a form-based client, select stdio and enter the command and environment shown below. Keep kleaf open and unlocked.",
+              )}
+            </p>
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-fill-sunken p-3 font-mono text-xs">
+              {config}
+            </pre>
+            <Button variant="outline" onClick={() => void copy(config)}>
+              <Copy className="h-4 w-4" />
+              {t("Copy MCP configuration")}
+            </Button>
+            <p className="text-sm text-muted-foreground">{t("Then ask the agent to search the catalog, to test the connection.")}</p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "One text with everything the agent needs: the server, its token, how to connect and test it, and the agent skill. Paste it into a chat with the agent, or attach the file, and the agent sets itself up.",
+              )}
+            </p>
+            <Alert variant="warning" role="note">
+              {t("The token and the MCP setup then stay in that chat for as long as it is kept. Use this only with an agent whose chats stay private to you.")}
+            </Alert>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void copy(prompt)}>
+                <Copy className="h-4 w-4" />
+                {t("Copy setup prompt")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => downloadBlob("kleaf-setup-prompt.md", new Blob([prompt], { type: "text/markdown;charset=utf-8" }))}
+              >
+                <Download className="h-4 w-4" />
+                {t("Save as file")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogSection>
+      <DialogSection title={t("Agent skill")}>
+        <p className="text-sm text-muted-foreground">
+          {t("Optional, and already in the setup prompt: how the agent should work with kleaf. Save the copied text as kleaf/SKILL.md in the agent’s skills folder.")}
+        </p>
+        <Button variant="outline" className="mt-3" onClick={() => void copy(agentSkill)}>
+          <Copy className="h-4 w-4" />
+          {t("Copy agent skill")}
+        </Button>
+      </DialogSection>
+    </>
   );
 }
