@@ -25,14 +25,14 @@ const BrandLogo = ({ className }: BrandLogoProps) => {
   return (
     <span className={cn("relative block h-8", className)}>
       <img
-        src="/logo-light.png"
+        src="/logo-light.svg"
         alt="kleaf"
         className="theme-logo-light h-full w-auto select-none"
         onError={() => setLogoError(true)}
         draggable="false"
       />
       <img
-        src="/logo-dark.png"
+        src="/logo-dark.svg"
         alt=""
         className="theme-logo-dark absolute inset-0 h-full w-auto select-none"
         onError={() => setLogoError(true)}

@@ -1,7 +1,8 @@
 # Packaging resources
 
-`public/favicon.png` is the app's mark, the K, drawn to the edges of its canvas. Two app icons are
-made from it with ImageMagick, and electron-builder turns each into its OS's icon format:
+`mark.svg` is the app's mark, the K, drawn to the edges of its canvas: the source of every icon
+below. `public/favicon.png` is it at 1080 pixels, and two app icons are made from that with
+ImageMagick; electron-builder turns each into its OS's icon format:
 
 - `icon.png`, for Windows and Linux: the K with a little padding. Those systems show an app icon
   with nothing behind it.
@@ -9,6 +10,7 @@ made from it with ImageMagick, and electron-builder turns each into its OS's ico
   no rounded square of its own on one, and at that size the K sits like the icons beside it.
 
 ```sh
+magick -background none -density 288 desktop/resources/mark.svg -resize 1080x1080 -depth 8 public/favicon.png
 magick public/favicon.png -resize 900x900 -gravity center -background none \
   -extent 1024x1024 -depth 8 desktop/resources/icon.png
 magick public/favicon.png -resize 824x824 -gravity center -background none \

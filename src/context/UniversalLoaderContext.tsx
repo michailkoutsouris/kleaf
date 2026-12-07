@@ -48,7 +48,7 @@ const UniversalLoaderOverlay = ({ visible }: { visible: boolean }) => {
       <div className="flex flex-col items-center gap-5">
         <div className="animate-pulse">
           <img
-            src="/logo-accent.png"
+            src="/logo-accent.svg"
             alt="kleaf"
             className="h-10 w-auto select-none"
             draggable={false}
@@ -70,7 +70,7 @@ export const UniversalLoaderProvider = ({ children }: { children: ReactNode }) =
   // Preload logo assets on mount so the React overlay renders instantly.
   useEffect(() => {
     const logo = new Image();
-    logo.src = "/logo-accent.png";
+    logo.src = "/logo-accent.svg";
   }, []);
 
   // Retire the HTML boot loader once the React overlay is ready to take over.
