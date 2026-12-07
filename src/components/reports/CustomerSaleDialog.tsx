@@ -53,6 +53,7 @@ import { computeLineTaxes, lineTaxGroupId, roundMoney } from "@/shared/tax-engin
 import { sanitizeText } from "@/lib/sanitize";
 import { customerSaleSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
+import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 
 type DraftSaleItem = {
@@ -129,6 +130,16 @@ const CustomerSaleDialog = ({
       return next;
     });
 
+  const productItems = useMemo(
+    () =>
+      catalogItems.map((item) => ({
+        id: item.id,
+        name: item.customName,
+        details: [item.categoryLabel, formatMoney(item.defaultPrice, organizationCurrency)],
+        inactive: !item.isActive,
+      })),
+    [catalogItems, organizationCurrency],
+  );
   const catalogMap = useMemo(() => {
     const map = new Map<string, StoreCatalogItem>();
     catalogItems.forEach((item) => map.set(item.id, item));
@@ -264,7 +275,9 @@ const CustomerSaleDialog = ({
     setErrors(refused);
     const firstRefused = Object.keys(refused)[0];
     if (firstRefused) {
-      formRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"]`)?.focus();
+      const target = formRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"]`);
+      // A picker's field holds its trigger: focus that.
+      (target?.querySelector<HTMLElement>("button, input, textarea") ?? target)?.focus();
       return;
     }
 
@@ -613,29 +626,24 @@ const CustomerSaleDialog = ({
                   return (
                     <LineItemRow key={index}>
                       <LineItemFields>
-                        <Field>
+                        <Field data-field={`${index}.catalogItemId`}>
                           <FieldLabel>
                             {t("Catalog item")} <span className="kleaf-dialog-required">*</span>
                           </FieldLabel>
-                          <Select
-                            value={row.catalogItemId ? row.catalogItemId : ""}
-                            onValueChange={(value) => {
+                          <ProductPicker
+                            items={productItems}
+                            value={row.catalogItemId || undefined}
+                            onChange={(value) => {
+                              if (!value) return;
                               handleCatalogChange(index, value);
                               clearError(`${index}.catalogItemId`);
                             }}
-                          >
-                            <SelectTrigger aria-required="true" {...invalid(`${index}.catalogItemId`)}>
-                              <SelectValue placeholder={t("Select item")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {catalogItems.map((item) => (
-                                <SelectItem key={item.id} value={item.id.toString()}>
-                                  {item.customName}
-                                  {!item.isActive && ` (${t("Inactive")})`}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                            allowClear={false}
+                            placeholder={t("Select item")}
+                            searchPlaceholder={t("Search catalog items...")}
+                            invalid={Boolean(errors[`${index}.catalogItemId`])}
+                            describedBy={invalid(`${index}.catalogItemId`)["aria-describedby"]}
+                          />
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`sale-line-quantity-${index}`}>

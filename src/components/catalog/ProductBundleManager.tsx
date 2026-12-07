@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/state";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { EntityPicker } from "@/components/ui/entity-picker";
+import { ProductPicker } from "@/components/ui/product-picker";
 import {
   Table,
   TableBody,
@@ -164,11 +164,11 @@ export default function ProductBundleManager({
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_8rem]">
         <Field>
           <FieldLabel>{t("Child catalog item")}</FieldLabel>
-          <EntityPicker
-            options={availableChildren.map((item) => ({
-              value: item.id,
-              label: item.customName,
-              description: item.categoryLabel || undefined,
+          <ProductPicker
+            items={availableChildren.map((item) => ({
+              id: item.id,
+              name: item.customName,
+              details: [item.categoryLabel],
             }))}
             value={childProductId || undefined}
             onChange={(id) => setChildProductId(id ?? "")}

@@ -45,7 +45,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "kleaf-glide kleaf-pop relative z-[70] min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
+      "kleaf-glide kleaf-pop relative z-[70] min-w-[max(10rem,var(--radix-dropdown-menu-trigger-width))] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
       className,
     )}
     {...props}
@@ -65,7 +65,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "kleaf-glide kleaf-pop relative z-[70] min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
+        "kleaf-glide kleaf-pop relative z-[70] min-w-[max(10rem,var(--radix-dropdown-menu-trigger-width))] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
         className,
       )}
       {...props}

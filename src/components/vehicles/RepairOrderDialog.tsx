@@ -6,6 +6,8 @@ import CustomerDialog from "@/components/customers/CustomerDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { LocationDialog } from "@/components/locations/LocationDialog";
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
+import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
+import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
@@ -32,7 +34,9 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { createCatalogItem, getPersonnel, type Customer, type Personnel } from "@/lib/storage";
+import { createCatalogItem, getPersonnel, type Customer, type InventoryCategory, type InventoryItem, type Personnel } from "@/lib/storage";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
 import { REPAIR_ORDER_STATUS_VALUES, repairOrderSchema, validateInput } from "@/lib/validation";
 import { lookupSerial } from "@/lib/tracking-storage";
 import { Switch } from "@/components/ui/switch";
@@ -43,6 +47,7 @@ import {
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "./EntityPicker";
+import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS_LABELS, formatVehicleCurrency, formatVehicleHeadline } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
@@ -107,6 +112,18 @@ const emptyLine: LineFormShape = {
   notes: "",
 };
 
+/** A part line's fields from its inventory item: name, and the item's retail price if it has one. */
+function partPatch(publicId: string, found: InventoryItemOption | undefined, price: string) {
+  const unitPrice =
+    typeof found?.retailPrice === "number" ? found.retailPrice : typeof found?.sellingPrice === "number" ? found.sellingPrice : undefined;
+  return {
+    inventoryItemId: publicId,
+    productServiceId: "",
+    description: found?.itemName ?? found?.name ?? "",
+    unitPrice: unitPrice === undefined ? price : String(unitPrice),
+  };
+}
+
 function toNumber(value: string): number {
   if (!value.trim()) return 0;
   const parsed = Number(value);
@@ -151,6 +168,13 @@ const RepairOrderDialog = ({
   const [locationId, setLocationId] = useState("");
   const [lines, setLines] = useState<LineFormShape[]>([{ ...emptyLine }]);
   const [activePersonnel, setActivePersonnel] = useState<Personnel[]>([]);
+  const [extraInventory, setExtraInventory] = useState<InventoryItemOption[]>([]);
+  const allInventory = useMemo(
+    () => [...inventoryItems, ...extraInventory.filter((extra) => !inventoryItems.some((item) => (item.publicId ?? item.id) === extra.id))],
+    [inventoryItems, extraInventory],
+  );
+  // Categories for the "New inventory item" quick-add.
+  const { data: inventoryCategories } = useRpcQuery<InventoryCategory[]>(api.inventory.listInventoryCategories, {}, { enabled: open });
 
   // Serial-register warranty check: prefills the warranty flag when the unit
   // is known and its warranty is still active.
@@ -222,27 +246,30 @@ const RepairOrderDialog = ({
     [allCustomers],
   );
 
-  const productServiceOptions = useMemo(
+  const serviceItems = useMemo(
     () =>
       allProducts.map((item) => ({
-        value: item.publicId,
-        label: item.customName,
-        description:
-          typeof item.defaultPrice === "number" ? formatVehicleCurrency(item.defaultPrice, currencyCode) : undefined,
-        keywords: [item.customName, item.publicId],
+        id: item.publicId,
+        name: item.customName,
+        details: [typeof item.defaultPrice === "number" && formatVehicleCurrency(item.defaultPrice, currencyCode)],
       })),
-    [allProducts],
+    [allProducts, currencyCode],
   );
 
-  const inventoryOptions = useMemo(
+  const partItems = useMemo(
     () =>
-      inventoryItems.map((item) => ({
-        value: item.publicId ?? item.id ?? "",
-        label: item.itemName ?? item.name ?? item.publicId ?? item.id ?? "",
-        description: typeof item.currentStock === "number" ? `${t("Stock")}: ${item.currentStock}` : undefined,
-        keywords: [item.itemName ?? item.name ?? "", item.publicId ?? item.id ?? ""],
-      })),
-    [inventoryItems],
+      allInventory.map((item) => {
+        const price = item.retailPrice ?? item.sellingPrice;
+        return {
+          id: item.publicId ?? item.id ?? "",
+          name: item.itemName ?? item.name ?? item.publicId ?? item.id ?? "",
+          details: [
+            typeof item.currentStock === "number" && `${t("Stock")}: ${item.currentStock}`,
+            typeof price === "number" && formatVehicleCurrency(price, currencyCode),
+          ],
+        };
+      }),
+    [allInventory, currencyCode],
   );
 
   const technicianOptions = useMemo(() => {
@@ -354,7 +381,7 @@ const RepairOrderDialog = ({
   const productTaxGroup = (line: LineFormShape) =>
     line.lineType === "labor"
       ? allProducts.find((ps) => ps.publicId === line.productServiceId)?.taxGroupId
-      : inventoryItems.find((item) => (item.publicId ?? item.id) === line.inventoryItemId)?.taxGroupId;
+      : allInventory.find((item) => (item.publicId ?? item.id) === line.inventoryItemId)?.taxGroupId;
   const automaticTaxGroup = (line: LineFormShape) =>
     lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
   const totals = (() => {
@@ -412,18 +439,18 @@ const RepairOrderDialog = ({
       updateLine(index, { inventoryItemId: "" });
       return;
     }
-    const found = inventoryItems.find((it) => (it.publicId ?? it.id) === publicId);
-    const itemName = found?.itemName ?? found?.name;
-    updateLine(index, {
-      inventoryItemId: publicId,
-      productServiceId: "",
-      description: itemName ?? "",
-      unitPrice:
-        typeof found?.retailPrice === "number"
-          ? String(found.retailPrice)
-          : typeof found?.sellingPrice === "number"
-            ? String(found.sellingPrice)
-            : lines[index].unitPrice,
+    updateLine(index, partPatch(publicId, allInventory.find((it) => (it.publicId ?? it.id) === publicId), lines[index].unitPrice));
+  };
+
+  // A part made from the quick-add fills the first blank line, else a new one.
+  const handlePartCreated = (created?: InventoryItem) => {
+    if (!created) return;
+    setExtraInventory((prev) => (prev.some((item) => item.id === created.id) ? prev : [...prev, created]));
+    setLines((prev) => {
+      const at = prev.findIndex((line) => !line.inventoryItemId && !line.productServiceId && !line.description.trim());
+      const base = at >= 0 ? prev[at] : emptyLine;
+      const line = { ...base, lineType: "part" as const, ...partPatch(created.id, created, base.unitPrice) };
+      return at >= 0 ? prev.map((existing, i) => (i === at ? line : existing)) : [...prev, line];
     });
   };
 
@@ -577,6 +604,29 @@ const RepairOrderDialog = ({
                     },
                   ],
             );
+          }}
+        />
+      ),
+    },
+    {
+      id: "inventory-item",
+      label: t("New inventory item"),
+      icon: OPERATION_MODULE_ICONS.inventory,
+      render: ({ close }) => (
+        <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onUpdate={handlePartCreated} />
+      ),
+    },
+    {
+      id: "personnel",
+      label: t("New staff member"),
+      icon: OPERATION_MODULE_ICONS.personnel,
+      render: ({ close }) => (
+        <PersonnelDialog
+          open
+          onClose={close}
+          onSaved={(person) => {
+            setActivePersonnel((prev) => [...prev, person]);
+            setTechnicianName(person.fullName);
           }}
         />
       ),
@@ -776,9 +826,9 @@ const RepairOrderDialog = ({
                         {line.lineType === "labor" ? (
                           <Field>
                             <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Service")}</FieldLabel>
-                            <EntityPicker
+                            <ProductPicker
                               id={`repair-line-item-${index}`}
-                              options={productServiceOptions}
+                              items={serviceItems}
                               value={line.productServiceId || undefined}
                               onChange={(next) => handleProductServicePick(index, next)}
                               placeholder={t("Pick a service")}
@@ -790,9 +840,9 @@ const RepairOrderDialog = ({
                         ) : line.lineType === "part" ? (
                           <Field>
                             <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Part")}</FieldLabel>
-                            <EntityPicker
+                            <ProductPicker
                               id={`repair-line-item-${index}`}
-                              options={inventoryOptions}
+                              items={partItems}
                               value={line.inventoryItemId || undefined}
                               onChange={(next) => handleInventoryPick(index, next)}
                               placeholder={t("Pick a part")}

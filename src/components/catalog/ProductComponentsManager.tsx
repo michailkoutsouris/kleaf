@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EntityPicker } from "@/components/ui/entity-picker";
+import { ProductPicker } from "@/components/ui/product-picker";
 import { Badge } from "@/components/ui/badge";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
@@ -278,14 +278,12 @@ const ProductComponentsManager = ({
     >
       <Field>
         <FieldLabel>{t("Add Component")}</FieldLabel>
-        <EntityPicker
-          options={availableItems.map((item) => ({
-            value: item.id,
-            label: item.name,
-            description: [item.sku, formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)]
-              .filter(Boolean)
-              .join(" · "),
-            keywords: item.sku ? [item.sku] : [],
+        <ProductPicker
+          items={availableItems.map((item) => ({
+            id: item.id,
+            name: item.name,
+            code: item.sku,
+            details: [formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)],
           }))}
           value={undefined}
           onChange={(id) => {

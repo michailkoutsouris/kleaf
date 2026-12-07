@@ -4,17 +4,11 @@ import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ArrowLeft, Pencil, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -23,6 +17,8 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { formatMoney } from "@/shared/currency";
 import {
   deletePriceList,
   savePriceList,
@@ -73,7 +69,17 @@ export function PriceListsDialog({
     { enabled: open },
   );
   const lists = useMemo(() => listData ?? [], [listData]);
+  const { currencyCode } = useOrganizationCurrency();
   const catalog = useMemo(() => catalogData ?? [], [catalogData]);
+  const productItems = useMemo(
+    () =>
+      catalog.map((c) => ({
+        id: c.id,
+        name: c.customName || c.id,
+        details: [typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)],
+      })),
+    [catalog, currencyCode],
+  );
   const catalogName = (id: string) =>
     catalog.find((c) => c.id === id)?.customName || id;
 
@@ -210,21 +216,15 @@ export function PriceListsDialog({
               <FieldLabel className="mx-[var(--radius-md)]">{t("Item price tiers")}</FieldLabel>
               {editor.tiers.map((row, index) => (
                 <div key={index} className="grid grid-cols-[1fr_92px_120px_auto] items-end gap-2">
-                  <Select
+                  <ProductPicker
+                    aria-label={t("Catalog item")}
+                    items={productItems}
                     value={row.catalogItemId || undefined}
-                    onValueChange={(v) => patchTier(index, { catalogItemId: v })}
-                  >
-                    <SelectTrigger aria-label={t("Catalog item")}>
-                      <SelectValue placeholder={t("Select a catalog item")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {catalog.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.customName || c.id}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(v) => v && patchTier(index, { catalogItemId: v })}
+                    allowClear={false}
+                    placeholder={t("Select a catalog item")}
+                    searchPlaceholder={t("Search catalog items...")}
+                  />
                   <Input
                     type="number"
                     min={1}

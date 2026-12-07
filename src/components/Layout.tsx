@@ -258,10 +258,7 @@ const Layout = ({ children }: LayoutProps) => {
   const [sidebarWidth, setSidebarWidth] = useState(() => clampWidth(Number(localStorage.getItem(widthKey)) || 240));
   const [resizing, setResizing] = useState(false);
   const [pins, setPins] = useState(readPins);
-  const currentPage = pages.find(page => page.path === location.pathname);
-  const detailPage = pages.find(page => isNavItemActive(location.pathname, page));
   const dragPath = useRef<string | null>(null);
-  const contextualItem = !currentPage && detailPage ? { ...detailPage, path: location.pathname, label: `${t(detailPage.label)} · ${location.pathname.split("/").pop()}` } : null;
   const togglePin = useCallback((path: string) => setPins(current => {
     if (path === DASHBOARD_PATH) return current;
     if (current.includes(path)) return current.filter(pin => pin !== path);
@@ -271,8 +268,7 @@ const Layout = ({ children }: LayoutProps) => {
     localStorage.setItem(widthKey, String(sidebarWidth));
   }, [sidebarWidth]);
   useEffect(() => {
-    // Record-specific routes belong only to the current unlocked session.
-    localStorage.setItem(pinsKey, JSON.stringify(pins.filter(path => pages.some(page => page.path === path))));
+    localStorage.setItem(pinsKey, JSON.stringify(pins));
   }, [pins]);
   const [previewPins, setPreviewPins] = useState<string[] | null>(null);
   const orderedPins = pins.length === 3 ? [DASHBOARD_PATH, ...pins.filter(path => path !== DASHBOARD_PATH)] : pins;
@@ -689,10 +685,8 @@ const Layout = ({ children }: LayoutProps) => {
               {pins.length > 0 && <section aria-label={t("Pinned pages")} className="grid gap-1"
                 style={{ gridTemplateColumns: `repeat(${Math.min(2, pins.length)}, minmax(0, 1fr))` }}>
                 {visiblePins.map((path, index) => {
-                  const parent = pages.find(page => isNavItemActive(path, page));
-                  const item = pages.find(page => page.path === path) ?? {
-                    path, label: `${parent ? t(parent.label) : ""} · ${path.split("/").pop()}`, icon: parent?.icon ?? Bookmark,
-                  };
+                  const item = pages.find(page => page.path === path);
+                  if (!item) return null;
                   return <div key={path} draggable={pins.length > 1 && !(pins.length === 3 && path === DASHBOARD_PATH)}
                     className={cn("min-w-0", pins.length === 3 && path === DASHBOARD_PATH ? "col-span-2" : "cursor-grab active:cursor-grabbing")}
                     onDragStart={event => {
@@ -723,8 +717,6 @@ const Layout = ({ children }: LayoutProps) => {
                   </div>;
                 })}
               </section>}
-              {contextualItem && !pins.includes(contextualItem.path) && <NavLinkItem item={contextualItem} active
-                onTogglePin={togglePin} pinLimitReached={pins.length >= maxPins} />}
               {NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(item => !pins.includes(item.path)) })).filter(group => group.items.length).map((group) => (
                 <NavGroupSection
                   key={group.id}

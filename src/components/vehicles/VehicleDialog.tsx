@@ -67,6 +67,8 @@ interface VehicleDialogProps {
   vehicle?: VehicleRecord;
   customers: Customer[];
   onSaved?: (vehicle: VehicleRecord) => void;
+  /** A new vehicle's ownership, e.g. the rental fleet when added from a rental. */
+  defaultOwnership?: VehicleOwnership;
 }
 
 const NONE_SELECT_VALUE = "__none";
@@ -95,6 +97,7 @@ const VehicleDialog = ({
   vehicle,
   customers,
   onSaved,
+  defaultOwnership,
 }: VehicleDialogProps) => {
   const { toast } = useToast();
   const isEdit = Boolean(vehicle);
@@ -225,7 +228,7 @@ const VehicleDialog = ({
       setNotes(vehicle.notes ?? "");
       setLocationId(vehicle.locationId ?? "");
     } else {
-      setOwnership("customer");
+      setOwnership(defaultOwnership ?? "customer");
       setCustomerId("");
       setVin("");
       setLicensePlate("");
@@ -249,7 +252,7 @@ const VehicleDialog = ({
       setNotes("");
       setLocationId("");
     }
-  }, [open, vehicle]);
+  }, [open, vehicle, defaultOwnership]);
 
   const onSubmit = async () => {
     const refused: Partial<Record<VehicleField, string>> = {

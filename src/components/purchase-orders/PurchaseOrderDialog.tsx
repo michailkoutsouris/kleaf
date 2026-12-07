@@ -17,8 +17,8 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { SearchField } from "@/components/ui/search-field";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { ProductPicker } from "@/components/ui/product-picker";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSection } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
 import {
@@ -39,7 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { formatUnitLabel } from "@/lib/unit-options";
 import {
   Plus,
   Trash2,
@@ -164,7 +164,6 @@ const PurchaseOrderDialog = ({
   const [items, setItems] = useState<OrderLineItem[]>([]);
 
   // Item search
-  const [itemSearchQuery, setItemSearchQuery] = useState("");
 
   const isEditing = !!order;
   const isReadOnly =
@@ -221,7 +220,6 @@ const PurchaseOrderDialog = ({
 
     setErrors({});
     setOpenLines(new Set());
-    setItemSearchQuery("");
     if (!open) {
       // The next opening reads the order again and starts from its skeleton.
       setLoadedOrderId(null);
@@ -259,21 +257,8 @@ const PurchaseOrderDialog = ({
   // Filter items by search and not already added
   const availableItems = useMemo(() => {
     const addedItemIds = new Set(items.map((i) => i.itemId));
-    let filtered = allInventoryItems.filter(
-      (item) => !addedItemIds.has(item.id),
-    );
-
-    if (itemSearchQuery) {
-      const query = itemSearchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (item) =>
-          item.name.toLowerCase().includes(query) ||
-          item.sku?.toLowerCase().includes(query)
-      );
-    }
-
-    return filtered.slice(0, 20); // Limit results
-  }, [allInventoryItems, items, itemSearchQuery]);
+    return allInventoryItems.filter((item) => !addedItemIds.has(item.id));
+  }, [allInventoryItems, items]);
 
   const handleAddItem = (inventoryItem: InventoryItem) => {
     const newItem: OrderLineItem = {
@@ -288,7 +273,6 @@ const PurchaseOrderDialog = ({
       taxGroupId: null,
     };
     setItems([...items, newItem]);
-    setItemSearchQuery("");
     clearError("items");
   };
 
@@ -640,53 +624,31 @@ const PurchaseOrderDialog = ({
             <FieldSection title={t("Items")} stacked>
               {!isReadOnly ? (
                 <div className="grid gap-2">
-                  <SearchField
+                  <ProductPicker
                     id="purchase-order-item-search"
-                    placeholder={t("Search inventory items...")}
-                    value={itemSearchQuery}
-                    onChange={(e) => setItemSearchQuery(e.target.value)}
-                    onClear={() => setItemSearchQuery("")}
-                    clearLabel={t("Clear search")}
-                    aria-invalid={itemsError ? true : undefined}
-                    aria-describedby={itemsError ? "purchase-order-items-error" : undefined}
+                    aria-label={t("Add item")}
+                    items={availableItems.map((item) => ({
+                      id: item.id,
+                      name: item.name,
+                      code: item.sku,
+                      details: [formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)],
+                    }))}
+                    value={undefined}
+                    onChange={(id) => {
+                      const item = availableItems.find((candidate) => candidate.id === id);
+                      if (item) handleAddItem(item);
+                    }}
+                    allowClear={false}
+                    placeholder={t("Choose an inventory item")}
+                    searchPlaceholder={t("Search inventory items...")}
+                    emptyLabel={t("No inventory items found matching your search.")}
+                    disabled={allInventoryItems.length === 0}
+                    invalid={Boolean(itemsError)}
+                    describedBy={itemsError ? "purchase-order-items-error" : undefined}
                   />
-                  {availableItems.length > 0 ? (
-                    <div className="kleaf-inset-list">
-                      {!itemSearchQuery && (
-                        <p className="px-3 pt-2 text-xs text-muted-foreground">
-                          {t("Browse inventory items, or type to filter")}
-                        </p>
-                      )}
-                      <ScrollArea className="max-h-40">
-                        <div className="grid gap-0.5 p-1">
-                          {availableItems.map((item) => (
-                            <Button
-                              key={item.id}
-                              type="button"
-                              variant="ghost"
-                              className="h-auto w-full justify-between gap-3 px-2 py-1.5 text-left"
-                              onClick={() => handleAddItem(item)}
-                            >
-                              <span className="flex min-w-0 items-baseline gap-2">
-                                <span className="truncate font-medium">{item.name}</span>
-                                <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.sku}</span>
-                              </span>
-                              <span className="flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums text-muted-foreground">
-                                {formatCurrency(item.costPrice)}
-                                <Plus />
-                              </span>
-                            </Button>
-                          ))}
-                        </div>
-                      </ScrollArea>
-                    </div>
-                  ) : (
-                    <p className="text-control text-muted-foreground">
-                      {itemSearchQuery
-                        ? t("No inventory items found matching your search.")
-                        : t("No inventory items available. Add an inventory item first.")}
-                    </p>
-                  )}
+                  {allInventoryItems.length === 0 ? (
+                    <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
+                  ) : null}
                 </div>
               ) : null}
               {itemsError && <FieldError id="purchase-order-items-error">{itemsError}</FieldError>}

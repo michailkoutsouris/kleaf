@@ -11,6 +11,12 @@ vi.mock("@/hooks/use-organization-currency", () => ({
   }),
 }));
 
+// The quick-add's inventory categories come over RPC; these tests load none.
+vi.mock("@/lib/rpc-hooks", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/rpc-hooks")>("@/lib/rpc-hooks")),
+  useRpcQuery: () => ({ data: undefined }),
+}));
+
 vi.mock("@/components/catalog/ProductComponentsManager", () => ({
   default: () => <div data-testid="product-components-manager" />,
 }));

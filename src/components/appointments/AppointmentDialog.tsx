@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
+import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { LocationDialog } from "@/components/locations/LocationDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import {
@@ -101,6 +102,11 @@ export default function AppointmentDialog({
   const [submitting, setSubmitting] = useState(false);
   const [customerId, setCustomerId] = useState(ANONYMOUS_CUSTOMER_ID);
   const [personnelId, setPersonnelId] = useState("");
+  const [extraPersonnel, setExtraPersonnel] = useState<Personnel[]>([]);
+  const allPersonnel = useMemo(
+    () => [...personnel, ...extraPersonnel.filter((extra) => !personnel.some((person) => person.id === extra.id))],
+    [personnel, extraPersonnel],
+  );
   const [locationId, setLocationId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
@@ -135,7 +141,7 @@ export default function AppointmentDialog({
       ),
     [services],
   );
-  const selectedPerson = personnel.find((person) => person.id === personnelId);
+  const selectedPerson = allPersonnel.find((person) => person.id === personnelId);
   const selectedCustomer = allCustomers.find(
     (customer) => customer.id === customerId,
   );
@@ -155,7 +161,7 @@ export default function AppointmentDialog({
 
   const personnelOptions = useMemo(
     () =>
-      personnel
+      allPersonnel
         .filter(
           (person) =>
             person.employmentStatus === "active" &&
@@ -172,7 +178,7 @@ export default function AppointmentDialog({
             <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} className="size-2.5" />
           ),
         })),
-    [personnel, serviceId],
+    [allPersonnel, serviceId],
   );
 
   const serviceOptions = useMemo(
@@ -287,6 +293,22 @@ export default function AppointmentDialog({
       ),
     },
     {
+      id: "personnel",
+      label: t("New staff member"),
+      icon: OPERATION_MODULE_ICONS.personnel,
+      render: ({ close }) => (
+        <PersonnelDialog
+          open
+          onClose={close}
+          onSaved={(person) => {
+            setExtraPersonnel((prev) => [...prev, person]);
+            setPersonnelId(person.id);
+            clearError("staff");
+          }}
+        />
+      ),
+    },
+    {
       id: "location",
       label: t("New location"),
       icon: OPERATION_MODULE_ICONS.locations,
@@ -310,7 +332,7 @@ export default function AppointmentDialog({
     {},
     { enabled: open && Boolean(appointment) },
   );
-  const bookedPerson = personnel.find((person) => person.id === appointment?.personnelPublicId);
+  const bookedPerson = allPersonnel.find((person) => person.id === appointment?.personnelPublicId);
   const confirmation =
     appointment && appointment.source !== "closure"
       ? appointmentConfirmation({

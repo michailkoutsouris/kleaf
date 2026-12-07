@@ -6,7 +6,10 @@ import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Dialog } from "@/components/ui/dialog";
+import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { LocationDialog } from "@/components/locations/LocationDialog";
+import PersonnelDialog from "@/components/personnel/PersonnelDialog";
+import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
@@ -62,6 +65,11 @@ export default function ClosureDialog({
   const { toast } = useToast();
   const [personnelId, setPersonnelId] = useState("");
   const [locationId, setLocationId] = useState("");
+  const [extraPersonnel, setExtraPersonnel] = useState<Personnel[]>([]);
+  const allPersonnel = useMemo(
+    () => [...personnel, ...extraPersonnel.filter((extra) => !personnel.some((person) => person.id === extra.id))],
+    [personnel, extraPersonnel],
+  );
   const [startAt, setStartAt] = useState<Date>();
   const [endAt, setEndAt] = useState<Date>();
   const [notes, setNotes] = useState("");
@@ -76,7 +84,7 @@ export default function ClosureDialog({
 
   const personnelOptions = useMemo(
     () =>
-      personnel
+      allPersonnel
         .filter((person) => person.employmentStatus === "active")
         .map((person) => ({
           value: person.id,
@@ -87,7 +95,7 @@ export default function ClosureDialog({
             <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} className="size-2.5" />
           ),
         })),
-    [personnel],
+    [allPersonnel],
   );
 
   // Filled while rendering, keyed on the record, so nothing of the last closure opened is left behind.
@@ -119,7 +127,7 @@ export default function ClosureDialog({
     const next = nextId ?? "";
     setPersonnelId(next);
     clearError("staff");
-    const personLocation = personnel.find((person) => person.id === next)?.locationId;
+    const personLocation = allPersonnel.find((person) => person.id === next)?.locationId;
     if (personLocation) setLocationId(personLocation);
   };
 
@@ -209,9 +217,45 @@ export default function ClosureDialog({
     }
   };
 
+  const sidecarActions: SidecarAction[] = [
+    {
+      id: "personnel",
+      label: t("New staff member"),
+      icon: OPERATION_MODULE_ICONS.personnel,
+      render: ({ close }) => (
+        <PersonnelDialog
+          open
+          onClose={close}
+          onSaved={(person) => {
+            setExtraPersonnel((prev) => [...prev, person]);
+            setPersonnelId(person.id);
+            clearError("staff");
+            if (person.locationId) setLocationId(person.locationId);
+          }}
+        />
+      ),
+    },
+    {
+      id: "location",
+      label: t("New location"),
+      icon: OPERATION_MODULE_ICONS.locations,
+      render: ({ close }) => (
+        <LocationDialog
+          open
+          onClose={close}
+          onSaved={(created) => {
+            setLocationId(created.publicId);
+            clearError("location");
+            close();
+          }}
+        />
+      ),
+    },
+  ];
+
   return (
     <>
-      <Dialog open={open && !deleteOpen} onOpenChange={(next) => !next && onClose()}>
+      <DialogSidecarHost open={open && !deleteOpen} onOpenChange={(next) => !next && onClose()} actions={sidecarActions}>
         <FormDialogShell
           title={closure ? t("Edit closure") : t("Add closure")}
           contentClassName="max-w-3xl"
@@ -314,7 +358,7 @@ export default function ClosureDialog({
             </FormDialogFooter>
           </div>
         </FormDialogShell>
-      </Dialog>
+      </DialogSidecarHost>
 
       <DeleteConfirmDialog
         open={deleteOpen}

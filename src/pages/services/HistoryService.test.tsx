@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setLanguage } from "@/lib/i18n";
@@ -19,23 +19,22 @@ const entry = (id: string, changeSource: string, entityLabel: string) => ({
   reversible: true,
 });
 
+const log = vi.hoisted(() => ({ entries: [] as unknown[] }));
 vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: () => ({
-    data: {
-      entries: [
-        entry("a", "desktop", "Maria Example"),
-        entry("b", "mcp:Claude Desktop", "Nikos Example"),
-        entry("c", "browser", "Eleni Example"),
-      ],
-    },
-    isPending: false,
-  }),
+  useRpcQuery: () => ({ data: { entries: log.entries }, isPending: false }),
 }));
 
 import HistoryService from "@/pages/services/HistoryService";
 
 describe("HistoryService", () => {
-  beforeEach(() => setLanguage("en"));
+  beforeEach(() => {
+    setLanguage("en");
+    log.entries = [
+      entry("a", "desktop", "Maria Example"),
+      entry("b", "mcp:Claude Desktop", "Nikos Example"),
+      entry("c", "browser", "Eleni Example"),
+    ];
+  });
 
   it("shows where each change came from in place of a person", () => {
     render(
@@ -61,5 +60,28 @@ describe("HistoryService", () => {
     expect(times).toHaveLength(3);
     for (const time of times) expect(time.textContent).not.toMatch(/2026|Nov/);
     expect(screen.getByText(/November 24, 2026/)).toBeInTheDocument();
+  });
+
+  it("opens a row's record on a click, and unfolds an edit's changes instead", () => {
+    log.entries = [
+      entry("a", "desktop", "Maria Example"),
+      { ...entry("b", "desktop", "Nikos Example"), action: "update", before: { full_name: "Nikos" }, after: { full_name: "Nikos Example" } },
+    ];
+    render(
+      <MemoryRouter initialEntries={["/operations/history"]}>
+        <Routes>
+          <Route path="/operations/history" element={<HistoryService />} />
+          <Route path="/operations/customers/customer/:id" element={<p>Customer page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const details = screen.getByRole("button", { name: "Show details" });
+    fireEvent.click(screen.getByText("Updated · Customer"));
+    expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByText("Customer page")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Created · Customer"));
+    expect(screen.getByText("Customer page")).toBeInTheDocument();
   });
 });

@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { ProductPicker } from "@/components/ui/product-picker";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
@@ -62,6 +63,7 @@ type CustomerOption = {
 type CatalogOption = {
   id: string;
   customName: string;
+  categoryLabel?: string;
   defaultPrice?: number;
   costPrice?: number | null;
   taxGroupId?: string | null;
@@ -133,6 +135,10 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   const catalog = useMemo(
     () => (catalogData ?? []).filter((c) => c.isActive !== false),
     [catalogData],
+  );
+  const productItems = useMemo(
+    () => catalog.map((c) => ({ id: c.id, name: c.customName, details: [c.categoryLabel, typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)] })),
+    [catalog, currencyCode],
   );
   const catalogById = useMemo(() => {
     const m = new Map<string, CatalogOption>();
@@ -257,7 +263,9 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       };
       setErrors(refused);
       const field = refused.catalogItemId ? "catalogItemId" : refused.quantity ? "quantity" : "unitPrice";
-      formRef.current?.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus();
+      const target = formRef.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
+      // A picker's field holds its trigger: focus that.
+      (target?.querySelector<HTMLElement>("button, input, textarea") ?? target)?.focus();
       return;
     }
     setErrors({});
@@ -441,30 +449,26 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                   return (
                     <LineItemRow key={index}>
                       <LineItemFields>
-                        <Field>
+                        <Field data-field={index === 0 ? "catalogItemId" : undefined}>
                           <FieldLabel>
                             {t("Catalog item")} <span className="kleaf-dialog-required">*</span>
                           </FieldLabel>
-                          <Select
+                          <ProductPicker
+                            items={productItems}
                             value={row.catalogItemId || undefined}
-                            onValueChange={(v) => {
+                            onChange={(v) => {
+                              if (!v) return;
                               onPickCatalog(index, v);
                               clear("catalogItemId");
                               // The item's price comes with it.
                               if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
                             }}
-                          >
-                            <SelectTrigger aria-required="true" {...invalid("catalogItemId")}>
-                              <SelectValue placeholder={t("Select a catalog item")} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {catalog.map((c) => (
-                                <SelectItem key={c.id} value={c.id}>
-                                  {c.customName}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                            allowClear={false}
+                            placeholder={t("Select a catalog item")}
+                            searchPlaceholder={t("Search catalog items...")}
+                            invalid={Boolean(wrong("catalogItemId"))}
+                            describedBy={invalid("catalogItemId")["aria-describedby"]}
+                          />
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`quote-line-quantity-${index}`}>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -40,6 +41,7 @@ import { t } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
+import { toastLinks } from "@/lib/toast-actions";
 
 type ActivityAction = "create" | "update" | "delete" | "reverse";
 
@@ -78,6 +80,38 @@ interface ReverseAnalysis {
 }
 
 const entityTypeLabel = (type: string) => activityEntityLabel(type, t);
+
+// Where a row with nothing to unfold leads: the record's own page, else its list.
+const RECORD_PATHS: Record<string, (id: string) => string> = {
+  customer: (id) => toastLinks.customer(id).to,
+  inventory_supplier: (id) => toastLinks.supplier(id).to,
+  vehicle: (id) => toastLinks.vehicle(id).to,
+  invoice: (id) => toastLinks.invoice(id).to,
+  lead: (id) => toastLinks.lead(id).to,
+  inventory_item: () => toastLinks.inventory().to,
+  inventory_category: () => toastLinks.inventory().to,
+  inventory_serial: () => toastLinks.inventory().to,
+  product_service: () => toastLinks.catalog().to,
+  product_component: () => toastLinks.catalog().to,
+  bundle_component: () => toastLinks.catalog().to,
+  product_supplier: () => toastLinks.catalog().to,
+  customer_sale: () => toastLinks.sales().to,
+  purchase_order: () => toastLinks.orders().to,
+  recurring_expense: () => toastLinks.expenses().to,
+  service_appointment: () => toastLinks.appointments().to,
+  booking: () => toastLinks.bookings().to,
+  register_closure: () => toastLinks.registerClosures().to,
+  personnel: () => toastLinks.personnel().to,
+  work_shift: () => toastLinks.personnel().to,
+  location: () => toastLinks.locations().to,
+  quote: () => toastLinks.quotes().to,
+  calendar_event: () => toastLinks.calendar().to,
+  calendar_source: () => toastLinks.calendar().to,
+  repair_order: () => toastLinks.vehicleTab("repair-orders").to,
+  rental_agreement: () => toastLinks.vehicleTab("rentals").to,
+  vehicle_sales_listing: () => toastLinks.vehicleTab("listings").to,
+  vehicle_check_in: () => toastLinks.vehicleTab("check-in-log").to,
+};
 
 // The glyph tells the actions apart; only a deletion takes a colour, so a log
 // of mostly "created" rows stays quiet.
@@ -230,6 +264,7 @@ const HistoryService = () => {
   });
   // Entries whose changed fields are open under their row.
   const [openEntryIds, setOpenEntryIds] = useState<ReadonlySet<string>>(new Set());
+  const navigate = useNavigate();
 
   // Filter options derived from the data so only relevant actions/types show.
   const filterSections = useMemo<FilterSection[]>(() => {
@@ -362,10 +397,41 @@ const HistoryService = () => {
       entry.reversible && entry.action !== "reverse" && !isReversed;
     const open = openEntryIds.has(entry.id);
     const what = `${t(meta.label)} · ${entityTypeLabel(entry.entityType)}`;
+    const toggle = () =>
+      setOpenEntryIds((current) => {
+        const next = new Set(current);
+        if (!next.delete(entry.id)) next.add(entry.id);
+        return next;
+      });
+    const recordPath = entry.entityPublicId ? RECORD_PATHS[entry.entityType]?.(entry.entityPublicId) : undefined;
+    // A click on the row: an edit unfolds its changes, a deletion offers its reversal, the rest open the record.
+    const rowAction =
+      diffs.length > 0
+        ? toggle
+        : entry.action === "delete"
+          ? canReverseHere
+            ? () => void openReverse(entry)
+            : undefined
+          : recordPath
+            ? () => navigate(recordPath)
+            : undefined;
 
     return (
       <li key={entry.id}>
-        <div className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-control">
+        <div
+          className={cn(
+            "flex min-h-11 items-center gap-3 px-3 py-1.5 text-control",
+            rowAction && "cursor-pointer transition-colors duration-fast hover:bg-fill-hover",
+          )}
+          onClick={
+            rowAction
+              ? (event) => {
+                  // The row's own buttons do their own thing.
+                  if (!(event.target as HTMLElement).closest("button, a")) rowAction();
+                }
+              : undefined
+          }
+        >
           <span
             className={cn("flex size-7 shrink-0 items-center justify-center rounded-sm border", ACTION_TONES[meta.tone])}
             aria-hidden="true"
@@ -401,13 +467,7 @@ const HistoryService = () => {
                 size="icon-sm"
                 aria-expanded={open}
                 aria-label={open ? t("Hide details") : t("Show details")}
-                onClick={() =>
-                  setOpenEntryIds((current) => {
-                    const next = new Set(current);
-                    if (!next.delete(entry.id)) next.add(entry.id);
-                    return next;
-                  })
-                }
+                onClick={toggle}
               >
                 <ChevronDown className={cn("transition-transform duration-fast ease-kleaf", open && "rotate-180")} />
               </Button>

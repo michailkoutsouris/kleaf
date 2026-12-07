@@ -144,16 +144,16 @@ export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
 }
 
 /** Each area's name and what it holds, as the person reads them. */
-const areaText = (area: AgentArea): [string, string] =>
+const areaTitle = (area: AgentArea): string =>
   ({
-    sales: [t("Sales and customers"), t("Customers, leads, quotes, sales and invoices. Invoices can be read, never issued.")],
-    stock: [t("Catalog and stock"), t("Products, services, stock levels and stock movements.")],
-    purchasing: [t("Suppliers and purchasing"), t("Suppliers, purchase orders and expenses.")],
-    schedule: [t("Calendar and appointments"), t("Calendar events and service appointments.")],
-    workshop: [t("Vehicles and workshop"), t("Vehicles, repair orders, rentals and vehicles for sale.")],
-    stays: [t("Bookings"), t("Accommodation bookings and their guests.")],
-    business: [t("Business"), t("Locations, staff, shifts, reports and History. Settings can be read, never changed.")],
-  })[area] as [string, string];
+    sales: t("Sales and customers"),
+    stock: t("Catalog and stock"),
+    purchasing: t("Suppliers and purchasing"),
+    schedule: t("Calendar and appointments"),
+    workshop: t("Vehicles and workshop"),
+    stays: t("Bookings"),
+    business: t("Business"),
+  })[area];
 
 /** A row's title that opens and folds what follows it; its ::after makes the whole row (`relative`) the target. */
 function DisclosureTitle({
@@ -278,9 +278,9 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
           <CollapsibleRegion open={advanced}>
             <div id={areasId} className="border-b border-border">
               {AGENT_AREAS.map((area) => {
-                const [title, description] = areaText(area);
+                const title = areaTitle(area);
                 return (
-                  <SettingsRow key={area} title={title} description={description} className="relative border-b-0 bg-fill-sunken/60 pl-9">
+                  <SettingsRow key={area} title={title} className="relative border-b-0 bg-fill-sunken/60">
                     {/* Static, so the switch's own hit area (::before) spans the row. */}
                     {toggle(
                       `{{name}}: ${title}`,

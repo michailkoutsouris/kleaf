@@ -117,71 +117,51 @@ const renderDialog = (items: InventoryItem[] = greekItems) =>
     </MemoryRouter>,
   );
 
+/** Opens the order's item picker (the shared product selector). */
+async function openPicker(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("combobox", { name: "Add item" }));
+}
+
 describe("PurchaseOrderDialog inventory item picker", () => {
-  it("renders a browse list of available items when the search field is empty", async () => {
+  it("lists every inventory item with its SKU, stock and cost", async () => {
     const user = userEvent.setup();
     renderDialog();
-    await waitFor(() => {
-      expect(screen.getByText("Βραστήρας δωματίου")).toBeInTheDocument();
-      expect(screen.getByText("Κάψουλες καφέ")).toBeInTheDocument();
-      expect(screen.getByText("Καθαριστικό γενικής χρήσης")).toBeInTheDocument();
-    });
-    expect(
-      screen.getByText(/browse inventory items, or type to filter/i),
-    ).toBeInTheDocument();
+    await openPicker(user);
+    expect(screen.getByRole("option", { name: /Βραστήρας δωματίου/ })).toHaveTextContent("INV-00001");
+    expect(screen.getByRole("option", { name: /Κάψουλες καφέ/ })).toHaveTextContent("30");
+    expect(screen.getAllByRole("option")).toHaveLength(3);
   });
 
-  it("filters by SKU (Latin) substring even when item names are Greek", async () => {
+  it("finds an item by its Latin SKU even when names are Greek, best match first", async () => {
     const user = userEvent.setup();
     renderDialog();
-    const searchInput = screen.getByPlaceholderText(/search inventory items/i);
-    await user.type(searchInput, "inv-00002");
-    await waitFor(() => {
-      expect(screen.getByText("Κάψουλες καφέ")).toBeInTheDocument();
-      expect(screen.queryByText("Βραστήρας δωματίου")).not.toBeInTheDocument();
-      expect(
-        screen.queryByText("Καθαριστικό γενικής χρήσης"),
-      ).not.toBeInTheDocument();
-    });
+    await openPicker(user);
+    await user.type(screen.getByPlaceholderText(/search inventory items/i), "inv-00002");
+    await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("Κάψουλες καφέ"));
   });
 
-  it("filters by Greek name substring", async () => {
+  it("adds the picked item as a line and leaves it out of the picker", async () => {
     const user = userEvent.setup();
     renderDialog();
-    const searchInput = screen.getByPlaceholderText(/search inventory items/i);
-    await user.type(searchInput, "βραστ");
-    await waitFor(() => {
-      expect(screen.getByText("Βραστήρας δωματίου")).toBeInTheDocument();
-      expect(screen.queryByText("Κάψουλες καφέ")).not.toBeInTheDocument();
-    });
+    await openPicker(user);
+    await user.click(screen.getByRole("option", { name: /Κάψουλες καφέ/ }));
+    expect(await screen.findByRole("listitem")).toHaveTextContent("Κάψουλες καφέ");
+    await openPicker(user);
+    expect(screen.queryByRole("option", { name: /Κάψουλες καφέ/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(2);
   });
 
-  it("shows an empty state when the search query matches no items (the prior live blocker)", async () => {
+  it("shows an empty state when the search matches no items", async () => {
     const user = userEvent.setup();
     renderDialog();
-    const searchInput = screen.getByPlaceholderText(/search inventory items/i);
-    // Latin 'a' has no matches against the Greek itemName.toLowerCase() / Latin SKUs
-    // that contain no 'a' (INV-00001/INV-00002/INV-00003). This was the literal
-    // root cause of the 2026-05-14 live PO validation block.
-    await user.type(searchInput, "a");
-    await waitFor(() => {
-      expect(
-        screen.getByText(/no inventory items found matching your search/i),
-      ).toBeInTheDocument();
-    });
-    // Existing rows must not leak through when the filter matches nothing
-    expect(screen.queryByText("Βραστήρας δωματίου")).not.toBeInTheDocument();
+    await openPicker(user);
+    await user.type(screen.getByPlaceholderText(/search inventory items/i), "zzz-no-match");
+    expect(await screen.findByText(/no inventory items found matching your search/i)).toBeInTheDocument();
   });
 
-  it("shows a dedicated empty state when no inventory items are available at all", async () => {
-    const user = userEvent.setup();
+  it("says so, and cannot open, when no inventory items exist at all", async () => {
     renderDialog([]);
-    await waitFor(() => {
-      expect(
-        screen.getByText(
-          /no inventory items available\. add an inventory item first\./i,
-        ),
-      ).toBeInTheDocument();
-    });
+    expect(await screen.findByText(/no inventory items available\. add an inventory item first\./i)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Add item" })).toBeDisabled();
   });
 });

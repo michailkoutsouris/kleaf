@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Dialog } from "@/components/ui/dialog";
+import CustomerDialog from "@/components/customers/CustomerDialog";
+import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
@@ -25,6 +26,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { getLanguage, t } from "@/lib/i18n";
 import {
   createVehicleSaleInvoice,
@@ -81,9 +83,14 @@ const MarkSoldDialog = ({
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
+  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
+  const allCustomers = useMemo(
+    () => [...customers, ...extraCustomers.filter((extra) => !customers.some((c) => c.id === extra.id))],
+    [customers, extraCustomers],
+  );
   const customerOptions = useMemo(
     () =>
-      customers.map((customer) => ({
+      allCustomers.map((customer) => ({
         value: customer.id,
         label: customer.full_name,
         description: customer.phone ?? customer.email ?? "",
@@ -93,7 +100,7 @@ const MarkSoldDialog = ({
           customer.email ?? "",
         ],
       })),
-    [customers],
+    [allCustomers],
   );
 
   useEffect(() => {
@@ -171,8 +178,32 @@ const MarkSoldDialog = ({
     onClose();
   };
 
+  const sidecarActions: SidecarAction[] = [
+    {
+      id: "customer",
+      label: t("New customer"),
+      icon: OPERATION_MODULE_ICONS.customers,
+      render: ({ close }) => (
+        <CustomerDialog
+          open
+          onClose={close}
+          onUpdate={(created?: Customer) => {
+            if (!created) return;
+            setExtraCustomers((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]));
+            setCustomerId(created.id);
+            setCustomerError(false);
+          }}
+        />
+      ),
+    },
+  ];
+
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
+    <DialogSidecarHost
+      open={open}
+      onOpenChange={(next) => (next ? null : onClose())}
+      actions={createdInvoice ? [] : sidecarActions}
+    >
       <FormDialogShell
         title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
         description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
@@ -283,7 +314,7 @@ const MarkSoldDialog = ({
                     value={taxGroupId}
                     onChange={setTaxGroupId}
                     inheritLabel={`${t("Automatic")}: ${groupLabel(
-                      customers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                      allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
                     )}`}
                   />
                 </Field>
@@ -313,7 +344,7 @@ const MarkSoldDialog = ({
           </div>
         )}
       </FormDialogShell>
-    </Dialog>
+    </DialogSidecarHost>
   );
 };
 

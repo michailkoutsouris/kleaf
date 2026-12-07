@@ -67,7 +67,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await editor.getByLabel("Name").fill("Wholesale");
   await editor.getByLabel("Adjustment %").fill("-5");
   await editor.getByRole("button", { name: "Add tier" }).click();
-  await choose(editor.getByRole("combobox", { name: "Catalog item" }), "Widget");
+  await choose(editor.getByRole("combobox", { name: "Catalog item" }), /^Widget/);
   await editor.getByLabel("From quantity").fill("10");
   await editor.getByLabel("Unit price").fill("80");
   await editor.getByRole("button", { name: "Create price list" }).click();
@@ -81,7 +81,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await edit.getByLabel("Name").fill("Trade");
   await edit.getByLabel("Adjustment %").fill("-10");
   await edit.getByRole("button", { name: "Add tier" }).click();
-  await choose(edit.getByRole("combobox", { name: "Catalog item" }).nth(1), "Gadget");
+  await choose(edit.getByRole("combobox", { name: "Catalog item" }).nth(1), /^Gadget/);
   await edit.getByLabel("Unit price").nth(1).fill("40");
   await edit.getByRole("button", { name: "Update price list" }).click();
   const lists = page.getByRole("dialog", { name: "Price lists" });
@@ -139,7 +139,7 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
     await expect(switchControl).toBeChecked(); // the business default, from the Greek preset
     if (!includesTax) await switchControl.click();
     await editor.getByRole("button", { name: "Add tier" }).click();
-    await choose(editor.getByRole("combobox", { name: "Catalog item" }), "Widget");
+    await choose(editor.getByRole("combobox", { name: "Catalog item" }), /^Widget/);
     await editor.getByLabel("Unit price").fill("10");
     await editor.getByRole("button", { name: "Create price list" }).click();
     await expect(page.getByRole("dialog", { name: "Price lists" }).getByText(name, { exact: true })).toBeVisible();
@@ -162,8 +162,8 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
     await page.getByRole("button", { name: "Record Sale" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
     await choose(dialog.getByRole("combobox", { name: "Customer" }), buyer);
-    await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), "Gadget");
-    await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), "Widget");
+    await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Gadget/);
+    await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Widget/);
     await expect(amountBeside(dialog, "Net")).toHaveText(net);
     await expect(amountBeside(dialog, "Total tax")).toHaveText(tax);
     await expect(amountBeside(dialog, "Line total")).toHaveText(total);

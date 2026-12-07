@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
+import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
@@ -87,6 +88,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   const [customerId, setCustomerId] = useState("");
   // Customers created via the sidecar quick-add, merged into the renter picker.
   const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
+  const [extraVehicles, setExtraVehicles] = useState<VehicleRecord[]>([]);
   const [pickupDate, setPickupDate] = useState("");
   const [pickupTime, setPickupTime] = useState("10:00");
   const [returnDate, setReturnDate] = useState("");
@@ -104,7 +106,13 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
-  const fleetVehicles = useMemo(() => vehicles.filter((vehicle) => vehicle.ownership === "rental_fleet"), [vehicles]);
+  const fleetVehicles = useMemo(
+    () =>
+      [...vehicles, ...extraVehicles.filter((extra) => !vehicles.some((v) => v.publicId === extra.publicId))].filter(
+        (vehicle) => vehicle.ownership === "rental_fleet",
+      ),
+    [vehicles, extraVehicles],
+  );
 
   const vehicleOptions = useMemo(
     () =>
@@ -253,6 +261,25 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   };
 
   const sidecarActions: SidecarAction[] = [
+    {
+      id: "vehicle",
+      label: t("New vehicle"),
+      icon: OPERATION_MODULE_ICONS.vehicles,
+      render: ({ close }) => (
+        <VehicleDialog
+          open
+          onClose={close}
+          customers={allCustomers}
+          defaultOwnership="rental_fleet"
+          onSaved={(created) => {
+            setExtraVehicles((prev) => (prev.some((v) => v.publicId === created.publicId) ? prev : [...prev, created]));
+            setVehicleId(created.publicId);
+            clearError("vehicleId");
+            close();
+          }}
+        />
+      ),
+    },
     {
       id: "customer",
       label: t("New customer"),

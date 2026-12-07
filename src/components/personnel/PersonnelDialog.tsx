@@ -46,6 +46,8 @@ interface PersonnelDialogProps {
   onClose: () => void;
   personnel?: Personnel;
   initialTitle?: OfficialJobTitle | null;
+  /** Receives the saved person, so a host form (sidecar quick-add) can pick them. */
+  onSaved?: (person: Personnel) => void;
 }
 
 const employmentTypes: PersonnelEmploymentType[] = [
@@ -78,6 +80,7 @@ const PersonnelDialog = ({
   onClose,
   personnel,
   initialTitle,
+  onSaved,
 }: PersonnelDialogProps) => {
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -239,7 +242,9 @@ const PersonnelDialog = ({
           actions: [toastLinks.personnel()],
         });
       } else {
-        await savePersonnel(payload);
+        // Not `onSaved?.(await savePersonnel(…))`: an optional call skips its arguments, so nothing saved.
+        const saved = await savePersonnel(payload);
+        onSaved?.(saved);
         toast({
           title: t("Changes saved"),
           description: t("Personnel record added successfully"),

@@ -140,7 +140,7 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   await dialog.getByRole("spinbutton").first().fill("2");
   await dialog.getByRole("textbox", { name: "Serial numbers" }).fill("SN-3\nSN-1");
   await dialog.getByRole("button", { name: "Add item" }).click();
-  await choose(dialog.getByRole("combobox", { name: "Catalog item *" }).nth(1), "Oil (retail)");
+  await choose(dialog.getByRole("combobox", { name: "Catalog item *" }).nth(1), /^Oil \(retail\)/);
   await dialog.getByRole("spinbutton").nth(3).fill("3");
   await dialog.getByRole("button", { name: "Add lot" }).click();
   await dialog.getByRole("textbox", { name: "Lot number", exact: true }).fill("L-B");

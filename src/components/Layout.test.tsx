@@ -200,6 +200,10 @@ describe("the page panel's head", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "Maria Example" });
     expect(screen.getByRole("main")).toContainElement(heading);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // The record is no page of the sidebar's own: Customers stands for it.
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(nav).queryByText(/· 42/)).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: /Customers/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("pins as a slim strip once the page is scrolled, and lets go back at the top", () => {

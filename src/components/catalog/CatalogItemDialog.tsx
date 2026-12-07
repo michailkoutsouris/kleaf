@@ -29,6 +29,7 @@ import {
   type ManualTemplatePayload,
   type ProductServiceItemType,
   type ProductServiceTemplate,
+  type InventoryCategory,
   type StoreCatalogItem,
 } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -48,6 +49,10 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
 import { LocationDialog } from "@/components/locations/LocationDialog";
+import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
+import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { sanitizeText } from "@/lib/sanitize";
 import {
@@ -118,6 +123,8 @@ const CatalogItemDialog = ({
   const [manualState, setManualState] =
     useState<CatalogManualTemplateState>(manualDefaultState);
   const [isMadeInHouse, setIsMadeInHouse] = useState(false);
+  // Bumped after a quick-add, so the components and suppliers lists load the new record.
+  const [listsVersion, setListsVersion] = useState(0);
   const [locationId, setLocationId] = useState("");
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ customName?: string; defaultPrice?: string }>({});
@@ -333,7 +340,31 @@ const CatalogItemDialog = ({
 
   const isManualCreate = manualMode && mode === "create";
 
+  const showComponents = Boolean(showProduction && isMadeInHouse && mode !== "create" && item);
+  const { data: inventoryCategories } = useRpcQuery<InventoryCategory[]>(api.inventory.listInventoryCategories, {}, {
+    enabled: open && showComponents,
+  });
+  const refreshLists = () => setListsVersion((version) => version + 1);
+
   const sidecarActions: SidecarAction[] = [
+    ...(showComponents
+      ? [{
+          id: "inventory-item",
+          label: t("New inventory item"),
+          icon: OPERATION_MODULE_ICONS.inventory,
+          render: ({ close }) => (
+            <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onUpdate={(created) => created && refreshLists()} />
+          ),
+        } satisfies SidecarAction]
+      : []),
+    ...(showSuppliers && item
+      ? [{
+          id: "supplier",
+          label: t("New supplier"),
+          icon: OPERATION_MODULE_ICONS["suppliers-orders"],
+          render: ({ close }) => <SupplierDialog open onClose={close} onUpdate={(created) => created && refreshLists()} />,
+        } satisfies SidecarAction]
+      : []),
     {
       id: "location",
       label: t("New location"),
@@ -522,7 +553,7 @@ const CatalogItemDialog = ({
                   {t("Save this catalog item first, then return here to link the inventory components it consumes.")}
                 </FieldHint>
               ) : item ? (
-                <ProductComponentsManager product={item} />
+                <ProductComponentsManager key={listsVersion} product={item} />
               ) : null}
             </FieldSection>
           ) : null}
@@ -541,7 +572,7 @@ const CatalogItemDialog = ({
               title={t("Suppliers")}
               description={t("Changes here are saved right away.")}
             >
-              <ProductSuppliersManager product={item} />
+              <ProductSuppliersManager key={listsVersion} product={item} />
             </FieldSection>
           ) : null}
 

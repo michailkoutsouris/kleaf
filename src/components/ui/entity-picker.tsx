@@ -17,7 +17,7 @@ export interface EntityPickerOption {
   leftAdornment?: React.ReactNode;
 }
 
-interface EntityPickerProps {
+export interface EntityPickerProps {
   options: EntityPickerOption[];
   value?: string;
   onChange: (value: string | undefined) => void;
@@ -36,6 +36,8 @@ interface EntityPickerProps {
   /** Marks the trigger invalid (red edge) and names the error under it. */
   invalid?: boolean;
   describedBy?: string;
+  /** Names the picker where no FieldLabel sits above it (a row of a list). */
+  "aria-label"?: string;
 }
 
 const CLEAR_VALUE = "__entity_picker_clear__";
@@ -57,6 +59,7 @@ export function EntityPicker({
   id,
   invalid,
   describedBy,
+  "aria-label": ariaLabel,
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
   // A combobox is not named by its text: a bare FieldLabel above it names it.
@@ -82,7 +85,8 @@ export function EntityPicker({
             disabled={disabled}
             placeholder={!selected}
             aria-expanded={open}
-            aria-labelledby={fieldLabelId}
+            aria-labelledby={ariaLabel ? undefined : fieldLabelId}
+            aria-label={ariaLabel}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
             className={triggerClassName}

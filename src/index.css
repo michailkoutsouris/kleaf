@@ -1698,7 +1698,8 @@
    dialog's own surface, with the wash laid over that on hover. Scoped to the
    strip so it outranks the outline button's own translucent hover. */
 .kleaf-sidecar-actions .kleaf-sidecar-action,
-.kleaf-sidecar-actions .kleaf-sidecar-action:hover {
+.kleaf-sidecar-actions .kleaf-sidecar-action:hover,
+.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
   border: var(--hairline-w) solid hsl(var(--border-strong));
   background-color: hsl(var(--card));
   color: hsl(var(--foreground));
@@ -1706,6 +1707,11 @@
 
 .kleaf-sidecar-actions .kleaf-sidecar-action:hover {
   background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
+}
+
+/* A menu button while its menu is open: the selected wash over the same solid surface. */
+.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
+  background-image: linear-gradient(hsl(var(--fill-selected)), hsl(var(--fill-selected)));
 }
 
 @keyframes kleaf-sidecar-in {
@@ -2006,6 +2012,14 @@ html[data-discreet] [data-chart] {
 
 [data-sileo-viewport] .kleaf-toast-action:first-child:not([data-dismiss]) {
   --sileo-btn-color: hsl(var(--toast-action));
+}
+
+/* A dismissed toast leaves as its pill. Sileo folds the shape at once as the toast starts to leave
+   but fades the body slowly, which left the text and buttons bare over the page: the body goes
+   with the shape. The viewport prefix outranks Sileo's own fade rule, which loads after this sheet. */
+[data-sileo-viewport] [data-sileo-toast][data-exiting="true"] [data-sileo-content] {
+  opacity: 0;
+  transition: none;
 }
 
 [data-sileo-viewport] .kleaf-toast-action:focus-visible {

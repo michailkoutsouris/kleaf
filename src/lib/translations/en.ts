@@ -1930,8 +1930,6 @@ export const en: Record<string, string> = {
   "Add direct child catalog items to this bundle.":
     "Add direct child catalog items to this bundle.",
   "Remove bundle item": "Remove bundle item",
-  "Browse inventory items, or type to filter":
-    "Browse inventory items, or type to filter",
   "No inventory items available. Add an inventory item first.":
     "No inventory items available. Add an inventory item first.",
   "Please review category details": "Please review category details",
@@ -3085,18 +3083,11 @@ export const en: Record<string, string> = {
   "A new grant can read the catalog and stock, without prices. You switch on more after creating it.": "A new grant can read the catalog and stock, without prices. You switch on more after creating it.",
   "Agents": "Agents",
   "Sales and customers": "Sales and customers",
-  "Customers, leads, quotes, sales and invoices. Invoices can be read, never issued.": "Customers, leads, quotes, sales and invoices. Invoices can be read, never issued.",
   "Catalog and stock": "Catalog and stock",
-  "Products, services, stock levels and stock movements.": "Products, services, stock levels and stock movements.",
   "Suppliers and purchasing": "Suppliers and purchasing",
-  "Suppliers, purchase orders and expenses.": "Suppliers, purchase orders and expenses.",
   "Calendar and appointments": "Calendar and appointments",
-  "Calendar events and service appointments.": "Calendar events and service appointments.",
   "Vehicles and workshop": "Vehicles and workshop",
-  "Vehicles, repair orders, rentals and vehicles for sale.": "Vehicles, repair orders, rentals and vehicles for sale.",
   "Bookings": "Bookings",
-  "Accommodation bookings and their guests.": "Accommodation bookings and their guests.",
-  "Locations, staff, shifts, reports and History. Settings can be read, never changed.": "Locations, staff, shifts, reports and History. Settings can be read, never changed.",
   "Paused": "Paused",
   "Last used {{when}}": "Last used {{when}}",
   "Changes: {{count}}, today {{today}}": "Changes: {{count}}, today {{today}}",
@@ -3614,4 +3605,5 @@ export const en: Record<string, string> = {
   "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.": "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.",
   "Reload the client.": "Reload the client.",
   "Choose an inventory item": "Choose an inventory item",
+  "New staff member": "New staff member",
 };
