@@ -49,7 +49,7 @@ const config: Configuration = {
   // The Electron zips' SHA-256 sums as the electron package ships them, so a zip in Electron's
   // download cache is verified without fetching SHASUMS256.txt: packaging works offline.
   electronDownload: { checksums: electronChecksums },
-  // electron-builder converts the supplied mark from desktop/resources/icon.png for each OS.
+  // electron-builder converts desktop/resources/icon.png for Windows and Linux, and icon-mac.png for macOS.
   directories: { app: "desktop/build/app", output: "desktop/build/release", buildResources: "desktop/resources" },
   artifactName: "kleaf-${version}-${os}-${arch}.${ext}",
   // Updates come from the project's GitHub Releases (ADR-0004): every package
@@ -94,6 +94,8 @@ const config: Configuration = {
     // The MCP bridge (ADR-0005): a second binary, signed and notarized with the app (#66).
     extraResources: [BRIDGE],
     binaries: ["Contents/Resources/kleaf-mcp"],
+    // Apple's padding: macOS sets an icon without its own rounded square on one (desktop/resources/README.md).
+    icon: "icon-mac.png",
     category: "public.app-category.business",
     minimumSystemVersion: "13.0",
     identity: null, // unsigned for now (ad-hoc on arm64)

@@ -23,6 +23,11 @@ describe("the installers electron-builder writes", () => {
     }
   });
 
+  it("give macOS its own icon, with Apple's padding", () => {
+    expect(config.mac?.icon).toBe("icon-mac.png");
+    expect(existsSync("desktop/resources/icon-mac.png")).toBe(true);
+  });
+
   it("keep the NSIS installer's Open in kleaf verb for .korvin folders (story 18)", () => {
     expect(config.nsis?.include).toBe("desktop/resources/installer.nsh");
     const nsh = readFileSync(config.nsis!.include as string, "utf8");

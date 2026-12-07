@@ -1,11 +1,18 @@
 # Packaging resources
 
-`icon.png` is the app icon electron-builder turns into each OS's icon format.
-It is `public/favicon.png`, padded and resized with ImageMagick:
+`public/favicon.png` is the app's mark, the K, drawn to the edges of its canvas. Two app icons are
+made from it with ImageMagick, and electron-builder turns each into its OS's icon format:
+
+- `icon.png`, for Windows and Linux: the K with a little padding. Those systems show an app icon
+  with nothing behind it.
+- `icon-mac.png`, for macOS: the K at Apple's size, 824 of 1024 pixels. macOS sets an icon that has
+  no rounded square of its own on one, and at that size the K sits like the icons beside it.
 
 ```sh
-magick public/favicon.png -resize 860x860 -gravity center -background none \
+magick public/favicon.png -resize 900x900 -gravity center -background none \
   -extent 1024x1024 -depth 8 desktop/resources/icon.png
+magick public/favicon.png -resize 824x824 -gravity center -background none \
+  -extent 1024x1024 -depth 8 desktop/resources/icon-mac.png
 ```
 
 `appx/` holds the tile images of the Microsoft Store package (electron-builder's
