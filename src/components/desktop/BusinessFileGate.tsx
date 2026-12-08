@@ -401,6 +401,7 @@ function ErrorLine({ text }: { text: string | null }) {
 const FILE_PROBLEMS: Record<string, string> = {
   BUSINESS_FILE_DAMAGED: "This business file is damaged",
   BUSINESS_FILE_TOO_NEW: "This business file needs a newer kleaf",
+  BUSINESS_FILE_TOO_OLD: "This business file is from an older kleaf",
   BUSINESS_FILE_UPGRADE_FAILED: "This business file could not be upgraded",
 };
 
@@ -409,7 +410,7 @@ const fileProblem = (body: unknown) => {
   return error?.code && error.code in FILE_PROBLEMS ? error : null;
 };
 
-/** A damaged business file points to its backup; one from a newer version asks for an update. */
+/** A damaged business file points to its backup; one from a newer version asks for an update; one from before the baseline names the version to open it with. */
 function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: DesktopError; onRetry?: () => void }) {
   return (
     <Screen
@@ -935,7 +936,10 @@ export function DesktopGate({ api, children }: { api: KleafDesktop; children: Re
       delete document.documentElement.dataset.gateReveal;
     };
   }, [leaving]);
-  // Without a screen to leave from there is no gate to remove the splash: the app's shell does it.
+  // Without a screen to leave from, the gate never showed, so nothing else removes index.html's splash.
+  useEffect(() => {
+    if (open) document.getElementById("boot-loader")?.remove();
+  }, [open]);
 
   return (
     <>

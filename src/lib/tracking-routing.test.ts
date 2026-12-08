@@ -65,11 +65,11 @@ describe("tracking and stock-count server-authoritative routing", () => {
     const [[ref, first], [, second]] = rpcMutationMock.mock.calls;
     expect(ref).toBe("inventory.reconcileStockCount");
     expect(first).toMatchObject({
-      syncId: expect.stringMatching(/^CNT-/),
+      id: expect.stringMatching(/^CNT-/),
       items: [expect.objectContaining({ itemId: "ITM-1", countedQuantity: 7 })],
     });
-    expect(first.countNumber).toBe(first.syncId);
-    expect(second.syncId).not.toBe(first.syncId);
+    expect(first.countNumber).toBe(first.id);
+    expect(second.id).not.toBe(first.id);
     expect(second.clientMutationId).not.toBe(first.clientMutationId);
     expect(invalidateRpcMock).toHaveBeenCalledWith(
       expect.arrayContaining(["inventory.listStockCounts", "inventory.listCountDueItems", "inventory.listInventoryItems"]),

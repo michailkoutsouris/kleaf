@@ -115,16 +115,10 @@ const ACTION_META: Record<
 const META_FIELDS = new Set([
   "id",
   "public_id",
-  "organization_id",
-  "store_id",
   "created_at",
   "updated_at",
-  "sync_id",
   "version",
-  "created_by_user_id",
-  "updated_by_user_id",
   "deleted_at",
-  "deleted_by_user_id",
   "avatar_key",
 ]);
 const UUID_RE =
@@ -504,7 +498,7 @@ const HistoryService = () => {
         <ZeroState
           icon={<StaticModuleIcon module="history" />}
           title={t("No activity recorded yet.")}
-          description={t("Actions taken across your organization will appear here as they happen.")}
+          description={t("Actions taken in this business file will appear here as they happen.")}
         />
       ) : (
         <>

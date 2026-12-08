@@ -5,7 +5,7 @@ import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { PlusIcon, FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
-import { type Booking, mapConvexBooking } from "@/lib/storage";
+import { type Booking, mapBooking } from "@/lib/storage";
 import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -23,7 +23,7 @@ import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
 type AccommodationPageData = {
-  bookings?: Parameters<typeof mapConvexBooking>[0][];
+  bookings?: Parameters<typeof mapBooking>[0][];
   metrics?: { totalBookings: number; confirmedBookings: number };
 };
 
@@ -42,7 +42,7 @@ const AccommodationService = () => {
   );
 
   // The local service returns its own rows; the table and dialog work in the window's shape.
-  const bookings = useMemo(() => (data?.bookings ?? []).map(mapConvexBooking), [data?.bookings]);
+  const bookings = useMemo(() => (data?.bookings ?? []).map(mapBooking), [data?.bookings]);
   const metrics = data?.metrics ?? { totalBookings: bookings.length, confirmedBookings: 0 };
   const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const bookingSeries = useMemo(

@@ -27,7 +27,6 @@ const GREECE = {
 
 const BOOKING = {
   id: "BKG-AAAA1111",
-  store_id: 0,
   platform: "airbnb",
   platform_booking_id: "",
   guest_name: "Ann Guest",

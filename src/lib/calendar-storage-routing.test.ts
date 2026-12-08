@@ -49,7 +49,7 @@ describe("calendar storage server-authoritative routing", () => {
     const [[firstRef, first], [secondRef, second]] = rpcMutationMock.mock.calls;
     expect([firstRef, secondRef]).toEqual(["calendar.upsertCalendarEvent", "calendar.upsertCalendarEvent"]);
     expect(String(first.id)).toMatch(/^CAL-/);
-    expect(first).toMatchObject({ title: "Event", syncId: first.id });
+    expect(first).toMatchObject({ title: "Event" });
     expect(second).toMatchObject({ id: "CAL-1", title: "Event moved" });
     expect(first.clientMutationId).toMatch(/^cmid-/);
     expect(second.clientMutationId).not.toBe(first.clientMutationId);
@@ -71,7 +71,7 @@ describe("calendar storage server-authoritative routing", () => {
 
     const [[ref, args]] = rpcMutationMock.mock.calls;
     expect(ref).toBe("calendar.deleteCalendarEvent");
-    expect(args).toMatchObject({ id: "CAL-2", syncId: "CAL-2", clientMutationId: expect.stringMatching(/^cmid-/) });
+    expect(args).toMatchObject({ id: "CAL-2", clientMutationId: expect.stringMatching(/^cmid-/) });
     expect(invalidateRpcMock).toHaveBeenCalledWith(CALENDAR_QUERIES);
   });
 

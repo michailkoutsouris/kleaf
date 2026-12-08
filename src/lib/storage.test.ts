@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   mapSaleItemResponse,
   mapCatalogResponse,
-  mapConvexPersonnel,
+  mapPersonnel,
   mapTemplateResponse,
 } from "./storage";
 
@@ -100,9 +100,6 @@ describe("storage mapping helpers", () => {
         categoryCode: "F11",
         categoryLabel: "Logistics",
         templateName: "Shipping",
-        managedFromInventory: false,
-        linkedInventoryItemId: null,
-        linkedInventoryItemName: null,
         isMadeInHouse: false,
         supplierCount: 0,
         compositionType: "none",
@@ -137,9 +134,9 @@ describe("storage mapping helpers", () => {
     });
   });
 
-  describe("mapConvexPersonnel", () => {
+  describe("mapPersonnel", () => {
     it("preserves staff appointment topics, overrides and availability", () => {
-      const personnel = mapConvexPersonnel({
+      const personnel = mapPersonnel({
         publicId: "PER-AAAABBBB",
         firstName: "Alex",
         lastName: "Professional",

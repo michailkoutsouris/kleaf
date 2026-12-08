@@ -69,7 +69,6 @@ import ReportsService from "@/pages/services/ReportsService";
 const CUSTOMERS_FIXTURES: Customer[] = [
   {
     id: "CUS-AAAABBBB",
-    store_id: 1,
     customer_type: "business",
     full_name: "Alice Doe",
     company_name: "Acme SA",
@@ -93,7 +92,6 @@ const CUSTOMERS_FIXTURES: Customer[] = [
     is_active: true,
     created_at: "2025-01-01T00:00:00.000Z",
     updated_at: "2025-01-01T00:00:00.000Z",
-    created_by: 1,
   },
 ];
 

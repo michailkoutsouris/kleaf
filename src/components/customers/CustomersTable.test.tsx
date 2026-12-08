@@ -22,7 +22,6 @@ vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-curre
 const customers: Customer[] = [
   {
     id: "CUS-AAAABBBB",
-    store_id: 1,
     customer_type: "individual",
     full_name: "Petros Example",
     company_name: null,
@@ -46,11 +45,9 @@ const customers: Customer[] = [
     is_active: true,
     created_at: "2025-01-12T00:00:00.000Z",
     updated_at: "2026-03-11T00:00:00.000Z",
-    created_by: 1,
   },
   {
     id: "CUS-AAAABBBC",
-    store_id: 1,
     customer_type: "business",
     full_name: "Manager One",
     company_name: "Example Travel Office",
@@ -74,7 +71,6 @@ const customers: Customer[] = [
     is_active: true,
     created_at: "2024-06-10T00:00:00.000Z",
     updated_at: "2026-02-20T00:00:00.000Z",
-    created_by: 1,
   },
 ];
 

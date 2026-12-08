@@ -62,7 +62,6 @@ describe("CustomerDialog local-first submit", () => {
     updateCustomerMock.mockResolvedValue(undefined);
     const customer = {
       id: "CUS-PHONE1",
-      store_id: 0,
       customer_type: "individual" as const,
       full_name: "Has A Phone",
       phone: "+306900005281",
@@ -75,7 +74,6 @@ describe("CustomerDialog local-first submit", () => {
       preferred_contact_method: "email" as const,
       marketing_consent: false,
       is_active: true,
-      created_by: 0,
       created_at: "2026-01-01T00:00:00.000Z",
       updated_at: "2026-01-01T00:00:00.000Z",
       version: 1,
@@ -184,7 +182,6 @@ describe("CustomerDialog local-first submit", () => {
         onSaved={vi.fn()}
         customer={{
           id: "CUS-EDIT1",
-          store_id: 0,
           customer_type: "individual",
           full_name: "Opened At Version Two",
           country: "GRC",
@@ -198,7 +195,6 @@ describe("CustomerDialog local-first submit", () => {
           is_active: true,
           created_at: "2026-01-01T00:00:00.000Z",
           updated_at: "2026-01-01T00:00:00.000Z",
-          created_by: 0,
           version: 2,
         }}
       />,

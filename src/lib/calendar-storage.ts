@@ -11,13 +11,6 @@ import type {
 } from "@/lib/calendar-events";
 import { publicIdWith } from "@/shared/public-ids";
 
-function randomId(prefix: string) {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 const CALENDAR_RPC_QUERIES = ["calendar.listCalendarPageData", "activity.list"];
 
 export async function saveCalendarEvent(values: CalendarEventFormValues) {
@@ -36,8 +29,6 @@ export async function saveCalendarEvent(values: CalendarEventFormValues) {
       ...eventValues,
       id: eventId,
       clientMutationId: createClientMutationId(),
-      deviceId: randomId("calendar-device"),
-      syncId: eventId,
     },
   );
   // Write-through: upsertCalendarEvent returns the projection event (id
@@ -56,8 +47,6 @@ export async function deleteCalendarEvent(id: string) {
     {
       id,
       clientMutationId: createClientMutationId(),
-      deviceId: randomId("calendar-device"),
-      syncId: id,
     },
   );
   invalidateRpc(CALENDAR_RPC_QUERIES);

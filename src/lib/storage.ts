@@ -26,17 +26,8 @@ import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERS
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "@/shared/register-closure";
 import { publicIdWith, type PublicIdPrefix } from "@/shared/public-ids";
 
-function createClientSyncId(prefix: string) {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 /** A new id for a record the window is about to save; the service treats it as an idempotency hint. */
 export const createClientPublicId = (prefix: PublicIdPrefix) => publicIdWith(prefix);
-
-const ORGANIZATION_SETTINGS_RECORD_ID = "organization";
 
 function toCanonicalCountry(
   value: string | null | undefined,
@@ -102,17 +93,6 @@ function toCompatiblePhone(
 
   return trimmed;
 }
-
-/**
- * Returns headers for authenticated API requests.
- * With Better Auth cookie sessions, auth is handled by cookies automatically.
- * All fetch calls using these headers should also include `credentials: "include"`.
- */
-export const getAuthHeaders = () => {
-  return {
-    "Content-Type": "application/json",
-  };
-};
 
 export interface Supplier {
   id: number | string;
@@ -246,9 +226,6 @@ export interface StoreCatalogItem {
   categoryCode: string;
   categoryLabel: string;
   templateName: string;
-  managedFromInventory?: boolean;
-  linkedInventoryItemId?: string | null;
-  linkedInventoryItemName?: string | null;
   isMadeInHouse?: boolean;
   supplierCount?: number;
   compositionType?: "inventory_components" | "bundle" | "none";
@@ -481,31 +458,11 @@ export interface InventoryItem {
   createdAt?: string;
   updatedAt?: string;
   lowStock?: boolean;
-  isSellable?: boolean;
-  linkedCatalogItemId?: string;
-  linkedCatalogItemName?: string;
-  linkedCatalogSummary?: {
-    id: string;
-    customName: string;
-    templateId?: string;
-    itemType: ProductServiceItemType;
-    isActive: boolean;
-    isMadeInHouse?: boolean;
-  };
   suppliers?: InventoryItemSupplier[];
   recentMovements?: InventoryStockMovement[];
 }
 
-interface InventoryItemSellableConfig {
-  enabled: boolean;
-  templateId?: string;
-  isMadeInHouse?: boolean;
-  manualTemplate?: ManualTemplatePayload;
-}
-
-type InventoryItemSavePayload = Partial<InventoryItem> & {
-  sellableConfig?: InventoryItemSellableConfig;
-};
+type InventoryItemSavePayload = Partial<InventoryItem>;
 
 export interface ProductSupplierLink {
   id: string;
@@ -637,19 +594,9 @@ const hasPersistedId = (value: string | number | undefined | null) =>
   value !== "" &&
   // Numeric 0 is the long-standing sentinel for "no id yet" across dialogs
   // (BillDialog, the supplier picker, etc). Auto-increment SQL ids start at 1,
-  // and Convex public ids are strings — there is no real record with id === 0.
+  // and public ids are strings — there is no real record with id === 0.
   value !== 0 &&
   !isTemporaryId(value);
-
-const isConvexRecordId = (value: string | number | undefined | null): value is string =>
-  typeof value === "string" &&
-  value.trim().length > 0 &&
-  !isNumericId(value) &&
-  !isTemporaryId(value);
-
-const ensureConvexCoreProcurementUnified = async (): Promise<void> => {
-  return;
-};
 
 // ============ SUPPLIERS ============
 
@@ -683,12 +630,6 @@ const CORE_BILL_RPC_QUERIES = [
   "pageData.getDashboardPageData",
   "pageData.getProcurementPageData",
   "purchaseOrders.listPurchaseOrders",
-] as const;
-
-const CORE_SALE_RPC_QUERIES = [
-  "pageData.getExpensesPageData",
-  "pageData.getDashboardPageData",
-  "pageData.getRegisterClosurePageData",
 ] as const;
 
 export const saveSupplier = async (supplier: Supplier): Promise<Supplier> => {
@@ -852,7 +793,6 @@ export const saveRegisterClosure = async (
   const closureId = payload.id ?? createClientPublicId("RCL");
   await rpcMutation(rpcApi.registerClosures.upsertRegisterClosure, {
     id: closureId,
-    syncId: closureId,
     date: payload.date,
     openingCash: payload.openingCash,
     cashSales: payload.cashSales,
@@ -872,7 +812,6 @@ export const deleteRegisterClosure = async (
 ): Promise<void> => {
   await rpcMutation(rpcApi.registerClosures.deleteRegisterClosure, {
     id,
-    syncId: id,
     clientMutationId: createClientMutationId(),
   });
   invalidateRpc(REGISTER_CLOSURE_RPC_QUERIES);
@@ -1025,16 +964,6 @@ export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
   categoryCode: String(row.categoryCode ?? row.category_code ?? ""),
   categoryLabel: String(row.categoryLabel ?? row.category_label ?? ""),
   templateName: String(row.templateName ?? row.template_name ?? ""),
-  managedFromInventory: toBoolean(
-    row.managedFromInventory ?? row.managed_from_inventory,
-    false,
-  ),
-  linkedInventoryItemId: toOptionalString(
-    row.linkedInventoryItemId ?? row.linked_inventory_item_id,
-  ) ?? null,
-  linkedInventoryItemName: toOptionalString(
-    row.linkedInventoryItemName ?? row.linked_inventory_item_name,
-  ) ?? null,
   isMadeInHouse: toBoolean(row.isMadeInHouse ?? row.is_made_in_house, false),
   supplierCount: Number(row.supplierCount ?? row.supplier_count ?? 0),
   compositionType:
@@ -1092,7 +1021,6 @@ export const saveCustomerSale = async (
   );
   await rpcMutation(rpcApi.customerSales.upsertCustomerSale, {
     id: saleId,
-    syncId: saleId,
     customerId: payload.customerId ?? undefined,
     date: payload.date,
     paymentMethod: payload.paymentMethod,
@@ -1133,7 +1061,6 @@ export const updateCustomerSale = async (
   );
   await rpcMutation(rpcApi.customerSales.upsertCustomerSale, {
     id,
-    syncId: id,
     customerId: payload.customerId ?? undefined,
     date: payload.date,
     paymentMethod: payload.paymentMethod,
@@ -1174,17 +1101,13 @@ interface TemplateSearchParams {
   sector?: string;
 }
 
-type ConvexTemplateRow = ProductServiceTemplate;
-type ConvexCatalogItemRow = StoreCatalogItem;
-const CATALOG_ITEMS_COLLECTION = "catalogItems";
-
 const CATALOG_TEMPLATE_BOOTSTRAP_LIMIT = 2000;
 
 export const fetchProductServiceTemplates = async (
   params: TemplateSearchParams = {}
 ): Promise<ProductServiceTemplate[]> => {
   try {
-    const data = await rpcQuery<ConvexTemplateRow[]>(rpcApi.catalog.listTemplates, {
+    const data = await rpcQuery<ProductServiceTemplate[]>(rpcApi.catalog.listTemplates, {
       query: params.query || undefined,
       type: params.type || undefined,
       limit: params.limit ?? CATALOG_TEMPLATE_BOOTSTRAP_LIMIT,
@@ -1192,7 +1115,7 @@ export const fetchProductServiceTemplates = async (
     });
     return data;
   } catch (error) {
-    console.error("Error fetching templates from Convex:", error);
+    console.error("Error fetching templates:", error);
     throw error;
   }
 };
@@ -1235,9 +1158,6 @@ function buildLocalCatalogItem(
     categoryLabel: manualTemplate?.categoryLabel ?? template?.categoryLabel ?? "",
     templateName:
       manualTemplate?.templateName ?? template?.templateName ?? payload.customName,
-    managedFromInventory: false,
-    linkedInventoryItemId: null,
-    linkedInventoryItemName: null,
     isMadeInHouse: Boolean(payload.isMadeInHouse),
     supplierCount: 0,
     compositionType:
@@ -1253,7 +1173,6 @@ function buildLocalCatalogItem(
 function buildCatalogMutationArgs(item: StoreCatalogItem) {
   return {
     id: item.id,
-    syncId: item.id,
     templateId: item.templateId && !isTemporaryId(item.templateId)
       ? item.templateId
       : undefined,
@@ -1392,7 +1311,6 @@ export const saveSettings = async (settings: Settings): Promise<Settings> => {
     baseRegisterAmount: normalizedSettings.baseRegisterAmount,
     ...(normalizedSettings.currency ? { currency: normalizedSettings.currency } : {}),
     expectedVersion: normalizedSettings.version,
-    syncId: ORGANIZATION_SETTINGS_RECORD_ID,
   });
   return normalizeSettingsRecord(result ?? normalizedSettings);
 };
@@ -1451,7 +1369,6 @@ export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone
 
 export interface Booking {
   id: string;
-  store_id: number;
   platform: string;
   platform_booking_id: string;
   platform_confirmation_code?: string;
@@ -1480,7 +1397,7 @@ export interface Booking {
 }
 
 
-type ConvexBookingRow = {
+type BookingRow = {
   publicId: string;
   platform?: string;
   platformBookingId?: string;
@@ -1508,14 +1425,10 @@ type ConvexBookingRow = {
   updatedAt?: number;
 };
 
-const bookingBootstrapChecks = new Set<string>();
-const bookingBootstrapPromises = new Map<string, Promise<void>>();
-
 /** A booking as the local service returns it, in the window's shape. */
-export const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
+export const mapBooking = (row: BookingRow): Booking => ({
   id: row.publicId,
-  store_id: 0,
-  platform: row.platform ?? "airbnb",
+  platform: row.platform ?? "",
   platform_booking_id: row.platformBookingId ?? "",
   platform_confirmation_code: row.platformConfirmationCode,
   property_name: row.propertyName,
@@ -1543,43 +1456,15 @@ export const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
 });
 
-const ensureConvexBookingsBootstrapped = async (): Promise<void> => {
-  const key = "bookings";
-  if (bookingBootstrapChecks.has(key)) {
-    return;
-  }
-
-  const existing = bookingBootstrapPromises.get(key);
-  if (existing) {
-    await existing;
-    return;
-  }
-
-  const promise = (async () => {
-    bookingBootstrapChecks.add(key);
-  })()
-    .catch((error) => {
-      bookingBootstrapChecks.delete(key);
-      throw error;
-    })
-    .finally(() => {
-      bookingBootstrapPromises.delete(key);
-    });
-
-  bookingBootstrapPromises.set(key, promise);
-  await promise;
-};
-
 const getBookings = async (): Promise<Booking[]> => {
   try {
-    await ensureConvexBookingsBootstrapped();
-    const rows = await rpcQuery<ConvexBookingRow[]>(
+    const rows = await rpcQuery<BookingRow[]>(
       rpcApi.bookings.listBookings,
       {},
     );
-    return rows.map(mapConvexBooking);
+    return rows.map(mapBooking);
   } catch (error) {
-    console.error("Error fetching bookings from Convex:", error);
+    console.error("Error fetching bookings:", error);
     throw error;
   }
 };
@@ -1599,11 +1484,10 @@ export const saveBooking = async (
       const bookingId = hasPersistedId(bookingData.id)
         ? String(bookingData.id)
         : createClientPublicId("BKG");
-      const saved = await rpcMutation<ConvexBookingRow>(rpcApi.bookings.upsertBooking, {
+      const saved = await rpcMutation<BookingRow>(rpcApi.bookings.upsertBooking, {
         id: bookingId,
-        syncId: createClientSyncId("booking"),
         clientMutationId: createClientMutationId(),
-        platform: bookingData.platform || "airbnb",
+        platform: bookingData.platform || undefined,
         platformBookingId: bookingData.platform_booking_id,
         platformConfirmationCode: bookingData.platform_confirmation_code,
         propertyName: bookingData.property_name,
@@ -1659,10 +1543,10 @@ export const updateBooking = async (
   bookingData: Partial<Booking>
 ): Promise<void> => {
   try {
-      const saved = await rpcMutation<ConvexBookingRow>(rpcApi.bookings.upsertBooking, {
+      const saved = await rpcMutation<BookingRow>(rpcApi.bookings.upsertBooking, {
         id: String(id),
         clientMutationId: createClientMutationId(),
-        platform: bookingData.platform || "airbnb",
+        platform: bookingData.platform || undefined,
         platformBookingId: bookingData.platform_booking_id,
         platformConfirmationCode: bookingData.platform_confirmation_code,
         propertyName: bookingData.property_name,
@@ -1729,7 +1613,6 @@ export const deleteBooking = async (id: number | string): Promise<void> => {
 
 export interface Customer {
   id: string;
-  store_id: number;
   customer_type: "individual" | "business";
   full_name: string;
   avatar_url?: string | null;
@@ -1758,7 +1641,6 @@ export interface Customer {
   is_active: boolean;
   created_at: string;
   updated_at: string;
-  created_by: number;
   /** The server row's version: an edit sends it back so a stale save is refused. */
   version?: number;
 }
@@ -1774,7 +1656,7 @@ export interface CustomerStats {
   new_this_month: number;
 }
 
-export type ConvexCustomerRow = {
+export type CustomerRow = {
   publicId: string;
   customerType?: Customer["customer_type"];
   fullName: string;
@@ -1813,9 +1695,8 @@ const isoOrEmpty = (value: unknown): string => {
   return value == null || Number.isNaN(date.getTime()) ? "" : date.toISOString();
 };
 
-export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
+export const mapCustomer = (row: CustomerRow): Customer => ({
   id: row.publicId,
-  store_id: 0,
   customer_type: row.customerType ?? "individual",
   // `full_name` is typed non-null, but the DB column can be null (e.g. a
   // business customer with only a company name) — coalesce so consumers that
@@ -1850,11 +1731,8 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   is_active: row.isActive !== false,
   created_at: isoOrEmpty(row.createdAt),
   updated_at: isoOrEmpty(row.updatedAt ?? row.createdAt),
-  created_by: 0,
   version: row.version,
 });
-
-const CUSTOMERS_COLLECTION = "customers";
 
 function buildLocalCustomer(
   customerData: Partial<Customer>,
@@ -1864,7 +1742,6 @@ function buildLocalCustomer(
   const now = new Date().toISOString();
   return {
     id,
-    store_id: customerData.store_id ?? existing?.store_id ?? 0,
     customer_type:
       customerData.customer_type ?? existing?.customer_type ?? "individual",
     full_name: customerData.full_name ?? existing?.full_name ?? "",
@@ -1912,7 +1789,6 @@ function buildLocalCustomer(
     is_active: customerData.is_active ?? existing?.is_active ?? true,
     created_at: existing?.created_at ?? customerData.created_at ?? now,
     updated_at: now,
-    created_by: Number(customerData.created_by ?? existing?.created_by ?? 0),
   };
 }
 
@@ -1920,7 +1796,6 @@ function buildLocalCustomer(
 function buildCustomerMutationArgs(customer: Customer) {
   return {
     id: customer.id,
-    syncId: customer.id,
     customerType: customer.customer_type,
     fullName: customer.full_name,
     companyName: customer.company_name || undefined,
@@ -1956,18 +1831,18 @@ const CUSTOMER_RPC_QUERIES = [
 ] as const;
 
 export const getCustomers = async (): Promise<Customer[]> => {
-  const data = await rpcQuery<ConvexCustomerRow[]>(
+  const data = await rpcQuery<CustomerRow[]>(
     rpcApi.customers.listCustomers,
   );
-  return data.map(mapConvexCustomer);
+  return data.map(mapCustomer);
 };
 
 const getCustomerById = async (id: string): Promise<Customer | null> => {
-  const customer = await rpcQuery<ConvexCustomerRow | null>(
+  const customer = await rpcQuery<CustomerRow | null>(
     rpcApi.customers.getCustomer,
     { id },
   );
-  return customer ? mapConvexCustomer(customer) : null;
+  return customer ? mapCustomer(customer) : null;
 };
 
 const getCustomerStats = async (): Promise<CustomerStats | null> =>
@@ -1980,7 +1855,7 @@ export const saveCustomer = async (
     customerData,
     customerData.id ?? createClientPublicId("CUS"),
   );
-  const result = await rpcMutation<ConvexCustomerRow>(
+  const result = await rpcMutation<CustomerRow>(
     rpcApi.customers.upsertCustomer,
     {
       ...buildCustomerMutationArgs(customer),
@@ -1988,10 +1863,10 @@ export const saveCustomer = async (
     },
   );
   // Write-through: the list query caches RAW server rows (CustomerService maps
-  // via mapConvexCustomer at read time), so prime with the raw `result`.
+  // via mapCustomer at read time), so prime with the raw `result`.
   upsertRpcListRow("customers.listCustomers", result);
   invalidateRpc(CUSTOMER_RPC_QUERIES);
-  return mapConvexCustomer(result);
+  return mapCustomer(result);
 };
 
 export const updateCustomer = async (
@@ -2002,7 +1877,7 @@ export const updateCustomer = async (
   // unspecified fields.
   const existing = await getCustomerById(id);
   const customer = buildLocalCustomer(customerData, id, existing ?? undefined);
-  const result = await rpcMutation<ConvexCustomerRow>(
+  const result = await rpcMutation<CustomerRow>(
     rpcApi.customers.upsertCustomer,
     {
       ...buildCustomerMutationArgs(customer),
@@ -2014,7 +1889,7 @@ export const updateCustomer = async (
   );
   upsertRpcListRow("customers.listCustomers", result);
   invalidateRpc(CUSTOMER_RPC_QUERIES);
-  return mapConvexCustomer(result);
+  return mapCustomer(result);
 };
 
 export const deleteCustomer = async (
@@ -2159,7 +2034,7 @@ export type PersonnelMetrics = {
   contractsEndingSoon: number;
 };
 
-export type ConvexPersonnelRow = {
+export type PersonnelRow = {
   publicId: string;
   firstName: string;
   lastName: string;
@@ -2232,7 +2107,7 @@ function calculatePersonnelMetrics(personnel: Personnel[]): PersonnelMetrics {
   };
 }
 
-export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
+export function mapPersonnel(row: PersonnelRow): Personnel {
   return {
     id: row.publicId,
     firstName: row.firstName,
@@ -2276,8 +2151,6 @@ export function mapConvexPersonnel(row: ConvexPersonnelRow): Personnel {
     version: row.version ?? 1,
   };
 }
-
-const PERSONNEL_COLLECTION = "personnel";
 
 const JOB_TITLE_FIELDS = [
   "officialTitleUri",
@@ -2358,7 +2231,6 @@ function buildLocalPersonnel(
 function buildPersonnelMutationArgs(personnel: Personnel) {
   return {
     id: personnel.id,
-    syncId: personnel.id,
     firstName: personnel.firstName,
     lastName: personnel.lastName,
     preferredName: personnel.preferredName || undefined,
@@ -2407,11 +2279,11 @@ const PERSONNEL_RPC_QUERIES = [
 ] as const;
 
 export const getPersonnel = async (): Promise<Personnel[]> => {
-  const data = await rpcQuery<ConvexPersonnelRow[]>(
+  const data = await rpcQuery<PersonnelRow[]>(
     rpcApi.personnel.listPersonnel,
     {},
   );
-  return data.map(mapConvexPersonnel);
+  return data.map(mapPersonnel);
 };
 
 export const savePersonnel = async (
@@ -2421,7 +2293,7 @@ export const savePersonnel = async (
     payload,
     payload.id ?? createClientPublicId("PER"),
   );
-  const result = await rpcMutation<ConvexPersonnelRow>(
+  const result = await rpcMutation<PersonnelRow>(
     rpcApi.personnel.upsertPersonnel,
     {
       ...buildPersonnelMutationArgs(personnel),
@@ -2429,10 +2301,10 @@ export const savePersonnel = async (
     },
   );
   // Write-through: the list query caches RAW server rows (mapped via
-  // mapConvexPersonnel at read time), so prime with the raw `result`.
+  // mapPersonnel at read time), so prime with the raw `result`.
   upsertRpcListRow("personnel.listPersonnel", result);
   invalidateRpc(PERSONNEL_RPC_QUERIES);
-  return mapConvexPersonnel(result);
+  return mapPersonnel(result);
 };
 
 export const updatePersonnel = async (
@@ -2443,7 +2315,7 @@ export const updatePersonnel = async (
   // unspecified fields (no single-get RPC exists for personnel).
   const existing = (await getPersonnel()).find((person) => person.id === id);
   const personnel = buildLocalPersonnel({ ...payload, id }, id, existing);
-  const result = await rpcMutation<ConvexPersonnelRow>(
+  const result = await rpcMutation<PersonnelRow>(
     rpcApi.personnel.upsertPersonnel,
     {
       ...buildPersonnelMutationArgs(personnel),
@@ -2452,7 +2324,7 @@ export const updatePersonnel = async (
   );
   upsertRpcListRow("personnel.listPersonnel", result);
   invalidateRpc(PERSONNEL_RPC_QUERIES);
-  return mapConvexPersonnel(result);
+  return mapPersonnel(result);
 };
 
 export const deletePersonnel = async (id: string): Promise<void> => {
@@ -2465,29 +2337,6 @@ export const deletePersonnel = async (id: string): Promise<void> => {
 };
 
 // ============ INVENTORY SUPPLIERS ============
-const ensureConvexInventorySuppliersBootstrapped = async (): Promise<void> => {
-  await ensureConvexCoreProcurementUnified();
-};
-
-const syncConvexInventorySupplierDetails = async (_id: string): Promise<void> => {
-};
-
-const ensureConvexInventoryCategoriesBootstrapped = async (): Promise<void> => {
-};
-
-const ensureConvexInventoryItemsBootstrapped = async (): Promise<void> => {
-};
-
-const syncConvexInventoryItemDetails = async (_id: string): Promise<void> => {
-};
-
-const ensureConvexPurchaseOrdersBootstrapped = async (): Promise<void> => {
-  await ensureConvexCoreProcurementUnified();
-};
-
-const syncConvexPurchaseOrderDetails = async (_id: string): Promise<void> => {
-};
-
 const INVENTORY_SUPPLIER_RPC_QUERIES = [
   "inventory.listInventorySuppliers",
   "inventory.getInventorySupplier",
@@ -2632,13 +2481,12 @@ const getInventoryCategories = async (): Promise<
   InventoryCategory[]
 > => {
   try {
-    await ensureConvexInventoryCategoriesBootstrapped();
     return await rpcQuery<InventoryCategory[]>(
       rpcApi.inventory.listInventoryCategories,
       {},
     );
   } catch (error) {
-    console.error("Error fetching inventory categories from Convex:", error);
+    console.error("Error fetching inventory categories:", error);
     return [];
   }
 };
@@ -2688,7 +2536,6 @@ const getInventoryItems = async (params?: {
   categoryId?: string;
   supplierId?: string;
   lowStock?: boolean;
-  sellable?: boolean;
   status?: InventoryItemStatus;
   limit?: number;
 }): Promise<InventoryItem[]> =>
@@ -2697,7 +2544,6 @@ const getInventoryItems = async (params?: {
     categoryId: params?.categoryId,
     supplierId: params?.supplierId,
     lowStock: params?.lowStock,
-    sellable: params?.sellable,
     status: params?.status,
     limit: params?.limit,
   });
@@ -2753,25 +2599,6 @@ export const saveInventoryItem = async (
       warrantyMonths: item.warrantyMonths ?? null,
       taxGroupId: item.taxGroupId,
       notes: item.notes,
-      sellable: item.sellableConfig
-        ? {
-            enabled: item.sellableConfig.enabled,
-            templateId: item.sellableConfig.templateId,
-            isMadeInHouse: item.sellableConfig.isMadeInHouse,
-            manualTemplate: item.sellableConfig.manualTemplate
-              ? {
-                  categoryCode: item.sellableConfig.manualTemplate.categoryCode,
-                  categoryLabel: item.sellableConfig.manualTemplate.categoryLabel,
-                  templateName: item.sellableConfig.manualTemplate.templateName,
-                  itemType: item.sellableConfig.manualTemplate.itemType,
-                  vatRate: item.sellableConfig.manualTemplate.vatRate,
-                  unitLabel: item.sellableConfig.manualTemplate.unitLabel,
-                  description:
-                    item.sellableConfig.manualTemplate.description || undefined,
-                }
-              : undefined,
-          }
-        : undefined,
       suppliers: item.suppliers?.map((supplier) => ({
         supplierId: supplier.supplierId,
         supplierSku: supplier.supplierSku,
@@ -2856,7 +2683,7 @@ export const reconcileInventoryStockCount = async (
   const result = await rpcMutation<{ stockCount?: InventoryStockCount }>(
     rpcApi.inventory.reconcileStockCount,
     {
-      syncId: countId,
+      id: countId,
       countNumber: countId,
       countType: "single_item",
       status: "reconciled",
@@ -3193,7 +3020,7 @@ const saveProductComponents = async (
     }
     return getProductComponents(productId);
   } catch (error) {
-    console.error("Error saving product components in Convex:", error);
+    console.error("Error saving product components:", error);
     throw error;
   }
 };

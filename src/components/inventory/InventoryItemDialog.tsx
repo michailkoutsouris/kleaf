@@ -21,18 +21,15 @@ import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import { Badge } from "@/components/ui/badge";
 import {
   saveInventoryItem,
   getInventoryItemById,
   getInventorySuppliers,
-  fetchProductServiceTemplates,
   type InventoryItem,
   type InventoryCategory,
   type InventoryItemStatus,
   type InventoryItemSupplier,
   type InventorySupplier,
-  type ProductServiceTemplate,
 } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
@@ -46,7 +43,6 @@ import { SupplierLinkCard } from "@/components/suppliers/SupplierLinkCard";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { sanitizeText } from "@/lib/sanitize";
 import {
-  catalogManualTemplateSchema,
   inventoryItemSchema,
   validateInput,
 } from "@/lib/validation";
@@ -57,9 +53,6 @@ import {
   formatUnitLabel,
   normalizeInventoryUnitValue,
 } from "@/lib/unit-options";
-import CatalogManualTemplateFields, {
-  type CatalogManualTemplateState,
-} from "@/components/catalog/CatalogManualTemplateFields";
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -80,14 +73,6 @@ interface InventoryItemDialogProps {
   onSaved?: (item?: InventoryItem) => void;
 }
 
-const defaultManualTemplateState: CatalogManualTemplateState = {
-  categoryCode: "",
-  categoryLabel: "",
-  templateName: "",
-  itemType: "product",
-  description: "",
-};
-
 const InventoryItemDialog = ({
   open,
   onClose,
@@ -102,15 +87,12 @@ const InventoryItemDialog = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"sku" | "name" | "costPrice" | "sellingPrice" | "catalogTemplateId", string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<"sku" | "name" | "costPrice", string>>>({});
   const clearError = (field: keyof typeof errors) => {
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   };
   const [availableSuppliers, setAvailableSuppliers] = useState<
     InventorySupplier[]
-  >([]);
-  const [availableTemplates, setAvailableTemplates] = useState<
-    ProductServiceTemplate[]
   >([]);
 
   // Form state - Basic Info
@@ -160,28 +142,11 @@ const InventoryItemDialog = ({
   const [suppliers, setSuppliers] = useState<InventoryItemSupplier[]>([]);
   const [primarySupplierId, setPrimarySupplierId] = useState<string>("");
 
-  // Form state - Sales
-  const [isSellable, setIsSellable] = useState(false);
-  const [isMadeInHouse, setIsMadeInHouse] = useState(false);
-  const [salesTemplateMode, setSalesTemplateMode] = useState<"template" | "manual">(
-    "template",
-  );
-  const [catalogTemplateId, setCatalogTemplateId] = useState("");
-  const [manualTemplateState, setManualTemplateState] =
-    useState<CatalogManualTemplateState>(defaultManualTemplateState);
-
   // Load suppliers list
   useEffect(() => {
     const loadSupportData = async () => {
       try {
-        const [supplierData, templateData] = await Promise.all([
-          providedSuppliers
-            ? Promise.resolve(providedSuppliers)
-            : getInventorySuppliers({ status: "active" }),
-          fetchProductServiceTemplates({ type: "product", limit: 300 }),
-        ]);
-        setAvailableSuppliers(supplierData);
-        setAvailableTemplates(templateData);
+        setAvailableSuppliers(providedSuppliers ?? (await getInventorySuppliers({ status: "active" })));
       } catch (error) {
         console.error("Error loading inventory support data:", error);
       }
@@ -240,14 +205,6 @@ const InventoryItemDialog = ({
       setWarrantyMonths(item.warrantyMonths == null ? "" : String(item.warrantyMonths));
       setTaxGroupId(item.taxGroupId ?? "");
       setPrimarySupplierId(item.primarySupplierId || "");
-      setIsSellable(Boolean(item.isSellable));
-      setIsMadeInHouse(Boolean(item.linkedCatalogSummary?.isMadeInHouse));
-      setCatalogTemplateId(item.linkedCatalogSummary?.templateId || "");
-      setSalesTemplateMode("template");
-      setManualTemplateState({
-        ...defaultManualTemplateState,
-        templateName: item.linkedCatalogItemName || item.name,
-      });
       // This item's supplier links load separately; the last item's must not linger.
       setSuppliers(item.suppliers ?? []);
     } else {
@@ -277,14 +234,6 @@ const InventoryItemDialog = ({
       setTaxGroupId("");
       setPrimarySupplierId("");
       setSuppliers([]);
-      setIsSellable(false);
-      setIsMadeInHouse(false);
-      setCatalogTemplateId("");
-      setSalesTemplateMode("template");
-      setManualTemplateState({
-        ...defaultManualTemplateState,
-        templateName: "",
-      });
     }
   });
 
@@ -302,16 +251,6 @@ const InventoryItemDialog = ({
     ]);
   };
 
-  const handleManualTemplateChange = <K extends keyof CatalogManualTemplateState>(
-    field: K,
-    value: CatalogManualTemplateState[K]
-  ) => {
-    setManualTemplateState((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
   const handleSubmit = async () => {
     // What the form can tell is wrong is said under the field, and the first
     // such field takes focus; anything the schema refuses below is a toast.
@@ -320,15 +259,9 @@ const InventoryItemDialog = ({
       name: name.trim() ? undefined : t("Item name is required"),
       // The form used to refuse an empty cost; it is not read as zero now either.
       costPrice: costPrice.trim() ? undefined : t("Cost price is required"),
-      sellingPrice:
-        isSellable && !sellingPrice ? t("Selling price is required when the item is sellable") : undefined,
-      catalogTemplateId:
-        isSellable && salesTemplateMode === "template" && !catalogTemplateId
-          ? t("Select a catalog template for the sellable item")
-          : undefined,
     };
     setErrors(refused);
-    const firstRefused = (["sku", "name", "costPrice", "sellingPrice", "catalogTemplateId"] as const).find((field) => refused[field]);
+    const firstRefused = (["sku", "name", "costPrice"] as const).find((field) => refused[field]);
     if (firstRefused) {
       fields.focus(firstRefused);
       return;
@@ -383,65 +316,6 @@ const InventoryItemDialog = ({
         return;
       }
 
-      let sellableConfig:
-        | {
-            enabled: boolean;
-            templateId?: string;
-            isMadeInHouse?: boolean;
-            manualTemplate?: {
-              categoryCode: string;
-              categoryLabel: string;
-              templateName: string;
-              itemType: "product";
-              description?: string;
-            };
-          }
-        | undefined;
-
-      if (isSellable) {
-        if (salesTemplateMode === "manual") {
-          const manualValidation = validateInput(catalogManualTemplateSchema, {
-            categoryCode: sanitizeText(manualTemplateState.categoryCode, 50),
-            categoryLabel: sanitizeText(manualTemplateState.categoryLabel, 255),
-            templateName:
-              sanitizeText(manualTemplateState.templateName || name, 255) ||
-              sanitizeText(name, 255),
-            description:
-              sanitizeText(manualTemplateState.description, 1000) || undefined,
-          });
-
-          if (!manualValidation.success) {
-            toast({
-              title: t("Couldn't save changes"),
-              description:
-                manualValidation.error || t("Please review selling details"),
-              variant: "destructive",
-            });
-            return;
-          }
-
-          sellableConfig = {
-            enabled: true,
-            isMadeInHouse,
-            manualTemplate: {
-              categoryCode: manualValidation.data.categoryCode,
-              categoryLabel: manualValidation.data.categoryLabel,
-              templateName: manualValidation.data.templateName,
-              itemType: "product",
-              description: manualValidation.data.description,
-            },
-          };
-        } else {
-          sellableConfig = {
-            enabled: true,
-            templateId: catalogTemplateId,
-            isMadeInHouse,
-          };
-        }
-      } else if (item?.linkedCatalogItemId) {
-        sellableConfig = { enabled: false };
-      }
-
       const itemData = {
         id: item?.id,
         version: item?.version,
@@ -477,7 +351,6 @@ const InventoryItemDialog = ({
           minimumOrderQty: supplierLink.minimumOrderQty,
           isPreferred: supplierLink.isPreferred,
         })),
-        sellableConfig,
       };
 
       const savedItem = await saveInventoryItem(itemData);
@@ -681,28 +554,17 @@ const InventoryItemDialog = ({
               {errors.costPrice && <FieldError id={`${uid}-costPrice-error`}>{errors.costPrice}</FieldError>}
             </Field>
 
-            <Field name="sellingPrice">
-              <FieldLabel htmlFor={`${uid}-sellingPrice`} required={isSellable}>
-                {t("Selling Price")}
-              </FieldLabel>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-sellingPrice`}>{t("Selling Price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-sellingPrice`}
                 currencyCode={organizationCurrency}
                 min="0"
                 value={sellingPrice}
-                onChange={(e) => {
-                  setSellingPrice(e.target.value);
-                  clearError("sellingPrice");
-                }}
-                aria-required={isSellable ? "true" : undefined}
-                aria-invalid={errors.sellingPrice ? true : undefined}
-                aria-describedby={
-                  errors.sellingPrice ? `${uid}-sellingPrice-error` : margin !== null ? `${uid}-sellingPrice-margin` : undefined
-                }
+                onChange={(e) => setSellingPrice(e.target.value)}
+                aria-describedby={margin !== null ? `${uid}-sellingPrice-margin` : undefined}
               />
-              {errors.sellingPrice ? (
-                <FieldError id={`${uid}-sellingPrice-error`}>{errors.sellingPrice}</FieldError>
-              ) : margin !== null ? (
+              {margin !== null ? (
                 <FieldHint id={`${uid}-sellingPrice-margin`}>
                   {t("Profit Margin")}: <Figure>{margin.toFixed(1)}%</Figure>
                   {" · "}
@@ -861,106 +723,6 @@ const InventoryItemDialog = ({
               </Field>
             ) : null}
           </FieldRow>
-        </FieldSection>
-
-        <FieldSection title={t("Sales")}>
-          <FieldToggle
-            htmlFor={`${uid}-isSellable`}
-            label={t("Sell this inventory item")}
-            description={t("Creates or updates a linked catalog item used in sales.")}
-          >
-            <Switch
-              id={`${uid}-isSellable`}
-              checked={isSellable}
-              onCheckedChange={(checked) => {
-                setIsSellable(checked);
-                if (!checked) setErrors((current) => ({ ...current, sellingPrice: undefined, catalogTemplateId: undefined }));
-              }}
-            />
-          </FieldToggle>
-
-          {item?.linkedCatalogItemId ? (
-            <p className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge tone="neutral">{item.isSellable ? t("Sellable") : t("Linked catalog item")}</Badge>
-              <span className="font-medium">{item.linkedCatalogItemName || item.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{item.linkedCatalogItemId}</span>
-            </p>
-          ) : null}
-
-          {isSellable ? (
-            <>
-              <FieldRow>
-                <Field>
-                  <FieldLabel>{t("Catalog identity source")}</FieldLabel>
-                  <Select
-                    value={salesTemplateMode}
-                    onValueChange={(value: "template" | "manual") => {
-                      setSalesTemplateMode(value);
-                      clearError("catalogTemplateId");
-                    }}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="template">{t("Use template")}</SelectItem>
-                      <SelectItem value="manual">{t("Manual category")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                {salesTemplateMode === "template" ? (
-                  <Field name="catalogTemplateId">
-                    <FieldLabel htmlFor={`${uid}-catalogTemplateId`} required>
-                      {t("Catalog template")}
-                    </FieldLabel>
-                    <Select
-                      value={catalogTemplateId}
-                      onValueChange={(value) => {
-                        setCatalogTemplateId(value);
-                        clearError("catalogTemplateId");
-                      }}
-                    >
-                      <SelectTrigger
-                        id={`${uid}-catalogTemplateId`}
-                        aria-required="true"
-                        aria-invalid={errors.catalogTemplateId ? true : undefined}
-                        aria-describedby={errors.catalogTemplateId ? `${uid}-catalogTemplateId-error` : undefined}
-                      >
-                        <SelectValue placeholder={t("Select a template")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableTemplates.map((template) => (
-                          <SelectItem key={template.id} value={template.id}>
-                            {template.templateName} · {template.categoryCode}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.catalogTemplateId && (
-                      <FieldError id={`${uid}-catalogTemplateId-error`}>{errors.catalogTemplateId}</FieldError>
-                    )}
-                  </Field>
-                ) : null}
-              </FieldRow>
-
-              {salesTemplateMode === "manual" ? (
-                <CatalogManualTemplateFields
-                  state={manualTemplateState}
-                  onChange={handleManualTemplateChange}
-                  itemTypeOptions={["product"]}
-                />
-              ) : null}
-
-              <FieldToggle
-                htmlFor={`${uid}-isMadeInHouse`}
-                label={t("Made in house")}
-                description={t("Use this when the linked catalog item is produced internally.")}
-              >
-                <Switch id={`${uid}-isMadeInHouse`} checked={isMadeInHouse} onCheckedChange={setIsMadeInHouse} />
-              </FieldToggle>
-            </>
-          ) : null}
         </FieldSection>
 
         <FieldSection

@@ -772,12 +772,6 @@ export const en: Record<string, string> = {
   "Display name": "Display name",
   "How this item appears in your catalog":
     "How this item appears in your catalog",
-  "Managed from Inventory": "Managed from Inventory",
-  "Managed from inventory": "Managed from inventory",
-  "This catalog item is managed from Inventory.":
-    "This catalog item is managed from Inventory.",
-  "Edit name, price, unit, and active state from the linked inventory item instead.":
-    "Edit name, price, unit, and active state from the linked inventory item instead.",
   "Made in house": "Made in house",
   "Enable this if sales should consume inventory components instead of finished stock.":
     "Enable this if sales should consume inventory components instead of finished stock.",
@@ -1211,7 +1205,6 @@ export const en: Record<string, string> = {
     "Please provide valid numeric values.",
   "Please review booking details": "Please review booking details",
   "Please review item details": "Please review item details",
-  "Please review selling details": "Please review selling details",
   "Please review purchase order details":
     "Please review purchase order details",
   "Please review receipt quantities": "Please review receipt quantities",
@@ -1219,22 +1212,6 @@ export const en: Record<string, string> = {
   Preferred: "Preferred",
   "Preferred Supplier": "Preferred Supplier",
   Pricing: "Pricing",
-  "Sell this inventory item": "Sell this inventory item",
-  "Creates or updates a linked catalog item used in sales.":
-    "Creates or updates a linked catalog item used in sales.",
-  Sellable: "Sellable",
-  "Linked catalog item": "Linked catalog item",
-  "Catalog identity source": "Catalog identity source",
-  "Use template": "Use template",
-  "Manual category": "Manual category",
-  "Catalog template": "Catalog template",
-  "Select a template": "Select a template",
-  "Selling price is required when the item is sellable":
-    "Selling price is required when the item is sellable",
-  "Select a catalog template for the sellable item":
-    "Select a catalog template for the sellable item",
-  "Use this when the linked catalog item is produced internally.":
-    "Use this when the linked catalog item is produced internally.",
   "Profit per unit": "Profit per unit",
   Quantity: "Quantity",
   "Quantity must be greater than zero": "Quantity must be greater than zero",
@@ -1623,9 +1600,7 @@ export const en: Record<string, string> = {
   "catalog product link": "catalog product link",
   "open purchase order": "open purchase order",
   "product component link": "product component link",
-  "linked catalog product": "linked catalog product",
   "sale stock-impact record": "sale stock-impact record",
-  "inventory-managed item": "inventory-managed item",
   "sale line": "sale line",
   "supplier link": "supplier link",
   "bundle link": "bundle link",
@@ -1680,7 +1655,6 @@ export const en: Record<string, string> = {
   "Working hours": "Working hours",
   "Sales ledger": "Sales ledger",
   Period: "Period",
-  "Inventory only": "Inventory only",
   "No customer sales yet": "No customer sales yet",
   "Record your first customer sale to unlock transaction history and reporting.":
     "Record your first customer sale to unlock transaction history and reporting.",
@@ -2458,8 +2432,6 @@ export const en: Record<string, string> = {
   "Try adjusting your search or filters.":
     "Try adjusting your search or filters.",
   "No activity recorded yet.": "No activity recorded yet.",
-  "Actions taken across your organization will appear here as they happen.":
-    "Actions taken across your organization will appear here as they happen.",
   Reverse: "Reverse",
   "Reverse action?": "Reverse action?",
   "Can't reverse — other records depend on it":
@@ -3450,4 +3422,7 @@ export const en: Record<string, string> = {
   "90+ days": "90+ days",
   "Record changed": "Record changed",
   "Current version": "Current version",
+  "This business file is from an older kleaf": "This business file is from an older kleaf",
+  "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.": "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.",
+  "Actions taken in this business file will appear here as they happen.": "Actions taken in this business file will appear here as they happen.",
 };

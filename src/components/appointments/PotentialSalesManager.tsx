@@ -37,7 +37,6 @@ const searchFields = (item: StoreCatalogItem) => [
   item.categoryCode,
   item.categoryLabel,
   item.itemType,
-  item.linkedInventoryItemName,
 ];
 
 /** The catalog as the list of appointment topics: a switch per item says whether it can be booked. */

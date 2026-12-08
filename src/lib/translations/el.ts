@@ -1081,12 +1081,6 @@ export const el: Record<string, string> = {
   "Display name": "Εμφανιζόμενο όνομα",
   "How this item appears in your catalog":
     "Πώς εμφανίζεται το στοιχείο στον κατάλογό σας",
-  "Managed from Inventory": "Διαχειρίζεται από το απόθεμα",
-  "Managed from inventory": "Διαχειρίζεται από το απόθεμα",
-  "This catalog item is managed from Inventory.":
-    "Αυτό το στοιχείο καταλόγου διαχειρίζεται από το Απόθεμα.",
-  "Edit name, price, unit, and active state from the linked inventory item instead.":
-    "Επεξεργαστείτε το όνομα, την τιμή, τη μονάδα και την κατάσταση από το συνδεδεμένο είδος αποθέματος.",
   "Made in house": "Παρασκευάζεται εσωτερικά",
   "Enable this if sales should consume inventory components instead of finished stock.":
     "Ενεργοποιήστε το αν οι πωλήσεις πρέπει να καταναλώνουν συστατικά αποθέματος αντί για έτοιμο απόθεμα.",
@@ -1530,7 +1524,6 @@ export const el: Record<string, string> = {
     "Παρακαλώ δώστε έγκυρες αριθμητικές τιμές.",
   "Please review booking details": "Παρακαλώ ελέγξτε τα στοιχεία κράτησης",
   "Please review item details": "Παρακαλώ ελέγξτε τα στοιχεία είδους",
-  "Please review selling details": "Παρακαλώ ελέγξτε τα στοιχεία πώλησης",
   "Please review purchase order details":
     "Παρακαλώ ελέγξτε τα στοιχεία παραγγελίας αγοράς",
   "Please review receipt quantities":
@@ -1539,22 +1532,6 @@ export const el: Record<string, string> = {
   Preferred: "Προτιμώμενο",
   "Preferred Supplier": "Προτιμώμενος Προμηθευτής",
   Pricing: "Τιμολόγηση",
-  "Sell this inventory item": "Πωλήστε αυτό το είδος αποθέματος",
-  "Creates or updates a linked catalog item used in sales.":
-    "Δημιουργεί ή ενημερώνει ένα συνδεδεμένο στοιχείο καταλόγου που χρησιμοποιείται στις πωλήσεις.",
-  Sellable: "Πωλήσιμο",
-  "Linked catalog item": "Συνδεδεμένο στοιχείο καταλόγου",
-  "Catalog identity source": "Πηγή ταυτότητας καταλόγου",
-  "Use template": "Χρήση προτύπου",
-  "Manual category": "Χειροκίνητη κατηγορία",
-  "Catalog template": "Πρότυπο καταλόγου",
-  "Select a template": "Επιλέξτε πρότυπο",
-  "Selling price is required when the item is sellable":
-    "Η τιμή πώλησης είναι υποχρεωτική όταν το είδος είναι πωλήσιμο",
-  "Select a catalog template for the sellable item":
-    "Επιλέξτε πρότυπο καταλόγου για το πωλήσιμο είδος",
-  "Use this when the linked catalog item is produced internally.":
-    "Χρησιμοποιήστε το όταν το συνδεδεμένο στοιχείο καταλόγου παράγεται εσωτερικά.",
   "Profit per unit": "Κέρδος ανά μονάδα",
   Quantity: "Ποσότητα",
   "Quantity must be greater than zero":
@@ -2324,9 +2301,7 @@ export const el: Record<string, string> = {
   "catalog product link": "σύνδεσμος προϊόντος καταλόγου",
   "open purchase order": "ανοιχτή παραγγελία αγοράς",
   "product component link": "σύνδεσμος εξαρτήματος προϊόντος",
-  "linked catalog product": "συνδεδεμένο προϊόν καταλόγου",
   "sale stock-impact record": "εγγραφή κίνησης αποθέματος πώλησης",
-  "inventory-managed item": "είδος διαχείρισης αποθέματος",
   "sale line": "γραμμή πώλησης",
   "supplier link": "σύνδεσμος προμηθευτή",
   "bundle link": "σύνδεσμος πακέτου",
@@ -2353,8 +2328,6 @@ export const el: Record<string, string> = {
   "Try adjusting your search or filters.":
     "Δοκιμάστε να προσαρμόσετε την αναζήτηση ή τα φίλτρα.",
   "No activity recorded yet.": "Δεν έχει καταγραφεί καμία ενέργεια ακόμη.",
-  "Actions taken across your organization will appear here as they happen.":
-    "Οι ενέργειες στον οργανισμό σας θα εμφανίζονται εδώ καθώς συμβαίνουν.",
   Reverse: "Αναίρεση",
   "Reverse action?": "Αναίρεση ενέργειας;",
   "Can't reverse — other records depend on it":
@@ -2485,7 +2458,6 @@ export const el: Record<string, string> = {
   "Working hours": "Ωράριο εργασίας",
   "Sales ledger": "Καθολικό πωλήσεων",
   Period: "Περίοδος",
-  "Inventory only": "Μόνο απόθεμα",
   "No customer sales yet": "Δεν υπάρχουν ακόμη πωλήσεις πελατών",
   "Record your first customer sale to unlock transaction history and reporting.":
     "Καταγράψτε την πρώτη σας πώληση πελάτη για να ξεκλειδώσετε ιστορικό συναλλαγών και αναφορές.",
@@ -3513,4 +3485,7 @@ export const el: Record<string, string> = {
   "90+ days": "90+ ημέρες",
   "Record changed": "Η εγγραφή άλλαξε",
   "Current version": "Τρέχουσα έκδοση",
+  "This business file is from an older kleaf": "Αυτό το αρχείο επιχείρησης είναι από παλαιότερο kleaf",
+  "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.": "Αυτό το αρχείο επιχείρησης δημιουργήθηκε από παλαιότερη έκδοση του kleaf, σε μορφή που αυτή η έκδοση δεν μπορεί να ανοίξει. Ανοίξτε το με την έκδοση που το δημιούργησε.",
+  "Actions taken in this business file will appear here as they happen.": "Οι ενέργειες σε αυτό το αρχείο επιχείρησης θα εμφανίζονται εδώ καθώς συμβαίνουν.",
 };

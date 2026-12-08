@@ -283,7 +283,6 @@ const ProductsServices = () => {
 
   const getCatalogDetailLabels = (item: StoreCatalogItem) =>
     [
-      item.managedFromInventory ? t("Managed from inventory") : null,
       item.isMadeInHouse ? t("Made in house") : null,
       (item.supplierCount || 0) > 0
         ? `${item.supplierCount} ${t("suppliers")}`

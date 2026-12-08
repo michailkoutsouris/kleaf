@@ -64,9 +64,9 @@ describe("misc storage server-authoritative routing", () => {
     const [[ref, created], [editRef, edited]] = rpcMutationMock.mock.calls;
     expect(ref).toBe("registerClosures.upsertRegisterClosure");
     expect(String(created.id)).toMatch(/^RCL-/);
-    expect(created).toEqual({ ...closure, id: created.id, syncId: created.id, clientMutationId: "cmid-first" });
+    expect(created).toEqual({ ...closure, id: created.id, clientMutationId: "cmid-first" });
     expect(editRef).toBe("registerClosures.upsertRegisterClosure");
-    expect(edited).toEqual({ ...closure, closingCash: 161, id: "RCL-EDIT0001", syncId: "RCL-EDIT0001", clientMutationId: "cmid-second" });
+    expect(edited).toEqual({ ...closure, closingCash: 161, id: "RCL-EDIT0001", clientMutationId: "cmid-second" });
     for (const [queries] of invalidateRpcMock.mock.calls) {
       expect(queries).toEqual(expect.arrayContaining(REGISTER_CLOSURE_QUERIES));
     }
@@ -82,8 +82,8 @@ describe("misc storage server-authoritative routing", () => {
     await deleteRegisterClosure("RCL-42");
 
     expect(rpcMutationMock.mock.calls).toEqual([
-      ["registerClosures.deleteRegisterClosure", { id: "RCL-42", syncId: "RCL-42", clientMutationId: "cmid-first" }],
-      ["registerClosures.deleteRegisterClosure", { id: "RCL-42", syncId: "RCL-42", clientMutationId: "cmid-second" }],
+      ["registerClosures.deleteRegisterClosure", { id: "RCL-42", clientMutationId: "cmid-first" }],
+      ["registerClosures.deleteRegisterClosure", { id: "RCL-42", clientMutationId: "cmid-second" }],
     ]);
     expect(invalidateRpcMock).toHaveBeenCalledWith(expect.arrayContaining(REGISTER_CLOSURE_QUERIES));
   });

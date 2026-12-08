@@ -2,20 +2,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
-import type { InventoryItem, InventorySupplier, ProductServiceTemplate } from "@/lib/storage";
+import type { InventoryItem, InventorySupplier } from "@/lib/storage";
 
 const {
   toast,
   saveInventoryItem,
   getInventoryItemById,
   getInventorySuppliers,
-  fetchProductServiceTemplates,
 } = vi.hoisted(() => ({
   toast: vi.fn(),
   saveInventoryItem: vi.fn(),
   getInventoryItemById: vi.fn(),
   getInventorySuppliers: vi.fn(),
-  fetchProductServiceTemplates: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-organization-currency", () => ({
@@ -57,7 +55,6 @@ vi.mock("@/lib/storage", async () => {
     saveInventoryItem,
     getInventoryItemById,
     getInventorySuppliers,
-    fetchProductServiceTemplates,
   };
 });
 
@@ -68,16 +65,6 @@ const supplierFixture: InventorySupplier = {
   paymentTerms: "net_30",
   paymentMethod: "bank_transfer",
   currency: "EUR",
-};
-
-const templateFixture: ProductServiceTemplate = {
-  id: "TPL-AAAA1111",
-  categoryCode: "5610",
-  categoryLabel: "Restaurant services",
-  templateName: "Stocked Item",
-  itemType: "product",
-  vatRate: 24,
-  unitLabel: "pcs",
 };
 
 const itemFixture: InventoryItem = {
@@ -98,17 +85,6 @@ const itemFixture: InventoryItem = {
   status: "active",
   trackStock: true,
   allowNegativeStock: false,
-  isSellable: true,
-  linkedCatalogItemId: "PSV-AAAA1111",
-  linkedCatalogItemName: "Olive Oil",
-  linkedCatalogSummary: {
-    id: "PSV-AAAA1111",
-    customName: "Olive Oil",
-    templateId: "TPL-AAAA1111",
-    itemType: "product",
-    isActive: true,
-    isMadeInHouse: true,
-  },
   suppliers: [
     {
       id: "IAS-AAAA1111",
@@ -120,9 +96,8 @@ const itemFixture: InventoryItem = {
 };
 
 describe("InventoryItemDialog", () => {
-  it("preserves public string ids and submits linked sellable inventory config", async () => {
+  it("preserves public string ids when saving", async () => {
     getInventorySuppliers.mockResolvedValue([supplierFixture]);
-    fetchProductServiceTemplates.mockResolvedValue([templateFixture]);
     getInventoryItemById.mockResolvedValue(itemFixture);
     saveInventoryItem.mockResolvedValue(itemFixture);
 
@@ -161,18 +136,12 @@ describe("InventoryItemDialog", () => {
             supplierId: "SUP-AAAA1111",
           }),
         ],
-        sellableConfig: {
-          enabled: true,
-          templateId: "TPL-AAAA1111",
-          isMadeInHouse: true,
-        },
       }),
     );
   });
 
   it("keeps the item's serial or lot tracking, warranty and tax group when saving it", async () => {
     getInventorySuppliers.mockResolvedValue([supplierFixture]);
-    fetchProductServiceTemplates.mockResolvedValue([templateFixture]);
     const tracked: InventoryItem = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" };
     getInventoryItemById.mockResolvedValue(tracked);
     saveInventoryItem.mockResolvedValue(tracked);
@@ -190,32 +159,26 @@ describe("InventoryItemDialog", () => {
 
   it("opens an item with the saved values of every section on one page", async () => {
     getInventorySuppliers.mockResolvedValue([supplierFixture]);
-    fetchProductServiceTemplates.mockResolvedValue([templateFixture]);
     getInventoryItemById.mockResolvedValue(itemFixture);
 
     render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onSaved={vi.fn()} />);
 
-    // No tabs: pricing, stock, sales and suppliers are all there, filled in.
+    // No tabs: pricing, stock and suppliers are all there, filled in.
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText(/Cost Price/)).toHaveValue(10));
     expect(screen.getByLabelText(/Selling Price/)).toHaveValue(16);
     expect(screen.getByLabelText("Minimum Stock")).toHaveValue(1);
     expect(screen.getByLabelText("Reorder Quantity")).toHaveValue(2);
-    expect(screen.getByRole("switch", { name: "Sell this inventory item" })).toBeChecked();
-    expect(screen.getByRole("switch", { name: "Made in house" })).toBeChecked();
     // Options that load after the dialog opens still show the saved choice.
-    await waitFor(() => expect(screen.getByRole("combobox", { name: /Catalog template/ })).toHaveTextContent("Stocked Item"));
     expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies");
   });
 
   it("says under each field what a new item still needs, and saves nothing", async () => {
     getInventorySuppliers.mockResolvedValue([]);
-    fetchProductServiceTemplates.mockResolvedValue([]);
     saveInventoryItem.mockClear();
     toast.mockClear();
 
     render(<InventoryItemDialog open onClose={vi.fn()} categories={[]} onSaved={vi.fn()} />);
-    fireEvent.click(screen.getByRole("switch", { name: "Sell this inventory item" }));
     fireEvent.click(screen.getByRole("button", { name: /add item/i }));
 
     expect(await screen.findByText("SKU is required")).toBeInTheDocument();
@@ -224,8 +187,6 @@ describe("InventoryItemDialog", () => {
     fireEvent.change(screen.getByLabelText(/Cost Price/), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: /add item/i }));
     expect(screen.getByText("Cost price is required")).toBeInTheDocument();
-    expect(screen.getByText("Selling price is required when the item is sellable")).toBeInTheDocument();
-    expect(screen.getByText("Select a catalog template for the sellable item")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveFocus();
     expect(saveInventoryItem).not.toHaveBeenCalled();

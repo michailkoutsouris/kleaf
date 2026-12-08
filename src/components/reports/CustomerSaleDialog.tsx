@@ -148,9 +148,6 @@ const CustomerSaleDialog = ({
     }
     // The classification is optional: a line with none starts at its unit.
     const details = [catalog.categoryCode, catalog.categoryLabel, formatUnitLabel(catalog.unitLabel)].filter(Boolean);
-    if (catalog.managedFromInventory) {
-      details.push(t("Managed from inventory"));
-    }
     if (catalog.isMadeInHouse) {
       details.push(`${t("Made in house")} · ${catalog.componentCount || 0} ${t("components")}`);
     }

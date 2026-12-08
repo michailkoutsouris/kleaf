@@ -151,7 +151,7 @@ test("after a forced exit during writes, a copy of representative data reopens i
   });
 });
 
-test("a business file from a newer version and a damaged one are explained, and left byte-identical", async () => {
+test("a business file from a newer version, one from before the baseline and a damaged one are explained, and left byte-identical", async () => {
   test.setTimeout(240_000);
   ({ app, page } = await launch(space.userData));
   const path = join(space.dir, "Explained.kleaf");
@@ -174,9 +174,24 @@ test("a business file from a newer version and a damaged one are explained, and 
   await app.close();
   expect(await fingerprint(path)).toEqual(before);
 
-  // Damaged: the last page of the database, which holds records, is overwritten.
+  // From before the baseline: its first migration is not this build's baseline.
   db = openBusinessDatabase(database, key);
   db.prepare(`DELETE FROM __drizzle_migrations WHERE "hash" = 'a newer migration'`).run();
+  // Drizzle's record has no integer key, so rows are found by rowid.
+  const baseline = db.prepare(`SELECT rowid, "hash" FROM __drizzle_migrations ORDER BY rowid LIMIT 1`).all()[0] as { rowid: number; hash: string };
+  db.prepare(`UPDATE __drizzle_migrations SET "hash" = 'an older first migration' WHERE rowid = ?`).run(baseline.rowid);
+  db.close();
+  before = await fingerprint(path);
+  ({ app, page } = await launch(space.userData));
+  await unlock(page);
+  await expect(page.getByRole("heading", { name: "This business file is from an older kleaf" })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Open it with the version that made it.");
+  await app.close();
+  expect(await fingerprint(path)).toEqual(before);
+
+  // Damaged: the last page of the database, which holds records, is overwritten.
+  db = openBusinessDatabase(database, key);
+  db.prepare(`UPDATE __drizzle_migrations SET "hash" = ? WHERE rowid = ?`).run(baseline.hash, baseline.rowid);
   db.close();
   const bytes = await readFile(database);
   bytes.fill(0x5a, bytes.length - 2048, bytes.length - 1984);

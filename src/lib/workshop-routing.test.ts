@@ -60,7 +60,7 @@ describe("vehicle, repair order and check-in log writes", () => {
     const save = await twice(() => saveVehicle({ ownership: "customer", customerId: "CUS-1", make: "VW", model: "Golf", licensePlate: "ABX-1234", locationId: "LOC-1" }, { id: "VEH-1" }));
     expect(save).toEqual({
       name: "vehicles.upsertVehicle",
-      args: { id: "VEH-1", syncId: "VEH-1", ownership: "customer", customerId: "CUS-1", make: "VW", model: "Golf", licensePlate: "ABX-1234", locationId: "LOC-1", clientMutationId: "cmid-1" },
+      args: { id: "VEH-1", ownership: "customer", customerId: "CUS-1", make: "VW", model: "Golf", licensePlate: "ABX-1234", locationId: "LOC-1", clientMutationId: "cmid-1" },
     });
     expect(invalidated()).toEqual(new Set([VEHICLES, VEHICLE_LIST]));
 
@@ -99,7 +99,6 @@ describe("vehicle, repair order and check-in log writes", () => {
       name: "repairOrders.upsertRepairOrder",
       args: {
         id: "ROR-1",
-        syncId: "ROR-1",
         vehicleId: "VEH-1",
         status: "in_progress",
         locationId: "LOC-1",
@@ -149,7 +148,7 @@ describe("vehicle, repair order and check-in log writes", () => {
     const { convertAppointmentToRepairOrder } = await import("./vehicles-storage");
     expect(await twice(() => convertAppointmentToRepairOrder("APT-1", { repairOrderPublicId: "ROR-1" }))).toEqual({
       name: "serviceAppointments.convertAppointmentToRepairOrder",
-      args: { id: "APT-1", repairOrderId: "ROR-1", syncId: "ROR-1", clientMutationId: "cmid-1" },
+      args: { id: "APT-1", repairOrderId: "ROR-1", clientMutationId: "cmid-1" },
     });
     expect(invalidated()).toEqual(new Set([VEHICLES, ...APPOINTMENTS, CHECK_IN_LOG]));
   });

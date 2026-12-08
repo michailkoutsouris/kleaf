@@ -130,7 +130,6 @@ const CatalogItemDialog = ({
   const [errors, setErrors] = useState<{ customName?: string; defaultPrice?: string }>({});
   // The owner decides the item type; a template or classification code only suggests it.
   const [itemType, setItemType] = useState<ProductServiceItemType>("product");
-  const isManagedFromInventory = Boolean(item?.managedFromInventory);
   const unitOptions = useMemo(
     () => getUnitSelectOptions(getCatalogUnitOptions(), formState.unitLabel),
     [formState.unitLabel],
@@ -141,8 +140,8 @@ const CatalogItemDialog = ({
 
   // What used to be tabs are sections of the one page. The parts that link
   // other records (components, bundle items, suppliers) need a saved item.
-  const showProduction = !isManagedFromInventory && itemType === "product";
-  const showSuppliers = mode === "edit" && Boolean(item) && !isManagedFromInventory;
+  const showProduction = itemType === "product";
+  const showSuppliers = mode === "edit" && Boolean(item);
   const showBundleItems = showSuppliers && item?.itemType === "bundle";
 
   // What the template or the saved item says about its classification: shown, not edited.
@@ -207,15 +206,6 @@ const CatalogItemDialog = ({
   };
 
   const handleSubmit = async () => {
-    if (isManagedFromInventory) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("This catalog item is managed from Inventory."),
-        variant: "destructive",
-        actions: [toastLinks.inventory()],
-      });
-      return;
-    }
     const numericPrice = Number(formState.defaultPrice || 0);
     const taxGroupId = formState.taxGroupId || taxSettings.defaultTaxGroup || null;
     // The group's tax on a net of 100: the single rate that quotes, repair
@@ -370,12 +360,6 @@ const CatalogItemDialog = ({
     >
       <div>
         <FieldSection title={t("Details")}>
-          {isManagedFromInventory ? (
-            <p className="text-sm text-muted-foreground">
-              {t("Managed from Inventory")}. {t("Edit name, price, unit, and active state from the linked inventory item instead.")}
-            </p>
-          ) : null}
-
           <Field name="customName">
             <FieldLabel htmlFor={`${uid}-customName`} required>{t("Display name")}</FieldLabel>
             <Input
@@ -386,7 +370,6 @@ const CatalogItemDialog = ({
               }
               placeholder={t("How this item appears in your catalog")}
               maxLength={255}
-              disabled={isManagedFromInventory}
               aria-required="true"
               aria-invalid={errors.customName ? true : undefined}
               aria-describedby={errors.customName ? `${uid}-customName-error` : undefined}
@@ -400,7 +383,6 @@ const CatalogItemDialog = ({
               <Select
                 value={itemType}
                 onValueChange={(value: ProductServiceItemType) => setItemType(value)}
-                disabled={isManagedFromInventory}
               >
                 <SelectTrigger id={`${uid}-itemType`}>
                   <SelectValue placeholder={t("Select item type")} />
@@ -417,7 +399,6 @@ const CatalogItemDialog = ({
               <Select
                 value={formState.unitLabel}
                 onValueChange={(value) => handleInputChange("unitLabel", value)}
-                disabled={isManagedFromInventory}
               >
                 <SelectTrigger id={`${uid}-unitLabel`}>
                   <SelectValue placeholder={t("Select unit")} />
@@ -447,7 +428,6 @@ const CatalogItemDialog = ({
                 onChange={(event) =>
                   handleInputChange("defaultPrice", event.target.value)
                 }
-                disabled={isManagedFromInventory}
                 aria-invalid={errors.defaultPrice ? true : undefined}
                 aria-describedby={errors.defaultPrice ? `${uid}-defaultPrice-error` : undefined}
               />
@@ -459,7 +439,6 @@ const CatalogItemDialog = ({
                 id={`${uid}-taxGroupId`}
                 value={formState.taxGroupId || taxSettings.defaultTaxGroup || ""}
                 onChange={(value) => handleInputChange("taxGroupId", value)}
-                disabled={isManagedFromInventory}
               />
             </Field>
           </FieldRow>
@@ -469,7 +448,6 @@ const CatalogItemDialog = ({
             id={`${uid}-catalog-item-location`}
             label={t("Location")}
             required
-            disabled={isManagedFromInventory}
           />
 
           <Field>
@@ -481,7 +459,6 @@ const CatalogItemDialog = ({
               placeholder={t("Optional notes that appear when selecting the item")}
               maxLength={NOTES_MAX}
               rows={3}
-              disabled={isManagedFromInventory}
             />
           </Field>
         </FieldSection>
@@ -563,10 +540,7 @@ const CatalogItemDialog = ({
             type="submit"
             onClick={handleSubmit}
             loading={isSubmitting}
-            disabled={
-              isManagedFromInventory ||
-              (mode === "create" && !template && !manualMode)
-            }
+            disabled={mode === "create" && !template && !manualMode}
           >
             {mode === "create" ? <PlusIcon /> : <FloppyDiskIcon />}
             {mode === "create"

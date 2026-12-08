@@ -30,7 +30,6 @@ const inventoryItemsFixture: InventoryItem[] = [
     createdAt: "2026-05-01T00:00:00.000Z",
     updatedAt: "2026-05-01T00:00:00.000Z",
     lowStock: false,
-    isSellable: false,
   } as unknown as InventoryItem,
   {
     id: "ITM-B",
@@ -48,7 +47,6 @@ const inventoryItemsFixture: InventoryItem[] = [
     createdAt: "2026-05-01T00:00:00.000Z",
     updatedAt: "2026-05-01T00:00:00.000Z",
     lowStock: false,
-    isSellable: false,
   } as unknown as InventoryItem,
 ];
 

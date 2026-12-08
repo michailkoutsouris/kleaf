@@ -64,7 +64,7 @@ describe("vehicle sales listing and rental agreement writes", () => {
       await twice(() => saveVehicleSalesListing({ vehicleId: "VEH-1", listingStatus: "available", askingPrice: 15000, taxGroupId: "vat-24" }, { id: "VSL-1" })),
     ).toEqual({
       name: "vehicleSalesListings.upsertVehicleSalesListing",
-      args: { id: "VSL-1", syncId: "VSL-1", vehicleId: "VEH-1", listingStatus: "available", askingPrice: 15000, taxGroupId: "vat-24", clientMutationId: "cmid-1" },
+      args: { id: "VSL-1", vehicleId: "VEH-1", listingStatus: "available", askingPrice: 15000, taxGroupId: "vat-24", clientMutationId: "cmid-1" },
     });
     expect(await twice(() => updateVehicleSalesListingStatus("VSL-1", "reserved"))).toEqual({
       name: "vehicleSalesListings.updateVehicleSalesListingStatus",
@@ -92,7 +92,7 @@ describe("vehicle sales listing and rental agreement writes", () => {
     };
     expect(await twice(() => saveRentalAgreement(rental, { id: "RNT-1" }))).toEqual({
       name: "rentalAgreements.upsertRentalAgreement",
-      args: { id: "RNT-1", syncId: "RNT-1", ...rental, clientMutationId: "cmid-1" },
+      args: { id: "RNT-1", ...rental, clientMutationId: "cmid-1" },
     });
     expect(await twice(() => updateRentalAgreementStatus("RNT-1", "active"))).toEqual({
       name: "rentalAgreements.updateRentalAgreementStatus",

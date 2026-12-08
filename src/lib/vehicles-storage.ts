@@ -308,7 +308,6 @@ export async function saveVehicle(
     insuranceExpiryDate: payload.insuranceExpiryDate,
     notes: payload.notes,
     locationId: payload.locationId ?? undefined,
-    syncId: publicId,
   });
 
   const saved = await rpcMutation<VehicleRecord>(rpcApi.vehicles.upsertVehicle, {
@@ -441,7 +440,6 @@ export async function saveRepairOrder(
         notes: item.notes,
       }),
     ),
-    syncId: publicId,
   });
 
   const saved = await rpcMutation<RepairOrderRecord>(
@@ -602,7 +600,6 @@ export async function saveServiceAppointment(
     notes: payload.notes,
     locationId: payload.locationId ?? undefined,
     expectedVersion: options?.expectedVersion,
-    syncId: publicId,
   });
   const saved = await rpcMutation<ServiceAppointmentRecord>(
     rpcApi.serviceAppointments.upsertServiceAppointment,
@@ -705,7 +702,6 @@ export async function saveVehicleSalesListing(
     listingStatus: payload.listingStatus,
     description: payload.description,
     featurePoints: payload.featurePoints,
-    syncId: publicId,
   });
 
   const saved = await rpcMutation<VehicleSalesListingRecord>(
@@ -781,7 +777,6 @@ export async function saveRentalAgreement(
     returnLocation: payload.returnLocation,
     damageNotes: payload.damageNotes,
     notes: payload.notes,
-    syncId: publicId,
   });
 
   const saved = await rpcMutation<RentalAgreementRecord>(

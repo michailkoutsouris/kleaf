@@ -64,7 +64,6 @@ describe("appointment writes on the internal schedule", () => {
       name: "serviceAppointments.upsertServiceAppointment",
       args: {
         id: "APT-1",
-        syncId: "APT-1",
         expectedVersion: 2,
         personnelId: "PER-1",
         serviceId: "PSV-1",

@@ -34,8 +34,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import {
-  mapConvexPersonnel,
-  type ConvexPersonnelRow,
+  mapPersonnel,
+  type PersonnelRow,
   type Customer,
   type Personnel,
   type StoreCatalogItem,
@@ -120,7 +120,7 @@ const AppointmentsService = () => {
       {},
     );
   const { data: personnelRows, isPending: personnelInitialLoading } =
-    useRpcQuery<ConvexPersonnelRow[]>(
+    useRpcQuery<PersonnelRow[]>(
       api.personnel.listPersonnel,
       {},
     );
@@ -146,7 +146,7 @@ const AppointmentsService = () => {
   );
   const catalog = productsData?.catalog ?? [];
   const personnel: Personnel[] = useMemo(
-    () => (personnelRows ?? []).map(mapConvexPersonnel),
+    () => (personnelRows ?? []).map(mapPersonnel),
     [personnelRows],
   );
   const locations = useMemo(() => locationRows ?? [], [locationRows]);

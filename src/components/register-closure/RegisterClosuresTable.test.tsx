@@ -14,13 +14,8 @@ import type { RegisterClosureRecord } from "@/components/register-closure/Regist
 import { setLanguage } from "@/lib/i18n";
 
 const toastSpy = vi.fn();
-const mutationSpy = vi.fn();
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-
-vi.mock("convex/react", () => ({
-  useMutation: () => mutationSpy,
-}));
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
@@ -70,8 +65,6 @@ describe("RegisterClosuresTable", () => {
   beforeEach(() => {
     setLanguage("en");
     toastSpy.mockReset();
-    mutationSpy.mockReset();
-    mutationSpy.mockResolvedValue(undefined);
   });
 
   it("shows one line per closure, marks only what is off, and keeps the expected figures a click away", async () => {

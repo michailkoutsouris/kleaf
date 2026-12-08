@@ -33,6 +33,21 @@ async function renderGate(api: KleafDesktop) {
   return userEvent.setup();
 }
 
+describe("a window that loads with the business file already open", () => {
+  it("opens onto the app and removes the splash", async () => {
+    const splash = document.createElement("div");
+    splash.id = "boot-loader";
+    document.body.append(splash);
+    const api = fakeDesktop(false, {
+      status: vi.fn(async () => ({ status: 200, body: { path: PATH, locked: false, keyringUnlock: false } })),
+    });
+    await renderGate(api);
+
+    expect(await screen.findByText("The records")).toBeInTheDocument();
+    expect(document.getElementById("boot-loader")).toBeNull();
+  });
+});
+
 describe("the unlock screen with Remember on this computer", () => {
   it("unlocks with the desktop keyring when the business file is remembered, without the passphrase", async () => {
     const api = fakeDesktop(true);
@@ -219,6 +234,17 @@ describe("a business file this version can't use", () => {
     expect(await screen.findByRole("heading", { name: "This business file needs a newer kleaf" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Update kleaf to open it.");
     expect(screen.queryByText("The records")).not.toBeInTheDocument();
+  });
+
+  it("when made before the baseline, says to open it with the version that made it", async () => {
+    const api = refusing(
+      "BUSINESS_FILE_TOO_OLD",
+      "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.",
+    );
+    await unlockWith(api);
+
+    expect(await screen.findByRole("heading", { name: "This business file is from an older kleaf" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Open it with the version that made it.");
   });
 
   it("when its upgrade failed, says nothing was changed and lets the person try again", async () => {

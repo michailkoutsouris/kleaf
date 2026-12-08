@@ -145,23 +145,6 @@ const InventoryItemsTable = ({
         },
       },
       {
-        // Filter-only column (always hidden): hosts the previous "Sales"
-        // sellable / inventory-only filter, which has no display column.
-        id: "sellable",
-        accessorFn: (item) => (item.isSellable ? "sellable" : "inventory-only"),
-        filterFn: arrIncludesExact,
-        enableSorting: false,
-        enableHiding: false,
-        meta: {
-          label: t("Sales"),
-          variant: "multiSelect",
-          options: [
-            { value: "sellable", label: t("Sellable") },
-            { value: "inventory-only", label: t("Inventory only") },
-          ],
-        },
-      },
-      {
         id: "currentStock",
         accessorKey: "currentStock",
         cell: ({ row }) => {
@@ -307,7 +290,7 @@ const InventoryItemsTable = ({
     initialState: {
       sorting: [{ id: "name", desc: false }],
       // The "Sales" column exists only to host its filter; the barcode and the minimum are in Columns.
-      columnVisibility: { sellable: false, barcode: false, minimumStock: false },
+      columnVisibility: { barcode: false, minimumStock: false },
     },
   });
 
