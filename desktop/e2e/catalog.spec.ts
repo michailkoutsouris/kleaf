@@ -99,6 +99,8 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   await page.getByRole("option", { name: /^Section I — Accommodation and food service activities/ }).click();
   await page.keyboard.press("Escape");
   await expect(templateRow("Ξενοδοχεία και παρόμοια καταλύματα")).toContainText("Nights");
+  // The Sector cell says the section as the filter does, in the app's language.
+  await expect(templateRow("Ξενοδοχεία και παρόμοια καταλύματα")).toContainText("Section I — Accommodation and food service activities");
   await expect(templateRow("κομμωτηρίων")).toHaveCount(0);
   await library.getByRole("button", { name: "Clear Sector", exact: true }).click();
 

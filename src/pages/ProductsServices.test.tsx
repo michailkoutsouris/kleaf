@@ -491,6 +491,10 @@ describe("/operations/products-services", () => {
       expect(screen.getByText(/Showing 1 of 1 templates/)).toBeInTheDocument();
       expect(screen.getByText("Stay Cleaning")).toBeInTheDocument();
     });
+    // The Sector cell reads the filter's words for the section, not the service's sectorLabel.
+    const stayRow = screen.getByText("Stay Cleaning").closest("tr")!;
+    expect(within(stayRow).getByText("Section I — Accommodation and food service activities")).toBeInTheDocument();
+    expect(within(stayRow).queryByText("Sector I")).toBeNull();
 
     // Each active faceted filter clears from its own X affordance.
     await user.click(
@@ -526,7 +530,7 @@ describe("/operations/products-services", () => {
     const templateRow = screen.getByText("Zulu Template").closest("tr") as HTMLElement;
     expect(within(templateRow).getByText("CAT-Z")).toBeInTheDocument();
     expect(within(templateRow).getByText("Product")).toBeInTheDocument();
-    expect(within(templateRow).getByText("Sector A")).toBeInTheDocument();
+    expect(within(templateRow).getByText("Section A — Agriculture, forestry and fishing")).toBeInTheDocument();
     expect(within(templateRow).queryByText("Zeta")).not.toBeInTheDocument();
 
     const templateTable = screen

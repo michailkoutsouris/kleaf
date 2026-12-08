@@ -328,10 +328,11 @@ const ProductsServices = () => {
       },
       {
         id: "sector",
-        accessorKey: "sectorLabel",
-        cell: ({ row }) =>
-          row.original.sectorLabel ? (
-            <DataTableSecondaryText>{row.original.sectorLabel}</DataTableSecondaryText>
+        // The section's name in the person's language, as the Sector filter reads it.
+        accessorFn: (template) => NACE_SECTOR.label(template.sectorCode),
+        cell: ({ getValue }) =>
+          getValue<string>() ? (
+            <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText>
           ) : (
             <DataTablePlaceholder />
           ),
