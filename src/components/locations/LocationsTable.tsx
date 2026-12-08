@@ -142,7 +142,7 @@ const LocationsTable = ({
         id: "isDefault",
         accessorFn: (location) => (location.isDefault ? t("Default") : ""),
         cell: ({ row }) =>
-          row.original.isDefault ? <Badge icon={StarIcon}>{t("Default")}</Badge> : <DataTablePlaceholder />,
+          row.original.isDefault ? t("Default") : <DataTablePlaceholder />,
         meta: { label: t("Default") },
       },
     ];
