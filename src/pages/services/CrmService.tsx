@@ -56,7 +56,7 @@ import {
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatDate, formatNumber, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import {
@@ -164,7 +164,6 @@ function NewLeadActivityDialog({
   onClose: () => void;
 }) {
   const uid = useId();
-  const { toast } = useToast();
   const [kind, setKind] = useState<"note" | "call" | "email" | "meeting">("note");
   const [body, setBody] = useState("");
   const [happenedAt, setHappenedAt] = useState(() => toDateTimeValue(new Date()));
@@ -311,7 +310,6 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
 export default function CrmService() {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
 
   const { data, isPending, error, refetch } = useRpcQuery<LeadRecord[]>(api.crm.listLeads, {});

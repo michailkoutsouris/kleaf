@@ -7,7 +7,7 @@ import type { StoreCatalogItem } from "@/lib/storage";
 
 const toast = vi.fn();
 const updateCatalogItem = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 vi.mock("@/lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/storage")>()),
   updateCatalogItem: (...args: unknown[]) => updateCatalogItem(...args),

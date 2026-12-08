@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/data-table-content";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { CATALOG_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -69,7 +69,6 @@ type ProductsPageMetrics = {
 };
 
 const ProductsServices = () => {
-  const { toast } = useToast();
 
   useEffect(() => {
     const appName = "kleaf";

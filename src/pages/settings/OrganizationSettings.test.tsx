@@ -12,9 +12,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (name: unknown) => ({ data: String(name) === "settings.getSettings" ? saved.settings : undefined }),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 vi.mock("@/lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/storage")>()),

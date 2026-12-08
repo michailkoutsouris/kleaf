@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
@@ -100,7 +100,6 @@ const CustomerSaleDialog = ({
   onSaved,
 }: CustomerSaleDialogProps) => {
   const uid = useId();
-  const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { groupLabel } = useTaxSettings();
   /** "" for a sale to an unknown customer. */

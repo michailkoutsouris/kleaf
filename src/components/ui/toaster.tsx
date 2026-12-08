@@ -1,16 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { createElement, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { Toaster as SileoToaster, sileo, type SileoState } from "sileo";
 
 import { WarningIcon, CheckIcon, InfoIcon, XIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
-import type { ToastAction } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
+import { connectToastViewport, type ShownToast, type ToastAction } from "@/lib/toast";
 
 /**
- * The toast viewport: Sileo's toasts in the page panel's bottom-right corner,
- * above dialogs; each rises into place and, done, flies up into the top bar's
- * bell (toaster.css).
+ * The toast viewport, and the one file that knows Sileo: it connects to the
+ * toast store (`lib/toast.ts`) and draws what it is handed as Sileo's toasts,
+ * in the page panel's bottom-right corner above dialogs; each rises into place
+ * and, done, flies up into the top bar's bell (toaster.css).
  * Sileo draws them; this file makes them ours:
  *
  * - the look is tokens in index.css (`--toast-*`, `--sileo-state-*`) drawn by toaster.css: the
@@ -27,13 +28,35 @@ import { t } from "@/lib/i18n";
  * - reduced motion skips Sileo's springs (its own CSS stops its transitions).
  *
  * It is mounted inside the business file gate and the router: while it is
- * mounted a business file is open (toasts are recorded in its history), and
- * locking the file clears what was on screen.
+ * connected a business file is open (the store records toasts in its history),
+ * and locking the file clears what was on screen.
  */
 
-let mounted = false;
-/** True while a business file is open and unlocked (the viewport is mounted only then). */
-export const toasterMounted = () => mounted;
+// shortcut: Sileo only keeps the body open on its own (autopilot) for a toast with a
+// duration, so "until dismissed" is the longest timer a browser keeps (24.8 days).
+const UNTIL_DISMISSED_MS = 2 ** 31 - 1;
+
+/** The popup radius token in px, so Sileo's shape and its join follow it (0 under .sharp). */
+const popupRadius = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--radius-popup")) || 0;
+
+const show = ({ id, kind, title, description, actions, duration }: ShownToast) => {
+  const time = duration ?? UNTIL_DISMISSED_MS;
+  const stays = duration === null;
+  sileo.show({
+    id,
+    type: kind,
+    title,
+    duration: time,
+    roundness: popupRadius(),
+    icon: createElement(ToastIcon, { id, state: kind, title }),
+    description:
+      description || actions.length > 0 || stays
+        ? createElement(ToastBody, { id, description, actions, dismissible: stays })
+        : undefined,
+    // A toast that stays keeps its body open until the person hovers it away.
+    ...(stays ? { autopilot: { expand: 150, collapse: UNTIL_DISMISSED_MS } } : {}),
+  } as Parameters<typeof sileo.show>[0] & { id: string });
+};
 
 const ICONS: Record<SileoState, PhosphorIcon> = {
   success: CheckIcon,
@@ -48,7 +71,7 @@ const toastOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest<HTMLElement>("[data-sileo-toast]") : null;
 
 /** The badge's glyph; it also tags the toast it sits in (see the file comment). */
-export function ToastIcon({ id, state, title }: { id: string; state: SileoState; title: string }) {
+function ToastIcon({ id, state, title }: { id: string; state: SileoState; title: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const Icon = ICONS[state];
   useLayoutEffect(() => {
@@ -69,7 +92,7 @@ export function ToastIcon({ id, state, title }: { id: string; state: SileoState;
 }
 
 /** The body: the description, then the related actions (and Dismiss on a toast that stays). */
-export function ToastBody({
+function ToastBody({
   id,
   description,
   actions,
@@ -125,7 +148,7 @@ export function Toaster() {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    mounted = true;
+    const disconnect = connectToastViewport({ show, dismiss: (id) => sileo.dismiss(id) });
     // Sileo opens a toast on mouse enter and closes it on leave: focus does the same.
     const hover = (type: "mouseover" | "mouseout") => (event: FocusEvent) => {
       const toast = toastOf(event.target);
@@ -174,7 +197,7 @@ export function Toaster() {
     document.addEventListener("mouseover", onMouseOver, true);
     document.addEventListener("mousemove", onMouseMove, true);
     return () => {
-      mounted = false;
+      disconnect();
       document.removeEventListener("mouseover", onMouseOver, true);
       document.removeEventListener("mousemove", onMouseMove, true);
       document.removeEventListener("focusin", onFocusIn);
@@ -196,7 +219,6 @@ export function Toaster() {
             bottom: "calc(var(--panel-inset) + var(--layout-pad) - 0.75rem)",
             right: "calc(var(--panel-inset) + var(--layout-pad) - 0.75rem + var(--notifications-room))",
           }}
-          options={{ roundness: 8 }}
         />
       </section>
     </MotionConfig>

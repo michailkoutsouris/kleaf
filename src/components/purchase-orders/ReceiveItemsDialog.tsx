@@ -19,7 +19,7 @@ import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icon
 import { t } from "@/lib/i18n";
 import { parseLots, parseSerials } from "@/lib/tracking-entry";
 import { measureAsync } from "@/lib/performanceMarks";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   getInventoryItemById,
@@ -61,7 +61,6 @@ const ReceiveItemsDialog = ({
   onSaved,
 }: ReceiveItemsDialogProps) => {
   const uid = useId();
-  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   // "loading" until this order's lines are in; it starts there so no frame shows another order's lines.
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
@@ -127,7 +126,7 @@ const ReceiveItemsDialog = ({
     } else {
       setLoadState("loading");
     }
-  }, [order, open, toast, loadAttempt]);
+  }, [order, open, loadAttempt]);
 
   const handleQuantityChange = (itemId: string, value: number) => {
     setItems(

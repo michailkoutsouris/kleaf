@@ -8,7 +8,7 @@ const switchDocumentNoticeMock = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({ documentValidity: null as unknown }));
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings }) }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/document-series-storage", () => ({
   switchDocumentNotice: (...args: unknown[]) => switchDocumentNoticeMock(...args),
 }));

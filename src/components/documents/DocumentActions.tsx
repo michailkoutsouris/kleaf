@@ -12,7 +12,7 @@ import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { DOCUMENT_FONT } from "@/components/documents/paper";
 import { Button } from "@/components/ui/button";
 import { DownloadIcon, EnvelopeIcon, PrinterIcon } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { downloadBlob } from "@/lib/download";
 import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
 import { blockedByDiscreetMode } from "@/lib/discreet-mode";
@@ -25,7 +25,6 @@ const renderPdf = async (document: PrintedDocument) => (await import("@/componen
 type Busy = { action: "pdf" | "email"; fileName: string };
 
 export function useDocumentActions() {
-  const { toast } = useToast();
   const [busy, setBusy] = useState<Busy | null>(null);
   const [printing, setPrinting] = useState<PrintedDocument | null>(null);
 

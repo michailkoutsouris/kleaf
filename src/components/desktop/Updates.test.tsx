@@ -9,7 +9,7 @@ import type { KleafDesktop, UpdateState } from "@/lib/desktop";
 import { setLanguage } from "@/lib/i18n";
 
 const toast = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }), toast: (...args: unknown[]) => toast(...args) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 const STATE: UpdateState = { on: true, lastCheck: null, ready: null, channel: "github" };
 

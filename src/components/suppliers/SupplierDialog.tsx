@@ -27,7 +27,7 @@ import {
   type InventorySupplierPaymentMethod,
   type InventorySupplierPaymentTerms,
 } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
@@ -60,7 +60,6 @@ const SupplierDialog = ({
 }: SupplierDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [contactsFor, setContactsFor] = useState<string | null>(null);

@@ -42,9 +42,7 @@ beforeAll(() => {
   proto.scrollIntoView ??= () => {};
 });
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
 
 const goodBooking: Booking = {

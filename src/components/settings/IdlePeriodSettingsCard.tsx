@@ -13,7 +13,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/ui/settings-panel";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import {
   desktopErrorText,
   IDLE_PERIOD_MINUTES,
@@ -32,7 +32,6 @@ const periodLabel = (minutes: number) =>
  * The main process keeps it on this computer and applies a new one at once.
  */
 export const IdlePeriodSettingsCard = desktopOnly(function IdlePeriodSettingsCard({ api }: DesktopProps) {
-  const { toast } = useToast();
   const [minutes, setMinutes] = useState<number>();
   const [saving, setSaving] = useState(false);
 

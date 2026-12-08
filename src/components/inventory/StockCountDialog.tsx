@@ -10,7 +10,7 @@ import {
   reconcileInventoryStockCount,
   type InventoryItem,
 } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
@@ -32,7 +32,6 @@ const StockCountDialog = ({
 }: StockCountDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [countedQuantity, setCountedQuantity] = useState("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);

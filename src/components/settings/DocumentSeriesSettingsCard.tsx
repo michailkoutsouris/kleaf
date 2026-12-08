@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { saveDocumentSeries } from "@/lib/document-series-storage";
 import { t } from "@/lib/i18n";
 import { DOCUMENT_KIND } from "@/lib/invoice-format";
@@ -21,7 +21,6 @@ const FORM_ID = "document-series-form";
  * document; documents already issued keep their numbers.
  */
 export function DocumentSeriesSettingsCard() {
-  const { toast } = useToast();
   const { data } = useRpcQuery<{ documentSeries?: DocumentSeries[] }>(api.settings.getSettings, {});
   const saved = data?.documentSeries;
   const [series, setSeries] = useState<DocumentSeries[]>([]);

@@ -1,7 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { getResolvedPrices, type ResolvedPricesResult } from "@/lib/price-lists-storage";
 import { api } from "@/lib/rpc-api";
@@ -40,7 +40,6 @@ export function useLinePricing({
   itemTaxGroupId: (catalogItemId: string) => string | null | undefined;
   lines: PricedLine[];
 }) {
-  const { toast } = useToast();
   const { settings, pricesIncludeTax, lineTaxes } = useTaxSettings();
   const { data: pricing } = useRpcQuery<ResolvedPricesResult>(
     api.priceLists.getResolvedPrices,

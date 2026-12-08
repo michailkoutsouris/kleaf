@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { desktopErrorText, type KleafDesktop, type UpdateState } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { toastLinks } from "@/lib/toast-actions";
@@ -13,13 +13,12 @@ export const readyText = (version: string) => t("kleaf {{version}} is ready to i
  * file, then installs and restarts. A refusal says why the update must wait.
  */
 export function useRestartToUpdate(api: KleafDesktop) {
-  const { toast } = useToast();
   return useCallback(async () => {
     const reply = await api.restartToUpdate();
     if (reply.status !== 200) {
       toast({ title: t("The update must wait"), description: desktopErrorText(reply.body), variant: "destructive" });
     }
-  }, [api, toast]);
+  }, [api]);
 }
 
 /** The update state, as the main process last announced it. */
@@ -34,7 +33,6 @@ export function useUpdateState(api: KleafDesktop) {
 
 /** Announces a downloaded update once, with Restart to update (desktop app, unlocked). */
 export const UpdateReadyNotice = desktopOnly(function UpdateReadyNotice({ api }: DesktopProps) {
-  const { toast } = useToast();
   const restart = useRestartToUpdate(api);
   const [state] = useUpdateState(api);
   const announced = useRef<string | null>(null);
@@ -54,7 +52,7 @@ export const UpdateReadyNotice = desktopOnly(function UpdateReadyNotice({ api }:
       // One row per version in the notification history, with the way to About (Restart is this toast's only).
       history: { source: "update", dedupeKey: `update:${ready}` },
     });
-  }, [ready, restart, toast]);
+  }, [ready, restart]);
 
   return null;
 });

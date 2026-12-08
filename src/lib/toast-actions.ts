@@ -1,9 +1,9 @@
-// The related actions toasts carry (see `ToastAction` in hooks/use-toast.ts): one
+// The related actions toasts carry (see `ToastAction` in lib/toast.ts): one
 // builder per place a toast can lead, using only routes and query parameters the
 // pages already read. A record with a page of its own opens it; one without opens
 // its list. Labels are English keys: the toast and the notification center
 // translate them when they show them, so history follows the window's language.
-import type { ToastAction } from "@/hooks/use-toast";
+import type { ToastAction } from "@/lib/toast";
 
 const id = (value: string) => encodeURIComponent(value);
 const link = (label: string, to: string): ToastAction => ({ label, to });

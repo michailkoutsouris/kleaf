@@ -9,9 +9,7 @@ const useRpcQueryMock = vi.fn();
 const downloadCsvMock = vi.fn();
 const downloadReportPdfMock = vi.fn();
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
 }));

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingsRow } from "@/components/ui/settings-panel";
 import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { desktop } from "@/lib/desktop";
 import { LANGUAGES, t, type Language } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,6 @@ export function PreferencesPopup() {
     setThemePreference, setLanguagePreference, setBorderRadiusPreference,
   } = useUserPreferencesSync();
   const { masterKey, setMasterKey } = useKeyboardMacro();
-  const { toast } = useToast();
   const platform = desktop?.windowChrome.platform;
   const mac = platform === "darwin" || (!platform && /Mac/.test(navigator.platform));
   const pending = pendingFields.theme || pendingFields.language || pendingFields.borderRadius;

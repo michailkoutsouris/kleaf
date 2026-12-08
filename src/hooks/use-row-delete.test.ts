@@ -5,7 +5,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { setLanguage } from "@/lib/i18n";
 
 const toastSpy = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: toastSpy }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
 interface Row {
   publicId: string;

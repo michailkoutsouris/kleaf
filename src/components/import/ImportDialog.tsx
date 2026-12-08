@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SectionHeader } from "@/components/ui/section-header";
 import { StepProgress } from "@/components/ui/steps";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -235,7 +235,6 @@ const STEP_NAMES = ["Choose the file", "Match the columns", "Review and import"]
 export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: boolean; onClose: () => void }) {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [file, setFile] = useState<{ name: string; table: ImportTable } | null>(null);
   const [mapping, setMapping] = useState<ImportRequest["mapping"]>({});

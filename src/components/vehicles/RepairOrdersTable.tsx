@@ -15,7 +15,7 @@ import {
   DataTablePlaceholder,
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
@@ -58,7 +58,6 @@ const RepairOrdersTable = ({
   filterRequest,
 }: RepairOrdersTableProps) => {
   const { currencyCode } = useOrganizationCurrency();
-  const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RepairOrderRecord>(
     repairOrders,

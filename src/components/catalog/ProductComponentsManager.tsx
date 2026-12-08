@@ -19,7 +19,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TrashIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { formatUnitLabel } from "@/lib/unit-options";
 import {
@@ -47,7 +47,6 @@ const ProductComponentsManager = ({
   product,
   onUpdate,
 }: ProductComponentsManagerProps) => {
-  const { toast } = useToast();
   const [components, setComponents] = useState<ProductInventoryComponent[]>([]);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,7 +77,7 @@ const ProductComponentsManager = ({
     } finally {
       setIsLoading(false);
     }
-  }, [product.id, toast]);
+  }, [product.id]);
 
   useEffect(() => {
     if (product?.id) {

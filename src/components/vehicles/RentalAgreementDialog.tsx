@@ -12,7 +12,7 @@ import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons"
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -57,7 +57,6 @@ function toNumberOrUndefined(value: string): number | undefined {
 const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<RentalField, string>>>({});

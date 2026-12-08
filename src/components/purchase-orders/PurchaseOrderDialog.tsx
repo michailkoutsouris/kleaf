@@ -35,7 +35,7 @@ import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } fro
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { measureAsync } from "@/lib/performanceMarks";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   savePurchaseOrder,
@@ -87,7 +87,6 @@ const PurchaseOrderDialog = ({
 }: PurchaseOrderDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const [isLoading, setIsLoading] = useState(false);

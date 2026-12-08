@@ -23,7 +23,7 @@ import {
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official-job-titles";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
@@ -66,7 +66,6 @@ const PersonnelDialog = ({
 }: PersonnelDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [firstName, setFirstName] = useState("");

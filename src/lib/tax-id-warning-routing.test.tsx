@@ -27,7 +27,7 @@ vi.mock("@/lib/query-client", async (importOriginal) => ({
 }));
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 // The customer dialog shows every group of fields at once, the tax group among them.
 vi.mock("@/hooks/use-tax-settings", () => ({
   useTaxSettings: () => ({ settings: { taxCodes: [], taxGroups: [], defaultTaxGroup: null }, loaded: true, language: "en", wording: () => "" }),

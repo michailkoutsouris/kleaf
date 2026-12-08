@@ -29,7 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
@@ -138,7 +138,6 @@ const RepairOrderDialog = ({
 }: RepairOrderDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const isEdit = Boolean(repairOrder);

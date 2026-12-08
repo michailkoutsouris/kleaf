@@ -10,7 +10,7 @@ import { DialogClose } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { PencilSimpleLineIcon, LinkIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import type { CalendarEventRecord, CalendarSourceRecord } from "@/lib/calendar-events";
 import { deleteCalendarEvent } from "@/lib/calendar-storage";
@@ -60,7 +60,6 @@ export function CalendarEventDetailDialog({
   onEdit: (event: CalendarEventRecord) => void;
   onDeleted: () => void;
 }) {
-  const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const calendar = calendars.find((source) => source.id === event?.calendarId);

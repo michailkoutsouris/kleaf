@@ -6,7 +6,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { accountantCsvFiles } from "@/lib/accountant-export";
 import { getAccountantExport } from "@/lib/accountant-storage";
 import { type CsvFormat } from "@/lib/csv-export";
@@ -41,7 +41,6 @@ export function AccountantExportDialog({
   onClose: () => void;
 }) {
   const uid = useId();
-  const { toast } = useToast();
   const [range] = useState(previousMonthRange);
   const [from, setFrom] = useState(range.from);
   const [to, setTo] = useState(range.to);

@@ -14,11 +14,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({
-    toast: toastSpy,
-  }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
 vi.mock("@/lib/storage", async () => {
   const actual = await vi.importActual<typeof import("@/lib/storage")>(

@@ -10,7 +10,7 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createClientPublicId } from "@/lib/storage";
@@ -160,7 +160,6 @@ export function TaxSettingsCard() {
 
 /** Saves through `save`, toasting a failure; returns whether it worked. */
 function useSaving() {
-  const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const run = async (save: () => Promise<void>) => {
     setBusy(true);

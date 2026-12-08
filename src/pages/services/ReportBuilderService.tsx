@@ -58,7 +58,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -300,7 +300,6 @@ function ReportChart({
 
 // ── page ─────────────────────────────────────────────────────────────────────
 export default function ReportBuilderService() {
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
 
   const {

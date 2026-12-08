@@ -15,9 +15,7 @@ vi.mock("@/components/customers/PurchaseHistory", () => ({
   default: () => null,
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 

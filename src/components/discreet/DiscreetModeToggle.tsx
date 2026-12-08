@@ -9,7 +9,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { PasswordInput } from "@/components/ui/password-input";
 import { EyeIcon, EyeSlashIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { desktopErrorText, succeeded, type KleafDesktop } from "@/lib/desktop";
 import { dismissDiscreetNotice, onDiscreetOffRequest } from "@/lib/discreet-mode";
 import { isDiscreet, setDiscreet, useDiscreet } from "@/lib/formats";
@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 
 export const DiscreetModeToggle = desktopOnly(function DiscreetModeToggle({ api, className }: DesktopProps & { className?: string }) {
   const discreet = useDiscreet();
-  const { toast } = useToast();
   const [asking, setAsking] = useState(false);
 
   // The notice a closed dialog leaves has a button that asks for the same dialog.
@@ -50,7 +49,6 @@ export const DiscreetModeToggle = desktopOnly(function DiscreetModeToggle({ api,
 
 function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => void }) {
   const uid = useId();
-  const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
 

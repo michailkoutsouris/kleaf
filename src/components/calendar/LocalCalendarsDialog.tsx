@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { EmptyState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   CALENDAR_SOURCE_IDS,
@@ -34,7 +34,6 @@ export function LocalCalendarsDialog({
   calendars: CalendarSourceRecord[];
   onClose: () => void;
 }) {
-  const { toast } = useToast();
   const [editing, setEditing] = useState<CalendarSourceRecord | "new" | null>(null);
   const [deleting, setDeleting] = useState<CalendarSourceRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -143,7 +142,6 @@ export function CalendarFormDialog({
   onSaved?: (calendar: CalendarSourceRecord) => void;
 }) {
   const uid = useId();
-  const { toast } = useToast();
   const [title, setTitle] = useState("");
   const [color, setColor] = useState(CUSTOM_CALENDAR_COLOR);
   const [defaultVisible, setDefaultVisible] = useState(true);

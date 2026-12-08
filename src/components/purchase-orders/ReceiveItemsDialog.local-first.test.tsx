@@ -11,11 +11,7 @@ const { toast, getPurchaseOrderById, receivePurchaseOrder } = vi.hoisted(() => (
   receivePurchaseOrder: vi.fn(),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({
-    toast,
-  }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 vi.mock("@/lib/storage", async () => {
   const actual = await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage");

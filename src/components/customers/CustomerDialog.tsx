@@ -19,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
@@ -52,7 +52,6 @@ const CustomerDialog = ({
 }: CustomerDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form state

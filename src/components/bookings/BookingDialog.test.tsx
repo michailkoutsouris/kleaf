@@ -14,7 +14,7 @@ const updateBookingMock = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings.current }) }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/storage", () => ({
   saveBooking: (...args: unknown[]) => saveBookingMock(...args),
   updateBooking: (...args: unknown[]) => updateBookingMock(...args),

@@ -6,7 +6,7 @@ import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/ph
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { downloadCsv } from "@/lib/csv-export";
 import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -49,7 +49,6 @@ export function ExportReportsDialog({
   catalog,
   currencyCode,
 }: ExportReportsDialogProps) {
-  const { toast } = useToast();
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);

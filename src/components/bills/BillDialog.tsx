@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { sanitizeNumber } from "@/lib/sanitize";
@@ -56,7 +56,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     records: suppliers,
   });
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
 
   useFormFill(open, [bill], () => {

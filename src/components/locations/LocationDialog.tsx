@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LOCATION_TYPE } from "@/components/locations/location-ui";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
@@ -71,7 +71,6 @@ export function LocationDialog({
   onSaved,
 }: LocationDialogProps) {
   const uid = useId();
-  const { toast } = useToast();
   const [form, setForm] = useState<LocationForm>(emptyForm);
   const [busy, setBusy] = useState(false);
   // Shown under the name once a save is refused for it, and cleared as it is typed.

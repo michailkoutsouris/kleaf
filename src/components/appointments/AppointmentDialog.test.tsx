@@ -8,7 +8,7 @@ import type { StoreCatalogItem } from "@/lib/storage";
 
 const saveMock = vi.fn();
 
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: [] }) }));
 vi.mock("@/lib/appointments-storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/appointments-storage")>()),

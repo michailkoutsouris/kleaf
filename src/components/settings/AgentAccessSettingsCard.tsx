@@ -22,7 +22,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import {
   AGENT_AREAS,
   createAgentGrant,
@@ -45,7 +45,6 @@ import { SecretText } from "@/components/ui/secret-text";
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
 
 export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api }: DesktopProps) {
-  const { toast } = useToast();
   const [connector, setConnector] = useState<LocalConnectorState>();
   const [saving, setSaving] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -157,7 +156,6 @@ const areaTitle = (area: AgentArea): string =>
 
 /** One agent's grant: every switch saves at once, and the agent's next call follows it. */
 function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () => void }) {
-  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   // Folded on every visit: the header names the agent and says whether it is on.
   const [open, setOpen] = useState(false);
@@ -285,7 +283,6 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
 
 function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
   const uid = useId();
-  const { toast } = useToast();
   const [agentName, setAgentName] = useState("");
   // The logo follows the name until the person picks one.
   const [pickedIcon, setPickedIcon] = useState<AgentIconKey | null>(null);

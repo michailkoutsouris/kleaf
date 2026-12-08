@@ -69,11 +69,7 @@ vi.mock("@/lib/calendar-storage", () => ({
   deleteCalendar: vi.fn(),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({
-    toast: vi.fn(),
-  }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageShell: ({

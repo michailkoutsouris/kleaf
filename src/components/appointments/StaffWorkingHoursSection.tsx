@@ -9,7 +9,7 @@ import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { SettingsSection } from "@/components/ui/settings-panel";
 import { StaffRows } from "@/components/appointments/StaffRows";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   normalizeStaffWorkingHours,
@@ -41,7 +41,6 @@ type Props = {
 export function StaffWorkingHoursSection({
   personnel,
 }: Props) {
-  const { toast } = useToast();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [hours, setHours] = useState<StaffWorkingHours>(() =>
     normalizeStaffWorkingHours(),

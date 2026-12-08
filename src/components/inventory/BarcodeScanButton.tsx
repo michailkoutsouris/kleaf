@@ -6,7 +6,7 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { BarcodeIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 
 // Minimal typing for the native detector (not yet in lib.dom).
@@ -50,7 +50,6 @@ const BarcodeScannerDialog = ({
   onClose,
   onScan,
 }: BarcodeScannerDialogProps) => {
-  const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -204,7 +203,7 @@ const BarcodeScannerDialog = ({
       cancelled = true;
       cleanup();
     };
-  }, [open, onClose, onScan, toast]);
+  }, [open, onClose, onScan]);
 
   return (
     <FormDialogShell

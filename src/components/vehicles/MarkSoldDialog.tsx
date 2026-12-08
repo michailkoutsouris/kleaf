@@ -11,7 +11,7 @@ import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFil
 import { MoneyInput } from "@/components/ui/money-input";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleSaleInvoice } from "@/lib/invoices-storage";
@@ -30,7 +30,6 @@ interface MarkSoldDialogProps {
 const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const [customerError, setCustomerError] = useState(false);
   const [customerId, setCustomerId] = useState("");

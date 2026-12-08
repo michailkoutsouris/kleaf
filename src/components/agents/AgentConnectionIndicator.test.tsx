@@ -9,7 +9,7 @@ import type { KleafDesktop } from "@/lib/desktop";
 const grants = vi.hoisted(() => ({ rows: [] as Array<{ agentName: string; enabled: boolean; connected: boolean; lastUsedAt?: number }> }));
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants.rows, dataUpdatedAt: 1 }) }));
 const toast = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/use-toast", () => ({ toast }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 async function indicator(on: boolean, rows: typeof grants.rows, extra: Partial<KleafDesktop> = {}) {
   grants.rows = rows;

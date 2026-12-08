@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { saveInventoryCategory, type InventoryCategory } from "@/lib/storage";
 import { inventoryCategorySchema, validateInput } from "@/lib/validation";
@@ -39,7 +39,6 @@ const CategoryDialog = ({
 }: CategoryDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);

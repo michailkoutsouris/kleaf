@@ -28,11 +28,6 @@
   ry: var(--radius-md);
 }
 
-/* In square mode the SVG filter would still round the join. */
-.sharp [data-sileo-viewport] [data-sileo-svg] > g {
-  filter: none;
-}
-
 /* The badge is a solid chip in its status colour with the glyph cut out of
    it in the status's own foreground, the way the primary button is drawn:
    the same in both themes. */

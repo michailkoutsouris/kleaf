@@ -17,7 +17,7 @@ import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill, t
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { CheckIcon, EyeIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { businessToday } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { invoiceDocument, isDraftInvoice } from "@/lib/invoice-document";
@@ -69,7 +69,6 @@ const InvoiceDraftDialog = ({
   onConfirm,
 }: InvoiceDraftDialogProps) => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   // Which of the two saves is running: its button shows it.
   const [submitting, setSubmitting] = useState<"draft" | "issue" | null>(null);
   const [created, setCreated] = useState<InvoiceRecord | null>(null);

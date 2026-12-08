@@ -25,7 +25,7 @@ const useRpcQueryMock = vi.hoisted(() => vi.fn());
 const saveMock = vi.hoisted(() => vi.fn());
 const deleteMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args) }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/fiscal-documents-storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/fiscal-documents-storage")>()),
   saveFiscalDocument: (...args: unknown[]) => saveMock(...args),

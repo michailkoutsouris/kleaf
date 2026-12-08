@@ -27,7 +27,7 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useLinePricing } from "@/hooks/use-line-pricing";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { NUMERIC_DATE } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
@@ -78,7 +78,6 @@ interface QuoteDialogProps {
 
 export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps) {
   const uid = useId();
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const { groupLabel } = useTaxSettings();
   const money = (value: number) => formatMoney(value, currencyCode);

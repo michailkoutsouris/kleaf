@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/notifications-storage", () => ({ recordNotification: vi.fn(() => Promise.resolve({})) }));
 
 import { Toaster } from "@/components/ui/toaster";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 
 const renderShell = () =>
   render(

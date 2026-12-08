@@ -22,7 +22,7 @@ import { CountDueTable } from "@/components/inventory/CountDueTable";
 import StockTransferDialog from "@/components/inventory/StockTransferDialog";
 import { TrackingDialog } from "@/components/inventory/TrackingDialog";
 import { createReplenishmentDraft } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Meter } from "@/components/ui/metric-charts";
@@ -46,7 +46,6 @@ type InventoryPageMetrics = {
 };
 
 const InventoryService = () => {
-  const { toast } = useToast();
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
@@ -303,7 +302,7 @@ const InventoryService = () => {
     } finally {
       setReplenishing(false);
     }
-  }, [toast, navigate]);
+  }, [navigate]);
 
   // Outline buttons first, the page's one primary action last.
   useSetPageActions(

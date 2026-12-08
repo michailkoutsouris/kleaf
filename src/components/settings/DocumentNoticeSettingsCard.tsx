@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { switchDocumentNotice } from "@/lib/document-series-storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -16,7 +16,6 @@ import { noticeText, type DocumentValidity } from "@/shared/business-documents";
  * self-issued documents are valid.
  */
 export function DocumentNoticeSettingsCard() {
-  const { toast } = useToast();
   const language = useLanguage();
   const { data } = useRpcQuery<{ documentValidity?: DocumentValidity | null }>(api.settings.getSettings, {});
   const [saving, setSaving] = useState(false);

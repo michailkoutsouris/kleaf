@@ -18,7 +18,7 @@ import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/booking
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { businessToday, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -67,7 +67,6 @@ const BookingDialog = ({
   const [netAmount, setNetAmount] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const touristTaxLabel = useTouristTaxLabel();
 

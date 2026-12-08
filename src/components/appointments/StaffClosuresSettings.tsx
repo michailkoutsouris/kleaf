@@ -10,7 +10,7 @@ import { PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-ic
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import {
   type StaffClosureRecurrence,
   type StaffClosureRule,
@@ -42,7 +42,6 @@ const WEEKDAYS = [
 ] as const;
 
 export function StaffClosuresSettings({ personnel }: Props) {
-  const { toast } = useToast();
   const { data } = useRpcQuery<ScheduleSettingsResponse>(
     rpcApi.settings.getSettings,
     {},

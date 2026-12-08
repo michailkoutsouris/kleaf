@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -62,7 +62,6 @@ type ErrorKey = "service" | "staff" | "location" | "start";
 export default function AppointmentDialog({ open, onClose, appointment, workshop = false, services = [], initial, onSaved }: Props) {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   // "" is an anonymous client: the picker's none row.
   const [customerId, setCustomerId] = useState("");

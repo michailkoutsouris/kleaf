@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import type { LocalAvatarKind } from "@/lib/local-media";
 
@@ -29,7 +29,6 @@ export function RecordPhoto({
   /** Stores a new picture, or removes it when given null. */
   save: (image: Blob | null) => Promise<void>;
 }) {
-  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   // undefined: show the record's own picture; null: removed; a string: just saved.
   const [override, setOverride] = useState<string | null | undefined>(undefined);

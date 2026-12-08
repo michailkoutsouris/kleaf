@@ -28,7 +28,7 @@ const previewCatalogImport = vi.fn();
 const importCatalogItems = vi.fn();
 const previewOpeningStockImport = vi.fn();
 const importOpeningStock = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 vi.mock("@/lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/storage")>()),
   previewCustomerImport: (...args: unknown[]) => previewCustomerImport(...args),

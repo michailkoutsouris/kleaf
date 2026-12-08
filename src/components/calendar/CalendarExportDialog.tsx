@@ -8,7 +8,7 @@ import { FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import type {
   CalendarEventRecord,
   CalendarSourceId,
@@ -35,7 +35,6 @@ export function CalendarExportDialog({
   onClose: () => void;
 }) {
   const uid = useId();
-  const { toast } = useToast();
   const [exportIds, setExportIds] = useState<CalendarSourceId[]>([]);
   const [separateFiles, setSeparateFiles] = useState(true);
 

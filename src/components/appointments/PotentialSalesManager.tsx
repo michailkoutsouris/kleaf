@@ -14,7 +14,7 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
@@ -44,7 +44,6 @@ const searchFields = (item: StoreCatalogItem) => [
 const PotentialSalesManager = ({
   items,
 }: PotentialSalesManagerProps) => {
-  const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
   const { formatAmount: formatPrice } = useOrganizationCurrency();
 

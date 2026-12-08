@@ -6,7 +6,7 @@ import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Slider } from "@/components/ui/slider";
 import { EmptyState } from "@/components/ui/state";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { type LocalAvatarKind } from "@/lib/local-media";
 import {
@@ -53,7 +53,6 @@ export function ProfileAvatarEditorDialog({
   onSave,
 }: ProfileAvatarEditorDialogProps) {
   const uid = useId();
-  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ x: number; y: number } | null>(null);

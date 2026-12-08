@@ -26,7 +26,7 @@ import {
   type InventoryCategory,
   type StoreCatalogItem,
 } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
@@ -115,7 +115,6 @@ const CatalogItemDialog = ({
   const fields = useFieldRegistry();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings } = useTaxSettings();
-  const { toast } = useToast();
   const [formState, setFormState] = useState<FormState>(defaultState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [manualState, setManualState] =

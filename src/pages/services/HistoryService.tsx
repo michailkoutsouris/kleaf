@@ -18,7 +18,7 @@ import { PageSkeleton, LinesSkeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
 import { EmptyState, StaleDataNotice, ZeroState } from "@/components/ui/state";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "@/lib/storage";

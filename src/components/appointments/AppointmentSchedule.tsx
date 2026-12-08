@@ -16,7 +16,7 @@ import {
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   canMoveScheduleItem,
@@ -388,7 +388,6 @@ function ScheduleGrid({
     locationId?: string,
   ) => void;
 }) {
-  const { toast } = useToast();
   const [dragState, setDragState] = useState<ScheduleDragState | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [quickCreateTarget, setQuickCreateTarget] =

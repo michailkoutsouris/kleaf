@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleRentalInvoice } from "@/lib/invoices-storage";
@@ -31,7 +31,6 @@ function toNumberOrUndefined(value: string): number | undefined {
 
 const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) => {
   const uid = useId();
-  const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const [actualReturnAt, setActualReturnAt] = useState("");
   const [returnMileage, setReturnMileage] = useState("");

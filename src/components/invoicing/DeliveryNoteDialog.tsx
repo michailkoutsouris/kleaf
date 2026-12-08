@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t } from "@/lib/i18n";
@@ -48,7 +48,6 @@ export function DeliveryNoteDialog({
   saleSummary,
 }: DeliveryNoteDialogProps) {
   const uid = useId();
-  const { toast } = useToast();
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [purpose, setPurpose] = useState<DeliveryPurpose>("sale");
   const [dispatchDate, setDispatchDate] = useState(todayIso());

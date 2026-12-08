@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { formatAttentionDetail } from "@/lib/attention-detail";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";

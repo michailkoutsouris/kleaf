@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ColorDot } from "@/components/ui/color-dot";
 import { TONE_TEXT, type Tone } from "@/components/ui/tone";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { agentActivityText } from "@/lib/activity-labels";
 import type { AgentGrant } from "@/lib/agent-grants-storage";
 import type { KleafDesktop } from "@/lib/desktop";

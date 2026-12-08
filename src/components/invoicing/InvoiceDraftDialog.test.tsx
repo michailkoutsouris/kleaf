@@ -8,7 +8,7 @@ import { holdToConfirm } from "@/test/hold-to-confirm";
 import { RpcError } from "@/lib/rpc-client";
 
 const toastMock = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: toastMock }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
 vi.mock("@/components/documents/DocumentSheet", () => ({ DocumentSheet: () => null }));
 vi.mock("@/lib/invoice-document", async (actual) => ({
   ...(await actual<typeof import("@/lib/invoice-document")>()),

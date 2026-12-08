@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   CUSTOM_CALENDAR_COLOR,
@@ -183,7 +183,6 @@ export function CalendarEventDialog({
 }) {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const resolvedDefaultCalendarId =
     event?.calendarId ??
     preset?.calendarId ??

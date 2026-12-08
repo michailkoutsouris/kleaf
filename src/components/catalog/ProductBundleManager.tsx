@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
@@ -33,7 +33,6 @@ interface ProductBundleManagerProps {
 export default function ProductBundleManager({
   product,
 }: ProductBundleManagerProps) {
-  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [components, setComponents] = useState<ProductBundleComponent[]>([]);
   const [catalogItems, setCatalogItems] = useState<StoreCatalogItem[]>([]);
@@ -71,7 +70,7 @@ export default function ProductBundleManager({
     return () => {
       cancelled = true;
     };
-  }, [product.id, toast]);
+  }, [product.id]);
 
   const availableChildren = useMemo(() => {
     const existingIds = new Set(components.map((component) => component.childProductId));

@@ -42,7 +42,7 @@ import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
@@ -95,7 +95,6 @@ const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
 
 const InvoicingService = () => {
   const { currencyCode: businessCurrency } = useOrganizationCurrency();
-  const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [languageOverrides, setLanguageOverrides] = useState<

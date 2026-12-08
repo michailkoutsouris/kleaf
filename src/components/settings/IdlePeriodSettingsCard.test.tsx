@@ -15,7 +15,7 @@ beforeAll(() => {
 });
 
 const toast = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 /** The preload API (desktop/preload.ts) holding `saved` minutes. */
 function fakeDesktop(saved: number, reply = { status: 200, body: null as unknown }) {

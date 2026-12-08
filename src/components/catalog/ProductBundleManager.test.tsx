@@ -8,7 +8,7 @@ import type { StoreCatalogItem } from "@/lib/storage";
 const { saveBundleComponent, toast } = vi.hoisted(() => ({ saveBundleComponent: vi.fn(), toast: vi.fn() }));
 
 // The real toast function is stable; a new one per render would reload the list.
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 vi.mock("@/lib/storage", async () => ({
   ...(await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage")),

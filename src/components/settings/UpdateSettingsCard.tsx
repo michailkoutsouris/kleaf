@@ -4,7 +4,7 @@ import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-onl
 import { useUpdateState } from "@/components/desktop/UpdateReadyNotice";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { desktopErrorText } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
@@ -13,7 +13,6 @@ import { t } from "@/lib/i18n";
  * Turning it off stops all update traffic at once.
  */
 export const UpdateSettingsCard = desktopOnly(function UpdateSettingsCard({ api }: DesktopProps) {
-  const { toast } = useToast();
   const [state, setState] = useUpdateState(api);
   const [saving, setSaving] = useState(false);
 

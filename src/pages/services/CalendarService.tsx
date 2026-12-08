@@ -47,7 +47,7 @@ import { Switch } from "@/components/ui/switch";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   CalendarEventRecord,
@@ -72,7 +72,6 @@ function dressEvent(arg: EventMountArg) {
 const CalendarService = () => {
   const calendarRef = useRef<FullCalendar | null>(null);
   const calendarShellRef = useRef<HTMLDivElement | null>(null);
-  const { toast } = useToast();
   const [range, setRange] = useState(() => getCalendarRangeForDate());
   const [calendarTitle, setCalendarTitle] = useState("");
   // The date FullCalendar is showing, for the title's jump-to-date picker.

@@ -18,7 +18,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { ArrowCircleRightIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { isScheduleClosure } from "@/lib/appointment-scheduling";
@@ -66,7 +66,6 @@ export default function AppointmentsTable({
   services = NONE,
 }: Props) {
   const language = useLanguage();
-  const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<ServiceAppointmentRecord>(
     appointments,

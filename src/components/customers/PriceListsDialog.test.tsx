@@ -16,7 +16,7 @@ const reads = vi.hoisted(() => ({
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (fnRef: unknown) => ({ data: reads[String(fnRef) as keyof typeof reads] }),
 }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/price-lists-storage", () => ({
   savePriceList: (...args: unknown[]) => savePriceListMock(...args),
   deletePriceList: vi.fn(),

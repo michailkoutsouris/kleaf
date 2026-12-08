@@ -50,9 +50,7 @@ const { toast, saveBill } = vi.hoisted(() => ({
 // The supplier picker reads over RPC only when given no list; this test gives it one.
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({ currencyCode: "EUR" }),

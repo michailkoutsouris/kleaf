@@ -33,7 +33,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { SignOutIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -89,7 +89,6 @@ export function CheckInLogTab({
 }) {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [plate, setPlate] = useState("");
   const [plateError, setPlateError] = useState(false);
   const [entryType, setEntryType] =

@@ -8,7 +8,7 @@ import {
   SettingsSection,
 } from "@/components/ui/settings-panel";
 import { MoneyInput } from "@/components/ui/money-input";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -23,7 +23,6 @@ const FORM_ID = "po-approval-form";
  * stock. Empty = approvals off.
  */
 export function ProcurementSettingsCard() {
-  const { toast } = useToast();
   const { data } = useRpcQuery<{
     procurement?: { poApprovalThreshold: number | null };
   }>(api.settings.getSettings, {});

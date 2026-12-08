@@ -127,6 +127,10 @@ export default tseslint.config(
               message: "Pass quick-add actions to FormDialogShell's `quickAdd`; it hosts the sidecar itself.",
             },
             {
+              name: "sileo",
+              message: "Toasts go through toast() (lib/toast.ts); only the viewport, ui/toaster.tsx, draws them with Sileo.",
+            },
+            {
               name: "@react-pdf/renderer",
               importNames: ["Font"],
               message:

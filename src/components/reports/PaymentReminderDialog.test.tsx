@@ -15,7 +15,7 @@ beforeAll(() => {
 
 const useRpcQueryMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args) }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 // The letter's PDF, as bytes enough to attach.
 vi.mock("@/components/documents/DocumentPdf", () => ({
   renderDocumentPdf: async () => ({ arrayBuffer: async () => new ArrayBuffer(4) }),

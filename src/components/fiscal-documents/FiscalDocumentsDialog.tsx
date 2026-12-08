@@ -13,7 +13,7 @@ import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } f
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   deleteFiscalDocument,
@@ -46,7 +46,6 @@ const EMPTY = { channel: "authority_app" as FiscalDocumentChannel, documentNumbe
 export function FiscalDocumentsDialog({ open, onClose, target, subject }: FiscalDocumentsDialogProps) {
   const uid = useId();
   const registry = useFieldRegistry();
-  const { toast } = useToast();
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState<FiscalDocumentRecord | null>(null);
   const [busy, setBusy] = useState(false);

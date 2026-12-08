@@ -16,7 +16,7 @@ import { ArrowLeftIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon }
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -60,7 +60,6 @@ export function PriceListsDialog({
   onClose: () => void;
 }) {
   const uid = useId();
-  const { toast } = useToast();
   const { pricesIncludeTax: catalogPricesIncludeTax } = useTaxSettings();
   const { data: listData } = useRpcQuery<PriceListRecord[]>(
     api.priceLists.listPriceLists,

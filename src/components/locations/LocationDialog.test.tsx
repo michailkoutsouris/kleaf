@@ -6,9 +6,7 @@ import { LocationDialog } from "@/components/locations/LocationDialog";
 
 const saveLocationMock = vi.fn();
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 vi.mock("@/lib/locations-storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/locations-storage")>()),

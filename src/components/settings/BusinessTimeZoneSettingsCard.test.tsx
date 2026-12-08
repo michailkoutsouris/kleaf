@@ -9,7 +9,7 @@ const saveBusinessTimeZoneMock = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({ timeZone: "America/Los_Angeles" }));
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings }) }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/storage", () => ({
   saveBusinessTimeZone: (...args: unknown[]) => saveBusinessTimeZoneMock(...args),
 }));

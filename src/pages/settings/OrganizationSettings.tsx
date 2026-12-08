@@ -18,7 +18,7 @@ import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
 import { PaymentSettingsCard } from "@/components/settings/PaymentSettingsCard";
 import { ProcurementSettingsCard } from "@/components/settings/ProcurementSettingsCard";
 import { TaxSettingsCard } from "@/components/settings/TaxSettingsCard";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { desktop } from "@/lib/desktop";
@@ -60,7 +60,6 @@ const EMPTY_PROFILE: BusinessProfile = {
 const OrganizationSettings = () => {
   // Older update notifications link to ?about.
   const [searchParams, setSearchParams] = useSearchParams();
-  const { toast } = useToast();
 
   // Business profile: the issuer details, read and saved through the local service.
   const { data: savedProfile } = useRpcQuery<BusinessProfile & { version: number }>(

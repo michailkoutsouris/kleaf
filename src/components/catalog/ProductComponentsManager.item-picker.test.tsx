@@ -11,9 +11,7 @@ const { toast } = vi.hoisted(() => ({
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 const inventoryItemsFixture: InventoryItem[] = [
   {

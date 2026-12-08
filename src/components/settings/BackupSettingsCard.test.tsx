@@ -23,7 +23,7 @@ vi.mock("@/lib/desktop", async (importOriginal) => ({
   showRestoreScreen: fake.showRestoreScreen,
 }));
 const toast = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 import { BackupSettingsCard } from "@/components/settings/BackupSettingsCard";
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { invalidateAllRpc } from "@/lib/query-client";
 import {
@@ -20,7 +20,6 @@ type ConflictDetails = {
 export function RpcConflictDialog() {
   const [conflict, setConflict] = useState<RpcVersionConflictDetail | null>(null);
   const [reapplying, setReapplying] = useState(false);
-  const { toast } = useToast();
 
   useEffect(() => {
     const handleConflict = (event: Event) => {

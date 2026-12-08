@@ -9,11 +9,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({
-    toast: toastSpy,
-  }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
 vi.mock("@/components/bookings/BookingDialog", () => ({
   default: () => null,

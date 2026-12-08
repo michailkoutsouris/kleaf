@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { FieldToggle } from "@/components/ui/field";
 import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -103,7 +103,6 @@ const RegisterClosuresTable = ({
   onEdit,
   filterRequest,
 }: RegisterClosuresTableProps) => {
-  const { toast } = useToast();
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const suggestionsId = useId();

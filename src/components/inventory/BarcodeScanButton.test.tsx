@@ -5,9 +5,7 @@ import BarcodeScanButton from "@/components/inventory/BarcodeScanButton";
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 describe("BarcodeScanButton", () => {
   beforeEach(() => {

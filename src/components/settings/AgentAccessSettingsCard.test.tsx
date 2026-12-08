@@ -27,7 +27,7 @@ const grants = vi.hoisted(() => [
 ]);
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants, isPending: false }) }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/agent-grants-storage", () => ({
   createAgentGrant: (...args: unknown[]) => createAgentGrantMock(...args),
   revokeAgentGrant: (...args: unknown[]) => revokeAgentGrantMock(...args),

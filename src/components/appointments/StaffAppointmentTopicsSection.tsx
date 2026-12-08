@@ -7,7 +7,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { StaffRows } from "@/components/appointments/StaffRows";
 import { SectionHeader } from "@/components/ui/section-header";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
@@ -31,7 +31,6 @@ export function StaffAppointmentTopicsSection({
   personnel,
   topics,
 }: Props) {
-  const { toast } = useToast();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [overrides, setOverrides] =

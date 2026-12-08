@@ -34,7 +34,7 @@ import { ArrowRightIcon, CheckCircleIcon, FileTextIcon, PaperPlaneRightIcon, Pen
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -52,7 +52,6 @@ import {
 
 const QuotesService = () => {
   const { currencyCode } = useOrganizationCurrency();
-  const { toast } = useToast();
   const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
     open: false,
   });

@@ -36,7 +36,7 @@ import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { measureAsync } from "@/lib/performanceMarks";
 import {
@@ -187,7 +187,6 @@ const PurchaseOrdersTable = ({
   onRetry,
   filterRequest,
 }: PurchaseOrdersTableProps) => {
-  const { toast } = useToast();
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(
     null,
   );

@@ -12,7 +12,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/ui/settings-panel";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import {
   businessTodayDate,
   formatDate,
@@ -31,7 +31,6 @@ import { saveBusinessTimeZone } from "@/lib/storage";
  * Memoized: the settings page re-renders on every keystroke, and the zone list is long.
  */
 export const BusinessTimeZoneSettingsCard = memo(function BusinessTimeZoneSettingsCard() {
-  const { toast } = useToast();
   const { data } = useRpcQuery<{ timeZone?: string }>(api.settings.getSettings, {});
   useBusinessTimeZone(); // re-render with the new today
   const [saving, setSaving] = useState(false);

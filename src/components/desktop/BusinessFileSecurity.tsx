@@ -14,7 +14,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import {
   desktopErrorText,
   succeeded,
@@ -61,7 +61,6 @@ function SectionAction({
 }
 
 export function BusinessFileSecuritySection({ api }: { api: KleafDesktop }) {
-  const { toast } = useToast();
   const [open, setOpen] = useState<DialogName | null>(null);
   const [keyring, setKeyring] = useState<KeyringSettings | null>(null);
   const onClose = () => setOpen(null);
@@ -179,7 +178,6 @@ function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => v
 function ChangePassphraseDialog({ api, onClose }: DialogProps) {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [useRecoveryKey, setUseRecoveryKey] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -268,7 +266,6 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
 
 function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
   const uid = useId();
-  const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [stored, setStored] = useState(false);
@@ -348,7 +345,6 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
 
 function RevealKeyDialog({ api, onClose }: DialogProps) {
   const uid = useId();
-  const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   // Held only in this dialog's state: never stored, never sent anywhere.
   const [databaseKey, setDatabaseKey] = useState<string | null>(null);
@@ -421,7 +417,6 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
 
 function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRemembered: () => void }) {
   const uid = useId();
-  const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
 

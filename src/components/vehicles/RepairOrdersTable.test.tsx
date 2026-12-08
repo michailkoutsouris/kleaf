@@ -23,9 +23,7 @@ const {
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 vi.mock("@/lib/vehicles-storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/vehicles-storage")>();

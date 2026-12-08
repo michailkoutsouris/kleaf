@@ -6,7 +6,7 @@ import { EditableCollectionSection } from "@/components/ui/editable-collection-s
 import { SupplierLinkCard, type SupplierLinkDraft } from "@/components/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { chooseOnly } from "@/lib/single-choice";
@@ -56,7 +56,6 @@ const isPersistedLink = (link: EditableProductSupplierLink) =>
 export default function ProductSuppliersManager({
   product,
 }: ProductSuppliersManagerProps) {
-  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [links, setLinks] = useState<EditableProductSupplierLink[]>([]);
@@ -98,7 +97,7 @@ export default function ProductSuppliersManager({
     return () => {
       cancelled = true;
     };
-  }, [product, toast]);
+  }, [product]);
 
   const updateLink = (localId: string, patch: Partial<EditableProductSupplierLink>) => {
     setLinks((current) => {

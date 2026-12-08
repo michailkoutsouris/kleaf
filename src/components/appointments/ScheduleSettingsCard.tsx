@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 import { saveScheduleSettings } from "@/lib/appointments-storage";
 import { setBusinessTimeZone, timeZoneNames } from "@/lib/formats";
@@ -23,7 +23,6 @@ type Rules = Pick<ScheduleSettings, "slotMinutes" | "anchorMode" | "bufferMinute
 };
 
 export function ScheduleSettingsCard() {
-  const { toast } = useToast();
   const { data } = useRpcQuery<{ schedule?: ScheduleSettings; timeZone?: string }>(api.settings.getSettings, {});
   const [rules, setRules] = useState<Rules | null>(null);
   // What the business file holds, to tell whether there is anything to save.

@@ -9,7 +9,7 @@ import {
   SettingsSection,
 } from "@/components/ui/settings-panel";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import type { PaymentSettings } from "@/lib/payment-details";
 import { savePaymentSettings } from "@/lib/storage";
@@ -24,7 +24,6 @@ const FORM_ID = "payment-settings-form";
  * as text, with their RF payment reference. Clearing the IBAN removes them.
  */
 export function PaymentSettingsCard() {
-  const { toast } = useToast();
   const { data: settings } = useRpcQuery<{
     payment?: PaymentSettings | null;
   }>(api.settings.getSettings, {});

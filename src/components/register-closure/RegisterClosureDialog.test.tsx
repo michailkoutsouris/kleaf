@@ -18,9 +18,7 @@ vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
 }));
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: toastSpy }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
 // The location picker reads its list through useRpcQuery; this focused test has no QueryClient.
 const locationList = vi.hoisted(() => ({

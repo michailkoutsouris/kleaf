@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import PersonnelTable from "@/components/personnel/PersonnelTable";
 import type { Personnel } from "@/lib/storage";
 
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 const person = {
   id: "PER-1",

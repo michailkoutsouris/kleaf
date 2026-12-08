@@ -9,7 +9,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/ui/settings-panel";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 
@@ -17,7 +17,6 @@ type Props = { services: StoreCatalogItem[] };
 
 /** Each appointment topic's default duration; a staff member's own duration takes precedence. */
 export function AppointmentDurationsSettings({ services }: Props) {
-  const { toast } = useToast();
   const eligible = services.filter(
     (service) =>
       service.isActive !== false && service.isPotentialSale !== false,

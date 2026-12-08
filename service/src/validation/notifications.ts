@@ -1,10 +1,11 @@
 // Argument schemas for service/src/routes/notifications.ts. An action is kept as
 // a descriptor only: a label and an in-app route (a path, never a URL).
+import { NOTIFICATION_LIMITS as LIMITS } from "../../../src/shared/notification-limits";
 import { mutationBase, noArgs, z } from "./common";
 
 const action = z.object({
-  label: z.string().min(1).max(200),
-  to: z.string().max(500).refine((path) => /^\/(?!\/)/.test(path) && !/[\\\p{Cc}]/u.test(path), "Expected an in-app route"),
+  label: z.string().min(1).max(LIMITS.actionLabel),
+  to: z.string().max(LIMITS.route).refine((path) => /^\/(?!\/)/.test(path) && !/[\\\p{Cc}]/u.test(path), "Expected an in-app route"),
 });
 
 export const notificationsSchemas: Record<string, z.ZodTypeAny> = {
@@ -14,9 +15,9 @@ export const notificationsSchemas: Record<string, z.ZodTypeAny> = {
     ...mutationBase,
     source: z.enum(["toast", "update"]),
     kind: z.enum(["success", "error", "warning", "info"]),
-    title: z.string().min(1).max(500),
-    body: z.string().max(5_000).optional().nullable(),
-    actions: z.array(action).max(5).optional(),
+    title: z.string().min(1).max(LIMITS.title),
+    body: z.string().max(LIMITS.body).optional().nullable(),
+    actions: z.array(action).max(LIMITS.actions).optional(),
     dedupeKey: z.string().min(1).max(200)
       .refine((key) => !key.startsWith("attention:"), "Reserved notification key")
       .optional().nullable(),

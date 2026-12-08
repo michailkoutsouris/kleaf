@@ -3,7 +3,7 @@ import { desktopOnly } from "@/components/desktop/desktop-only";
 import { Button } from "@/components/ui/button";
 import { FolderOpenIcon, ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import {
@@ -25,7 +25,6 @@ function lastBackupText(last: BackupRecord | null) {
 }
 
 function BackupSettings({ api }: { api: KleafDesktop }) {
-  const { toast } = useToast();
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [busy, setBusy] = useState<"backup" | "folder" | null>(null);
 

@@ -20,7 +20,7 @@ import {
 import { STOCK_MOVEMENT_TYPE } from "@/components/inventory/inventory-ui";
 import { formatNumber } from "@/lib/formats";
 import { createStockMovement, type InventoryItem } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
@@ -73,7 +73,6 @@ const StockAdjustmentDialog = ({
 }: StockAdjustmentDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Unit tracking (strict): serial/lot detail for tracked items.
   const [serialsText, setSerialsText] = useState("");

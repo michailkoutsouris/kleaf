@@ -3,7 +3,7 @@
 // (blockedByDiscreetMode), and how anything on screen asks for the mode to be turned off.
 import { isValidElement, type ReactNode } from "react";
 
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { HIDDEN_MARK, isDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 

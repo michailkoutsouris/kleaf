@@ -16,7 +16,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatDate, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -57,7 +57,6 @@ export function ShiftsSection({
   personnel: Personnel[];
 }) {
   const uid = useId();
-  const { toast } = useToast();
   const [anchor, setAnchor] = useState(() => new Date());
   const range = weekOf(anchor);
   const { data, isPending, error, refetch } = useRpcQuery<ShiftRecord[]>(api.shifts.listShifts, {

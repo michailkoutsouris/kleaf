@@ -1,39 +1,34 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const sileo = vi.hoisted(() => ({ show: vi.fn(), dismiss: vi.fn(), clear: vi.fn() }));
-vi.mock("sileo", () => ({ sileo, Toaster: () => null }));
 const recordNotification = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
 vi.mock("@/lib/notifications-storage", () => ({ recordNotification }));
-const viewport = vi.hoisted(() => ({ mounted: true }));
-vi.mock("@/components/ui/toaster", () => ({
-  ToastBody: () => null,
-  ToastIcon: () => null,
-  toasterMounted: () => viewport.mounted,
-}));
 
-import { CONFIRMATION_MS, toast, UNTIL_DISMISSED_MS } from "./use-toast";
+import { CONFIRMATION_MS, connectToastViewport, toast, type ShownToast } from "./toast";
 
-const shown = () => sileo.show.mock.calls.at(-1)?.[0];
+const viewport = { show: vi.fn<(toast: ShownToast) => void>(), dismiss: vi.fn<(id: string) => void>() };
+const shown = () => viewport.show.mock.calls.at(-1)?.[0];
+let disconnect = () => {};
 
 describe("toast", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    viewport.mounted = true;
+    disconnect = connectToastViewport(viewport);
   });
+  afterEach(() => disconnect());
 
   it("lets a confirmation fade on its own", () => {
     toast({ title: "Saved" });
-    expect(shown()).toMatchObject({ type: "success", title: "Saved", duration: CONFIRMATION_MS });
+    expect(shown()).toMatchObject({ kind: "success", title: "Saved", duration: CONFIRMATION_MS });
   });
 
   it("keeps an error until it is dismissed", () => {
     toast({ title: "Failed", variant: "destructive" });
-    expect(shown()).toMatchObject({ type: "error", duration: UNTIL_DISMISSED_MS });
+    expect(shown()).toMatchObject({ kind: "error", duration: null });
   });
 
   it("keeps a toast with a live action until it is dismissed, but not one with a link", () => {
     toast({ title: "Deleted", actions: [{ label: "Undo", onClick: () => {} }] });
-    expect(shown()).toMatchObject({ duration: UNTIL_DISMISSED_MS });
+    expect(shown()).toMatchObject({ duration: null });
     toast({ title: "Customer saved", actions: [{ label: "Open customer", to: "/operations/customers/customer/CUS-1" }] });
     expect(shown()).toMatchObject({ duration: CONFIRMATION_MS });
   });
@@ -46,8 +41,16 @@ describe("toast", () => {
   it("gives every toast its own id, so one never replaces another", () => {
     toast({ title: "One" });
     toast({ title: "Two" });
-    const [first, second] = sileo.show.mock.calls.map(([options]) => options.id);
+    const [first, second] = viewport.show.mock.calls.map(([options]) => options.id);
     expect(first).not.toEqual(second);
+  });
+
+  it("dismisses and updates its own toast", () => {
+    const one = toast({ title: "Saving" });
+    one.update({ title: "Saved" });
+    expect(shown()).toMatchObject({ id: one.id, title: "Saved" });
+    one.dismiss();
+    expect(viewport.dismiss).toHaveBeenCalledWith(one.id);
   });
 
   it("records the toast in the notification history with its links only", () => {
@@ -74,10 +77,14 @@ describe("toast", () => {
     expect(recordNotification).toHaveBeenCalledWith(expect.objectContaining({ source: "update", dedupeKey: "update:1.2.0" }));
   });
 
-  it("records nothing while no business file is open", () => {
-    viewport.mounted = false;
+  it("records nothing with no viewport, and shows the toast once one connects", () => {
+    disconnect();
     toast({ title: "Saved" });
-    expect(sileo.show).toHaveBeenCalled();
+    expect(viewport.show).not.toHaveBeenCalled();
+    expect(recordNotification).not.toHaveBeenCalled();
+
+    disconnect = connectToastViewport(viewport);
+    expect(shown()).toMatchObject({ title: "Saved" });
     expect(recordNotification).not.toHaveBeenCalled();
   });
 
@@ -85,6 +92,6 @@ describe("toast", () => {
     recordNotification.mockReturnValueOnce(Promise.reject(new Error("locked")));
     expect(() => toast({ title: "Saved" })).not.toThrow();
     await Promise.resolve();
-    expect(sileo.show).toHaveBeenCalled();
+    expect(viewport.show).toHaveBeenCalled();
   });
 });

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   deleteServiceAppointment,
@@ -48,7 +48,6 @@ export default function ClosureDialog({
 }: Props) {
   const uid = useId();
   const fields = useFieldRegistry();
-  const { toast } = useToast();
   const [personnelId, setPersonnelId] = useState("");
   const [locationId, setLocationId] = useState("");
   const [startAt, setStartAt] = useState<Date>();

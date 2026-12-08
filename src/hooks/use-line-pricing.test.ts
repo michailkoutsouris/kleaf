@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 const { getResolvedPrices, toast } = vi.hoisted(() => ({ getResolvedPrices: vi.fn(), toast: vi.fn() }));
 
 vi.mock("@/lib/price-lists-storage", () => ({ getResolvedPrices }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 // The oracle says the first line's price is before tax.
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: () => ({ data: { prices: [{ pricesIncludeTax: false }, {}] } }),

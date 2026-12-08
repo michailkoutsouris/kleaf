@@ -8,7 +8,7 @@ const refetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: () => ({ data: undefined, error: new Error("offline"), refetch }),
 }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/hooks/use-organization-currency", () => ({ useOrganizationCurrency: () => ({ currencyCode: "EUR" }) }));
 
 describe("RecurringExpensesPanel", () => {

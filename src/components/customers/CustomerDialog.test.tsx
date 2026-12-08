@@ -9,9 +9,7 @@ const saveCustomerMock = vi.fn();
 const updateCustomerMock = vi.fn();
 const toastMock = vi.fn();
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: toastMock }),
-}));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
 
 vi.mock("@/lib/storage", () => ({
   saveCustomer: (...args: unknown[]) => saveCustomerMock(...args),

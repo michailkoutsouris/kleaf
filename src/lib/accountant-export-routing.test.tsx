@@ -19,7 +19,7 @@ vi.mock("@/lib/rpc-client", async (importOriginal) => ({
   rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
   rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
 }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 const EXPORT: AccountantExport = {
   salesRows: [

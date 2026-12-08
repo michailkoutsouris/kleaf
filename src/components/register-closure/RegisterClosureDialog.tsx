@@ -14,7 +14,7 @@ import {
   VarianceStatusBadge,
 } from "@/components/ui/reconciliation-row";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -125,7 +125,6 @@ const RegisterClosureDialog = ({
   isMultiLocation = false,
 }: RegisterClosureDialogProps) => {
   const uid = useId();
-  const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [loading, setLoading] = useState(false);
   // Optional shortcut: the day's measured income (Z total + unregistered

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { toastLinks } from "@/lib/toast-actions";
 
@@ -27,7 +27,6 @@ export function useRowDelete<T>(
   remove: (row: T, options: { cascade: boolean }) => Promise<unknown>,
   { rowId = publicIdOf, name, entityType }: RowDeleteOptions<T> = {},
 ) {
-  const { toast } = useToast();
   const [pending, setPending] = useState<T | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
