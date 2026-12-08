@@ -9,7 +9,6 @@ import {
   buildCreateSyncFields,
 } from "../lib/sync";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import { isPhonePrefixOnly, normalizePhoneToE164 } from "../../../src/shared/phone";
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
@@ -26,6 +25,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { roundMoney } from "../../../src/shared/tax-engine";
 import { softDelete } from "../local/entity-store";
 import { saleBalance } from "../local/balances";
+import { toOptionalPhone } from "../lib/normalize";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
@@ -57,18 +57,6 @@ function toRequiredAlpha3Country(value: string | undefined, label: string) {
   if (!normalized) throw new FieldError("country", `${label} is invalid`);
   return normalized;
 }
-function toOptionalE164Phone(
-  value: string | undefined,
-  context: { country?: string; countryCode?: string },
-  _label: string,
-) {
-  const next = value?.trim() ?? "";
-  if (!next || isPhonePrefixOnly(next, context)) return undefined;
-  // Phone is an optional field — never let an unparseable value reject the whole
-  // customer (which would roll back the optimistic save and lose the record). If
-  // it can't be normalized to E.164, store the cleaned raw value as-is.
-  return normalizePhoneToE164(next, context) ?? next;
-}
 
 /**
  * The fields a customer save stores, checked and normalized as the customer
@@ -85,12 +73,7 @@ function customerFields(args: Record<string, any>) {
     taxId: args.taxId?.trim() || null,
     taxOffice: args.taxOffice?.trim() || null,
     email: args.email?.trim() || null,
-    phone:
-      toOptionalE164Phone(
-        args.phone,
-        { country: args.country, countryCode: args.countryCode },
-        "Customer phone",
-      ) ?? null,
+    phone: toOptionalPhone(args.phone, { country: args.country, countryCode: args.countryCode }) ?? null,
     countryCode: args.countryCode?.trim() || null,
     address: args.address?.trim() || null,
     city: args.city?.trim() || null,

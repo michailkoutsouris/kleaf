@@ -3,11 +3,10 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import { normalizePhoneToE164 } from "../../../src/shared/phone";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { OPEN_PURCHASE_ORDER_STATUSES, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
-import { toOptionalString } from "../lib/normalize";
+import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -155,8 +154,8 @@ function supplierFields(args: Record<string, any>) {
     taxId: toOptionalString(args.taxId),
     taxOffice: toOptionalString(args.taxOffice),
     email: toOptionalString(args.email),
-    phone: toOptionalString(args.phone),
-    mobile: toOptionalString(args.mobile),
+    phone: toOptionalPhone(args.phone, { country: args.country }),
+    mobile: toOptionalPhone(args.mobile, { country: args.country }),
     website: toOptionalString(args.website),
     address: toOptionalString(args.address),
     city: toOptionalString(args.city),
@@ -252,8 +251,8 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
             fullName: contactName,
             role: toOptionalString(contact.role),
             email: toOptionalString(contact.email),
-            phone: toOptionalString(contact.phone),
-            mobile: toOptionalString(contact.mobile),
+            phone: toOptionalPhone(contact.phone, { country: args.country }),
+            mobile: toOptionalPhone(contact.mobile, { country: args.country }),
             isPrimary: Boolean(contact.isPrimary),
             notes: toOptionalString(contact.notes),
             createdAt: now,
@@ -348,8 +347,7 @@ function importedSupplier(values: Record<string, string>) {
   if (!values.name) throw new FieldError("name", "Supplier name is required");
   const country = values.country ? normalizeCountryToAlpha3(values.country) : undefined;
   if (values.country && !country) throw new FieldError("country", "Supplier country is invalid");
-  const phone = (value: string | undefined) => (value ? (normalizePhoneToE164(value, { country }) ?? value) : undefined);
-  return { ...values, email: values.email?.toLowerCase(), country, phone: phone(values.phone), mobile: phone(values.mobile) };
+  return { ...values, email: values.email?.toLowerCase(), country, phone: toOptionalPhone(values.phone, { country }), mobile: toOptionalPhone(values.mobile, { country }) };
 }
 
 const checkImportRows = (args: Record<string, any>) =>

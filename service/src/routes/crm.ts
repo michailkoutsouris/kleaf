@@ -22,6 +22,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 import { findByPublicId, softDelete } from "../local/entity-store";
+import { toOptionalPhone } from "../lib/normalize";
 
 function leadResponse(row: Lead) {
   return {
@@ -150,7 +151,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
     ...(args.customerId !== undefined ? { customerPublicId } : {}),
     contactName: String(args.contactName ?? "").trim() || null,
     companyName: String(args.companyName ?? "").trim() || null,
-    phone: String(args.phone ?? "").trim() || null,
+    phone: toOptionalPhone(args.phone) ?? null,
     email: String(args.email ?? "").trim() || null,
     source: String(args.source ?? "").trim() || null,
     valueEstimate: value,

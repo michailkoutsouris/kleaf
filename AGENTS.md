@@ -1603,6 +1603,13 @@ libphonenumber-js), the same code in the window and the local service. Country
 names on screen come from the platform in the interface language
 (`countryName` in `lib/formats.ts`).
 
+In the service every stored phone (customers, suppliers and their contacts,
+staff, leads, appointments, guests, imports) goes through `toOptionalPhone`
+(`service/src/lib/normalize.ts`): blank or a bare dialling prefix is none, a
+number that parses is stored as E.164 in its record's country, and anything
+else is kept as typed. A local number on a record with no country is kept as
+typed, never read in a guessed country. A phone never refuses its record.
+
 ## Country presets
 
 `data/country-presets.json` is the one reviewed data file of country presets

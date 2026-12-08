@@ -4,7 +4,6 @@
 import { isNull } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import { isPhonePrefixOnly, normalizePhoneToE164 } from "../../../src/shared/phone";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -15,6 +14,7 @@ import { bookings, type Booking } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { toOptionalPhone } from "../lib/normalize";
 
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -43,13 +43,6 @@ function toOptionalAlpha3Country(value: unknown, label: string) {
   if (!normalized) throw new HttpError(400, `${label} is invalid`);
   return normalized;
 }
-function toOptionalE164Phone(value: unknown, ctx: { country?: string }, label: string) {
-  const next = opt(value);
-  if (!next || isPhonePrefixOnly(next, ctx)) return undefined;
-  const normalized = normalizePhoneToE164(next, ctx);
-  if (!normalized) throw new HttpError(400, `${label} is invalid`);
-  return normalized;
-}
 
 function sortBookings(rows: Booking[]) {
   return rows.sort((l, r) => {
@@ -74,7 +67,7 @@ function buildPayload(args: Record<string, unknown>) {
     propertyName: opt(args.propertyName),
     guestName,
     guestEmail: opt(args.guestEmail) ?? "",
-    guestPhone: toOptionalE164Phone(args.guestPhone, { country: opt(args.guestCountry) }, "Guest phone"),
+    guestPhone: toOptionalPhone(args.guestPhone, { country: opt(args.guestCountry) }),
     guestCountry,
     guestTaxId: opt(args.guestTaxId),
     checkInDate,
