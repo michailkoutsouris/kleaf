@@ -522,6 +522,7 @@ export const el: Record<string, string> = {
   // Error messages
   "Couldn't save changes": "Δεν ήταν δυνατή η αποθήκευση",
   "Couldn't delete": "Δεν ήταν δυνατή η διαγραφή",
+  "Couldn't look up the customer's price": "Δεν ήταν δυνατή η εύρεση της τιμής του πελάτη",
   "Couldn't load data": "Δεν ήταν δυνατή η φόρτωση",
   "Something went wrong": "Κάτι πήγε στραβά",
   "Changes saved": "Αλλαγές αποθηκεύτηκαν",
@@ -1859,8 +1860,6 @@ export const el: Record<string, string> = {
   "Add lot": "Προσθήκη παρτίδας",
   "Leave empty to sell the oldest serials first": "Αφήστε το κενό για να πουληθούν πρώτα οι παλαιότεροι σειριακοί αριθμοί",
   "Leave empty to take the earliest-expiring lots first": "Αφήστε το κενό για να ληφθούν πρώτα οι παρτίδες που λήγουν νωρίτερα",
-  "One per line: lot number x quantity":
-    "Μία ανά γραμμή: αριθμός παρτίδας x ποσότητα",
   "Serial register": "Μητρώο σειριακών",
   "Lot register": "Μητρώο παρτίδων",
   "Look up any serial number (warranty check)":
@@ -2306,7 +2305,6 @@ export const el: Record<string, string> = {
   "Search makes": "Αναζήτηση μάρκας",
   "Search models": "Αναζήτηση μοντέλου",
   "Free text": "Ελεύθερο κείμενο",
-  "Couldn't update": "Αδυναμία ενημέρωσης",
   "Add your first repair order to track parts, labor and totals.":
     "Προσθέστε την πρώτη εντολή επισκευής για να καταγράφετε ανταλλακτικά, εργατικά και σύνολα.",
   "Add your first appointment to schedule a service slot.":
@@ -3419,7 +3417,6 @@ export const el: Record<string, string> = {
   "No repair orders for this vehicle yet.": "Δεν υπάρχουν ακόμη εντολές επισκευής για αυτό το όχημα.",
   "No sales listings yet": "Δεν υπάρχουν ακόμη αγγελίες πώλησης",
   "Order discount": "Έκπτωση εντολής",
-  "Pick when the appointment starts.": "Επιλέξτε πότε ξεκινά το ραντεβού.",
   "Recovery key and database key": "Κλειδί ανάκτησης και κλειδί βάσης δεδομένων",
   "Registration": "Ταξινόμηση",
   "Rent out a car from your rental fleet: its pickup, return and price.": "Ενοικιάστε ένα αυτοκίνητο του στόλου σας: παραλαβή, επιστροφή και τιμή.",

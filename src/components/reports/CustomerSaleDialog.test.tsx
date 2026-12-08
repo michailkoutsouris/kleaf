@@ -45,9 +45,10 @@ vi.mock("@/hooks/use-organization-currency", () => ({
 }));
 
 // A business file taxed with GST and PST, plus an exempt group.
-vi.mock("@/hooks/use-tax-settings", () => {
-  const code = (id: string, rate: number, kind = "standard") => ({ id, label: { en: id.toUpperCase() }, rate, kind, note: {}, applyOnTop: false });
-  const settings = {
+vi.mock("@/hooks/use-tax-settings", async () => {
+  const engine = await vi.importActual<typeof import("@/shared/tax-engine")>("@/shared/tax-engine");
+  const code = (id: string, rate: number, kind: import("@/shared/tax-engine").TaxKind = "standard") => ({ id, label: { en: id.toUpperCase() }, rate, kind, note: {}, applyOnTop: false });
+  const settings: import("@/shared/tax-engine").TaxSettings = {
     taxCodes: [code("gst", 5), code("pst", 7), code("exempt", 0, "exempt")],
     taxGroups: [
       { id: "gst-pst", label: { en: "GST + PST" }, codes: ["gst", "pst"] },
@@ -57,7 +58,16 @@ vi.mock("@/hooks/use-tax-settings", () => {
     defaultTaxGroup: "gst",
   };
   return {
-    useTaxSettings: () => ({ settings, pricesIncludeTax: true, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }),
+    useTaxSettings: () => ({
+      settings,
+      pricesIncludeTax: true,
+      loaded: true,
+      language: "en",
+      wording: (w: Record<string, string>) => w?.en ?? "",
+      groupLabel: (id: string | null) => settings.taxGroups.find((group) => group.id === id)?.label.en ?? "No tax",
+      lineTaxes: (amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) =>
+        engine.computeLineTaxes(settings, { amount: engine.roundMoney(amount), pricesIncludeTax, taxGroupId: engine.lineTaxGroupId(settings, ...groups) }),
+    }),
   };
 });
 
@@ -89,6 +99,7 @@ const setCustomers = (list: Array<{ id: string; full_name: string; tax_group_id?
 
 describe("CustomerSaleDialog", () => {
   it("surfaces backend stock shortage messages on save", async () => {
+    const user = userEvent.setup();
     setCustomers([]);
     getCatalogItems.mockResolvedValue([
       {
@@ -127,9 +138,8 @@ describe("CustomerSaleDialog", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /add sale/i })).toBeInTheDocument();
     });
-    await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Olive Oil");
-    });
+    await pickItem(user, "Olive Oil");
+    expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Olive Oil");
 
     fireEvent.click(screen.getByRole("button", { name: /add sale/i }));
 
@@ -149,6 +159,12 @@ describe("CustomerSaleDialog", () => {
 const openTaxGroup = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole("button", { name: "Tax group and note" }));
   return screen.findByRole("combobox", { name: "Tax group" });
+};
+
+/** A new sale opens on an empty line: pick its item. */
+const pickItem = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await user.click(await screen.findByRole("combobox", { name: /Catalog item/ }));
+  await user.click(await screen.findByRole("option", { name: new RegExp(name) }));
 };
 
 /** The amount shown beside a summary label. */
@@ -195,6 +211,7 @@ describe("CustomerSaleDialog validation", () => {
     getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     saveCustomerSale.mockClear();
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pickItem(user, "Olive Oil");
 
     const quantity = await screen.findByRole("spinbutton", { name: /Quantity/ });
     await user.clear(quantity);
@@ -208,6 +225,42 @@ describe("CustomerSaleDialog validation", () => {
     // Corrected, the reason goes.
     await user.type(quantity, "2");
     expect(screen.queryByText("Quantity must be greater than zero")).not.toBeInTheDocument();
+  });
+
+  it("opens a new sale on an empty line and refuses to save it unpicked", async () => {
+    const user = userEvent.setup();
+    setCustomers([]);
+    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    saveCustomerSale.mockClear();
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    const picker = await screen.findByRole("combobox", { name: /Catalog item/ });
+    await waitFor(() => expect(getCatalogItems).toHaveBeenCalled());
+    expect(picker).not.toHaveTextContent("Olive Oil");
+    await user.click(screen.getByRole("button", { name: /add sale/i }));
+
+    expect(await screen.findByText("Select a catalog item")).toBeInTheDocument();
+    expect(saveCustomerSale).not.toHaveBeenCalled();
+  });
+
+  it("keeps the other lines' errors when a line is removed", async () => {
+    const user = userEvent.setup();
+    setCustomers([]);
+    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pickItem(user, "Olive Oil");
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+
+    // The second line has no item; the first one's quantity is cleared.
+    await user.clear(screen.getAllByRole("spinbutton", { name: /Quantity/ })[0]);
+    await user.click(screen.getByRole("button", { name: /add sale/i }));
+    expect(await screen.findByText("Quantity must be greater than zero")).toBeInTheDocument();
+    expect(screen.getByText("Select a catalog item")).toBeInTheDocument();
+
+    // The first line goes: the second line, now first, still says what is wrong with it.
+    await user.click(screen.getAllByRole("button", { name: "Remove item" })[0]);
+    expect(screen.queryByText("Quantity must be greater than zero")).not.toBeInTheDocument();
+    expect(screen.getByText("Select a catalog item")).toBeInTheDocument();
   });
 });
 
@@ -242,7 +295,7 @@ describe("CustomerSaleDialog taxes", () => {
     getCatalogItems.mockResolvedValue([widget]);
     saveCustomerSale.mockResolvedValue(undefined);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
-
+    await pickItem(user, "Widget");
     const taxGroup = await openTaxGroup(user);
     // 11.20 with GST 5% + PST 7% included: 1.20 of tax.
     expect(taxGroup).toHaveTextContent("Automatic: GST + PST");
@@ -273,7 +326,7 @@ describe("CustomerSaleDialog taxes", () => {
     setCustomers([{ id: "CUS-EXPORT01", full_name: "Exporter", tax_group_id: "exempt" }]);
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
-
+    await pickItem(user, "Widget");
     await openTaxGroup(user);
     await user.click(screen.getByRole("combobox", { name: "Customer" }));
     await user.click(await screen.findByRole("option", { name: "Exporter" }));
@@ -287,7 +340,7 @@ describe("CustomerSaleDialog taxes", () => {
     setCustomers([{ id: "CUS-TRADE001", full_name: "Trade buyer" }]);
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
-
+    await pickItem(user, "Widget");
     await openTaxGroup(user);
     expect(amountBeside("Line total")).toHaveTextContent("€11.20");
     await user.click(screen.getByRole("combobox", { name: "Customer" }));

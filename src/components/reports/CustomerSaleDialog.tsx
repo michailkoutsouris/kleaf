@@ -1,14 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import { EmptyLine } from "@/components/ui/state";
-import { keepPreviousData } from "@tanstack/react-query";
-import {
-  getCreditStatus,
-  getResolvedPrices,
-  type CreditStatus,
-  type ResolvedPricesResult,
-} from "@/lib/price-lists-storage";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
+import { getCreditStatus, type CreditStatus } from "@/lib/price-lists-storage";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -51,7 +43,7 @@ import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { computeLineTaxes, lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
+import { useLinePricing } from "@/hooks/use-line-pricing";
 import { sanitizeText } from "@/lib/sanitize";
 import { customerSaleSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
@@ -60,6 +52,8 @@ import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
 
 type DraftSaleItem = {
+  /** Stable for the life of the draft: errors and React keys follow the line, not its position. */
+  key: string;
   id?: string;
   catalogItemId: string | "";
   quantity: string;
@@ -75,7 +69,7 @@ type DraftSaleItem = {
   showMore: boolean;
 };
 
-/** What is wrong with the form, by field: "items", or a line's field as `${index}.${field}`. */
+/** What is wrong with the form, by field: "items", or a line's field as `${row.key}.${field}`. */
 type SaleErrors = Record<string, string>;
 const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"] as const;
 
@@ -108,7 +102,7 @@ const CustomerSaleDialog = ({
   const uid = useId();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
-  const { settings: taxSettings, pricesIncludeTax: catalogPricesIncludeTax, wording } = useTaxSettings();
+  const { groupLabel } = useTaxSettings();
   /** "" for a sale to an unknown customer. */
   const [customerId, setCustomerId] = useState("");
   const [date, setDate] = useState("");
@@ -187,6 +181,7 @@ const CustomerSaleDialog = ({
       );
       setNotes(sale.notes || "");
       const mappedItems = (sale.items || []).map((item) => ({
+        key: newRowKey(),
         id: item.id,
         catalogItemId: item.catalogItemId,
         quantity: item.quantity?.toString() ?? "1",
@@ -209,7 +204,8 @@ const CustomerSaleDialog = ({
       setPaymentStatus("paid");
       setPaidAmountInput("");
       setNotes("");
-      setItemRows([]);
+      // An empty line to fill, not a guessed item: a quick save must not sell something unpicked.
+      setItemRows([createDraftItem()]);
     }
   });
 
@@ -224,19 +220,6 @@ const CustomerSaleDialog = ({
       setCatalogLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (!open || sale || !catalogItems.length) {
-      return;
-    }
-    if (itemRows.length === 0) {
-      const defaultItem =
-        catalogItems.find((entry) => entry.isActive) ?? catalogItems[0];
-      if (defaultItem) {
-        setItemRows([createDraftItem(defaultItem)]);
-      }
-    }
-  }, [catalogItems, open, sale, itemRows.length]);
 
   const handleSave = async () => {
     if (!date) {
@@ -254,14 +237,14 @@ const CustomerSaleDialog = ({
     // Each field says what is wrong under itself; the first one takes the focus.
     const refused: SaleErrors = {};
     if (!itemRows.length) refused.items = t("Add at least one product or service");
-    itemRows.forEach((row, index) => {
-      if (!row.catalogItemId) refused[`${index}.catalogItemId`] = t("Select a catalog item");
+    itemRows.forEach((row) => {
+      if (!row.catalogItemId) refused[`${row.key}.catalogItemId`] = t("Select a catalog item");
       const quantity = Number(row.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0) refused[`${index}.quantity`] = t("Quantity must be greater than zero");
+      if (!Number.isFinite(quantity) || quantity <= 0) refused[`${row.key}.quantity`] = t("Quantity must be greater than zero");
       const unitPrice = Number(row.unitPrice);
-      if (!Number.isFinite(unitPrice) || unitPrice <= 0) refused[`${index}.unitPrice`] = t("Unit price must be valid");
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) refused[`${row.key}.unitPrice`] = t("Unit price must be valid");
       const discountAmount = Number(row.discountAmount || 0);
-      if (!Number.isFinite(discountAmount) || discountAmount < 0) refused[`${index}.discountAmount`] = t("Discount must be zero or positive");
+      if (!Number.isFinite(discountAmount) || discountAmount < 0) refused[`${row.key}.discountAmount`] = t("Discount must be zero or positive");
     });
     setErrors(refused);
     if (fields.focusFirstInvalid(refused)) return;
@@ -371,25 +354,8 @@ const CustomerSaleDialog = ({
 
   const handleAddItem = () => {
     if (!hasCatalogItems) return;
-    const defaultItem =
-      catalogItems.find((entry) => entry.isActive) ?? catalogItems[0];
-    setItemRows((prev) => [...prev, createDraftItem(defaultItem)]);
+    setItemRows((prev) => [...prev, createDraftItem()]);
     clearError("items");
-  };
-
-  // Customer-specific pricing: ask the server's price oracle for the line's
-  // unit price (tier / % adjustment); default prices are left untouched.
-  const resolveRowPrice = (index: number, catalogItemId: string, quantity: number) => {
-    const custId = customerId || undefined;
-    if (!custId || !catalogItemId) return;
-    void getResolvedPrices(custId, [{ catalogItemId, quantity: quantity > 0 ? quantity : 1 }])
-      .then((res) => {
-        const p = res.prices[0];
-        if (p?.unitPrice != null && p.source !== "default") {
-          updateItemRow(index, { unitPrice: String(p.unitPrice) });
-        }
-      })
-      .catch(() => undefined); // pricing hint only — never block the dialog
   };
 
   const updateItemRow = (index: number, updates: Partial<DraftSaleItem>) => {
@@ -411,51 +377,26 @@ const CustomerSaleDialog = ({
       serials: "",
       lots: [],
     });
-    const row = itemRows[index];
-    resolveRowPrice(index, value, Number(row?.quantity) || 1);
+    pricing.customerPrice(value, Number(itemRows[index]?.quantity) || 1, (unitPrice) => updateItemRow(index, { unitPrice }));
   };
 
   const handleRemoveItem = (index: number) => {
+    const removed = itemRows[index];
     setItemRows((prev) => prev.filter((_, idx) => idx !== index));
-    setErrors({}); // the lines below move up: an error would point at the wrong one
+    if (removed) LINE_FIELDS.forEach((field) => clearError(`${removed.key}.${field}`));
   };
 
   const selectedCustomer = customer.records.find((c) => c.id === customerId);
-  /** The group a line gets when it names none: the customer's, else the item's, else the business default. */
-  const automaticTaxGroup = (row: DraftSaleItem) =>
-    lineTaxGroupId(taxSettings, selectedCustomer?.tax_group_id, catalogMap.get(row.catalogItemId)?.taxGroupId);
-  const taxGroupLabel = (id: string | null) =>
-    wording(taxSettings.taxGroups?.find((group) => group.id === id)?.label) || t("No tax");
-
-  // Whether each line's price includes tax: the price oracle's answer for the
-  // customer's list (a catalog price follows the business default), as the
-  // local service saves the line.
-  const { data: pricing } = useRpcQuery<ResolvedPricesResult>(
-    api.priceLists.getResolvedPrices,
-    {
-      customerId: customerId || undefined,
-      lines: itemRows.map((row) => ({ catalogItemId: row.catalogItemId || undefined, quantity: Number(row.quantity) || 1 })),
-    },
-    { enabled: open, placeholderData: keepPreviousData },
-  );
-
-  // The same engine the local service saves the line with.
-  const calculateLineTaxes = (row: DraftSaleItem, index: number) => {
-    const quantity = Number(row.quantity) || 0;
-    const unitPrice = Number(row.unitPrice) || 0;
-    const discount = Number(row.discountAmount) || 0;
-    return computeLineTaxes(taxSettings, {
-      amount: Math.max(0, roundMoney(quantity * unitPrice - discount)),
-      pricesIncludeTax: pricing?.prices[index]?.pricesIncludeTax ?? catalogPricesIncludeTax,
-      taxGroupId: row.taxGroupId || automaticTaxGroup(row),
-    });
-  };
-
-  const lineTaxes = itemRows.map(calculateLineTaxes);
-  // Totals are the sums of the rounded lines.
-  const saleTotal = roundMoney(lineTaxes.reduce((sum, line) => sum + line.gross, 0));
-  const saleTax = roundMoney(lineTaxes.reduce((sum, line) => sum + line.tax, 0));
-  const saleNet = roundMoney(lineTaxes.reduce((sum, line) => sum + line.net, 0));
+  const pricing = useLinePricing({
+    open,
+    customerId,
+    customerTaxGroupId: selectedCustomer?.tax_group_id,
+    itemTaxGroupId: (id) => catalogMap.get(id)?.taxGroupId,
+    lines: itemRows,
+  });
+  const lineTaxes = pricing.taxes;
+  const saleTotal = pricing.gross;
+  const automaticTaxGroup = (row: DraftSaleItem) => pricing.automaticTaxGroup(row.catalogItemId);
 
   // Soft credit check (warn-only) + customer-specific re-pricing when the
   // selected customer changes.
@@ -490,7 +431,13 @@ const CustomerSaleDialog = ({
     setCatalogItems((prev) =>
       prev.some((item) => item.id === created.id) ? prev : [...prev, created],
     );
-    setItemRows((prev) => [...prev, createDraftItem(created)]);
+    // It fills the first unpicked line, so the new sale's empty line is not left behind.
+    setItemRows((prev) => {
+      const empty = prev.findIndex((row) => !row.catalogItemId);
+      if (empty < 0) return [...prev, createDraftItem(created)];
+      return prev.map((row, idx) => (idx === empty ? { ...createDraftItem(created), key: row.key } : row));
+    });
+    clearError("items");
   };
 
   const sidecarActions: SidecarAction[] = [
@@ -563,10 +510,10 @@ const CustomerSaleDialog = ({
                 const { gross: lineTotal, tax: lineTax } = lineTaxes[index];
                 const moreId = `${uid}-sale-line-more-${index}`;
                 return (
-                  <LineItemRow key={index}>
+                  <LineItemRow key={row.key}>
                     <LineItemFields>
                       <ProductPicker
-                        name={`${index}.catalogItemId`}
+                        name={`${row.key}.catalogItemId`}
                         label={t("Catalog item")}
                         required
                         items={productItems}
@@ -574,12 +521,12 @@ const CustomerSaleDialog = ({
                         onChange={(value) => {
                           if (!value) return;
                           handleCatalogChange(index, value);
-                          clearError(`${index}.catalogItemId`);
+                          clearError(`${row.key}.catalogItemId`);
                         }}
-                        error={Boolean(errors[`${index}.catalogItemId`])}
-                        aria-describedby={invalid(`${index}.catalogItemId`)["aria-describedby"]}
+                        error={Boolean(errors[`${row.key}.catalogItemId`])}
+                        aria-describedby={invalid(`${row.key}.catalogItemId`)["aria-describedby"]}
                       />
-                      <Field name={`${index}.quantity`}>
+                      <Field name={`${row.key}.quantity`}>
                         <FieldLabel htmlFor={`${uid}-sale-line-quantity-${index}`} required>
                           {t("Quantity")}
                         </FieldLabel>
@@ -592,14 +539,16 @@ const CustomerSaleDialog = ({
                           value={row.quantity}
                           onChange={(e) => {
                             updateItemRow(index, { quantity: e.target.value });
-                            clearError(`${index}.quantity`);
+                            clearError(`${row.key}.quantity`);
                           }}
-                          onBlur={(e) => resolveRowPrice(index, row.catalogItemId, Number(e.target.value))}
+                          onBlur={(e) =>
+                            pricing.customerPrice(row.catalogItemId, Number(e.target.value), (unitPrice) => updateItemRow(index, { unitPrice }))
+                          }
                           aria-required="true"
-                          {...invalid(`${index}.quantity`)}
+                          {...invalid(`${row.key}.quantity`)}
                         />
                       </Field>
-                      <Field name={`${index}.unitPrice`}>
+                      <Field name={`${row.key}.unitPrice`}>
                         <FieldLabel htmlFor={`${uid}-sale-line-price-${index}`} required>
                           {t("Unit price")}
                         </FieldLabel>
@@ -612,13 +561,13 @@ const CustomerSaleDialog = ({
                           value={row.unitPrice}
                           onChange={(e) => {
                             updateItemRow(index, { unitPrice: e.target.value });
-                            clearError(`${index}.unitPrice`);
+                            clearError(`${row.key}.unitPrice`);
                           }}
                           aria-required="true"
-                          {...invalid(`${index}.unitPrice`)}
+                          {...invalid(`${row.key}.unitPrice`)}
                         />
                       </Field>
-                      <Field name={`${index}.discountAmount`}>
+                      <Field name={`${row.key}.discountAmount`}>
                         <FieldLabel htmlFor={`${uid}-sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
                           id={`${uid}-sale-line-discount-${index}`}
@@ -629,9 +578,9 @@ const CustomerSaleDialog = ({
                           value={row.discountAmount}
                           onChange={(e) => {
                             updateItemRow(index, { discountAmount: e.target.value });
-                            clearError(`${index}.discountAmount`);
+                            clearError(`${row.key}.discountAmount`);
                           }}
-                          {...invalid(`${index}.discountAmount`)}
+                          {...invalid(`${row.key}.discountAmount`)}
                         />
                       </Field>
                       <Field>
@@ -665,15 +614,15 @@ const CustomerSaleDialog = ({
                     </LineItemFields>
 
                     {/* The line's reasons, together: a column 88px wide cannot hold one. */}
-                    {LINE_FIELDS.some((field) => errors[`${index}.${field}`]) ? (
-                      <div className="grid gap-0.5">{LINE_FIELDS.map((field) => <span key={field}>{reason(`${index}.${field}`)}</span>)}</div>
+                    {LINE_FIELDS.some((field) => errors[`${row.key}.${field}`]) ? (
+                      <div className="grid gap-0.5">{LINE_FIELDS.map((field) => <span key={field}>{reason(`${row.key}.${field}`)}</span>)}</div>
                     ) : null}
 
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="min-w-0 truncate">{getCatalogHelperText(catalog)}</span>
                       <span className="flex shrink-0 items-baseline gap-1.5">
                         {/* What the line is taxed with shows without opening it. */}
-                        <span>{taxGroupLabel(row.taxGroupId || automaticTaxGroup(row))} ·</span>
+                        <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))} ·</span>
                         <span>{t("Tax")}</span>
                         <Figure>{formatMoney(lineTax, organizationCurrency)}</Figure>
                       </span>
@@ -687,7 +636,7 @@ const CustomerSaleDialog = ({
                             id={`${uid}-sale-line-tax-group-${index}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}
-                            inheritLabel={`${t("Automatic")}: ${taxGroupLabel(automaticTaxGroup(row))}`}
+                            inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}
                           />
                         </Field>
                         <Field>
@@ -747,8 +696,8 @@ const CustomerSaleDialog = ({
             </Button>
             {itemRows.length > 0 ? (
               <LineItemTotals>
-                <LineItemTotalRow label={t("Net")} value={formatMoney(saleNet, organizationCurrency)} />
-                <LineItemTotalRow label={t("Total tax")} value={formatMoney(saleTax, organizationCurrency)} />
+                <LineItemTotalRow label={t("Net")} value={formatMoney(pricing.net, organizationCurrency)} />
+                <LineItemTotalRow label={t("Total tax")} value={formatMoney(pricing.tax, organizationCurrency)} />
                 <LineItemTotalRow total label={t("Total")} value={formatMoney(saleTotal, organizationCurrency)} />
               </LineItemTotals>
             ) : null}
@@ -827,7 +776,11 @@ const CustomerSaleDialog = ({
 
 export default CustomerSaleDialog;
 
+let rowKeySeed = 0;
+const newRowKey = () => `line-${++rowKeySeed}`;
+
 const createDraftItem = (catalog?: StoreCatalogItem): DraftSaleItem => ({
+  key: newRowKey(),
   catalogItemId: catalog?.id ?? "",
   quantity: "1",
   unitPrice: catalog ? catalog.defaultPrice.toString() : "",

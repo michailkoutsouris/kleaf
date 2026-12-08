@@ -288,6 +288,7 @@ export const en: Record<string, string> = {
   // Error messages
   "Couldn't save changes": "Couldn't save changes",
   "Couldn't delete": "Couldn't delete",
+  "Couldn't look up the customer's price": "Couldn't look up the customer's price",
   "Couldn't load data": "Couldn't load data",
   "Something went wrong": "Something went wrong",
   "Changes saved": "Changes saved",
@@ -1584,7 +1585,6 @@ export const en: Record<string, string> = {
   "Search makes": "Search makes",
   "Search models": "Search models",
   "Free text": "Free text",
-  "Couldn't update": "Couldn't update",
   "Add your first repair order to track parts, labor and totals.":
     "Add your first repair order to track parts, labor and totals.",
   "Add your first appointment to schedule a service slot.":
@@ -2224,7 +2224,6 @@ export const en: Record<string, string> = {
   "Add lot": "Add lot",
   "Leave empty to sell the oldest serials first": "Leave empty to sell the oldest serials first",
   "Leave empty to take the earliest-expiring lots first": "Leave empty to take the earliest-expiring lots first",
-  "One per line: lot number x quantity": "One per line: lot number x quantity",
   "Serial register": "Serial register",
   "Lot register": "Lot register",
   "Look up any serial number (warranty check)":
@@ -3356,7 +3355,6 @@ export const en: Record<string, string> = {
   "No repair orders for this vehicle yet.": "No repair orders for this vehicle yet.",
   "No sales listings yet": "No sales listings yet",
   "Order discount": "Order discount",
-  "Pick when the appointment starts.": "Pick when the appointment starts.",
   "Recovery key and database key": "Recovery key and database key",
   "Registration": "Registration",
   "Rent out a car from your rental fleet: its pickup, return and price.": "Rent out a car from your rental fleet: its pickup, return and price.",
