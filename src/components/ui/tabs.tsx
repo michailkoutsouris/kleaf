@@ -2,6 +2,7 @@ import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
 
+import { INDICATOR_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const Tabs = TabsPrimitive.Root;
@@ -214,11 +215,7 @@ const TabsList = React.forwardRef<
         )}
         initial={false}
         animate={animateTarget}
-        transition={{
-          type: "spring",
-          stiffness: 400,
-          damping: 40,
-        }}
+        transition={INDICATOR_SPRING}
       />
     </TabsPrimitive.List>
   );

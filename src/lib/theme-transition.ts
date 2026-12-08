@@ -10,6 +10,8 @@
  * user prefers reduced motion.
  */
 
+import { prefersReducedMotion } from "@/lib/motion";
+
 interface ThemeTransitionOptions {
   /** X coordinate (clientX) the reveal originates from */
   x: number;
@@ -26,7 +28,7 @@ export function triggerThemeTransition({
 }: ThemeTransitionOptions): void {
   // Instant switch when reduced-motion is preferred or API is unavailable
   if (
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    prefersReducedMotion() ||
     !document.startViewTransition
   ) {
     applyTheme();

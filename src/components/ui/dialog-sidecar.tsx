@@ -13,6 +13,7 @@ import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon } from "@/compon
 import { useReturnFocus } from "@/components/ui/return-focus";
 import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**
@@ -99,7 +100,7 @@ function useGlideOnMove(ref: React.RefObject<HTMLElement | null>, trigger: unkno
     from.current = null;
     const to = node ? layoutPosition(node) : null;
     if (!node || !start || !to || typeof node.animate !== "function") return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     const dx = start.x - to.x;
     const dy = start.y - to.y;
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type PointerEvent } from 
 
 import { t } from "@/lib/i18n";
 
+// --dur-hold in index.css draws the same 2s fill.
 export const HOLD_TIME = 2000;
 const POINTER_SLOP = 10;
 

@@ -6,12 +6,6 @@
    on a canvas (UnlockPattern.tsx) and a panel that sits on the mosaic's grid.
    Screens only change what is inside the panel. */
 
-:root {
-  /* A whole scene changing (the gate opening onto the app): the one move
-     longer than --dur-slow, because the entire window takes part in it. */
-  --dur-scene: 480ms;
-}
-
 @layer components {
   .kleaf-gate {
     --gate-window-surface: hsl(var(--background));

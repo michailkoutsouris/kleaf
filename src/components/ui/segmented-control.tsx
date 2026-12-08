@@ -9,6 +9,7 @@ import {
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
+import { INDICATOR_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export type SegmentedControlItem<T extends string> = {
@@ -149,7 +150,7 @@ export function SegmentedControl<T extends string>({
         transition={
           reducedMotion
             ? { duration: 0 }
-            : { type: "spring", stiffness: 400, damping: 40 }
+            : INDICATOR_SPRING
         }
       />
       {items.map((item) => {

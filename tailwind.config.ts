@@ -3,21 +3,9 @@ import animate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
-  content: [
-    "./src/**/*.{ts,tsx}",
-    "./pages/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./app/**/*.{ts,tsx}",
-  ],
+  content: ["./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
-    container: {
-      center: true,
-      padding: "1.25rem",
-      screens: {
-        "2xl": "1560px",
-      },
-    },
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)"],
@@ -67,7 +55,6 @@ export default {
           selected: "hsl(var(--fill-selected))",
           sunken: "hsl(var(--fill-sunken))",
         },
-        focus: "hsl(var(--focus) / <alpha-value>)",
         primary: {
           DEFAULT: "hsl(var(--primary) / <alpha-value>)",
           foreground: "hsl(var(--primary-foreground) / <alpha-value>)",
@@ -143,31 +130,21 @@ export default {
         loader: "var(--z-loader)",
         tooltip: "var(--z-tooltip)",
       },
+      // `transition-colors` leaves the background out: a hover wash that faded
+      // out would trail behind the pointer across dense rows. A background that
+      // should fade (a drop target, a step filling) names it: transition-[…,background-color].
+      transitionProperty: {
+        colors: "color, border-color, text-decoration-color, fill, stroke",
+      },
       transitionTimingFunction: {
         kleaf: "var(--ease)",
-        "kleaf-in": "var(--ease-in)",
         "kleaf-in-out": "var(--ease-in-out)",
-        "kleaf-spring": "var(--ease-spring)",
       },
       transitionDuration: {
         instant: "var(--dur-instant)",
         fast: "var(--dur-fast)",
         med: "var(--dur-med)",
         slow: "var(--dur-slow)",
-      },
-      keyframes: {
-        "fade-in-up": {
-          from: { opacity: "0", transform: "translateY(8px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        "fade-in": {
-          from: { opacity: "0" },
-          to: { opacity: "1" },
-        },
-      },
-      animation: {
-        "fade-in-up": "fade-in-up var(--dur-med) var(--ease)",
-        "fade-in": "fade-in var(--dur-fast) var(--ease)",
       },
     },
   },

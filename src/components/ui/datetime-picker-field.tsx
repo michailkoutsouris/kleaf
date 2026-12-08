@@ -200,7 +200,7 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
                 className={cn(
                   // Inset pill (not full column width) so the dividers between
                   // the calendar and the columns stay visible behind it.
-                  "flex h-8 w-full shrink-0 items-center justify-center rounded-md text-sm font-normal transition-colors",
+                  "flex h-8 w-full shrink-0 items-center justify-center rounded-md text-sm font-normal transition-colors duration-fast ease-kleaf",
                   active
                     ? "bg-primary text-primary-foreground"
                     : "text-foreground hover:bg-fill-hover",

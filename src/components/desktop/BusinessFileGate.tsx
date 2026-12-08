@@ -30,7 +30,7 @@ import { WarningCircleIcon, ArrowLeftIcon, ArrowRightIcon, FolderOpenIcon, LockI
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { StepProgress } from "@/components/ui/steps";
 import { hasTrafficLights, useWindowState, WindowControls } from "./WindowControls";
-import { GateBackdrop, motionMs, prefersReducedMotion } from "./UnlockPattern";
+import { GateBackdrop } from "./UnlockPattern";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
 import {
@@ -44,6 +44,7 @@ import {
   type KleafDesktop,
 } from "@/lib/desktop";
 import { LANGUAGES, t, useLanguage, type Language } from "@/lib/i18n";
+import { motionMs, prefersReducedMotion } from "@/lib/motion";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
 import { SunIcon, MoonIcon, MonitorIcon, GlobeIcon } from "@/components/ui/phosphor-icons";
 
@@ -148,7 +149,7 @@ function GateStage({
   // The leave animation ends the scene; the timer is for a window that never runs it.
   useEffect(() => {
     if (!leaving) return;
-    const timer = window.setTimeout(onLeft, motionMs("--dur-scene", 480) + motionMs("--dur-slow", 320) + 400);
+    const timer = window.setTimeout(onLeft, motionMs("--dur-scene") + motionMs("--dur-slow") + 400);
     return () => window.clearTimeout(timer);
   }, [leaving, onLeft]);
 
@@ -200,7 +201,7 @@ function GateStage({
       const drop = () => picture.remove();
       picture
         .animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate3d(${-travel}px, 0, 0)` }], {
-          duration: motionMs("--dur-fast", 150),
+          duration: motionMs("--dur-fast"),
           easing: easing("--ease-in", "ease-in"),
           fill: "forwards",
         })
@@ -210,7 +211,7 @@ function GateStage({
       const height = frame.getBoundingClientRect().height;
       if (Math.abs(height - from.panelHeight) > 1) {
         frame.animate([{ height: `${from.panelHeight}px` }, { height: `${height}px` }], {
-          duration: motionMs("--dur-slow", 320),
+          duration: motionMs("--dur-slow"),
           easing: easing("--ease-in-out", "ease-in-out"),
         });
       }
