@@ -151,18 +151,6 @@ export function statusOptions<T extends string>(
   }));
 }
 
-/** Half-hour slots for a pickup or return time. */
-export const TIME_SLOT_OPTIONS: string[] = Array.from({ length: 48 }, (_, slot) =>
-  `${String(Math.floor(slot / 2)).padStart(2, "0")}:${slot % 2 ? "30" : "00"}`,
-);
-
-/** "YYYY-MM-DD" and "HH:mm" as one local date-time; a missing time is 10:00. */
-export function combineDateTime(date: string, time: string): string {
-  if (!date) return "";
-  const safeTime = time && /^\d{2}:\d{2}$/.test(time) ? time : "10:00";
-  return `${date}T${safeTime}`;
-}
-
 export function translateLabel<T extends string>(
   map: Record<T, string>,
   value: T | undefined,

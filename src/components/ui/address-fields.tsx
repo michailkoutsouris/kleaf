@@ -1,4 +1,4 @@
-import { CountryDropdown } from "@/components/ui/country-dropdown";
+import { CountryPicker } from "@/components/ui/country-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
@@ -55,16 +55,14 @@ export function AddressFields({
         {text("city", t("City"), t("Enter city"), 100)}
         {text("postalCode", t("Postal Code"), t("Enter postal code"), 20)}
         {value.region !== undefined ? text("region", t("Region"), t("Enter region"), 100) : null}
-        <Field>
-          <FieldLabel htmlFor={`${idPrefix}-country`}>{t("Country")}</FieldLabel>
-          <CountryDropdown
-            id={`${idPrefix}-country`}
-            defaultValue={value.country}
-            allowClear={!countryRequired}
-            disabled={disabled}
-            onChange={(country) => onChange({ country: country?.alpha3 ?? "" })}
-          />
-        </Field>
+        <CountryPicker
+          id={`${idPrefix}-country`}
+          label={t("Country")}
+          value={value.country}
+          clearable={!countryRequired}
+          disabled={disabled}
+          onChange={(country) => onChange({ country })}
+        />
       </div>
     </div>
   );

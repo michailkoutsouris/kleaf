@@ -14,14 +14,14 @@ export interface ProductPickerItem {
   inactive?: boolean;
 }
 
-type ProductPickerProps = Omit<EntityPickerProps, "options"> & { items: ProductPickerItem[] };
+type ProductPickerProps = Omit<EntityPickerProps, "options" | "searchPlaceholder" | "emptyLabel"> & { items: ProductPickerItem[] };
 
 /**
  * THE product selector: every place that picks a product, a service or an inventory item (a
  * line, a component, a bundle item, a price tier) uses it, so all of them search and read alike.
  * To add on pick, pass no `value` and act in `onChange`.
  */
-export function ProductPicker({ items, ...props }: ProductPickerProps) {
+export function ProductPicker({ items, placeholder, ...props }: ProductPickerProps) {
   const options = useMemo(
     () =>
       items.map((item) => ({
@@ -31,5 +31,13 @@ export function ProductPicker({ items, ...props }: ProductPickerProps) {
       })),
     [items],
   );
-  return <EntityPicker options={options} {...props} />;
+  return (
+    <EntityPicker
+      {...props}
+      options={options}
+      placeholder={placeholder ?? t("Select item")}
+      searchPlaceholder={t("Search...")}
+      emptyLabel={t("No matches")}
+    />
+  );
 }

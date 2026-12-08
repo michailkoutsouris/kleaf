@@ -1533,12 +1533,6 @@ a:hover .kleaf-animated-plus-mark {
   }
 }
 
-/* A picker (a button that opens a list or a calendar) whose field was refused
-   takes the red edge an invalid input has; its wrapper says so. */
-[data-field-invalid="true"] button:is([role="combobox"], [aria-haspopup="dialog"]) {
-  border-color: hsl(var(--destructive));
-}
-
 .kleaf-dialog-dismiss {
   position: absolute;
   z-index: 3;

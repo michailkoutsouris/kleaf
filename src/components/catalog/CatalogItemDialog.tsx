@@ -46,11 +46,11 @@ import CatalogManualTemplateFields, {
 } from "./CatalogManualTemplateFields";
 import ProductSuppliersManager from "./ProductSuppliersManager";
 import ProductBundleManager from "./ProductBundleManager";
-import { LocationSelect } from "@/components/locations/LocationSelect";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
-import { LocationDialog } from "@/components/locations/LocationDialog";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -132,6 +132,7 @@ const CatalogItemDialog = ({
   // Bumped after a quick-add, so the components and suppliers lists load the new record.
   const [listsVersion, setListsVersion] = useState(0);
   const [locationId, setLocationId] = useState("");
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ customName?: string; defaultPrice?: string }>({});
   // The owner decides the item type; a template or classification code only suggests it.
@@ -368,18 +369,7 @@ const CatalogItemDialog = ({
           render: ({ close }) => <SupplierDialog open onClose={close} onSaved={(created) => created && refreshLists()} />,
         } satisfies SidecarAction]
       : []),
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(saved) => setLocationId(saved.publicId)}
-        />
-      ),
-    },
+    location.quickAdd,
   ];
 
   return (
@@ -486,12 +476,12 @@ const CatalogItemDialog = ({
             </Field>
           </div>
 
-          <LocationSelect
-            value={locationId}
-            onChange={setLocationId}
+          <EntityPicker
+            {...location.picker}
             id={`${uid}-catalog-item-location`}
+            label={t("Location")}
+            required
             disabled={isManagedFromInventory}
-            showQuickAdd={false}
           />
 
           <Field>

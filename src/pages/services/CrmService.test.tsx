@@ -515,7 +515,7 @@ describe("/operations/crm", () => {
 
     await user.click(screen.getByRole("button", { name: "New lead" }));
     await user.click(screen.getByText("Select an existing customer"));
-    await user.click(await screen.findByText("Northwind SA"));
+    await user.click(await screen.findByRole("option", { name: /Northwind SA/ }));
 
     expect(screen.getByLabelText("Contact name")).toHaveValue("Nikos Contact");
     expect(screen.getByLabelText("Company")).toHaveValue("Northwind SA");

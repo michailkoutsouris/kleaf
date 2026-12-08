@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
-import { CurrencySelect } from "@/components/ui/currency-select";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { CountryDropdown } from "@/components/ui/country-dropdown";
+import { CountryPicker } from "@/components/ui/country-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -15,12 +15,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { businessToday, NUMERIC_DATE } from "@/lib/formats";
+import { businessToday, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { formatISO } from "date-fns";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { bookingSchema, validateInput } from "@/lib/validation";
@@ -28,22 +27,8 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 
-// Helper function to safely parse and format date strings
-const parseDateString = (dateStr: string): Date | null => {
-  if (!dateStr || !dateStr.trim()) {
-    return null;
-  }
-  try {
-    // Extract just the date part (YYYY-MM-DD) from any format
-    const match = dateStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-    if (match) {
-      return new Date(match[0] + "T00:00:00");
-    }
-    return null;
-  } catch {
-    return null;
-  }
-};
+/** The "YYYY-MM-DD" part of a stored date, or "" when there is none. */
+const dateValueOf = (stored: string | undefined) => stored?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
 
 interface BookingDialogProps {
   open: boolean;
@@ -68,8 +53,8 @@ const BookingDialog = ({
   const [guestPhone, setGuestPhone] = useState("");
   const [guestCountry, setGuestCountry] = useState("");
   const [guestTaxId, setGuestTaxId] = useState("000000000");
-  const [checkInDate, setCheckInDate] = useState<Date | undefined>(undefined);
-  const [checkOutDate, setCheckOutDate] = useState<Date | undefined>(undefined);
+  const [checkInDate, setCheckInDate] = useState("");
+  const [checkOutDate, setCheckOutDate] = useState("");
   const [numNights, setNumNights] = useState("");
   const [numGuests, setNumGuests] = useState("");
   const [totalPrice, setTotalPrice] = useState("");
@@ -103,10 +88,8 @@ const BookingDialog = ({
       setGuestCountry(countryValue);
       setGuestTaxId(booking.guest_tax_id || "000000000");
 
-      const checkIn = parseDateString(booking.check_in_date);
-      const checkOut = parseDateString(booking.check_out_date);
-      setCheckInDate(checkIn || undefined);
-      setCheckOutDate(checkOut || undefined);
+      setCheckInDate(dateValueOf(booking.check_in_date));
+      setCheckOutDate(dateValueOf(booking.check_out_date));
 
       setNumNights(booking.num_nights?.toString() || "");
       setNumGuests(booking.num_guests?.toString() || "");
@@ -127,8 +110,8 @@ const BookingDialog = ({
       setGuestPhone("");
       setGuestCountry("");
       setGuestTaxId("000000000");
-      setCheckInDate(undefined);
-      setCheckOutDate(undefined);
+      setCheckInDate("");
+      setCheckOutDate("");
       setNumNights("");
       setNumGuests("");
       setTotalPrice("");
@@ -143,8 +126,10 @@ const BookingDialog = ({
 
   // Auto-calculate number of nights when dates change
   useEffect(() => {
-    if (checkInDate && checkOutDate) {
-      const diffTime = checkOutDate.getTime() - checkInDate.getTime();
+    const checkIn = parseDateValue(checkInDate);
+    const checkOut = parseDateValue(checkOutDate);
+    if (checkIn && checkOut) {
+      const diffTime = checkOut.getTime() - checkIn.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       if (diffDays > 0) {
         setNumNights(diffDays.toString());
@@ -175,8 +160,8 @@ const BookingDialog = ({
         guest_phone: sanitizeText(guestPhone, 30) || undefined,
         guest_country: sanitizeText(guestCountry, 100) || undefined,
         guest_tax_id: sanitizeText(guestTaxId, 30) || undefined,
-        check_in_date: formatISO(checkInDate, { representation: "date" }),
-        check_out_date: formatISO(checkOutDate, { representation: "date" }),
+        check_in_date: checkInDate,
+        check_out_date: checkOutDate,
         num_nights: numNights ? parseInt(numNights, 10) : 0,
         num_guests: numGuests ? parseInt(numGuests, 10) : 1,
         total_price: totalPrice ? parseFloat(totalPrice) : 0,
@@ -310,18 +295,13 @@ const BookingDialog = ({
                   })}
                 />
               </Field>
-              <Field>
-                <FieldLabel htmlFor={`${uid}-guestCountry`}>{t("Guest Country")}</FieldLabel>
-                <CountryDropdown
-                  id={`${uid}-guestCountry`}
-                  defaultValue={guestCountry}
-                  onChange={(selectedCountry) =>
-                    setGuestCountry(selectedCountry?.alpha3 || "")
-                  }
-                  placeholder={t("Select a country")}
-                  allowClear
-                />
-              </Field>
+              <CountryPicker
+                id={`${uid}-guestCountry`}
+                label={t("Guest Country")}
+                value={guestCountry}
+                onChange={setGuestCountry}
+                clearable
+              />
             </div>
 
             <Field>
@@ -338,33 +318,31 @@ const BookingDialog = ({
 
         <FieldSection title={t("Reservation")}>
             <div className="grid gap-4 grid-cols-2">
-              <Field name="checkIn" invalid={Boolean(errors.checkIn)}>
-                <DatePickerField
-                  label={t("Check-in")}
-                  required
-                  value={checkInDate}
-                  onChange={(date) => {
-                    setCheckInDate(date);
-                    setErrors((current) => ({ ...current, checkIn: undefined }));
-                  }}
-                  displayFormat={NUMERIC_DATE}
-                />
-                {errors.checkIn ? <FieldError>{errors.checkIn}</FieldError> : null}
-              </Field>
+              <DatePickerField
+                name="checkIn"
+                label={t("Check-in")}
+                required
+                error={errors.checkIn}
+                value={checkInDate}
+                onChange={(date) => {
+                  setCheckInDate(date);
+                  setErrors((current) => ({ ...current, checkIn: undefined }));
+                }}
+                displayFormat={NUMERIC_DATE}
+              />
 
-              <Field name="checkOut" invalid={Boolean(errors.checkOut)}>
-                <DatePickerField
-                  label={t("Check-out")}
-                  required
-                  value={checkOutDate}
-                  onChange={(date) => {
-                    setCheckOutDate(date);
-                    setErrors((current) => ({ ...current, checkOut: undefined }));
-                  }}
-                  displayFormat={NUMERIC_DATE}
-                />
-                {errors.checkOut ? <FieldError>{errors.checkOut}</FieldError> : null}
-              </Field>
+              <DatePickerField
+                name="checkOut"
+                label={t("Check-out")}
+                required
+                error={errors.checkOut}
+                value={checkOutDate}
+                onChange={(date) => {
+                  setCheckOutDate(date);
+                  setErrors((current) => ({ ...current, checkOut: undefined }));
+                }}
+                displayFormat={NUMERIC_DATE}
+              />
 
             </div>
 
@@ -401,14 +379,7 @@ const BookingDialog = ({
 
         <FieldSection title={t("Payment")}>
             <div className="grid gap-4 grid-cols-2">
-<Field>
-                <FieldLabel htmlFor={`${uid}-currency`}>{t("Currency")}</FieldLabel>
-                <CurrencySelect
-                  value={currency ?? undefined}
-                  onValueChange={setCurrency}
-                  id={`${uid}-currency`}
-                />
-              </Field>
+<CurrencyPicker id={`${uid}-currency`} label={t("Currency")} value={currency ?? ""} onChange={setCurrency} />
             </div>
 
             <div className="grid gap-4 grid-cols-2">

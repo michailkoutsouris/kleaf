@@ -6,13 +6,14 @@ import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 
 const {
   toast,
-  getCustomers,
+  customerRows,
   getCatalogItems,
   saveCustomerSale,
   updateCustomerSale,
 } = vi.hoisted(() => ({
   toast: vi.fn(),
-  getCustomers: vi.fn(),
+  // The customer picker's list, as customers.listCustomers returns it.
+  customerRows: { list: [] as Array<Record<string, unknown>> },
   getCatalogItems: vi.fn(),
   saveCustomerSale: vi.fn(),
   updateCustomerSale: vi.fn(),
@@ -22,7 +23,9 @@ const {
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (fnRef: unknown, args: { customerId?: string; lines?: Array<{ catalogItemId?: string; quantity: number }> }) => ({
     data:
-      String(fnRef) === "priceLists.getResolvedPrices"
+      String(fnRef) === "customers.listCustomers"
+        ? customerRows.list
+        : String(fnRef) === "priceLists.getResolvedPrices"
         ? {
             prices: (args.lines ?? []).map((line) => ({
               ...line,
@@ -68,16 +71,25 @@ vi.mock("@/lib/storage", async () => {
   const actual = await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage");
   return {
     ...actual,
-    getCustomers,
     getCatalogItems,
     saveCustomerSale,
     updateCustomerSale,
   };
 });
 
+/** The customers the picker lists. */
+const setCustomers = (list: Array<{ id: string; full_name: string; tax_group_id?: string }>) => {
+  customerRows.list = list.map((customer) => ({
+    publicId: customer.id,
+    fullName: customer.full_name,
+    taxGroupId: customer.tax_group_id,
+    createdAt: 0,
+  }));
+};
+
 describe("CustomerSaleDialog", () => {
   it("surfaces backend stock shortage messages on save", async () => {
-    getCustomers.mockResolvedValue([]);
+    setCustomers([]);
     getCatalogItems.mockResolvedValue([
       {
         id: "PSV-AAAA1111",
@@ -146,7 +158,7 @@ describe("CustomerSaleDialog editing", () => {
   // The lists arrive after the dialog has the sale: inside a <form>, Radix's
   // native mirror of a Select resets a value whose option is not there yet.
   it("shows the saved customer and item once their lists have loaded", async () => {
-    getCustomers.mockResolvedValue([{ id: "CUS-AAAA1111", full_name: "Maria Buyer" }]);
+    setCustomers([{ id: "CUS-AAAA1111", full_name: "Maria Buyer" }]);
     getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(
       <CustomerSaleDialog
@@ -179,7 +191,7 @@ describe("CustomerSaleDialog editing", () => {
 describe("CustomerSaleDialog validation", () => {
   it("says what is wrong under the line's field, focuses it and saves nothing", async () => {
     const user = userEvent.setup();
-    getCustomers.mockResolvedValue([]);
+    setCustomers([]);
     getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     saveCustomerSale.mockClear();
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -226,7 +238,7 @@ describe("CustomerSaleDialog taxes", () => {
 
   it("offers the business file's tax groups on a line, shows its tax and saves the group picked", async () => {
     const user = userEvent.setup();
-    getCustomers.mockResolvedValue([]);
+    setCustomers([]);
     getCatalogItems.mockResolvedValue([widget]);
     saveCustomerSale.mockResolvedValue(undefined);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -258,7 +270,7 @@ describe("CustomerSaleDialog taxes", () => {
 
   it("takes the customer's tax group over the item's", async () => {
     const user = userEvent.setup();
-    getCustomers.mockResolvedValue([{ id: "CUS-EXPORT01", full_name: "Exporter", tax_group_id: "exempt" }]);
+    setCustomers([{ id: "CUS-EXPORT01", full_name: "Exporter", tax_group_id: "exempt" }]);
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
@@ -272,7 +284,7 @@ describe("CustomerSaleDialog taxes", () => {
 
   it("adds the tax to a price from a tax-excluded list, as the price oracle says", async () => {
     const user = userEvent.setup();
-    getCustomers.mockResolvedValue([{ id: "CUS-TRADE001", full_name: "Trade buyer" }]);
+    setCustomers([{ id: "CUS-TRADE001", full_name: "Trade buyer" }]);
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 

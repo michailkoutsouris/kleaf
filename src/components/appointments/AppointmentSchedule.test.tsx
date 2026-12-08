@@ -145,7 +145,7 @@ describe("AppointmentSchedule platform toggles", () => {
 
     expect(alex).toHaveAttribute("aria-pressed", "false");
     expect(maria).toHaveAttribute("aria-pressed", "true");
-    expect(container.querySelector(".kleaf-schedule-navigation")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
     expect(container.querySelector(".kleaf-schedule-location-control")).not.toBeNull();
     expect(container.querySelector(".kleaf-schedule-view-toggle")).not.toBeNull();
   });

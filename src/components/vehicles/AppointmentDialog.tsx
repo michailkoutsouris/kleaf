@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState, useId } from "react";
+import { useEffect, useState, useId } from "react";
 
-import CustomerDialog from "@/components/customers/CustomerDialog";
-import { LocationSelect } from "@/components/locations/LocationSelect";
-import { LocationDialog } from "@/components/locations/LocationDialog";
-import VehicleDialog from "@/components/vehicles/VehicleDialog";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -26,8 +25,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { dateTimeValueOf, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer } from "@/lib/storage";
 import {
   SERVICE_APPOINTMENT_STATUS_VALUES,
@@ -42,11 +41,10 @@ import {
   type ServiceAppointmentType,
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
-import { EntityPicker } from "./EntityPicker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_TYPE_LABELS,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
 
 
@@ -57,21 +55,6 @@ interface AppointmentDialogProps {
   vehicles: VehicleRecord[];
   customers: Customer[];
   onSaved?: (appointment: ServiceAppointmentRecord) => void;
-}
-
-/** Parse a stored "YYYY-MM-DDTHH:mm" (local) into a Date. */
-function parseLocalDateTime(value: string | null | undefined): Date | undefined {
-  if (!value) return undefined;
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-}
-
-/** Format a Date back to "YYYY-MM-DDTHH:mm" (local, no timezone). */
-function toLocalDateTimeString(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 const AppointmentDialog = ({
@@ -95,10 +78,8 @@ const AppointmentDialog = ({
   const [personnelId, setPersonnelId] = useState("");
   const [serviceId, setServiceId] = useState("");
   // Entities created via sidecar quick-add, merged into the pickers.
-  const [extraVehicles, setExtraVehicles] = useState<VehicleRecord[]>([]);
-  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
-  const [startAt, setStartAt] = useState<Date | undefined>(undefined);
-  const [endAt, setEndAt] = useState<Date | undefined>(undefined);
+  const [startAt, setStartAt] = useState("");
+  const [endAt, setEndAt] = useState("");
   const [bayLabel, setBayLabel] = useState("");
   const [technicianName, setTechnicianName] = useState("");
   const [status, setStatus] =
@@ -108,55 +89,9 @@ const AppointmentDialog = ({
   const [notes, setNotes] = useState("");
   const [locationId, setLocationId] = useState("");
 
-  const allVehicles = useMemo(
-    () => [
-      ...vehicles,
-      ...extraVehicles.filter(
-        (e) => !vehicles.some((v) => v.publicId === e.publicId),
-      ),
-    ],
-    [vehicles, extraVehicles],
-  );
-  const allCustomers = useMemo(
-    () => [
-      ...customers,
-      ...extraCustomers.filter((e) => !customers.some((c) => c.id === e.id)),
-    ],
-    [customers, extraCustomers],
-  );
-
-  const vehicleOptions = useMemo(
-    () =>
-      allVehicles.map((vehicle) => ({
-        value: vehicle.publicId,
-        label: formatVehicleHeadline(vehicle) || vehicle.publicId,
-        description: [vehicle.licensePlate, vehicle.vin]
-          .filter(Boolean)
-          .join(" · "),
-        keywords: [
-          vehicle.make,
-          vehicle.model,
-          vehicle.licensePlate ?? "",
-          vehicle.vin ?? "",
-        ],
-      })),
-    [allVehicles],
-  );
-
-  const customerOptions = useMemo(
-    () =>
-      allCustomers.map((customer) => ({
-        value: customer.id,
-        label: customer.full_name,
-        description: customer.phone ?? customer.email ?? "",
-        keywords: [
-          customer.full_name,
-          customer.phone ?? "",
-          customer.email ?? "",
-        ],
-      })),
-    [allCustomers],
-  );
+  const vehicle = useVehiclePicker({ value: vehicleId, onChange: setVehicleId, records: vehicles });
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId, records: customers });
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
 
   useFormFill(open, [appointment], () => {
     setStartError(false);
@@ -165,8 +100,8 @@ const AppointmentDialog = ({
       setCustomerId(appointment.customerPublicId ?? "");
       setPersonnelId(appointment.personnelPublicId ?? "");
       setServiceId(appointment.servicePublicId ?? "");
-      setStartAt(parseLocalDateTime(appointment.scheduledStart));
-      setEndAt(parseLocalDateTime(appointment.scheduledEnd));
+      setStartAt(dateTimeValueOf(appointment.scheduledStart));
+      setEndAt(dateTimeValueOf(appointment.scheduledEnd));
       setBayLabel(appointment.bayLabel ?? "");
       setTechnicianName(appointment.assignedTechnicianName ?? "");
       setStatus(appointment.status);
@@ -181,8 +116,8 @@ const AppointmentDialog = ({
       setCustomerId("");
       setPersonnelId("");
       setServiceId("");
-      setStartAt(tomorrow);
-      setEndAt(undefined);
+      setStartAt(toDateTimeValue(tomorrow));
+      setEndAt("");
       setBayLabel("");
       setTechnicianName("");
       setStatus("scheduled");
@@ -207,8 +142,8 @@ const AppointmentDialog = ({
       fields.focus("appointment-start");
       return;
     }
-    const scheduledStart = startAt ? toLocalDateTimeString(startAt) : "";
-    const scheduledEnd = endAt ? toLocalDateTimeString(endAt) : "";
+    const scheduledStart = startAt;
+    const scheduledEnd = endAt;
     const validation = validateInput(serviceAppointmentSchema, {
       vehicleId: vehicleId || null,
       customerId: customerId || null,
@@ -273,91 +208,15 @@ const AppointmentDialog = ({
     }
   };
 
-  const handleCustomerCreated = (created?: Customer) => {
-    if (!created) return;
-    setExtraCustomers((prev) =>
-      prev.some((c) => c.id === created.id) ? prev : [...prev, created],
-    );
-    setCustomerId(created.id);
-  };
-
-  const handleVehicleCreated = (created: VehicleRecord) => {
-    setExtraVehicles((prev) =>
-      prev.some((v) => v.publicId === created.publicId)
-        ? prev
-        : [...prev, created],
-    );
-    setVehicleId(created.publicId);
-  };
-
-  const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => (
-        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
-      ),
-    },
-    {
-      id: "vehicle",
-      label: t("New vehicle"),
-      icon: OPERATION_MODULE_ICONS.vehicles,
-      render: ({ close }) => (
-        <VehicleDialog
-          open
-          onClose={close}
-          customers={allCustomers}
-          onSaved={(v) => {
-            handleVehicleCreated(v);
-            close();
-          }}
-        />
-      ),
-    },
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(saved) => setLocationId(saved.publicId)}
-        />
-      ),
-    },
-  ];
+  const sidecarActions: SidecarAction[] = [customer.quickAdd, vehicle.quickAdd, location.quickAdd];
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Appointment") : t("Add Appointment")}>
       <div>
         <FieldSection title={t("Appointment")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={`${uid}-appointment-vehicle`}>{t("Vehicle")}</FieldLabel>
-              <EntityPicker
-                id={`${uid}-appointment-vehicle`}
-                options={vehicleOptions}
-                value={vehicleId || undefined}
-                onChange={(next) => setVehicleId(next ?? "")}
-                placeholder={t("Link a vehicle if relevant")}
-                searchPlaceholder={t("Search vehicles")}
-                emptyLabel={t("No vehicles found")}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-appointment-customer`}>{t("Customer")}</FieldLabel>
-              <EntityPicker
-                id={`${uid}-appointment-customer`}
-                options={customerOptions}
-                value={customerId || undefined}
-                onChange={(next) => setCustomerId(next ?? "")}
-                placeholder={t("Pick a customer")}
-                searchPlaceholder={t("Search customers")}
-                emptyLabel={t("No customers found")}
-              />
-            </Field>
+            <EntityPicker {...vehicle.picker} id={`${uid}-appointment-vehicle`} label={t("Vehicle")} clearable />
+            <EntityPicker {...customer.picker} id={`${uid}-appointment-customer`} label={t("Customer")} clearable />
             <Field>
               <FieldLabel htmlFor={`${uid}-appointment-type`}>{t("Type")}</FieldLabel>
               <Select value={appointmentType} onValueChange={(value) => setAppointmentType(value as ServiceAppointmentType)}>
@@ -393,28 +252,19 @@ const AppointmentDialog = ({
 
         <FieldSection title={t("When")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field name="appointment-start">
-              <DateTimePickerField
-                id={`${uid}-appointment-start`}
-                invalid={startError}
-                describedBy={startError ? `${uid}-appointment-start-error` : undefined}
-                label={t("Start Time")}
-                required
-                value={startAt}
-                onChange={(next) => {
-                  setStartAt(next);
-                  setStartError(false);
-                }}
-                placeholder={t("Pick date & time")}
-              />
-              {startError ? <FieldError id={`${uid}-appointment-start-error`}>{t("Pick when the appointment starts.")}</FieldError> : null}
-            </Field>
             <DateTimePickerField
-              label={t("End Time")}
-              value={endAt}
-              onChange={setEndAt}
-              placeholder={t("Pick date & time")}
+              id={`${uid}-appointment-start`}
+              name="appointment-start"
+              label={t("Start Time")}
+              required
+              error={startError && t("Pick when the appointment starts.")}
+              value={startAt}
+              onChange={(next) => {
+                setStartAt(next);
+                setStartError(false);
+              }}
             />
+            <DateTimePickerField label={t("End Time")} value={endAt} onChange={setEndAt} />
           </div>
         </FieldSection>
 
@@ -441,7 +291,7 @@ const AppointmentDialog = ({
               />
             </Field>
           </div>
-          <LocationSelect value={locationId} onChange={setLocationId} id={`${uid}-appointment-location`} showQuickAdd={false} />
+          <EntityPicker {...location.picker} id={`${uid}-appointment-location`} label={t("Location")} required />
         </FieldSection>
 
         <FieldSection title={t("Notes")}>

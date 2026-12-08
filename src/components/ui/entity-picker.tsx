@@ -1,12 +1,22 @@
 import * as React from "react";
 import { useState } from "react";
 
-import { CommandCheck, CommandGroup, CommandItem } from "@/components/ui/command";
-import { useFieldLabelId } from "@/components/ui/field";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Command,
+  CommandCheck,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import type { SidecarAction } from "@/components/ui/dialog-sidecar";
+import { PickerFrame, type PickerFieldProps } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
-import { SearchableCommandPopover } from "@/components/ui/searchable-command-popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useContainedWheelScroll } from "@/hooks/use-contained-wheel-scroll";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 export interface EntityPickerOption {
   value: string;
@@ -15,139 +25,252 @@ export interface EntityPickerOption {
   keywords?: string[];
   disabled?: boolean;
   leftAdornment?: React.ReactNode;
+  /** A figure at the trailing end (a faceted filter's match count). */
+  count?: number;
 }
 
-export interface EntityPickerProps {
+/** Case-, accent- and punctuation-blind, so "γιαννης" finds "Γιάννης" and "john@x" finds "john@x.com". */
+function searchToken(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/** The one search every picker list runs: the typed text inside the option's value or keywords. */
+export function matchPickerSearch(value: string, search: string, keywords: string[] = []) {
+  const needle = searchToken(search);
+  if (!needle) return 1;
+  return [value, ...keywords].some((entry) => searchToken(entry).includes(needle)) ? 1 : 0;
+}
+
+// cmdk needs a value for every row; the none row's never collides with a record id.
+const NONE_ROW = "\u0000none";
+
+interface PickerListProps {
   options: EntityPickerOption[];
-  value?: string;
-  onChange: (value: string | undefined) => void;
-  placeholder?: string;
+  isSelected: (value: string) => boolean;
+  onSelect: (value: string) => void;
+  /** Several values at once: each row has a checkbox and the list stays open. */
+  multiple?: boolean;
+  /** A search field over the list. */
+  search?: boolean;
   searchPlaceholder?: string;
   emptyLabel?: string;
-  allowClear?: boolean;
-  clearLabel?: string;
-  disabled?: boolean;
-  className?: string;
-  triggerClassName?: string;
-  contentClassName?: string;
-  align?: "start" | "center" | "end";
-  /** The trigger's id, so a FieldLabel names it and a form can focus it. */
-  id?: string;
-  /** Marks the trigger invalid (red edge) and names the error under it. */
-  invalid?: boolean;
-  describedBy?: string;
-  /** Names the picker where no FieldLabel sits above it (a row of a list). */
+  /** A first row that picks nothing, reading this. */
+  noneLabel?: string;
+  /** Names the list when it has no search field (a faceted filter). */
   "aria-label"?: string;
 }
 
-const CLEAR_VALUE = "__entity_picker_clear__";
+/**
+ * The list every picker opens: the entity picker's, the domain pickers' and
+ * the faceted filters'. One option row, one search, one "none" row.
+ */
+export function PickerList({
+  options,
+  isSelected,
+  onSelect,
+  multiple,
+  search = true,
+  searchPlaceholder,
+  emptyLabel,
+  noneLabel,
+  "aria-label": ariaLabel,
+}: PickerListProps) {
+  const { scrollRef, handleWheel } = useContainedWheelScroll<HTMLDivElement>();
+  return (
+    <Command
+      className="w-full"
+      filter={matchPickerSearch}
+      aria-label={ariaLabel}
+      // With no search field the list itself takes the arrow keys.
+      tabIndex={search ? undefined : -1}
+      data-picker-list=""
+    >
+      {search ? <CommandInput placeholder={searchPlaceholder ?? t("Search...")} /> : null}
+      <CommandList
+        ref={scrollRef}
+        className="kleaf-scrollbar-hidden overscroll-contain"
+        onWheelCapture={handleWheel}
+      >
+        <CommandEmpty>{emptyLabel ?? t("No matches")}</CommandEmpty>
+        <CommandGroup>
+          {noneLabel !== undefined ? (
+            <CommandItem value={NONE_ROW} keywords={[noneLabel]} onSelect={() => onSelect("")}>
+              <CommandCheck checked={isSelected("")} />
+              <span className="text-muted-foreground">{noneLabel}</span>
+            </CommandItem>
+          ) : null}
+          {options.map((option) => {
+            const selected = isSelected(option.value);
+            return (
+              <CommandItem
+                key={option.value}
+                value={option.value}
+                keywords={[option.label, option.description ?? "", ...(option.keywords ?? [])].filter(Boolean)}
+                disabled={option.disabled}
+                aria-selected={multiple ? selected : undefined}
+                data-checkable={multiple ? "" : undefined}
+                onSelect={() => onSelect(option.value)}
+              >
+                {multiple ? (
+                  <Checkbox checked={selected} tabIndex={-1} className="pointer-events-none shrink-0" />
+                ) : (
+                  <CommandCheck checked={selected} />
+                )}
+                {option.leftAdornment ? <span className="shrink-0">{option.leftAdornment}</span> : null}
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate">{option.label}</span>
+                  {option.description ? (
+                    <span className="truncate text-xs text-muted-foreground">{option.description}</span>
+                  ) : null}
+                </div>
+                {option.count ? (
+                  <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">{option.count}</span>
+                ) : null}
+              </CommandItem>
+            );
+          })}
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  );
+}
 
+/** Focuses a search-less picker list as its popover opens, so the arrow keys move through it. */
+export function focusPickerList(event: Event) {
+  const list = (event.target as HTMLElement).querySelector<HTMLElement>("[data-picker-list]");
+  if (!list || list.querySelector("input")) return;
+  event.preventDefault();
+  list.focus();
+}
+
+export interface EntityPickerProps extends PickerFieldProps {
+  options: EntityPickerOption[];
+  /** The picked value; "" (or none given) is nothing picked. */
+  value?: string;
+  /** Gets the picked value, or "" when the none row is picked. */
+  onChange: (value: string) => void;
+  /** Offers a "none" row (`noneLabel`, default "None") that clears the value. */
+  clearable?: boolean;
+  noneLabel?: string;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyLabel?: string;
+  disabled?: boolean;
+  align?: "start" | "center" | "end";
+  /** The trigger's id, so a FieldLabel names it and a form can focus it. */
+  id?: string;
+  /** Names the picker where no label sits above it (a row of a list). */
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+  /** The trigger's text for the picked option, when it differs from the list's label. */
+  renderValue?: (option: EntityPickerOption) => React.ReactNode;
+  /** Classes for the field around the picker (with a label). */
+  className?: string;
+}
+
+/**
+ * THE combobox: a field trigger that opens a searchable list. Every domain
+ * picker (customer, vehicle, staff, supplier, product, location, country,
+ * currency) is this with its own options.
+ */
 export function EntityPicker({
   options,
-  value,
+  value = "",
   onChange,
+  clearable = false,
+  noneLabel,
   placeholder,
   searchPlaceholder,
   emptyLabel,
-  allowClear = true,
-  clearLabel,
   disabled = false,
-  className,
-  triggerClassName,
-  contentClassName,
   align = "start",
   id,
-  invalid,
-  describedBy,
+  label,
+  required,
+  error,
+  name,
+  className,
+  renderValue,
   "aria-label": ariaLabel,
+  "aria-describedby": describedBy,
 }: EntityPickerProps) {
   const [open, setOpen] = useState(false);
-  // A combobox is not named by its text: a bare FieldLabel above it names it.
-  const fieldLabelId = useFieldLabelId();
-  const selected = options.find((option) => option.value === value);
+  const selected = value ? options.find((option) => option.value === value) : undefined;
 
   return (
-    <div className={cn("w-full", className)}>
-      <SearchableCommandPopover
-        open={open}
-        onOpenChange={setOpen}
-        searchPlaceholder={searchPlaceholder ?? t("Search...")}
-        emptyLabel={emptyLabel ?? t("No matches")}
-        align={align}
-        contentClassName={cn(
-          "w-[var(--radix-popover-trigger-width)] p-0",
-          contentClassName,
-        )}
-        trigger={
+    <PickerFrame label={label} required={required} error={error} name={name} id={id} disabled={disabled} className={className}>
+      <Popover open={open} onOpenChange={setOpen} modal>
+        <PopoverTrigger asChild>
           <FieldTrigger
             role="combobox"
             id={id}
             disabled={disabled}
             placeholder={!selected}
             aria-expanded={open}
-            aria-labelledby={ariaLabel ? undefined : fieldLabelId}
             aria-label={ariaLabel}
-            aria-invalid={invalid || undefined}
+            aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
-            className={triggerClassName}
           >
             <span className="flex min-w-0 items-center gap-2">
-              {selected?.leftAdornment ? (
-                <span className="shrink-0">{selected.leftAdornment}</span>
-              ) : null}
+              {selected?.leftAdornment ? <span className="shrink-0">{selected.leftAdornment}</span> : null}
               <span className="truncate">
-                {selected ? selected.label : placeholder ?? t("Select")}
+                {selected ? (renderValue ? renderValue(selected) : selected.label) : (placeholder ?? t("Select"))}
               </span>
             </span>
           </FieldTrigger>
-        }
-      >
-        <CommandGroup>
-          {allowClear && options.length > 0 ? (
-            <CommandItem
-              value={CLEAR_VALUE}
-              onSelect={() => {
-                onChange(undefined);
-                setOpen(false);
-              }}
-            >
-              <CommandCheck checked={!value} />
-              <span className="text-muted-foreground">
-                {clearLabel ?? t("None")}
-              </span>
-            </CommandItem>
-          ) : null}
-          {options.map((option) => (
-            <CommandItem
-              key={option.value}
-              value={option.value}
-              keywords={[
-                option.label,
-                option.description ?? "",
-                ...(option.keywords ?? []),
-              ].filter(Boolean)}
-              disabled={option.disabled}
-              onSelect={() => {
-                onChange(option.value);
-                setOpen(false);
-              }}
-            >
-              <CommandCheck checked={value === option.value} />
-              {option.leftAdornment ? (
-                <span className="shrink-0">{option.leftAdornment}</span>
-              ) : null}
-              <div className="flex min-w-0 flex-col">
-                <span className="truncate">{option.label}</span>
-                {option.description ? (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {option.description}
-                  </span>
-                ) : null}
-              </div>
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      </SearchableCommandPopover>
-    </div>
+        </PopoverTrigger>
+        <PopoverContent
+          align={align}
+          className="w-[var(--radix-popover-trigger-width)] min-w-[16rem] max-w-[min(26rem,calc(100vw-2rem))] p-0"
+        >
+          <PickerList
+            options={options}
+            isSelected={(candidate) => candidate === value}
+            onSelect={(next) => {
+              onChange(next);
+              setOpen(false);
+            }}
+            searchPlaceholder={searchPlaceholder}
+            emptyLabel={emptyLabel}
+            noneLabel={clearable ? (noneLabel ?? t("None")) : undefined}
+          />
+        </PopoverContent>
+      </Popover>
+    </PickerFrame>
   );
+}
+
+/**
+ * The records a dialog's quick-add just made, merged into a domain picker's
+ * list until the list's refetch has them, so the new record is picked at once.
+ */
+export function useAddedRecords<T>(records: readonly T[] | undefined, idOf: (record: T) => string) {
+  const [added, setAdded] = useState<T[]>([]);
+  const idRef = React.useRef(idOf);
+  idRef.current = idOf;
+  const merged = React.useMemo(() => {
+    const list = records ?? [];
+    const known = new Set(list.map((record) => idRef.current(record)));
+    return [...list, ...added.filter((record) => !known.has(idRef.current(record)))];
+  }, [records, added]);
+  const add = React.useCallback((record: T) => {
+    setAdded((prev) => [...prev.filter((entry) => idRef.current(entry) !== idRef.current(record)), record]);
+  }, []);
+  return [merged, add] as const;
+}
+
+
+/** What a domain picker hook (useCustomerPicker, useVehiclePicker, …) hands its dialog. */
+export interface DomainPicker<T> {
+  /** Spread into an EntityPicker: options, value, onChange and the entity's wording. */
+  picker: Pick<EntityPickerProps, "options" | "value" | "onChange" | "placeholder" | "searchPlaceholder" | "emptyLabel">;
+  /** The records listed, the quick-added ones included. */
+  records: T[];
+  /** The sidecar's "New …" action: the new record joins the list and is picked. */
+  quickAdd: SidecarAction;
 }

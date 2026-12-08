@@ -269,7 +269,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
             <Field name="date">
               <DatePickerField
                 label={t("Bill Date")}
-                valueType="string"
                 value={billDate}
                 onChange={(value) => {
                   setBillDate(value);

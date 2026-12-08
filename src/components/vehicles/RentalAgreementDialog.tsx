@@ -1,11 +1,8 @@
-import { useMemo, useState, useId } from "react";
+import { useState, useId } from "react";
 
-import CustomerDialog from "@/components/customers/CustomerDialog";
-import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { Button } from "@/components/ui/button";
-import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -18,7 +15,6 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer } from "@/lib/storage";
 import {
   RENTAL_AGREEMENT_STATUS_VALUES,
@@ -33,16 +29,15 @@ import {
   type RentalPaymentStatus,
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
-import { EntityPicker } from "./EntityPicker";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import {
   RENTAL_PAYMENT_STATUS_LABELS,
   RENTAL_STATUS_LABELS,
-  TIME_SLOT_OPTIONS,
-  combineDateTime,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
-import { formatISO } from "date-fns";
-import { businessTodayDate } from "@/lib/formats";
+import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
 
 interface RentalAgreementDialogProps {
   open: boolean;
@@ -59,15 +54,6 @@ const FIELD_IDS: Record<RentalField, string> = {
   customerId: "rental-customer",
   expectedReturnAt: "rental-return-time",
 };
-
-function splitDateTime(value: string | undefined): {
-  date: string;
-  time: string;
-} {
-  if (!value) return { date: "", time: "" };
-  const parts = value.split("T");
-  return { date: parts[0] ?? "", time: (parts[1] ?? "").slice(0, 5) };
-}
 
 function toNumberOrUndefined(value: string): number | undefined {
   if (!value.trim()) return undefined;
@@ -88,13 +74,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
 
   const [vehicleId, setVehicleId] = useState("");
   const [customerId, setCustomerId] = useState("");
-  // Customers created via the sidecar quick-add, merged into the renter picker.
-  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
-  const [extraVehicles, setExtraVehicles] = useState<VehicleRecord[]>([]);
-  const [pickupDate, setPickupDate] = useState("");
-  const [pickupTime, setPickupTime] = useState("10:00");
-  const [returnDate, setReturnDate] = useState("");
-  const [returnTime, setReturnTime] = useState("10:00");
+  const [pickupAt, setPickupAt] = useState("");
+  const [expectedReturnAt, setExpectedReturnAt] = useState("");
   const [pickupMileage, setPickupMileage] = useState("");
   const [dailyRate, setDailyRate] = useState("");
   const [depositAmount, setDepositAmount] = useState("");
@@ -108,52 +89,32 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
-  const fleetVehicles = useMemo(
-    () =>
-      [...vehicles, ...extraVehicles.filter((extra) => !vehicles.some((v) => v.publicId === extra.publicId))].filter(
-        (vehicle) => vehicle.ownership === "rental_fleet",
-      ),
-    [vehicles, extraVehicles],
-  );
-
-  const vehicleOptions = useMemo(
-    () =>
-      fleetVehicles.map((vehicle) => ({
-        value: vehicle.publicId,
-        label: formatVehicleHeadline(vehicle) || vehicle.publicId,
-        description: [vehicle.licensePlate, vehicle.vin].filter(Boolean).join(" · "),
-        keywords: [vehicle.make, vehicle.model, vehicle.licensePlate ?? "", vehicle.vin ?? ""],
-      })),
-    [fleetVehicles],
-  );
-
-  const allCustomers = useMemo(
-    () => [...customers, ...extraCustomers.filter((e) => !customers.some((c) => c.id === e.id))],
-    [customers, extraCustomers],
-  );
-
-  const customerOptions = useMemo(
-    () =>
-      allCustomers.map((customer) => ({
-        value: customer.id,
-        label: customer.full_name,
-        description: customer.phone ?? customer.email ?? "",
-        keywords: [customer.full_name, customer.phone ?? "", customer.email ?? ""],
-      })),
-    [allCustomers],
-  );
+  const vehicle = useVehiclePicker({
+    value: vehicleId,
+    onChange: (id) => {
+      setVehicleId(id);
+      clearError("vehicleId");
+    },
+    records: vehicles,
+    ownership: "rental_fleet",
+  });
+  const customer = useCustomerPicker({
+    value: customerId,
+    onChange: (id) => {
+      setCustomerId(id);
+      clearError("customerId");
+    },
+    records: customers,
+  });
+  const allCustomers = customer.records;
 
   useFormFill(open, [rental], () => {
     setErrors({});
     if (rental) {
       setVehicleId(rental.vehiclePublicId ?? "");
       setCustomerId(rental.customerPublicId ?? "");
-      const pickup = splitDateTime(rental.pickupAt);
-      setPickupDate(pickup.date);
-      setPickupTime(pickup.time || "10:00");
-      const ret = splitDateTime(rental.expectedReturnAt);
-      setReturnDate(ret.date);
-      setReturnTime(ret.time || "10:00");
+      setPickupAt(dateTimeValueOf(rental.pickupAt));
+      setExpectedReturnAt(dateTimeValueOf(rental.expectedReturnAt));
       setPickupMileage(typeof rental.pickupMileage === "number" ? String(rental.pickupMileage) : "");
       setDailyRate(String(rental.dailyRate ?? 0));
       setDepositAmount(typeof rental.depositAmount === "number" ? String(rental.depositAmount) : "");
@@ -170,10 +131,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       end.setDate(end.getDate() + 3);
       setVehicleId("");
       setCustomerId("");
-      setPickupDate(formatISO(start, { representation: "date" }));
-      setPickupTime("10:00");
-      setReturnDate(formatISO(end, { representation: "date" }));
-      setReturnTime("10:00");
+      // A new rental runs three days, picked up and returned at ten.
+      setPickupAt(`${toDateValue(start)}T10:00`);
+      setExpectedReturnAt(`${toDateValue(end)}T10:00`);
       setPickupMileage("");
       setDailyRate("");
       setDepositAmount("");
@@ -188,8 +148,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   });
 
   const onSubmit = async () => {
-    const pickupAt = combineDateTime(pickupDate, pickupTime);
-    const expectedReturnAt = combineDateTime(returnDate, returnTime);
     const refused: Partial<Record<RentalField, string>> = {
       vehicleId: vehicleId ? undefined : t("Vehicle is required"),
       customerId: customerId ? undefined : t("Customer is required"),
@@ -255,112 +213,30 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     }
   };
 
-  const handleCustomerCreated = (created?: Customer) => {
-    if (!created) return;
-    setExtraCustomers((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]));
-    setCustomerId(created.id);
-  };
-
-  const sidecarActions: SidecarAction[] = [
-    {
-      id: "vehicle",
-      label: t("New vehicle"),
-      icon: OPERATION_MODULE_ICONS.vehicles,
-      render: ({ close }) => (
-        <VehicleDialog
-          open
-          onClose={close}
-          customers={allCustomers}
-          defaultOwnership="rental_fleet"
-          onSaved={(created) => {
-            setExtraVehicles((prev) => (prev.some((v) => v.publicId === created.publicId) ? prev : [...prev, created]));
-            setVehicleId(created.publicId);
-            clearError("vehicleId");
-            close();
-          }}
-        />
-      ),
-    },
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />,
-    },
-  ];
-
-  const fieldError = (field: RentalField) =>
-    errors[field] ? <FieldError id={`${FIELD_IDS[field]}-error`}>{errors[field]}</FieldError> : null;
-  const errorProps = (field: RentalField) => ({
-    invalid: Boolean(errors[field]),
-    describedBy: errors[field] ? `${FIELD_IDS[field]}-error` : undefined,
-  });
-  const timeSelect = (
-    id: string,
-    value: string,
-    onChange: (value: string) => void,
-    error?: ReturnType<typeof errorProps>,
-  ) => (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id} aria-invalid={error?.invalid || undefined} aria-describedby={error?.describedBy}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {TIME_SLOT_OPTIONS.map((slot) => (
-          <SelectItem key={slot} value={slot}>
-            {slot}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  const sidecarActions: SidecarAction[] = [vehicle.quickAdd, customer.quickAdd];
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
       <div>
         <FieldSection title={t("Rental")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field name="vehicleId">
-              <FieldLabel htmlFor={FIELD_IDS.vehicleId}>
-                {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <EntityPicker
-                id={FIELD_IDS.vehicleId}
-                {...errorProps("vehicleId")}
-                options={vehicleOptions}
-                value={vehicleId || undefined}
-                onChange={(next) => {
-                  setVehicleId(next ?? "");
-                  clearError("vehicleId");
-                }}
-                placeholder={t("Pick a vehicle")}
-                searchPlaceholder={t("Search vehicles")}
-                emptyLabel={t("No vehicles found")}
-                allowClear={false}
-                disabled={isEdit}
-              />
-              {fieldError("vehicleId")}
-            </Field>
-            <Field name="customerId">
-              <FieldLabel htmlFor={FIELD_IDS.customerId}>
-                {t("Customer")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <EntityPicker
-                id={FIELD_IDS.customerId}
-                {...errorProps("customerId")}
-                options={customerOptions}
-                value={customerId || undefined}
-                onChange={(next) => {
-                  setCustomerId(next ?? "");
-                  clearError("customerId");
-                }}
-                placeholder={t("Pick a customer")}
-                searchPlaceholder={t("Search customers")}
-                emptyLabel={t("No customers found")}
-                allowClear={false}
-              />
-              {fieldError("customerId")}
-            </Field>
+            <EntityPicker
+              {...vehicle.picker}
+              id={FIELD_IDS.vehicleId}
+              name="vehicleId"
+              label={t("Vehicle")}
+              required
+              error={errors.vehicleId}
+              disabled={isEdit}
+            />
+            <EntityPicker
+              {...customer.picker}
+              id={FIELD_IDS.customerId}
+              name="customerId"
+              label={t("Customer")}
+              required
+              error={errors.customerId}
+            />
             <Field>
               <FieldLabel htmlFor={`${uid}-rental-status`}>{t("Status")}</FieldLabel>
               <Select
@@ -398,43 +274,20 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
         </FieldSection>
 
         <FieldSection title={t("Schedule")}>
-          <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
-            <DatePickerField
-              valueType="string"
-              label={t("Pickup")}
-              value={pickupDate}
-              onChange={setPickupDate}
-              required
-              placeholder={t("Pick a date")}
-            />
-            <Field>
-              <FieldLabel htmlFor={`${uid}-rental-pickup-time`}>{t("Pickup Time")}</FieldLabel>
-              {timeSelect(`${uid}-rental-pickup-time`, pickupTime, setPickupTime)}
-            </Field>
-            <DatePickerField
-              valueType="string"
+          <div className="grid gap-4 grid-cols-2">
+            <DateTimePickerField label={t("Pickup")} required value={pickupAt} onChange={setPickupAt} />
+            <DateTimePickerField
+              id={FIELD_IDS.expectedReturnAt}
+              name="expectedReturnAt"
               label={t("Expected Return")}
-              value={returnDate}
+              required
+              error={errors.expectedReturnAt}
+              value={expectedReturnAt}
               onChange={(value) => {
-                setReturnDate(value);
+                setExpectedReturnAt(value);
                 clearError("expectedReturnAt");
               }}
-              required
-              placeholder={t("Pick a date")}
             />
-            <Field name="expectedReturnAt">
-              <FieldLabel htmlFor={FIELD_IDS.expectedReturnAt}>{t("Return Time")}</FieldLabel>
-              {timeSelect(
-                FIELD_IDS.expectedReturnAt,
-                returnTime,
-                (value) => {
-                  setReturnTime(value);
-                  clearError("expectedReturnAt");
-                },
-                errorProps("expectedReturnAt"),
-              )}
-            </Field>
-            {errors.expectedReturnAt ? <div className="col-span-2">{fieldError("expectedReturnAt")}</div> : null}
           </div>
           <Field className="max-w-[50%]">
             <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup Mileage")}</FieldLabel>

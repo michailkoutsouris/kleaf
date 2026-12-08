@@ -214,7 +214,6 @@ const InvoiceDraftDialog = ({
                 </Select>
               </Field>
               <DatePickerField
-                valueType="string"
                 label={t("Issue date")}
                 value={issueDate}
                 onChange={setIssueDate}
@@ -222,7 +221,6 @@ const InvoiceDraftDialog = ({
                 placeholder={t("Pick a date")}
               />
               <DatePickerField
-                valueType="string"
                 label={t("Due date")}
                 value={dueDate}
                 onChange={setDueDate}

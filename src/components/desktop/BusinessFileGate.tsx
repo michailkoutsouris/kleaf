@@ -16,13 +16,12 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { MemoryRouter } from "react-router-dom";
 
 import BrandLogo from "@/components/BrandLogo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CurrencySelect } from "@/components/ui/currency-select";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -546,20 +545,15 @@ function CreateScreen({
             </Select>
           </Field>
           {asksCurrency ? (
-            <Field>
-              <FieldLabel htmlFor="business-currency">{t("Business currency")}</FieldLabel>
-              {/* CurrencySelect closes on navigation, so it needs a router; the gate sits outside the app's. */}
-              <MemoryRouter>
-                <CurrencySelect
-                  id="business-currency"
-                  value={currency || undefined}
-                  onValueChange={(value) => {
-                    setCurrency(value);
-                    setError(null);
-                  }}
-                />
-              </MemoryRouter>
-            </Field>
+            <CurrencyPicker
+              id="business-currency"
+              label={t("Business currency")}
+              value={currency}
+              onChange={(value) => {
+                setCurrency(value);
+                setError(null);
+              }}
+            />
           ) : null}
           <ErrorLine text={error} />
         </form>

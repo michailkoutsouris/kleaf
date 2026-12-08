@@ -99,15 +99,15 @@ describe("ProductComponentsManager inventory item picker", () => {
   it("finds an item by its SKU even when names are Greek, best match first", async () => {
     const user = userEvent.setup();
     await openPicker(user);
-    await user.type(screen.getByPlaceholderText(/search inventory items/i), "inv-00002");
+    await user.type(screen.getByPlaceholderText("Search..."), "inv-00002");
     await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("Κάψουλες καφέ"));
   });
 
   it("shows an empty state when search matches nothing", async () => {
     const user = userEvent.setup();
     await openPicker(user);
-    await user.type(screen.getByPlaceholderText(/search inventory items/i), "zzz-no-match");
-    expect(await screen.findByText(/no inventory items found matching your search/i)).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("Search..."), "zzz-no-match");
+    expect(await screen.findByText("No matches")).toBeInTheDocument();
   });
 
   it("adds the picked item as a component", async () => {

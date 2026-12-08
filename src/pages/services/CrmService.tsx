@@ -7,7 +7,7 @@ import {
   type FormEvent, useId } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import CustomerDialog from "@/components/customers/CustomerDialog";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import {
   ServicePageInitialSkeleton,
@@ -56,12 +56,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { EntityPicker } from "@/components/vehicles/EntityPicker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatDate, formatNumber } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import {
   addLeadActivity,
   convertLead,
@@ -74,14 +74,9 @@ import {
 } from "@/lib/crm-storage";
 import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import {
-  mapConvexCustomer,
-  type ConvexCustomerRow,
-  type Customer,
-} from "@/lib/storage";
+import type { Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/shared/currency";
 
@@ -164,12 +159,6 @@ const formFromLead = (lead: LeadRecord): LeadForm => ({
   notes: lead.notes ?? "",
 });
 
-const approximateNow = () => {
-  const now = new Date();
-  now.setSeconds(0, 0);
-  return now;
-};
-
 function NewLeadActivityDialog({
   lead,
   onClose,
@@ -181,7 +170,7 @@ function NewLeadActivityDialog({
   const { toast } = useToast();
   const [kind, setKind] = useState<"note" | "call" | "email" | "meeting">("note");
   const [body, setBody] = useState("");
-  const [happenedAt, setHappenedAt] = useState<Date | undefined>(approximateNow);
+  const [happenedAt, setHappenedAt] = useState(() => toDateTimeValue(new Date()));
   const [busy, setBusy] = useState(false);
 
   // Why the activity was refused, under the note; cleared as it is typed.
@@ -195,10 +184,11 @@ function NewLeadActivityDialog({
       bodyRef.current?.focus();
       return;
     }
-    if (!happenedAt) return;
+    const when = parseDateTimeValue(happenedAt);
+    if (!when) return;
     setBusy(true);
     try {
-      await addLeadActivity(lead.id, kind, body.trim(), happenedAt.getTime());
+      await addLeadActivity(lead.id, kind, body.trim(), when.getTime());
       onClose();
     } catch (err) {
       toast({
@@ -247,7 +237,7 @@ function NewLeadActivityDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setHappenedAt(approximateNow())}
+              onClick={() => setHappenedAt(toDateTimeValue(new Date()))}
               disabled={busy}
             >
               <ClockIcon />
@@ -331,21 +321,12 @@ export default function CrmService() {
   const { currencyCode } = useOrganizationCurrency();
 
   const { data, isPending, error, refetch } = useRpcQuery<LeadRecord[]>(api.crm.listLeads, {});
-  const { data: customerRows } = useRpcQuery<ConvexCustomerRow[]>(
-    api.customers.listCustomers,
-    {},
-  );
   const serverLeads = useMemo(() => data ?? [], [data]);
-  const serverCustomers = useMemo(
-    () => (customerRows ?? []).map(mapConvexCustomer),
-    [customerRows],
-  );
 
   const [form, setForm] = useState<LeadForm | null>(null);
   const [pendingDelete, setPendingDelete] = useState<LeadRecord | null>(null);
   const [timelineLead, setTimelineLead] = useState<LeadRecord | null>(null);
   const [activityLead, setActivityLead] = useState<LeadRecord | null>(null);
-  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>(EMPTY_FILTERS);
   const [busy, setBusy] = useState(false);
@@ -357,38 +338,6 @@ export default function CrmService() {
   // Shown under the title once a save is refused for it, and cleared as it is typed.
   const [titleError, setTitleError] = useState<string>();
   
-  const customers = useMemo(
-    () => [
-      ...serverCustomers,
-      ...extraCustomers.filter(
-        (extra) => !serverCustomers.some((customer) => customer.id === extra.id),
-      ),
-    ],
-    [extraCustomers, serverCustomers],
-  );
-
-  const customerOptions = useMemo(
-    () =>
-      customers.map((customer) => ({
-        value: customer.id,
-        label: customer.company_name || customer.full_name,
-        description: [
-          customer.company_name ? customer.full_name : null,
-          customer.email,
-          customer.phone,
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        keywords: [
-          customer.full_name,
-          customer.company_name ?? "",
-          customer.email ?? "",
-          customer.phone ?? "",
-        ],
-      })),
-    [customers],
-  );
-
   const leadList = useMemo(
     () =>
       serverLeads.map((lead) => ({
@@ -628,13 +577,13 @@ export default function CrmService() {
     if (lead) void moveLead(lead, stage);
   };
 
-  const applyCustomer = (customerId: string | undefined) => {
-    const customer = customers.find((candidate) => candidate.id === customerId);
+  /** Picking a customer fills the lead's contact from it. */
+  const applyCustomer = (customerId: string, customer?: Customer) => {
     setForm((current) =>
       current
         ? {
             ...current,
-            customerId: customerId ?? "",
+            customerId,
             ...(customer
               ? {
                   contactName: customer.full_name,
@@ -648,26 +597,8 @@ export default function CrmService() {
     );
   };
 
-  const handleCustomerCreated = (customer?: Customer) => {
-    if (!customer) return;
-    setExtraCustomers((current) =>
-      current.some((candidate) => candidate.id === customer.id)
-        ? current
-        : [...current, customer],
-    );
-    applyCustomer(customer.id);
-  };
-
-  const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => (
-        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
-      ),
-    },
-  ];
+  const customer = useCustomerPicker({ value: form?.customerId ?? "", onChange: applyCustomer });
+  const sidecarActions: SidecarAction[] = [customer.quickAdd];
 
   const filterSections = [
     {
@@ -1091,7 +1022,6 @@ export default function CrmService() {
                   </Field>
                   <DatePickerField
                     label={t("Next follow-up")}
-                    valueType="string"
                     value={form.nextFollowUpAt}
                     onChange={(value) =>
                       setForm((current) =>
@@ -1127,18 +1057,13 @@ export default function CrmService() {
 
               {/* Picking a customer fills the contact; a lead with none is typed in. */}
               <FieldSection title={t("Contact")}>
-                <Field>
-                  <FieldLabel>{t("Customer / client")}</FieldLabel>
-                  <EntityPicker
-                    options={customerOptions}
-                    value={form.customerId || undefined}
-                    onChange={applyCustomer}
-                    placeholder={t("Select an existing customer")}
-                    searchPlaceholder={t("Search customers")}
-                    emptyLabel={t("No customers found")}
-                    clearLabel={t("No linked customer")}
-                  />
-                </Field>
+                <EntityPicker
+                  {...customer.picker}
+                  label={t("Customer / client")}
+                  placeholder={t("Select an existing customer")}
+                  clearable
+                  noneLabel={t("No linked customer")}
+                />
                 <div className="grid gap-4 grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor={`${uid}-lead-contact`}>{t("Contact name")}</FieldLabel>

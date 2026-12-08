@@ -276,15 +276,10 @@ const ProductComponentsManager = ({
             code: item.sku,
             details: [formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)],
           }))}
-          value={undefined}
           onChange={(id) => {
             const item = availableItems.find((candidate) => candidate.id === id);
             if (item) void handleAddComponent(item);
           }}
-          allowClear={false}
-          placeholder={t("Choose an inventory item")}
-          searchPlaceholder={t("Search inventory items...")}
-          emptyLabel={t("No inventory items found matching your search.")}
           disabled={isSaving || availableItems.length === 0}
         />
         {inventoryItems.length === 0 ? (

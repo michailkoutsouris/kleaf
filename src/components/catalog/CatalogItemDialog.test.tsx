@@ -51,12 +51,6 @@ vi.mock("@/hooks/use-tax-settings", () => {
   return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
 });
 
-// LocationSelect reads via useRpcQuery (needs Auth + QueryClient providers this
-// focused unit test doesn't wrap); stub it like the other sub-managers above.
-vi.mock("@/components/locations/LocationSelect", () => ({
-  LocationSelect: () => <div data-testid="location-select" />,
-}));
-
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {
   Object.assign(HTMLElement.prototype, {

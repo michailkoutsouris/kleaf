@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
-import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldLabel, FieldSection, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
@@ -36,7 +36,6 @@ import {
 } from "@/lib/vehicles-storage";
 import { businessToday } from "@/lib/formats";
 import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
-import { TIME_SLOT_OPTIONS, combineDateTime } from "./vehicle-ui";
 
 
 interface CloseRentalDialogProps {
@@ -66,8 +65,7 @@ const CloseRentalDialog = ({
   const [createdInvoice, setCreatedInvoice] = useState<InvoiceRecord | null>(
     null,
   );
-  const [returnDate, setReturnDate] = useState("");
-  const [returnTime, setReturnTime] = useState("10:00");
+  const [actualReturnAt, setActualReturnAt] = useState("");
   const [returnMileage, setReturnMileage] = useState("");
   const [finalAmount, setFinalAmount] = useState("");
   const [damageNotes, setDamageNotes] = useState("");
@@ -77,8 +75,7 @@ const CloseRentalDialog = ({
   const [invoiceNotes, setInvoiceNotes] = useState("");
 
   useFormFill(open, [rental], () => {
-    setReturnDate(businessToday());
-    setReturnTime("10:00");
+    setActualReturnAt(`${businessToday()}T10:00`);
     setReturnMileage("");
     setFinalAmount(
       typeof rental?.totalAmount === "number"
@@ -95,7 +92,6 @@ const CloseRentalDialog = ({
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!rental) return;
-    const actualReturnAt = combineDateTime(returnDate, returnTime);
     const validation = validateInput(rentalAgreementCloseSchema, {
       actualReturnAt,
       returnMileage: toNumberOrUndefined(returnMileage),
@@ -174,30 +170,13 @@ const CloseRentalDialog = ({
       ) : (
         <div>
           <FieldSection title={t("Return")}>
-            <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
-              <DatePickerField
-                valueType="string"
+            <div className="grid gap-4 grid-cols-2">
+              <DateTimePickerField
                 label={t("Actual Return")}
-                value={returnDate}
-                onChange={setReturnDate}
                 required
-                placeholder={t("Pick a date")}
+                value={actualReturnAt}
+                onChange={setActualReturnAt}
               />
-              <Field>
-                <FieldLabel htmlFor={`${uid}-close-rental-time`}>{t("Return Time")}</FieldLabel>
-                <Select value={returnTime} onValueChange={setReturnTime}>
-                  <SelectTrigger id={`${uid}-close-rental-time`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TIME_SLOT_OPTIONS.map((slot) => (
-                      <SelectItem key={slot} value={slot}>
-                        {slot}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
               <Field>
                 <FieldLabel htmlFor={`${uid}-close-rental-mileage`}>{t("Return Mileage")}</FieldLabel>
                 <Input

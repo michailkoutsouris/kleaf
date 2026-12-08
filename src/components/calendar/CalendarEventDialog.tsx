@@ -37,6 +37,7 @@ import {
 } from "@/lib/calendar-events";
 import { saveCalendarEvent } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
+import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 
 const REPEAT_FREQUENCY_OPTIONS: Array<{
   value: CalendarRecurrenceFrequency | "none";
@@ -151,10 +152,14 @@ function getFormValues(
 }
 
 /** A moment the form holds as an ISO string, for the date-and-time picker. */
-function toDate(value: string | undefined) {
-  if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date;
+// Timed events store a UTC instant; the picker works in local wall time.
+function localValueOf(instant: string | undefined) {
+  const date = instant ? new Date(instant) : undefined;
+  return date && !Number.isNaN(date.getTime()) ? toDateTimeValue(date) : "";
+}
+
+function instantOf(value: string) {
+  return parseDateTimeValue(value)?.toISOString() ?? "";
 }
 
 type Errors = Partial<Record<"title" | "startAt" | "newCalendarTitle" | "repeatUntil", string>>;
@@ -392,41 +397,37 @@ export function CalendarEventDialog({
           </FieldToggle>
 
           <div className="grid gap-4 grid-cols-2">
-            <Field
-              name="startAt"
-              invalid={Boolean(errors.startAt)}
-            >
-              {values.allDay ? (
-                <DatePickerField
-                  label={t("Start")}
-                  required
-                  valueType="string"
-                  value={values.startAt}
-                  onChange={(date) => updateValue("startAt", date)}
-                />
-              ) : (
-                <DateTimePickerField
-                  label={t("Start")}
-                  required
-                  value={toDate(values.startAt)}
-                  onChange={(date) => updateValue("startAt", date ? date.toISOString() : "")}
-                  placeholder={t("Pick date & time")}
-                />
-              )}
-              {errors.startAt ? <FieldError>{errors.startAt}</FieldError> : null}
-            </Field>
+            {values.allDay ? (
+              <DatePickerField
+                name="startAt"
+                label={t("Start")}
+                required
+                error={errors.startAt}
+                value={values.startAt}
+                onChange={(date) => updateValue("startAt", date)}
+              />
+            ) : (
+              <DateTimePickerField
+                name="startAt"
+                label={t("Start")}
+                required
+                error={errors.startAt}
+                value={localValueOf(values.startAt)}
+                onChange={(value) => updateValue("startAt", instantOf(value))}
+                placeholder={t("Pick date & time")}
+              />
+            )}
             {values.allDay ? (
               <DatePickerField
                 label={t("End")}
-                valueType="string"
                 value={values.endAt ?? ""}
                 onChange={(date) => updateValue("endAt", date)}
               />
             ) : (
               <DateTimePickerField
                 label={t("End")}
-                value={toDate(values.endAt)}
-                onChange={(date) => updateValue("endAt", date ? date.toISOString() : "")}
+                value={localValueOf(values.endAt)}
+                onChange={(value) => updateValue("endAt", instantOf(value))}
                 placeholder={t("Pick date & time")}
               />
             )}
@@ -509,7 +510,6 @@ export function CalendarEventDialog({
                   <DatePickerField
                     label={t("Repeat until")}
                     required
-                    valueType="string"
                     value={values.repeatUntil ?? ""}
                     onChange={(date) => updateValue("repeatUntil", date)}
                   />

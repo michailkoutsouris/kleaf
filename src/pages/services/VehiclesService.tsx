@@ -459,7 +459,6 @@ const VehiclesService = () => {
           onClose={closeListingDialog}
           listing={editingListing}
           vehicles={vehicles}
-          customers={customers}
         />
         <MarkSoldDialog
           open={Boolean(markSoldListing)}

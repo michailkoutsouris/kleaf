@@ -1,8 +1,7 @@
 import { useMemo, useState, useId } from "react";
 
-import CustomerDialog from "@/components/customers/CustomerDialog";
-import { LocationSelect } from "@/components/locations/LocationSelect";
-import { LocationDialog } from "@/components/locations/LocationDialog";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useLocationPicker } from "@/components/locations/location-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
@@ -26,7 +25,6 @@ import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons"
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer } from "@/lib/storage";
 import {
   VEHICLE_FUEL_TYPE_VALUES,
@@ -42,7 +40,7 @@ import {
   type VehicleRecord,
   type VehicleTransmission,
 } from "@/lib/vehicles-storage";
-import { EntityPicker } from "./EntityPicker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { ColorDot } from "@/components/ui/color-dot";
 import {
   VEHICLE_BODY_TYPE_LABELS,
@@ -64,7 +62,8 @@ interface VehicleDialogProps {
   open: boolean;
   onClose: () => void;
   vehicle?: VehicleRecord;
-  customers: Customer[];
+  /** The customers to pick an owner from; the picker loads them itself when left out. */
+  customers?: Customer[];
   onSaved?: (vehicle: VehicleRecord) => void;
   /** A new vehicle's ownership, e.g. the rental fleet when added from a rental. */
   defaultOwnership?: VehicleOwnership;
@@ -109,8 +108,6 @@ const VehicleDialog = ({
 
   const [ownership, setOwnership] = useState<VehicleOwnership>("customer");
   const [customerId, setCustomerId] = useState("");
-  // Customers created via the sidecar quick-add, merged into the owner dropdown.
-  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
   const [vin, setVin] = useState("");
   const [licensePlate, setLicensePlate] = useState("");
   const [make, setMake] = useState("");
@@ -134,31 +131,17 @@ const VehicleDialog = ({
   const [notes, setNotes] = useState("");
   const [locationId, setLocationId] = useState("");
 
-  const allCustomers = useMemo(
-    () => [
-      ...customers,
-      ...extraCustomers.filter((e) => !customers.some((c) => c.id === e.id)),
-    ],
-    [customers, extraCustomers],
-  );
-
-  const customerOptions = useMemo(
-    () =>
-      allCustomers.map((customer) => ({
-        value: customer.id,
-        label: customer.full_name,
-        description: [customer.company_name, customer.phone, customer.email]
-          .filter(Boolean)
-          .join(" · "),
-        keywords: [
-          customer.full_name,
-          customer.company_name ?? "",
-          customer.phone ?? "",
-          customer.email ?? "",
-        ],
-      })),
-    [allCustomers],
-  );
+  const customer = useCustomerPicker({
+    value: customerId,
+    onChange: (id) => {
+      setCustomerId(id);
+      clearError("customerId");
+      // A customer added from the sidecar becomes the owner, whatever the ownership was.
+      if (id) setOwnership("customer");
+    },
+    records: customers,
+  });
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
 
   const makeOptions = useMemo(
     () =>
@@ -329,44 +312,7 @@ const VehicleDialog = ({
     }
   };
 
-  const handleCustomerCreated = (created?: Customer) => {
-    if (!created) return;
-    setExtraCustomers((prev) =>
-      prev.some((c) => c.id === created.id) ? prev : [...prev, created],
-    );
-    setOwnership("customer");
-    setCustomerId(created.id);
-  };
-
-  const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => (
-        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
-      ),
-    },
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(saved) => setLocationId(saved.publicId)}
-        />
-      ),
-    },
-  ];
-
-  const fieldError = (field: VehicleField) =>
-    errors[field] ? <FieldError id={`${FIELD_IDS[field]}-error`}>{errors[field]}</FieldError> : null;
-  const errorProps = (field: VehicleField) => ({
-    invalid: Boolean(errors[field]),
-    describedBy: errors[field] ? `${FIELD_IDS[field]}-error` : undefined,
-  });
+  const sidecarActions: SidecarAction[] = [customer.quickAdd, location.quickAdd];
 
   const optionalSelect = (
     id: string,
@@ -394,29 +340,25 @@ const VehicleDialog = ({
       <div>
         <FieldSection title={t("Vehicle")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field name="make">
-              <FieldLabel htmlFor={FIELD_IDS.make}>
-                {t("Make")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <EntityPicker
-                id={FIELD_IDS.make}
-                {...errorProps("make")}
-                options={makeOptions}
-                value={make || undefined}
-                onChange={(next) => {
-                  setMake(next ?? "");
-                  clearError("make");
-                  // The model chosen for another make may not exist for this one.
-                  if (next !== make) setModel("");
-                }}
-                placeholder={t("Pick a make")}
-                searchPlaceholder={t("Search makes")}
-                emptyLabel={t("No matches")}
-                allowClear={false}
-              />
-              {fieldError("make")}
-            </Field>
-            <Field name="model">
+            <EntityPicker
+              id={FIELD_IDS.make}
+              name="make"
+              label={t("Make")}
+              required
+              error={errors.make}
+              options={makeOptions}
+              value={make}
+              onChange={(next) => {
+                setMake(next);
+                clearError("make");
+                // The model chosen for another make may not exist for this one.
+                if (next !== make) setModel("");
+              }}
+              placeholder={t("Pick a make")}
+              searchPlaceholder={t("Search makes")}
+              emptyLabel={t("No matches")}
+            />
+            <Field name="model" invalid={Boolean(errors.model)}>
               <FieldLabel htmlFor={FIELD_IDS.model}>
                 {t("Model")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
@@ -437,21 +379,20 @@ const VehicleDialog = ({
               ) : (
                 <EntityPicker
                   id={FIELD_IDS.model}
-                  {...errorProps("model")}
+                  aria-describedby={errors.model ? `${FIELD_IDS.model}-error` : undefined}
                   options={modelOptions}
-                  value={model || undefined}
+                  value={model}
                   onChange={(next) => {
-                    setModel(next ?? "");
+                    setModel(next);
                     clearError("model");
                   }}
                   placeholder={!make ? t("Pick a make first") : t("Pick a model")}
                   searchPlaceholder={t("Search models")}
                   emptyLabel={t("No matches")}
                   disabled={!make}
-                  allowClear={false}
                 />
               )}
-              {fieldError("model")}
+              {errors.model ? <FieldError id={`${FIELD_IDS.model}-error`}>{errors.model}</FieldError> : null}
             </Field>
           </div>
           <div className="grid gap-4 grid-cols-3">
@@ -479,8 +420,9 @@ const VehicleDialog = ({
               <EntityPicker
                 id={`${uid}-vehicle-color`}
                 options={colorOptions}
-                value={color || undefined}
-                onChange={(next) => setColor(next ?? "")}
+                value={color}
+                onChange={setColor}
+                clearable
                 placeholder={t("Select")}
                 searchPlaceholder={t("Search...")}
                 emptyLabel={t("No matches")}
@@ -536,28 +478,17 @@ const VehicleDialog = ({
               </Select>
             </Field>
             {ownership === "customer" ? (
-              <Field name="customerId">
-                <FieldLabel htmlFor={FIELD_IDS.customerId}>
-                  {t("Customer")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <EntityPicker
-                  id={FIELD_IDS.customerId}
-                  {...errorProps("customerId")}
-                  options={customerOptions}
-                  value={customerId || undefined}
-                  onChange={(next) => {
-                    setCustomerId(next ?? "");
-                    clearError("customerId");
-                  }}
-                  placeholder={t("Pick a customer")}
-                  searchPlaceholder={t("Search customers")}
-                  emptyLabel={t("No customers found")}
-                />
-                {fieldError("customerId")}
-              </Field>
+              <EntityPicker
+                {...customer.picker}
+                id={FIELD_IDS.customerId}
+                name="customerId"
+                label={t("Customer")}
+                required
+                error={errors.customerId}
+              />
             ) : null}
           </div>
-          <LocationSelect value={locationId} onChange={setLocationId} id={`${uid}-vehicle-location`} showQuickAdd={false} />
+          <EntityPicker {...location.picker} id={`${uid}-vehicle-location`} label={t("Location")} required />
         </FieldSection>
 
         <FieldSection title={t("Specifications")}>
@@ -634,7 +565,6 @@ const VehicleDialog = ({
         <FieldSection title={t("Service Intervals")}>
           <div className="grid gap-4 grid-cols-2">
             <DatePickerField
-              valueType="string"
               label={t("Next Service Due")}
               value={nextServiceDueDate}
               onChange={setNextServiceDueDate}
@@ -651,21 +581,18 @@ const VehicleDialog = ({
               />
             </Field>
             <DatePickerField
-              valueType="string"
               label={t("MOT / KTEO Due")}
               value={motDueDate}
               onChange={setMotDueDate}
               placeholder={t("Pick a date")}
             />
             <DatePickerField
-              valueType="string"
               label={t("Insurance Expiry")}
               value={insuranceExpiryDate}
               onChange={setInsuranceExpiryDate}
               placeholder={t("Pick a date")}
             />
             <DatePickerField
-              valueType="string"
               label={t("First Registration")}
               value={firstRegistrationDate}
               onChange={setFirstRegistrationDate}

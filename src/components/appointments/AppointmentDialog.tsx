@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 
-import CustomerDialog from "@/components/customers/CustomerDialog";
-import PersonnelDialog from "@/components/personnel/PersonnelDialog";
-import { LocationDialog } from "@/components/locations/LocationDialog";
-import { LocationSelect } from "@/components/locations/LocationSelect";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useStaffPicker } from "@/components/personnel/staff-picker";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
-import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -29,8 +26,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer, Personnel, StoreCatalogItem } from "@/lib/storage";
 import {
   SERVICE_APPOINTMENT_STATUS_VALUES,
@@ -49,7 +46,6 @@ import type { LocationRecord } from "@/lib/locations-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
-const ANONYMOUS_CUSTOMER_ID = "__anonymous__";
 
 type Props = {
   open: boolean;
@@ -64,19 +60,6 @@ type Props = {
   initialLocationId?: string;
   onSaved?: (appointment: ServiceAppointmentRecord) => void;
 };
-
-function parseLocalDateTime(value?: string): Date | undefined {
-  if (!value) return undefined;
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-}
-
-function toLocalDateTimeString(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 function defaultStart(): Date {
   const next = new Date();
@@ -101,16 +84,11 @@ export default function AppointmentDialog({
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
-  const [customerId, setCustomerId] = useState(ANONYMOUS_CUSTOMER_ID);
+  // "" is an anonymous client: the picker's none row.
+  const [customerId, setCustomerId] = useState("");
   const [personnelId, setPersonnelId] = useState("");
-  const [extraPersonnel, setExtraPersonnel] = useState<Personnel[]>([]);
-  const allPersonnel = useMemo(
-    () => [...personnel, ...extraPersonnel.filter((extra) => !personnel.some((person) => person.id === extra.id))],
-    [personnel, extraPersonnel],
-  );
   const [locationId, setLocationId] = useState("");
   const [serviceId, setServiceId] = useState("");
-  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
   const [startAt, setStartAt] = useState<Date>();
   const [endAt, setEndAt] = useState<Date>();
   const [resource, setResource] = useState("");
@@ -122,16 +100,27 @@ export default function AppointmentDialog({
   const clearError = (key: keyof typeof errors) =>
     setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
-  const allCustomers = useMemo(
-    () => [
-      ...customers,
-      ...extraCustomers.filter(
-        (candidate) =>
-          !customers.some((customer) => customer.id === candidate.id),
-      ),
-    ],
-    [customers, extraCustomers],
-  );
+
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId, records: customers });
+  const allCustomers = customer.records;
+  const staff = useStaffPicker({
+    value: personnelId,
+    onChange: (id) => {
+      setPersonnelId(id);
+      clearError("staff");
+    },
+    records: personnel,
+    // Only those who can do the service picked (or anything, when they list none).
+    filter: (person) => !serviceId || !person.bookableServiceIds?.length || person.bookableServiceIds.includes(serviceId),
+  });
+  const allPersonnel = staff.records;
+  const location = useLocationPicker({
+    value: locationId,
+    onChange: (id) => {
+      setLocationId(id);
+      clearError("location");
+    },
+  });
 
   const eligibleServices = useMemo(
     () =>
@@ -145,7 +134,7 @@ export default function AppointmentDialog({
   const selectedCustomer = allCustomers.find(
     (customer) => customer.id === customerId,
   );
-  const isAnonymous = customerId === ANONYMOUS_CUSTOMER_ID;
+  const isAnonymous = !customerId;
   const selectedService = eligibleServices.find(
     (service) => service.id === serviceId,
   );
@@ -158,28 +147,6 @@ export default function AppointmentDialog({
     30;
   const selectedPrice =
     selectedServiceOverride?.price ?? selectedService?.defaultPrice ?? 0;
-
-  const personnelOptions = useMemo(
-    () =>
-      allPersonnel
-        .filter(
-          (person) =>
-            person.employmentStatus === "active" &&
-            (!serviceId ||
-              !person.bookableServiceIds?.length ||
-              person.bookableServiceIds.includes(serviceId)),
-        )
-        .map((person) => ({
-          value: person.id,
-          label: person.preferredName || person.fullName,
-          description: person.department ?? person.officialTitleLabelEn,
-          keywords: [person.fullName, person.department ?? ""],
-          leftAdornment: (
-            <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} />
-          ),
-        })),
-    [allPersonnel, serviceId],
-  );
 
   const serviceOptions = useMemo(
     () =>
@@ -204,41 +171,19 @@ export default function AppointmentDialog({
     ],
   );
 
-  const customerOptions = useMemo(
-    () => [
-      {
-        value: ANONYMOUS_CUSTOMER_ID,
-        label: t("Anonymous client"),
-        description: t("No contact details yet"),
-        keywords: [t("Anonymous"), t("Unknown customer")],
-      },
-      ...allCustomers.map((customer) => ({
-        value: customer.id,
-        label: customer.full_name,
-        description: customer.phone ?? customer.email ?? "",
-        keywords: [
-          customer.full_name,
-          customer.phone ?? "",
-          customer.email ?? "",
-        ],
-      })),
-    ],
-    [allCustomers],
-  );
-
   useFormFill(open, [appointment?.publicId, initialStart], () => {
     const start =
-      parseLocalDateTime(appointment?.scheduledStart) ??
+      parseDateTimeValue(appointment?.scheduledStart) ??
       initialStart ??
       defaultStart();
     const duration = appointment?.durationMinutes ?? 30;
-    setCustomerId(appointment?.customerPublicId ?? ANONYMOUS_CUSTOMER_ID);
+    setCustomerId(appointment?.customerPublicId ?? "");
     setPersonnelId(appointment?.personnelPublicId ?? initialPersonnelId ?? "");
     setLocationId(appointment?.locationId ?? initialLocationId ?? "");
     setServiceId(appointment?.servicePublicId ?? "");
     setStartAt(start);
     setEndAt(
-      parseLocalDateTime(appointment?.scheduledEnd) ??
+      parseDateTimeValue(appointment?.scheduledEnd) ??
         initialEnd ??
         new Date(start.getTime() + duration * 60_000),
     );
@@ -263,57 +208,7 @@ export default function AppointmentDialog({
     );
   }, [appointment, selectedDuration, selectedService, startAt]);
 
-  const handleCustomerCreated = (created?: Customer) => {
-    if (!created) return;
-    setExtraCustomers((current) =>
-      current.some((customer) => customer.id === created.id)
-        ? current
-        : [...current, created],
-    );
-    setCustomerId(created.id);
-  };
-
-  const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => (
-        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
-      ),
-    },
-    {
-      id: "personnel",
-      label: t("New staff member"),
-      icon: OPERATION_MODULE_ICONS.personnel,
-      render: ({ close }) => (
-        <PersonnelDialog
-          open
-          onClose={close}
-          onSaved={(person) => {
-            setExtraPersonnel((prev) => [...prev, person]);
-            setPersonnelId(person.id);
-            clearError("staff");
-          }}
-        />
-      ),
-    },
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(created) => {
-            setLocationId(created.publicId);
-            close();
-          }}
-        />
-      ),
-    },
-  ];
+  const sidecarActions: SidecarAction[] = [customer.quickAdd, staff.quickAdd, location.quickAdd];
 
   // The confirmation of the appointment as saved, for the customer: a PDF, an email draft or a printout.
   const { data: locations } = useRpcQuery<LocationRecord[]>(api.locations.listLocations, {}, { enabled: open && Boolean(appointment) });
@@ -338,7 +233,8 @@ export default function AppointmentDialog({
     const refused = {
       service: serviceId ? undefined : t("Choose a service before saving the appointment."),
       staff: personnelId ? undefined : t("Choose a staff member before saving the appointment."),
-      location: locationId ? undefined : t("Select location"),
+      // An empty location takes the staff member's, else the business default, on the server.
+      location: locationId || location.defaultId ? undefined : t("Select location"),
       start: startAt ? undefined : t("Pick a start time for the appointment."),
     };
     setErrors(refused);
@@ -365,8 +261,8 @@ export default function AppointmentDialog({
       serviceId,
       durationMinutes: selectedDuration,
       totalPrice: selectedPrice,
-      scheduledStart: startAt ? toLocalDateTimeString(startAt) : "",
-      scheduledEnd: endAt ? toLocalDateTimeString(endAt) : undefined,
+      scheduledStart: startAt ? toDateTimeValue(startAt) : "",
+      scheduledEnd: endAt ? toDateTimeValue(endAt) : undefined,
       bayLabel: resource.trim() || undefined,
       status,
       appointmentType: "service",
@@ -439,93 +335,55 @@ export default function AppointmentDialog({
       <div>
         <FieldSection title={t("Appointment")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field name="service" invalid={Boolean(errors.service)}>
-              <FieldLabel>
-                {t("Service")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <EntityPicker
-                options={serviceOptions}
-                value={serviceId || undefined}
-                onChange={(value) => {
-                  setServiceId(value ?? "");
-                  clearError("service");
-                }}
-                placeholder={t("Pick a service")}
-                searchPlaceholder={t("Search services")}
-                emptyLabel={t("No services found")}
-                allowClear={false}
-              />
-              {errors.service ? <FieldError>{errors.service}</FieldError> : null}
-            </Field>
-            <Field name="staff" invalid={Boolean(errors.staff)}>
-              <FieldLabel>
-                {t("Staff member")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <EntityPicker
-                options={personnelOptions}
-                value={personnelId || undefined}
-                onChange={(value) => {
-                  setPersonnelId(value ?? "");
-                  clearError("staff");
-                }}
-                placeholder={t("Pick a staff member")}
-                searchPlaceholder={t("Search personnel")}
-                emptyLabel={t("No personnel found")}
-                allowClear={false}
-              />
-              {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
-            </Field>
-          </div>
-          <Field name="location" invalid={Boolean(errors.location)}>
-            <LocationSelect
-              value={locationId}
+            <EntityPicker
+              name="service"
+              label={t("Service")}
+              required
+              error={errors.service}
+              options={serviceOptions}
+              value={serviceId}
               onChange={(value) => {
-                setLocationId(value);
-                clearError("location");
+                setServiceId(value);
+                clearError("service");
               }}
-              showQuickAdd={false}
+              placeholder={t("Pick a service")}
+              searchPlaceholder={t("Search services")}
+              emptyLabel={t("No services found")}
             />
-            {errors.location ? <FieldError>{errors.location}</FieldError> : null}
-          </Field>
+            <EntityPicker {...staff.picker} name="staff" label={t("Staff member")} required error={errors.staff} />
+          </div>
+          <EntityPicker {...location.picker} name="location" label={t("Location")} required error={errors.location} />
         </FieldSection>
 
         <FieldSection title={t("When")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field name="start" invalid={Boolean(errors.start)}>
-              <DateTimePickerField
-                label={t("Start Time")}
-                required
-                value={startAt}
-                onChange={(value) => {
-                  setStartAt(value);
-                  clearError("start");
-                }}
-                placeholder={t("Pick date & time")}
-              />
-              {errors.start ? <FieldError>{errors.start}</FieldError> : null}
-            </Field>
+            <DateTimePickerField
+              name="start"
+              label={t("Start Time")}
+              required
+              error={errors.start}
+              value={startAt ? toDateTimeValue(startAt) : ""}
+              onChange={(value) => {
+                setStartAt(parseDateTimeValue(value));
+                clearError("start");
+              }}
+            />
             <DateTimePickerField
               label={t("End Time")}
-              value={endAt}
-              onChange={setEndAt}
-              placeholder={t("Pick date & time")}
+              value={endAt ? toDateTimeValue(endAt) : ""}
+              onChange={(value) => setEndAt(parseDateTimeValue(value))}
             />
           </div>
         </FieldSection>
 
         <FieldSection title={t("Customer")}>
-          <Field>
-            <FieldLabel>{t("Customer")}</FieldLabel>
-            <EntityPicker
-              options={customerOptions}
-              value={customerId}
-              onChange={(value) => setCustomerId(value ?? ANONYMOUS_CUSTOMER_ID)}
-              placeholder={t("Pick a customer")}
-              searchPlaceholder={t("Search customers")}
-              emptyLabel={t("No customers found")}
-              allowClear={false}
-            />
-          </Field>
+          <EntityPicker
+            {...customer.picker}
+            label={t("Customer")}
+            clearable
+            noneLabel={t("Anonymous client")}
+            placeholder={t("Anonymous client")}
+          />
         </FieldSection>
 
         <FieldSection title={t("Details")}>

@@ -22,24 +22,12 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastSpy }),
 }));
 
-// LocationSelect reads via useRpcQuery (needs Auth + QueryClient providers
-// this focused unit test doesn't wrap); stub it with a one-click picker.
-vi.mock("@/components/locations/LocationSelect", () => ({
-  LocationSelect: ({
-    value,
-    onChange,
-  }: {
-    value: string;
-    onChange: (next: string) => void;
-  }) => (
-    <button
-      type="button"
-      data-testid="pick-location"
-      onClick={() => onChange("LOC-1")}
-    >
-      {value || "no-location"}
-    </button>
-  ),
+// The location picker reads its list through useRpcQuery; this focused test has no QueryClient.
+const locationList = vi.hoisted(() => ({
+  rows: [{ publicId: "LOC-1", name: "Main store", code: null, isDefault: false }],
+}));
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: () => ({ data: locationList.rows }),
 }));
 
 vi.mock("@/components/locations/LocationDialog", () => ({
@@ -87,6 +75,11 @@ const moneyInput = (id: string): HTMLInputElement => {
     throw new Error(`missing input #${id}`);
   }
   return input;
+};
+
+const pickLocation = async () => {
+  fireEvent.click(screen.getByRole("combobox", { name: /^Location/ }));
+  fireEvent.click(await screen.findByRole("option", { name: /Main store/ }));
 };
 
 const fillMoney = (id: string, value: string) => {
@@ -185,7 +178,7 @@ describe("RegisterClosureDialog", () => {
   it("requires a note when the drawer variance is €1 or more", async () => {
     renderDialog();
 
-    fireEvent.click(screen.getByTestId("pick-location"));
+    await pickLocation();
     fillMoney("register-closure-cash-sales", "60");
     fillMoney("register-closure-card-sales", "40");
     // Variance −10 vs opening + declared cash → note required.
@@ -270,7 +263,7 @@ describe("RegisterClosureDialog", () => {
   it("submits the full payload including locationId", async () => {
     renderDialog();
 
-    fireEvent.click(screen.getByTestId("pick-location"));
+    await pickLocation();
     fillMoney("register-closure-cash-sales", "60");
     fillMoney("register-closure-card-sales", "40");
     fillMoney("register-closure-closing-cash", "110");
@@ -292,5 +285,24 @@ describe("RegisterClosureDialog", () => {
         }),
       );
     });
+  });
+
+  it("sends the default location it shows when none was picked", async () => {
+    locationList.rows = [{ publicId: "LOC-1", name: "Main store", code: null, isDefault: true }];
+    try {
+      renderDialog();
+
+      expect(screen.getByRole("combobox", { name: /^Location/ })).toHaveTextContent("Main store");
+      fillMoney("register-closure-cash-sales", "60");
+      fillMoney("register-closure-card-sales", "40");
+      fillMoney("register-closure-closing-cash", "110");
+      fireEvent.click(screen.getByRole("button", { name: /Add Register Closure/ }));
+
+      await waitFor(() => {
+        expect(saveRegisterClosureSpy).toHaveBeenCalledWith(expect.objectContaining({ locationId: "LOC-1" }));
+      });
+    } finally {
+      locationList.rows = [{ publicId: "LOC-1", name: "Main store", code: null, isDefault: false }];
+    }
   });
 });

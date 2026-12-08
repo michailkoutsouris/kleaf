@@ -432,7 +432,6 @@ export default function RecurringExpensesPanel({
           <Field name="recurring-due">
             <DatePickerField
               label={t("Next due date")}
-              valueType="string"
               value={nextDueDate}
               onChange={(value) => {
                 setNextDueDate(value);

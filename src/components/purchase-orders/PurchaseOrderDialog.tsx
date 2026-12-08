@@ -1,18 +1,18 @@
 import { useState, useEffect, useMemo, useRef, useId } from "react";
-import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import {
   paymentSidecarAction,
   usePaymentActions,
   billFromOrder,
 } from "@/components/bills/ExpensePayment";
-import { LocationSelect } from "@/components/locations/LocationSelect";
-import { LocationDialog } from "@/components/locations/LocationDialog";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
-import { CurrencySelect } from "@/components/ui/currency-select";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -31,13 +31,6 @@ import {
 } from "@/components/ui/line-items";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
@@ -118,15 +111,14 @@ const PurchaseOrderDialog = ({
 
   // Form state
   const [supplierId, setSupplierId] = useState<string>("");
-  // Suppliers created via the sidecar quick-add, merged into the dropdown.
-  const [extraSuppliers, setExtraSuppliers] = useState<InventorySupplier[]>([]);
-  const allSuppliers = useMemo(
-    () => [
-      ...suppliers,
-      ...extraSuppliers.filter((e) => !suppliers.some((s) => s.id === e.id)),
-    ],
-    [suppliers, extraSuppliers],
-  );
+  const supplier = useSupplierPicker({
+    value: supplierId,
+    onChange: (id) => {
+      setSupplierId(id);
+      clearError("supplier");
+    },
+    records: suppliers,
+  });
   // Inventory items created via the sidecar quick-add, merged into the picker.
   const [extraItems, setExtraItems] = useState<InventoryItem[]>([]);
   const allInventoryItems = useMemo(
@@ -155,6 +147,7 @@ const PurchaseOrderDialog = ({
   const [notes, setNotes] = useState<string>("");
   const [internalNotes, setInternalNotes] = useState<string>("");
   const [locationId, setLocationId] = useState<string>("");
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const [items, setItems] = useState<OrderLineItem[]>([]);
 
   // Item search
@@ -453,15 +446,6 @@ const PurchaseOrderDialog = ({
     }
   };
 
-  const handleSupplierCreated = (created?: InventorySupplier) => {
-    if (!created) return;
-    setExtraSuppliers((prev) =>
-      prev.some((s) => s.id === created.id) ? prev : [...prev, created],
-    );
-    setSupplierId(String(created.id));
-    clearError("supplier");
-  };
-
   const handleInventoryItemCreated = (created?: InventoryItem) => {
     if (!created) return;
     setExtraItems((prev) =>
@@ -478,14 +462,7 @@ const PurchaseOrderDialog = ({
   const sidecarActions: SidecarAction[] = [
     // Payment is a menu on its own button — offered only for an already-saved order.
     ...(order ? [paymentSidecarAction(billFromOrder(order), payment)] : []),
-    {
-      id: "supplier",
-      label: t("New supplier"),
-      icon: OPERATION_MODULE_ICONS["suppliers-orders"],
-      render: ({ close }) => (
-        <SupplierDialog open onClose={close} onSaved={handleSupplierCreated} />
-      ),
-    },
+    supplier.quickAdd,
     {
       id: "inventory-item",
       label: t("New inventory item"),
@@ -499,21 +476,9 @@ const PurchaseOrderDialog = ({
         />
       ),
     },
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(saved) => setLocationId(saved.publicId)}
-        />
-      ),
-    },
+    location.quickAdd,
   ];
 
-  const supplierError = errors.supplier;
   const itemsError = errors.items;
   const currencyCode = currency || organizationCurrency;
 
@@ -547,50 +512,27 @@ const PurchaseOrderDialog = ({
         <div>
           <FieldSection title={t("Order")}>
             <div className="grid gap-4 grid-cols-2">
-              <Field name="supplier">
-                <FieldLabel htmlFor={`${uid}-supplier`}>
-                  {t("Supplier")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Select
-                  value={supplierId}
-                  onValueChange={(value) => {
-                    setSupplierId(value);
-                    clearError("supplier");
-                  }}
-                  disabled={isReadOnly}
-                >
-                  <SelectTrigger
-                    id={`${uid}-supplier`}
-                    aria-required="true"
-                    aria-invalid={supplierError ? true : undefined}
-                    aria-describedby={supplierError ? `${uid}-supplier-error` : undefined}
-                  >
-                    <SelectValue placeholder={t("Select supplier")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {allSuppliers.map((supplier) => (
-                      <SelectItem key={supplier.id} value={String(supplier.id)}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {supplierError && <FieldError id={`${uid}-supplier-error`}>{supplierError}</FieldError>}
-              </Field>
+              <EntityPicker
+                {...supplier.picker}
+                id={`${uid}-supplier`}
+                name="supplier"
+                label={t("Supplier")}
+                required
+                error={errors.supplier}
+                disabled={isReadOnly}
+              />
 
-              <LocationSelect
-                value={locationId}
-                onChange={setLocationId}
+              <EntityPicker
+                {...location.picker}
                 id={`${uid}-purchase-order-location`}
                 label={t("Delivery location")}
+                required
                 disabled={isReadOnly}
-                showQuickAdd={false}
               />
 
               <DatePickerField
                 label={t("Order Date")}
                 required
-                valueType="string"
                 value={orderDate}
                 onChange={setOrderDate}
                 disabled={isReadOnly}
@@ -598,7 +540,6 @@ const PurchaseOrderDialog = ({
 
               <DatePickerField
                 label={t("Expected Delivery")}
-                valueType="string"
                 value={expectedDate}
                 onChange={setExpectedDate}
                 disabled={isReadOnly}
@@ -619,18 +560,13 @@ const PurchaseOrderDialog = ({
                     code: item.sku,
                     details: [formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)],
                   }))}
-                  value={undefined}
                   onChange={(id) => {
                     const item = availableItems.find((candidate) => candidate.id === id);
                     if (item) handleAddItem(item);
                   }}
-                  allowClear={false}
-                  placeholder={t("Choose an inventory item")}
-                  searchPlaceholder={t("Search inventory items...")}
-                  emptyLabel={t("No inventory items found matching your search.")}
                   disabled={allInventoryItems.length === 0}
-                  invalid={Boolean(itemsError)}
-                  describedBy={itemsError ? `${uid}-purchase-order-items-error` : undefined}
+                  error={Boolean(itemsError)}
+                  aria-describedby={itemsError ? `${uid}-purchase-order-items-error` : undefined}
                 />
                 {allInventoryItems.length === 0 ? (
                   <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
@@ -798,15 +734,13 @@ const PurchaseOrderDialog = ({
                 />
               </Field>
 
-              <Field>
-                <FieldLabel htmlFor={`${uid}-currency`}>{t("Currency")}</FieldLabel>
-                <CurrencySelect
-                  id={`${uid}-currency`}
-                  value={currencyCode}
-                  onValueChange={setCurrency}
-                  disabled={isReadOnly}
-                />
-              </Field>
+              <CurrencyPicker
+                id={`${uid}-currency`}
+                label={t("Currency")}
+                value={currencyCode}
+                onChange={setCurrency}
+                disabled={isReadOnly}
+              />
             </div>
           </FieldSection>
 

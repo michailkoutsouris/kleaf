@@ -219,21 +219,18 @@ export function StaffClosuresSettings({ personnel }: Props) {
               {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
             </Field>
             <div className="grid gap-4 grid-cols-2">
-              <Field invalid={Boolean(errors.range)}>
-                <FieldLabel>
-                  {t("Date range")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <DateRangePicker
-                  value={range}
-                  onChange={(next) => {
-                    setRange(next);
-                    setErrors((current) => ({ ...current, range: undefined }));
-                  }}
-                  placeholder={t("Pick a date range")}
-                  className="w-full"
-                />
-                {errors.range ? <FieldError>{errors.range}</FieldError> : null}
-              </Field>
+              <DateRangePicker
+                label={t("Date range")}
+                required
+                error={errors.range}
+                value={range}
+                onChange={(next) => {
+                  setRange(next);
+                  setErrors((current) => ({ ...current, range: undefined }));
+                }}
+                placeholder={t("Pick a date range")}
+                className="w-full"
+              />
               <Field>
                 <FieldLabel>{t("Recurrence")}</FieldLabel>
                 <Select
@@ -275,24 +272,17 @@ export function StaffClosuresSettings({ personnel }: Props) {
             </FieldToggle>
             {allDay ? null : (
               <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="staff-closure-start">{t("Start")}</FieldLabel>
-                  <TimePickerField id="staff-closure-start" value={start} onChange={setStart} />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="staff-closure-end">{t("End")}</FieldLabel>
-                  <TimePickerField
-                    id="staff-closure-end"
-                    value={end}
-                    onChange={(value) => {
-                      setEnd(value);
-                      setErrors((current) => ({ ...current, end: undefined }));
-                    }}
-                    invalid={Boolean(errors.end)}
-                    describedBy={errors.end ? "staff-closure-end-error" : undefined}
-                  />
-                  {errors.end ? <FieldError id="staff-closure-end-error">{errors.end}</FieldError> : null}
-                </Field>
+                <TimePickerField id="staff-closure-start" label={t("Start")} value={start} onChange={setStart} />
+                <TimePickerField
+                  id="staff-closure-end"
+                  label={t("End")}
+                  error={errors.end}
+                  value={end}
+                  onChange={(value) => {
+                    setEnd(value);
+                    setErrors((current) => ({ ...current, end: undefined }));
+                  }}
+                />
               </div>
             )}
             <Field>

@@ -66,8 +66,8 @@ import {
 import CatalogManualTemplateFields, {
   type CatalogManualTemplateState,
 } from "@/components/catalog/CatalogManualTemplateFields";
-import { LocationSelect } from "@/components/locations/LocationSelect";
-import { LocationDialog } from "@/components/locations/LocationDialog";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 
@@ -138,6 +138,7 @@ const InventoryItemDialog = ({
   const [status, setStatus] = useState<InventoryItemStatus>("active");
   const [location, setLocation] = useState("");
   const [locationId, setLocationId] = useState("");
+  const locationPicker = useLocationPicker({ value: locationId, onChange: setLocationId });
   const [weightKg, setWeightKg] = useState<string>("");
   const [notes, setNotes] = useState("");
 
@@ -589,18 +590,7 @@ const InventoryItemDialog = ({
         />
       ),
     },
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(saved) => setLocationId(saved.publicId)}
-        />
-      ),
-    },
+    locationPicker.quickAdd,
   ];
 
   const margin =
@@ -710,12 +700,7 @@ const InventoryItemDialog = ({
             </Field>
           </div>
 
-          <LocationSelect
-            value={locationId}
-            onChange={setLocationId}
-            id={`${uid}-inventory-item-location`}
-            showQuickAdd={false}
-          />
+          <EntityPicker {...locationPicker.picker} id={`${uid}-inventory-item-location`} label={t("Location")} required />
         </FieldSection>
 
         <FieldSection title={t("Pricing")}>

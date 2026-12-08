@@ -114,7 +114,6 @@ export function DeliveryNoteDialog({
         <FieldSection title={t("Movement")} description={t("A numbered transport document issued before the goods move.")}>
           <div className="grid gap-4 grid-cols-2">
             <DatePickerField
-              valueType="string"
               label={t("Dispatch date")}
               value={dispatchDate}
               onChange={setDispatchDate}

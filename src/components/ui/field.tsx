@@ -7,13 +7,18 @@ import { Label } from "@/components/ui/label";
 /*  Field                                                               */
 /* ------------------------------------------------------------------ */
 
-// A FieldLabel with no htmlFor names the select in its Field (see
-// useFieldLabelId): a select trigger is a button the label can't point at
-// unless both carry matching ids.
-const FieldLabelContext = React.createContext<{
+// What a Field tells the picker trigger inside it (see useFieldControl): a
+// FieldLabel with no htmlFor names it (a trigger is a button the label can't
+// point at unless both carry matching ids), and a refused field marks it
+// invalid and points it at the FieldError under it.
+const FieldContext = React.createContext<{
   labelId: string;
   bare: boolean;
   setBare: (bare: boolean) => void;
+  invalid: boolean;
+  errorId: string;
+  hasError: boolean;
+  setHasError: (has: boolean) => void;
 } | null>(null);
 
 /**
@@ -92,8 +97,13 @@ function Field({
   invalid?: boolean;
 }) {
   const labelId = React.useId();
+  const errorId = React.useId();
   const [bare, setBare] = React.useState(false);
-  const label = React.useMemo(() => ({ labelId, bare, setBare }), [labelId, bare]);
+  const [hasError, setHasError] = React.useState(false);
+  const context = React.useMemo(
+    () => ({ labelId, bare, setBare, invalid: Boolean(invalid), errorId, hasError, setHasError }),
+    [labelId, bare, invalid, errorId, hasError],
+  );
   const registry = React.useContext(FieldRegistryContext) as FieldRegistryImpl | null;
   const register = React.useCallback(
     (element: HTMLDivElement | null) => {
@@ -102,24 +112,38 @@ function Field({
     [registry, name],
   );
   return (
-    <FieldLabelContext.Provider value={label}>
+    <FieldContext.Provider value={context}>
       <div
         ref={register}
         role="group"
         data-slot="field"
-        data-field-invalid={invalid || undefined}
         className={cn("group/field flex w-full flex-col gap-1.5", className)}
         {...props}
       />
-    </FieldLabelContext.Provider>
+    </FieldContext.Provider>
   );
 }
 Field.displayName = "Field";
 
-/** The id of the enclosing Field's label when it points at no control, for the control to name itself by. */
-function useFieldLabelId() {
-  const label = React.useContext(FieldLabelContext);
-  return label?.bare ? label.labelId : undefined;
+/**
+ * The ARIA a picker trigger takes from its Field: named by a bare FieldLabel,
+ * invalid when the field was refused, described by its FieldError. Props the
+ * trigger is given win.
+ */
+function useFieldControl(props: {
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
+  "aria-describedby"?: string;
+}) {
+  const field = React.useContext(FieldContext);
+  const invalid = props["aria-invalid"] ?? (field?.invalid || undefined);
+  return {
+    "aria-labelledby": props["aria-labelledby"] ?? (props["aria-label"] || !field?.bare ? undefined : field.labelId),
+    "aria-invalid": invalid,
+    "aria-describedby":
+      [props["aria-describedby"], invalid && field?.hasError ? field.errorId : undefined].filter(Boolean).join(" ") || undefined,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -130,7 +154,7 @@ function FieldLabel({
   className,
   ...props
 }: React.ComponentProps<typeof Label>) {
-  const field = React.useContext(FieldLabelContext);
+  const field = React.useContext(FieldContext);
   const bare = Boolean(field) && !props.htmlFor && !props.id;
   const setBare = field?.setBare;
   React.useLayoutEffect(() => {
@@ -163,8 +187,17 @@ function FieldError({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const field = React.useContext(FieldContext);
+  const setHasError = field?.setHasError;
+  const own = Boolean(field) && !props.id;
+  React.useLayoutEffect(() => {
+    if (!own || !setHasError) return;
+    setHasError(true);
+    return () => setHasError(false);
+  }, [own, setHasError]);
   return (
     <div
+      id={own ? field!.errorId : undefined}
       role="alert"
       data-slot="field-error"
       className={cn("text-control leading-snug text-destructive", className)}
@@ -252,6 +285,51 @@ function FieldToggle({
 FieldToggle.displayName = "FieldToggle";
 
 /* ------------------------------------------------------------------ */
+/*  PickerFrame                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The value contract every picker shares (entity, location, country, currency,
+ * date, date-time, time, range): an optional `label` with the required mark
+ * above it, and an `error` under it. `error` as text shows under the picker;
+ * `true` only marks the trigger (the message is elsewhere, `aria-describedby`).
+ * With no label the picker is a bare control (a table row, or a caller's own Field).
+ */
+export interface PickerFieldProps {
+  label?: React.ReactNode;
+  required?: boolean;
+  error?: React.ReactNode;
+  /** Registers the field with its form, so a refused save can focus it. */
+  name?: string;
+}
+
+function PickerFrame({
+  label,
+  required,
+  error,
+  name,
+  id,
+  disabled,
+  className,
+  children,
+}: PickerFieldProps & { id?: string; disabled?: boolean; className?: string; children: React.ReactNode }) {
+  const message = error === true ? null : error || null;
+  if (label == null && !message && !name) return <>{children}</>;
+  return (
+    <Field name={name} invalid={Boolean(error)} className={className} data-disabled={disabled || undefined}>
+      {label != null ? (
+        <FieldLabel htmlFor={id}>
+          {label}
+          {required ? <span className="kleaf-dialog-required">*</span> : null}
+        </FieldLabel>
+      ) : null}
+      {children}
+      {message ? <FieldError>{message}</FieldError> : null}
+    </Field>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  FieldSection                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -295,4 +373,4 @@ function FieldSection({
 }
 FieldSection.displayName = "FieldSection";
 
-export { Field, FieldLabel, FieldError, FieldHint, FieldSection, FieldToggle, FieldWarning, useFieldLabelId };
+export { Field, FieldLabel, FieldError, FieldHint, FieldSection, FieldToggle, FieldWarning, PickerFrame, useFieldControl };

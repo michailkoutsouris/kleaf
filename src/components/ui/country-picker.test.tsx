@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CountryDropdown } from "@/components/ui/country-dropdown";
+import { CountryPicker } from "@/components/ui/country-picker";
 
 const i18nState = vi.hoisted(() => ({
   language: "en" as "en" | "el" | "de",
@@ -13,13 +13,13 @@ const translations = {
     "Select a country": "Select a country",
     "Search country": "Search country",
     "No country found": "No country found",
-    "Clear country": "Clear country",
+    None: "None",
   },
   el: {
     "Select a country": "Επιλέξτε χώρα",
     "Search country": "Αναζήτηση χώρας",
     "No country found": "Δεν βρέθηκε χώρα",
-    "Clear country": "Καθαρισμός χώρας",
+    None: "Καμία",
   },
 } as const;
 
@@ -29,58 +29,48 @@ vi.mock("@/lib/i18n", () => ({
     (translations as Record<string, Record<string, string>>)[i18nState.language]?.[key] || key,
 }));
 
-describe("CountryDropdown", () => {
+const noop = () => {};
+
+describe("CountryPicker", () => {
   beforeEach(() => {
     i18nState.language = "en";
   });
 
-  it("preselects legacy values and shows the localized label", () => {
-    render(<CountryDropdown defaultValue="Ελλάδα" />);
+  it("reads legacy values as their country and shows the localized label", () => {
+    render(<CountryPicker value="Ελλάδα" onChange={noop} />);
 
     expect(screen.getByRole("combobox")).toHaveTextContent("Greece");
   });
 
-  it("emits alpha-3 country objects on selection", async () => {
+  it("gives the alpha-3 code on selection", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(<CountryDropdown onChange={onChange} />);
+    render(<CountryPicker value="" onChange={onChange} />);
 
     await user.click(screen.getByRole("combobox"));
     await user.click(screen.getByText("Germany"));
 
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        alpha2: "DE",
-        alpha3: "DEU",
-      }),
-    );
+    expect(onChange).toHaveBeenCalledWith("DEU");
   });
 
-  it("supports clearing optional selections", async () => {
+  it("clears an optional country to an empty value", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(
-      <CountryDropdown
-        defaultValue="GRC"
-        allowClear
-        onChange={onChange}
-      />,
-    );
+    render(<CountryPicker value="GRC" clearable onChange={onChange} />);
 
     await user.click(screen.getByRole("combobox"));
-    await user.click(screen.getByText("Clear country"));
+    await user.click(screen.getByText("None"));
 
-    expect(onChange).toHaveBeenCalledWith(null);
-    expect(screen.getByRole("combobox")).toHaveTextContent("Select a country");
+    expect(onChange).toHaveBeenCalledWith("");
   });
 
   it("uses Greek labels while keeping English aliases searchable", async () => {
     i18nState.language = "el";
     const user = userEvent.setup();
 
-    render(<CountryDropdown allowClear />);
+    render(<CountryPicker value="" clearable onChange={noop} />);
 
     await user.click(screen.getByRole("combobox"));
 
@@ -99,7 +89,7 @@ describe("CountryDropdown", () => {
     i18nState.language = "de";
     const user = userEvent.setup();
 
-    render(<CountryDropdown defaultValue="GRC" />);
+    render(<CountryPicker value="GRC" onChange={noop} />);
     expect(screen.getByRole("combobox")).toHaveTextContent("Griechenland");
 
     await user.click(screen.getByRole("combobox"));

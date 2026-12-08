@@ -1,6 +1,7 @@
 import { useState, useId } from "react";
 
-import { LocationSelect } from "@/components/locations/LocationSelect";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "@/components/inventory/StockFigures";
@@ -58,6 +59,11 @@ const StockTransferDialog = ({
     setLotsText("");
   });
 
+  // The item's own location is not a destination.
+  const location = useLocationPicker({ value: toLocationId, onChange: setToLocationId, excludeId: item?.locationId ?? undefined });
+  // Shown but not picked, the default is still where the stock goes; the server needs it named.
+  const destination = toLocationId || location.defaultId || "";
+
   if (!item) return null;
 
   const available = Number(item.currentStock ?? 0);
@@ -70,12 +76,12 @@ const StockTransferDialog = ({
       : checked && invalidQty
         ? t("Please enter a valid quantity")
         : undefined;
-  const destinationError = checked && !toLocationId ? t("Choose where the stock goes.") : undefined;
+  const destinationError = checked && !destination ? t("Choose where the stock goes.") : undefined;
 
   const submit = async () => {
-    if (!toLocationId || invalidQty) {
+    if (!destination || invalidQty) {
       setChecked(true);
-      fields.focus(toLocationId ? "transfer-qty" : "transfer-to-location");
+      fields.focus(destination ? "transfer-qty" : "transfer-to-location");
       return;
     }
     setBusy(true);
@@ -94,7 +100,7 @@ const StockTransferDialog = ({
         });
       const result = await transferStock(
         item.id,
-        toLocationId,
+        destination,
         qty,
         notes.trim() || undefined,
         item.trackingMode === "serial" && serials.length
@@ -123,12 +129,13 @@ const StockTransferDialog = ({
   };
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell
+      fields={fields}
+      quickAdd={[location.quickAdd]}
       open={open}
       onClose={onClose}
       title={t("Transfer stock")}
       description={`${item.name} (${item.sku})`}
-      
     >
       <div className="space-y-4">
         <StockFigures
@@ -145,20 +152,14 @@ const StockTransferDialog = ({
           ]}
         />
 
-        <div className="space-y-1.5">
-          {/* The item's own location is not a destination. */}
-          <Field name="transfer-to-location">
-            <LocationSelect
-              value={toLocationId}
-              onChange={setToLocationId}
-              label={t("Destination location")}
-              id={`${uid}-transfer-to-location`}
-              showQuickAdd={false}
-              excludeId={item.locationId ?? undefined}
-            />
-          </Field>
-          {destinationError ? <FieldError>{destinationError}</FieldError> : null}
-        </div>
+        <EntityPicker
+          {...location.picker}
+          id={`${uid}-transfer-to-location`}
+          name="transfer-to-location"
+          label={t("Destination location")}
+          required
+          error={destinationError}
+        />
 
         <Field name="transfer-qty">
           <FieldLabel htmlFor={`${uid}-transfer-qty`}>

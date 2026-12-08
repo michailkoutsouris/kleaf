@@ -280,5 +280,33 @@ export const businessToday = (): string => businessDate();
 export const timeZoneNames = (): string[] =>
   (Intl as unknown as { supportedValuesOf(key: "timeZone"): string[] }).supportedValuesOf("timeZone");
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/* The picker family's values are wall-clock strings: a date "YYYY-MM-DD", a
+   time "HH:mm", a date-time the two joined by "T". These turn them into local
+   Dates and back, for calendar arithmetic. "" is no value. */
+
+/** A local Date's day as a date value, "YYYY-MM-DD". */
+export const toDateValue = (date: Date): string => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
+/** A date value's local midnight, or undefined for "" or a malformed value. */
+export const parseDateValue = (value: string | null | undefined): Date | undefined =>
+  value && DATE_ONLY.test(value) ? new Date(`${value}T00:00:00`) : undefined;
+
+/** A local Date as a date-time value, "YYYY-MM-DDTHH:mm". */
+export const toDateTimeValue = (date: Date): string => `${toDateValue(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+
+/** A date-time value as a local Date, or undefined for "" or a malformed value. */
+export const parseDateTimeValue = (value: string | null | undefined): Date | undefined => {
+  const match = value ? /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value) : null;
+  return match ? new Date(`${match[1]}T${match[2]}:${match[3]}:00`) : undefined;
+};
+
+/** A stored local date-time (seconds or not) as a date-time value; "" for none. */
+export const dateTimeValueOf = (stored: string | null | undefined): string => {
+  const date = parseDateTimeValue(stored);
+  return date ? toDateTimeValue(date) : "";
+};
+
 /** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
 export const businessTodayDate = (): Date => new Date(`${businessToday()}T00:00:00`);

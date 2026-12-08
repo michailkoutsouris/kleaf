@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { EntityPicker, type EntityPickerOption } from "@/components/vehicles/EntityPicker";
+import { EntityPicker, type EntityPickerOption } from "@/components/ui/entity-picker";
 import {
   OFFICIAL_JOB_TITLES,
   type OfficialJobTitle,
@@ -54,8 +54,8 @@ export function OfficialJobTitlePicker({
       placeholder={t("Select official ESCO title")}
       searchPlaceholder={t("Search ESCO title, code, or ISCO group")}
       emptyLabel={t("No official title found")}
-      clearLabel={t("Clear title")}
-      allowClear
+      clearable
+      noneLabel={t("Clear title")}
       disabled={disabled}
     />
   );

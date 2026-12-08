@@ -11,7 +11,7 @@ afterEach(() => setFormatOverride(null));
 
 async function openPicker(value: string) {
   const user = userEvent.setup();
-  render(<DatePickerField valueType="string" value={value} onChange={() => {}} />);
+  render(<DatePickerField value={value} onChange={() => {}} />);
   await user.click(screen.getByRole("button"));
   return screen.getByRole("grid");
 }
@@ -95,7 +95,7 @@ describe("every calendar picker ends on Today", () => {
     at("2026-11-30T10:00:00Z");
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<DatePickerField valueType="string" value="2026-01-15" onChange={onChange} />);
+    render(<DatePickerField value="2026-01-15" onChange={onChange} />);
     await user.click(screen.getByRole("button"));
     await user.click(screen.getByRole("button", { name: "Today" }));
 
@@ -108,7 +108,6 @@ describe("every calendar picker ends on Today", () => {
     const user = userEvent.setup();
     render(
       <DatePickerField
-        valueType="string"
         value=""
         onChange={() => {}}
         disabledDates={(date) => date.getDate() === 30}
@@ -151,14 +150,14 @@ describe("an optional date clears", () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     const { rerender } = render(
-      <DatePickerField valueType="string" value="2027-09-15" onChange={onChange} aria-label="Expiry date" clearable />,
+      <DatePickerField value="2027-09-15" onChange={onChange} aria-label="Expiry date" clearable />,
     );
     // A label names the trigger without hiding the chosen date.
     await user.click(screen.getByRole("button", { name: "Expiry date, September 15, 2027" }));
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(onChange).toHaveBeenCalledWith("");
 
-    rerender(<DatePickerField valueType="string" value="2027-09-15" onChange={onChange} aria-label="Expiry date" />);
+    rerender(<DatePickerField value="2027-09-15" onChange={onChange} aria-label="Expiry date" />);
     await user.click(screen.getByRole("button", { name: /Expiry date/ }));
     expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
   });
@@ -225,7 +224,7 @@ describe("the time picker", () => {
         <label htmlFor="t">Start</label>
         <TimePickerField id="t" value="09:30" onChange={() => {}} />
         <label htmlFor="d">From</label>
-        <DatePickerField id="d" valueType="string" value="2026-05-01" onChange={() => {}} />
+        <DatePickerField id="d" value="2026-05-01" onChange={() => {}} />
       </>,
     );
     expect(screen.getByRole("button", { name: "Start" })).toHaveAccessibleDescription("9:30 AM");

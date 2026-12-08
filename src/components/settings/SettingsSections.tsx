@@ -1,7 +1,7 @@
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
-import { CurrencySelect } from "@/components/ui/currency-select";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -66,11 +66,11 @@ const SettingsCashRegisterSection = ({
             "The one currency for every price, total and document in this business file",
           )}
         >
-          <CurrencySelect
+          <CurrencyPicker
             id="organizationCurrency"
             aria-label={t("Business currency")}
-            value={currency ?? undefined}
-            onValueChange={onCurrencyChange}
+            value={currency ?? ""}
+            onChange={onCurrencyChange}
             disabled={savingBaseAmount}
           />
         </SettingsRow>

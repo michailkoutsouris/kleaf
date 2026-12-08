@@ -4,12 +4,13 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { DateNavigator } from "@/components/ui/date-navigator";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CaretLeftIcon, CaretRightIcon, ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -23,15 +24,13 @@ import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDate } from "@/lib/formats";
+import { businessToday, formatDate, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { deleteShift, saveShift, type ShiftRecord } from "@/lib/shifts-storage";
 import type { Personnel } from "@/lib/storage";
 
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Monday-start week containing `anchor`. */
 function weekOf(anchor: Date): { from: string; to: string } {
@@ -40,7 +39,7 @@ function weekOf(anchor: Date): { from: string; to: string } {
   monday.setDate(anchor.getDate() - day);
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
-  return { from: iso(monday), to: iso(sunday) };
+  return { from: toDateValue(monday), to: toDateValue(sunday) };
 }
 
 interface DialogState {
@@ -93,7 +92,7 @@ export function ShiftsSection({
     setErrors({});
     setDialog({
       personnelId: activePeople[0]?.id ?? "",
-      date: iso(new Date()),
+      date: businessToday(),
       startTime: "09:00",
       endTime: "17:00",
       breakMinutes: "30",
@@ -161,23 +160,7 @@ export function ShiftsSection({
         description={t("Shifts per person — exported to your accountant with the monthly package.")}
         actions={
           <>
-            <div className="flex items-center gap-1">
-              <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(-1)} aria-label={t("Previous week")}>
-                <CaretLeftIcon />
-              </Button>
-              {/* The week's label opens a calendar: pick any day to jump to its week. */}
-              <DatePickerField
-                value={anchor}
-                onChange={(next) => next && setAnchor(next)}
-                className="w-auto min-w-0"
-                buttonVariant="ghost"
-                triggerContent={`${day(range.from)} – ${day(range.to)}`}
-                triggerClassName="w-auto min-w-[11rem] justify-center px-2 text-control font-medium tabular-nums"
-              />
-              <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
-                <CaretRightIcon />
-              </Button>
-            </div>
+            <DateNavigator date={anchor} label={`${day(range.from)} – ${day(range.to)}`} onStep={shiftWeek} onDateChange={setAnchor} />
             <Button type="button" variant="outline" onClick={openAdd}>
               <PlusIcon />
               {t("Add shift")}
@@ -287,24 +270,18 @@ export function ShiftsSection({
                   </Select>
                   {errors.person ? <FieldError>{errors.person}</FieldError> : null}
                 </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${uid}-shift-date`}>
-                    {t("Date")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <DatePickerField
-                    id={`${uid}-shift-date`}
-                    valueType="string"
-                    value={dialog.date}
-                    onChange={(date) => {
-                      setDialog((d) => (d ? { ...d, date } : d));
-                      setErrors((current) => ({ ...current, date: undefined }));
-                    }}
-                    displayFormat={{ dateStyle: "medium" }}
-                    invalid={Boolean(errors.date)}
-                    describedBy={errors.date ? `${uid}-shift-date-error` : undefined}
-                  />
-                  {errors.date ? <FieldError id={`${uid}-shift-date-error`}>{errors.date}</FieldError> : null}
-                </Field>
+                <DatePickerField
+                  id={`${uid}-shift-date`}
+                  label={t("Date")}
+                  required
+                  error={errors.date}
+                  value={dialog.date}
+                  onChange={(date) => {
+                    setDialog((d) => (d ? { ...d, date } : d));
+                    setErrors((current) => ({ ...current, date: undefined }));
+                  }}
+                  displayFormat={{ dateStyle: "medium" }}
+                />
               </div>
               <div className="grid gap-4 grid-cols-3">
                 <Field>

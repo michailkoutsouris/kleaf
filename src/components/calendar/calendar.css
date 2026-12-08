@@ -26,13 +26,11 @@
   padding: 0.5rem 0.75rem;
 }
 
-/* Holds the title's jump-to-date button, which truncates itself; no clipping here, so its focus ring shows whole. */
+/* Holds the period navigator and pushes the view switch to the far end; no clipping here, so focus rings show whole. */
 .kleaf-calendar-title {
   display: flex;
   min-width: 0;
   flex: 1;
-  font-size: 0.9375rem;
-  letter-spacing: var(--tracking-heading);
 }
 
 .kleaf-calendar-note {

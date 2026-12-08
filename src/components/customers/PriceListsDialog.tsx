@@ -220,11 +220,8 @@ export function PriceListsDialog({
                 <ProductPicker
                   aria-label={t("Catalog item")}
                   items={productItems}
-                  value={row.catalogItemId || undefined}
+                  value={row.catalogItemId}
                   onChange={(v) => v && patchTier(index, { catalogItemId: v })}
-                  allowClear={false}
-                  placeholder={t("Select a catalog item")}
-                  searchPlaceholder={t("Search catalog items...")}
                 />
                 <Input
                   type="number"

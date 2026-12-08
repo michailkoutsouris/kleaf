@@ -47,17 +47,11 @@
 }
 
 .kleaf-schedule-datebar,
-.kleaf-schedule-navigation,
 .kleaf-schedule-toolbar-actions {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: 0.5rem;
-}
-
-.kleaf-schedule-navigation {
-  flex: none;
-  gap: 0.25rem;
 }
 
 .kleaf-schedule-location-control {

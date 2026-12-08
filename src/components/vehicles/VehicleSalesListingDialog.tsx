@@ -1,12 +1,12 @@
-import { useMemo, useState, useId } from "react";
+import { useState, useId } from "react";
 
-import VehicleDialog from "@/components/vehicles/VehicleDialog";
+import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -26,8 +26,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import type { Customer } from "@/lib/storage";
 import {
   VEHICLE_ACQUISITION_SOURCE_VALUES,
   VEHICLE_SALES_LISTING_STATUS_VALUES,
@@ -41,11 +39,10 @@ import {
   type VehicleSalesListingRecord,
   type VehicleSalesListingStatus,
 } from "@/lib/vehicles-storage";
-import { EntityPicker } from "./EntityPicker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   ACQUISITION_SOURCE_LABELS,
   LISTING_STATUS_LABELS,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
 
@@ -55,7 +52,6 @@ interface VehicleSalesListingDialogProps {
   onClose: () => void;
   listing?: VehicleSalesListingRecord;
   vehicles: VehicleRecord[];
-  customers: Customer[];
   onSaved?: (listing: VehicleSalesListingRecord) => void;
 }
 
@@ -72,7 +68,6 @@ const VehicleSalesListingDialog = ({
   onClose,
   listing,
   vehicles,
-  customers,
   onSaved,
 }: VehicleSalesListingDialogProps) => {
   const uid = useId();
@@ -98,36 +93,15 @@ const VehicleSalesListingDialog = ({
   /** The listing's own tax group; "" takes the buyer's, else the business default. */
   const [taxGroupId, setTaxGroupId] = useState("");
 
-  // Vehicles created via the sidecar quick-add, merged into the picker (added
-  // unconditionally — the user created them specifically to list for sale).
-  const [extraVehicles, setExtraVehicles] = useState<VehicleRecord[]>([]);
-  const dealerVehicles = useMemo(() => {
-    const dealer = vehicles.filter(
-      (vehicle) => vehicle.ownership === "dealer_stock",
-    );
-    const extras = extraVehicles.filter(
-      (e) => !dealer.some((d) => d.publicId === e.publicId),
-    );
-    return [...dealer, ...extras];
-  }, [vehicles, extraVehicles]);
-
-  const vehicleOptions = useMemo(
-    () =>
-      dealerVehicles.map((vehicle) => ({
-        value: vehicle.publicId,
-        label: formatVehicleHeadline(vehicle) || vehicle.publicId,
-        description: [vehicle.licensePlate, vehicle.vin]
-          .filter(Boolean)
-          .join(" · "),
-        keywords: [
-          vehicle.make,
-          vehicle.model,
-          vehicle.licensePlate ?? "",
-          vehicle.vin ?? "",
-        ],
-      })),
-    [dealerVehicles],
-  );
+  const vehicle = useVehiclePicker({
+    value: vehicleId,
+    onChange: (id) => {
+      setVehicleId(id);
+      setVehicleError(false);
+    },
+    records: vehicles,
+    ownership: "dealer_stock",
+  });
 
   useFormFill(open, [listing], () => {
     setVehicleError(false);
@@ -224,62 +198,22 @@ const VehicleSalesListingDialog = ({
     }
   };
 
-  const handleVehicleCreated = (created?: VehicleRecord) => {
-    if (!created) return;
-    setExtraVehicles((prev) =>
-      prev.some((v) => v.publicId === created.publicId)
-        ? prev
-        : [...prev, created],
-    );
-    setVehicleId(created.publicId);
-  };
-
-  const sidecarActions: SidecarAction[] = [
-    {
-      id: "vehicle",
-      label: t("New vehicle"),
-      icon: OPERATION_MODULE_ICONS.vehicles,
-      render: ({ close }) => (
-        <VehicleDialog
-          open
-          onClose={close}
-          customers={customers}
-          onSaved={(v) => {
-            handleVehicleCreated(v);
-            close();
-          }}
-        />
-      ),
-    },
-  ];
+  const sidecarActions: SidecarAction[] = [vehicle.quickAdd];
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
       <div>
         <FieldSection title={t("Listing")}>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <Field name="listing-vehicle">
-              <FieldLabel htmlFor={`${uid}-listing-vehicle`}>
-                {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <EntityPicker
-                id={`${uid}-listing-vehicle`}
-                invalid={vehicleError}
-                describedBy={vehicleError ? `${uid}-listing-vehicle-error` : undefined}
-                options={vehicleOptions}
-                value={vehicleId || undefined}
-                onChange={(next) => {
-                  setVehicleId(next ?? "");
-                  setVehicleError(false);
-                }}
-                placeholder={t("Pick a vehicle")}
-                searchPlaceholder={t("Search vehicles")}
-                emptyLabel={t("No vehicles found")}
-                allowClear={false}
-                disabled={isEdit}
-              />
-              {vehicleError ? <FieldError id={`${uid}-listing-vehicle-error`}>{t("Vehicle is required")}</FieldError> : null}
-            </Field>
+            <EntityPicker
+              {...vehicle.picker}
+              id={`${uid}-listing-vehicle`}
+              name="listing-vehicle"
+              label={t("Vehicle")}
+              required
+              error={vehicleError && t("Vehicle is required")}
+              disabled={isEdit}
+            />
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-status`}>{t("Status")}</FieldLabel>
               <Select value={listingStatus} onValueChange={(value) => setListingStatus(value as VehicleSalesListingStatus)}>
@@ -368,7 +302,6 @@ const VehicleSalesListingDialog = ({
               />
             </Field>
             <DatePickerField
-              valueType="string"
               label={t("Acquisition Date")}
               value={acquisitionDate}
               onChange={setAcquisitionDate}

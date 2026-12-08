@@ -1,7 +1,7 @@
 import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { accountantCsvFiles } from "@/lib/accountant-export";
 import { getAccountantExport } from "@/lib/accountant-storage";
 import { downloadBlob, type CsvFormat } from "@/lib/csv-export";
-import { businessTodayDate, numberFormat } from "@/lib/formats";
+import { businessTodayDate, numberFormat, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
 /** First/last day of the PREVIOUS month in the business time zone — the range accountants usually want. */
@@ -18,9 +18,7 @@ function previousMonthRange(): { from: string; to: string } {
   const today = businessTodayDate();
   const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   const last = new Date(today.getFullYear(), today.getMonth(), 0);
-  const iso = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return { from: iso(first), to: iso(last) };
+  return { from: toDateValue(first), to: toDateValue(last) };
 }
 
 /** The computer's number format decides the starting choice: a comma decimal goes with a semicolon separator. */
@@ -86,27 +84,19 @@ export function AccountantExportDialog({
               id={`${uid}-acc-from`}
               label={t("From")}
               required
-              valueType="string"
               value={from}
               onChange={setFrom}
               displayFormat={{ dateStyle: "medium" }}
             />
-            <Field>
-              <DatePickerField
-                id={`${uid}-acc-to`}
-                label={t("To")}
-                required
-                valueType="string"
-                value={to}
-                onChange={setTo}
-                displayFormat={{ dateStyle: "medium" }}
-                invalid={!rangeValid}
-                describedBy={rangeValid ? undefined : `${uid}-acc-range-error`}
-              />
-              {rangeValid ? null : (
-                <FieldError id={`${uid}-acc-range-error`}>{t("The period must end on or after the day it starts.")}</FieldError>
-              )}
-            </Field>
+            <DatePickerField
+              id={`${uid}-acc-to`}
+              label={t("To")}
+              required
+              value={to}
+              onChange={setTo}
+              displayFormat={{ dateStyle: "medium" }}
+              error={rangeValid ? undefined : t("The period must end on or after the day it starts.")}
+            />
           </div>
         </FieldSection>
 

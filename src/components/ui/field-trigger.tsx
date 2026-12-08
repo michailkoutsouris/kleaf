@@ -2,6 +2,7 @@ import * as React from "react";
 
 import type { PhosphorIcon } from "@/components/ui/phosphor-icons";
 
+import { useFieldControl } from "@/components/ui/field";
 import { CaretDownIcon } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
 
@@ -26,19 +27,23 @@ interface FieldTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement
   placeholder?: boolean;
 }
 
-/** A button with the field-trigger look, for a popover (PopoverTrigger asChild). */
+/** A button with the field-trigger look, for a popover (PopoverTrigger asChild). Its Field names it and marks it invalid. */
 export const FieldTrigger = React.forwardRef<HTMLButtonElement, FieldTriggerProps>(
-  ({ className, children, icon: Icon = CaretDownIcon, placeholder, type = "button", ...props }, ref) => (
-    <button
-      ref={ref}
-      type={type}
-      data-placeholder={placeholder ? "" : undefined}
-      className={cn(FIELD_TRIGGER_CLASS, className)}
-      {...props}
-    >
-      {children}
-      <Icon aria-hidden className={FIELD_TRIGGER_ICON_CLASS} />
-    </button>
-  ),
+  ({ className, children, icon: Icon = CaretDownIcon, placeholder, type = "button", ...props }, ref) => {
+    const control = useFieldControl(props);
+    return (
+      <button
+        ref={ref}
+        type={type}
+        data-placeholder={placeholder ? "" : undefined}
+        className={cn(FIELD_TRIGGER_CLASS, className)}
+        {...props}
+        {...control}
+      >
+        {children}
+        <Icon aria-hidden className={FIELD_TRIGGER_ICON_CLASS} />
+      </button>
+    );
+  },
 );
 FieldTrigger.displayName = "FieldTrigger";

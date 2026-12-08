@@ -170,11 +170,8 @@ export default function ProductBundleManager({
               name: item.customName,
               details: [item.categoryLabel],
             }))}
-            value={childProductId || undefined}
-            onChange={(id) => setChildProductId(id ?? "")}
-            allowClear={false}
-            placeholder={t("Select catalog item")}
-            searchPlaceholder={t("Search catalog items...")}
+            value={childProductId}
+            onChange={setChildProductId}
           />
         </Field>
         <Field>

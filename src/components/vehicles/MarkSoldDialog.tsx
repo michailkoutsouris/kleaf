@@ -1,12 +1,11 @@
-import { useMemo, useState, useId } from "react";
+import { useState, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import CustomerDialog from "@/components/customers/CustomerDialog";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -26,7 +25,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { getLanguage, t } from "@/lib/i18n";
 import {
   createVehicleSaleInvoice,
@@ -42,7 +40,8 @@ import {
   type CustomerSalePaymentMethod,
   type VehicleSalesListingRecord,
 } from "@/lib/vehicles-storage";
-import { EntityPicker } from "./EntityPicker";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { businessToday } from "@/lib/formats";
 import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 
@@ -85,25 +84,16 @@ const MarkSoldDialog = ({
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
-  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
-  const allCustomers = useMemo(
-    () => [...customers, ...extraCustomers.filter((extra) => !customers.some((c) => c.id === extra.id))],
-    [customers, extraCustomers],
-  );
-  const customerOptions = useMemo(
-    () =>
-      allCustomers.map((customer) => ({
-        value: customer.id,
-        label: customer.full_name,
-        description: customer.phone ?? customer.email ?? "",
-        keywords: [
-          customer.full_name,
-          customer.phone ?? "",
-          customer.email ?? "",
-        ],
-      })),
-    [allCustomers],
-  );
+
+  const customer = useCustomerPicker({
+    value: customerId,
+    onChange: (id) => {
+      setCustomerId(id);
+      setCustomerError(false);
+    },
+    records: customers,
+  });
+  const allCustomers = customer.records;
 
   useFormFill(open, [listing], () => {
     setCustomerId("");
@@ -179,25 +169,7 @@ const MarkSoldDialog = ({
     onClose();
   };
 
-  const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => (
-        <CustomerDialog
-          open
-          onClose={close}
-          onSaved={(created?: Customer) => {
-            if (!created) return;
-            setExtraCustomers((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]));
-            setCustomerId(created.id);
-            setCustomerError(false);
-          }}
-        />
-      ),
-    },
-  ];
+  const sidecarActions: SidecarAction[] = [customer.quickAdd];
 
   return (
     <FormDialogShell fields={fields}
@@ -228,27 +200,14 @@ const MarkSoldDialog = ({
         <div>
           <FieldSection title={t("Sale")}>
             <div className="grid gap-4 grid-cols-2">
-              <Field name="mark-sold-customer">
-                <FieldLabel htmlFor={`${uid}-mark-sold-customer`}>
-                  {t("Sold To")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <EntityPicker
-                  id={`${uid}-mark-sold-customer`}
-                  invalid={customerError}
-                  describedBy={customerError ? `${uid}-mark-sold-customer-error` : undefined}
-                  options={customerOptions}
-                  value={customerId || undefined}
-                  onChange={(next) => {
-                    setCustomerId(next ?? "");
-                    setCustomerError(false);
-                  }}
-                  placeholder={t("Pick a customer")}
-                  searchPlaceholder={t("Search customers")}
-                  emptyLabel={t("No customers found")}
-                  allowClear={false}
-                />
-                {customerError ? <FieldError id={`${uid}-mark-sold-customer-error`}>{t("Customer is required")}</FieldError> : null}
-              </Field>
+              <EntityPicker
+                {...customer.picker}
+                id={`${uid}-mark-sold-customer`}
+                name="mark-sold-customer"
+                label={t("Sold To")}
+                required
+                error={customerError && t("Customer is required")}
+              />
               <Field>
                 <FieldLabel htmlFor={`${uid}-mark-sold-price`}>
                   {t("Sold Price")} <span className="kleaf-dialog-required">*</span>
@@ -263,7 +222,6 @@ const MarkSoldDialog = ({
                 />
               </Field>
               <DatePickerField
-                valueType="string"
                 label={t("Sold On")}
                 value={soldAt}
                 onChange={setSoldAt}

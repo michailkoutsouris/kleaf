@@ -71,27 +71,40 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
 }
 Calendar.displayName = "Calendar";
 
+/** The months a picker's month and year dropdowns offer: from 1900 to thirty years ahead (a lot's expiry, a lease's end). */
+const CALENDAR_START_MONTH = new Date(1900, 0);
+const calendarEndMonth = () => new Date(new Date().getFullYear() + 30, 11);
+
 /** Whether the business's today can be picked under a calendar's `disabled` matcher. */
 function canPickToday(disabled?: Matcher | Matcher[]) {
   return !disabled || !dateMatchModifiers(businessTodayDate(), disabled);
 }
 
 interface CalendarFooterProps {
-  /** Picks (or jumps to) today. Disabled when today cannot be picked. */
-  onToday: () => void;
+  /** Picks (or jumps to) today. Disabled when today cannot be picked. A time-only picker has none. */
+  onToday?: () => void;
   todayDisabled?: boolean;
-  /** Further actions at the trailing end (Clear). */
-  children?: React.ReactNode;
+  /** Empties an optional value; shown only while there is one. */
+  onClear?: () => void;
 }
 
-/** The bar under every calendar picker: Today, always there, then any further action. */
-function CalendarFooter({ onToday, todayDisabled, children }: CalendarFooterProps) {
+const FOOTER_BUTTON = "h-7 rounded-[var(--radius-sm)] px-1.5 text-xs";
+
+/** The bar under every picker's popover: Today at the start, Clear at the end, both alike. */
+function CalendarFooter({ onToday, todayDisabled, onClear }: CalendarFooterProps) {
+  if (!onToday && !onClear) return null;
   return (
     <div className="kleaf-cal-footer">
-      <Button type="button" variant="ghost" className="h-7 rounded-[var(--radius-sm)] px-1.5 text-xs" onClick={onToday} disabled={todayDisabled}>
-        {t("Today")}
-      </Button>
-      {children}
+      {onToday ? (
+        <Button type="button" variant="ghost" className={FOOTER_BUTTON} onClick={onToday} disabled={todayDisabled}>
+          {t("Today")}
+        </Button>
+      ) : null}
+      {onClear ? (
+        <Button type="button" variant="ghost" className={cn(FOOTER_BUTTON, "ms-auto")} onClick={onClear}>
+          {t("Clear")}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -121,4 +134,4 @@ const CalendarPopoverContent = React.forwardRef<
 ));
 CalendarPopoverContent.displayName = "CalendarPopoverContent";
 
-export { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday };
+export { Calendar, CalendarFooter, CalendarPopoverContent, CALENDAR_START_MONTH, calendarEndMonth, canPickToday };

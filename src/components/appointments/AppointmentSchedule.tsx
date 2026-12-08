@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import AppointmentsTable from "@/components/appointments/AppointmentsTable";
 import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
-import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
-import { DatePickerField } from "@/components/ui/date-picker-field";
-import { CalendarCheckIcon, CalendarBlankIcon, CalendarIcon, CalendarXIcon, CaretLeftIcon, CaretRightIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { DateNavigator } from "@/components/ui/date-navigator";
+import { CalendarCheckIcon, CalendarBlankIcon, CalendarIcon, CalendarXIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -1477,14 +1476,6 @@ export function AppointmentSchedule({
       selectedAppointmentStaffIds.includes(appointment.personnelPublicId),
   );
 
-  const navigate = (direction: -1 | 0 | 1) => {
-    if (direction === 0) {
-      setDate(startOfDay(new Date()));
-      return;
-    }
-    setDate((current) => addDays(current, direction * (view === "week" ? 7 : 1)));
-  };
-
   const dateLabel =
     view === "week"
       ? `${formatDate(startOfWeek(date), { day: "numeric", month: "short" })} – ${formatDate(
@@ -1497,36 +1488,11 @@ export function AppointmentSchedule({
     <div className="space-y-3">
       <div className="kleaf-schedule-toolbar">
         <div className="kleaf-schedule-datebar">
-          <div className="kleaf-schedule-navigation">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate(-1)}
-              aria-label={t("Previous")}
-            >
-              <CaretLeftIcon />
-            </Button>
-            <Button variant="outline" onClick={() => navigate(0)}>
-              {t("Today")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate(1)}
-              aria-label={t("Next")}
-            >
-              <CaretRightIcon />
-            </Button>
-          </div>
-          <DatePickerField
-            value={date}
-            onChange={(next) => next && setDate(startOfDay(next))}
-            className="w-auto min-w-0"
-            buttonVariant="ghost"
-            triggerContent={dateLabel}
-            triggerClassName="w-auto max-w-full justify-start px-2 font-semibold"
-            displayFormat={{ dateStyle: "medium" }}
-            align="start"
+          <DateNavigator
+            date={date}
+            label={dateLabel}
+            onStep={(direction) => setDate((current) => addDays(current, direction * (view === "week" ? 7 : 1)))}
+            onDateChange={(next) => setDate(startOfDay(next))}
           />
         </div>
 

@@ -402,14 +402,11 @@ const StockAdjustmentDialog = ({
                       aria-label={t("Quantity")}
                     />
                     <DatePickerField
-                      valueType="string"
                       value={row.expiryDate}
                       onChange={(expiryDate) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, expiryDate } : r)))}
                       aria-label={t("Expiry date")}
                       placeholder={t("Expiry date")}
                       displayFormat={{ dateStyle: "medium" }}
-                      // A lot can keep for decades; the shared picker's range stops five years out.
-                      calendarProps={{ endMonth: new Date(new Date().getFullYear() + 30, 11) }}
                       clearable
                     />
                     <DataTableIconActionButton

@@ -236,7 +236,6 @@ export function PersonnelAvailabilitySection({
                       </div>
                       <div className="grid gap-3 grid-cols-[minmax(0,1fr)_auto_8rem_8rem_auto] items-center">
                         <DatePickerField
-                          valueType="string"
                           value={overrideDate}
                           onChange={setOverrideDate}
                           placeholder={t("Pick a date")}

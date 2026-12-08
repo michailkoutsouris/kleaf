@@ -1,7 +1,7 @@
 import { useRef, useState, useId } from "react";
 
-import { LocationSelect } from "@/components/locations/LocationSelect";
-import { LocationDialog } from "@/components/locations/LocationDialog";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { OfficialJobTitlePicker } from "@/components/personnel/OfficialJobTitlePicker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -26,7 +26,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official-job-titles";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
@@ -93,6 +92,7 @@ const PersonnelDialog = ({
   const [department, setDepartment] = useState("");
   const [workLocation, setWorkLocation] = useState("");
   const [locationId, setLocationId] = useState("");
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const [employmentType, setEmploymentType] =
     useState<PersonnelEmploymentType>("full_time");
   const [employmentStatus, setEmploymentStatus] =
@@ -259,18 +259,7 @@ const PersonnelDialog = ({
   };
 
   const sidecarActions: SidecarAction[] = [
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(saved) => setLocationId(saved.publicId)}
-        />
-      ),
-    },
+    location.quickAdd,
   ];
 
   return (
@@ -408,12 +397,7 @@ const PersonnelDialog = ({
               </Select>
             </Field>
           </div>
-          <LocationSelect
-            value={locationId}
-            onChange={setLocationId}
-            id={`${uid}-personnel-location`}
-            showQuickAdd={false}
-          />
+          <EntityPicker {...location.picker} id={`${uid}-personnel-location`} label={t("Location")} required />
           <div className="grid gap-4 grid-cols-2">
             <Field>
               <FieldLabel htmlFor={`${uid}-personnel-department`}>{t("Department")}</FieldLabel>
@@ -436,14 +420,12 @@ const PersonnelDialog = ({
           </div>
           <div className="grid gap-4 grid-cols-3">
             <DatePickerField
-              valueType="string"
               label={t("Start Date")}
               value={startDate}
               onChange={setStartDate}
               placeholder={t("Pick a date")}
             />
             <DatePickerField
-              valueType="string"
               label={t("End Date")}
               value={endDate}
               onChange={setEndDate}

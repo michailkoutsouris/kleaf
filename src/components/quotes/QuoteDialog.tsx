@@ -375,7 +375,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
               </Select>
             </Field>
             <DatePickerField
-              valueType="string"
               label={t("Valid until")}
               placeholder={t("Pick a date")}
               displayFormat={NUMERIC_DATE}
@@ -430,7 +429,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         </FieldLabel>
                         <ProductPicker
                           items={productItems}
-                          value={row.catalogItemId || undefined}
+                          value={row.catalogItemId}
                           onChange={(v) => {
                             if (!v) return;
                             onPickCatalog(index, v);
@@ -438,11 +437,8 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                             // The item's price comes with it.
                             if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
                           }}
-                          allowClear={false}
-                          placeholder={t("Select a catalog item")}
-                          searchPlaceholder={t("Search catalog items...")}
-                          invalid={Boolean(wrong("catalogItemId"))}
-                          describedBy={invalid("catalogItemId")["aria-describedby"]}
+                          error={Boolean(wrong("catalogItemId"))}
+                          aria-describedby={invalid("catalogItemId")["aria-describedby"]}
                         />
                       </Field>
                       <Field name={index === 0 ? "quantity" : undefined}>

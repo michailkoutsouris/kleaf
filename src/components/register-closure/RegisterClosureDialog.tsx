@@ -20,9 +20,8 @@ import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { LocationSelect } from "@/components/locations/LocationSelect";
-import { LocationDialog } from "@/components/locations/LocationDialog";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { WarningIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveRegisterClosure } from "@/lib/storage";
 import {
@@ -150,6 +149,7 @@ const RegisterClosureDialog = ({
 
   const date = watch("date");
   const locationId = watch("locationId");
+  const location = useLocationPicker({ value: locationId, onChange: (id) => change("locationId", id) });
   const openingCash = watch("openingCash");
   const cashSales = watch("cashSales");
   const cardSales = watch("cardSales");
@@ -364,20 +364,7 @@ const RegisterClosureDialog = ({
   const showExpectedSales = !isMultiLocation;
 
   const sidecarActions: SidecarAction[] = [
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => (
-        <LocationDialog
-          open
-          onClose={close}
-          onSaved={(saved) =>
-            setValue("locationId", saved.publicId, { shouldValidate: false })
-          }
-        />
-      ),
-    },
+    location.quickAdd,
   ];
 
   return (
@@ -394,22 +381,20 @@ const RegisterClosureDialog = ({
           <div className="grid gap-4 grid-cols-2">
             <DatePickerField
               label={t("Date")}
-              valueType="string"
               value={date}
               onChange={(next) => change("date", next ?? "")}
               required
               disabledDates={disableFutureDates}
             />
 
-            <Field name="locationId">
-              <LocationSelect
-                value={locationId}
-                onChange={(next) => change("locationId", next)}
-                id={`${uid}-register-closure-location`}
-                showQuickAdd={false}
-              />
-              {reason("locationId")}
-            </Field>
+            <EntityPicker
+              {...location.picker}
+              id={`${uid}-register-closure-location`}
+              name="locationId"
+              label={t("Location")}
+              required
+              error={reasonFor("locationId")}
+            />
           </div>
         </FieldSection>
 
@@ -606,7 +591,11 @@ const RegisterClosureDialog = ({
             <XIcon />
             {t("Cancel")}
           </Button>
-          <Button type="submit" onClick={handleSubmit(onSubmit, onInvalid)} loading={loading} disabled={!date}>
+          <Button type="submit" onClick={(event) => {
+              // The picker only shows the default location; the form must send it.
+              if (!locationId && location.defaultId) setValue("locationId", location.defaultId);
+              return handleSubmit(onSubmit, onInvalid)(event);
+            }} loading={loading} disabled={!date}>
             {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
             {isEdit ? t("Update Register Closure") : t("Add Register Closure")}
           </Button>

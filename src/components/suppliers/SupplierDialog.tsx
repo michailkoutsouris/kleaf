@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
-import { CurrencySelect } from "@/components/ui/currency-select";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -704,14 +704,7 @@ const SupplierDialog = ({
               />
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor={`${uid}-currency`}>{t("Currency")}</FieldLabel>
-              <CurrencySelect
-                id={`${uid}-currency`}
-                value={currency ?? undefined}
-                onValueChange={setCurrency}
-              />
-            </Field>
+            <CurrencyPicker id={`${uid}-currency`} label={t("Currency")} value={currency ?? ""} onChange={setCurrency} />
 
             <Field>
               <FieldLabel htmlFor={`${uid}-bankName`}>{t("Bank Name")}</FieldLabel>

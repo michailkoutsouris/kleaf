@@ -11,7 +11,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import CustomerDialog from "@/components/customers/CustomerDialog";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -32,14 +33,12 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { formatISO } from "date-fns";
+import { businessToday } from "@/lib/formats";
 import { TrashIcon, MoneyIcon, CreditCardIcon, BankIcon, SlidersHorizontalIcon, WalletIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
-  getCustomers,
   getCatalogItems,
   saveCustomerSale,
   updateCustomerSale,
-  type Customer,
   type StoreCatalogItem,
   type CustomerSaleRecord,
 } from "@/lib/storage";
@@ -106,9 +105,10 @@ const CustomerSaleDialog = ({
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax: catalogPricesIncludeTax, wording } = useTaxSettings();
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [customerId, setCustomerId] = useState<string>("unknown");
-  const [date, setDate] = useState<Date>();
+  /** "" for a sale to an unknown customer. */
+  const [customerId, setCustomerId] = useState("");
+  const [date, setDate] = useState("");
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [paymentStatus, setPaymentStatus] = useState<"paid" | "partial" | "unpaid">("paid");
   const [paidAmountInput, setPaidAmountInput] = useState("");
@@ -168,19 +168,14 @@ const CustomerSaleDialog = ({
 
   useEffect(() => {
     if (!open) return;
-    loadCustomers();
     loadCatalog();
   }, [open, sale]);
 
   useFormFill(open, [sale], () => {
     setErrors({});
     if (sale) {
-      setCustomerId(
-        sale.customerId === null || sale.customerId === undefined
-          ? "unknown"
-          : sale.customerId.toString()
-      );
-      setDate(new Date(sale.date));
+      setCustomerId(sale.customerId?.toString() ?? "");
+      setDate(sale.date.slice(0, 10));
       setPaymentMethod(sale.paymentMethod || "cash");
       setPaymentStatus(sale.paymentStatus ?? "paid");
       setPaidAmountInput(
@@ -204,8 +199,8 @@ const CustomerSaleDialog = ({
       }));
       setItemRows(mappedItems);
     } else {
-      setCustomerId("unknown");
-      setDate(new Date());
+      setCustomerId("");
+      setDate(businessToday());
       setPaymentMethod("cash");
       setPaymentStatus("paid");
       setPaidAmountInput("");
@@ -213,15 +208,6 @@ const CustomerSaleDialog = ({
       setItemRows([]);
     }
   });
-
-  const loadCustomers = async () => {
-    try {
-      const data = await getCustomers();
-      setCustomers(data);
-    } catch (error) {
-      console.error("Error loading customers:", error);
-    }
-  };
 
   const loadCatalog = async () => {
     try {
@@ -259,7 +245,7 @@ const CustomerSaleDialog = ({
     }
 
     const parsedCustomerId =
-      customerId === "unknown" || customerId === "" ? null : customerId;
+      customerId || null;
 
     // Each field says what is wrong under itself; the first one takes the focus.
     const refused: SaleErrors = {};
@@ -297,7 +283,7 @@ const CustomerSaleDialog = ({
     try {
       const validation = validateInput(customerSaleSchema, {
         customerId: parsedCustomerId,
-        date: formatISO(date, { representation: "date" }),
+        date,
         paymentMethod,
         notes: sanitizeText(notes, 2000) || undefined,
         items: preparedItems.map((item) => ({
@@ -338,7 +324,7 @@ const CustomerSaleDialog = ({
     try {
       const saleData = {
         customerId: parsedCustomerId,
-        date: formatISO(date, { representation: "date" }),
+        date,
         paymentMethod,
         paymentStatus,
         paidAmount:
@@ -390,7 +376,7 @@ const CustomerSaleDialog = ({
   // Customer-specific pricing: ask the server's price oracle for the line's
   // unit price (tier / % adjustment); default prices are left untouched.
   const resolveRowPrice = (index: number, catalogItemId: string, quantity: number) => {
-    const custId = customerId === "unknown" || customerId === "" ? undefined : customerId;
+    const custId = customerId || undefined;
     if (!custId || !catalogItemId) return;
     void getResolvedPrices(custId, [{ catalogItemId, quantity: quantity > 0 ? quantity : 1 }])
       .then((res) => {
@@ -430,7 +416,7 @@ const CustomerSaleDialog = ({
     setErrors({}); // the lines below move up: an error would point at the wrong one
   };
 
-  const selectedCustomer = customers.find((c) => c.id === customerId);
+  const selectedCustomer = customer.records.find((c) => c.id === customerId);
   /** The group a line gets when it names none: the customer's, else the item's, else the business default. */
   const automaticTaxGroup = (row: DraftSaleItem) =>
     lineTaxGroupId(taxSettings, selectedCustomer?.tax_group_id, catalogMap.get(row.catalogItemId)?.taxGroupId);
@@ -443,7 +429,7 @@ const CustomerSaleDialog = ({
   const { data: pricing } = useRpcQuery<ResolvedPricesResult>(
     api.priceLists.getResolvedPrices,
     {
-      customerId: customerId === "unknown" || customerId === "" ? undefined : customerId,
+      customerId: customerId || undefined,
       lines: itemRows.map((row) => ({ catalogItemId: row.catalogItemId || undefined, quantity: Number(row.quantity) || 1 })),
     },
     { enabled: open, placeholderData: keepPreviousData },
@@ -470,7 +456,7 @@ const CustomerSaleDialog = ({
   // Soft credit check (warn-only) + customer-specific re-pricing when the
   // selected customer changes.
   useEffect(() => {
-    if (!open || customerId === "unknown" || customerId === "") {
+    if (!open || !customerId) {
       setCreditStatus(null);
       return;
     }
@@ -496,17 +482,6 @@ const CustomerSaleDialog = ({
     creditStatus.outstanding + Math.max(0, saleTotal - paidNow) > creditStatus.creditLimit;
 
   // ── Sidecar quick-add: create a related entity and flow it into this sale ──
-  const handleCustomerCreated = (created?: Customer) => {
-    if (!created) {
-      void loadCustomers();
-      return;
-    }
-    setCustomers((prev) =>
-      prev.some((c) => c.id === created.id) ? prev : [...prev, created],
-    );
-    setCustomerId(created.id.toString());
-  };
-
   const handleCatalogItemCreated = (created: StoreCatalogItem) => {
     setCatalogItems((prev) =>
       prev.some((item) => item.id === created.id) ? prev : [...prev, created],
@@ -515,18 +490,7 @@ const CustomerSaleDialog = ({
   };
 
   const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => (
-        <CustomerDialog
-          open
-          onClose={close}
-          onSaved={handleCustomerCreated}
-        />
-      ),
-    },
+    customer.quickAdd,
     {
       id: "catalog",
       label: t("New product / service"),
@@ -563,30 +527,20 @@ const CustomerSaleDialog = ({
       <div>
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field>
-              <FieldLabel>{t("Customer")}</FieldLabel>
-              <Select value={customerId} onValueChange={setCustomerId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("Select customer")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unknown">{t("Unknown customer")}</SelectItem>
-                  {customers.map((customer) => (
-                    <SelectItem key={customer.id} value={customer.id.toString()}>
-                      {customer.full_name}
-                      {customer.company_name && customer.company_name !== customer.full_name && ` (${customer.company_name})`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <EntityPicker
+              {...customer.picker}
+              label={t("Customer")}
+              clearable
+              noneLabel={t("Unknown customer")}
+              placeholder={t("Unknown customer")}
+            />
 
             <DatePickerField
               label={t("Date")}
               required
               value={date}
               onChange={setDate}
-              disabledDates={(date) => date > new Date()}
+              disabledDates={(day) => day > new Date()}
             />
           </div>
         </FieldSection>
@@ -613,17 +567,14 @@ const CustomerSaleDialog = ({
                         </FieldLabel>
                         <ProductPicker
                           items={productItems}
-                          value={row.catalogItemId || undefined}
+                          value={row.catalogItemId}
                           onChange={(value) => {
                             if (!value) return;
                             handleCatalogChange(index, value);
                             clearError(`${index}.catalogItemId`);
                           }}
-                          allowClear={false}
-                          placeholder={t("Select item")}
-                          searchPlaceholder={t("Search catalog items...")}
-                          invalid={Boolean(errors[`${index}.catalogItemId`])}
-                          describedBy={invalid(`${index}.catalogItemId`)["aria-describedby"]}
+                          error={Boolean(errors[`${index}.catalogItemId`])}
+                          aria-describedby={invalid(`${index}.catalogItemId`)["aria-describedby"]}
                         />
                       </Field>
                       <Field name={`${index}.quantity`}>

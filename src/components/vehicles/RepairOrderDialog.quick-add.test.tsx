@@ -13,7 +13,6 @@ vi.mock("@/lib/storage", async () => ({
   ...(await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage")),
   getPersonnel: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("@/components/locations/LocationSelect", () => ({ LocationSelect: () => <div data-testid="location-select" /> }));
 // The quick-add's own dialog: it hands back the item it made.
 vi.mock("@/components/inventory/InventoryItemDialog", () => ({
   default: ({ onSaved }: { onSaved: (item: unknown) => void }) => (

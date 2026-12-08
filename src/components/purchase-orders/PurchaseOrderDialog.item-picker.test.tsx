@@ -18,13 +18,7 @@ vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
 }));
 
-// LocationSelect reads via useRpcQuery (needs Auth + QueryClient providers this
-// focused unit test doesn't wrap); stub it out.
-vi.mock("@/components/locations/LocationSelect", () => ({
-  LocationSelect: () => <div data-testid="location-select" />,
-}));
-
-// The business file's tax groups come over RPC; this picker test runs with none loaded.
+// Tax groups, locations and suppliers come over RPC; this picker test runs with none loaded.
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
 
 vi.mock("@/lib/storage", async () => {
@@ -135,7 +129,7 @@ describe("PurchaseOrderDialog inventory item picker", () => {
     const user = userEvent.setup();
     renderDialog();
     await openPicker(user);
-    await user.type(screen.getByPlaceholderText(/search inventory items/i), "inv-00002");
+    await user.type(screen.getByPlaceholderText("Search..."), "inv-00002");
     await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("Κάψουλες καφέ"));
   });
 
@@ -154,8 +148,8 @@ describe("PurchaseOrderDialog inventory item picker", () => {
     const user = userEvent.setup();
     renderDialog();
     await openPicker(user);
-    await user.type(screen.getByPlaceholderText(/search inventory items/i), "zzz-no-match");
-    expect(await screen.findByText(/no inventory items found matching your search/i)).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("Search..."), "zzz-no-match");
+    expect(await screen.findByText("No matches")).toBeInTheDocument();
   });
 
   it("says so, and cannot open, when no inventory items exist at all", async () => {

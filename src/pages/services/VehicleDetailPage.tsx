@@ -424,7 +424,6 @@ const VehicleDetailPage = () => {
             }}
             listing={editingListing}
             vehicles={data.vehicles}
-            customers={data.customers}
           />
           <MarkSoldDialog
             open={Boolean(markSoldListing)}

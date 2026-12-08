@@ -2,17 +2,16 @@ import { useEffect, useMemo, useState, useId } from "react";
 import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
-import CustomerDialog from "@/components/customers/CustomerDialog";
-import { LocationSelect } from "@/components/locations/LocationSelect";
-import { LocationDialog } from "@/components/locations/LocationDialog";
-import VehicleDialog from "@/components/vehicles/VehicleDialog";
+import { useLocationPicker } from "@/components/locations/location-picker";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useStaffPicker } from "@/components/personnel/staff-picker";
+import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
-import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import {
@@ -34,7 +33,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { getPersonnel, type Customer, type InventoryCategory, type InventoryItem, type Personnel } from "@/lib/storage";
+import { type Customer, type InventoryCategory, type InventoryItem } from "@/lib/storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { REPAIR_ORDER_STATUS_VALUES, repairOrderSchema, validateInput } from "@/lib/validation";
@@ -46,9 +45,9 @@ import {
   type RepairOrderRecord,
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
-import { EntityPicker } from "./EntityPicker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { REPAIR_ORDER_STATUS_LABELS, formatVehicleCurrency, formatVehicleHeadline } from "./vehicle-ui";
+import { REPAIR_ORDER_STATUS_LABELS, formatVehicleCurrency } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 
@@ -71,7 +70,6 @@ type InventoryItemOption = {
   taxGroupId?: string | null;
 };
 
-const NO_TECHNICIAN_VALUE = "__none__";
 
 interface RepairOrderDialogProps {
   open: boolean;
@@ -149,9 +147,6 @@ const RepairOrderDialog = ({
 
   const [vehicleId, setVehicleId] = useState("");
   const [customerId, setCustomerId] = useState("");
-  // Entities created via sidecar quick-add, merged into the pickers/dropdowns.
-  const [extraVehicles, setExtraVehicles] = useState<VehicleRecord[]>([]);
-  const [extraCustomers, setExtraCustomers] = useState<Customer[]>([]);
   const [extraProducts, setExtraProducts] = useState<ProductServiceOption[]>([]);
   const [status, setStatus] = useState<RepairOrderRecord["status"]>("estimate");
   const [openedAt, setOpenedAt] = useState("");
@@ -167,7 +162,6 @@ const RepairOrderDialog = ({
   const [notes, setNotes] = useState("");
   const [locationId, setLocationId] = useState("");
   const [lines, setLines] = useState<LineFormShape[]>([{ ...emptyLine }]);
-  const [activePersonnel, setActivePersonnel] = useState<Personnel[]>([]);
   const [extraInventory, setExtraInventory] = useState<InventoryItemOption[]>([]);
   const allInventory = useMemo(
     () => [...inventoryItems, ...extraInventory.filter((extra) => !inventoryItems.some((item) => (item.publicId ?? item.id) === extra.id))],
@@ -202,48 +196,31 @@ const RepairOrderDialog = ({
     }
   };
 
-  const allVehicles = useMemo(
-    () => [...vehicles, ...extraVehicles.filter((e) => !vehicles.some((v) => v.publicId === e.publicId))],
-    [vehicles, extraVehicles],
-  );
-  const allCustomers = useMemo(
-    () => [...customers, ...extraCustomers.filter((e) => !customers.some((c) => c.id === e.id))],
-    [customers, extraCustomers],
-  );
+  const vehicle = useVehiclePicker({
+    value: vehicleId,
+    onChange: (next) => {
+      setVehicleId(next);
+      setVehicleError(false);
+    },
+    records: vehicles,
+  });
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId, records: customers });
+  const allVehicles = vehicle.records;
+  const allCustomers = customer.records;
+  // The technician is stored by name for now; the picker works on the person.
+  const technician = useStaffPicker({
+    value: "",
+    onChange: (id) => setTechnicianName(technician.records.find((person) => person.id === id)?.fullName ?? ""),
+  });
+  const technicianId =
+    technician.records.find((person) => person.fullName.toLowerCase() === technicianName.trim().toLowerCase())?.id ?? "";
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const allProducts = useMemo(
     () => [
       ...productsServices,
       ...extraProducts.filter((e) => !productsServices.some((p) => p.publicId === e.publicId)),
     ],
     [productsServices, extraProducts],
-  );
-
-  const vehicleOptions = useMemo(
-    () =>
-      allVehicles.map((vehicle) => ({
-        value: vehicle.publicId,
-        label: formatVehicleHeadline(vehicle) || vehicle.publicId,
-        description: [vehicle.licensePlate, vehicle.vin].filter(Boolean).join(" · "),
-        keywords: [
-          vehicle.make,
-          vehicle.model,
-          vehicle.licensePlate ?? "",
-          vehicle.vin ?? "",
-          String(vehicle.year ?? ""),
-        ],
-      })),
-    [allVehicles],
-  );
-
-  const customerOptions = useMemo(
-    () =>
-      allCustomers.map((customer) => ({
-        value: customer.id,
-        label: customer.full_name,
-        description: [customer.company_name, customer.phone, customer.email].filter(Boolean).join(" · "),
-        keywords: [customer.full_name, customer.company_name ?? "", customer.phone ?? "", customer.email ?? ""],
-      })),
-    [allCustomers],
   );
 
   const serviceItems = useMemo(
@@ -271,19 +248,6 @@ const RepairOrderDialog = ({
       }),
     [allInventory, currencyCode],
   );
-
-  const technicianOptions = useMemo(() => {
-    const options = activePersonnel
-      .map((person) => person.fullName)
-      .filter((name): name is string => Boolean(name.trim()))
-      .sort((left, right) => left.localeCompare(right));
-
-    if (technicianName && !options.some((name) => name.toLowerCase() === technicianName.toLowerCase())) {
-      return [technicianName, ...options];
-    }
-
-    return options;
-  }, [activePersonnel, technicianName]);
 
   useFormFill(open, [repairOrder], () => {
     setVehicleError(false);
@@ -338,28 +302,6 @@ const RepairOrderDialog = ({
       setLines([{ ...emptyLine }]);
     }
   });
-
-  useEffect(() => {
-    if (!open) return;
-
-    let cancelled = false;
-    getPersonnel()
-      .then((people) => {
-        if (cancelled) return;
-        setActivePersonnel(
-          people.filter((person) => person.employmentStatus === "active" && person.isActive !== false),
-        );
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setActivePersonnel([]);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
 
   // Auto-populate customer + mileage from selected vehicle
   useEffect(() => {
@@ -540,40 +482,9 @@ const RepairOrderDialog = ({
     }
   };
 
-  const handleCustomerCreated = (created?: Customer) => {
-    if (!created) return;
-    setExtraCustomers((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]));
-    setCustomerId(created.id);
-  };
-
-  const handleVehicleCreated = (created: VehicleRecord) => {
-    setExtraVehicles((prev) => (prev.some((v) => v.publicId === created.publicId) ? prev : [...prev, created]));
-    setVehicleId(created.publicId);
-  };
-
   const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />,
-    },
-    {
-      id: "vehicle",
-      label: t("New vehicle"),
-      icon: OPERATION_MODULE_ICONS.vehicles,
-      render: ({ close }) => (
-        <VehicleDialog
-          open
-          onClose={close}
-          customers={allCustomers}
-          onSaved={(v) => {
-            handleVehicleCreated(v);
-            close();
-          }}
-        />
-      ),
-    },
+    customer.quickAdd,
+    vehicle.quickAdd,
     {
       id: "catalog",
       label: t("New product / service"),
@@ -610,27 +521,8 @@ const RepairOrderDialog = ({
         <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={handlePartCreated} />
       ),
     },
-    {
-      id: "personnel",
-      label: t("New staff member"),
-      icon: OPERATION_MODULE_ICONS.personnel,
-      render: ({ close }) => (
-        <PersonnelDialog
-          open
-          onClose={close}
-          onSaved={(person) => {
-            setActivePersonnel((prev) => [...prev, person]);
-            setTechnicianName(person.fullName);
-          }}
-        />
-      ),
-    },
-    {
-      id: "location",
-      label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
-      render: ({ close }) => <LocationDialog open onClose={close} onSaved={(saved) => setLocationId(saved.publicId)} />,
-    },
+    technician.quickAdd,
+    location.quickAdd,
   ];
 
   const removeLine = (index: number) =>
@@ -641,41 +533,15 @@ const RepairOrderDialog = ({
       <div>
         <FieldSection title={t("Job")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field name="repair-order-vehicle">
-              <FieldLabel htmlFor={`${uid}-repair-order-vehicle`}>
-                {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <EntityPicker
-                id={`${uid}-repair-order-vehicle`}
-                invalid={vehicleError}
-                describedBy={vehicleError ? `${uid}-repair-order-vehicle-error` : undefined}
-                options={vehicleOptions}
-                value={vehicleId || undefined}
-                onChange={(next) => {
-                  setVehicleId(next ?? "");
-                  setVehicleError(false);
-                }}
-                placeholder={t("Pick a vehicle")}
-                searchPlaceholder={t("Search vehicles")}
-                emptyLabel={t("No vehicles found")}
-                allowClear={false}
-              />
-              {vehicleError ? (
-                <FieldError id={`${uid}-repair-order-vehicle-error`}>{t("Vehicle is required")}</FieldError>
-              ) : null}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-repair-order-customer`}>{t("Customer")}</FieldLabel>
-              <EntityPicker
-                id={`${uid}-repair-order-customer`}
-                options={customerOptions}
-                value={customerId || undefined}
-                onChange={(next) => setCustomerId(next ?? "")}
-                placeholder={t("Pick a customer")}
-                searchPlaceholder={t("Search customers")}
-                emptyLabel={t("No customers found")}
-              />
-            </Field>
+            <EntityPicker
+              {...vehicle.picker}
+              id={`${uid}-repair-order-vehicle`}
+              name="repair-order-vehicle"
+              label={t("Vehicle")}
+              required
+              error={vehicleError && t("Vehicle is required")}
+            />
+            <EntityPicker {...customer.picker} id={`${uid}-repair-order-customer`} label={t("Customer")} clearable />
           </div>
           <div className="grid gap-4 grid-cols-3">
             <Field>
@@ -696,7 +562,6 @@ const RepairOrderDialog = ({
               </Select>
             </Field>
             <DatePickerField
-              valueType="string"
               label={t("Opened")}
               value={openedAt}
               onChange={setOpenedAt}
@@ -714,31 +579,17 @@ const RepairOrderDialog = ({
             </Field>
           </div>
           <div className="grid gap-4 grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={`${uid}-repair-order-technician`}>{t("Technician")}</FieldLabel>
-              <Select
-                value={technicianName || NO_TECHNICIAN_VALUE}
-                onValueChange={(value) => setTechnicianName(value === NO_TECHNICIAN_VALUE ? "" : value)}
-              >
-                <SelectTrigger id={`${uid}-repair-order-technician`}>
-                  <SelectValue placeholder={t("Select technician")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_TECHNICIAN_VALUE}>{t("Not Set")}</SelectItem>
-                  {technicianOptions.map((name) => (
-                    <SelectItem key={name} value={name}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <LocationSelect
-              value={locationId}
-              onChange={setLocationId}
-              id={`${uid}-repair-order-location`}
-              showQuickAdd={false}
+            <EntityPicker
+              {...technician.picker}
+              value={technicianId}
+              // A name kept from before the staff list (or a person no longer active) still reads.
+              placeholder={technicianName || t("Not Set")}
+              id={`${uid}-repair-order-technician`}
+              label={t("Technician")}
+              clearable
+              noneLabel={t("Not Set")}
             />
+            <EntityPicker {...location.picker} id={`${uid}-repair-order-location`} label={t("Location")} required />
           </div>
         </FieldSection>
 
@@ -813,12 +664,11 @@ const RepairOrderDialog = ({
                           <ProductPicker
                             id={`repair-line-item-${index}`}
                             items={serviceItems}
-                            value={line.productServiceId || undefined}
+                            value={line.productServiceId}
                             onChange={(next) => handleProductServicePick(index, next)}
                             placeholder={t("Pick a service")}
-                            searchPlaceholder={t("Search services")}
-                            emptyLabel={t("No matches")}
-                            clearLabel={t("Free text")}
+                            clearable
+                            noneLabel={t("Free text")}
                           />
                         </Field>
                       ) : line.lineType === "part" ? (
@@ -827,12 +677,11 @@ const RepairOrderDialog = ({
                           <ProductPicker
                             id={`repair-line-item-${index}`}
                             items={partItems}
-                            value={line.inventoryItemId || undefined}
+                            value={line.inventoryItemId}
                             onChange={(next) => handleInventoryPick(index, next)}
                             placeholder={t("Pick a part")}
-                            searchPlaceholder={t("Search parts")}
-                            emptyLabel={t("No matches")}
-                            clearLabel={t("Free text")}
+                            clearable
+                            noneLabel={t("Free text")}
                           />
                         </Field>
                       ) : (

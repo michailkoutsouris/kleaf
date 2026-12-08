@@ -3,7 +3,7 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { GlideHighlight } from "@/components/ui/glide-highlight";
 import { CheckIcon, CaretDownIcon, CaretUpIcon } from "@/components/ui/phosphor-icons";
 
-import { useFieldLabelId } from "@/components/ui/field";
+import { useFieldControl } from "@/components/ui/field";
 import { FIELD_TRIGGER_CLASS, FIELD_TRIGGER_ICON_CLASS } from "@/components/ui/field-trigger";
 import { cn } from "@/lib/utils";
 
@@ -15,13 +15,13 @@ const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
 >(({ className, children, ...props }, ref) => {
-  const fieldLabelId = useFieldLabelId();
+  const control = useFieldControl(props);
   return (
     <SelectPrimitive.Trigger
       ref={ref}
-      aria-labelledby={props["aria-label"] ? undefined : fieldLabelId}
       className={cn(FIELD_TRIGGER_CLASS, "[&>span]:line-clamp-1", className)}
       {...props}
+      {...control}
     >
       {children}
       <SelectPrimitive.Icon asChild>

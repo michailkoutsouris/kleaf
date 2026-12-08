@@ -33,14 +33,14 @@ import { LocalCalendarsDialog } from "@/components/calendar/LocalCalendarsDialog
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateNavigator } from "@/components/ui/date-navigator";
 import {
   DataTableDisplayPanel,
   FilterToolbar,
   type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
 import { FieldToggle } from "@/components/ui/field";
-import { CalendarIcon, CaretLeftIcon, CaretRightIcon, DownloadIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, DownloadIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StaleDataNotice } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
@@ -267,14 +267,6 @@ const CalendarService = () => {
     calendarRef.current?.getApi().changeView(view);
   };
 
-  const navigateCalendar = (direction: "prev" | "next" | "today") => {
-    const api = calendarRef.current?.getApi();
-    if (!api) return;
-    if (direction === "prev") api.prev();
-    if (direction === "next") api.next();
-    if (direction === "today") api.today();
-  };
-
   const handleSelect = (selection: DateSelectArg) => {
     openAddEvent({
       start: selection.start,
@@ -438,38 +430,16 @@ const CalendarService = () => {
 
         <section className="kleaf-calendar-frame" aria-label={t("Calendar")}>
           <header className="kleaf-calendar-bar">
-            <div className="flex shrink-0 items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t("Previous")}
-                onClick={() => navigateCalendar("prev")}
-              >
-                <CaretLeftIcon />
-              </Button>
-              <Button type="button" variant="outline" onClick={() => navigateCalendar("today")}>
-                {t("Today")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t("Next")}
-                onClick={() => navigateCalendar("next")}
-              >
-                <CaretRightIcon />
-              </Button>
-            </div>
-            {/* The period's title opens a calendar: pick any day to go to it. */}
-            <div className="kleaf-calendar-title" aria-live="polite">
-              <DatePickerField
-                value={calendarDate}
-                onChange={(next) => next && calendarRef.current?.getApi().gotoDate(next)}
-                className="w-auto min-w-0"
-                buttonVariant="ghost"
-                triggerContent={<span className="truncate">{calendarTitle || t("Calendar")}</span>}
-                triggerClassName="w-auto max-w-full justify-start px-2 text-title font-semibold"
+            <div className="kleaf-calendar-title">
+              <DateNavigator
+                date={calendarDate}
+                label={calendarTitle || t("Calendar")}
+                onStep={(direction) => {
+                  const api = calendarRef.current?.getApi();
+                  if (direction < 0) api?.prev();
+                  else api?.next();
+                }}
+                onDateChange={(next) => calendarRef.current?.getApi().gotoDate(next)}
               />
             </div>
             <SegmentedControl
