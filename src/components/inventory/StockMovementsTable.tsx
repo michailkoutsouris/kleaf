@@ -86,7 +86,7 @@ const getMovementBadge = (type: string) => {
   const loss = type === "damaged" || type === "expired";
 
   return (
-    <Badge variant={loss ? "destructive" : "secondary"} icon={MOVEMENT_ICONS[type] ?? ClockIcon}>
+    <Badge tone={loss ? "danger" : "neutral"} icon={MOVEMENT_ICONS[type] ?? ClockIcon}>
       {labels[type] || type}
     </Badge>
   );

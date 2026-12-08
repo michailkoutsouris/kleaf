@@ -347,7 +347,7 @@ const QuotesService = () => {
           <DataTableColumnHeader column={column} label={t("Status")} />
         ),
         cell: ({ row }) => (
-          <Badge variant={QUOTE_STATUS_VARIANT[row.original.status]}>
+          <Badge tone={QUOTE_STATUS_VARIANT[row.original.status]}>
             {t(QUOTE_STATUS_LABELS[row.original.status])}
           </Badge>
         ),
@@ -454,8 +454,8 @@ const QuotesService = () => {
               chart={
                 <Breakdown
                   segments={[
-                    { key: "draft", label: t("Draft"), value: metrics.draft, display: formatNumber(metrics.draft), tone: "muted" },
-                    { key: "sent", label: t("Sent"), value: metrics.sent, display: formatNumber(metrics.sent), tone: "accent" },
+                    { key: "draft", label: t("Draft"), value: metrics.draft, display: formatNumber(metrics.draft), tone: "neutral" },
+                    { key: "sent", label: t("Sent"), value: metrics.sent, display: formatNumber(metrics.sent), tone: "info" },
                     { key: "accepted", label: t("Accepted"), value: metrics.accepted, display: formatNumber(metrics.accepted), tone: "success" },
                     { key: "declined", label: t("Declined"), value: metrics.declined, display: formatNumber(metrics.declined), tone: "danger" },
                   ]}

@@ -271,8 +271,8 @@ const RegisterClosureService = () => {
       chart: (
         <Breakdown
           segments={[
-            { key: "card", label: t("Card"), value: metrics.totalCardSales, display: formatMetricAmount(metrics.totalCardSales), tone: "accent" },
-            { key: "cash", label: t("Cash"), value: metrics.totalCashSales, display: formatMetricAmount(metrics.totalCashSales), tone: "muted" },
+            { key: "card", label: t("Card"), value: metrics.totalCardSales, display: formatMetricAmount(metrics.totalCardSales), tone: "info" },
+            { key: "cash", label: t("Cash"), value: metrics.totalCashSales, display: formatMetricAmount(metrics.totalCashSales), tone: "neutral" },
           ]}
         />
       ),

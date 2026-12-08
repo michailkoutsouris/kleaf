@@ -56,10 +56,10 @@ export function VarianceText({
 
 export function VarianceStatusBadge({ variance }: { variance: number }) {
   if (Math.abs(variance) < EPSILON) {
-    return <Badge variant="success">{t("Balanced")}</Badge>;
+    return <Badge tone="success">{t("Balanced")}</Badge>;
   }
   return (
-    <Badge variant="warning">{variance > 0 ? t("Over") : t("Short")}</Badge>
+    <Badge tone="warning">{variance > 0 ? t("Over") : t("Short")}</Badge>
   );
 }
 

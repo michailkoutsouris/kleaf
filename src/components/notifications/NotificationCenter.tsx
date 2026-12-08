@@ -7,6 +7,7 @@ import { WarningCircleIcon, WarningIcon, BellIcon, ChecksIcon, CheckCircleIcon, 
 import { SectionHeader } from "@/components/ui/section-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
+import { TONE_TEXT } from "@/components/ui/tone";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/hooks/use-toast";
 import { formatAttentionDetail } from "@/lib/attention-detail";
@@ -41,10 +42,10 @@ export function useAttentionSync() {
 }
 
 const KIND: Record<NotificationKind, { icon: typeof InfoIcon; className: string }> = {
-  success: { icon: CheckCircleIcon, className: "text-success" },
-  error: { icon: WarningCircleIcon, className: "text-destructive" },
-  warning: { icon: WarningIcon, className: "text-[hsl(var(--warning-foreground))]" },
-  info: { icon: InfoIcon, className: "text-muted-foreground" },
+  success: { icon: CheckCircleIcon, className: TONE_TEXT.success },
+  error: { icon: WarningCircleIcon, className: TONE_TEXT.danger },
+  warning: { icon: WarningIcon, className: TONE_TEXT.warning },
+  info: { icon: InfoIcon, className: TONE_TEXT.neutral },
 };
 
 const dayKey = (ms: number) => new Date(ms).toDateString();

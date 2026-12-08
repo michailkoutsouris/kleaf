@@ -1,4 +1,4 @@
-import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
+import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ArrowsLeftRightIcon, BarcodeIcon, ClipboardTextIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { InventoryItem } from "@/lib/storage";
@@ -28,7 +28,7 @@ export function InventoryItemActionsMenu({
     {
       key: "count",
       icon: ClipboardTextIcon,
-      accent: ACTION_TONES.neutral,
+      tone: "neutral",
       title: t("Count Stock"),
       description: t("Enter what is on the shelf; the recorded stock is set to the count."),
       run: onCountStock,
@@ -36,7 +36,7 @@ export function InventoryItemActionsMenu({
     {
       key: "transfer",
       icon: ArrowsLeftRightIcon,
-      accent: ACTION_TONES.neutral,
+      tone: "neutral",
       title: t("Transfer stock"),
       description: t("Move part of this item's stock to another location."),
       run: onTransferStock,
@@ -46,7 +46,7 @@ export function InventoryItemActionsMenu({
           {
             key: "tracking",
             icon: BarcodeIcon,
-            accent: ACTION_TONES.neutral,
+            tone: "neutral" as const,
             title: item.trackingMode === "lot" ? t("Lot register") : t("Serial register"),
             description:
               item.trackingMode === "lot"
@@ -61,7 +61,7 @@ export function InventoryItemActionsMenu({
     {
       key: "delete",
       icon: TrashIcon,
-      accent: ACTION_TONES.danger,
+      tone: "danger",
       title: t("Delete item"),
       description: t("Removes the item with its stock history. You confirm before anything is deleted."),
       run: onDelete,

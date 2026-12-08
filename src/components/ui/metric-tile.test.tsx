@@ -178,8 +178,8 @@ describe("MetricTile variants", () => {
           chart={
             <Breakdown
               segments={[
-                { key: "draft", label: "Draft", value: 3, display: "3", tone: "muted" },
-                { key: "sent", label: "Sent", value: 2, display: "2", tone: "accent" },
+                { key: "draft", label: "Draft", value: 3, display: "3", tone: "neutral" },
+                { key: "sent", label: "Sent", value: 2, display: "2", tone: "info" },
                 { key: "accepted", label: "Accepted", value: 0, display: "0", tone: "success" },
               ]}
             />

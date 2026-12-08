@@ -458,10 +458,10 @@ const InvoicingService = () => {
               {/* A draft is the one status that waits on the owner. */}
               {invoice.documentNumber == null ? <Badge>{t("Draft")}</Badge> : null}
               {invoice.cancelledAt ? (
-                <Badge variant="destructive">{t("Cancelled")}</Badge>
+                <Badge tone="danger">{t("Cancelled")}</Badge>
               ) : null}
               {invoice.documentKind === "delivery_note" ? (
-                <Badge variant={invoice.deliveryDetails?.status === "delivered" ? "success" : "outline"}>
+                <Badge tone={invoice.deliveryDetails?.status === "delivered" ? "success" : "neutral"}>
                   {t(
                     DELIVERY_STATUS_LABELS[
                       (invoice.deliveryDetails?.status ?? "issued") as DeliveryStatus

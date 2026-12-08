@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
-import { ACTION_TONES } from "@/components/ui/actions-menu";
 import { FieldSection } from "@/components/ui/field";
 import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -159,7 +158,6 @@ export function ExportReportsDialog({
                     key={f.value}
                     selected={format === f.value}
                     icon={f.icon}
-                    accent={ACTION_TONES.neutral}
                     title={t(f.title)}
                     description={t(f.subtitle)}
                     onSelect={() => setFormat(f.value)}

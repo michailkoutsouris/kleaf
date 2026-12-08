@@ -2,7 +2,7 @@
 // operation page. Kept tiny and pure so tables/dialogs/detail pages can
 // reuse the same labels without duplicating switch statements.
 
-import type { BadgeProps } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import type { StatusOption } from "@/components/ui/status-select";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -98,43 +98,42 @@ export const RENTAL_PAYMENT_STATUS_LABELS: Record<RentalPaymentStatus, string> =
     refunded: "Refunded",
   };
 
-type Tone = NonNullable<BadgeProps["variant"]>;
 
 // Status tones (DESIGN.md): the accent marks the one status that is live work,
 // green a finished step, amber one that waits on something, red one that stopped.
 export const REPAIR_ORDER_STATUS_TONES: Record<RepairOrderStatus, Tone> = {
-  draft: "outline",
-  estimate: "outline",
-  approved: "secondary",
-  in_progress: "default",
+  draft: "neutral",
+  estimate: "neutral",
+  approved: "neutral",
+  in_progress: "info",
   awaiting_parts: "warning",
   completed: "success",
-  invoiced: "secondary",
-  cancelled: "destructive",
+  invoiced: "neutral",
+  cancelled: "danger",
 };
 
 export const APPOINTMENT_STATUS_TONES: Record<ServiceAppointmentStatus, Tone> = {
-  scheduled: "outline",
-  confirmed: "secondary",
-  in_progress: "default",
+  scheduled: "neutral",
+  confirmed: "neutral",
+  in_progress: "info",
   completed: "success",
   no_show: "warning",
-  cancelled: "destructive",
+  cancelled: "danger",
 };
 
 export const LISTING_STATUS_TONES: Record<VehicleSalesListingStatus, Tone> = {
-  draft: "outline",
-  available: "default",
+  draft: "neutral",
+  available: "info",
   reserved: "warning",
   sold: "success",
-  withdrawn: "secondary",
+  withdrawn: "neutral",
 };
 
 export const RENTAL_STATUS_TONES: Record<RentalAgreementStatus, Tone> = {
-  reserved: "outline",
-  active: "default",
+  reserved: "neutral",
+  active: "info",
   completed: "success",
-  cancelled: "destructive",
+  cancelled: "danger",
   overdue: "warning",
 };
 
@@ -147,7 +146,7 @@ export function statusOptions<T extends string>(
   return (Object.keys(labels) as T[]).map((value) => ({
     value,
     label: t(labels[value]),
-    variant: tones[value],
+    tone: tones[value],
     disabled: disabled.includes(value),
   }));
 }

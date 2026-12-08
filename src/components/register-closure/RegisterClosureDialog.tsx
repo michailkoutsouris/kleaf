@@ -613,7 +613,7 @@ const RegisterClosureDialog = ({
             </Field>
 
             {liveWarnings.length > 0 ? (
-              <Alert variant="warning" role="note">
+              <Alert tone="warning" role="note">
                 <WarningIcon aria-hidden />
                 <AlertDescription>
                   {t(

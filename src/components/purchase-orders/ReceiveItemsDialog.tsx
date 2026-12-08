@@ -431,7 +431,7 @@ const ReceiveItemsDialog = ({
         <FormDialogFooter>
           {/* What the order becomes with this receipt, beside the action that makes it so. */}
           {loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
-            <Badge className="mr-auto" variant={willCompleteOrder ? "success" : "secondary"} icon={willCompleteOrder ? CheckCircleIcon : null}>
+            <Badge className="mr-auto" tone={willCompleteOrder ? "success" : "neutral"} icon={willCompleteOrder ? CheckCircleIcon : null}>
               {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
             </Badge>
           ) : null}

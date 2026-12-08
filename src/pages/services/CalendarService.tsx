@@ -20,7 +20,6 @@ import { useCalendarLayoutResize } from "@/components/calendar/calendar-layout";
 import {
   CALENDAR_VIEW_STORAGE_KEY,
   CALENDAR_VIEW_VALUES,
-  DEFAULT_EVENT_COLOR,
   VIEW_OPTIONS,
   getInitialCalendarView,
   persistCalendarView,
@@ -54,6 +53,7 @@ import {
   CalendarEventRecord,
   CalendarPageData,
   CalendarSourceId,
+  CUSTOM_CALENDAR_COLOR,
   filterCalendarEvents,
   getCalendarRangeForDate,
   getDefaultVisibleCalendarIds,
@@ -65,7 +65,7 @@ import { api } from "@/lib/rpc-api";
 
 /** An event chip takes its calendar's colour as a quiet tint and edge (index.css), and names itself in full on hover. */
 function dressEvent(arg: EventMountArg) {
-  arg.el.style.setProperty("--kleaf-event-color", arg.backgroundColor || DEFAULT_EVENT_COLOR);
+  arg.el.style.setProperty("--kleaf-event-color", arg.backgroundColor || CUSTOM_CALENDAR_COLOR);
   arg.el.setAttribute("data-tip", arg.event.title);
 }
 
@@ -323,7 +323,7 @@ const CalendarService = () => {
         startAt: allDay ? toDateInputValue(start) : start.toISOString(),
         endAt: end ? (allDay ? toDateInputValue(end) : end.toISOString()) : undefined,
         allDay,
-        color: rawEvent.color ?? DEFAULT_EVENT_COLOR,
+        color: rawEvent.color ?? CUSTOM_CALENDAR_COLOR,
       });
       toast({
         title: t("Event updated"),

@@ -480,7 +480,7 @@ const ProductsServices = () => {
           <DataTableColumnHeader column={column} label={t("Type")} />
         ),
         cell: ({ row }) => (
-          <Badge variant="secondary" icon={null}>
+          <Badge tone="neutral" icon={null}>
             {t(row.original.itemType)}
           </Badge>
         ),
@@ -624,7 +624,7 @@ const ProductsServices = () => {
           <DataTableColumnHeader column={column} label={t("Type")} />
         ),
         cell: ({ row }) => (
-          <Badge variant="secondary" icon={null}>
+          <Badge tone="neutral" icon={null}>
             {t(row.original.itemType)}
           </Badge>
         ),
@@ -727,9 +727,9 @@ const ProductsServices = () => {
         // The common status is neutral; the accent is not spent on every row.
         cell: ({ row }) =>
           row.original.isActive ? (
-            <Badge variant="outline">{t("Active")}</Badge>
+            <Badge tone="neutral">{t("Active")}</Badge>
           ) : (
-            <Badge variant="secondary">{t("Inactive")}</Badge>
+            <Badge tone="neutral">{t("Inactive")}</Badge>
           ),
         filterFn: arrIncludesExact,
         meta: {
@@ -848,8 +848,8 @@ const ProductsServices = () => {
               chart={
                 <Breakdown
                   segments={[
-                    { key: "products", label: t("Products"), value: metrics.productCount, display: formatNumber(metrics.productCount), tone: "accent" },
-                    { key: "services", label: t("Services"), value: metrics.serviceCount, display: formatNumber(metrics.serviceCount), tone: "muted" },
+                    { key: "products", label: t("Products"), value: metrics.productCount, display: formatNumber(metrics.productCount), tone: "info" },
+                    { key: "services", label: t("Services"), value: metrics.serviceCount, display: formatNumber(metrics.serviceCount), tone: "neutral" },
                   ]}
                 />
               }
@@ -870,7 +870,7 @@ const ProductsServices = () => {
               title={t("Only inactive")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.inactiveCatalogCount)}</span>}
               unit={ofTotal(formatNumber(metrics.catalogCount))}
-              chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="muted" />}
+              chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="neutral" />}
               icon={ProhibitIcon}
               onSelect={() => showCatalog([{ id: "status", value: ["inactive"] }])}
             />

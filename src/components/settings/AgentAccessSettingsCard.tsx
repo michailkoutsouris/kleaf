@@ -220,7 +220,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
             <AgentIcon icon={agentIcon(grant.icon, grant.agentName)} />
             <span>{grant.agentName}</span>
             {grant.enabled ? null : (
-              <Badge variant="secondary" icon={PauseCircleIcon}>
+              <Badge tone="neutral" icon={PauseCircleIcon}>
                 {t("Paused")}
               </Badge>
             )}
@@ -522,7 +522,7 @@ function ConnectSections({
                 "One text with everything the agent needs: the server, its token, how to connect and test it, and the agent skill. Paste it into a chat with the agent, or attach the file, and the agent sets itself up.",
               )}
             </p>
-            <Alert variant="warning" role="note">
+            <Alert tone="warning" role="note">
               {t("The token and the MCP setup then stay in that chat for as long as it is kept. Use this only with an agent whose chats stay private to you.")}
             </Alert>
             <div className="flex flex-wrap gap-2">

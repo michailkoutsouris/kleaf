@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { ACTION_TONES } from "@/components/ui/actions-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +21,7 @@ import {
 import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon, CaretDownIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { PageSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { TONE_TINT, type Tone } from "@/components/ui/tone";
 import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { toast } from "@/hooks/use-toast";
 import { rpcQuery } from "@/lib/rpc-client";
@@ -108,7 +108,7 @@ const RECORD_PATHS: Record<string, (id: string) => string> = {
 // of mostly "created" rows stays quiet.
 const ACTION_META: Record<
   ActivityAction,
-  { label: string; Icon: typeof PlusCircleIcon; tone: keyof typeof ACTION_TONES }
+  { label: string; Icon: typeof PlusCircleIcon; tone: Tone }
 > = {
   create: { label: ACTION_LABELS.create, Icon: PlusCircleIcon, tone: "neutral" },
   update: { label: ACTION_LABELS.update, Icon: PencilIcon, tone: "neutral" },
@@ -424,7 +424,7 @@ const HistoryService = () => {
           }
         >
           <span
-            className={cn("flex size-7 shrink-0 items-center justify-center rounded-sm border", ACTION_TONES[meta.tone])}
+            className={cn("flex size-7 shrink-0 items-center justify-center rounded-sm border border-transparent", TONE_TINT[meta.tone])}
             aria-hidden="true"
           >
             <Icon className="size-3.5" />
@@ -469,7 +469,7 @@ const HistoryService = () => {
                 {t("Reverse")}
               </Button>
             ) : isReversed ? (
-              <Badge variant="secondary" icon={ArrowCounterClockwiseIcon}>
+              <Badge tone="neutral" icon={ArrowCounterClockwiseIcon}>
                 {t("Reversed")}
               </Badge>
             ) : null}
@@ -570,7 +570,7 @@ const HistoryService = () => {
               <Skeleton className="h-3.5 w-2/3" />
             </SkeletonRegion>
           ) : blocked ? (
-            <Alert variant="warning" role="note">
+            <Alert tone="warning" role="note">
               <WarningIcon />
               <AlertTitle>{t("Can't reverse — other records depend on it")}</AlertTitle>
               <ul className="space-y-0.5 text-foreground">

@@ -129,7 +129,7 @@ const DeleteConfirmDialog = ({
         ) : null}
 
         {hasManual ? (
-          <Alert variant="warning" role="note">
+          <Alert tone="warning" role="note">
             <WarningIcon />
             <AlertTitle>{t("Resolve these first — they can't be removed automatically")}</AlertTitle>
             <ul className="space-y-0.5 text-foreground">

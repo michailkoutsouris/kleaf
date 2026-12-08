@@ -536,7 +536,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
               <>
                 <Separator orientation="vertical" className="mx-0.5 h-4" />
                 <Badge
-                  variant="secondary"
+                  tone="neutral"
                   icon={null}
                   className="rounded-sm px-1 font-mono font-normal tabular-nums"
                 >
@@ -651,7 +651,7 @@ function FacetedFilterControl({
                 <div className="hidden items-center gap-1 lg:flex">
                   {selected.size > 2 ? (
                     <Badge
-                      variant="secondary"
+                      tone="neutral"
                       icon={null}
                       className="rounded-sm px-1 font-normal"
                     >
@@ -663,7 +663,7 @@ function FacetedFilterControl({
                       .map((option) => (
                         <Badge
                           key={option.value}
-                          variant="secondary"
+                          tone="neutral"
                           icon={null}
                           className="rounded-sm px-1 font-normal"
                         >
@@ -673,7 +673,7 @@ function FacetedFilterControl({
                   )}
                 </div>
                 <Badge
-                  variant="secondary"
+                  tone="neutral"
                   icon={null}
                   className="rounded-sm px-1 font-normal lg:hidden"
                 >
@@ -724,7 +724,7 @@ function FacetedFilterControl({
                   className="pointer-events-none shrink-0"
                 />
                 {option.color ? (
-                  <ColorDot color={option.color} className="size-2.5" />
+                  <ColorDot color={option.color} />
                 ) : option.icon ? (
                   <option.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 ) : null}

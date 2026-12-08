@@ -219,7 +219,7 @@ export function CheckInLogTab({
           <DataTableColumnHeader column={column} label={t("Type")} />
         ),
         cell: ({ row }) => (
-          <Badge variant="outline">
+          <Badge tone="neutral">
             {t(ENTRY_TYPE_LABELS[row.original.entryType])}
           </Badge>
         ),
@@ -248,7 +248,7 @@ export function CheckInLogTab({
           row.original.checkedOutAt ? (
             <DataTableDateText>{formatWhen(row.original.checkedOutAt)}</DataTableDateText>
           ) : (
-            <Badge variant="secondary">{t("On premises")}</Badge>
+            <Badge tone="neutral">{t("On premises")}</Badge>
           ),
         enableSorting: false,
         meta: { label: t("Checked out") },

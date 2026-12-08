@@ -168,7 +168,7 @@ const PersonnelService = () => {
               title={t("On Leave")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.onLeavePersonnel)}</span>}
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
-              chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="muted" />}
+              chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="neutral" />}
               icon={CalendarDotsIcon}
               onSelect={() => showTeam([{ id: "employment", value: ["on_leave"] }])}
             />

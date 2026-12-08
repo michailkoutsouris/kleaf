@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
+import { ColorDot } from "@/components/ui/color-dot";
+import { TONE_TEXT, type Tone } from "@/components/ui/tone";
 import { toast } from "@/hooks/use-toast";
 import { agentActivityText } from "@/lib/activity-labels";
 import type { AgentGrant } from "@/lib/agent-grants-storage";
@@ -100,21 +102,16 @@ export function AgentConnectionIndicator({ api }: { api: KleafDesktop }) {
       variant="ghost"
       data-agent-indicator
       data-state={state}
-      className={cn("min-w-0 max-w-[20rem] shrink gap-2 px-2.5", TONE[state].text)}
+      className={cn("min-w-0 max-w-[20rem] shrink gap-2 px-2.5", TONE_TEXT[STATE_TONE[state]])}
       tooltip={status}
       onClick={() => navigate(AGENTS_SETTINGS_PATH)}
     >
       {/* The status light: grey off, amber listening, green for a minute after an agent's call, pulsing while calls come. */}
-      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", TONE[state].light)} />
+      <ColorDot tone={STATE_TONE[state]} className={cn(state === "working" && "motion-safe:animate-pulse")} />
       <span className="truncate">{label}</span>
       {when ? <span className="shrink-0 tabular-nums text-muted-foreground">· {when}</span> : null}
     </Button>
   );
 }
 
-const TONE = {
-  off: { text: "text-muted-foreground", light: "bg-muted-foreground/40" },
-  idle: { text: "text-warning", light: "bg-warning-solid" },
-  connected: { text: "text-success", light: "bg-success-solid" },
-  working: { text: "text-success", light: "bg-success-solid motion-safe:animate-pulse" },
-} as const;
+const STATE_TONE = { off: "neutral", idle: "warning", connected: "success", working: "success" } as const satisfies Record<string, Tone>;

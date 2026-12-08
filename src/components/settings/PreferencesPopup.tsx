@@ -119,7 +119,7 @@ export function PreferencesPopup() {
                   <SelectItem key={code} value={code}>
                     <span lang={code}>{LANGUAGES[code].name}</span>
                     {"pending" in LANGUAGES[code].review ? (
-                      <Badge variant="secondary" icon={null} className="ml-2">{t("Beta")}</Badge>
+                      <Badge tone="neutral" icon={null} className="ml-2">{t("Beta")}</Badge>
                     ) : null}
                   </SelectItem>
                 ))}

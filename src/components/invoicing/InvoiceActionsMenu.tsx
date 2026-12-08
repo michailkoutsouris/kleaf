@@ -1,4 +1,4 @@
-import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
+import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardTextIcon, EnvelopeIcon, PrinterIcon, TrashIcon, TruckIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
@@ -38,7 +38,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
     {
       key: "print",
       icon: PrinterIcon,
-      accent: ACTION_TONES.neutral,
+      tone: "neutral",
       title: t("Print"),
       description: t("Print the document as its PDF shows it."),
       enabled: !draft,
@@ -47,7 +47,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
     {
       key: "email",
       icon: EnvelopeIcon,
-      accent: ACTION_TONES.neutral,
+      tone: "neutral",
       title: t("Email draft"),
       description: t("Save the PDF and open a draft in your mail app. Nothing is sent."),
       enabled: !draft && !busy,
@@ -60,7 +60,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
           {
             key: "delivery" as const,
             icon: TruckIcon,
-            accent: ACTION_TONES.info,
+            tone: "info" as const,
             title: t("Advance delivery status"),
             description: t("Move the delivery on: issued, in transit, delivered."),
             enabled: !cancelled && invoice.deliveryDetails?.status !== "delivered",
@@ -71,14 +71,14 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
     {
       key: "fiscal",
       icon: ClipboardTextIcon,
-      accent: ACTION_TONES.neutral,
+      tone: "neutral" as const,
       title: t("Recorded fiscal documents"),
       description: t("The tax documents you issued for this one outside the app."),
     },
     {
       key: "credit",
       icon: ArrowCounterClockwiseIcon,
-      accent: ACTION_TONES.warning,
+      tone: "warning" as const,
       title: t("Issue credit note"),
       description: t("A numbered credit note that fully credits this document."),
       enabled: creditReason === undefined,
@@ -89,7 +89,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
     {
       key: "remove",
       icon: TrashIcon,
-      accent: ACTION_TONES.danger,
+      tone: "danger",
       title: t("Remove invoice"),
       description: t("Removes the saved document. You confirm before anything is deleted."),
     },

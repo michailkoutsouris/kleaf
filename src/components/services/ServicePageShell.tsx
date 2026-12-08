@@ -92,7 +92,7 @@ const ServicePageShell = ({
         <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} media={media} />
 
         {loadError && !showFatalError ? (
-          <Alert variant="destructive">
+          <Alert tone="danger">
             <WarningCircleIcon />
             <AlertTitle>{t("Error")}</AlertTitle>
             <AlertDescription className="flex flex-wrap items-center gap-3">

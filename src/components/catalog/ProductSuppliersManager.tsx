@@ -276,7 +276,7 @@ export default function ProductSuppliersManager({
               <p className="flex items-center gap-2 text-control font-medium text-foreground">
                 {t("Supplier")} #{index + 1}
                 {link.isPrimary && (
-                  <Badge icon={StarIcon} variant="default">
+                  <Badge icon={StarIcon} tone="info">
                     {t("Preferred")}
                   </Badge>
                 )}

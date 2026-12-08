@@ -328,7 +328,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
           <DataTableColumnHeader column={column} label={t("Platform")} />
         ),
         cell: ({ row }) => (
-          <Badge variant="secondary" icon={null} className="capitalize">
+          <Badge tone="neutral" icon={null} className="capitalize">
             {row.original.platform || "airbnb"}
           </Badge>
         ),

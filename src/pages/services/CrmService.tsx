@@ -50,6 +50,8 @@ import {
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { Textarea } from "@/components/ui/textarea";
+import { ColorDot } from "@/components/ui/color-dot";
+import type { Tone } from "@/components/ui/tone";
 import {
   Tooltip,
   TooltipContent,
@@ -88,13 +90,13 @@ import { formatMoney } from "@/shared/currency";
 const PIPELINE: Array<{
   stage: LeadStage;
   label: string;
-  dotClassName: string;
+  tone: Tone;
 }> = [
-  { stage: "new", label: "New", dotClassName: "bg-muted-foreground/50" },
-  { stage: "contacted", label: "Contacted", dotClassName: "bg-muted-foreground/50" },
-  { stage: "offer", label: "Offer", dotClassName: "bg-muted-foreground/50" },
-  { stage: "won", label: "Won", dotClassName: "bg-success-solid" },
-  { stage: "lost", label: "Lost", dotClassName: "bg-destructive" },
+  { stage: "new", label: "New", tone: "neutral" },
+  { stage: "contacted", label: "Contacted", tone: "neutral" },
+  { stage: "offer", label: "Offer", tone: "neutral" },
+  { stage: "won", label: "Won", tone: "success" },
+  { stage: "lost", label: "Lost", tone: "danger" },
 ];
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -306,7 +308,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
         {activities.map((activity) => (
           <li key={activity.id} className="py-2.5 text-sm first:pt-0">
             <div className="flex items-center justify-between gap-2">
-              <Badge variant={activity.kind === "stage_change" ? "outline" : "secondary"}>
+              <Badge tone={activity.kind === "stage_change" ? "neutral" : "neutral"}>
                 {t(ACTIVITY_LABELS[activity.kind] ?? activity.kind)}
               </Badge>
               <span className="text-xs tabular-nums text-muted-foreground">
@@ -795,7 +797,7 @@ export default function CrmService() {
               <HorizontalScrollFades viewportClassName="pb-2">
                 {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
                 <div className="grid min-w-[62rem] grid-cols-5 gap-3">
-                  {PIPELINE.map(({ stage, label, dotClassName }) => {
+                  {PIPELINE.map(({ stage, label, tone }) => {
                     const column = filteredLeads.filter((lead) => lead.stage === stage);
                     const columnValue = column.reduce(
                       (sum, lead) => sum + (lead.valueEstimate ?? 0),
@@ -830,7 +832,7 @@ export default function CrmService() {
                         {/* The stage's name is never cut: its value drops under it in a narrow column. */}
                         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-[var(--radius-lg)] pt-1">
                           <div className="flex items-center gap-2">
-                            <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", dotClassName)} />
+                            <ColorDot tone={tone} />
                             <h2 className="text-control font-medium">{t(label)}</h2>
                             <span className="font-mono text-xs text-muted-foreground">
                               {column.length}
@@ -946,7 +948,7 @@ export default function CrmService() {
                                       </div>
 
                                       {sourceLabel ? (
-                                        <Badge icon={null} variant="secondary" className="max-w-full">
+                                        <Badge icon={null} tone="neutral" className="max-w-full">
                                           <span className="truncate">{sourceLabel}</span>
                                         </Badge>
                                       ) : null}
@@ -983,7 +985,7 @@ export default function CrmService() {
                                     {followUpLabel ? (
                                       // Red only once the day has come: a follow-up that is due.
                                       <Badge
-                                        variant={overdue ? "destructive" : "outline"}
+                                        tone={overdue ? "danger" : "neutral"}
                                         icon={CalendarBlankIcon}
                                         data-tip={t("Next follow-up")}
                                         className="tabular-nums"

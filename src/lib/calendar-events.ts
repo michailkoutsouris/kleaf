@@ -94,6 +94,7 @@ export type CalendarEventFormValues = {
   newCalendarColor?: string;
 };
 
+// A hex value, not a token: it is stored on the calendar or event and fills a colour input.
 export const CUSTOM_CALENDAR_COLOR = "#64748b";
 
 export function getDefaultVisibleCalendarIds(calendars: CalendarSourceRecord[]) {
@@ -151,7 +152,6 @@ export function toFullCalendarEvent(event: CalendarEventRecord): EventInput {
     resourceId: event.calendarId,
     backgroundColor: color,
     borderColor: color,
-    textColor: "#ffffff",
     extendedProps: {
       calendarId: event.calendarId,
       rawEvent: event,

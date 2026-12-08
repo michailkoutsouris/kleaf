@@ -95,7 +95,7 @@ const PotentialSalesManager = ({
           <span className="flex min-w-0 items-center gap-2">
             <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>
             {row.original.isActive === false ? (
-              <Badge variant="secondary" icon={null}>{t("Catalog inactive badge")}</Badge>
+              <Badge tone="neutral" icon={null}>{t("Catalog inactive badge")}</Badge>
             ) : null}
           </span>
         ),

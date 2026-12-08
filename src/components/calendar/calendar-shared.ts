@@ -64,8 +64,6 @@ export function persistCalendarView(
     // Storage can be unavailable in private browsing or locked-down embeds.
   }
 }
-export const DEFAULT_EVENT_COLOR = "#64748b";
-export const DEFAULT_CALENDAR_COLOR = "#64748b";
 /** A staff member's colour until one is chosen (their dot, their schedule column). */
 export const DEFAULT_STAFF_COLOR = "#3b82f6";
 

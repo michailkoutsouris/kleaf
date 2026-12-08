@@ -46,7 +46,7 @@ const WarningBlock = ({
   // One warning: what is off and the three figures, divided from the next by a hairline.
   <div className="space-y-3 border-t border-border py-4 first:border-t-0 first:pt-1">
     <div className="flex items-start gap-2">
-      <WarningIcon aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-[hsl(var(--warning-foreground))]" />
+      <WarningIcon aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning-foreground" />
       <div className="space-y-1">
         <h3 className="text-control font-medium leading-5 text-foreground">{title}</h3>
         <p className="text-xs text-muted-foreground">{description}</p>

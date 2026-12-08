@@ -188,7 +188,7 @@ const LocationsTable = ({
         cell: ({ row }) => {
           const chip = TYPE_CHIP[row.original.type] ?? TYPE_CHIP.other;
           return (
-            <Badge variant="secondary" icon={chip.icon}>
+            <Badge tone="neutral" icon={chip.icon}>
               {typeLabel(row.original.type)}
             </Badge>
           );

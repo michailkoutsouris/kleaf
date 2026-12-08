@@ -1,8 +1,6 @@
 import { useRef, useState } from "react";
 
 import {
-  DEFAULT_CALENDAR_COLOR,
-  DEFAULT_EVENT_COLOR,
   sourceTitle,
   toDateInputValue,
   type EventDialogPreset,
@@ -29,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
+  CUSTOM_CALENDAR_COLOR,
   getEventPublicId,
   type CalendarEventFormValues,
   type CalendarEventRecord,
@@ -120,7 +119,7 @@ function getFormValues(
       startAt: event.recurrenceMasterStart ?? event.start,
       endAt: event.recurrenceMasterEnd ?? event.end ?? "",
       allDay: event.allDay,
-      color: event.color ?? DEFAULT_EVENT_COLOR,
+      color: event.color ?? CUSTOM_CALENDAR_COLOR,
       notes: "",
       ...recurrenceFields,
     };
@@ -144,10 +143,10 @@ function getFormValues(
     startAt,
     endAt,
     allDay,
-    color: DEFAULT_EVENT_COLOR,
+    color: CUSTOM_CALENDAR_COLOR,
     notes: "",
     newCalendarTitle: "",
-    newCalendarColor: DEFAULT_CALENDAR_COLOR,
+    newCalendarColor: CUSTOM_CALENDAR_COLOR,
     ...getRecurrenceFields(),
   };
 }
@@ -257,11 +256,11 @@ export function CalendarEventDialog({
         startAt,
         endAt,
         allDay: values.allDay,
-        color: values.color || DEFAULT_EVENT_COLOR,
+        color: values.color || CUSTOM_CALENDAR_COLOR,
         recurrence,
         newCalendarTitle: isCreatingCalendar ? newCalendarTitle : undefined,
         newCalendarColor: isCreatingCalendar
-          ? values.newCalendarColor || DEFAULT_CALENDAR_COLOR
+          ? values.newCalendarColor || CUSTOM_CALENDAR_COLOR
           : undefined,
       });
       toast({
@@ -390,7 +389,7 @@ export function CalendarEventDialog({
                   <FieldLabel htmlFor="calendar-event-new-calendar-color">{t("Calendar color")}</FieldLabel>
                   <ColorInput
                     id="calendar-event-new-calendar-color"
-                    value={values.newCalendarColor ?? DEFAULT_CALENDAR_COLOR}
+                    value={values.newCalendarColor ?? CUSTOM_CALENDAR_COLOR}
                     onChange={(color) => updateValue("newCalendarColor", color)}
                   />
                 </Field>
@@ -563,7 +562,7 @@ export function CalendarEventDialog({
                 <FieldLabel htmlFor="calendar-event-color">{t("Color")}</FieldLabel>
                 <ColorInput
                   id="calendar-event-color"
-                  value={values.color ?? DEFAULT_EVENT_COLOR}
+                  value={values.color ?? CUSTOM_CALENDAR_COLOR}
                   onChange={(color) => updateValue("color", color)}
                 />
               </Field>

@@ -294,7 +294,7 @@ export default function AppointmentsTable({
         cell: ({ row }) => {
           const appointment = row.original;
           return isScheduleClosure(appointment.source) ? (
-            <Badge variant="secondary" icon={null}>{t("Closure")}</Badge>
+            <Badge tone="neutral" icon={null}>{t("Closure")}</Badge>
           ) : (
             <Select
               value={appointment.status}

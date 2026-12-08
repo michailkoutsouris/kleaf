@@ -10,14 +10,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DotsThreeIcon } from "@/components/ui/phosphor-icons";
+import { TONE_TEXT, type Tone } from "@/components/ui/tone";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type ActionsMenuOption = {
   key: string;
   icon: ComponentType<{ className?: string }>;
-  /** What the action means, from `ACTION_TONES`; `danger` turns the item red. */
-  accent: string;
+  /** What the action means (ui/tone.ts); `danger` turns the item red. */
+  tone: Tone;
   title: string;
   description: string;
   /** Default true. An option that cannot run now stays listed, greyed, with `reason`. */
@@ -32,19 +33,6 @@ export type ActionsMenuSection = {
   title?: string;
   options: ActionsMenuOption[];
 };
-
-/**
- * Tones for an action, by what it means (never by module): `neutral` for a plain
- * step, `info` for the one that moves the record on, `success`, `warning` and
- * `danger` for what their names say.
- */
-export const ACTION_TONES = {
-  neutral: "kleaf-tone-neutral border-transparent",
-  info: "kleaf-tone-accent border-transparent",
-  success: "kleaf-tone-success border-transparent",
-  warning: "kleaf-tone-warning border-transparent",
-  danger: "kleaf-tone-destructive border-transparent",
-} as const;
 
 interface ActionsMenuProps {
   /** The record's actions, in groups a rule divides. Section titles are not shown. */
@@ -91,7 +79,7 @@ export function ActionsMenu({ sections, onAction, label = t("More actions"), dis
               {section.options.map((option) => {
                 const off = option.enabled === false;
                 const reason = off ? (option.reason ?? option.description) : undefined;
-                const danger = option.accent === ACTION_TONES.danger;
+                const danger = option.tone === "danger";
                 return (
                   <DropdownMenuItem
                     key={option.key}
@@ -105,7 +93,7 @@ export function ActionsMenu({ sections, onAction, label = t("More actions"), dis
                       else chosen.current = option.key;
                     }}
                   >
-                    <option.icon className={cn("h-4 w-4 shrink-0", danger && !off ? "text-destructive" : "text-muted-foreground")} />
+                    <option.icon className={cn("size-4 shrink-0", TONE_TEXT[danger && !off ? "danger" : "neutral"])} />
                     {option.title}
                   </DropdownMenuItem>
                 );

@@ -295,7 +295,7 @@ const CustomerDetailPage = () => {
 
   const notRecorded = <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
   const consentBadge = customer ? (
-    <Badge variant={customer.marketing_consent ? "default" : "outline"} icon={null}>
+    <Badge tone={customer.marketing_consent ? "info" : "neutral"} icon={null}>
       {customer.marketing_consent ? t("Granted") : t("Not granted")}
     </Badge>
   ) : null;

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TONE_TEXT } from "@/components/ui/tone";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { formatAttentionDetail, type AttentionCategory, type AttentionFacts } from "@/lib/attention-detail";
@@ -76,7 +77,7 @@ export function NeedsAttentionCard() {
         <CardTitle id="needs-attention-title" className="flex items-center gap-2">
           {t("Needs attention")}
           {reminders.length > 0 ? (
-            <Badge icon={null} variant="secondary">
+            <Badge icon={null} tone="neutral">
               {reminders.length}
             </Badge>
           ) : null}
@@ -91,7 +92,7 @@ export function NeedsAttentionCard() {
           </div>
         ) : reminders.length === 0 ? (
           <p className="flex items-center gap-2 text-control text-muted-foreground">
-            <CheckCircleIcon className="size-4 text-success" aria-hidden />
+            <CheckCircleIcon className={cn("size-4", TONE_TEXT.success)} aria-hidden />
             {t("All clear — nothing needs your attention.")}
           </p>
         ) : (
@@ -128,9 +129,7 @@ export function NeedsAttentionCard() {
                               aria-hidden
                               className={cn(
                                 "size-4 shrink-0",
-                                r.severity === "warning"
-                                  ? "text-[hsl(var(--warning-foreground))]"
-                                  : "text-muted-foreground",
+                                TONE_TEXT[r.severity === "warning" ? "warning" : "neutral"],
                               )}
                             />
                             <span className="min-w-0 shrink truncate font-medium">{r.title}</span>

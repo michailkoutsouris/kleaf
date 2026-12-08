@@ -445,22 +445,20 @@ interface VehicleColor {
   label: string;
   /** Visual swatch color (CSS color string). */
   hex: string;
-  /** Soft border for very-light swatches so they remain visible. */
-  border?: string;
 }
 
 export const VEHICLE_COLORS: readonly VehicleColor[] = [
   { value: "Black", label: "Black", hex: "#0a0a0a" },
-  { value: "White", label: "White", hex: "#fafafa", border: "#d4d4d8" },
-  { value: "Pearl White", label: "Pearl White", hex: "#f5f5f4", border: "#d4d4d8" },
-  { value: "Silver", label: "Silver", hex: "#c0c0c0", border: "#a1a1aa" },
+  { value: "White", label: "White", hex: "#fafafa" },
+  { value: "Pearl White", label: "Pearl White", hex: "#f5f5f4" },
+  { value: "Silver", label: "Silver", hex: "#c0c0c0" },
   { value: "Light Grey", label: "Light Grey", hex: "#a1a1aa" },
   { value: "Grey", label: "Grey", hex: "#6b7280" },
   { value: "Dark Grey", label: "Dark Grey", hex: "#3f3f46" },
   { value: "Anthracite", label: "Anthracite", hex: "#1f2937" },
   { value: "Champagne", label: "Champagne", hex: "#d4af96" },
   { value: "Beige", label: "Beige", hex: "#e7d2b6" },
-  { value: "Cream", label: "Cream", hex: "#f5e6c8", border: "#d4d4d8" },
+  { value: "Cream", label: "Cream", hex: "#f5e6c8" },
   { value: "Gold", label: "Gold", hex: "#d4af37" },
   { value: "Bronze", label: "Bronze", hex: "#9c6f3a" },
   { value: "Brown", label: "Brown", hex: "#7c5a3a" },
@@ -482,8 +480,14 @@ export const VEHICLE_COLORS: readonly VehicleColor[] = [
   { value: "Navy", label: "Navy", hex: "#1e293b" },
   { value: "Purple", label: "Purple", hex: "#7c3aed" },
   { value: "Magenta", label: "Magenta", hex: "#d946ef" },
-  { value: "Other", label: "Other", hex: "transparent", border: "#a1a1aa" },
+  { value: "Other", label: "Other", hex: "transparent" },
 ];
+
+/** A vehicle's paint as a CSS colour, for its `ColorDot`; undefined for a colour not in the list. */
+export const vehicleColorHex = (color?: string | null) => {
+  const name = color?.trim().toLowerCase();
+  return VEHICLE_COLORS.find((candidate) => candidate.value.toLowerCase() === name)?.hex;
+};
 
 const NOW_YEAR = new Date().getFullYear();
 export const VEHICLE_YEAR_OPTIONS: number[] = (() => {

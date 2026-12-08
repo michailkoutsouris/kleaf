@@ -1,4 +1,5 @@
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import { t } from "@/lib/i18n";
 import type { PurchaseOrderStatus } from "@/lib/storage";
 
@@ -15,22 +16,22 @@ export const PO_STATUS_LABELS: Record<PurchaseOrderStatus, string> = {
 
 // Colour is the status: the accent marks the one an order waits in for its
 // delivery, the semantic tones what their names say, the rest stay neutral.
-export const PO_STATUS_BADGE: Record<PurchaseOrderStatus, BadgeProps["variant"]> = {
-  draft: "outline",
-  pending: "secondary",
-  approved: "secondary",
-  ordered: "default",
+export const PO_STATUS_BADGE: Record<PurchaseOrderStatus, Tone> = {
+  draft: "neutral",
+  pending: "neutral",
+  approved: "neutral",
+  ordered: "info",
   partial: "warning",
   received: "success",
-  cancelled: "destructive",
-  closed: "outline",
+  cancelled: "danger",
+  closed: "neutral",
 };
 
 export const purchaseOrderStatusLabel = (status: PurchaseOrderStatus | string) =>
   t(PO_STATUS_LABELS[status as PurchaseOrderStatus] ?? status);
 
 export const PurchaseOrderStatusBadge = ({ status }: { status: PurchaseOrderStatus | string }) => (
-  <Badge variant={PO_STATUS_BADGE[status as PurchaseOrderStatus] ?? "outline"}>
+  <Badge tone={PO_STATUS_BADGE[status as PurchaseOrderStatus] ?? "neutral"}>
     {purchaseOrderStatusLabel(status)}
   </Badge>
 );

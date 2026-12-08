@@ -176,7 +176,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                           <DataTableCodeText>{record.authorityMark}</DataTableCodeText>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="warning" icon={WarningIcon}>
+                          <Badge tone="warning" icon={WarningIcon}>
                             {t("Entered by you, not verified")}
                           </Badge>
                         </TableCell>

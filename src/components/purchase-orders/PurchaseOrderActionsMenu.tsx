@@ -1,6 +1,7 @@
 import { type ComponentType } from "react";
 
-import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
+import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
+import type { Tone } from "@/components/ui/tone";
 import { ArrowLeftIcon, CheckCircleIcon, PackageIcon, PaperPlaneRightIcon, ShieldCheckIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { purchaseOrderStatusLabel } from "@/components/purchase-orders/purchase-order-ui";
 import { t } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export interface PurchaseOrderActionOptions {
 const STATUS_ACTIONS: Array<{
   target: PurchaseOrderStatus;
   icon: ComponentType<{ className?: string }>;
-  color: keyof typeof ACTION_TONES;
+  color: Tone;
   title: string;
   description: string;
 }> = [
@@ -90,7 +91,7 @@ export function purchaseOrderActions(
         {
           key: "approve",
           icon: ShieldCheckIcon,
-          accent: ACTION_TONES.success,
+          tone: "success",
           title: t("Approve order"),
           description: t(
             "Approve this order so it can advance and receive stock.",
@@ -104,7 +105,7 @@ export function purchaseOrderActions(
         {
           key: "receive",
           icon: PackageIcon,
-          accent: ACTION_TONES.neutral,
+          tone: "neutral",
           title: t("Receive items"),
           description: t("Record received quantities and add the stock."),
           enabled: canReceive,
@@ -118,7 +119,7 @@ export function purchaseOrderActions(
     ? STATUS_ACTIONS.map((action) => ({
         key: `status-${action.target}`,
         icon: action.icon,
-        accent: ACTION_TONES[action.color],
+        tone: action.color,
         title: t(action.title),
         description: t(action.description),
         enabled: availableStatuses.includes(action.target),
@@ -133,7 +134,7 @@ export function purchaseOrderActions(
         {
           key: "remove",
           icon: TrashIcon,
-          accent: ACTION_TONES.danger,
+          tone: "danger",
           title: order.status === "draft" ? t("Delete") : t("Cancel Order"),
           description:
             order.status === "draft"

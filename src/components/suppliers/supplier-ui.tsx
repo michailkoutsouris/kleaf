@@ -1,6 +1,7 @@
 import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
 import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
@@ -29,14 +30,14 @@ const SUPPLIER_TYPE_META: Record<
 
 const SUPPLIER_TYPE_BADGE_STYLES: Record<
   InventorySupplierType,
-  { variant: "default" | "secondary" | "outline"; className?: string }
+  { tone: Tone; className?: string }
 > = {
-  manufacturer: { variant: "secondary" },
-  distributor: { variant: "secondary" },
-  wholesaler: { variant: "secondary" },
-  retailer: { variant: "secondary" },
-  service_provider: { variant: "secondary" },
-  other: { variant: "outline", className: "text-muted-foreground" },
+  manufacturer: { tone: "neutral" },
+  distributor: { tone: "neutral" },
+  wholesaler: { tone: "neutral" },
+  retailer: { tone: "neutral" },
+  service_provider: { tone: "neutral" },
+  other: { tone: "neutral" },
 };
 
 const PAYMENT_TERMS_LABELS: Record<InventorySupplierPaymentTerms, () => string> = {
@@ -140,7 +141,7 @@ function SupplierTypeBadge({ type, className }: SupplierTypeBadgeProps) {
   return (
     <Badge
       icon={meta.icon}
-      variant={badge.variant}
+      tone={badge.tone}
       className={cn("cursor-default", badge.className, className)}
     >
       {meta.label}

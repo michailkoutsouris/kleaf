@@ -1,6 +1,7 @@
 import { BuildingsIcon, ProhibitIcon, CrownIcon, SparkleIcon, UserIcon, UserCheckIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import {
   Tooltip,
   TooltipContent,
@@ -21,19 +22,18 @@ import { cn } from "@/lib/utils";
 const CUSTOMER_SEGMENT_STYLES: Record<
   Customer["customer_segment"],
   {
-    variant: "default" | "secondary" | "outline";
+    tone: Tone;
     icon: PhosphorIcon;
     className?: string;
   }
 > = {
   // Only VIP takes the accent; the other segments stay neutral.
-  new: { variant: "outline", icon: SparkleIcon },
-  regular: { variant: "secondary", icon: UserCheckIcon },
-  vip: { variant: "default", icon: CrownIcon },
+  new: { tone: "neutral", icon: SparkleIcon },
+  regular: { tone: "neutral", icon: UserCheckIcon },
+  vip: { tone: "info", icon: CrownIcon },
   inactive: {
-    variant: "outline",
+    tone: "neutral",
     icon: ProhibitIcon,
-    className: "text-muted-foreground",
   },
 };
 
@@ -138,7 +138,7 @@ function CustomerSegmentBadge({
   const badgeNode = (
     <Badge
       icon={badge.icon}
-      variant={badge.variant}
+      tone={badge.tone}
       className={cn("cursor-default", badge.className, className)}
     >
       {badgeLabel}

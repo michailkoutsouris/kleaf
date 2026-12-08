@@ -127,7 +127,7 @@ function FieldWarning({
   return (
     <p
       data-slot="field-warning"
-      className={cn("text-control leading-snug text-[hsl(var(--warning-foreground))]", className)}
+      className={cn("text-control leading-snug text-warning-foreground", className)}
       {...props}
     />
   );

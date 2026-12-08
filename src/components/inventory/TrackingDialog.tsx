@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -30,11 +31,11 @@ const STATUS_LABELS: Record<string, string> = {
   removed: "Removed",
 };
 
-const STATUS_VARIANT: Record<string, "secondary" | "outline" | "destructive"> = {
-  in_stock: "secondary",
-  sold: "outline",
-  consumed: "outline",
-  removed: "destructive",
+const STATUS_VARIANT: Record<string, Tone> = {
+  in_stock: "neutral",
+  sold: "neutral",
+  consumed: "neutral",
+  removed: "danger",
 };
 
 const dateFmt = (ms: number | null) => (ms ? formatDate(new Date(ms)) : "—");
@@ -171,7 +172,7 @@ export function TrackingDialog({
                       <TableRow key={s.id}>
                         <TableCell className="font-mono text-xs font-medium">{s.serialNumber}</TableCell>
                         <TableCell>
-                          <Badge variant={STATUS_VARIANT[s.status] ?? "outline"}>
+                          <Badge tone={STATUS_VARIANT[s.status] ?? "neutral"}>
                             {t(STATUS_LABELS[s.status] ?? s.status)}
                           </Badge>
                         </TableCell>
@@ -216,7 +217,7 @@ export function TrackingDialog({
                         <span className="inline-flex items-center gap-2">
                           {l.expiryDate ?? t("No expiry")}
                           {l.expiryDate && l.expiryDate < today && l.quantityRemaining > 0 ? (
-                            <Badge variant="destructive">{t("Expired")}</Badge>
+                            <Badge tone="danger">{t("Expired")}</Badge>
                           ) : null}
                         </span>
                       </TableCell>

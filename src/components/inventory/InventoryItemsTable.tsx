@@ -18,6 +18,7 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber } from "@/lib/formats";
 import {
@@ -57,10 +58,10 @@ interface InventoryItemsTableProps {
 
 // The common status is neutral: the accent is not spent on every row.
 const getStatusBadge = (status: InventoryItemStatus) => {
-  const variants: Record<InventoryItemStatus, "secondary" | "outline"> = {
-    active: "outline",
-    inactive: "secondary",
-    discontinued: "secondary",
+  const variants: Record<InventoryItemStatus, Tone> = {
+    active: "neutral",
+    inactive: "neutral",
+    discontinued: "neutral",
   };
 
   const labels: Record<InventoryItemStatus, string> = {
@@ -69,22 +70,22 @@ const getStatusBadge = (status: InventoryItemStatus) => {
     discontinued: t("Discontinued"),
   };
 
-  return <Badge variant={variants[status]}>{labels[status]}</Badge>;
+  return <Badge tone={variants[status]}>{labels[status]}</Badge>;
 };
 
 // Colour is the stock's status: red when there is none, amber when it is low.
 const getStockBadge = (item: InventoryItem) => {
   if (item.currentStock <= 0) {
     return (
-      <Badge variant="destructive" icon={WarningIcon}>
+      <Badge tone="danger" icon={WarningIcon}>
         {t("Out of Stock")}
       </Badge>
     );
   }
   if (item.lowStock) {
-    return <Badge variant="warning">{t("Low Stock")}</Badge>;
+    return <Badge tone="warning">{t("Low Stock")}</Badge>;
   }
-  return <Badge variant="outline">{t("In Stock")}</Badge>;
+  return <Badge tone="neutral">{t("In Stock")}</Badge>;
 };
 
 const InventoryItemsTable = ({

@@ -101,19 +101,15 @@ export default {
           DEFAULT: "hsl(var(--card) / <alpha-value>)",
           foreground: "hsl(var(--card-foreground) / <alpha-value>)",
         },
+        // `success` is also the success text colour; warning text is `warning-foreground` (deeper, readable on a tint).
         success: {
           DEFAULT: "hsl(var(--success) / <alpha-value>)",
           solid: "hsl(var(--success-solid) / <alpha-value>)",
-          foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
         },
         warning: {
           DEFAULT: "hsl(var(--warning) / <alpha-value>)",
           solid: "hsl(var(--warning-solid) / <alpha-value>)",
-          foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
-        },
-        danger: {
-          DEFAULT: "hsl(var(--danger) / <alpha-value>)",
-          foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
+          foreground: "hsl(var(--warning-foreground) / <alpha-value>)",
         },
       },
       // A field's edge is --field-edge and its fill --input; small controls

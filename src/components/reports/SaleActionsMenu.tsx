@@ -1,4 +1,4 @@
-import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
+import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardTextIcon, TrashIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { CustomerSaleRecord } from "@/lib/storage";
@@ -19,7 +19,7 @@ export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDel
     {
       key: "delivery-note",
       icon: TruckIcon,
-      accent: ACTION_TONES.neutral,
+      tone: "neutral",
       title: t("Issue delivery note"),
       description: t("A numbered note for the goods of this sale, to travel with them."),
       run: onDeliveryNote,
@@ -27,7 +27,7 @@ export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDel
     {
       key: "fiscal-documents",
       icon: ClipboardTextIcon,
-      accent: ACTION_TONES.neutral,
+      tone: "neutral",
       title: t("Recorded fiscal documents"),
       description: t("The receipts and invoices you issued for this sale outside the app."),
       run: onFiscalDocuments,
@@ -37,7 +37,7 @@ export function SaleActionsMenu({ sale, onDeliveryNote, onFiscalDocuments, onDel
     {
       key: "delete",
       icon: TrashIcon,
-      accent: ACTION_TONES.danger,
+      tone: "danger",
       title: t("Delete sale"),
       description: t("Removes the sale from the ledger. You confirm before anything is deleted."),
       run: onDelete,

@@ -303,11 +303,11 @@ const VehiclesService = () => {
               chart={
                 <Breakdown
                   segments={[
-                    { key: "rental", label: t("Rental Fleet"), value: metrics?.rentalFleet ?? 0, display: formatNumber(metrics?.rentalFleet ?? 0), tone: "accent" },
+                    { key: "rental", label: t("Rental Fleet"), value: metrics?.rentalFleet ?? 0, display: formatNumber(metrics?.rentalFleet ?? 0), tone: "info" },
                     { key: "dealer", label: t("Dealer Stock"), value: metrics?.dealerStock ?? 0, display: formatNumber(metrics?.dealerStock ?? 0), tone: "soft" },
                     // The rest of the fleet (customers' vehicles in for service), so the bar is the whole.
                     ...(otherVehicles > 0
-                      ? [{ key: "other", label: t("Other"), value: otherVehicles, display: formatNumber(otherVehicles), tone: "muted" as const }]
+                      ? [{ key: "other", label: t("Other"), value: otherVehicles, display: formatNumber(otherVehicles), tone: "neutral" as const }]
                       : []),
                   ]}
                 />

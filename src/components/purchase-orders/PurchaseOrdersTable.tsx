@@ -498,7 +498,7 @@ const PurchaseOrdersTable = ({
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <PurchaseOrderStatusBadge status={order.status} />
               {needsApproval(order) ? (
-                <Badge variant="warning">{t("Needs approval")}</Badge>
+                <Badge tone="warning">{t("Needs approval")}</Badge>
               ) : null}
             </span>
           );

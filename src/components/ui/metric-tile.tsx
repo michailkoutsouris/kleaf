@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CaretRightIcon, type PhosphorIcon, MinusIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TONE_TINT, type Tone } from "@/components/ui/tone";
 import { showsHiddenAmount } from "@/lib/discreet-mode";
 import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -52,7 +53,7 @@ type MetricTileBase = {
   title: string;
   variant?: MetricVariant;
   /** An attention tile's colour while it has records: amber to look at soon, red when something is wrong. */
-  tone?: "warning" | "danger";
+  tone?: Extract<Tone, "warning" | "danger">;
   icon?: PhosphorIcon;
   /** The figure is still loading: the figure and the chart hold skeletons, the label stays. */
   loading?: boolean;
@@ -168,8 +169,8 @@ const MetricTile = (props: MetricTileProps) => {
       className={cn(
         "kleaf-metric-tile flex flex-col gap-3 p-4",
         variant === "status" && "bg-fill-sunken shadow-none",
-        alert === "warning" && "border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))]",
-        alert === "danger" && "border-destructive/30 bg-destructive/5",
+        // The tone's tint behind the tile; its text keeps the card's colours.
+        alert && [TONE_TINT[alert], "border-transparent text-card-foreground"],
         className,
       )}
     >
@@ -191,8 +192,8 @@ const MetricTile = (props: MetricTileProps) => {
         {available.length > 1 && current ? (
           <Button
             type="button"
-            variant="ghost"
-            className="kleaf-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+            variant="quiet"
+            className="kleaf-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs"
             aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}").replace("{{title}}", title)}`}
             onClick={() =>
               setPeriod(

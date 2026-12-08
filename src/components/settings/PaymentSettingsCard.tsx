@@ -76,11 +76,11 @@ export function PaymentSettingsCard() {
         <span className="flex items-center gap-2">
           {t("Bank account")}
           {configured ? (
-            <Badge variant="secondary" size="sm">
+            <Badge tone="neutral">
               {t("Active")}
             </Badge>
           ) : (
-            <Badge variant="outline" size="sm">
+            <Badge tone="neutral">
               {t("Not configured")}
             </Badge>
           )}

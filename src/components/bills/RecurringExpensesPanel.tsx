@@ -255,7 +255,7 @@ export default function RecurringExpensesPanel({
           <span className="flex items-center gap-2">
             <DataTableDateText>{formatDate(row.original.nextDueDate)}</DataTableDateText>
             {row.original.nextDueDate <= today ? (
-              <Badge variant="warning">{t("Due now")}</Badge>
+              <Badge tone="warning">{t("Due now")}</Badge>
             ) : null}
           </span>
         ),
@@ -332,7 +332,7 @@ export default function RecurringExpensesPanel({
             />
             <span className="text-control font-semibold">{t("Recurring expenses")}</span>
             {dueCount > 0 ? (
-              <Badge variant="warning" icon={null}>
+              <Badge tone="warning" icon={null}>
                 {t("{{count}} due").replace("{{count}}", String(dueCount))}
               </Badge>
             ) : data !== undefined ? (

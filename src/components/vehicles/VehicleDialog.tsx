@@ -44,7 +44,7 @@ import {
   type VehicleTransmission,
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "./EntityPicker";
-import { VehicleColorSwatch } from "./VehicleColorSwatch";
+import { ColorDot } from "@/components/ui/color-dot";
 import {
   VEHICLE_BODY_TYPE_LABELS,
   VEHICLE_BODY_TYPES,
@@ -194,7 +194,7 @@ const VehicleDialog = ({
       VEHICLE_COLORS.map((entry) => ({
         value: entry.value,
         label: t(entry.label),
-        leftAdornment: <VehicleColorSwatch color={entry.value} />,
+        leftAdornment: <ColorDot color={entry.hex} />,
         keywords: [entry.label, entry.value],
       })),
     [],

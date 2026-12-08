@@ -105,11 +105,11 @@ export function CalendarEventDetailDialog({
           {event ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-1.5">
-                {event.status ? <Badge variant="secondary" icon={null}>{event.status}</Badge> : null}
-                <Badge variant="outline" icon={null}>
+                {event.status ? <Badge tone="neutral" icon={null}>{event.status}</Badge> : null}
+                <Badge tone="neutral" icon={null}>
                   {event.allDay ? t("All-day") : t("Timed")}
                 </Badge>
-                {event.recurrence ? <Badge variant="outline" icon={null}>{t("Repeating")}</Badge> : null}
+                {event.recurrence ? <Badge tone="neutral" icon={null}>{t("Repeating")}</Badge> : null}
               </div>
               <FactList items={facts} />
               {event.description ? (

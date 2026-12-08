@@ -1,4 +1,4 @@
-import type { BadgeProps } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import type { QuoteStatus } from "@/lib/quotes-storage";
 
 /** A quote's status as its badge says it (a `t()` key), everywhere a quote is shown. */
@@ -10,9 +10,9 @@ export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
 };
 
 /** Sent is the status that waits on someone, so it alone takes the accent. */
-export const QUOTE_STATUS_VARIANT: Record<QuoteStatus, NonNullable<BadgeProps["variant"]>> = {
-  draft: "outline",
-  sent: "default",
+export const QUOTE_STATUS_VARIANT: Record<QuoteStatus, Tone> = {
+  draft: "neutral",
+  sent: "info",
   accepted: "success",
-  declined: "destructive",
+  declined: "danger",
 };

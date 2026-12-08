@@ -158,17 +158,18 @@ themes.
 | `--accent-ink` | Small accent text and links; the focus ring in light (the bright green is 1.6:1 on white); the same as `--accent` in dark |
 | `--accent-soft` | The accent wash: a selected row, the accent badge, a row just added |
 | `--ring` | The focus outline: `--accent-ink` in light, the accent in dark |
-| `--destructive`, `--success`, `--warning` (+ `--warning-foreground`, `--warning-bg`, `--warning-border`) | Status only |
+| `--destructive`, `--success`, `--warning` (+ `--warning-foreground`, the warning text colour) | Status only |
 | `--tone-tint` | How strongly a status tints a chip or a notice (`.kleaf-tone-*`) |
 | `--segment-selected` | The chosen segment's chip: the card in light, the selected wash in dark |
 | `--control-thumb` | A switch's knob, in both themes |
 | `--overlay` | The dim behind a dialog |
 | `--toast-*` | A toast: the card's fill, text and edge, status colours from the theme, accent-ink actions |
 
-Tones for a chip, an icon tile or a notice are the `.kleaf-tone-*` classes
-(index.css: `neutral`, `accent`, `success`, `warning`, `destructive`), one
-tint per status; `ACTION_TONES` (`ui/actions-menu.tsx`) maps an action's
-meaning onto them. Tailwind palette colours (`emerald-500`, `amber-600` and
+Status colour has one vocabulary, `Tone` (`ui/tone.ts`: `neutral`, `info`
+(the accent), `success`, `warning`, `danger`), used by badges, alerts,
+action menus, metric tiles, charts and status dots. A tint for a chip, an
+icon tile or a notice is a `.kleaf-tone-*` class (`TONE_TINT`), coloured
+text `TONE_TEXT`, a dot or a bar `TONE_FILL`. Tailwind palette colours (`emerald-500`, `amber-600` and
 the like) are not used anywhere; a vehicle's paint swatch and the colours
 people give their own data (`ColorDot`, `ColorInput`) are the exceptions,
 because there the colour is the data. Printed documents and PDFs
@@ -988,8 +989,7 @@ The rollout removed these; review rejects them.
 16. **In-page buttons that repeat a page-head action**, and page actions
     built as a row of same-weight buttons. One primary, the rest outline,
     all in the page head.
-17. **Status drawn with palette colours.** Use `Badge` variants and
-    `ACTION_TONES`.
+17. **Status drawn with palette colours.** Use a `Tone` (`ui/tone.ts`).
 18. **A picker trigger built from an outline button**, or a list whose rows
     set their own height and padding. Use `FieldTrigger` (or
     `FIELD_TRIGGER_CLASS`) and `.kleaf-option` ("Pickers").

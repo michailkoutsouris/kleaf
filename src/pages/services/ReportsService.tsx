@@ -428,7 +428,7 @@ const SalesService = () => {
             <TabsTrigger value="receivables" className="gap-2">
               {t("Receivables")}
               {owingCustomers > 0 ? (
-                <Badge variant="warning" icon={null}>
+                <Badge tone="warning" icon={null}>
                   {formatNumber(owingCustomers)}
                 </Badge>
               ) : null}

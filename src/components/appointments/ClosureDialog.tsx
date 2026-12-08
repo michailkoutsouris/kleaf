@@ -92,7 +92,7 @@ export default function ClosureDialog({
           description: person.department ?? person.officialTitleLabelEn,
           keywords: [person.fullName, person.department ?? ""],
           leftAdornment: (
-            <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} className="size-2.5" />
+            <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} />
           ),
         })),
     [allPersonnel],

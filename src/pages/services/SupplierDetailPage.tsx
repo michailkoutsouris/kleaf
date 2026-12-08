@@ -516,7 +516,7 @@ const SupplierDetailPage = () => {
                             <span className="font-medium text-foreground">{contact.name || t("Contact")}</span>
                             {contact.role ? <span>{contact.role}</span> : null}
                             {contact === primaryContact ? (
-                              <Badge variant="secondary" icon={null}>
+                              <Badge tone="neutral" icon={null}>
                                 {t("Primary")}
                               </Badge>
                             ) : null}

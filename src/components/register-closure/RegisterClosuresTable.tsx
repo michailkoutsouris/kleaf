@@ -285,7 +285,7 @@ const RegisterClosuresTable = ({
         return (
           <div className="text-right">
             <DataTableAmountText
-              className={off ? "text-[hsl(var(--warning-foreground))]" : undefined}
+              className={off ? "text-warning-foreground" : undefined}
               title={off ? `${t("Expected")} ${formatAmount(expected(row.original))}` : undefined}
             >
               {formatAmount(amount(row.original))}
@@ -403,7 +403,7 @@ const RegisterClosuresTable = ({
         ),
         cell: ({ row }) =>
           row.original.warnings.length ? (
-            <Badge variant="warning">
+            <Badge tone="warning">
               {row.original.warnings.length}{" "}
               {row.original.warnings.length === 1
                 ? t("warning")
@@ -411,7 +411,7 @@ const RegisterClosuresTable = ({
             </Badge>
           ) : (
             // The rule, so it stays quiet: only a day that is off takes a colour.
-            <Badge variant="outline" icon={CheckIcon}>{t("Reconciled")}</Badge>
+            <Badge tone="neutral" icon={CheckIcon}>{t("Reconciled")}</Badge>
           ),
         meta: { label: t("Reconciliation") },
       },
@@ -505,7 +505,7 @@ const RegisterClosuresTable = ({
       if (columnId === "date") {
         return <DataTableDateText className="text-muted-foreground">{formatDateDisplay(suggestion.date)}</DataTableDateText>;
       }
-      if (columnId === "reconciliation") return <Badge variant="secondary">{t("Suggested")}</Badge>;
+      if (columnId === "reconciliation") return <Badge tone="neutral">{t("Suggested")}</Badge>;
       if (columnId in amounts) {
         return (
           <div className="text-right">

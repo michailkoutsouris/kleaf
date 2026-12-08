@@ -141,7 +141,7 @@ export function QuoteDetailDialog({
         title={
           <span className="inline-flex items-center gap-2">
             {view.id}
-            <Badge variant={QUOTE_STATUS_VARIANT[status]}>
+            <Badge tone={QUOTE_STATUS_VARIANT[status]}>
               {t(QUOTE_STATUS_LABELS[status])}
             </Badge>
           </span>

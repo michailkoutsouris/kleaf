@@ -101,7 +101,6 @@
        colour in both themes. --success and --warning above are for text. */
     --success-solid: 132 62% 45%;
     --warning-solid: 40 78% 58%;
-    --danger: var(--destructive);
 
     --input: 0 0% 100%;
     --border: 220 13% 89%;
@@ -186,8 +185,6 @@
     --focus-room: 4px;
 
     --warning-foreground: 32 70% 28%;
-    --warning-border: 40 65% 74%;
-    --warning-bg: 44 75% 95%;
 
     /* Toasts: a card like the app's own (card fill, hairline, soft shadow),
        status colours from the theme, accent actions. */
@@ -246,7 +243,6 @@
     --destructive-foreground: 210 11% 3.5%;
     --success: 132 62% 45%;
     --warning: 40 78% 58%;
-    --danger: var(--destructive);
 
     --input: 210 5% 7.5%;
     --border: 222.9 9.1% 15.1%;
@@ -261,8 +257,6 @@
     --shadow-soft-xl: 0 4px 32px rgb(8 9 10 / 0.6);
 
     --warning-foreground: 44 70% 76%;
-    --warning-border: 40 35% 24%;
-    --warning-bg: 40 25% 11%;
 
     --toast-shadow: rgb(0 0 0 / 0.45);
   }
@@ -1463,12 +1457,12 @@
 
   /* ── Tones: a status as a tint (badges, notices, icon tiles) ─────────
      One tint level for every status, --tone-tint; neutral is the selected
-     wash with muted text, accent the accent wash with accent ink. */
+     wash with muted text, info the accent wash with accent text. */
   .kleaf-tone-neutral {
     background-color: hsl(var(--fill-selected));
     color: hsl(var(--muted-foreground));
   }
-  .kleaf-tone-accent {
+  .kleaf-tone-info {
     background-color: hsl(var(--accent-soft));
     color: hsl(var(--accent-text));
   }
@@ -1480,7 +1474,7 @@
     background-color: hsl(var(--warning) / var(--tone-tint));
     color: hsl(var(--warning-foreground));
   }
-  .kleaf-tone-destructive {
+  .kleaf-tone-danger {
     background-color: hsl(var(--destructive) / var(--tone-tint));
     color: hsl(var(--destructive));
   }

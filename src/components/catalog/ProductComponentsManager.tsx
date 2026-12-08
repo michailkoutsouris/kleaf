@@ -330,7 +330,7 @@ const ProductComponentsManager = ({
                       <span className="truncate font-medium">{component.itemName}</span>
                       {component.currentStock !== undefined &&
                         component.currentStock < component.quantityRequired && (
-                          <Badge variant="warning">{t("Low stock")}</Badge>
+                          <Badge tone="warning">{t("Low stock")}</Badge>
                         )}
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
@@ -416,7 +416,7 @@ const ProductComponentsManager = ({
                   value: (
                     <>
                       {profitMargin < 20 && profitMargin >= 0 && (
-                        <Badge variant="warning">{t("Low margin")}</Badge>
+                        <Badge tone="warning">{t("Low margin")}</Badge>
                       )}
                       <span className={profitMargin >= 0 ? "font-mono tabular-nums" : "font-mono tabular-nums text-destructive"}>
                         {profitMargin.toFixed(1)}%

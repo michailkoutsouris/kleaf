@@ -14,6 +14,7 @@ import { CheckCircleIcon, ProhibitIcon, PauseCircleIcon, PencilIcon, TrashIcon, 
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -68,12 +69,12 @@ const formatPhoneHref = (phone: string) =>
 
 const statusBadgeConfig: Record<
   PersonnelStatus,
-  { icon: PhosphorIcon; variant: "warning" | "secondary" | "outline" }
+  { icon: PhosphorIcon; tone: Tone }
 > = {
   // The common status is neutral; colour is for the one that needs a look.
-  active: { icon: CheckCircleIcon, variant: "secondary" },
-  on_leave: { icon: PauseCircleIcon, variant: "warning" },
-  offboarded: { icon: ProhibitIcon, variant: "outline" },
+  active: { icon: CheckCircleIcon, tone: "neutral" },
+  on_leave: { icon: PauseCircleIcon, tone: "warning" },
+  offboarded: { icon: ProhibitIcon, tone: "neutral" },
 };
 
 const PersonnelTable = ({
@@ -270,7 +271,7 @@ const PersonnelTable = ({
         cell: ({ row }) => {
           const config = statusBadgeConfig[row.original.employmentStatus];
           return (
-            <Badge variant={config.variant} icon={config.icon}>
+            <Badge tone={config.tone} icon={config.icon}>
               {t(row.original.employmentStatus)}
             </Badge>
           );

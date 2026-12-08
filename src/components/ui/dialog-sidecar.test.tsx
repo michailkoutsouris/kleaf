@@ -91,8 +91,8 @@ describe("DialogSidecarHost menu action", () => {
                 {
                   key: "payment",
                   options: [
-                    { key: "paid", icon: Check, accent: "", title: "Mark as paid", description: "" },
-                    { key: "partial", icon: Wallet, accent: "", title: "Mark as partially paid", description: "" },
+                    { key: "paid", icon: Check, tone: "neutral", title: "Mark as paid", description: "" },
+                    { key: "partial", icon: Wallet, tone: "neutral", title: "Mark as partially paid", description: "" },
                   ],
                 },
               ],

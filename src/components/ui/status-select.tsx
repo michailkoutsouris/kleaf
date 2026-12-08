@@ -1,4 +1,5 @@
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/components/ui/tone";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -6,7 +7,7 @@ export type StatusOption<T extends string> = {
   value: T;
   label: string;
   /** The status's badge tone. Colour means the status and nothing else. */
-  variant?: BadgeProps["variant"];
+  tone?: Tone;
   /** Shown but not pickable from here (a status only its own action reaches). */
   disabled?: boolean;
 };
@@ -39,7 +40,7 @@ export function StatusSelect<T extends string>({ value, options, onChange, label
           className,
         )}
       >
-        <Badge variant={current?.variant ?? "secondary"}>{current?.label ?? value}</Badge>
+        <Badge tone={current?.tone ?? "neutral"}>{current?.label ?? value}</Badge>
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (

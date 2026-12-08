@@ -33,7 +33,8 @@ import CloseRentalDialog from "@/components/vehicles/CloseRentalDialog";
 import VehicleSalesListingsTable from "@/components/vehicles/VehicleSalesListingsTable";
 import VehicleSalesListingDialog from "@/components/vehicles/VehicleSalesListingDialog";
 import MarkSoldDialog from "@/components/vehicles/MarkSoldDialog";
-import { VehicleColorSwatch } from "@/components/vehicles/VehicleColorSwatch";
+import { ColorDot } from "@/components/ui/color-dot";
+import { vehicleColorHex } from "@/components/vehicles/vehicle-data";
 import {
   VEHICLE_FUEL_LABELS,
   VEHICLE_OWNERSHIP_LABELS,
@@ -181,7 +182,7 @@ const VehicleDetailPage = () => {
         title={
           <span className="inline-flex flex-wrap items-center gap-2.5">
             <span>{headline}</span>
-            <Badge variant="secondary" icon={null}>
+            <Badge tone="neutral" icon={null}>
               {translateLabel(VEHICLE_OWNERSHIP_LABELS, vehicle.ownership)}
             </Badge>
           </span>
@@ -331,7 +332,7 @@ const VehicleDetailPage = () => {
                       label: t("Color"),
                       value: vehicle.color ? (
                         <span className="inline-flex items-center gap-2">
-                          <VehicleColorSwatch color={vehicle.color} />
+                          {vehicleColorHex(vehicle.color) ? <ColorDot color={vehicleColorHex(vehicle.color)} /> : null}
                           {t(vehicle.color)}
                         </span>
                       ) : (

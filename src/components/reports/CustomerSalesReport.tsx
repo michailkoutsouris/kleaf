@@ -346,7 +346,7 @@ const CustomerSalesReport = ({
             // Only a sale that is still owed carries a badge: paid is the rule.
             <div className="flex items-center justify-end gap-2">
               {owed ? (
-                <Badge variant="warning">
+                <Badge tone="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
                     : `${t("Outstanding")}: ${formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)))}`}

@@ -962,7 +962,7 @@ const InventoryItemDialog = ({
 
             {item?.linkedCatalogItemId ? (
               <p className="flex flex-wrap items-center gap-2 text-sm">
-                <Badge variant="secondary">{item.isSellable ? t("Sellable") : t("Linked catalog item")}</Badge>
+                <Badge tone="neutral">{item.isSellable ? t("Sellable") : t("Linked catalog item")}</Badge>
                 <span className="font-medium">{item.linkedCatalogItemName || item.name}</span>
                 <span className="font-mono text-xs text-muted-foreground">{item.linkedCatalogItemId}</span>
               </p>
@@ -1092,7 +1092,7 @@ const InventoryItemDialog = ({
                       <p className="flex items-center gap-2 text-control font-medium text-foreground">
                         {t("Supplier")} #{index + 1}
                         {supplier.isPreferred && (
-                          <Badge icon={StarIcon} variant="default">
+                          <Badge icon={StarIcon} tone="info">
                             {t("Preferred")}
                           </Badge>
                         )}

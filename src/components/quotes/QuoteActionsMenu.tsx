@@ -1,4 +1,4 @@
-import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
+import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { CheckCircleIcon, ProhibitIcon, PaperPlaneRightIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { type QuoteRecord } from "@/lib/quotes-storage";
@@ -45,7 +45,7 @@ export function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, on
         {
           key: "send",
           icon: PaperPlaneRightIcon,
-          accent: ACTION_TONES.info,
+          tone: "info",
           title: t("Mark as sent"),
           description: t("Record that you sent this quote to the customer."),
           enabled: status === "draft",
@@ -55,7 +55,7 @@ export function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, on
         {
           key: "accept",
           icon: CheckCircleIcon,
-          accent: ACTION_TONES.success,
+          tone: "success",
           title: t("Accept & convert to sale"),
           description: t("Accept the quote and create a sale from its lines."),
           enabled: editable,
@@ -65,7 +65,7 @@ export function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, on
         {
           key: "decline",
           icon: ProhibitIcon,
-          accent: ACTION_TONES.danger,
+          tone: "danger",
           title: t("Mark as declined"),
           description: t("Record that the customer declined this quote."),
           enabled: editable,
