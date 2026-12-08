@@ -5,9 +5,7 @@
 // invoice (./invoices.ts) closes it the same way through returnRental. Rental
 // CRUD writes the rental alone: never a repair order, appointment or stock
 // movement.
-import { and, eq, isNull } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
 import { RENTAL_MACHINE } from "../../../src/shared/vocabularies";
@@ -15,7 +13,7 @@ import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { customers, rentalAgreements, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
@@ -25,7 +23,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
-import { findByPublicId, findLive, softDelete } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 export type Rental = typeof rentalAgreements.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
@@ -45,7 +43,6 @@ export function dayCount(pickup: string, expectedReturn: string) {
   return Math.max(1, Math.ceil((end - start) / (24 * 60 * 60 * 1000)));
 }
 
-const safeRental = (record: Rental) => ({ publicId: record.publicId, version: record.version, agreementStatus: record.agreementStatus, deletedAt: record.deletedAt });
 
 /**
  * A rental's taxes on `amount` (its days times the daily rate, or its final
@@ -71,7 +68,6 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   returnMileage?: number; finalAmount?: number; damageNotes?: string; paymentMethod: string; expectedVersion?: number;
 }): Promise<Rental> {
   const { rental: existing, vehicle, customer } = a;
-  const now = Date.now();
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
   const amount = typeof a.finalAmount === "number" ? a.finalAmount
     : dayCount(existing.pickupAt, existing.expectedReturnAt) * Number(existing.dailyRate ?? 0);
@@ -83,39 +79,13 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     lines: [{ quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line, name: `${vehicleHeadline(vehicle)} rental`, notes: existing.publicId }],
   });
   if (typeof a.returnMileage === "number") {
-    const vehicleRows = await db.update(vehicles).set({
-      mileage: a.returnMileage, mileageUpdatedAt: returnDate,
-      updatedAt: now,
-      version: atomicVersionIncrement(vehicles.version),
-    }).where(and(
-      eq(vehicles.publicId, vehicle.publicId),
-      eq(vehicles.version, vehicle.version),
-      isNull(vehicles.deletedAt),
-    )).returning();
-    await resolveConditionalWrite({
-      updated: vehicleRows,
-      expectedVersion: vehicle.version,
-      loadCurrent: () => findLive(db, vehicles, vehicle.publicId),
-      safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, mileage: record.mileage }),
-    });
+    await updateVersioned(db, vehicles, vehicle, undefined, { mileage: a.returnMileage, mileageUpdatedAt: returnDate });
   }
-  const rentalRows = await db.update(rentalAgreements).set({
+  const rental = await updateVersioned(db, rentalAgreements, existing, a.expectedVersion, {
     agreementStatus: "completed", paymentStatus: "paid", actualReturnAt: a.actualReturnAt,
     returnMileage: a.returnMileage ?? null, ...rentalTotals({ gross, ...line }, existing.taxGroupId),
     damageNotes: toOptionalString(a.damageNotes) ?? existing.damageNotes,
-    customerSaleId: salePublicId, 
-    updatedAt: now,
-    version: atomicVersionIncrement(rentalAgreements.version),
-  }).where(and(
-    eq(rentalAgreements.publicId, existing.publicId),
-    eq(rentalAgreements.version, a.expectedVersion ?? existing.version),
-    isNull(rentalAgreements.deletedAt),
-  )).returning();
-  const rental = await resolveConditionalWrite({
-    updated: rentalRows,
-    expectedVersion: a.expectedVersion ?? existing.version,
-    loadCurrent: () => findByPublicId(db, rentalAgreements, existing.publicId),
-    safeCurrent: safeRental,
+    customerSaleId: salePublicId,
   });
   await closeCheckInFor(db, session, { relatedEntityType: "rental_agreement", relatedPublicId: existing.publicId });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: rental });
@@ -149,8 +119,8 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
     const pickupAt = String(args.pickupAt ?? "");
     const expectedReturnAt = String(args.expectedReturnAt ?? "");
     const dailyRate = Number(args.dailyRate ?? 0);
-    const existing = requestedPublicId ? await findByPublicId(tx, rentalAgreements, requestedPublicId) : null;
-    const currentStatus = existing && existing.deletedAt == null ? existing.agreementStatus : null;
+    const existing = requestedPublicId ? await findForUpsert(tx, rentalAgreements, requestedPublicId, expectedVersion) : null;
+    const currentStatus = existing?.agreementStatus ?? null;
     if (currentStatus === "completed") throw new HttpError(409, "Completed rentals cannot be edited");
     // Returning the vehicle is its own action: an edit only makes a plain status change.
     if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, String(args.agreementStatus), "rental");
@@ -178,21 +148,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
     const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "rentalAgreements");
     let after: Rental;
     if (existing) {
-      const rows = await tx.update(rentalAgreements).set({
-        ...payload,
-        updatedAt: now,
-        version: atomicVersionIncrement(rentalAgreements.version),
-      }).where(and(
-        eq(rentalAgreements.publicId, publicId),
-        eq(rentalAgreements.version, expectedVersion ?? existing.version),
-        isNull(rentalAgreements.deletedAt),
-      )).returning();
-      after = await resolveConditionalWrite({
-        updated: rows,
-        expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => findByPublicId(tx, rentalAgreements, publicId),
-        safeCurrent: safeRental,
-      });
+      after = await updateVersioned(tx, rentalAgreements, existing, expectedVersion, payload);
     } else {
       await tx.insert(rentalAgreements).values({
         publicId,
@@ -233,27 +189,13 @@ const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) =>
 
 const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await findByPublicId(tx, rentalAgreements, String(args.id));
-    if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
+    const existing = await requireRecord(tx, rentalAgreements, args.id, "Rental agreement", expectedVersion);
     const status = String(args.agreementStatus);
     assertStatusChange(RENTAL_MACHINE, existing.agreementStatus, status, "rental");
+    assertVersion(existing, expectedVersion);
     let updated = existing;
-    if (existing.agreementStatus !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
-      const rows = await tx.update(rentalAgreements).set({
-        agreementStatus: status,
-        updatedAt: Date.now(),
-        version: atomicVersionIncrement(rentalAgreements.version),
-      }).where(and(
-        eq(rentalAgreements.publicId, existing.publicId),
-        eq(rentalAgreements.version, expectedVersion ?? existing.version),
-        isNull(rentalAgreements.deletedAt),
-      )).returning();
-      updated = await resolveConditionalWrite({
-        updated: rows,
-        expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => findByPublicId(tx, rentalAgreements, existing.publicId),
-        safeCurrent: safeRental,
-      });
+    if (existing.agreementStatus !== status) {
+      updated = await updateVersioned(tx, rentalAgreements, existing, expectedVersion, { agreementStatus: status });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: updated });
     }
     return { result: buildResponse(updated)};

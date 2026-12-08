@@ -3,9 +3,7 @@
 // makes the vehicle the buyer's, once; the vehicle sale invoice
 // (./invoices.ts) does the same through sellListing. Listing CRUD writes the
 // listing alone: never a repair order, appointment or stock movement.
-import { and, eq, isNull } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
 import { LISTING_MACHINE } from "../../../src/shared/vocabularies";
@@ -14,13 +12,13 @@ import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { customers, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { findByPublicId, findLive, softDelete } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
@@ -30,8 +28,6 @@ const buildResponse = (r: Listing) => ({ ...r, id: r.publicId });
 
 export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
   v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
-
-const safeListing = (record: Listing) => ({ publicId: record.publicId, version: record.version, listingStatus: record.listingStatus, deletedAt: record.deletedAt });
 
 /**
  * Sells a listing's vehicle: records the customer sale (one line, the sold
@@ -44,7 +40,6 @@ const safeListing = (record: Listing) => ({ publicId: record.publicId, version: 
 export async function sellListing(db: Db, session: LocalSession, args: Record<string, any>, a: {
   listing: Listing; vehicle: Vehicle; customer: Customer; soldPrice: number; soldAt: string; paymentMethod: string; expectedVersion?: number;
 }): Promise<Listing> {
-  const now = Date.now();
   const { listing: existing, vehicle, customer } = a;
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
   const settings = await readSettings(db);
@@ -54,38 +49,11 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
     paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
     lines: [{ quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle), notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined }],
   });
-  const listingRows = await db.update(vehicleSalesListings).set({
+  const listing = await updateVersioned(db, vehicleSalesListings, existing, a.expectedVersion, {
     listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
-    soldToCustomerId: customer.publicId, 
-    customerSaleId: salePublicId, 
-    updatedAt: now,
-    version: atomicVersionIncrement(vehicleSalesListings.version),
-  }).where(and(
-    eq(vehicleSalesListings.publicId, existing.publicId),
-    eq(vehicleSalesListings.version, a.expectedVersion ?? existing.version),
-    isNull(vehicleSalesListings.deletedAt),
-  )).returning();
-  const listing = await resolveConditionalWrite({
-    updated: listingRows,
-    expectedVersion: a.expectedVersion ?? existing.version,
-    loadCurrent: () => findByPublicId(db, vehicleSalesListings, existing.publicId),
-    safeCurrent: safeListing,
+    soldToCustomerId: customer.publicId, customerSaleId: salePublicId,
   });
-  const vehicleRows = await db.update(vehicles).set({
-    ownership: "customer", customerId: customer.publicId, 
-    updatedAt: now,
-    version: atomicVersionIncrement(vehicles.version),
-  }).where(and(
-    eq(vehicles.publicId, vehicle.publicId),
-    eq(vehicles.version, vehicle.version),
-    isNull(vehicles.deletedAt),
-  )).returning();
-  await resolveConditionalWrite({
-    updated: vehicleRows,
-    expectedVersion: vehicle.version,
-    loadCurrent: () => findLive(db, vehicles, vehicle.publicId),
-    safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, ownership: record.ownership }),
-  });
+  await updateVersioned(db, vehicles, vehicle, undefined, { ownership: "customer", customerId: customer.publicId });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: listing });
   return listing;
 }
@@ -113,7 +81,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
     if (vehicle.ownership !== "dealer_stock") throw new HttpError(409, "Only dealer-stock vehicles can have sales listings");
 
     const now = Date.now();
-    const existing = requestedPublicId ? await findByPublicId(tx, vehicleSalesListings, requestedPublicId) : null;
+    const existing = requestedPublicId ? await findForUpsert(tx, vehicleSalesListings, requestedPublicId, expectedVersion) : null;
     // Selling is its own action: an edit only makes a plain status change.
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
     const listingStatus = String(args.listingStatus ?? existing?.listingStatus ?? "draft");
@@ -135,21 +103,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
     };
     let saved: Listing;
     if (existing) {
-      const rows = await tx.update(vehicleSalesListings).set({
-        ...payload,
-        updatedAt: now,
-        version: atomicVersionIncrement(vehicleSalesListings.version),
-      }).where(and(
-        eq(vehicleSalesListings.publicId, publicId),
-        eq(vehicleSalesListings.version, expectedVersion ?? existing.version),
-        isNull(vehicleSalesListings.deletedAt),
-      )).returning();
-      saved = await resolveConditionalWrite({
-        updated: rows,
-        expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => findByPublicId(tx, vehicleSalesListings, publicId),
-        safeCurrent: safeListing,
-      });
+      saved = await updateVersioned(tx, vehicleSalesListings, existing, expectedVersion, payload);
     } else {
       await tx.insert(vehicleSalesListings).values({
 publicId, createdAt: now,
@@ -177,27 +131,15 @@ const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
 
 const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await findByPublicId(tx, vehicleSalesListings, String(args.id));
-    if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
+    const existing = await requireRecord(tx, vehicleSalesListings, args.id, "Listing", expectedVersion);
     const status = String(args.listingStatus);
     assertStatusChange(LISTING_MACHINE, existing.listingStatus, status, "listing");
+    assertVersion(existing, expectedVersion);
     let updated = existing;
-    if (existing.listingStatus !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
-      const rows = await tx.update(vehicleSalesListings).set({
+    if (existing.listingStatus !== status) {
+      updated = await updateVersioned(tx, vehicleSalesListings, existing, expectedVersion, {
         listingStatus: status,
         listedAt: status === "available" && !existing.listedAt ? session.today : existing.listedAt,
-        updatedAt: Date.now(),
-        version: atomicVersionIncrement(vehicleSalesListings.version),
-      }).where(and(
-        eq(vehicleSalesListings.publicId, existing.publicId),
-        eq(vehicleSalesListings.version, expectedVersion ?? existing.version),
-        isNull(vehicleSalesListings.deletedAt),
-      )).returning();
-      updated = await resolveConditionalWrite({
-        updated: rows,
-        expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => findByPublicId(tx, vehicleSalesListings, existing.publicId),
-        safeCurrent: safeListing,
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: updated });
     }
