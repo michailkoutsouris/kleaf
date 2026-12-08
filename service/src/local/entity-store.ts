@@ -157,10 +157,13 @@ export async function softDelete<T extends EntityTable>(
     expectedVersion,
     what,
     entityType,
+    before,
   }: {
     id: unknown;
     expectedVersion: number | undefined;
     what: string;
+    /** What History keeps of the record when its row is not all of it (a sale with its lines); the row otherwise. */
+    before?: unknown;
     /** Its History type; null for a record outside History (a saved report), which has no guard or children either. */
     entityType: string | null;
   },
@@ -179,7 +182,7 @@ export async function softDelete<T extends EntityTable>(
       SET deleted_at = ${now}, version = COALESCE(version, 1) + 1, updated_at = ${now}
       WHERE ${sql.identifier(child.column)} = ${row.publicId} AND deleted_at IS NULL`);
   }
-  if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: row, after: null });
+  if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: before ?? row, after: null });
   return { row, deleted: true };
 }
 

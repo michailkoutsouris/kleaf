@@ -8,7 +8,6 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
@@ -43,7 +42,7 @@ import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } fr
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
-import { findByPublicId, findLive } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 
 type Product = typeof productsServices.$inferSelect;
 
@@ -391,10 +390,7 @@ async function readSaleFields(tx: Db, args: Record<string, any>) {
 }
 
 /** Saves a new sale inside the caller's write transaction (quotes.convertToSale runs it in its own). */
-export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, expectedVersion?: number) {
-  if (expectedVersion != null) {
-    await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: async () => null, safeCurrent: (current) => current });
-  }
+export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>) {
   const { customer, fields } = await readSaleFields(tx, args);
   const publicId = args.id
     ? normalizePublicId(String(args.id))
@@ -436,9 +432,6 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
 }
 
 async function updateSale(tx: Db, session: LocalSession, args: Record<string, any>, current: Sale, expectedVersion?: number) {
-  if (current.deletedAt != null) {
-    return { result: { success: true, id: current.publicId } };
-  }
   const { customer, fields } = await readSaleFields(tx, args);
   const currentItems = await loadActiveSaleItems(tx, current.publicId);
   if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
@@ -459,39 +452,20 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
 
   // Stock: give back what the sale took, then take what the edited lines need.
   await returnStock(tx, current.publicId, "Customer sale reversal before update");
-  const now = Date.now();
-  const updated = await tx
-    .update(customerSales)
-    .set({
-      customerId: fields.customerId ?? null,
-      saleDate: fields.saleDate,
-      amount: fields.amount,
-      paymentMethod: fields.paymentMethod,
-      paymentStatus: fields.paymentStatus,
-      paidAmount: fields.paidAmount,
-      notes: fields.notes ?? null,
-      version: atomicVersionIncrement(customerSales.version),
-      updatedAt: now,
-    })
-    .where(
-      expectedVersion == null
-        ? eq(customerSales.id, current.id)
-        : and(eq(customerSales.id, current.id), eq(customerSales.version, expectedVersion)),
-    )
-    .returning();
-  if (expectedVersion != null) {
-    await resolveConditionalWrite({
-      updated,
-      expectedVersion,
-      loadCurrent: () => findByPublicId(tx, customerSales, current.publicId),
-      safeCurrent: (record) => ({ id: record.publicId, version: record.version, deletedAt: record.deletedAt }),
-    });
-  }
+  const updated = await updateVersioned(tx, customerSales, current, expectedVersion, {
+    customerId: fields.customerId ?? null,
+    saleDate: fields.saleDate,
+    amount: fields.amount,
+    paymentMethod: fields.paymentMethod,
+    paymentStatus: fields.paymentStatus,
+    paidAmount: fields.paidAmount,
+    notes: fields.notes ?? null,
+  });
   await retireSaleItems(tx, currentItems);
   await takeStock(tx, current.publicId, await createSaleItems(tx, current.publicId, fields.items), session.today);
   await logEntityActivity(
     { db: tx, session, args },
-    { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, updated[0]) },
+    { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, updated) },
   );
   return { result: { success: true } };
 }
@@ -569,8 +543,8 @@ export const listCustomerSales = defineHandler(async ({ db, session }) => {
 const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
   runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = args.id ? await findByPublicId(tx, customerSales, String(args.id)) : null;
-      return existing ? updateSale(tx, session, args, existing, expectedVersion) : createSale(tx, session, args, expectedVersion);
+      const existing = args.id ? await findForUpsert(tx, customerSales, args.id, expectedVersion) : null;
+      return existing ? updateSale(tx, session, args, existing, expectedVersion) : createSale(tx, session, args);
     },
   ));
 
@@ -581,30 +555,13 @@ const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
       if (!sale) throw new HttpError(404, "Sale not found");
       if (sale.deletedAt != null) return { result: { success: true, id: sale.publicId } };
 
+      // History keeps the sale with its lines and the stock they took, for undo.
       const before = await snapshot(tx, sale);
       const customer = sale.customerId ? await findByPublicId(tx, customers, sale.customerId) : null;
       await applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
       await returnStock(tx, sale.publicId, "Customer sale reversal on delete");
       await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
-      const now = Date.now();
-      const deleted = await tx
-        .update(customerSales)
-        .set({ deletedAt: now, version: atomicVersionIncrement(customerSales.version), updatedAt: now })
-        .where(
-          expectedVersion == null
-            ? eq(customerSales.id, sale.id)
-            : and(eq(customerSales.id, sale.id), eq(customerSales.version, expectedVersion)),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: deleted,
-          expectedVersion,
-          loadCurrent: () => findByPublicId(tx, customerSales, sale.publicId),
-          safeCurrent: (current) => ({ id: current.publicId, version: current.version, deletedAt: current.deletedAt }),
-        });
-      }
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "customer_sale", before, after: null });
+      await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, what: "Sale", entityType: "customer_sale", before });
       return { result: { success: true } };
     },
   );
