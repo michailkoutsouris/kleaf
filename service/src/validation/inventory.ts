@@ -18,6 +18,7 @@ import {
   z,
 } from "./common";
 import { avatarUpload } from "./files";
+import { STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
 
 // Statuses/types are plain text columns and the handlers accept arbitrary
 // strings ("active" / "inactive" get special-cased) — bounded string, no enum.
@@ -54,9 +55,9 @@ const upsertInventorySupplier = z
     city: z.string().max(120).optional().nullable(),
     postalCode: z.string().max(32).optional().nullable(),
     country: shortText.optional().nullable(),
-    supplierType: z.string().max(50).optional().nullable(),
-    paymentTerms: z.string().max(50).optional().nullable(),
-    paymentMethod: z.string().max(50).optional().nullable(),
+    supplierType: z.enum(SUPPLIER_TYPES.values).optional().nullable(),
+    paymentTerms: z.enum(SUPPLIER_PAYMENT_TERMS.values).optional().nullable(),
+    paymentMethod: z.enum(SUPPLIER_PAYMENT_METHODS.values).optional().nullable(),
     creditLimit: money.optional().nullable(),
     currency: z.string().max(16).optional().nullable(),
     bankName: shortText.optional().nullable(),
@@ -149,7 +150,7 @@ const createStockMovement = z
   .object({
     ...mutationBase,
     itemId: idArg,
-    movementType: z.string().max(50).optional(),
+    movementType: z.enum(STOCK_MOVEMENT_TYPES.values).optional(),
     quantity: quantity.optional().nullable(),
     unitCost: money.optional().nullable(),
     referenceType: z.string().max(100).optional().nullable(),

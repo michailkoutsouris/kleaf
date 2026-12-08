@@ -5,7 +5,7 @@ import type { BusinessDocumentKind } from "@/shared/business-documents";
 import { DOCUMENT_LANGUAGES } from "@/shared/document-wording";
 import { defineVocabulary } from "@/lib/vocabulary";
 import type { EnumEntry } from "@/shared/vocabulary";
-import { DELIVERY_PURPOSES } from "@/shared/vocabularies";
+import { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "@/shared/vocabularies";
 
 /** The languages a document can be issued in, each by its own name, for a language picker. */
 export const DOCUMENT_LANGUAGE_OPTIONS = DOCUMENT_LANGUAGES.map((value) => ({ value, label: LANGUAGES[value].name }));
@@ -28,6 +28,9 @@ export const DOCUMENT_KIND = defineVocabulary<BusinessDocumentKind>({
 
 /** Why goods move under a delivery note. */
 export const DELIVERY_PURPOSE = defineVocabulary(DELIVERY_PURPOSES.entries);
+
+/** Where a delivery note's goods are on their way to the customer. */
+export const DELIVERY_STATUS = defineVocabulary(DELIVERY_STATUSES.entries);
 
 // A business document formats in its own language, whatever the computer's locale.
 

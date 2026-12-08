@@ -12,13 +12,14 @@ import {
   shortText,
   z,
 } from "./common";
+import { VEHICLE_OWNERSHIPS } from "../../../src/shared/vocabularies";
 
 const upsertVehicle = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    ownership: z.string().max(50).optional().nullable(),
+    ownership: z.enum(VEHICLE_OWNERSHIPS.values).optional().nullable(),
     customerId: optionalIdArg,
     vin: shortText.optional().nullable(),
     licensePlate: shortText.optional().nullable(),
@@ -45,7 +46,7 @@ const upsertVehicle = z
 
 export const vehiclesSchemas: Record<string, z.ZodTypeAny> = {
   "vehicles.listVehicles": z
-    .object({ ownership: z.string().max(50).optional().nullable() })
+    .object({ ownership: z.enum(VEHICLE_OWNERSHIPS.values).optional().nullable() })
     .passthrough(),
   "vehicles.getVehicle": z.object({ id: optionalIdArg }).passthrough(),
   "vehicles.upsertVehicle": upsertVehicle,

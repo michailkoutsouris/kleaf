@@ -76,7 +76,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
+import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
 
@@ -126,7 +126,7 @@ const EMPTY_FILTERS: FilterValues = {
   followUp: [],
 };
 
-const isClosedStage = (stage: LeadStage) => stage === "won" || stage === "lost";
+const isClosedStage = (stage: LeadStage) => CLOSED_LEAD_STAGES.includes(stage);
 
 const formFromLead = (lead: LeadRecord): LeadForm => ({
   id: lead.id,

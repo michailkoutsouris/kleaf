@@ -113,7 +113,7 @@ Read before you change anything:
   `Date` for date-fns) and `businessDate(value)` in `src/lib/formats.ts`, which
   `useBusinessTimeZoneSync` keeps on the setting. In handlers use
   `businessToday(session)`, `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`
-  and `addMonths` from `service/src/lib/zonedDateTime.ts`; the local service's
+  and `addMonths` from `src/shared/business-dates.ts`; the local service's
   dispatch puts the zone on `session.timeZone`. `tools/business-time-zone.test.ts` fails
   on a hard-coded zone or an ISO timestamp cut to its date or month in `src/`
   or `service/src/`.

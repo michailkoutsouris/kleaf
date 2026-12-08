@@ -19,6 +19,10 @@ describe("statusMove", () => {
     expect(statusMove(REPAIR_ORDER_MACHINE, null, "estimate")).toBe("move");
     expect(statusMove(PURCHASE_ORDER_MACHINE, null, "closed")).toBe("refused");
     expect(statusMove(PURCHASE_ORDER_MACHINE, "ordered", "approved")).toBe("refused");
+    // An order is placed only once it is approved; one placed outside the app may start as ordered.
+    expect(statusMove(PURCHASE_ORDER_MACHINE, "draft", "ordered")).toBe("refused");
+    expect(statusMove(PURCHASE_ORDER_MACHINE, "pending", "ordered")).toBe("refused");
+    expect(statusMove(PURCHASE_ORDER_MACHINE, null, "ordered")).toBe("move");
   });
 });
 

@@ -169,9 +169,8 @@ export const PURCHASE_ORDER_MACHINE: StatusMachine<PurchaseOrderStatus> = {
   // An order placed before it was entered starts as ordered.
   starts: ["draft", "pending", "approved", "ordered"],
   moves: {
-    // An order may be placed straight from draft; the approval gate still holds it if it is over the threshold.
-    draft: ["pending", "approved", "ordered", "cancelled"],
-    pending: ["approved", "draft", "ordered", "cancelled"],
+    draft: ["pending", "approved", "cancelled"],
+    pending: ["approved", "draft", "cancelled"],
     approved: ["ordered", "cancelled"],
     ordered: ["cancelled"],
     partial: ["cancelled"],
@@ -271,7 +270,7 @@ export const DELIVERY_PURPOSES = defineEnum({
 /** A delivery note's way to its customer. */
 export const DELIVERY_STATUSES = defineEnum({
   issued: { label: "Issued", tone: "neutral" },
-  in_transit: { label: "In transit", tone: "info" },
+  in_transit: { label: "In transit", tone: "neutral" },
   delivered: { label: "Delivered", tone: "success" },
 });
 export type DeliveryStatus = EnumValue<typeof DELIVERY_STATUSES>;

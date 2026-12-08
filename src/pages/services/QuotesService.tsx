@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { isQuoteOpen, OPEN_QUOTE_STATUSES, QUOTE_STATUS } from "@/components/quotes/quote-status";
+import { isQuoteOpen, QUOTE_STATUS } from "@/components/quotes/quote-status";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { QuoteActionsMenu } from "@/components/quotes/QuoteActionsMenu";
@@ -49,6 +49,7 @@ import {
   type QuoteRecord,
   type QuoteStatus,
 } from "@/lib/quotes-storage";
+import { EDITABLE_QUOTE_STATUSES } from "@/shared/vocabularies";
 
 const QuotesService = () => {
   const { currencyCode } = useOrganizationCurrency();
@@ -355,7 +356,7 @@ const QuotesService = () => {
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.open} total={metrics.total} />}
               icon={PaperPlaneRightIcon}
-              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: OPEN_QUOTE_STATUSES }])}
+              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: [...EDITABLE_QUOTE_STATUSES] }])}
             />
             <MetricTile
               variant="progress"
@@ -370,7 +371,7 @@ const QuotesService = () => {
               title={t("Open value")}
               value={metrics.openValue}
               icon={ArrowRightIcon}
-              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: OPEN_QUOTE_STATUSES }])}
+              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: [...EDITABLE_QUOTE_STATUSES] }])}
             />
           </div>
         }

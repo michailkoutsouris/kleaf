@@ -12,7 +12,7 @@ import {
   shortText,
   z,
 } from "./common";
-import { APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
+import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "../../../src/shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 
 const upsertServiceAppointment = z
@@ -35,7 +35,7 @@ const upsertServiceAppointment = z
     bayLabel: shortText.optional().nullable(),
     assignedTechnicianName: shortText.optional().nullable(),
     status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable(),
-    appointmentType: z.string().max(50).optional().nullable(),
+    appointmentType: z.enum(APPOINTMENT_TYPES.values).optional().nullable(),
     notes: longText.optional().nullable(),
   })
   .passthrough();

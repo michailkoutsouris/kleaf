@@ -39,6 +39,7 @@ import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
+import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
 import { ErrorState } from "@/components/ui/state";
 
 interface SupplierDialogProps {
@@ -72,7 +73,7 @@ const SupplierDialog = ({
   const [taxId, setTaxId] = useState("");
   const [taxOffice, setTaxOffice] = useState("");
   const [supplierType, setSupplierType] =
-    useState<InventorySupplierType>("wholesaler");
+    useState<InventorySupplierType>(SUPPLIER_DEFAULTS.type);
   const [notes, setNotes] = useState("");
   const [rating, setRating] = useState<number>(0);
 
@@ -88,9 +89,9 @@ const SupplierDialog = ({
 
   // Form state - Financial
   const [paymentTerms, setPaymentTerms] =
-    useState<InventorySupplierPaymentTerms>("net_30");
+    useState<InventorySupplierPaymentTerms>(SUPPLIER_DEFAULTS.paymentTerms);
   const [paymentMethod, setPaymentMethod] =
-    useState<InventorySupplierPaymentMethod>("bank_transfer");
+    useState<InventorySupplierPaymentMethod>(SUPPLIER_DEFAULTS.paymentMethod);
   const [creditLimit, setCreditLimit] = useState<string>("");
   const [currency, setCurrency] = useState<string | null>(null);
   const [bankName, setBankName] = useState("");
@@ -112,7 +113,7 @@ const SupplierDialog = ({
     // A record made outside this form (an import, an older file) can carry a
     // value the lists below lack: it opens on the neutral choice and can be saved.
     setSupplierType(
-      supplier ? (SUPPLIER_TYPE.values.includes(supplier.supplierType) ? supplier.supplierType : "other") : "wholesaler",
+      supplier ? (SUPPLIER_TYPE.values.includes(supplier.supplierType) ? supplier.supplierType : "other") : SUPPLIER_DEFAULTS.type,
     );
     setNotes(supplier?.notes || "");
     setRating(supplier?.rating || 0);
@@ -125,12 +126,12 @@ const SupplierDialog = ({
     setPostalCode(supplier?.postalCode || "");
     setCountry(supplier?.country || businessCountryAlpha3());
     setPaymentTerms(
-      supplier && SUPPLIER_PAYMENT_TERMS.values.includes(supplier.paymentTerms) ? supplier.paymentTerms : "net_30",
+      supplier && SUPPLIER_PAYMENT_TERMS.values.includes(supplier.paymentTerms) ? supplier.paymentTerms : SUPPLIER_DEFAULTS.paymentTerms,
     );
     setPaymentMethod(
       supplier && SUPPLIER_PAYMENT_METHOD.values.includes(supplier.paymentMethod)
         ? supplier.paymentMethod
-        : "bank_transfer",
+        : SUPPLIER_DEFAULTS.paymentMethod,
     );
     setCreditLimit(supplier?.creditLimit?.toString() || "");
     setCurrency(supplier?.currency || organizationCurrency);

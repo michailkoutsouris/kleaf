@@ -50,6 +50,7 @@ import { formatVehicleDate } from "@/components/vehicles/vehicle-ui";
 import { createRepairOrderInvoice } from "@/lib/invoices-storage";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -89,9 +90,6 @@ type VehiclesPageData = {
 // The address keeps the tab, so a reload or a link lands on it.
 type TabValue = "vehicles" | "repair-orders" | "appointments" | "rentals" | "listings" | "check-in-log";
 const VALID_TABS: TabValue[] = ["vehicles", "repair-orders", "appointments", "rentals", "listings", "check-in-log"];
-
-// The repair-order statuses the server counts as active.
-const OPEN_REPAIR_STATUSES = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
 
 const VehiclesService = () => {
   const { formatAmount } = useOrganizationCurrency();
@@ -319,7 +317,7 @@ const VehiclesService = () => {
               unit={ofTotal(formatNumber(repairOrders.length))}
               chart={<Meter part={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
               icon={WrenchIcon}
-              onSelect={() => showTab("repair-orders", [{ id: "status", value: OPEN_REPAIR_STATUSES }])}
+              onSelect={() => showTab("repair-orders", [{ id: "status", value: [...OPEN_REPAIR_ORDER_STATUSES] }])}
             />
             <MetricTile
               title={t("Upcoming This Week")}

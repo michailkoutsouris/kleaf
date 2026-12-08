@@ -47,7 +47,7 @@ export function customerResponse(row: Customer) {
   };
 }
 
-// Country and phone normalization (service/lib/geo).
+// Country and phone normalization (src/shared/country.ts and phone.ts).
 
 function toRequiredAlpha3Country(value: string | undefined, label: string) {
   const next = value?.trim() ?? "";

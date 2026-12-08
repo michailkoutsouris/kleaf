@@ -16,9 +16,9 @@ import { FieldError } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { locations, type Location } from "../local/schema";
 import { HttpError } from "../session";
+import { isEnumValue } from "../../../src/shared/vocabulary";
+import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
 import type { LocalRpcHandler as RpcHandler } from "./types";
-
-const LOCATION_TYPES = new Set(["warehouse", "store", "office", "garage", "site", "other"]);
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -142,7 +142,7 @@ const safeCurrent = (row: Location) => ({
 
 const upsertLocation: RpcHandler = async ({ pool, session, args }) => {
   const type = String(args.type ?? "warehouse");
-  if (!LOCATION_TYPES.has(type)) throw new HttpError(400, "Invalid location type");
+  if (!isEnumValue(LOCATION_TYPES, type)) throw new HttpError(400, "Invalid location type");
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Location name is required");
   return await runMutation(

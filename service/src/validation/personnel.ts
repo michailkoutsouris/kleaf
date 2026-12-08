@@ -15,6 +15,7 @@ import {
   z,
 } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
+import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../../../src/shared/vocabularies";
 
 const upsertPersonnel = z
   .object({
@@ -33,8 +34,8 @@ const upsertPersonnel = z
     iscoGroup: shortText.optional().nullable(),
     department: shortText.optional().nullable(),
     workLocation: shortText.optional().nullable(),
-    employmentType: z.string().min(1).max(100),
-    employmentStatus: z.string().min(1).max(100),
+    employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
+    employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: dateString.optional().nullable(),
     endDate: dateString.optional().nullable(),
     weeklyHours: quantity.optional().nullable(),
@@ -71,7 +72,7 @@ const upsertPersonnel = z
       .regex(/^#[0-9a-fA-F]{6}$/)
       .optional()
       .nullable(),
-    payType: z.string().max(50).optional().nullable(),
+    payType: z.enum(PERSONNEL_PAY_TYPES.values).optional().nullable(),
     salaryAmount: money.optional().nullable(),
     hourlyRate: money.optional().nullable(),
     email: z.string().max(320).optional().nullable(),

@@ -44,6 +44,7 @@ import type {
 import { api } from "@/lib/rpc-api";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 
 type AppointmentsPageData = {
   appointments: ServiceAppointmentRecord[];
@@ -64,9 +65,6 @@ type AppointmentSettingsData = {
 type TabValue = "appointments" | "potential-sales" | "schedule-settings";
 
 const VALID_TABS: TabValue[] = ["appointments", "potential-sales", "schedule-settings"];
-
-// The statuses the server counts as upcoming (getAppointmentsPageData).
-const UPCOMING_STATUSES = new Set(["scheduled", "confirmed", "in_progress"]);
 
 function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
   return appointments.filter(
@@ -153,7 +151,7 @@ const AppointmentsService = () => {
     const upcoming = regularAppointments.filter(
       (appointment) =>
         Date.parse(appointment.scheduledStart ?? "") >= now &&
-        UPCOMING_STATUSES.has(appointment.status ?? "scheduled"),
+        UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled"),
     );
     return dailySeries(upcoming, (appointment) => appointment.scheduledStart, undefined, 7, addDays(businessToday(), 6));
   }, [regularAppointments, businessTimeZone]);

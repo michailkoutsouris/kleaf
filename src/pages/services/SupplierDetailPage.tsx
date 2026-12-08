@@ -42,7 +42,6 @@ import {
   type InventorySupplierContact,
   type ProductSupplierLink,
   type PurchaseOrder,
-  type PurchaseOrderStatus,
 } from "@/lib/storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { api } from "@/lib/rpc-api";
@@ -51,15 +50,9 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
+import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
 type SupplierQueryRecord = InventorySupplier;
-
-const ACTIVE_ORDER_STATUSES: PurchaseOrderStatus[] = [
-  "pending",
-  "approved",
-  "ordered",
-  "partial",
-];
 
 const SupplierDetailPage = () => {
   const navigate = useNavigate();
@@ -124,7 +117,7 @@ const SupplierDetailPage = () => {
   }, [contacts]);
   const openOrders = useMemo(
     () =>
-      orders.filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status)),
+      orders.filter((order) => ACTIVE_PURCHASE_ORDER_STATUSES.includes(order.status)),
     [orders],
   );
   const totalOrderValue = useMemo(

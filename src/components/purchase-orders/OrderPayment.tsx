@@ -20,11 +20,11 @@ import { PAYMENT_STATUSES } from "@/shared/vocabularies";
 
 type BillStatus = Bill["status"];
 
-/** How a payment status reads everywhere an expense shows it. */
-export const BILL_STATUS = defineVocabulary(PAYMENT_STATUSES.entries);
+/** How a payment status reads everywhere: expenses, orders and sales. */
+export const PAYMENT_STATUS = defineVocabulary(PAYMENT_STATUSES.entries);
 
 export const BillStatusBadge = ({ status }: { status: BillStatus }) => (
-  <Badge tone={BILL_STATUS.tone(status)}>{BILL_STATUS.label(status)}</Badge>
+  <Badge tone={PAYMENT_STATUS.tone(status)}>{PAYMENT_STATUS.label(status)}</Badge>
 );
 
 const OPTIONS: Array<{
@@ -117,7 +117,7 @@ export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
       options: OPTIONS.map((option) => ({
         key: option.value,
         icon: option.icon,
-        tone: BILL_STATUS.tone(option.value),
+        tone: PAYMENT_STATUS.tone(option.value),
         title: t(option.title),
         description: t(option.description),
         enabled: option.value === "partial" || option.value !== bill?.status,

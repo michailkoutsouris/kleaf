@@ -6,7 +6,7 @@ import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizePhoneToE164 } from "../../../src/shared/phone";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { OPEN_PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import { OPEN_PURCHASE_ORDER_STATUSES, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -78,9 +78,9 @@ function supplierBase(s: Supplier) {
     postalCode: s.postalCode ?? undefined,
     country: s.country ?? undefined,
     status: s.isActive === false ? "inactive" : "active",
-    supplierType: s.supplierType ?? "wholesaler",
-    paymentTerms: s.paymentTerms ?? "net_30",
-    paymentMethod: s.paymentMethod ?? "bank_transfer",
+    supplierType: s.supplierType ?? SUPPLIER_DEFAULTS.type,
+    paymentTerms: s.paymentTerms ?? SUPPLIER_DEFAULTS.paymentTerms,
+    paymentMethod: s.paymentMethod ?? SUPPLIER_DEFAULTS.paymentMethod,
     creditLimit: s.creditLimit ?? undefined,
     currency: normalizeCurrencyCode(s.currency),
     bankName: s.bankName ?? undefined,
@@ -185,9 +185,9 @@ function supplierFields(args: Record<string, any>) {
     city: toOptionalString(args.city),
     postalCode: toOptionalString(args.postalCode),
     country: toOptionalString(args.country),
-    supplierType: toOptionalString(args.supplierType) ?? "wholesaler",
-    paymentTerms: toOptionalString(args.paymentTerms) ?? "net_30",
-    paymentMethod: toOptionalString(args.paymentMethod) ?? "bank_transfer",
+    supplierType: toOptionalString(args.supplierType) ?? SUPPLIER_DEFAULTS.type,
+    paymentTerms: toOptionalString(args.paymentTerms) ?? SUPPLIER_DEFAULTS.paymentTerms,
+    paymentMethod: toOptionalString(args.paymentMethod) ?? SUPPLIER_DEFAULTS.paymentMethod,
     creditLimit: args.creditLimit ?? null,
     currency: normalizeCurrencyCode(args.currency),
     bankName: toOptionalString(args.bankName),

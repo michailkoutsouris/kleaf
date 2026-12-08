@@ -36,7 +36,7 @@ const bookingResponse = (r: Booking) => ({
   bookingStatus: r.bookingStatus ?? "confirmed",
 });
 
-// Country and phone normalization (service/lib/geo).
+// Country and phone normalization (src/shared/country.ts and phone.ts).
 function toOptionalAlpha3Country(value: unknown, label: string) {
   const next = opt(value);
   if (!next) return undefined;

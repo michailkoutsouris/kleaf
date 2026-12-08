@@ -33,6 +33,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { normalizeSalePaymentMethod, SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
+import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
 import { CUSTOMER_TYPE, saleBuyerNames } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { customerDisplayName } from "@/shared/customer-name";
@@ -227,11 +228,7 @@ const CustomerSalesReport = ({
         meta: {
           label: t("Payment Status"),
           variant: "multiSelect",
-          options: [
-            { value: "paid", label: t("Paid") },
-            { value: "partial", label: t("Partially Paid") },
-            { value: "unpaid", label: t("Unpaid") },
-          ],
+          options: PAYMENT_STATUS.options(),
         },
         enableSorting: false,
         enableHiding: false,

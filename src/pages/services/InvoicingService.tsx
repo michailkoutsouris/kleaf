@@ -45,7 +45,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
+import { DELIVERY_STATUS, DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t } from "@/lib/i18n";
@@ -62,18 +62,7 @@ import {
   updateInvoiceLanguage,
   type DeliveryStatus,
 } from "@/lib/invoices-storage";
-
-const DELIVERY_STATUS_LABELS: Record<DeliveryStatus, string> = {
-  issued: "Issued",
-  in_transit: "In transit",
-  delivered: "Delivered",
-};
-
-const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
-  issued: "in_transit",
-  in_transit: "delivered",
-  delivered: null,
-};
+import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import type { PaymentSettings } from "@/lib/payment-details";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -258,7 +247,7 @@ const InvoicingService = () => {
       await updateDeliveryStatus(invoice.publicId, next);
       toast({
         title: t("Delivery status updated"),
-        description: t(DELIVERY_STATUS_LABELS[next]),
+        description: DELIVERY_STATUS.label(next),
         actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
@@ -346,12 +335,8 @@ const InvoicingService = () => {
                 <Badge tone="danger">{t("Cancelled")}</Badge>
               ) : null}
               {invoice.documentKind === "delivery_note" ? (
-                <Badge tone={invoice.deliveryDetails?.status === "delivered" ? "success" : "neutral"}>
-                  {t(
-                    DELIVERY_STATUS_LABELS[
-                      (invoice.deliveryDetails?.status ?? "issued") as DeliveryStatus
-                    ],
-                  )}
+                <Badge tone={DELIVERY_STATUS.tone(invoice.deliveryDetails?.status ?? "issued")}>
+                  {DELIVERY_STATUS.label(invoice.deliveryDetails?.status ?? "issued")}
                 </Badge>
               ) : null}
             </span>

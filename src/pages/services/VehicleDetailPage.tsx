@@ -47,6 +47,7 @@ import { ZeroState } from "@/components/ui/state";
 import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
 import { customerDisplayName } from "@/shared/customer-name";
+import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -70,9 +71,6 @@ type VehiclesPageData = {
   }>;
 };
 
-// A repair order that is finished with: the rest are open.
-const CLOSED_REPAIR_STATUSES: string[] = ["completed", "invoiced", "cancelled"];
-
 const VehicleDetailPage = () => {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const navigate = useNavigate();
@@ -90,7 +88,7 @@ const VehicleDetailPage = () => {
     [data, vehicleId],
   );
   const openRepairOrders = useMemo(
-    () => linkedRepairOrders.filter((order) => !CLOSED_REPAIR_STATUSES.includes(order.status)).length,
+    () => linkedRepairOrders.filter((order) => OPEN_REPAIR_ORDER_STATUSES.includes(order.status)).length,
     [linkedRepairOrders],
   );
   const linkedAppointments = useMemo(

@@ -10,6 +10,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { documentTitle, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind } from "../../../src/shared/business-documents";
 import { DOCUMENT_LANGUAGES, documentLanguage as resolveDocumentLanguage, documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
+import { isEnumValue } from "../../../src/shared/vocabulary";
+import { DELIVERY_PURPOSES } from "../../../src/shared/vocabularies";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { RpcError } from "../lib/rpc-error";
@@ -43,8 +45,6 @@ import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 
 export type Language = DocumentLanguage;
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
-
-const DELIVERY_PURPOSES = new Set(["sale", "return", "storage", "internal_transfer"]);
 
 export interface LineSnapshot {
   id: string; description: string; quantity: number; unit: string;
@@ -819,7 +819,7 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
         }))
       : [{ id: sale.publicId, description: `Customer sale ${sale.publicId}`, quantity: 1, unit: "pcs" }]
     ).map((line) => ({ ...line, unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0 }));
-    const purpose = typeof args.purpose === "string" && DELIVERY_PURPOSES.has(args.purpose) ? args.purpose : "sale";
+    const purpose = isEnumValue(DELIVERY_PURPOSES, args.purpose) ? args.purpose : "sale";
     const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();
     const defaultLoading = [issuerStreet, org.postalCode, org.city].filter(Boolean).join(", ");
     const defaultUnloading = [customer?.address, customer?.postalCode, customer?.city].filter(Boolean).join(", ");

@@ -64,7 +64,7 @@ describe("reconciling a stock count", () => {
       db.all("SELECT public_id, movement_type, quantity, reference_type, reference_id FROM inventory_stock_movements WHERE movement_type = 'adjustment'"),
     ).toEqual([{ public_id: "MOV-DDDD4444", movement_type: "adjustment", quantity: 5, reference_type: "stock_count", reference_id: "CNT-AAAA1111" }]);
     expect(
-      db.all("SELECT action, entity_public_id, change_source FROM activity_log WHERE entity_type = 'inventory_item' AND action = 'update'"),
+      db.all("SELECT action, entity_public_id, change_source FROM activity_log WHERE entity_type = 'inventory_item' AND action = 'update' ORDER BY rowid"),
     ).toEqual([
       { action: "update", entity_public_id: bolt.id, change_source: "desktop" },
       { action: "update", entity_public_id: nut.id, change_source: "desktop" },

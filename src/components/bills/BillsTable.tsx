@@ -3,7 +3,7 @@ import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
-import { BILL_STATUS, BillStatusBadge, PaymentMenu } from "@/components/purchase-orders/OrderPayment";
+import { PAYMENT_STATUS, BillStatusBadge, PaymentMenu } from "@/components/purchase-orders/OrderPayment";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -121,7 +121,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
             bill.name || bill.id,
             getSupplierName(bill.supplierId),
             bill.status,
-            BILL_STATUS.label(bill.status),
+            PAYMENT_STATUS.label(bill.status),
             formatDateLabel(bill.date),
           ],
           searchAmounts: (bill) => [bill.amount, bill.paidAmount, Math.max(0, bill.amount - bill.paidAmount)],
@@ -184,7 +184,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         meta: {
           label: t("Payment status"),
           variant: "multiSelect",
-          options: BILL_STATUS.options(),
+          options: PAYMENT_STATUS.options(),
         },
       },
       {

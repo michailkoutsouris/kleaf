@@ -18,12 +18,13 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
-  SelectItem,
   SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
+import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
+import type { PaymentStatus } from "@/shared/vocabularies";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -107,7 +108,7 @@ const CustomerSaleDialog = ({
   const [date, setDate] = useState("");
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const [paymentMethod, setPaymentMethod] = useState("cash");
-  const [paymentStatus, setPaymentStatus] = useState<"paid" | "partial" | "unpaid">("paid");
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("paid");
   const [paidAmountInput, setPaidAmountInput] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
@@ -713,15 +714,13 @@ const CustomerSaleDialog = ({
               <FieldLabel>{t("Payment Status")}</FieldLabel>
               <Select
                 value={paymentStatus}
-                onValueChange={(v) => setPaymentStatus(v as "paid" | "partial" | "unpaid")}
+                onValueChange={(v) => setPaymentStatus(v as PaymentStatus)}
               >
                 <SelectTrigger aria-describedby={creditExceeded ? `${uid}-sale-credit-warning` : undefined}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="paid">{t("Paid")}</SelectItem>
-                  <SelectItem value="partial">{t("Partially Paid")}</SelectItem>
-                  <SelectItem value="unpaid">{t("Unpaid (on credit)")}</SelectItem>
+                  <SelectOptions options={PAYMENT_STATUS.options()} />
                 </SelectContent>
               </Select>
               {creditExceeded && creditStatus ? (
