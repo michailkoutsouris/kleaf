@@ -99,7 +99,8 @@ describe("repair orders on the business file", () => {
     expect(completed.items.find((item: any) => item.lineType === "part").consumedFromStock).toBe(true);
     expect(stock()).toBe(18);
     expect(db.all("SELECT movement_type, quantity, stock_before, stock_after, reference_type, reference_id FROM inventory_stock_movements WHERE movement_type <> 'initial'")).toEqual([
-      { movement_type: "out", quantity: 2, stock_before: 20, stock_after: 18, reference_type: "repairOrder", reference_id: order.id },
+      // Signed like every other movement (it used to store the out-going 2 as +2).
+      { movement_type: "out", quantity: -2, stock_before: 20, stock_after: 18, reference_type: "repairOrder", reference_id: order.id },
     ]);
 
     await mutate(service, "repairOrders.completeRepairOrder", { id: order.id });

@@ -1,6 +1,12 @@
 // The stock rules every writer of an item's stock shares: which way a movement
 // moves stock, when stock may go below zero, and when an item counts as low.
+import { allocatePublicId } from "../lib/publicIds";
+import { buildCreateSyncFields } from "../lib/sync";
+import type { TrackingDetail } from "../routes/tracking";
 import { HttpError } from "../session";
+import type { LocalDb } from "./database";
+import { updateVersioned } from "./entity-store";
+import { inventoryItems, inventoryStockMovements, roundTo } from "./schema";
 
 type StockItem = {
   itemName?: string | null;
@@ -32,3 +38,50 @@ export function assertStockAvailable(item: StockItem, stockAfter: number, messag
 /** An active, stock-tracked item at or below its reorder point. */
 export const isLowStock = (item: StockItem) =>
   item.isActive !== false && item.trackStock !== false && Number(item.currentStock ?? 0) <= Number(item.minimumStock ?? 0);
+
+type InventoryItem = typeof inventoryItems.$inferSelect;
+
+/**
+ * Moves an item's stock by `delta` and records the movement, in the caller's
+ * transaction: refuses stock below zero (unless the item may go negative),
+ * saves the item at its read version (or `expectedVersion`), and stores the
+ * movement with its signed quantity. Serial and lot detail is the caller's,
+ * worked out before. Returns the saved item and movement.
+ */
+export async function moveStock(tx: LocalDb, item: InventoryItem, m: {
+  movementType: string;
+  delta: number;
+  expectedVersion?: number;
+  movementId?: string;
+  unitCost?: number | null;
+  referenceType: string;
+  referenceId: string | null;
+  notes?: string | null;
+  trackingDetail?: TrackingDetail | null;
+  batchNumber?: string | null;
+  expiryDate?: string | null;
+}) {
+  const stockBefore = Number(item.currentStock ?? 0);
+  const stockAfter = roundTo(stockBefore + m.delta, 3);
+  if (m.delta < 0) assertStockAvailable(item, stockAfter);
+  const saved = await updateVersioned(tx, inventoryItems, item, m.expectedVersion, { currentStock: stockAfter });
+  const now = Date.now();
+  const [movement] = await tx.insert(inventoryStockMovements).values({
+    publicId: m.movementId ?? allocatePublicId(tx, "inventoryStockMovements"),
+    inventoryItemId: item.publicId,
+    movementType: m.movementType,
+    quantity: roundTo(m.delta, 3),
+    stockBefore,
+    stockAfter,
+    unitCost: m.unitCost ?? null,
+    referenceType: m.referenceType,
+    referenceId: m.referenceId,
+    batchNumber: m.batchNumber ?? null,
+    expiryDate: m.expiryDate ?? null,
+    trackingDetail: m.trackingDetail?.serials || m.trackingDetail?.lots ? m.trackingDetail : null,
+    notes: m.notes ?? null,
+    createdAt: now,
+    ...buildCreateSyncFields({ now }),
+  }).returning();
+  return { item: saved, movement: movement! };
+}

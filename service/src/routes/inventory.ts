@@ -13,7 +13,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { assertStockAvailable, isLowStock, movementDelta } from "../local/stock";
+import { assertStockAvailable, isLowStock, movementDelta, moveStock } from "../local/stock";
 import {
   inventoryCategories,
   inventoryItems,
@@ -671,48 +671,18 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
               today: session.today,
             });
 
-      const now = Date.now();
-      const updated = await tx
-        .update(inventoryItems)
-        .set({
-          currentStock: stockAfter,
-          version: atomicVersionIncrement(inventoryItems.version),
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(inventoryItems.id, item.id),
-            ...(expectedVersion == null ? [] : [eq(inventoryItems.version, expectedVersion)]),
-          ),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated,
-          expectedVersion,
-          loadCurrent: () => findLive(tx, inventoryItems, item.publicId),
-          safeCurrent: (current) => ({
-            id: current.publicId,
-            currentStock: current.currentStock,
-            version: current.version,
-            deletedAt: current.deletedAt,
-          }),
-        });
-      }
-
-      const movement = await createMovementRecord(tx, item.publicId, {
+      const { movement } = await moveStock(tx, item, {
         movementType,
-        quantity: stockChange,
-        stockBefore,
-        stockAfter,
+        delta: stockChange,
+        expectedVersion,
+        movementId: movementPublicId || undefined,
         unitCost: args.unitCost !== undefined ? args.unitCost : item.costPrice,
         referenceType,
-        referenceId,
+        referenceId: referenceId ?? null,
         batchNumber: toOptionalString(args.batchNumber),
         expiryDate: toOptionalString(args.expiryDate),
         trackingDetail,
         notes: toOptionalString(args.notes),
-        publicId: movementPublicId || undefined,
       });
 
       await logEntityActivity(

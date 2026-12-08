@@ -23,10 +23,9 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { isLowStock } from "../local/stock";
+import { isLowStock, moveStock } from "../local/stock";
 import {
   inventoryItems,
-  inventoryStockMovements,
   inventorySuppliers,
   purchaseOrderItems,
   purchaseOrderReceiptItems,
@@ -770,9 +769,6 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           updatedAt: now,
         }).where(eq(purchaseOrderItems.id, oi.id));
 
-        const stockBefore = Number(inv.currentStock ?? 0);
-        const stockAfter = stockBefore + toReceive;
-
         // Unit tracking (strict): receiving a tracked item requires the units'
         // serial numbers / lot allocations on the receive line.
         const trackingDetail = toReceive > 0 && itemTrackingMode(inv)
@@ -785,26 +781,14 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
             })
           : undefined;
 
-        await tx.update(inventoryItems).set({
-          currentStock: stockAfter,
-          version: atomicVersionIncrement(inventoryItems.version),
-          updatedAt: now,
-        }).where(eq(inventoryItems.id, inv.id));
-
-        await tx.insert(inventoryStockMovements).values({
-          publicId: allocatePublicId(tx, "inventoryStockMovements"),
-          inventoryItemId: inv.publicId,
+        await moveStock(tx, inv, {
           movementType: "in",
-          quantity: toReceive,
-          stockBefore,
-          stockAfter,
+          delta: toReceive,
           unitCost: inv.costPrice ?? null,
           referenceType: "purchase_order",
           referenceId: order.publicId,
           notes: toOptionalString(input.notes) ?? "Purchase order receipt",
-          trackingDetail: trackingDetail?.serials || trackingDetail?.lots ? trackingDetail : null,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          trackingDetail,
         });
       }
 

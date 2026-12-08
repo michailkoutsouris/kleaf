@@ -310,7 +310,10 @@ later browser view are thin adapters over it. Its interface is
   stock below zero unless the item does not track stock or allows negative
   stock, and `isLowStock` is the one low-stock rule (active, tracked, at or
   below its reorder point) for the item flag, the list filter, replenishment
-  and the low-stock reminder.
+  and the low-stock reminder. `moveStock(tx, item, …)` is the one writer of a
+  stock change with its movement (manual movements, purchase order receipts,
+  repair order parts): it guards, saves the item at its read version and
+  stores the movement's quantity signed (negative going out).
 - Balances: what a sale or bill still owes is `saleBalance` / `billBalance`
   (`src/local/balances.ts`): nothing once paid, all of it while unpaid, the
   rest while partly paid. A sale is overdue once it leaves the current aging

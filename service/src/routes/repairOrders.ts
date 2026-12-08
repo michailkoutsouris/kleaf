@@ -16,7 +16,7 @@ import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { assertStockAvailable } from "../local/stock";
+import { assertStockAvailable, moveStock } from "../local/stock";
 import {
   customers,
   inventoryItems,
@@ -30,7 +30,7 @@ import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
-import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
+import { applyTrackedDecrease, itemTrackingMode } from "./tracking";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
@@ -203,40 +203,26 @@ export async function consumePartStock(db: Db, args: {
       continue;
     }
     const quantity = Number(item.quantity ?? 0);
-    const previous = Number(inv.currentStock ?? 0);
-    const next = previous - quantity;
-    assertStockAvailable(inv, next);
-    let trackingDetail: TrackingDetail = {};
-    if (itemTrackingMode(inv)) {
-      trackingDetail = applyTrackedDecrease(db, {
-        item: inv,
-        quantity,
-        detail: undefined,
-        autoPick: true,
-        consumeStatus: "consumed",
-        refType: "repair_order",
-        refId: args.ro.publicId,
-      });
-    }
-    const inventoryRows = await db.update(inventoryItems)
-      .set({ currentStock: next, updatedAt: args.now, version: atomicVersionIncrement(inventoryItems.version) })
-      .where(and(eq(inventoryItems.id, inv.id), eq(inventoryItems.version, inv.version), isNull(inventoryItems.deletedAt)))
-      .returning();
-    await resolveConditionalWrite({
-      updated: inventoryRows,
-      expectedVersion: inv.version,
-      loadCurrent: () => findLive(db, inventoryItems, inv.publicId),
-      safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, currentStock: record.currentStock }),
-    });
-    const movementPublicId = (requestedMovementId ? normalizePublicId(requestedMovementId) : null)
-      ?? allocatePublicId(db, "inventoryStockMovements");
-    await db.insert(inventoryStockMovements).values({
-      publicId: movementPublicId, createdAt: args.now,
-      ...buildCreateSyncFields({ now: args.now }),
-      inventoryItemId: inv.publicId, movementType: "out", quantity,
-      stockBefore: previous, stockAfter: next, unitCost: Number(inv.costPrice ?? 0),
-      referenceType: "repairOrder", referenceId: args.ro.publicId,
-      trackingDetail: trackingDetail.serials || trackingDetail.lots ? trackingDetail : null,
+    assertStockAvailable(inv, Number(inv.currentStock ?? 0) - quantity);
+    const trackingDetail = itemTrackingMode(inv)
+      ? applyTrackedDecrease(db, {
+          item: inv,
+          quantity,
+          detail: undefined,
+          autoPick: true,
+          consumeStatus: "consumed",
+          refType: "repair_order",
+          refId: args.ro.publicId,
+        })
+      : null;
+    await moveStock(db, inv, {
+      movementType: "out",
+      delta: -quantity,
+      movementId: requestedMovementId ? normalizePublicId(requestedMovementId) : undefined,
+      unitCost: Number(inv.costPrice ?? 0),
+      referenceType: "repairOrder",
+      referenceId: args.ro.publicId,
+      trackingDetail,
       notes: `Repair order ${args.ro.publicId}`,
     });
     await markConsumed(item);
