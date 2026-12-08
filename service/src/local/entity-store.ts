@@ -66,6 +66,15 @@ export async function requireRecord<T extends EntityTable>(
   return row;
 }
 
+/**
+ * Refuses a call that read another version of `row` than the one it holds
+ * now, for a call that changes nothing on it (a write that does goes through
+ * `updateVersioned`, which checks the same).
+ */
+export function assertVersion(row: { publicId: string; version: number; deletedAt: number | null }, expectedVersion: number | undefined) {
+  if (expectedVersion != null && expectedVersion !== row.version) throw versionConflict(row, expectedVersion);
+}
+
 /** The conflict a write gets when the record it read is deleted, or gone. */
 const versionConflict = (row: { publicId: string; version: number; deletedAt: number | null } | null, expectedVersion?: number) =>
   new RpcError({

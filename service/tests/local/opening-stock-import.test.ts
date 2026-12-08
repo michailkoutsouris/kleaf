@@ -147,8 +147,9 @@ describe("opening stock import", () => {
 
     await importRows({ rows: [["BOLT-1", "", "20", "STR-01"]], mapping: { sku: 0, name: 1, quantity: 2, location: 3 } });
 
+    // The movement holds the change it made, like every stock movement.
     expect(await stock()).toEqual([
-      { sku: "BOLT-1", locationId: store.publicId, stock: 20, movements: [["initial", 20, 4, 20]] },
+      { sku: "BOLT-1", locationId: store.publicId, stock: 20, movements: [["initial", 16, 4, 20]] },
     ]);
   });
 

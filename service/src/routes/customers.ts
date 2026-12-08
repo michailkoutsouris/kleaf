@@ -1,5 +1,4 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
-import type { LocalDb as Db } from "../local/database";
 import { customerSales, customers, priceLists, type Customer } from "../local/schema";
 import {
   allocatePublicId,
@@ -12,18 +11,14 @@ import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
-import {
-  atomicVersionIncrement,
-  runMutation,
-} from "../local/mutations";
-import { resolveConditionalWrite } from "../lib/mutation-races";
+import { runMutation } from "../local/mutations";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
-import { softDelete } from "../local/entity-store";
+import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { saleBalance } from "../local/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
@@ -62,8 +57,9 @@ function toRequiredAlpha3Country(value: string | undefined, label: string) {
  * The fields a customer save stores, checked and normalized as the customer
  * form's save does it (name and country required, country as ISO alpha-3,
  * phone as E.164 when it parses). The price list is resolved by the caller.
+ * `countryRequired: false` lets the country be empty (a converted lead).
  */
-function customerFields(args: Record<string, any>) {
+export function customerFields(args: Record<string, any>, { countryRequired = true } = {}) {
   const fullName = String(args.fullName ?? "").trim();
   if (!fullName) throw new FieldError("fullName", "Customer name is required");
   return {
@@ -78,7 +74,8 @@ function customerFields(args: Record<string, any>) {
     address: args.address?.trim() || null,
     city: args.city?.trim() || null,
     postalCode: args.postalCode?.trim() || null,
-    country: toRequiredAlpha3Country(args.country, "Customer country"),
+    // A converted lead takes the business country, which a business may not have.
+    country: countryRequired ? toRequiredAlpha3Country(args.country, "Customer country") : normalizeCountryToAlpha3(args.country ?? "") ?? null,
     customerSegment: args.customerSegment ?? "new",
     preferredContactMethod: args.preferredContactMethod ?? "email",
     marketingConsent: Boolean(args.marketingConsent),
@@ -91,21 +88,26 @@ function customerFields(args: Record<string, any>) {
   };
 }
 
-async function findByPublicId(
-  db: Db,
-  publicId: string,
-): Promise<Customer | null> {
-  const normalized = normalizePublicId(publicId);
-  const rows = await db
-    .select()
-    .from(customers)
-    .where(
-      and(
-        eq(customers.publicId, normalized),
-      ),
-    )
-    .limit(1);
-  return rows[0] ?? null;
+type CustomerFields = ReturnType<typeof customerFields> & { priceListId?: string | null; taxGroupId?: string | null };
+
+/**
+ * Creates a customer with fields built by `customerFields` (the save's rules)
+ * and logs it to History: a customer save, an import row and a converted lead
+ * all create one this way. `publicId` is the id the caller proposed, if any.
+ */
+export async function insertCustomer(ctx: HistoryCtx, fields: CustomerFields, publicId?: string | null): Promise<Customer> {
+  const now = Date.now();
+  const [saved] = await ctx.db.insert(customers).values({
+    publicId: publicId ?? allocatePublicId(ctx.db, "customers"),
+    totalPurchases: 0,
+    totalVisits: 0,
+    averagePurchaseValue: 0,
+    createdAt: now,
+    ...buildCreateSyncFields({ now }),
+    ...fields,
+  }).returning();
+  await logEntityActivity(ctx, { action: "create", entityType: "customer", before: null, after: saved! });
+  return saved!;
 }
 
 const NOT_DELETED = () =>
@@ -128,8 +130,8 @@ export const listCustomers = defineHandler(async ({ db, session }) => {
 const getCustomer = defineHandler(async ({ db, session, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
-  const row = await findByPublicId(db, id);
-  if (!row || row.isActive === false || row.deletedAt != null) return null;
+  const row = await findLive(db, customers, id);
+  if (!row || row.isActive === false) return null;
   return customerResponse(row);
 });
 
@@ -197,78 +199,14 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
           priceListId,
           taxGroupId: await requireTaxGroup(tx, args.taxGroupId),
         };
-        const now = Date.now();
-        let publicId: string;
-        let before: Customer | null = null;
-        if (args.id) {
-          publicId = normalizePublicId(String(args.id));
-          before = await findByPublicId(tx, publicId);
-          if (before) {
-            const updated = await tx
-              .update(customers)
-              .set({
-                ...payload,
-                version: atomicVersionIncrement(customers.version),
-                updatedAt: now,
-              })
-              .where(
-                expectedVersion == null
-                  ? and(
-                      eq(customers.id, before.id),
-                      isNull(customers.deletedAt),
-                    )
-                  : and(
-                      eq(customers.id, before.id),
-                      eq(customers.version, expectedVersion),
-                      isNull(customers.deletedAt),
-                    ),
-              )
-              .returning();
-            if (expectedVersion != null) {
-              await resolveConditionalWrite({
-                updated,
-                expectedVersion,
-                loadCurrent: () => findByPublicId(tx, publicId),
-                safeCurrent: (row) => customerResponse(row),
-              });
-            } else if (updated.length === 0) {
-              throw new HttpError(409, "The customer was deleted by another change");
-            }
-          } else {
-            await tx.insert(customers).values({
-              publicId,
-              totalPurchases: 0,
-              totalVisits: 0,
-              averagePurchaseValue: 0,
-              createdAt: now,
-              ...buildCreateSyncFields({
-                now,
-              }),
-              ...payload,
-            });
-          }
+        const before = args.id ? await findForUpsert(tx, customers, args.id, expectedVersion) : null;
+        let saved: Customer;
+        if (before) {
+          saved = await updateVersioned(tx, customers, before, expectedVersion, payload);
+          await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "customer", before, after: saved });
         } else {
-          publicId = allocatePublicId(tx, "customers");
-          await tx.insert(customers).values({
-            publicId,
-            totalPurchases: 0,
-            totalVisits: 0,
-            averagePurchaseValue: 0,
-            createdAt: now,
-            ...buildCreateSyncFields({ now }),
-            ...payload,
-          });
+          saved = await insertCustomer({ db: tx, session, args }, payload, args.id ? normalizePublicId(String(args.id)) : null);
         }
-        const saved = (await findByPublicId(tx, publicId))!;
-        await logEntityActivity(
-          { db: tx, session, args },
-          {
-            action: before ? "update" : "create",
-            entityType: "customer",
-            before,
-            after: saved,
-          },
-        );
         return {
           result: customerResponse(saved),
         };
@@ -291,41 +229,10 @@ const updateCustomerAvatar = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
-        const existing = await findByPublicId(tx, id);
-        if (!existing || existing.deletedAt != null) {
-          throw new HttpError(404, "Customer not found");
-        }
+        const existing = await requireRecord(tx, customers, id, "Customer", expectedVersion);
         // The new file and the superseded one's removal commit with the customer row.
         const nextKey = await replaceFile(tx, existing.avatarKey, args.file);
-        const updatedRows = await tx
-          .update(customers)
-          .set({
-            avatarKey: nextKey,
-            version: atomicVersionIncrement(customers.version),
-            updatedAt: Date.now(),
-          })
-          .where(
-            expectedVersion == null
-              ? and(
-                  eq(customers.id, existing.id),
-                  isNull(customers.deletedAt),
-                )
-              : and(
-                  eq(customers.id, existing.id),
-                  eq(customers.version, expectedVersion),
-                  isNull(customers.deletedAt),
-                ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: updatedRows,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, id),
-            safeCurrent: (row) => customerResponse(row),
-          });
-        }
-        const updated = (await findByPublicId(tx, id))!;
+        const updated = await updateVersioned(tx, customers, existing, expectedVersion, { avatarKey: nextKey });
         return {
           result: customerResponse(updated),
         };
@@ -398,22 +305,7 @@ const importCustomers = defineHandler(async ({ pool, session, args }) => {
     {
       entityType: "customer_import",
       check: () => checkImportRows(args),
-      write: async (tx, fields) => {
-        const publicId = allocatePublicId(tx, "customers");
-        const now = Date.now();
-        await tx.insert(customers).values({
-          publicId,
-          totalPurchases: 0,
-          totalVisits: 0,
-          averagePurchaseValue: 0,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
-          ...fields,
-        });
-        const saved = (await findByPublicId(tx, publicId))!;
-        await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "customer", after: saved });
-        return publicId;
-      },
+      write: async (tx, fields) => (await insertCustomer({ db: tx, session, args }, fields)).publicId,
     },
   );
 });

@@ -2,27 +2,27 @@
 //
 //  - Fixed pipeline: new → contacted → offer → won | lost. Stage changes are
 //    auto-logged on the lead's timeline; won/lost stamp their timestamps.
-//  - `crm.convertLead` turns a won-worthy lead into a real CUSTOMER through
-//    the existing customers handler (org-scoping/receipts/History for free)
-//    and links it; idempotent — an already-linked lead returns its customer.
+//  - `crm.convertLead` turns a won-worthy lead into a customer through the
+//    customers module's own create (insertCustomer: the same field rules as
+//    a customer save) and links it; an already-linked lead keeps its customer.
 //  - `nextFollowUpAt` drives the due follow-ups (`crm.listDueFollowUps`):
 //    open leads whose follow-up date is on or before a given day.
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
+import { customerFields, insertCustomer } from "./customers";
 
 function leadResponse(row: Lead) {
   return {
@@ -165,34 +165,13 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       if (customerPublicId) {
-        const linkedCustomers = await tx.select({ publicId: customers.publicId }).from(customers).where(and(
-          eq(customers.publicId, customerPublicId),
-          isNull(customers.deletedAt),
-        )).limit(1);
-        if (!linkedCustomers[0]) throw new HttpError(400, "The selected customer was not found");
+        if (!(await findLive(tx, customers, customerPublicId))) throw new HttpError(400, "The selected customer was not found");
       }
-      const existing = requestedId ? await findByPublicId(tx, leads, requestedId) : null;
-      if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Lead not found");
+      const existing = requestedId ? await findForUpsert(tx, leads, requestedId, expectedVersion) : null;
       const now = Date.now();
-      const publicId = existing?.publicId ?? allocatePublicId(tx, "leads");
+      const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "leads");
       if (existing) {
-        const updated = await tx.update(leads).set({
-          ...fields,
-          updatedAt: now,
-          version: atomicVersionIncrement(leads.version),
-        }).where(and(
-          eq(leads.id, existing.id),
-          isNull(leads.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
-        )).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, leads, publicId),
-            safeCurrent: (current) => leadResponse(current),
-          });
-        }
+        await updateVersioned(tx, leads, existing, expectedVersion, fields);
       } else {
         await tx.insert(leads).values({
           publicId,
@@ -224,38 +203,19 @@ const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await findByPublicId(tx, leads, id);
-      if (!existing || existing.deletedAt != null) throw new HttpError(404, "Lead not found");
+      const existing = await requireRecord(tx, leads, id, "Lead", expectedVersion);
       if (stage !== existing.stage) {
         const now = Date.now();
-        const updated = await tx.update(leads).set({
+        await updateVersioned(tx, leads, existing, expectedVersion, {
           stage,
           wonAt: stage === "won" ? now : null,
           lostAt: stage === "lost" ? now : null,
           lostReason: stage === "lost" ? String(args.lostReason ?? "").trim() || null : null,
-          updatedAt: now,
-          version: atomicVersionIncrement(leads.version),
-        }).where(and(
-          eq(leads.id, existing.id),
-          isNull(leads.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
-        )).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, leads, id),
-            safeCurrent: (current) => leadResponse(current),
-          });
-        }
-        await insertActivity(tx, existing.publicId, "stage_change", `${existing.stage} → ${stage}`);
-      } else if (expectedVersion != null && Number(existing.version ?? 1) !== expectedVersion) {
-        await resolveConditionalWrite({
-          updated: [],
-          expectedVersion,
-          loadCurrent: () => findByPublicId(tx, leads, id),
-          safeCurrent: (current) => leadResponse(current),
         });
+        await insertActivity(tx, existing.publicId, "stage_change", `${existing.stage} → ${stage}`);
+      } else {
+        // An unchanged stage writes nothing, but still answers a stale version as a conflict.
+        assertVersion(existing, expectedVersion);
       }
       const saved = (await findByPublicId(tx, leads, existing.publicId))!;
       const result = leadResponse(saved);
@@ -281,25 +241,9 @@ const addActivity = defineHandler(async ({ pool, session, args }) => {
   if (!leadId) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const lead = await findByPublicId(tx, leads, leadId);
-      if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
+      const lead = await requireRecord(tx, leads, leadId, "Lead", expectedVersion);
       const now = Date.now();
-      const bumped = await tx.update(leads).set({
-        updatedAt: now,
-        version: atomicVersionIncrement(leads.version),
-      }).where(and(
-        eq(leads.id, lead.id),
-        isNull(leads.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
-      )).returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: bumped,
-          expectedVersion,
-          loadCurrent: () => findByPublicId(tx, leads, leadId),
-          safeCurrent: (current) => leadResponse(current),
-        });
-      }
+      await updateVersioned(tx, leads, lead, expectedVersion, {});
       const activity = await insertActivity(
         tx,
         lead.publicId,
@@ -324,66 +268,29 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const lead = await findByPublicId(tx, leads, id);
-      if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
+      const lead = await requireRecord(tx, leads, id, "Lead", expectedVersion);
       let customerId = lead.customerPublicId;
-      let createdCustomer: typeof customers.$inferSelect | null = null;
       if (customerId) {
-        const existingCustomer = await tx.select().from(customers).where(and(
-          eq(customers.publicId, customerId),
-          isNull(customers.deletedAt),
-        )).limit(1);
-        if (!existingCustomer[0]) throw new HttpError(409, "The linked customer no longer exists");
+        if (!(await findLive(tx, customers, customerId))) throw new HttpError(409, "The linked customer no longer exists");
       } else {
-        customerId = allocatePublicId(tx, "customers");
-        const now = Date.now();
-        const inserted = await tx.insert(customers).values({
-          publicId: customerId,
+        const created = await insertCustomer({ db: tx, session, args }, customerFields({
           customerType: lead.companyName ? "business" : "individual",
           fullName: lead.contactName || lead.companyName || lead.title,
           companyName: lead.companyName,
           phone: lead.phone,
           email: lead.email,
           country: (await readSettings(tx)).countryCode,
-          customerSegment: "new",
           preferredContactMethod: "phone",
-          marketingConsent: false,
-          totalPurchases: 0,
-          totalVisits: 0,
-          averagePurchaseValue: 0,
-          isActive: true,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
-        }).returning();
-        createdCustomer = inserted[0] ?? null;
-        if (!createdCustomer) throw new HttpError(500, "Could not create the customer");
-        await logEntityActivity(
-          { db: tx, session, args },
-          { action: "create", entityType: "customer", before: null, after: createdCustomer },
-        );
+        }, { countryRequired: false }));
+        customerId = created.publicId;
       }
-      const now = Date.now();
-      const updated = await tx.update(leads).set({
+      await updateVersioned(tx, leads, lead, expectedVersion, {
         customerPublicId: customerId,
         stage: "won",
-        wonAt: lead.wonAt ?? now,
+        wonAt: lead.wonAt ?? Date.now(),
         lostAt: null,
         lostReason: null,
-        updatedAt: now,
-        version: atomicVersionIncrement(leads.version),
-      }).where(and(
-        eq(leads.id, lead.id),
-        isNull(leads.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
-      )).returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated,
-          expectedVersion,
-          loadCurrent: () => findByPublicId(tx, leads, id),
-          safeCurrent: (current) => leadResponse(current),
-        });
-      }
+      });
       if (lead.stage !== "won") {
         await insertActivity(tx, lead.publicId, "stage_change", `${lead.stage} → won (converted)`);
       }

@@ -29,7 +29,7 @@ import {
   type CustomerSaleItemStockImpact,
 } from "./schema";
 import { findLive } from "./entity-store";
-import { assertStockAvailable, mayGoNegative } from "./stock";
+import { assertStockAvailable, mayGoNegative, moveStock } from "./stock";
 
 type Product = typeof productsServices.$inferSelect;
 
@@ -218,14 +218,12 @@ export async function applyCustomerSaleStockImpacts(
     today?: string;
   },
 ) {
-  const now = Date.now();
   for (const [publicId, total] of aggregate<StockImpact>(args.impacts)) {
     const item = await findLive(db, inventoryItems, publicId);
     if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
-    const stockBefore = Number(item.currentStock ?? 0);
     const stockDelta = args.reverse ? total.quantityConsumed : -total.quantityConsumed;
-    const stockAfter = qty(stockBefore + stockDelta);
-    if (!args.reverse) assertStockAvailable(item, stockAfter);
+    // Refused before any serial or lot is given up.
+    if (!args.reverse) assertStockAvailable(item, qty(Number(item.currentStock ?? 0) + stockDelta));
     const movementPublicId =
       (args.reverse ? total.stockReversalMovementId : total.stockMovementId) ??
       allocatePublicId(db, "inventoryStockMovements");
@@ -265,24 +263,15 @@ export async function applyCustomerSaleStockImpacts(
       }
     }
 
-    await db
-      .update(inventoryItems)
-      .set({ currentStock: stockAfter, ...buildUpdateSyncFields({ now, currentVersion: item.version }) })
-      .where(eq(inventoryItems.id, item.id));
-    await db.insert(inventoryStockMovements).values({
-      publicId: movementPublicId,
-      inventoryItemId: item.publicId,
+    await moveStock(db, item, {
       movementType: "sale",
-      quantity: stockDelta,
-      stockBefore,
-      stockAfter,
+      delta: stockDelta,
+      movementId: movementPublicId,
       unitCost: item.costPrice ?? null,
       referenceType: "customer_sale",
       referenceId: args.salePublicId,
       trackingDetail,
       notes: opt(args.notes) ?? (args.reverse ? "Customer sale reversal" : "Customer sale"),
-      createdAt: now,
-      ...buildCreateSyncFields({ now }),
     });
   }
 }

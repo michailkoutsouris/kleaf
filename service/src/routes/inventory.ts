@@ -4,7 +4,6 @@
 // low-stock list, stock counts and the count-due list.
 import { and, eq, isNull } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -37,10 +36,9 @@ import {
   itemTrackingMode,
   requestedDetail,
   transferTracked,
-  type TrackingDetail,
 } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findLive, softDelete } from "../local/entity-store";
+import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 
 type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
@@ -102,36 +100,13 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
         sortOrder: Number(args.sortOrder ?? 0),
         isActive: true as const,
       };
-      const existingCategory = requestedId ? await findLive(tx, inventoryCategories, requestedId) : null;
+      const existingCategory = requestedId ? await findForUpsert(tx, inventoryCategories, requestedId, expectedVersion) : null;
       const publicId =
         existingCategory?.publicId ??
         requestedId ??
         allocatePublicId(tx, "inventoryCategories");
       if (existingCategory) {
-        const updated = await tx
-          .update(inventoryCategories)
-          .set({
-            ...payload,
-            deletedAt: null,
-            updatedAt: Date.now(),
-            version: atomicVersionIncrement(inventoryCategories.version),
-          })
-          .where(
-            and(
-              eq(inventoryCategories.id, existingCategory.id),
-              isNull(inventoryCategories.deletedAt),
-              ...(expectedVersion == null ? [] : [eq(inventoryCategories.version, expectedVersion)]),
-            ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findLive(tx, inventoryCategories, publicId),
-            safeCurrent: (current) => ({ id: current.publicId, name: current.name, version: current.version }),
-          });
-        }
+        await updateVersioned(tx, inventoryCategories, existingCategory, expectedVersion, payload);
       } else {
         const now = Date.now();
         await tx.insert(inventoryCategories).values({
@@ -297,53 +272,6 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
   return { ...base, suppliers, recentMovements };
 }
 
-async function createMovementRecord(
-  db: Db,
-  itemPublicId: string,
-  input: {
-    movementType: string;
-    quantity: number;
-    stockBefore?: number;
-    stockAfter?: number;
-    unitCost?: number | null;
-    referenceType?: string;
-    referenceId?: string | number;
-    batchNumber?: string;
-    expiryDate?: string;
-    trackingDetail?: TrackingDetail;
-    notes?: string;
-    publicId?: string;
-  },
-) {
-  const now = Date.now();
-  const publicId =
-    input.publicId ??
-    allocatePublicId(db, "inventoryStockMovements");
-  await db.insert(inventoryStockMovements).values({
-    publicId,
-    inventoryItemId: itemPublicId,
-    movementType: input.movementType,
-    quantity: sanitizeQuantity(input.quantity),
-    stockBefore: input.stockBefore ?? null,
-    stockAfter: input.stockAfter ?? null,
-    unitCost: input.unitCost ?? null,
-    referenceType: input.referenceType,
-    referenceId: input.referenceId !== undefined && input.referenceId !== null ? String(input.referenceId) : null,
-    batchNumber: toOptionalString(input.batchNumber),
-    expiryDate: toOptionalString(input.expiryDate),
-    trackingDetail: input.trackingDetail?.serials || input.trackingDetail?.lots ? input.trackingDetail : null,
-    notes: toOptionalString(input.notes),
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
-  });
-  const [row] = await db
-    .select()
-    .from(inventoryStockMovements)
-    .where(and(eq(inventoryStockMovements.publicId, publicId)))
-    .limit(1);
-  return row ?? null;
-}
-
 const DEFAULT_UNIT = "pcs";
 
 export const listInventoryItems = defineHandler(async ({ db, session, args }) => {
@@ -463,7 +391,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       const categoryId = args.categoryId ? normalizePublicId(String(args.categoryId)) : null;
       const primarySupplierId = args.primarySupplierId ? normalizePublicId(String(args.primarySupplierId)) : null;
-      const existing = requestedId ? await findLive(tx, inventoryItems, requestedId) : null;
+      const existing = requestedId ? await findForUpsert(tx, inventoryItems, requestedId, expectedVersion) : null;
       const category = categoryId ? await findLive(tx, inventoryCategories, categoryId) : null;
       if (categoryId && !category) throw new HttpError(404, "Category not found");
       const primarySupplier = primarySupplierId ? await findLive(tx, inventorySuppliers, primarySupplierId) : null;
@@ -496,44 +424,19 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
         allocatePublicId(tx, "inventoryItems");
       const now = Date.now();
       if (existing) {
-        const updated = await tx
-          .update(inventoryItems)
-          .set({
-            ...payload,
-            ...(locationId !== undefined ? { locationId } : {}),
-            deletedAt: null,
-            updatedAt: now,
-            version: atomicVersionIncrement(inventoryItems.version),
-          })
-          .where(
-            and(
-              eq(inventoryItems.id, existing.id),
-              isNull(inventoryItems.deletedAt),
-              ...(expectedVersion == null ? [] : [eq(inventoryItems.version, expectedVersion)]),
-            ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findLive(tx, inventoryItems, publicId),
-            safeCurrent: (current) => ({
-              id: current.publicId,
-              sku: current.sku,
-              name: current.itemName,
-              version: current.version,
-            }),
-          });
-        }
+        await updateVersioned(tx, inventoryItems, existing, expectedVersion, {
+          ...payload,
+          ...(locationId !== undefined ? { locationId } : {}),
+        });
       } else {
-        if (expectedVersion != null) throw new HttpError(409, "The inventory item no longer exists");
         await tx.insert(inventoryItems).values({
           publicId,
           createdAt: now,
           locationId: locationId ?? (await resolveLocation(tx, undefined)),
           ...buildCreateSyncFields({ now }),
           ...payload,
+          // The initial movement below brings its stock in.
+          currentStock: 0,
         });
       }
       // The item suppliers sent replace the item's.
@@ -569,13 +472,12 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
         }
       }
       if (!existing && payload.currentStock > 0) {
-        await createMovementRecord(tx, publicId, {
+        await moveStock(tx, (await findLive(tx, inventoryItems, publicId))!, {
           movementType: "initial",
-          quantity: payload.currentStock,
-          stockBefore: 0,
-          stockAfter: payload.currentStock,
+          delta: payload.currentStock,
           unitCost: payload.costPrice,
           referenceType: "manual",
+          referenceId: null,
           notes: "Initial stock",
         });
       }
@@ -730,10 +632,7 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
       if (source.locationId === toLocationId) {
         throw new HttpError(409, "The item is already at that location");
       }
-      const sourceBefore = Number(source.currentStock ?? 0);
-      const sourceAfter = sanitizeQuantity(sourceBefore - quantity);
-      assertStockAvailable(source, sourceAfter);
-      const [destination] = await tx
+      const [existingDestination] = await tx
         .select()
         .from(inventoryItems)
         .where(
@@ -744,111 +643,50 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
           ),
         )
         .limit(1);
-      const now = Date.now();
       const notes = toOptionalString(args.notes);
-      const destinationPublicId =
-        destination?.publicId ??
-        allocatePublicId(tx, "inventoryItems");
       const outMovementId = allocatePublicId(tx, "inventoryStockMovements");
-      const sourceUpdated = await tx
-        .update(inventoryItems)
-        .set({
-          currentStock: sourceAfter,
-          updatedAt: now,
-          version: atomicVersionIncrement(inventoryItems.version),
-        })
-        .where(
-          and(
-            eq(inventoryItems.id, source.id),
-            isNull(inventoryItems.deletedAt),
-            ...(expectedVersion == null ? [] : [eq(inventoryItems.version, expectedVersion)]),
-          ),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: sourceUpdated,
-          expectedVersion,
-          loadCurrent: () => findLive(tx, inventoryItems, source.publicId),
-          safeCurrent: (current) => ({ id: current.publicId, version: current.version, stock: current.currentStock }),
-        });
-      }
-
-      const destBefore = Number(destination?.currentStock ?? 0);
-      if (destination) {
-        await tx
-          .update(inventoryItems)
-          .set({
-            currentStock: sanitizeQuantity(destBefore + quantity),
-            updatedAt: now,
-            version: atomicVersionIncrement(inventoryItems.version),
-          })
-          .where(
-            and(
-              eq(inventoryItems.id, destination.id),
-              isNull(inventoryItems.deletedAt),
-            ),
-          );
-      } else {
-        await tx.insert(inventoryItems).values({
-          publicId: destinationPublicId,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
-          sku: source.sku,
-          barcode: source.barcode,
-          barcodeType: source.barcodeType,
-          itemName: source.itemName,
-          itemNameEn: source.itemNameEn,
-          itemDescription: source.itemDescription,
-          categoryId: source.categoryId,
-          primarySupplierId: source.primarySupplierId,
-          locationId: toLocationId,
-          unitOfMeasure: source.unitOfMeasure,
-          costPrice: source.costPrice,
-          retailPrice: source.retailPrice,
-          wholesalePrice: source.wholesalePrice,
-          currentStock: quantity,
-          minimumStock: source.minimumStock,
-          reorderQuantity: source.reorderQuantity,
-          weightKg: source.weightKg,
-          trackStock: source.trackStock,
-          allowNegativeStock: source.allowNegativeStock,
-          trackingMode: source.trackingMode,
-          warrantyMonths: source.warrantyMonths,
-          isActive: true,
-        });
-      }
+      // A destination without the item gets a copy of it, at no stock until the transfer arrives.
+      const destination = existingDestination ?? (await tx.insert(inventoryItems).values({
+        publicId: allocatePublicId(tx, "inventoryItems"),
+        createdAt: Date.now(),
+        ...buildCreateSyncFields({ now: Date.now() }),
+        sku: source.sku,
+        barcode: source.barcode,
+        barcodeType: source.barcodeType,
+        itemName: source.itemName,
+        itemNameEn: source.itemNameEn,
+        itemDescription: source.itemDescription,
+        categoryId: source.categoryId,
+        primarySupplierId: source.primarySupplierId,
+        locationId: toLocationId,
+        unitOfMeasure: source.unitOfMeasure,
+        costPrice: source.costPrice,
+        retailPrice: source.retailPrice,
+        wholesalePrice: source.wholesalePrice,
+        currentStock: 0,
+        minimumStock: source.minimumStock,
+        reorderQuantity: source.reorderQuantity,
+        weightKg: source.weightKg,
+        trackStock: source.trackStock,
+        allowNegativeStock: source.allowNegativeStock,
+        trackingMode: source.trackingMode,
+        warrantyMonths: source.warrantyMonths,
+        isActive: true,
+      }).returning())[0]!;
+      const destinationPublicId = destination.publicId;
+      // Refused here, before the serials or lots move, when the source lacks the stock.
+      assertStockAvailable(source, sanitizeQuantity(Number(source.currentStock ?? 0) - quantity));
       // The same serials or lots leave the source and arrive at the destination.
       const trackingDetail = transferTracked(tx, {
         sourceItem: source,
-        destItem: { ...source, publicId: destinationPublicId },
+        destItem: destination,
         quantity,
         detail: requestedDetail(args),
         refId: outMovementId,
       });
-      await createMovementRecord(tx, source.publicId, {
-        movementType: "transfer_out",
-        quantity: -quantity,
-        stockBefore: sourceBefore,
-        stockAfter: sourceAfter,
-        unitCost: source.costPrice,
-        referenceType: "transfer",
-        referenceId: outMovementId,
-        trackingDetail,
-        notes,
-        publicId: outMovementId,
-      });
-      await createMovementRecord(tx, destinationPublicId, {
-        movementType: "transfer_in",
-        quantity,
-        stockBefore: destBefore,
-        stockAfter: destBefore + quantity,
-        unitCost: source.costPrice,
-        referenceType: "transfer",
-        referenceId: outMovementId,
-        trackingDetail,
-        notes,
-      });
+      const transfer = { unitCost: source.costPrice, referenceType: "transfer", referenceId: outMovementId, trackingDetail, notes };
+      await moveStock(tx, source, { ...transfer, movementType: "transfer_out", delta: -quantity, expectedVersion, movementId: outMovementId });
+      await moveStock(tx, destination, { ...transfer, movementType: "transfer_in", delta: quantity });
       const updatedSource = (await findLive(tx, inventoryItems, source.publicId))!;
       const updatedDestination = (await findLive(tx, inventoryItems, destinationPublicId))!;
       await logEntityActivity(
@@ -861,7 +699,7 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
           sourceStock: Number(updatedSource.currentStock ?? 0),
           destinationItemId: updatedDestination.publicId,
           destinationStock: Number(updatedDestination.currentStock ?? 0),
-          destinationCreated: !destination,
+          destinationCreated: !existingDestination,
           transferReference: outMovementId,
         },
       };
@@ -1021,33 +859,6 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
         const countedQuantity = sanitizeQuantity(input.countedQuantity);
         const varianceQuantity = sanitizeQuantity(countedQuantity - expectedQuantity);
         const itemExpectedVersion = input.expectedVersion ?? (prepared.length === 1 ? expectedVersion : undefined);
-        const updated = await tx
-          .update(inventoryItems)
-          .set({
-            currentStock: countedQuantity,
-            version: atomicVersionIncrement(inventoryItems.version),
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(inventoryItems.id, item.id),
-              ...(itemExpectedVersion == null ? [] : [eq(inventoryItems.version, Number(itemExpectedVersion))]),
-            ),
-          )
-          .returning();
-        if (itemExpectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion: Number(itemExpectedVersion),
-            loadCurrent: () => findLive(tx, inventoryItems, item.publicId),
-            safeCurrent: (current) => ({
-              id: current.publicId,
-              currentStock: current.currentStock,
-              version: current.version,
-              deletedAt: current.deletedAt,
-            }),
-          });
-        }
         await tx.insert(inventoryStockCountItems).values({
           publicId: String(input.countItemId),
           stockCountId: count.publicId,
@@ -1061,18 +872,19 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
           ...buildCreateSyncFields({ now }),
         });
         if (varianceQuantity !== 0) {
-          const movement = await createMovementRecord(tx, item.publicId, {
+          const { movement } = await moveStock(tx, item, {
             movementType: "adjustment",
-            quantity: varianceQuantity,
-            stockBefore: expectedQuantity,
-            stockAfter: countedQuantity,
+            delta: varianceQuantity,
+            expectedVersion: itemExpectedVersion == null ? undefined : Number(itemExpectedVersion),
+            movementId: input.movementId ? String(input.movementId) : undefined,
             unitCost: item.costPrice,
             referenceType: "stock_count",
             referenceId: count.publicId,
             notes: toOptionalString(input.notes) ?? toOptionalString(args.notes),
-            publicId: input.movementId ? String(input.movementId) : undefined,
           });
-          if (movement) mappedMovements.push(mapMovement(movement, item.publicId));
+          mappedMovements.push(mapMovement(movement, item.publicId));
+        } else {
+          assertVersion(item, itemExpectedVersion == null ? undefined : Number(itemExpectedVersion));
         }
         const patched = await findLive(tx, inventoryItems, item.publicId);
         if (patched) {
@@ -1175,27 +987,18 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
         const now = Date.now();
         const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
-        const publicId =
-          existing?.publicId ?? allocatePublicId(tx, "inventoryItems");
-        if (existing) {
-          await tx
-            .update(inventoryItems)
-            .set({ currentStock: quantity, updatedAt: now, version: atomicVersionIncrement(inventoryItems.version) })
-            .where(eq(inventoryItems.id, existing.id));
-        } else {
-          await tx.insert(inventoryItems).values({
-            publicId,
-            createdAt: now,
-            locationId,
-            ...buildCreateSyncFields({ now }),
-            ...itemFields({ ...fields, currentStock: quantity }, null),
-          });
-        }
-        await createMovementRecord(tx, publicId, {
+        // A new item starts at no stock: the opening movement brings its stock in.
+        const target = existing ?? (await tx.insert(inventoryItems).values({
+          publicId: allocatePublicId(tx, "inventoryItems"),
+          createdAt: now,
+          locationId,
+          ...buildCreateSyncFields({ now }),
+          ...itemFields({ ...fields, currentStock: 0 }, null),
+        }).returning())[0]!;
+        const publicId = target.publicId;
+        await moveStock(tx, target, {
           movementType: "initial",
-          quantity,
-          stockBefore: Number(existing?.currentStock ?? 0),
-          stockAfter: quantity,
+          delta: quantity - Number(target.currentStock ?? 0),
           unitCost: fields.costPrice,
           referenceType: "import",
           referenceId: String(args.clientMutationId),
