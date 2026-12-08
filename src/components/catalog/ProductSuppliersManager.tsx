@@ -1,22 +1,15 @@
-import { useEffect, useId, useMemo, useState } from "react";
-import { PlusIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { useEffect, useState } from "react";
+import { PlusIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
-import { EntityPicker } from "@/components/ui/entity-picker";
-import { supplierOption } from "@/components/suppliers/supplier-picker";
-import { Field, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
+import { SupplierLinkCard, type SupplierLinkDraft } from "@/components/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import { Input } from "@/components/ui/input";
-import { MoneyInput } from "@/components/ui/money-input";
-import { Switch } from "@/components/ui/switch";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { chooseOnly } from "@/lib/single-choice";
 import {
   getInventorySuppliers,
   getProductSuppliers,
@@ -63,14 +56,11 @@ const isPersistedLink = (link: EditableProductSupplierLink) =>
 export default function ProductSuppliersManager({
   product,
 }: ProductSuppliersManagerProps) {
-  const uid = useId();
   const { toast } = useToast();
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [links, setLinks] = useState<EditableProductSupplierLink[]>([]);
   const [suppliers, setSuppliers] = useState<InventorySupplier[]>([]);
-  const supplierOptions = useMemo(() => suppliers.map(supplierOption), [suppliers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,23 +100,20 @@ export default function ProductSuppliersManager({
     };
   }, [product, toast]);
 
-  const updateLink = (
-    localId: string,
-    patch: Partial<EditableProductSupplierLink>,
-  ) => {
-    setLinks((current) =>
-      current.map((link) =>
-        link.localId === localId
-          ? {
-              ...link,
-              ...patch,
-            }
-          : patch.isPrimary
-            ? { ...link, isPrimary: false }
-            : link,
-      ),
-    );
+  const updateLink = (localId: string, patch: Partial<EditableProductSupplierLink>) => {
+    setLinks((current) => {
+      const index = current.findIndex((link) => link.localId === localId);
+      const next = current.map((link, i) => (i === index ? { ...link, ...patch } : link));
+      return patch.isPrimary ? chooseOnly(next, index, "isPrimary") : next;
+    });
   };
+
+  /** The card's fields as this link's: the flag is `isPrimary` here, and the supplier brings its name. */
+  const fromDraft = ({ preferred, ...patch }: Partial<SupplierLinkDraft>): Partial<EditableProductSupplierLink> => ({
+    ...patch,
+    ...(preferred === undefined ? {} : { isPrimary: preferred }),
+    ...(patch.supplierId === undefined ? {} : { supplierName: suppliers.find((row) => row.id === patch.supplierId)?.name ?? "" }),
+  });
 
   const persistLink = async (
     localId: string,
@@ -258,150 +245,17 @@ export default function ProductSuppliersManager({
         }
       >
         {links.map((link, index) => (
-          <div
+          <SupplierLinkCard
             key={link.localId}
-            role="group"
-            aria-label={`${t("Supplier")} #${index + 1}`}
-            className="kleaf-subpanel space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-control font-medium text-foreground">
-                {t("Supplier")} #{index + 1}
-                {link.isPrimary && (
-                  <Badge icon={StarIcon} tone="info">
-                    {t("Preferred")}
-                  </Badge>
-                )}
-              </p>
-              <DataTableIconActionButton
-                type="button"
-                tone="danger"
-                holdToConfirm={isPersistedLink(link)}
-                holdLabel={t("Hold to remove supplier")}
-                onClick={() => void handleRemoveSupplier(link.localId)}
-                aria-label={t("Remove supplier")}
-                disabled={isSaving}
-              >
-                <TrashIcon />
-              </DataTableIconActionButton>
-            </div>
-
-            <FieldRow>
-              <EntityPicker
-                label={t("Supplier")}
-                options={supplierOptions}
-                value={link.supplierId || ""}
-                onChange={(value) => {
-                  const supplier = suppliers.find((row) => row.id === value);
-                  const nextLink = {
-                    ...link,
-                    supplierId: value,
-                    supplierName: supplier?.name ?? "",
-                  };
-                  updateLink(link.localId, nextLink);
-                  void persistLink(link.localId, nextLink);
-                }}
-                placeholder={t("Select supplier")}
-              />
-
-              <Field>
-                <FieldLabel htmlFor={`${uid}-supplier-sku-${link.localId}`}>{t("Supplier SKU")}</FieldLabel>
-                <Input
-                  id={`${uid}-supplier-sku-${link.localId}`}
-                  value={link.supplierSku || ""}
-                  onChange={(event) =>
-                    updateLink(link.localId, {
-                      supplierSku: event.target.value,
-                    })
-                  }
-                  onBlur={() => void persistLink(link.localId)}
-                  placeholder={t("Supplier's product code")}
-                  maxLength={100}
-                />
-              </Field>
-            </FieldRow>
-
-            <FieldRow columns={3}>
-              <Field>
-                <FieldLabel htmlFor={`${uid}-supplier-cost-${link.localId}`}>{t("Cost Price")}</FieldLabel>
-                <MoneyInput
-                  id={`${uid}-supplier-cost-${link.localId}`}
-                  currencyCode={organizationCurrency}
-                  min="0"
-                  max="99999999.99"
-                  step="0.01"
-                  value={link.costPrice || ""}
-                  onChange={(event) =>
-                    updateLink(link.localId, {
-                      costPrice: event.target.value
-                        ? parseFloat(event.target.value)
-                        : undefined,
-                    })
-                  }
-                  onBlur={() => void persistLink(link.localId)}
-                  placeholder="0.00"
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor={`${uid}-supplier-lead-${link.localId}`}>{t("Lead Time (days)")}</FieldLabel>
-                <Input
-                  id={`${uid}-supplier-lead-${link.localId}`}
-                  type="number"
-                  min="0"
-                  max="3650"
-                  value={link.leadTimeDays || ""}
-                  onChange={(event) =>
-                    updateLink(link.localId, {
-                      leadTimeDays: event.target.value
-                        ? parseInt(event.target.value, 10)
-                        : undefined,
-                    })
-                  }
-                  onBlur={() => void persistLink(link.localId)}
-                  placeholder="0"
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor={`${uid}-supplier-moq-${link.localId}`}>{t("Min Order Qty")}</FieldLabel>
-                <Input
-                  id={`${uid}-supplier-moq-${link.localId}`}
-                  type="number"
-                  min="1"
-                  max="999999"
-                  value={link.minimumOrderQty || ""}
-                  onChange={(event) =>
-                    updateLink(link.localId, {
-                      minimumOrderQty: event.target.value
-                        ? parseInt(event.target.value, 10)
-                        : undefined,
-                    })
-                  }
-                  onBlur={() => void persistLink(link.localId)}
-                  placeholder="1"
-                />
-              </Field>
-            </FieldRow>
-
-            <FieldToggle
-              htmlFor={`preferred-product-supplier-${link.localId}`}
-              label={t("Preferred Supplier")}
-            >
-              <Switch
-                id={`preferred-product-supplier-${link.localId}`}
-                checked={link.isPrimary || false}
-                onCheckedChange={(checked) => {
-                  const nextLink = {
-                    ...link,
-                    isPrimary: checked,
-                  };
-                  updateLink(link.localId, nextLink);
-                  void persistLink(link.localId, nextLink);
-                }}
-              />
-            </FieldToggle>
-          </div>
+            index={index}
+            link={{ ...link, preferred: link.isPrimary }}
+            suppliers={suppliers}
+            onChange={(patch) => updateLink(link.localId, fromDraft(patch))}
+            onCommit={(patch) => void persistLink(link.localId, patch ? { ...link, ...fromDraft(patch) } : undefined)}
+            onRemove={() => void handleRemoveSupplier(link.localId)}
+            holdToConfirm={isPersistedLink(link)}
+            disabled={isSaving}
+          />
         ))}
       </EditableCollectionSection>
     </div>

@@ -30,6 +30,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
+import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { measureAsync } from "@/lib/performanceMarks";
 import { PlusIcon, TrashIcon, StarIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -178,33 +179,18 @@ const SupplierDialog = ({
     ]);
   };
 
-  const handleRemoveContact = (index: number) => {
-    const newContacts = contacts.filter((_, i) => i !== index);
-    // If removed contact was primary, make first contact primary
-    if (contacts[index].isPrimary && newContacts.length > 0) {
-      newContacts[0].isPrimary = true;
-    }
-    setContacts(newContacts);
-  };
+  const handleRemoveContact = (index: number) => setContacts(removeKeepingChoice(contacts, index, "isPrimary"));
 
   const handleContactChange = <K extends keyof InventorySupplierContact>(
     index: number,
     field: K,
     value: InventorySupplierContact[K]
   ) => {
-    const newContacts = [...contacts];
     if (field === "isPrimary" && value === true) {
-      // Only one contact can be primary
-      newContacts.forEach((c, i) => {
-        c.isPrimary = i === index;
-      });
-    } else {
-      newContacts[index] = {
-        ...newContacts[index],
-        [field]: value,
-      };
+      setContacts(chooseOnly(contacts, index, "isPrimary"));
+      return;
     }
-    setContacts(newContacts);
+    setContacts(contacts.map((contact, i) => (i === index ? { ...contact, [field]: value } : contact)));
   };
 
   const taxIdHint = taxIdWarning(country, taxId);

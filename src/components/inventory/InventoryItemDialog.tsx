@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/select";
 import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { Badge } from "@/components/ui/badge";
@@ -40,9 +39,11 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { PlusIcon, FloppyDiskIcon, TrashIcon, StarIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
+import { SupplierLinkCard } from "@/components/suppliers/SupplierLinkCard";
+import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { sanitizeText } from "@/lib/sanitize";
 import {
   catalogManualTemplateSchema,
@@ -60,7 +61,7 @@ import CatalogManualTemplateFields, {
   type CatalogManualTemplateState,
 } from "@/components/catalog/CatalogManualTemplateFields";
 import { useLocationPicker } from "@/components/locations/location-picker";
-import { supplierOption, supplierQuickAdd } from "@/components/suppliers/supplier-picker";
+import { supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -298,35 +299,6 @@ const InventoryItemDialog = ({
         isPreferred: suppliers.length === 0,
       },
     ]);
-  };
-
-  const handleRemoveSupplier = (index: number) => {
-    const newSuppliers = suppliers.filter((_, i) => i !== index);
-    // If removed supplier was preferred, make first one preferred
-    if (suppliers[index].isPreferred && newSuppliers.length > 0) {
-      newSuppliers[0].isPreferred = true;
-    }
-    setSuppliers(newSuppliers);
-  };
-
-  const handleSupplierChange = <K extends keyof InventoryItemSupplier>(
-    index: number,
-    field: K,
-    value: InventoryItemSupplier[K]
-  ) => {
-    const newSuppliers = [...suppliers];
-    if (field === "isPreferred" && value === true) {
-      // Only one supplier can be preferred
-      newSuppliers.forEach((s, i) => {
-        s.isPreferred = i === index;
-      });
-    } else {
-      newSuppliers[index] = {
-        ...newSuppliers[index],
-        [field]: value,
-      };
-    }
-    setSuppliers(newSuppliers);
   };
 
   const handleManualTemplateChange = <K extends keyof CatalogManualTemplateState>(
@@ -1037,117 +1009,20 @@ const InventoryItemDialog = ({
               }
             >
               {suppliers.map((supplier, index) => (
-                <div
+                <SupplierLinkCard
                   key={index}
-                  role="group"
-                  aria-label={`${t("Supplier")} #${index + 1}`}
-                  className="kleaf-subpanel space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="flex items-center gap-2 text-control font-medium text-foreground">
-                      {t("Supplier")} #{index + 1}
-                      {supplier.isPreferred && (
-                        <Badge icon={StarIcon} tone="info">
-                          {t("Preferred")}
-                        </Badge>
-                      )}
-                    </p>
-                    <DataTableIconActionButton
-                      type="button"
-                      tone="danger"
-                      onClick={() => handleRemoveSupplier(index)}
-                      aria-label={t("Remove supplier")}
-                    >
-                      <TrashIcon />
-                    </DataTableIconActionButton>
-                  </div>
-
-                  <FieldRow>
-                    <EntityPicker
-                      label={t("Supplier")}
-                      options={availableSuppliers.map(supplierOption)}
-                      value={supplier.supplierId || ""}
-                      onChange={(v) => handleSupplierChange(index, "supplierId", v)}
-                      placeholder={t("Select supplier")}
-                    />
-                    <Field>
-                      <FieldLabel htmlFor={`${uid}-supplier-sku-${index}`}>{t("Supplier SKU")}</FieldLabel>
-                      <Input
-                        id={`${uid}-supplier-sku-${index}`}
-                        value={supplier.supplierSku || ""}
-                        onChange={(e) => handleSupplierChange(index, "supplierSku", e.target.value)}
-                        placeholder={t("Supplier's product code")}
-                        maxLength={100}
-                      />
-                    </Field>
-                  </FieldRow>
-
-                  <FieldRow columns={3}>
-                    <Field>
-                      <FieldLabel htmlFor={`${uid}-supplier-cost-${index}`}>{t("Cost Price")}</FieldLabel>
-                      <MoneyInput
-                        id={`${uid}-supplier-cost-${index}`}
-                        currencyCode={organizationCurrency}
-                        min="0"
-                        max="99999999.99"
-                        step="0.01"
-                        value={supplier.costPrice || ""}
-                        onChange={(e) =>
-                          handleSupplierChange(
-                            index,
-                            "costPrice",
-                            e.target.value ? parseFloat(e.target.value) : undefined,
-                          )
-                        }
-                        placeholder="0.00"
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor={`${uid}-supplier-lead-${index}`}>{t("Lead Time (days)")}</FieldLabel>
-                      <Input
-                        id={`${uid}-supplier-lead-${index}`}
-                        type="number"
-                        min="0"
-                        max="3650"
-                        value={supplier.leadTimeDays || ""}
-                        onChange={(e) =>
-                          handleSupplierChange(
-                            index,
-                            "leadTimeDays",
-                            e.target.value ? parseInt(e.target.value) : undefined,
-                          )
-                        }
-                        placeholder="0"
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor={`${uid}-supplier-moq-${index}`}>{t("Min Order Qty")}</FieldLabel>
-                      <Input
-                        id={`${uid}-supplier-moq-${index}`}
-                        type="number"
-                        min="1"
-                        max="999999"
-                        value={supplier.minimumOrderQty || ""}
-                        onChange={(e) =>
-                          handleSupplierChange(
-                            index,
-                            "minimumOrderQty",
-                            e.target.value ? parseInt(e.target.value) : undefined,
-                          )
-                        }
-                        placeholder="1"
-                      />
-                    </Field>
-                  </FieldRow>
-
-                  <FieldToggle htmlFor={`${uid}-preferred-${index}`} label={t("Preferred Supplier")}>
-                    <Switch
-                      id={`${uid}-preferred-${index}`}
-                      checked={supplier.isPreferred || false}
-                      onCheckedChange={(checked) => handleSupplierChange(index, "isPreferred", checked)}
-                    />
-                  </FieldToggle>
-                </div>
+                  index={index}
+                  link={{ ...supplier, preferred: supplier.isPreferred }}
+                  suppliers={availableSuppliers}
+                  onChange={({ preferred, ...patch }) =>
+                    setSuppliers(
+                      preferred
+                        ? chooseOnly(suppliers, index, "isPreferred")
+                        : suppliers.map((row, i) => (i === index ? { ...row, ...patch, ...(preferred === false && { isPreferred: false }) } : row)),
+                    )
+                  }
+                  onRemove={() => setSuppliers(removeKeepingChoice(suppliers, index, "isPreferred"))}
+                />
               ))}
             </EditableCollectionSection>
           )}
