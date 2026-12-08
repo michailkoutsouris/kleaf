@@ -68,7 +68,7 @@ Read before you change anything:
   `RpcName`, so a missing or extra one does not compile).
 - **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
   ORM's SQLite dialect: the tables are `service/src/local/schema.ts`, the
-  migrations `service/drizzle-local/` (see "Local service" below).
+  migrations `service/drizzle/` (see "Local service" below).
 - **Desktop shell:** Electron in `desktop/` (see "Desktop shell" below); the
   dev HTTP adapter and the MCP bridge are the other surfaces over the same
   local service.
@@ -179,7 +179,7 @@ later browser view are thin adapters over it. Its interface is
   connection's settings.
 - Upgrades (`src/local/upgrade.ts`, spec stories 19, 141, 142). A business
   file's schema version is the row count of `__drizzle_migrations` (one row
-  per applied migration of `service/drizzle-local/`; the table Drizzle's
+  per applied migration of `service/drizzle/`; the table Drizzle's
   migrator kept, so every business file has it). Every open (create, unlock,
   restore) first refuses, writing nothing, a file from a newer version
   (`BUSINESS_FILE_TOO_NEW`, asks for an update), one whose first migration is
@@ -1014,7 +1014,7 @@ from (`src/local/folder-look.ts`, no records): a hidden, system `desktop.ini`
 (the running program's icon, "kleaf business file" as its tip) in a
 folder marked system, so Explorer reads it, or a `.directory` file for KDE.
 A failure there is logged, never thrown. The packaged app ships
-`service/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
+`service/drizzle/` (the migrations) and unpacks the `better-sqlite3` addon.
 
 **The sample business file** (`src/local/sample-business.ts`, spec story 145):
 `bun run sample [folder] [--seed <n>] [--date <YYYY-MM-DD>]` (`scripts/sample-business.ts`,
@@ -1041,19 +1041,19 @@ the app, and the dashboard and module pages show it).
    adds `locationReference(...)`, the foreign key to the location's LOC-
    publicId. A table with a currency stores the business currency
    (`settings.currency`) when a request names none, never a default one.
-   Run `bun run db:generate:local`. The chain only grows at the
+   Run `bun run db:generate`. The chain only grows at the
    end: never edit or reorder a migration that has shipped, since a file's
    schema version is how many it has applied.
 2. In the route file, import the schema from `../local/schema`, `Db` from
-   `../local/database`, `runMutation`, `lockMutationResources` and
-   `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
-   `../local/activity`, `guardDelete` from `../local/deleteGuard` (delete
-   handlers), `requireLocation` / `resolveRequiredLocation` from `./locations`,
-   and `LocalRpcHandler` from `./types`. `pool` always comes from dispatch. A
-   check on a constraint violation uses `sqlState()` (`lib/mutation-races.ts`),
-   which reads SQLite's unique and foreign-key violations as `23505` and
-   `23503`. Dates of today and periods go through `businessToday(session)` and
-   friends.
+   `../local/database`, `runMutation` and `atomicVersionIncrement` from
+   `../local/mutations`, `logEntityActivity` from `../local/activity`,
+   `guardDelete` from `../local/deleteGuard` (delete handlers),
+   `requireLocation` / `resolveRequiredLocation` from `./locations`, and
+   `LocalRpcHandler` from `./types`. `pool` always comes from dispatch. Check
+   for a duplicate or a missing reference with a read inside the mutation's
+   write transaction (nothing else writes the file meanwhile) and throw an
+   `RpcError`, rather than catching a constraint violation. Dates of today and periods go through
+   `businessToday(session)` and friends.
 3. Declare each RPC in `src/shared/rpc-catalogue.ts` (kind, and its agent
    area/`agent: false`/`money`/`getter`), then spread the module's handler
    table (`satisfies RpcTable<RpcHandler>`) into `localRpcHandlers` in
@@ -1205,7 +1205,7 @@ suite in `desktop/e2e/` (English UI; `KLEAF_USER_DATA_DIR` isolates a run).
 **Packaging** (`bun run desktop:package`, add `--x64` or `--arm64`): `node
 desktop/build.mjs desktop/build/app` stages the app with the repository's
 layout (the service bundled apart from the SQLite addon, `dist/`,
-`service/drizzle-local/`, the addon's JavaScript and prebuilds), then
+`service/drizzle/`, the addon's JavaScript and prebuilds), then
 electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg (+ the
 zip macOS updates from), NSIS or AppImage + deb + rpm installers in
 `desktop/build/release/`, with the GitHub Releases update metadata
@@ -1486,12 +1486,13 @@ decides or overrides it.
 
 ## Routing & naming
 
-Canonical route families: `/operations/*`, `/dashboard`. Legacy `/services/*`
-redirects exist intentionally. There is no Operations page: the sidebar lists
-every module in groups (`src/lib/navigation.ts`), and `/operations` itself
-redirects to the dashboard. Procurement is **Suppliers & Orders**. `/core` redirects to
-`/operations/suppliers-orders`, whose **Expenses** tab holds header-only purchase
-orders. Do not reintroduce a `/core` page or older labels.
+The routes are `/dashboard`, `/operations/<module>` and
+`/settings/organization`; `/` opens the dashboard. There are no legacy
+redirects: any other path, `/operations` included, shows Not found. There is no
+Operations page: the sidebar lists every module in groups
+(`src/lib/navigation.ts`). Procurement is **Suppliers & Orders**
+(`/operations/suppliers-orders`), whose **Expenses** tab holds header-only
+purchase orders. Do not reintroduce a `/core` page or older labels.
 
 ## ID & identity conventions
 

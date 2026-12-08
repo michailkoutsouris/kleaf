@@ -13,7 +13,7 @@ export const desktopBundles = (root, staged) => [
   { ...common, entryPoints: ["desktop/main.ts"], outfile: join(root, "desktop/build/main.cjs"), format: "cjs", external: ["electron"] },
   { ...common, entryPoints: ["desktop/preload.ts"], outfile: join(root, "desktop/build/preload.cjs"), format: "cjs", external: ["electron"] },
   // Two levels under service/, like service/src/local/service.ts: its migrations
-  // folder (../../drizzle-local) and its packages then resolve as from service/.
+  // folder (../../drizzle) and its packages then resolve as from service/.
   {
     ...common,
     entryPoints: ["desktop/service-process.ts"],

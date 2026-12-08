@@ -37,7 +37,6 @@ export interface LeadActivityRecord {
   kind: LeadActivityKind;
   body: string | null;
   happenedAt: number;
-  createdByUserId: string | null;
   createdAt: number;
 }
 

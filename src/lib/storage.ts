@@ -195,7 +195,7 @@ export interface StoreCatalogItem {
   itemType: ProductServiceItemType;
   unitLabel: string;
   isActive: boolean;
-  isPotentialSale?: boolean;
+  isAppointmentTopic?: boolean;
   appointmentDurationMinutes?: number | null;
   bookableOnline?: boolean;
   notes?: string | null;
@@ -240,7 +240,7 @@ interface CatalogItemCreatePayload extends CatalogItemFormValues {
   templateId?: string;
   template?: ProductServiceTemplate;
   manualTemplate?: ManualTemplatePayload;
-  isPotentialSale?: boolean;
+  isAppointmentTopic?: boolean;
   isMadeInHouse?: boolean;
   appointmentDurationMinutes?: number | null;
   bookableOnline?: boolean;
@@ -248,7 +248,7 @@ interface CatalogItemCreatePayload extends CatalogItemFormValues {
 
 type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
   isActive?: boolean;
-  isPotentialSale?: boolean;
+  isAppointmentTopic?: boolean;
   isMadeInHouse?: boolean;
   appointmentDurationMinutes?: number | null;
   bookableOnline?: boolean;
@@ -758,8 +758,8 @@ export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
     "product") as ProductServiceItemType,
   unitLabel: String(row.unitLabel ?? row.unit_label ?? "pcs"),
   isActive: toBoolean(row.isActive ?? row.is_active, true),
-  isPotentialSale: toBoolean(
-    row.isPotentialSale ?? row.is_potential_sale,
+  isAppointmentTopic: toBoolean(
+    row.isAppointmentTopic,
     true,
   ),
   appointmentDurationMinutes:
@@ -966,7 +966,7 @@ function buildLocalCatalogItem(
     itemType,
     unitLabel: payload.unitLabel,
     isActive: true,
-    isPotentialSale: payload.isPotentialSale ?? true,
+    isAppointmentTopic: payload.isAppointmentTopic ?? true,
     appointmentDurationMinutes: payload.appointmentDurationMinutes ?? null,
     bookableOnline: payload.bookableOnline ?? false,
     notes: payload.notes ?? null,
@@ -1000,7 +1000,7 @@ function buildCatalogMutationArgs(item: StoreCatalogItem) {
     unitLabel: item.unitLabel,
     notes: item.notes || undefined,
     isActive: item.isActive,
-    isPotentialSale: item.isPotentialSale ?? true,
+    isAppointmentTopic: item.isAppointmentTopic ?? true,
     appointmentDurationMinutes: item.appointmentDurationMinutes ?? undefined,
     bookableOnline: item.bookableOnline ?? false,
     isMadeInHouse: item.isMadeInHouse,
@@ -1067,7 +1067,7 @@ export const updateCatalogItem = async (
     notes:
       payload.notes !== undefined ? payload.notes ?? null : existing.notes ?? null,
     isActive: payload.isActive ?? existing.isActive,
-    isPotentialSale: payload.isPotentialSale ?? existing.isPotentialSale ?? true,
+    isAppointmentTopic: payload.isAppointmentTopic ?? existing.isAppointmentTopic ?? true,
     appointmentDurationMinutes:
       payload.appointmentDurationMinutes !== undefined
         ? payload.appointmentDurationMinutes

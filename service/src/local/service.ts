@@ -64,7 +64,7 @@ export const BUSINESS_FILE = {
 /** How many automatic backups are kept; older ones are deleted. */
 export const AUTOMATIC_BACKUPS_KEPT = 14;
 
-const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle-local", import.meta.url).href);
+const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle", import.meta.url).href);
 
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 /** "Remember on this computer": the keyring slot's secret, which only unlocks (it proves nothing else). */

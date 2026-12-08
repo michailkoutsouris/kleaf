@@ -449,7 +449,6 @@ describe("/operations/crm", () => {
               kind: "note",
               body: "Called customer",
               happenedAt: Date.now(),
-              createdByUserId: null,
               createdAt: Date.now(),
             },
           ],

@@ -115,7 +115,7 @@ type QuickCreateTarget = {
   endMinute: number;
 };
 
-const STORAGE_KEY = "kleaf:appointments:orario-schedule";
+const STORAGE_KEY = "kleaf:appointments:schedule";
 // Two pixels a minute: an hour is 120px, so a working day fits about two screens.
 const PIXELS_PER_MINUTE = 2;
 const GRID_TOP_GAP = 12;
@@ -820,7 +820,7 @@ function ScheduleGrid({
       .filter(
         (service) =>
           service.isActive !== false &&
-          service.isPotentialSale !== false &&
+          service.isAppointmentTopic !== false &&
           (!column.person.bookableServiceIds?.length ||
             column.person.bookableServiceIds.includes(service.id)),
       )

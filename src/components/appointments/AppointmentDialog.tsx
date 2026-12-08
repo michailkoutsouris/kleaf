@@ -109,7 +109,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   });
 
   const eligibleServices = useMemo(
-    () => services.filter((service) => service.isActive !== false && service.isPotentialSale !== false),
+    () => services.filter((service) => service.isActive !== false && service.isAppointmentTopic !== false),
     [services],
   );
   const selectedPerson = staff.records.find((person) => person.id === personnelId);

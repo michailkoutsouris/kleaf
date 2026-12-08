@@ -214,7 +214,7 @@ describe("/operations/reports", () => {
   });
 
   it("saves the report it shows, and deletes a saved one by its id", async () => {
-    mockQueries(RESULT, [{ publicId: "RPT-AAAA1111", name: "Spend by month", config: DEFAULT_QUERY, createdAt: 1, updatedAt: 1, createdByUserId: null }]);
+    mockQueries(RESULT, [{ publicId: "RPT-AAAA1111", name: "Spend by month", config: DEFAULT_QUERY, createdAt: 1, updatedAt: 1 }]);
     vi.mocked(saveReport).mockResolvedValue({ publicId: "RPT-BBBB2222", name: "June spend" } as never);
     vi.mocked(deleteReport).mockResolvedValue(undefined);
     renderPage();

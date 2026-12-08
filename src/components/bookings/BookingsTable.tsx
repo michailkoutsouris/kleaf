@@ -231,7 +231,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
   const table = useDataTable({
     data: bookings,
     columns,
-    getRowId: (row, index) => (row.id ? String(row.id) : `booking-${index}`),
+    getRowId: (row) => row.id,
     initialState: {
       columnVisibility: { search: false },
     },

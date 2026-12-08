@@ -42,7 +42,7 @@ export function StaffAppointmentTopicsSection({
     () =>
       topics.filter(
         (topic) =>
-          topic.isActive !== false && topic.isPotentialSale !== false,
+          topic.isActive !== false && topic.isAppointmentTopic !== false,
       ),
     [topics],
   );

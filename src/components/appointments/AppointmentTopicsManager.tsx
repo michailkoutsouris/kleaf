@@ -21,7 +21,7 @@ import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { ZeroState } from "@/components/ui/state";
 
-interface PotentialSalesManagerProps {
+interface AppointmentTopicsManagerProps {
   items: StoreCatalogItem[];
 }
 
@@ -40,16 +40,16 @@ const searchFields = (item: StoreCatalogItem) => [
 ];
 
 /** The catalog as the list of appointment topics: a switch per item says whether it can be booked. */
-const PotentialSalesManager = ({
+const AppointmentTopicsManager = ({
   items,
-}: PotentialSalesManagerProps) => {
+}: AppointmentTopicsManagerProps) => {
   const [actingId, setActingId] = useState<string | null>(null);
   const { formatAmount: formatPrice } = useOrganizationCurrency();
 
   const handleToggle = async (item: StoreCatalogItem, checked: boolean) => {
     setActingId(item.id);
     try {
-      await updateCatalogItem(item.id, { isPotentialSale: checked });
+      await updateCatalogItem(item.id, { isAppointmentTopic: checked });
       toast({
         title: checked ? t("Appointment topic enabled") : t("Appointment topic disabled"),
         description: checked
@@ -124,7 +124,7 @@ const PotentialSalesManager = ({
       },
       rowActionsColumn<StoreCatalogItem>(
         (item) => {
-          const enabled = item.isPotentialSale !== false;
+          const enabled = item.isAppointmentTopic !== false;
           return (
             <Switch
               checked={enabled}
@@ -173,4 +173,4 @@ const PotentialSalesManager = ({
   );
 };
 
-export default PotentialSalesManager;
+export default AppointmentTopicsManager;

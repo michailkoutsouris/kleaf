@@ -38,7 +38,7 @@ if (app) {
     await mkdir(join(app, target), { recursive: true });
     await cp(join(target, peerCheck), join(app, target, peerCheck));
   }
-  await cp("service/drizzle-local", join(app, "service/drizzle-local"), { recursive: true });
+  await cp("service/drizzle", join(app, "service/drizzle"), { recursive: true });
 
   // SQLite3 Multiple Ciphers, installed under the better-sqlite3 alias: its
   // JavaScript and its Node-API prebuilds, never a local compile. The builder

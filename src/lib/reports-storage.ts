@@ -82,7 +82,6 @@ export interface SavedReportRecord {
   config: ReportQuery;
   createdAt: number;
   updatedAt: number | null;
-  createdByUserId: string | null;
 }
 
 // Label maps (English keys — pass through t() in components).

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
 
-import PotentialSalesManager from "@/components/appointments/PotentialSalesManager";
+import AppointmentTopicsManager from "@/components/appointments/AppointmentTopicsManager";
 import AppointmentDialog from "@/components/appointments/AppointmentDialog";
 import ClosureDialog from "@/components/appointments/ClosureDialog";
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
@@ -62,9 +62,9 @@ type AppointmentSettingsData = {
   schedule?: ScheduleSettings;
 };
 
-type TabValue = "appointments" | "potential-sales" | "schedule-settings";
+type TabValue = "appointments" | "topics" | "schedule-settings";
 
-const VALID_TABS: TabValue[] = ["appointments", "potential-sales", "schedule-settings"];
+const VALID_TABS: TabValue[] = ["appointments", "topics", "schedule-settings"];
 
 function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
   return appointments.filter(
@@ -154,8 +154,8 @@ const AppointmentsService = () => {
     );
     return dailySeries(upcoming, (appointment) => appointment.scheduledStart, undefined, 7, addDays(businessToday(), 6));
   }, [regularAppointments, businessTimeZone]);
-  const potentialSalesCount = catalog.filter(
-    (item) => item.isPotentialSale !== false,
+  const topicCount = catalog.filter(
+    (item) => item.isAppointmentTopic !== false,
   ).length;
 
   const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
@@ -286,7 +286,7 @@ const AppointmentsService = () => {
               <TabsTrigger value="appointments" count={regularAppointments.length}>
                 {t("Appointments")}
               </TabsTrigger>
-              <TabsTrigger value="potential-sales" count={potentialSalesCount}>
+              <TabsTrigger value="topics" count={topicCount}>
                 {t("Appointment topics")}
               </TabsTrigger>
               <TabsTrigger value="schedule-settings">
@@ -308,9 +308,9 @@ const AppointmentsService = () => {
               />
             </TabsContent>
 
-            <TabsContent value="potential-sales">
-              {/* PotentialSalesManager renders this tab's own header. */}
-              <PotentialSalesManager items={catalog} />
+            <TabsContent value="topics">
+              {/* AppointmentTopicsManager renders this tab's own header. */}
+              <AppointmentTopicsManager items={catalog} />
             </TabsContent>
 
             <TabsContent value="schedule-settings">

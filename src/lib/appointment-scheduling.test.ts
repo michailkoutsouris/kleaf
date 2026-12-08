@@ -13,7 +13,7 @@ import {
 import { staffClosureApplies } from "@/shared/schedule";
 
 describe("appointment scheduling helpers", () => {
-  it("normalizes slot intervals to ORARIO's five-minute policy", () => {
+  it("normalizes slot intervals to the five-minute policy", () => {
     expect(normalizeSlotMinutes(17)).toBe(20);
     expect(normalizeSlotMinutes(1)).toBe(5);
     expect(normalizeSlotMinutes(999)).toBe(240);

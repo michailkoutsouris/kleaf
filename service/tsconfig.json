@@ -19,6 +19,6 @@
   },
   "include": [
     "src",
-    "drizzle.local.config.ts"
+    "drizzle.config.ts"
   ]
 }

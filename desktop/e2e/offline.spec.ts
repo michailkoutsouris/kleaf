@@ -357,7 +357,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
       shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
     });
 
-    await page.evaluate(() => localStorage.setItem("kleaf:appointments:orario-schedule", JSON.stringify({ view: "list" })));
+    await page.evaluate(() => localStorage.setItem("kleaf:appointments:schedule", JSON.stringify({ view: "list" })));
     await goTo(page, "/operations/appointments");
     await page.getByRole("button", { name: "Edit" }).first().click();
     const confirmation = page.getByRole("dialog", { name: "Edit Appointment" }).getByRole("group", { name: "Appointment confirmation" });

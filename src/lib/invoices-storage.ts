@@ -147,7 +147,6 @@ export type InvoiceRecord = {
   labels: InvoiceLabels;
   sourceMetadata?: InvoiceSourceMetadataItem[];
   notes?: string;
-  createdByUserId?: string;
   createdAt: number;
   updatedAt?: number;
   version?: number;
@@ -157,7 +156,6 @@ export type InvoiceRecord = {
   // Set when a create-reversal cancels the document; the legal numbered row
   // is never deleted, only voided.
   cancelledAt?: number | null;
-  cancelledByUserId?: string | null;
 };
 
 type InvoiceDraftOptions = {

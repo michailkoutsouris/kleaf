@@ -90,7 +90,7 @@ describe("storage mapping helpers", () => {
         itemType: "service",
         unitLabel: "pkg",
         isActive: false,
-        isPotentialSale: true,
+        isAppointmentTopic: true,
         appointmentDurationMinutes: null,
         bookableOnline: false,
         notes: null,

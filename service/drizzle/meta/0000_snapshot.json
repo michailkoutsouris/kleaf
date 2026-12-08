@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "898001da-0725-415f-90f6-8d4a183ef9c0",
+  "id": "4fdbbac5-0cc3-46b0-970c-42d7d119acfc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -5575,8 +5575,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "is_potential_sale": {
-          "name": "is_potential_sale",
+        "is_appointment_topic": {
+          "name": "is_appointment_topic",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -7508,13 +7508,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "technician_user_id": {
-          "name": "technician_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "technician_name": {
           "name": "technician_name",
           "type": "text",
@@ -7870,13 +7863,6 @@
         },
         "location_id": {
           "name": "location_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "assigned_technician_user_id": {
-          "name": "assigned_technician_user_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

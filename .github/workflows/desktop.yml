@@ -19,7 +19,7 @@ on:
       - "bun.lock"
       - "service/src/**"
       - "service/native/**"
-      - "service/drizzle-local/**"
+      - "service/drizzle/**"
       - "service/package.json"
       - "service/bun.lock"
       - ".github/workflows/desktop.yml"

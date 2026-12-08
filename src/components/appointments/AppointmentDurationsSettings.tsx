@@ -20,7 +20,7 @@ type Props = { services: StoreCatalogItem[] };
 export function AppointmentDurationsSettings({ services }: Props) {
   const eligible = services.filter(
     (service) =>
-      service.isActive !== false && service.isPotentialSale !== false,
+      service.isActive !== false && service.isAppointmentTopic !== false,
   );
   const [draft, setDraft] = useState<Record<string, { duration: number }>>({});
   const [saving, setSaving] = useState(false);

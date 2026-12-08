@@ -1,12 +1,12 @@
 // Upgrading a business file to this build's schema (spec stories 19, 141, 142).
 //
 // A business file records its schema version as the rows of
-// `__drizzle_migrations`, one per applied migration of service/drizzle-local.
+// `__drizzle_migrations`, one per applied migration of service/drizzle.
 // The chain starts at one baseline migration and only ever grows at the end,
 // so the row count is the version, and a file with more rows than this
 // build's chain was written by a newer version. A file whose first migration
-// is not the baseline was made before it (the hosted-era chain): there is no
-// upgrade from that format, so it is refused.
+// is not the baseline was made by an earlier version of kleaf, on the chain
+// before the baseline: there is no upgrade from that format, so it is refused.
 import type Database from "better-sqlite3";
 import { readMigrationFiles, type MigrationMeta } from "drizzle-orm/migrator";
 

@@ -296,7 +296,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           "appointments",
           "schedule",
           "service",
-          "potential sales",
+          "appointment topics",
           "operations",
         ],
         action: () => {

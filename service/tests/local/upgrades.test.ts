@@ -1,6 +1,6 @@
 // Seam 1: upgrading business files written by older versions of kleaf
 // (spec stories 19, 141 and 142). A version is its migration chain: the
-// baseline of service/drizzle-local, then migrations that only ever add at the
+// baseline of service/drizzle, then migrations that only ever add at the
 // end. This build's chain is the oldest one, so the tests play "the next
 // version" with this chain plus a migration written for the test. A file from
 // before the baseline is refused: there is no upgrade from that format.
@@ -22,7 +22,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...actual, rename: (from: string, to: string) => (fsHooks.rename ?? actual.rename)(from, to) };
 });
 
-const CHAIN = fileURLToPath(new URL("../../drizzle-local", import.meta.url));
+const CHAIN = fileURLToPath(new URL("../../drizzle", import.meta.url));
 const journal = JSON.parse(await readFile(join(CHAIN, "meta/_journal.json"), "utf8")) as {
   entries: Array<{ idx: number; when: number; tag: string }>;
 };
@@ -34,7 +34,7 @@ const LATEST = journal.entries.length;
  * (what an older version shipped), then `extra` ones written for the test.
  */
 async function migrationChain(count: number, extra: Array<{ tag: string; sql: string }> = []) {
-  const folder = join(await tempFolder(), "drizzle-local");
+  const folder = join(await tempFolder(), "drizzle");
   await mkdir(join(folder, "meta"), { recursive: true });
   const entries = journal.entries.slice(0, count);
   for (const entry of entries) {

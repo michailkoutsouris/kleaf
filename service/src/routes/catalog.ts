@@ -159,7 +159,7 @@ async function mapProduct(db: Db, item: Product) {
     itemType,
     unitLabel: item.unitLabel ?? DEFAULT_UNIT,
     isActive: item.isActive !== false,
-    isPotentialSale: item.isPotentialSale !== false,
+    isAppointmentTopic: item.isAppointmentTopic !== false,
     appointmentDurationMinutes: item.appointmentDurationMinutes ?? null,
     bookableOnline: item.bookableOnline === true,
     locationId: item.locationId ?? null,
@@ -242,7 +242,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
     itemType,
     unitLabel: toOptionalString(args.unitLabel) ?? template.unitLabel ?? DEFAULT_UNIT,
     isActive: args.isActive === undefined ? true : Boolean(args.isActive),
-    isPotentialSale: args.isPotentialSale === undefined ? true : Boolean(args.isPotentialSale),
+    isAppointmentTopic: args.isAppointmentTopic === undefined ? true : Boolean(args.isAppointmentTopic),
     appointmentDurationMinutes:
       itemType === "service" ? (appointmentMinutes(args.appointmentDurationMinutes) ?? null) : null,
     bookableOnline: itemType === "service" && args.bookableOnline === true,
@@ -327,7 +327,7 @@ const listCatalogItems = defineHandler(async ({ db, session }) => {
       itemType,
       unitLabel: item.unitLabel ?? DEFAULT_UNIT,
       isActive: item.isActive !== false,
-      isPotentialSale: item.isPotentialSale !== false,
+      isAppointmentTopic: item.isAppointmentTopic !== false,
       appointmentDurationMinutes: item.appointmentDurationMinutes ?? null,
       bookableOnline: item.bookableOnline === true,
       notes: item.notes ?? null,
@@ -430,7 +430,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
       const updated = await tx.update(productsServices).set({
         ...payload,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-        isPotentialSale: args.isPotentialSale === undefined ? existing.isPotentialSale ?? true : Boolean(args.isPotentialSale),
+        isAppointmentTopic: args.isAppointmentTopic === undefined ? existing.isAppointmentTopic ?? true : Boolean(args.isAppointmentTopic),
         version: atomicVersionIncrement(productsServices.version),
         updatedAt: now,
       }).where(and(

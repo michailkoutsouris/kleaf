@@ -92,7 +92,7 @@ describe("RepairOrdersTable", () => {
     deleteRepairOrder.mockReset();
   });
 
-  it("shows a destructive toast and clears acting state when local completion fails", async () => {
+  it("shows a destructive toast and clears acting state when completion fails", async () => {
     const user = userEvent.setup();
     let rejectCompletion: ((error: Error) => void) | null = null;
     completeRepairOrder.mockImplementation(
