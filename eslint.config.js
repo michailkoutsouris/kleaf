@@ -106,6 +106,22 @@ export default tseslint.config(
                 "App dialogs go through FormDialogShell/FormDialogFooter (ui/form-dialog-shell.tsx), or ConfirmDialog for a confirm: the shell owns open/onClose, the size, the keyboard and the footer.",
             },
             {
+              name: "@tanstack/react-table",
+              importNames: [
+                "useReactTable",
+                "getCoreRowModel",
+                "getSortedRowModel",
+                "getFilteredRowModel",
+                "getPaginationRowModel",
+                "getFacetedRowModel",
+                "getFacetedUniqueValues",
+                "getFacetedMinMaxValues",
+                "getExpandedRowModel",
+              ],
+              message:
+                "List tables are built with useDataTable (ui/data-table/use-data-table.tsx): it owns the row models, the page size and the pinned actions column.",
+            },
+            {
               name: "@/components/ui/dialog-sidecar",
               importNames: ["DialogSidecarHost"],
               message: "Pass quick-add actions to FormDialogShell's `quickAdd`; it hosts the sidecar itself.",

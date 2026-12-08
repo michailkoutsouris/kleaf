@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Link, useNavigate } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 import { useReducedMotion } from "motion/react";
@@ -445,33 +446,29 @@ const Dashboard = () => {
           />
 
           {!hasAnyData ? (
-            <Card>
-              <CardContent className="py-10">
-                <EmptyState
-                  icon={<StaticModuleIcon module="sales" />}
-                  title={t("No data")}
-                  description={t(
-                    "No sales or bills have been recorded yet. Add entries to unlock dashboard analytics.",
-                  )}
-                  action={
-                    <>
-                      <Button asChild variant="outline">
-                        <Link to="/operations/suppliers-orders?tab=bills" state={{ create: "bill" }}>
-                          <PlusIcon />
-                          {t("Add Bill")}
-                        </Link>
-                      </Button>
-                      <Button asChild>
-                        <Link to="/operations/register-closure">
-                          <PlusIcon />
-                          {t("Add Sale")}
-                        </Link>
-                      </Button>
-                    </>
-                  }
-                />
-              </CardContent>
-            </Card>
+            <DataTableZeroState
+              icon={<StaticModuleIcon module="sales" />}
+              title={t("No data")}
+              description={t(
+                "No sales or bills have been recorded yet. Add entries to unlock dashboard analytics.",
+              )}
+              action={
+                <>
+                  <Button asChild variant="outline">
+                    <Link to="/operations/suppliers-orders?tab=bills" state={{ create: "bill" }}>
+                      <PlusIcon />
+                      {t("Add Bill")}
+                    </Link>
+                  </Button>
+                  <Button asChild>
+                    <Link to="/operations/register-closure">
+                      <PlusIcon />
+                      {t("Add Sale")}
+                    </Link>
+                  </Button>
+                </>
+              }
+            />
           ) : (
             <>
               <NeedsAttentionCard />

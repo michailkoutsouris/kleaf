@@ -487,8 +487,8 @@ function DataTableToolbarFilter<TData>({ column }: { column: Column<TData> }) {
 /* Numeric range filter (the DiceUI `range` variant): the same dashed
    "add a filter" button as the faceted popovers, opening a dual-thumb
    slider over the column's faceted min/max. The filter value is the
-   [min, max] tuple consumed by TanStack's built-in `inNumberRange`;
-   tables using this variant must include getFacetedMinMaxValues(). */
+   [min, max] tuple consumed by TanStack's built-in `inNumberRange`
+   (useDataTable includes the faceted min/max it reads). */
 function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
   const meta = column.columnDef.meta;
   const title = meta?.label ?? column.id;

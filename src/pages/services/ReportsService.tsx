@@ -15,14 +15,14 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { CompareBars, DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, type MetricView } from "@/components/ui/metric-tile";
 import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
@@ -492,15 +492,11 @@ const SalesService = () => {
                 </Card>
               </>
             ) : (
-              <Card>
-                <CardContent className="py-10">
-                  <EmptyState
-                    icon={<CalculatorIcon />}
-                    title={t("No sales recorded in this quarter.")}
-                    description={t("Tax is added up from each sale line as it was saved.")}
-                  />
-                </CardContent>
-              </Card>
+              <DataTableZeroState
+                icon={<CalculatorIcon />}
+                title={t("No sales recorded in this quarter.")}
+                description={t("Tax is added up from each sale line as it was saved.")}
+              />
             )}
           </TabsContent>
         </Tabs>

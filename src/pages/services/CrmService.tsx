@@ -47,7 +47,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice } from "@/components/ui/state";
 import { Textarea } from "@/components/ui/textarea";
 import { ColorDot } from "@/components/ui/color-dot";
 import {
@@ -697,29 +697,25 @@ export default function CrmService() {
             />
 
             {filteredLeads.length === 0 ? (
-              <Card>
-                <CardContent className="py-10">
-                  <EmptyState
-                    icon={<StaticModuleIcon module="crm" />}
-                    title={t("No leads match your search")}
-                    description={t("Try changing your search or filters.")}
-                    action={
-                      hasActiveFilters ? (
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setSearchQuery("");
-                            setFilters(EMPTY_FILTERS);
-                          }}
-                        >
-                          <XIcon />
-                          {t("Clear all")}
-                        </Button>
-                      ) : null
-                    }
-                  />
-                </CardContent>
-              </Card>
+              <DataTableZeroState
+                icon={<StaticModuleIcon module="crm" />}
+                title={t("No leads match your search")}
+                description={t("Try changing your search or filters.")}
+                action={
+                  hasActiveFilters ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setFilters(EMPTY_FILTERS);
+                      }}
+                    >
+                      <XIcon />
+                      {t("Clear all")}
+                    </Button>
+                  ) : null
+                }
+              />
             ) : (
               <HorizontalScrollFades viewportClassName="pb-2">
                 {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
