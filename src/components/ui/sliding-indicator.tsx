@@ -4,14 +4,18 @@ import { motion, useReducedMotion } from "motion/react";
 import { INDICATOR_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/** Where the current item sits in its container (offset box); `frameHeight` is the container's height. */
-export type ActiveBox = { left: number; top: number; width: number; height: number; opacity: number; frameHeight: number };
+/**
+ * Where the current item sits in its container (offset box). `wrapped` says
+ * the items do not all share one row: the first and last item start at
+ * different heights (always true for a vertical list).
+ */
+export type ActiveBox = { left: number; top: number; width: number; height: number; opacity: number; wrapped: boolean };
 
-const HIDDEN_BOX: ActiveBox = { left: 0, top: 0, width: 0, height: 0, opacity: 0, frameHeight: 0 };
+const HIDDEN_BOX: ActiveBox = { left: 0, top: 0, width: 0, height: 0, opacity: 0, wrapped: false };
 
 const sameBox = (a: ActiveBox, b: ActiveBox) =>
   a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
-  && a.opacity === b.opacity && a.frameHeight === b.frameHeight;
+  && a.opacity === b.opacity && a.wrapped === b.wrapped;
 
 /**
  * THE measure for a sliding indicator (the tabs' line, the segmented
@@ -29,11 +33,13 @@ export function useActiveBox(
   const measure = useCallback(() => {
     const frame = ref.current;
     const item = frame?.querySelector<HTMLElement>(active);
+    const all = frame?.querySelectorAll<HTMLElement>(items);
+    const wrapped = !!all && all.length > 1 && all[0].offsetTop !== all[all.length - 1].offsetTop;
     const next = frame && item
-      ? { left: item.offsetLeft, top: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight, opacity: 1, frameHeight: frame.offsetHeight }
+      ? { left: item.offsetLeft, top: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight, opacity: 1, wrapped }
       : HIDDEN_BOX;
     setBox((current) => (sameBox(current, next) ? current : next));
-  }, [ref, active]);
+  }, [ref, active, items]);
 
   useLayoutEffect(measure, [measure, ...deps]);
 

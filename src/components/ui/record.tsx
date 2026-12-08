@@ -60,6 +60,9 @@ function RecordAvatar({
   );
 }
 
+/** A link inside a record's facts (an email, the owner's page): accent text, underlined on hover. */
+const RECORD_LINK_CLASS = "text-accent-text hover:underline";
+
 /** A fact that was never filled in. */
 function NotRecorded() {
   return <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
@@ -90,4 +93,4 @@ function AddressFacts({
   );
 }
 
-export { AddressFacts, NotRecorded, RecordAvatar, avatarFallback, initialsOf };
+export { AddressFacts, NotRecorded, RECORD_LINK_CLASS, RecordAvatar, avatarFallback, initialsOf };

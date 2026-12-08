@@ -9,7 +9,7 @@ import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -284,15 +283,7 @@ const AppointmentDialog = ({
           <EntityPicker {...location.picker} id={`${uid}-appointment-location`} label={t("Location")} required />
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Textarea
-            aria-label={t("Notes")}
-            rows={2}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            maxLength={2000}
-          />
-        </FieldSection>
+        <NotesSection value={notes} onChange={setNotes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>

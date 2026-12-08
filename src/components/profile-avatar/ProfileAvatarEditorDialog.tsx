@@ -21,6 +21,7 @@ import {
   renderAvatarBlob,
   revokeAvatarImageSource,
 } from "@/lib/profile-image";
+import { Figure } from "@/components/ui/figure";
 
 interface ProfileAvatarEditorDialogProps {
   open: boolean;
@@ -344,9 +345,9 @@ export function ProfileAvatarEditorDialog({
                   aria-label={t("Zoom")}
                   disabled={isSaving}
                 />
-                <span className="w-11 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
+                <Figure className="w-11 shrink-0 text-right text-xs text-muted-foreground">
                   {Math.round(crop.zoom * 100)}%
-                </span>
+                </Figure>
               </div>
               <FieldHint>{t("Drag the picture to place it; scroll or use the slider to zoom.")}</FieldHint>
             </Field>

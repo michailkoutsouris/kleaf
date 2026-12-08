@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
@@ -31,7 +32,6 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatDate, formatLocale, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -46,7 +46,10 @@ import {
 } from "@/lib/storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { api } from "@/lib/rpc-api";
-import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
+import { avatarFallback, NotRecorded, AddressFacts, RECORD_LINK_CLASS } from "@/components/ui/record";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
 
 type SupplierQueryRecord = InventorySupplier;
@@ -310,19 +313,11 @@ const SupplierDetailPage = () => {
 
             {/* ── Its orders, on the page: no dialog between the supplier and them ── */}
             <PageSection title={t("Purchase Orders")}>
-              {ordersQueryData === undefined || orders.length > 0 ? (
-                <SupplierOrdersTable
-                  orders={orders}
-                  supplierCurrency={supplierCurrency}
-                  loading={ordersQueryData === undefined}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="p-0">
-                    <SupplierOrdersTable orders={orders} supplierCurrency={supplierCurrency} />
-                  </CardContent>
-                </Card>
-              )}
+              <SupplierOrdersTable
+                orders={orders}
+                supplierCurrency={supplierCurrency}
+                loading={ordersQueryData === undefined}
+              />
             </PageSection>
 
             {/* ── The record's facts ───────────────────────────── */}
@@ -382,8 +377,8 @@ const SupplierDetailPage = () => {
                 <CardContent>
                   <FactList
                     items={[
-                      { label: t("Payment Terms"), value: SUPPLIER_PAYMENT_TERMS.label(supplier.paymentTerms) || t("Not recorded") },
-                      { label: t("Payment Method"), value: SUPPLIER_PAYMENT_METHOD.label(supplier.paymentMethod) || t("Not recorded") },
+                      { label: t("Payment Terms"), value: SUPPLIER_PAYMENT_TERMS.label(supplier.paymentTerms) || <NotRecorded /> },
+                      { label: t("Payment Method"), value: SUPPLIER_PAYMENT_METHOD.label(supplier.paymentMethod) || <NotRecorded /> },
                       { label: t("Currency"), value: supplier.currency || <NotRecorded /> },
                       {
                         label: t("Credit Limit"),
@@ -438,7 +433,7 @@ const SupplierDetailPage = () => {
                         value: (
                           <span className="flex min-w-0 flex-wrap justify-end gap-x-4 gap-y-0.5 font-normal">
                             {contact.email ? (
-                              <a href={`mailto:${contact.email}`} className="truncate text-accent-text hover:underline">
+                              <a href={`mailto:${contact.email}`} className={cn(RECORD_LINK_CLASS, "truncate")}>
                                 {contact.email}
                               </a>
                             ) : null}
@@ -457,55 +452,11 @@ const SupplierDetailPage = () => {
             </section>
 
             <PageSection title={t("Supplied products")}>
-              <Card>
-                <CardContent className={suppliedProducts.length === 0 ? "p-0" : "px-1 py-1"}>
-                  {suppliedProducts.length === 0 ? (
-                    <EmptyState
-                      density="compact"
-                      icon={<StaticModuleIcon module="products-services" />}
-                      title={t("No linked products yet")}
-                      description={t("Products linked to this supplier appear here.")}
-                    />
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("Product")}</TableHead>
-                          <TableHead>{t("Type")}</TableHead>
-                          <TableHead>{t("Supplier SKU")}</TableHead>
-                          <TableHead align="right">{t("Unit cost")}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {suppliedProducts.map((product) => (
-                          <TableRow key={product.id}>
-                            <TableCell>
-                              <DataTablePrimaryText>{product.productName}</DataTablePrimaryText>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">{t(product.itemType)}</TableCell>
-                            <TableCell>
-                              {product.supplierSku ? (
-                                <DataTableCodeText>{product.supplierSku}</DataTableCodeText>
-                              ) : (
-                                <DataTablePlaceholder />
-                              )}
-                            </TableCell>
-                            <TableCell align="right">
-                              {product.costPrice ? (
-                                <DataTableAmountText>
-                                  {formatSupplierCurrency(product.costPrice, supplier.currency)}
-                                </DataTableAmountText>
-                              ) : (
-                                <DataTablePlaceholder />
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </CardContent>
-              </Card>
+              <SuppliedProductsTable
+                products={suppliedProducts}
+                currency={supplier.currency}
+                loading={productsQueryData === undefined}
+              />
             </PageSection>
           </div>
         ) : hasResolvedSupplierDetail ? (
@@ -523,5 +474,65 @@ const SupplierDetailPage = () => {
     </>
   );
 };
+
+/** The products this supplier is linked to, with its SKU and unit cost for each. */
+function SuppliedProductsTable({
+  products,
+  currency,
+  loading,
+}: {
+  products: ProductSupplierLink[];
+  currency?: string;
+  loading: boolean;
+}) {
+  const columns = useMemo<ColumnDef<ProductSupplierLink>[]>(
+    () => [
+      {
+        id: "product",
+        accessorKey: "productName",
+        cell: ({ row }) => <DataTablePrimaryText>{row.original.productName}</DataTablePrimaryText>,
+        meta: { label: t("Product") },
+      },
+      {
+        id: "type",
+        accessorFn: (product) => t(product.itemType),
+        cell: ({ row }) => <span className="text-muted-foreground">{t(row.original.itemType)}</span>,
+        meta: { label: t("Type") },
+      },
+      {
+        id: "sku",
+        accessorFn: (product) => product.supplierSku ?? "",
+        cell: ({ row }) =>
+          row.original.supplierSku ? <DataTableCodeText>{row.original.supplierSku}</DataTableCodeText> : <DataTablePlaceholder />,
+        meta: { label: t("Supplier SKU") },
+      },
+      {
+        id: "cost",
+        accessorFn: (product) => product.costPrice ?? 0,
+        cell: ({ row }) =>
+          row.original.costPrice ? (
+            <DataTableAmountText>{formatSupplierCurrency(row.original.costPrice, currency)}</DataTableAmountText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
+        meta: { label: t("Unit cost"), align: "right" },
+      },
+    ],
+    [currency],
+  );
+  const table = useDataTable({ data: products, columns, getRowId: (row) => row.id });
+
+  if (products.length === 0 && !loading) {
+    return (
+      <ZeroState
+        icon={<StaticModuleIcon module="products-services" />}
+        title={t("No linked products yet")}
+        description={t("Products linked to this supplier appear here.")}
+      />
+    );
+  }
+
+  return <DataTable table={table} summaryLabel={t("items")} loading={loading} />;
+}
 
 export default SupplierDetailPage;

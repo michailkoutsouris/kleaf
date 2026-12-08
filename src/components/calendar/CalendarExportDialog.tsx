@@ -18,6 +18,7 @@ import { downloadCalendarExport } from "@/lib/calendar-export";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
+import { Figure } from "@/components/ui/figure";
 
 /** Which calendars go into the calendar file (.ics), and whether each gets its own file. */
 export function CalendarExportDialog({
@@ -105,7 +106,7 @@ export function CalendarExportDialog({
                   onCheckedChange={() => toggleExportId(calendar.id)}
                   leading={<ColorDot color={calendar.color} />}
                   trailing={
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatNumber(count)}</span>
+                    <Figure className="text-xs text-muted-foreground">{formatNumber(count)}</Figure>
                   }
                 >
                   {sourceTitle(calendar)}

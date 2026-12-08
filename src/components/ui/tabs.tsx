@@ -60,10 +60,10 @@ const TabsList = React.forwardRef<
     items: '[role="tab"]',
     attributes: ["data-state"],
   });
-  // The bar has wrapped onto rows when the list is taller than one tab row: the
-  // indicator is then a pill filling the active cell (it points at a tab in any
-  // row) instead of the 2px line along the active tab's bottom edge.
-  const wrapped = box.opacity > 0 && box.frameHeight > box.height + 4;
+  // Once the tabs wrap onto more than one row the indicator is a pill filling
+  // the active cell (it points at a tab in any row) instead of the 2px line
+  // along the active tab's bottom edge.
+  const wrapped = box.opacity > 0 && box.wrapped;
   const indicator = wrapped
     ? { left: box.left + 4, top: box.top + 4, width: Math.max(box.width - 8, 0), height: Math.max(box.height - 8, 0), opacity: 1 }
     : { left: box.left, top: box.top + box.height - 2, width: box.width, height: 2, opacity: box.opacity };

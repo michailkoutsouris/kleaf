@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { DetailFacts } from "@/components/ui/page-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import {
   formatSupplierCurrency,
   formatSupplierDate,
@@ -157,8 +157,7 @@ function SupplierOrdersTable({
 
   if (orders.length === 0 && !loading) {
     return (
-      <EmptyState
-        density="compact"
+      <ZeroState
         icon={<StaticModuleIcon module="suppliers-orders" />}
         title={t("No purchase orders yet")}
         description={t("Create a purchase order once suppliers and items are ready.")}

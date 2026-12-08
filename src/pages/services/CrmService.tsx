@@ -79,6 +79,7 @@ import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { formatMoney } from "@/shared/currency";
 import { InsetList } from "@/components/ui/list";
+import { Figure } from "@/components/ui/figure";
 
 // A stage takes a colour only for how a lead ended; an open stage is neutral.
 const LEAD_STAGE = defineVocabulary<LeadStage>({
@@ -756,9 +757,9 @@ export default function CrmService() {
                             <h2 className="text-control font-medium">{label}</h2>
                             <Count>{column.length}</Count>
                           </div>
-                          <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                          <Figure className="shrink-0 text-xs text-muted-foreground">
                             {money(columnValue)}
-                          </span>
+                          </Figure>
                         </div>
 
                         <div className="space-y-2">

@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent, useId } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -240,17 +239,12 @@ export function LocationDialog({
           </Field>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Textarea
-            id={`${uid}-location-notes`}
-            aria-label={t("Notes")}
-            value={form.notes}
-            placeholder={t("Add any internal notes about this location")}
-            onChange={(e) => update("notes", e.target.value)}
-            maxLength={2000}
-            rows={3}
-          />
-        </FieldSection>
+        <NotesSection
+          value={form.notes}
+          onChange={(notes) => update("notes", notes)}
+          placeholder={t("Add any internal notes about this location")}
+          rows={3}
+        />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>

@@ -191,7 +191,7 @@ for (const f of files) {
 
   // 4e. A figure span: <Figure>.
   if (!isUi(f)) {
-    for (const m of text.matchAll(/<span className="font-mono tabular-nums"/g)) {
+    for (const m of text.matchAll(/<span className="[^"]*font-mono[^"]*tabular-nums/g)) {
       findings.push(`${rel}:${lineOf(m.index)}  hand-typed figure — use <Figure>`);
     }
   }

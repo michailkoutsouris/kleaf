@@ -779,9 +779,9 @@ const InventoryItemDialog = ({
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">
                 {t("Current Stock")}:{" "}
-                <span className="font-mono font-medium tabular-nums text-foreground">
+                <Figure className="font-medium text-foreground">
                   {item.currentStock} {formatUnitLabel(item.unit)}
-                </span>
+                </Figure>
                 {(item.reservedStock ?? 0) > 0 ? (
                   <>
                     {" "}

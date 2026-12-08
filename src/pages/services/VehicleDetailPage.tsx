@@ -44,7 +44,7 @@ import {
 } from "@/components/vehicles/vehicle-ui";
 import { api } from "@/lib/rpc-api";
 import { ZeroState } from "@/components/ui/state";
-import { NotRecorded } from "@/components/ui/record";
+import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
 
 type VehiclesPageData = {
@@ -202,7 +202,7 @@ const VehicleDetailPage = () => {
                     {
                       label: t("Customer"),
                       value: (
-                        <Link to={`/operations/customers/customer/${owner.id}`} className="text-accent-text hover:underline">
+                        <Link to={`/operations/customers/customer/${owner.id}`} className={RECORD_LINK_CLASS}>
                           {owner.full_name}
                         </Link>
                       ),
