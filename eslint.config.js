@@ -126,6 +126,12 @@ export default tseslint.config(
               importNames: ["DialogSidecarHost"],
               message: "Pass quick-add actions to FormDialogShell's `quickAdd`; it hosts the sidecar itself.",
             },
+            {
+              name: "@react-pdf/renderer",
+              importNames: ["Font"],
+              message:
+                "Fonts for PDFs are registered once in components/documents/pdf-fonts.ts; import DOCUMENT_FONT from there.",
+            },
           ],
           patterns: [
             {
@@ -148,6 +154,11 @@ export default tseslint.config(
       "no-restricted-syntax": ["error", ...TOKEN_SELECTORS],
       "no-restricted-imports": "off",
     },
+  },
+  {
+    // The one place PDF fonts are registered (and the test helper that points them at disk).
+    files: ["src/components/documents/pdf-fonts.ts", "src/test/pdf-fonts.ts"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     // The icon barrel is the one file that imports Phosphor's modules.

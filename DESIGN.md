@@ -174,8 +174,10 @@ text `TONE_TEXT`, a dot or a bar `TONE_FILL`. Tailwind palette colours (`emerald
 the like) are not used anywhere; a vehicle's paint swatch and the colours
 people give their own data (`ColorDot`, `ColorInput`) are the exceptions,
 because there the colour is the data. Printed documents and PDFs
-(`InvoicePreview`, the quote and confirmation PDFs, `ReportPdf`) use hex,
-since tokens do not reach paper.
+(`DocumentSheet`, `DocumentPdf`, `ReportPdf`) take their colours from one
+palette, `PAPER` (`components/documents/paper.ts`): paper stays white in
+dark mode and react-pdf cannot read CSS variables, so it restates the light
+accent, and `paper.test.ts` keeps it equal to `--accent`.
 
 ## Type
 

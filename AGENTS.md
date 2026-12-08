@@ -478,9 +478,11 @@ catalog item's `vatRate`. A payment is the sale's
 business date. `receivables.getReminder({ customerId, language })` is a read
 that prepares a payment reminder (the address on file, a subject and a body
 naming the customer and what they owe, in the document language, one of the
-interface's six) and writes nothing; the window (`PaymentReminderDialog`) opens it as an
-email draft (`kleafDesktop.emailDraft` with no document: a `mailto:` draft)
-or prints it as a letter (the `kleaf-print-only` sheet). Nothing is sent. The
+interface's six) and writes nothing; the window (`PaymentReminderDialog`) turns it
+into a letter (`reminderDocument`, `src/lib/reminder-document.ts`) and hands it
+to `DocumentActions` like every printed document (see "Printed documents"
+below): Save PDF, Email draft (the letter as a PDF beside a `mailto:` draft)
+and Print. Nothing is sent. The
 Sales page's read is `pageData.getReportsPageData`, and the calendar shows
 sales again. Tests:
 `service/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
@@ -498,21 +500,42 @@ with the sale save itself (`createSale` in `routes/customerSales.ts`) inside
 the same write transaction, so stock, the customer's totals and the quote's
 link commit together. An accepted quote returns its sale for any client
 mutation id and can't be edited or deleted. The quote view's "For the
-customer" group (`QuoteDocumentActions`) builds one `quoteDocument`
+customer" group is `DocumentActions` with one `quoteDocument`
 (`src/lib/quote-document.ts`: the business file's quote title in the
-interface language with the quote's number, business profile, customer,
-lines, totals, validity, the draft's subject and body) and hands it to `DocumentActions`
-(`src/components/documents/`), which the appointment confirmation shares:
-Save PDF (`QuotePdf`, the invoice template's style with Noto Sans embedded;
-a download, so the native save dialog), Email draft
-(`kleafDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:` draft
-to the customer and reveals the file) and Print (its `kleaf-print-only`
-sheet). Nothing is sent. `src/test/pdf-text.ts` reads a rendered PDF back
-(its text through each font's ToUnicode table, the fonts used and any
-missing-glyph boxes) for tests. Tests: `service/tests/local/quotes.test.ts`,
-`src/lib/quotes-routing.test.ts`, `src/lib/quote-document.test.ts`,
-`src/components/quotes/QuotePdf.test.tsx` and the quote case in
-`desktop/e2e/offline.spec.ts`.
+quote's language, else the interface's, with the quote's number, business
+profile, customer, lines, totals, validity, the draft's subject and body; see
+"Printed documents" below). Nothing is sent. Tests:
+`service/tests/local/quotes.test.ts`, `src/lib/quotes-routing.test.ts`,
+`src/lib/quote-document.test.ts`, `src/components/documents/quote-pdf.test.tsx`
+and the quote case in `desktop/e2e/offline.spec.ts`.
+
+**Printed documents** (`src/components/documents/`). Every document the
+owner prints, saves or mails is a `PrintedDocument` view model
+(`src/lib/printed-document.ts`): a `sheet` (invoice, receipt, credit note,
+delivery note, quote) or a `letter` (appointment confirmation, payment
+reminder). One builder per kind makes it and also answers the list, menu
+and metric questions for that kind: `invoiceDocument` with
+`invoiceDisplayNumber`, `isDraftInvoice`, `isCancelledInvoice`,
+`invoiceCurrency` and `invoiceEmailDraft` (`src/lib/invoice-document.ts`),
+`quoteDocument` with `quoteDisplayNumber`, `appointmentConfirmation`,
+`reminderDocument`. One layout (`DocumentLayout`, `document-layout.tsx`)
+draws a view model through two adapters: `DocumentSheet` (HTML, the preview,
+the dialogs and the print sheet) and `DocumentPdf` / `renderDocumentPdf`
+(react-pdf), so the preview, the printout and the PDF never drift. Colours
+and sizes are `PAPER` / `PAPER_STYLES` (`paper.ts`, in pt; the accent is the
+light `--accent` token, `paper.test.ts` checks it); the font is Noto Sans,
+registered for PDFs once in `pdf-fonts.ts` (eslint refuses `Font` from
+`@react-pdf/renderer` anywhere else) and for the sheet in `documents.css`.
+`DocumentActions` (or `useDocumentActions` where a list row needs the
+actions) is the one Save PDF (a download, so the native save dialog), Email
+draft (`kleafDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:`
+draft and reveals the file) and Print (the document alone on the
+`kleaf-print-only` sheet). A document's language is `documentLanguage`
+(`src/shared/document-wording.ts`): the document's own if it is one of the
+six, else the interface language in the window (the service keeps Greek for
+now), else English. Tests read PDFs back with `src/test/pdf-text.ts` (text
+through each font's ToUnicode table, the fonts used and any missing-glyph
+boxes) after `src/test/pdf-fonts.ts` points the fonts at `public/fonts/`.
 
 **Business documents and document series** (spec stories 13, 14, 66-69, 75
 and 80). A business document is one of five kinds (`DOCUMENT_KINDS` in
@@ -552,8 +575,7 @@ would get and takes it again on issue), a quote when first saved.
 `noticeText` prints a non-fiscal notice in every language it has (the Greek
 one bilingual, "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / NOT A TAX DOCUMENT") and the
 neutral one in the document's language, else English: on top of every page of
-the invoice and quote PDFs, on the invoice preview and print sheet, and on the
-quote's printout and dialog. Tests: `service/tests/local/non-fiscal-documents.test.ts`,
+every printed sheet, in the PDF, the preview and the printout. Tests: `service/tests/local/non-fiscal-documents.test.ts`,
 `src/components/documents/document-notice.test.tsx`, the preset cases in
 `invoice-no-fiscal-marks.test.tsx`, `src/lib/document-series-routing.test.ts`,
 `src/components/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
@@ -588,12 +610,16 @@ repeated client mutation id or sale returns the document it issued and uses
 no new number. A repair order's invoice (`createRepairOrderInvoice`) is
 issued with the order's sale in the same write transaction (see "Vehicles,
 repair orders and the vehicle check-in log" below), and so are a vehicle sale's
-and a rental's (see "Rental agreements and vehicle sales listings"). Nothing is emailed: the Invoicing page's Save PDF is a download (the native save dialog),
-Print puts the invoice preview on the `kleaf-print-only` sheet, and Email
-draft hands the PDF and a draft naming the document (`invoiceEmailDraft` in
-`src/lib/invoice-format.ts`, in the document's language) to
-`kleafDesktop.emailDraft`. The PDF template embeds Noto Sans (Latin, Greek and
-Cyrillic); `src/test/pdf-text.ts` reads back what a PDF draws for tests. Tests:
+and a rental's (see "Rental agreements and vehicle sales listings"). The
+window issues all of these through one dialog, `InvoiceDraftDialog`
+(`components/invoicing/`): the source's own fields as children, then
+language, issue and due dates, notes, the payment method when the source
+has one (its default is `SOURCE_PAYMENT_METHOD`,
+`src/shared/business-documents.ts`, which the service uses too), Save draft
+and hold to issue; the issued document shows as a `DocumentSheet`. Nothing is
+emailed: the Invoicing page's Save PDF, Email draft (a draft naming the
+document, `invoiceEmailDraft`, in its language) and Print are
+`useDocumentActions` on `invoiceDocument` (see "Printed documents"). Tests:
 `service/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
 `src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
 `desktop/e2e/offline.spec.ts`.
@@ -618,7 +644,7 @@ new documents no longer store, is never printed); a payable document prints
 the business's bank account (Settings > Bank account) and its RF payment
 reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocumentPdf` makes the PDF the
 Invoicing page saves and emails, and Print shows the same document on the
-print sheet (`InvoicePreview`). Tests:
+print sheet (`DocumentSheet`). Tests:
 `service/tests/local/fiscal-documents.test.ts`,
 `src/lib/fiscal-documents-routing.test.ts`,
 `src/components/fiscal-documents/FiscalDocumentsDialog.test.tsx`,
@@ -813,11 +839,9 @@ repair order, stock movement, sale or invoice; only
 `serviceAppointments.convertAppointmentToRepairOrder` makes one: a draft order
 for the appointment's vehicle and customer, at its location (else the
 vehicle's), and the appointment moves to in progress. Repeating it returns that
-order. The confirmation for the customer is built in the window
-(`src/lib/appointment-confirmation.ts`): Save PDF (a download, so the native
-save dialog), Email draft (`kleafDesktop.emailDraft`: the shell saves the PDF,
-opens a `mailto:` draft and reveals the file) and Print (the `kleaf-print-only`
-sheet, alone on paper). Nothing is emailed. Tests:
+order. The confirmation for the customer is a letter built in the window
+(`src/lib/appointment-confirmation.ts`) with `DocumentActions` (see "Printed
+documents"). Nothing is emailed. Tests:
 `service/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
 and the confirmation case in `desktop/e2e/offline.spec.ts`.
 
@@ -829,8 +853,10 @@ vehicle change writes the vehicle alone. A repair order or converted appointment
 vehicle's. Completing an order (`completeRepairOrder`) takes each part line out
 of stock once, an `out` movement referencing the order (serials FIFO, lots
 FEFO), and marks the line consumed; an edit keeps a consumed line consumed.
-Invoicing (`repairOrders.invoiceRepairOrder`, or
-`invoices.createRepairOrderInvoice`, which issues the document too) records the
+Invoicing (`invoices.createRepairOrderInvoice`, which issues the document
+too, from the window's `InvoiceDraftDialog`; `repairOrders.invoiceRepairOrder`
+stays for the sample business and the service tests until it moves to
+`invoices.*`) records the
 order's sale and takes nothing out again, except the parts of an order invoiced
 before it was completed. A repeated client mutation id, or a second request,
 issues no second sale, invoice or movement. The vehicle check-in log records a
@@ -853,12 +879,15 @@ or invoiced order is not undone. Tests: `service/tests/local/vehicles.test.ts`,
 run on the business file. A rental rents a rental-fleet vehicle to a customer
 by the day (its total is the days, rounded up, times the daily rate); creating
 one opens its check-in entry under the automatic-entries setting, as a repair
-order does. Closing it (`closeRentalAgreement`, or
-`invoices.createVehicleRentalInvoice`, which issues the document too; both
+order does. Closing it (`invoices.createVehicleRentalInvoice`, which issues
+the document too, from the window's "Close rental" `InvoiceDraftDialog`; or
+`closeRentalAgreement`, kept for the sample business until it moves; both
 through `returnRental`) records its customer sale, the return mileage and the
 rental completed and paid, and closes the check-in entry. A listing offers a
-dealer-stock vehicle for sale; marking it sold (`markVehicleSalesListingSold`,
-or `invoices.createVehicleSaleInvoice`; both through `sellListing`) records the
+dealer-stock vehicle for sale; marking it sold (`invoices.createVehicleSaleInvoice`
+from the window's "Mark as sold" `InvoiceDraftDialog`, or
+`markVehicleSalesListingSold`, kept for the sample business until it moves;
+both through `sellListing`) records the
 sale and makes the vehicle the buyer's. A rental with a sale or a listing with
 a sale is closed or sold once: a repeated client mutation id, or a second
 request, records no second sale, invoice or document number. Their invoices are
@@ -1262,6 +1291,8 @@ it.** Canonical homes:
 | Page heading, breadcrumbs, key facts | `PageHeader`, `Breadcrumbs`, `DetailFacts`, `FactList` (`ui/page-header.tsx`); `PageSection` (`ui/section-header.tsx`) | `PageHeader` is what puts a title in the page head (the shell calls it; Settings calls it directly). `Breadcrumbs items={[{label, to}, {label}]}`: two levels, never an "Operations" level. `DetailFacts` is the one line of label/value pairs under a detail heading; `FactList` a block of them in a card, with no icon or tint per row; `PageSection` a titled part of a detail page |
 | A record's identity (customer, supplier, vehicle) | `RecordAvatar`, `avatarFallback`, `initialsOf`, `NotRecorded`, `AddressFacts` (`ui/record.tsx`); the heading's status badge is the shell's `badge` (`PageHeader`, `SectionHeader` and `PageSection` take one too) | one picture rule everywhere: the photo, else a person's initials, else the record's type icon (`RecordAvatar` in a list row; on the detail page `RecordPhoto` (`profile-avatar/RecordPhoto.tsx`) with `fallback={avatarFallback(name, icon)}` and `save`, which owns the update/remove menu, the editor and the toasts). An empty fact is `<NotRecorded />`; an address is `AddressFacts` (country, then the rest). Never hand-compose a title + badge span or a `notRecorded` span |
 | The shell: sidebar, page panel, page head | `Layout.tsx`; the sidebar's contents are `NAV_GROUPS` (`lib/navigation.ts`) | add or move a module in `NAV_GROUPS` only (it also orders the master-key number shortcuts). Never render a page title or a page-level action bar inside a page, and never add a card page of links: the sidebar lists every module. The page panel (`[data-shell-scroll]`) is the scroll container, not the window: scroll it, listen to it (`OrganizationSettings` captures scroll on `window`), and stick things under the pinned strip at `top: var(--page-strip-h)`. Its head is sticky with a negative top (`.kleaf-page-head`, `data-stuck` once pinned). The sidebar is open or hidden altogether (`data-state="closed"`, remembered in `kleaf_sidebar_collapsed`): there is no icon rail and no width at which the shell forces a layout. The top bar (`[data-topbar]`, the window's title bar) holds what is always there: the one sidebar toggle (`[data-sidebar-toggle]`, `aria-expanded`) and the logo on the left, after the traffic lights on macOS; the search (`[data-command-center]`, opens `CommandPalette`) in the centre; the notification bell (`NotificationBell`, `components/notifications/`) and the window buttons on the right. The bell opens the notification center (`NotificationCenter`, `#kleaf-notifications`): beside the page from a 1360px window (`.kleaf-shell-frame` gives up `--notifications-room`), over it below that; the root carries `data-notifications-open` while it is open, which also moves the toasts left of it. Put nothing that belongs to a page there, and never give the page head a sidebar button again. The window is never smaller than 1024 by 680 (`minWidth`/`minHeight` in `desktop/main.ts`), so the shell has no narrow-window code path |
+| A printed document (preview, PDF, print, email draft) | a `PrintedDocument` view model per kind (`lib/printed-document.ts`, `lib/invoice-document.ts`, `lib/quote-document.ts`, …) drawn by `DocumentSheet` / `DocumentPdf` (`components/documents/`) and acted on by `DocumentActions` / `useDocumentActions` | never a per-kind PDF template, preview component, palette, `Font.register` or print effect; a new kind is a new view-model builder. List, menu and metric code asks the kind's builder module (`isDraftInvoice`, `invoiceDisplayNumber`, `invoiceCurrency`, `quoteDisplayNumber`) instead of re-reading the record's fields |
+| Issuing an invoice from a source (repair order, rental, vehicle sale, customer sale) | `InvoiceDraftDialog` (`components/invoicing/`) | the source's own fields go in as children; the dialog owns language, dates, notes, payment method, Save draft and hold to issue. Never a second issue dialog |
 | A document's language | `DocumentLanguageSelect` (`components/invoicing/DocumentLanguageSelect.tsx`) | the language an invoice, quote or reminder is written in: `value` + `onChange`, inside a `Field` whose `FieldLabel` names it (or `aria-label` where there is no label). Never map `DOCUMENT_LANGUAGE_OPTIONS` into a `Select` by hand |
 | Charts in a card | `ValueLineBarChart` (`ui/value-line-bar-chart.tsx`); `CHART_COLOR`, `CHART_HEIGHT`, `compactTick` (`ui/chart.tsx`) | THE bar chart: it brings the card header (`title`, `description`, `headerAction`), works out the `average` itself (never pass a precomputed one), draws the value axis when given `formatAxis` (usually `compactTick(v, currency)`), `highlightMax` for neutral bars with one accent, `empty` for the no-data state, `size` from `CHART_HEIGHT`. A chart it cannot draw (the report builder's line, area and pie) still takes its colours, height and ticks from `ui/chart.tsx`: never an `"hsl(var(--…))"` literal, a `h-[NNNpx]` chart height or a hand-made `k` tick (the class audit flags all three) |
 | Page width | `.kleaf-shell-content` and `.kleaf-page-head-col` (`components/layout.css`), `.kleaf-page` (index.css) | The centered column uses `--content-max`; keep tables, boards, calendars and charts within it. Wide tables scroll inside their frame. |
@@ -1566,8 +1597,9 @@ JetBrains Mono, from the npm packages `@fontsource-variable/inter` and
 bundles their Latin, Greek and Cyrillic subsets (the browser picks one per
 `unicode-range`) and `tools/third-party-notices.mjs` lists their OFL notices.
 Don't load fonts from the network, and don't add a face that lacks Greek.
-`public/fonts/` holds only Noto Sans, which the PDFs embed; `OFL.txt` must
-ship with it.
+`public/fonts/` holds only Noto Sans, which every printed document uses
+(`components/documents/pdf-fonts.ts` for PDFs, `documents.css` for the
+sheet); `OFL.txt` must ship with it.
 
 ---
 
