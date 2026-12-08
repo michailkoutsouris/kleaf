@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { WarningIcon, MoneyIcon, CreditCardIcon, DownloadIcon, CoinsIcon, PlusIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
-import RegisterClosuresTable, { type ClosureRow } from "@/components/register-closure/RegisterClosuresTable";
+import RegisterClosuresTable, { isSavedClosure, type ClosureRow } from "@/components/register-closure/RegisterClosuresTable";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import RegisterClosureDialog, {
   type RegisterClosureRecord,
@@ -169,7 +169,8 @@ const RegisterClosureService = () => {
     setClosureDialog({ open: false });
   }, []);
 
-  const csv = useTableCsv<ClosureRow>();
+  // A suggested day shows in the table but is no closure: the export leaves it out.
+  const csv = useTableCsv<ClosureRow>(isSavedClosure);
 
   useSetPageActions(
     <>

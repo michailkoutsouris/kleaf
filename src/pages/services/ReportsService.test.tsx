@@ -313,6 +313,22 @@ describe("/operations/sales", () => {
     });
   });
 
+  it("asks about a business's sale by its company name, as its row reads", async () => {
+    const user = userEvent.setup();
+
+    render(<ReportsService />);
+
+    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+    // Newest first: the first row is Acme SA's sale (contact Alice Doe).
+    await user.click(screen.getAllByRole("button", { name: "More actions" })[0]);
+    await user.click(screen.getByRole("menuitem", { name: "Delete sale" }));
+
+    const deleteDialog = await screen.findByRole("alertdialog");
+    expect(within(deleteDialog).getByText("SAL-AAAABBBB")).toBeInTheDocument();
+    expect(within(deleteDialog).getByText("Acme SA")).toBeInTheDocument();
+    expect(within(deleteDialog).queryByText("Alice Doe")).not.toBeInTheDocument();
+  });
+
   it("normalizes bank_transfer labels and keeps Bank Transfer filtering working", async () => {
     const user = userEvent.setup();
 

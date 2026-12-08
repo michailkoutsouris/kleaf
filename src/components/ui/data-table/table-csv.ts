@@ -32,32 +32,41 @@ function cellValue<TData>(column: Column<TData, unknown>, row: Row<TData>): CsvC
   return typeof value === "string" ? value : "";
 }
 
-export function tableCsv<TData>(table: Table<TData>): { headers: string[]; rows: CsvCell[][] } {
+/** `include` drops rows that are on screen but are not records (a suggestion, a draft). */
+export function tableCsv<TData>(
+  table: Table<TData>,
+  include?: (row: TData) => boolean,
+): { headers: string[]; rows: CsvCell[][] } {
   const columns = table.getVisibleLeafColumns().filter(exportedColumn);
+  // The sorted model is the filtered rows in their current order, before paging.
+  const rows = table.getSortedRowModel().rows.filter((row) => !include || include(row.original));
   return {
     headers: columns.map(columnHeaderText),
-    // The sorted model is the filtered rows in their current order, before paging.
-    rows: table.getSortedRowModel().rows.map((row) => columns.map((column) => cellValue(column, row))),
+    rows: rows.map((row) => columns.map((column) => cellValue(column, row))),
   };
 }
 
-export function downloadTableCsv<TData>(table: Table<TData>, filename: string): void {
-  const { headers, rows } = tableCsv(table);
+export function downloadTableCsv<TData>(
+  table: Table<TData>,
+  filename: string,
+  include?: (row: TData) => boolean,
+): void {
+  const { headers, rows } = tableCsv(table, include);
   downloadCsv(filename, headers, rows);
 }
 
 /**
  * A page's export of a table it does not build: pass `ref` to the table's
  * DataTable `instanceRef`; `ready` is false while the table is not on screen
- * (another tab, the zero state).
+ * (another tab, the zero state). `include` as in `tableCsv`.
  */
-export function useTableCsv<TData>() {
+export function useTableCsv<TData>(include?: (row: TData) => boolean) {
   const [table, setTable] = useState<Table<TData> | null>(null);
   return {
     ref: setTable,
     ready: table !== null,
     download: (filename: string) => {
-      if (table) downloadTableCsv(table, filename);
+      if (table) downloadTableCsv(table, filename, include);
     },
   };
 }

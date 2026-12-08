@@ -66,4 +66,12 @@ describe("an appointment confirmation", () => {
     expect(confirmation.to).toBe("");
     expect(confirmation.body).toBe("Your appointment is confirmed.\n\nDate: Monday, 22 July 2030\nTime: 10:00");
   });
+
+  it("greets a business's contact person, not the company the appointment is listed under", () => {
+    const confirmation = appointmentConfirmation({
+      appointment: { ...appointment, customerName: "Acme SA" },
+      addressee: "Alice Doe",
+    });
+    expect(confirmation.greeting).toBe("Hello Alice Doe,");
+  });
 });

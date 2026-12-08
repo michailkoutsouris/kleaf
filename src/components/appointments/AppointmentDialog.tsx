@@ -196,6 +196,8 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
           staff: bookedPerson?.preferredName || bookedPerson?.fullName,
           location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
           business: businessProfile?.companyName ?? undefined,
+          // The stored customer name is the customer's label (a business's company); the letter greets the person.
+          addressee: customer.records.find((record) => record.id === appointment.customerPublicId)?.full_name,
         })
       : null;
 

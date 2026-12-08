@@ -18,6 +18,7 @@ import { bookings, calendarEvents, calendarSources, customers, customerSales, re
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 import { dateInTimeZone } from "../lib/zonedDateTime";
+import { customerDisplayName } from "../../../src/shared/customer-name";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -229,13 +230,13 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
 
   for (const customer of customerRows.filter(activeRow)) {
     const route = `/operations/customers/customer/${customer.publicId}`;
-    pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", title: `Customer since · ${customer.fullName}`, start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined });
-    pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", title: `Last purchase · ${customer.fullName}`, start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
+    pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", title: `Customer since · ${customerDisplayName(customer)}`, start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined });
+    pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", title: `Last purchase · ${customerDisplayName(customer)}`, start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
   }
   const customerByPublicId = new Map(customerRows.map((c) => [c.publicId, c] as const));
   for (const sale of saleRows.filter(activeRow)) {
     const customer = sale.customerPublicId ? customerByPublicId.get(sale.customerPublicId) : undefined;
-    pushEvent(events, { id: `customer-sale:${sale.publicId}`, calendarId: "sales", title: `Sale: ${customer?.fullName || sale.publicId}`, start: sale.saleDate ?? "", allDay: true, editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales", sourceRoute: "/operations/sales", amount: sale.amount ?? undefined });
+    pushEvent(events, { id: `customer-sale:${sale.publicId}`, calendarId: "sales", title: `Sale: ${(customer && customerDisplayName(customer)) || sale.publicId}`, start: sale.saleDate ?? "", allDay: true, editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales", sourceRoute: "/operations/sales", amount: sale.amount ?? undefined });
   }
   for (const closure of closureRows.filter(activeRow)) {
     pushEvent(events, { id: `register-closure:${closure.publicId}`, calendarId: "register-closure", title: "Register closure", start: closure.date, allDay: true, editable: false, source: "operation", recordId: closure.publicId, recordTable: "registerClosures", sourceRoute: "/operations/register-closure", amount: closure.totalSales });

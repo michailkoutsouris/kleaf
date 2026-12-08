@@ -14,6 +14,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
 
 vi.mock("@/components/register-closure/RegisterClosuresTable", () => ({
   default: () => <div data-testid="register-closures-table" />,
+  isSavedClosure: () => true,
 }));
 
 vi.mock("@/components/register-closure/RegisterClosureDialog", () => ({

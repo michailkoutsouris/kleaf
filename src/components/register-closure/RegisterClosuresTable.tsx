@@ -42,6 +42,9 @@ export interface ClosureSuggestion {
 /** A closure, or a day with sales and no closure yet (`suggestion`), drawn as the closure accepting it would save. */
 export type ClosureRow = RegisterClosureRecord & { suggestion?: ClosureSuggestion };
 
+/** A saved closure, not a suggested day: what the page's CSV export writes. */
+export const isSavedClosure = (row: ClosureRow): boolean => !row.suggestion;
+
 interface RegisterClosuresTableProps {
   closures: RegisterClosureRecord[];
   suggestions: ClosureSuggestion[];

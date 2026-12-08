@@ -13,6 +13,8 @@
 //    (they would be orphaned — e.g. a sale that needs its customer).
 //  - `cascadeRefs` — owned child rows soft-deleted together with the entity.
 
+import { customerDisplayName } from "../../../src/shared/customer-name";
+
 export type ActivityAction = "create" | "update" | "delete" | "reverse";
 
 export interface EntityRef {
@@ -73,7 +75,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     type: "customer",
     table: "customers",
     reversible: true,
-    label: (r) => firstOf(r.fullName, r.companyName, r.email, r.publicId),
+    label: (r) => firstOf(customerDisplayName(r), r.email, r.publicId),
     blockRefs: [
       { table: "customer_sales", column: "customer_id", label: "sale" },
       { table: "customer_sales", column: "customer_public_id", label: "sale" },

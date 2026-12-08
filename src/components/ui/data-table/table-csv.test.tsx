@@ -45,7 +45,11 @@ function Harness({ onTable }: { onTable: (table: Table<Row> | null) => void }) {
     data: ROWS,
     columns: COLUMNS,
     getRowId: (row) => row.id,
-    initialState: { sorting: [{ id: "name", desc: true }], columnVisibility: { notes: false } },
+    initialState: {
+      sorting: [{ id: "name", desc: true }],
+      columnVisibility: { notes: false },
+      pagination: { pageIndex: 0, pageSize: 5 },
+    },
   });
   return <DataTable table={table} instanceRef={onTable} />;
 }
@@ -57,12 +61,23 @@ describe("tableCsv", () => {
     expect(table).not.toBeNull();
     act(() => table!.getColumn("status")!.setFilterValue(["active"]));
 
+    // The page shows 5 rows; the export holds all of them.
+    expect(table!.getRowModel().rows).toHaveLength(5);
     const { headers, rows } = tableCsv(table!);
     // No expand button, no hidden column, no actions; the short header, not the filter's name.
     expect(headers).toEqual(["Name", "Status", "Price", "Shout"]);
-    // 13 active rows across two pages of 20, newest name first.
+    // 13 active rows across three pages of 5, newest name first.
     expect(rows).toHaveLength(13);
     expect(rows[0]).toEqual(["Item 24", "Active", "24.50", "ITEM 24"]);
     expect(rows.at(-1)).toEqual(["Item 00", "Active", "0.50", "ITEM 00"]);
+  });
+
+  it("leaves out the rows the include test rejects", () => {
+    let table: Table<Row> | null = null;
+    render(<Harness onTable={(instance) => (table = instance)} />);
+
+    const { rows } = tableCsv(table!, (row) => row.status === "active");
+    expect(rows).toHaveLength(13);
+    expect(rows.every((row) => row[1] === "Active")).toBe(true);
   });
 });

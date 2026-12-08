@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
 
+import { saleBuyerNames } from "@/components/customers/customer-ui";
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
 import { ReceivablesSection, type Aging } from "@/components/reports/ReceivablesSection";
 import { SaleActionsMenu } from "@/components/reports/SaleActionsMenu";
@@ -103,9 +104,12 @@ const SalesService = () => {
   const customers = pageData?.customers ?? [];
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
   const hasResolvedReportsPage = pageData !== undefined;
+  /** A sale's buyer as its table row names it ("" when unknown). */
+  const buyerName = (sale: CustomerSaleRecord) =>
+    saleBuyerNames(sale, customers.find((customer) => customer.id === sale.customerId)).label;
   const remove = useRowDelete(sales, (sale) => deleteCustomerSale(sale.id), {
     rowId: (sale) => sale.id,
-    name: (sale) => sale.customerName?.trim() || sale.id,
+    name: (sale) => buyerName(sale) || sale.id,
   });
 
   // ── VAT summary (client-side, current year's quarters) ─────────────
@@ -457,7 +461,7 @@ const SalesService = () => {
               </div>
               <div>
                 <strong>{t("Customer")}:</strong>{" "}
-                {remove.pending.customerName?.trim() || t("Unknown customer")}
+                {buyerName(remove.pending) || t("Unknown customer")}
               </div>
             </div>
           ) : undefined
@@ -477,7 +481,7 @@ const SalesService = () => {
           sourceDetails={
             invoiceDialog.sale
               ? [
-                  { label: t("Customer"), value: invoiceDialog.sale.customerName || t("Unknown customer") },
+                  { label: t("Customer"), value: buyerName(invoiceDialog.sale) || t("Unknown customer") },
                   { label: t("Sale ID"), value: invoiceDialog.sale.id },
                   { label: t("Date"), value: invoiceDialog.sale.date ? formatDate(invoiceDialog.sale.date) : "—" },
                   {
@@ -513,7 +517,7 @@ const SalesService = () => {
             deliveryDialog.sale ? (
               <div className="space-y-1">
                 <div className="font-medium">
-                  {deliveryDialog.sale.customerName || t("Unknown customer")}
+                  {buyerName(deliveryDialog.sale) || t("Unknown customer")}
                 </div>
                 <div className="text-muted-foreground">
                   {deliveryDialog.sale.id} ·{" "}

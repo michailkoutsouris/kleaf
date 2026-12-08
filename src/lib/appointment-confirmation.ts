@@ -11,16 +11,19 @@ export function appointmentConfirmation({
   staff,
   location,
   business,
+  addressee,
 }: {
   appointment: { publicId: string; scheduledStart: string; customerName?: string | null; customerEmail?: string | null };
   topic?: string;
   staff?: string;
   location?: string;
   business?: string;
+  /** Who the greeting addresses when not the appointment's customer label: a business's contact person. */
+  addressee?: string | null;
 }): LetterDocument {
   const start = new Date(appointment.scheduledStart);
   const date = formatDate(start, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const name = appointment.customerName?.trim();
+  const name = addressee?.trim() || appointment.customerName?.trim();
   const greeting = name ? t("Hello {{name}},").replace("{{name}}", name) : undefined;
   const message = t("Your appointment is confirmed.");
   const details = (

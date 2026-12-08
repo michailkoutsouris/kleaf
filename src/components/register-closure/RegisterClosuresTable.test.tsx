@@ -2,9 +2,14 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Table } from "@tanstack/react-table";
+
 import RegisterClosuresTable, {
+  isSavedClosure,
+  type ClosureRow,
   type ClosureSuggestion,
 } from "@/components/register-closure/RegisterClosuresTable";
+import { tableCsv } from "@/components/ui/data-table/table-csv";
 import type { RegisterClosureRecord } from "@/components/register-closure/RegisterClosureDialog";
 import { setLanguage } from "@/lib/i18n";
 
@@ -114,5 +119,24 @@ describe("RegisterClosuresTable", () => {
       await screen.findByText("Card/Bank Sales Mismatch"),
     ).toBeInTheDocument();
     expect(screen.getByText("Cash Total Mismatch")).toBeInTheDocument();
+  });
+
+  it("exports the saved closures, not the suggested days beside them", () => {
+    let table: Table<ClosureRow> | null = null;
+    render(
+      <RegisterClosuresTable
+        closures={[closureFixture]}
+        suggestions={[suggestionFixture]}
+        baseRegisterAmount={100}
+        locationNames={{ "LOC-STOREA": "Store A" }}
+        onEdit={vi.fn()}
+        instanceRef={(instance) => (table = instance)}
+      />,
+    );
+
+    expect(table!.getSortedRowModel().rows).toHaveLength(2);
+    const { rows } = tableCsv(table!, isSavedClosure);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("Store A");
   });
 });

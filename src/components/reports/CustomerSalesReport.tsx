@@ -33,8 +33,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { normalizeSalePaymentMethod, SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
-import { CUSTOMER_TYPE, customerLabel } from "@/components/customers/customer-ui";
-import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
+import { CUSTOMER_TYPE, customerLabel, saleBuyerNames } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const formatSaleDate = (date: string | undefined | null): string => {
@@ -84,18 +83,17 @@ const CustomerSalesReport = ({
     });
     return map;
   }, [customers]);
-  /** A sale's buyer as every customer label reads (src/shared/customer-name.ts), from what the sale recorded. */
+  const saleCustomer = useCallback(
+    (sale: CustomerSaleRecord) =>
+      typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined,
+    [customerLookup],
+  );
   const saleCustomerNames = useCallback(
     (sale: CustomerSaleRecord) => {
-      const customer = typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined;
-      const fields = {
-        customerType: customer?.customer_type,
-        fullName: sale.customerName || customer?.full_name,
-        companyName: sale.companyName || customer?.company_name,
-      };
-      return { label: customerDisplayName(fields) || t("Unknown customer"), other: customerOtherName(fields) };
+      const { label, other } = saleBuyerNames(sale, saleCustomer(sale));
+      return { label: label || t("Unknown customer"), other };
     },
-    [customerLookup],
+    [saleCustomer],
   );
 
   const canManageRows = Boolean(onEditSale || onSendForInvoicing || moreActions);
@@ -188,8 +186,7 @@ const CustomerSalesReport = ({
       },
       {
         id: "type",
-        accessorFn: (sale) =>
-          customerTypeOf(typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined),
+        accessorFn: (sale) => customerTypeOf(saleCustomer(sale)),
         cell: ({ getValue }) => {
           const customerType = getValue<string>();
           return customerType === "" ? (
@@ -199,7 +196,13 @@ const CustomerSalesReport = ({
           );
         },
         enableSorting: false,
-        meta: { label: t("Type") },
+        meta: {
+          label: t("Type"),
+          exportValue: (sale) => {
+            const customerType = customerTypeOf(saleCustomer(sale));
+            return customerType ? CUSTOMER_TYPE.label(customerType) : "";
+          },
+        },
       },
       {
         id: "items",
@@ -329,7 +332,7 @@ const CustomerSalesReport = ({
   }, [
     currencyCode,
     canManageRows,
-    customerLookup,
+    saleCustomer,
     saleCustomerNames,
     customers,
     onEditSale,

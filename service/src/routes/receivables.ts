@@ -24,7 +24,14 @@ type SaleRow = {
   paidAmount: number | null;
   deletedAt: number | null;
 };
-type CustomerRow = { publicId: string; fullName: string; companyName: string | null; email: string | null; deletedAt: number | null };
+type CustomerRow = {
+  publicId: string;
+  customerType: string | null;
+  fullName: string;
+  companyName: string | null;
+  email: string | null;
+  deletedAt: number | null;
+};
 
 /** Days from a YYYY-MM-DD sale date to `today` (0 for a future, blank or unreadable date). */
 function ageDays(saleDate: string | null, today: string): number {

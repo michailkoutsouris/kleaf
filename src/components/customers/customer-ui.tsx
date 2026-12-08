@@ -12,7 +12,7 @@ import {
 } from "@/shared/customer-segments";
 import { formatDate } from "@/lib/formats";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { type Customer } from "@/lib/storage";
+import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
@@ -43,6 +43,19 @@ export const customerLabel = (customer: NamedCustomer) => customerDisplayName(na
 
 /** The name a customer's label leaves out ("" for none): a picker row's or a cell's second line. */
 export const customerSubLabel = (customer: NamedCustomer) => customerOtherName(nameFields(customer));
+
+/** A sale's buyer, named as every customer label reads, from what the sale recorded ("" label when unknown). */
+export function saleBuyerNames(
+  sale: Pick<CustomerSaleRecord, "customerName" | "companyName">,
+  customer: NamedCustomer | undefined,
+) {
+  const fields = {
+    customerType: customer?.customer_type,
+    fullName: sale.customerName || customer?.full_name,
+    companyName: sale.companyName || customer?.company_name,
+  };
+  return { label: customerDisplayName(fields), other: customerOtherName(fields) };
+}
 
 function getCustomerSegmentCriteria(
   segment: Customer["customer_segment"],
