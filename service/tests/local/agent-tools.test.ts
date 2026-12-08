@@ -6,7 +6,8 @@
 // a lock and a window's save.
 import { describe, expect, it } from "vitest";
 
-import { AGENT_CALLS_PER_MINUTE, AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
+import { AGENT_CALLS_PER_MINUTE } from "../../src/local/agents";
+import { AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
 import type { LocalService } from "../../src/local/service";
 import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
 import { freshBusinessFile, inspect, type ServiceOptions } from "./helpers";

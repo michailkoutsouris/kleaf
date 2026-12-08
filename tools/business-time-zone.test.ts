@@ -3,7 +3,7 @@
 // are. This search keeps a hard-coded zone and the UTC calendar day (an ISO
 // timestamp cut to its date or month) out of the handlers and the UI: dates
 // come from businessToday / businessDate (src/lib/formats.ts) in the UI and
-// from businessToday / dateInTimeZone (src/shared/business-dates.ts) in
+// from session.today / dateInTimeZone (src/shared/business-dates.ts) in
 // the handlers.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";

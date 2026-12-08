@@ -121,10 +121,11 @@ Read before you change anything:
   business date are; times still display in the computer's zone. In the UI
   take dates from `businessToday()`, `businessTodayDate()` (a local-midnight
   `Date` for date-fns) and `businessDate(value)` in `src/lib/formats.ts`, which
-  `useBusinessTimeZoneSync` keeps on the setting. In handlers use
-  `businessToday(session)`, `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`
-  and `addMonths` from `src/shared/business-dates.ts`; the local service's
-  dispatch puts the zone on `session.timeZone`. `tools/business-time-zone.test.ts` fails
+  `useBusinessTimeZoneSync` keeps on the setting. In handlers the business
+  date is `session.today` and the zone `session.timeZone` (dispatch reads the
+  setting once per call and fills both, by the service's clock); date math is
+  `dateInTimeZone`, `startOfDayInTimeZone`, `addDays` and `addMonths` from
+  `src/shared/business-dates.ts`. `tools/business-time-zone.test.ts` fails
   on a hard-coded zone or an ISO timestamp cut to its date or month in `src/`
   or `service/src/`.
 - **Business currency:** a business file has one, an ISO 4217 code in its
@@ -951,9 +952,13 @@ anything in the product itself:
   Neither ever returns a price. Every tool returns `{ items, truncated }` with
   at most `AGENT_ROW_CAP` (50) rows: a larger `limit` is clamped, and
   `truncated` says more matched. Each grant may make `AGENT_CALLS_PER_MINUTE`
-  (60) calls in any minute; `authorizeAgent` keeps that in memory (it replaces
-  the hosted rate-limit binding) and refuses the rest at once with
-  `RATE_LIMITED`, so a grant at its limit slows no other caller. Add a tool by
+  (60) calls in any minute; `authorizeAgent` keeps that in memory and refuses
+  the rest at once with `RATE_LIMITED`, so a grant at its limit slows no other
+  caller. Agent access (the token check and its hash, the rate limit, the last
+  call saved at most once a minute, the attached bridges) is
+  `src/local/agents.ts`, not the business-file lifecycle in `service.ts`; what
+  it knows about each grant this run reaches the grants list as
+  `session.agents`. Add a tool by
   adding a registry entry over a read RPC.
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agents (`localConnector` in

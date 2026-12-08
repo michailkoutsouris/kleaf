@@ -5,7 +5,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
-import { addDays, businessToday } from "../../../src/shared/business-dates";
+import { addDays } from "../../../src/shared/business-dates";
 import { UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import {
   customerSales,
@@ -18,6 +18,7 @@ import {
   serviceAppointments,
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
+import type { LocalDb } from "../local/database";
 import type { NotificationAction } from "../local/schema";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
@@ -48,8 +49,8 @@ const RECURRING_HORIZON_DAYS = 7;
 const LOT_EXPIRY_HORIZON_DAYS = 30;
 const EXPENSES: NotificationAction = { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" };
 
-export const listReminders = defineHandler(async ({ db, session }) => {
-  const today = businessToday(session);
+/** What needs attention on the business date `today`: the dashboard's list and the notification center's attention items. */
+export async function remindersOn(db: LocalDb, today: string) {
   const daysFromNow = (n: number) => addDays(today, n);
 
   const [items, sales, orders, appts, recurring, customerRows, lots, followUps, orderLines] = await Promise.all([
@@ -218,7 +219,9 @@ export const listReminders = defineHandler(async ({ db, session }) => {
       warning: reminders.filter((r) => r.severity === "warning").length,
     },
   };
-});
+}
+
+const listReminders = defineHandler(({ db, session }) => remindersOn(db, session.today));
 
 export const reminderHandlers = {
   "reminders.listReminders": listReminders,

@@ -19,7 +19,7 @@ import {
   runMutation,
 } from "../local/mutations";
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { businessToday, dateInTimeZone } from "../../../src/shared/business-dates";
+import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "./settings";
@@ -161,7 +161,7 @@ const getCustomerStats = defineHandler(async ({ db, session }) => {
     const at = c.customerSince ? Date.parse(c.customerSince) : c.createdAt;
     return Number.isFinite(at) ? dateInTimeZone(session.timeZone, at).slice(0, 7) : null;
   };
-  const currentMonth = businessToday(session).slice(0, 7);
+  const currentMonth = session.today.slice(0, 7);
   const totalRevenue = rows.reduce(
     (s, c) => s + Number(c.totalPurchases ?? 0),
     0,

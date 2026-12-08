@@ -30,7 +30,7 @@ import {
   type ExistingAppointment,
   type ScheduleSettings,
 } from "../../../src/shared/schedule";
-import { addDays, appointmentUtcRange, businessToday } from "../../../src/shared/business-dates";
+import { addDays, appointmentUtcRange } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
@@ -206,7 +206,7 @@ const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
     );
   }
   const durationMinutes = roundedServiceDuration(duration ?? schedule.slotMinutes, schedule);
-  const from = typeof args.from === "string" ? args.from : businessToday(session);
+  const from = typeof args.from === "string" ? args.from : session.today;
   const to = typeof args.to === "string" && args.to >= from ? args.to : addDays(from, 13);
   const last = to < addDays(from, 92) ? to : addDays(from, 92); // at most a quarter at once
   const existing: ExistingAppointment[] = (await staffAppointments(db, staff.publicId)).filter(
@@ -522,7 +522,7 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
         customerId: existing.customerId,
         locationId: existing.locationId ?? vehicle?.locationId ?? (await resolveRequiredLocation(tx, undefined)),
         status: "draft",
-        openedAt: businessToday(session),
+        openedAt: session.today,
         mileageAtService: vehicle?.mileage ?? null,
         complaint: existing.notes,
         technicianName: existing.assignedTechnicianName,

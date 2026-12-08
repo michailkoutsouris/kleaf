@@ -8,15 +8,11 @@ import { mkdir, open as openFile, readdir, readFile, rename, rm, rmdir, stat, wr
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
-
 import { drawPublicIdsFrom, type RandomBytes } from "../lib/publicIds";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
-import { agentChangeSource, isChangeSource } from "../../../src/shared/agent-access";
+import { isChangeSource } from "../../../src/shared/agent-access";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
-import { agentTokenHash } from "../routes/agentGrants";
-import { AGENT_CALLS_PER_MINUTE } from "./agent-tools";
 import { localRpcHandlers } from "../routes/registry";
 import { countrySettings, createSettings, readBusinessTimeZone, type CountrySetup } from "../routes/settings";
 import type { ChangeSource, LocalSession, LoggedChange } from "../routes/types";
@@ -47,8 +43,8 @@ import {
   type RecoverySlot,
   type SlotName,
 } from "./envelope";
+import { createAgentAccess } from "./agents";
 import { markBusinessFileFolder } from "./folder-look";
-import { agentGrants } from "./schema";
 import { checkBusinessFile, readMigrations, schemaVersion, upgrade } from "./upgrade";
 
 /**
@@ -77,9 +73,6 @@ export type LocalChange = {
   changes?: LoggedChange[];
 };
 export type LocalService = ReturnType<typeof createLocalService>;
-
-/** How often an agent's last call is saved to the business file; the window shows the exact time from memory. */
-const LAST_USED_SAVE_MS = 60_000;
 
 /** One backup attempt: where it went, or why it failed. */
 export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
@@ -199,36 +192,11 @@ export function createLocalService(
   let issued: { path: string; slot: RecoverySlot } | null = null;
   /** How many locks so far, so an unlock can tell that one came while it derived the key. */
   let locks = 0;
-  /**
-   * Each agent grant's calls in the last minute, by grant id: the in-process
-   * rate limit that replaces the hosted rate-limit binding. A refused call
-   * waits for nothing, so one grant at its limit slows no other caller.
-   */
-  const agentCalls = new Map<string, number[]>();
-  /** What each grant's agent client last reported about itself this run: a display label only. */
-  const agentLabels = new Map<string, string>();
-  /** When each grant's agent last called this run: shown on its card, never written to the file. */
-  const agentLastUsed = new Map<string, number>();
-  /** The bridges attached this moment, counted by the hash of the token each gave: an agent is connected while one is. */
-  const agentConnections = new Map<string, number>();
-
-  function limitAgent(grantId: string) {
-    const perMinute = options.agentCallsPerMinute ?? AGENT_CALLS_PER_MINUTE;
-    const at = now().getTime();
-    const recent = (agentCalls.get(grantId) ?? []).filter((time) => time > at - 60_000);
-    agentCalls.set(grantId, recent);
-    if (recent.length >= perMinute) {
-      const seconds = Math.ceil((recent[0]! + 60_000 - at) / 1000);
-      throw new RpcError({
-        status: 429,
-        code: "RATE_LIMITED",
-        message:
-          `kleaf allows an agent ${perMinute} requests a minute, and this agent has made them. ` +
-          `Try again in ${seconds} second${seconds === 1 ? "" : "s"}.`,
-      });
-    }
-    recent.push(at);
-  }
+  const agents = createAgentAccess({
+    now,
+    callsPerMinute: options.agentCallsPerMinute,
+    announce: (changeSource) => announce({ kind: "agents", changeSource }),
+  });
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "kleaf is locked." });
@@ -633,109 +601,30 @@ export function createLocalService(
     },
 
     /**
-     * Checks an agent grant's token against the open business file: the
-     * grant, and the change source its calls carry ("mcp:<agent name>"). A
-     * missing, unknown or revoked token is AGENT_GRANT_REFUSED, so revoking a
-     * grant or opening another business file cuts its agent off at the next
-     * call. Each grant may make AGENT_CALLS_PER_MINUTE calls in any minute;
-     * past that it is RATE_LIMITED. `clientLabel`, what the agent's client
-     * reports about itself, is kept in memory only as the grant's display label;
-     * the time of the call is saved to the grant, at most once a minute.
+     * Checks an agent grant's token against the open business file (agents.ts):
+     * the grant, its switches and the change source its calls carry.
      */
     async authorizeAgent(token: string, clientLabel?: string | null) {
       const current = open;
       if (!current) throw lockedError();
-      const [grant] = token
-        ? await current.reader.db
-            .select()
-            .from(agentGrants)
-            .where(
-              and(
-                eq(agentGrants.tokenHash, agentTokenHash(token)),
-                isNull(agentGrants.revokedAt),
-              ),
-            )
-            .limit(1)
-        : [];
-      if (open !== current) throw lockedError();
-      if (!grant) {
-        throw new RpcError({
-          status: 403,
-          code: "AGENT_GRANT_REFUSED",
-          message: token
-            ? "kleaf refused this agent: its grant was revoked or belongs to another business file."
-            : "kleaf refused this agent: it gave no grant token. Create an agent grant in kleaf and give the agent its token as KLEAF_GRANT.",
-        });
-      }
-      if (!grant.enabled) {
-        throw new RpcError({
-          status: 403,
-          code: "AGENT_GRANT_REFUSED",
-          message: "kleaf refused this agent: its grant is paused. The person who runs kleaf can switch it back on in Settings > Agents.",
-        });
-      }
-      limitAgent(grant.publicId);
-      const usedAt = now().getTime();
-      agentLastUsed.set(grant.publicId, usedAt);
-      // The time of the last call outlasts a restart: saved at most once a minute, the rest in memory.
-      if (grant.lastUsedAt == null || usedAt - grant.lastUsedAt >= LAST_USED_SAVE_MS) {
-        await current.writer.db
-          .update(agentGrants)
-          .set({ lastUsedAt: usedAt })
-          .where(and(eq(agentGrants.publicId, grant.publicId)));
-      }
-      const changeSource = agentChangeSource(grant.agentName);
-      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
-      if (label) agentLabels.set(grant.publicId, label);
-      // Every call refreshes the grants list on screen: the top bar says which agent was used and when.
-      announce({ kind: "agents", changeSource });
-      return {
-        grantId: grant.publicId,
-        changeSource,
-        canRead: grant.canRead,
-        canChange: grant.canChange,
-        canSeePrices: grant.canSeePrices,
-        areas: grant.areas,
-      };
+      return agents.authorize(
+        { reader: current.reader.db, writer: current.writer.db },
+        () => open === current,
+        token,
+        clientLabel,
+      );
     },
 
-    /**
-     * A bridge attached with `token`: its grant's agent shows as connected until what this returns
-     * is called. A label only, like the client's name: every call still checks the token.
-     */
-    agentConnected(token: string): () => void {
-      const key = agentTokenHash(token);
-      const count = (change: number) => {
-        const attached = (agentConnections.get(key) ?? 0) + change;
-        if (attached > 0) agentConnections.set(key, attached);
-        else agentConnections.delete(key);
-        announce({ kind: "agents", changeSource: "desktop" });
-      };
-      count(1);
-      let gone = false;
-      return () => {
-        if (gone) return;
-        gone = true;
-        count(-1);
-      };
-    },
+    /** A bridge attached with `token`: its grant's agent shows as connected until what this returns is called. */
+    agentConnected: agents.connected,
 
     /** Counts a change the agent of `grantId` just made, for the day and in all. */
     async noteAgentChange(grantId: string) {
       const current = open;
       if (!current) return;
       const today = dateInTimeZone(await readBusinessTimeZone(current.reader.db), now());
-      await current.writer.db
-        .update(agentGrants)
-        .set({
-          changesThatDay: sql`case when ${agentGrants.changesOn} = ${today} then ${agentGrants.changesThatDay} + 1 else 1 end`,
-          changesOn: today,
-          changesTotal: sql`${agentGrants.changesTotal} + 1`,
-        })
-        .where(and(eq(agentGrants.publicId, grantId)));
-      announce({ kind: "agents", changeSource: "desktop" });
+      await agents.noteChange(current.writer.db, grantId, today);
     },
-
 
     status() {
       return {
@@ -790,9 +679,7 @@ export function createLocalService(
         changeSource,
         timeZone,
         today: dateInTimeZone(timeZone, now()),
-        agentLabels,
-        agentLastUsed,
-        agentConnections,
+        agents: agents.activity,
         logged: [],
       };
       let committed = false;

@@ -8,8 +8,7 @@ import { and, desc, eq, isNotNull, isNull, lt, ne, notInArray, or, sql } from "d
 import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { notifications, type NotificationAction, type NotificationRow } from "../local/schema";
-import { listReminders, type Reminder } from "./reminders";
-import { readBusinessTimeZone } from "./settings";
+import { remindersOn, type Reminder } from "./reminders";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
@@ -174,8 +173,7 @@ const syncAttention = defineHandler(async (ctx) => {
   const { session } = ctx;
   return await runMutation(ctx, async ({ tx }) => {
     const now = Date.now();
-    const timeZone = await readBusinessTimeZone(tx);
-    const { reminders } = (await listReminders({ ...ctx, db: tx, session: { ...session, timeZone }, args: {} })) as { reminders: Reminder[] };
+    const { reminders } = await remindersOn(tx, session.today);
     const keys = reminders.map(attentionKey);
     const released = await tx
       .update(notifications)

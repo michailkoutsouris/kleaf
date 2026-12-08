@@ -23,7 +23,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
-import { addMonths, businessToday } from "../../../src/shared/business-dates";
+import { addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
@@ -476,7 +476,7 @@ const listSerials = defineHandler(async ({ db, session, args }) => {
   const itemId = safeNormalizePublicId(args.itemId);
   if (!itemId) throw new HttpError(400, "An item is required");
   const status = typeof args.status === "string" && args.status ? args.status : null;
-  const today = businessToday(session);
+  const today = session.today;
   return activeSerials(db, itemId)
     .filter((r) => !status || r.status === status)
     .sort((a, b) => b.receivedAt - a.receivedAt)
@@ -511,7 +511,7 @@ const lookupSerial = defineHandler(async ({ db, session, args }) => {
     .from(inventoryItems)
     .all();
   const itemById = new Map(items.map((i) => [i.publicId, i]));
-  const today = businessToday(session);
+  const today = session.today;
   return {
     found: true,
     matches: rows.map((r) => ({
@@ -559,7 +559,7 @@ const updateSerial = defineHandler(async ({ pool, session, args }) => {
         )
         .returning()
         .all();
-      const today = businessToday(session);
+      const today = session.today;
       if (expectedVersion != null) {
         await resolveConditionalWrite({
           updated,

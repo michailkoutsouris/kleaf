@@ -7,7 +7,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
-import { addDays, businessToday, startOfDayInTimeZone } from "../../../src/shared/business-dates";
+import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import { ON_RENT_STATUSES, OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -108,7 +108,7 @@ const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
     const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
       ? await requireLocation(tx, args.locationId)
       : undefined;
-    const payload = buildPayload(args, customerPublicId, businessToday(session));
+    const payload = buildPayload(args, customerPublicId, session.today);
     const now = Date.now();
     let saved: Vehicle;
     if (existing) {
@@ -217,7 +217,7 @@ const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
     const existing = await getVehicleRow(tx, publicId);
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Vehicle not found");
     const updatedRows = await tx.update(vehicles).set({
-      mileage, mileageUpdatedAt: businessToday(session), version: atomicVersionIncrement(vehicles.version),
+      mileage, mileageUpdatedAt: session.today, version: atomicVersionIncrement(vehicles.version),
       updatedAt: Date.now(), 
     }).where(and(
       eq(vehicles.publicId, publicId), isNull(vehicles.deletedAt),
@@ -280,7 +280,7 @@ const getVehiclesPageData = defineHandler(async (ctx: LocalRpcCtx) => {
     metrics: calculateVehiclesMetrics(
       { vehicles: vehicleRows, repairOrders, appointments, listings, rentals },
       ctx.session.timeZone,
-      businessToday(ctx.session),
+      ctx.session.today,
     ),
   };
 });

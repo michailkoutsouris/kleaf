@@ -4,7 +4,7 @@
 // once and only its SHA-256 is stored, so revoking the grant or opening another
 // business file cuts the agent off. Grants are access settings, not records:
 // they are not in History.
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
@@ -12,29 +12,21 @@ import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { agentGrants } from "../local/schema";
 import { HttpError } from "../session";
-import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { agentTokenHash } from "../local/agents";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 
 type GrantRow = typeof agentGrants.$inferSelect;
 
-/** The hash a grant's token is found by; the token itself is never stored. */
-export const agentTokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
-
-type GrantActivity = {
-  agentLabels?: ReadonlyMap<string, string>;
-  agentLastUsed?: ReadonlyMap<string, number>;
-  agentConnections?: ReadonlyMap<string, number>;
-};
-
 /** A grant as the window shows it; `today` is the date in the business's time zone. */
-const mapGrant = (row: GrantRow, today: string, activity: GrantActivity = {}) => ({
+const mapGrant = (row: GrantRow, { today, agents }: LocalSession) => ({
   id: row.publicId,
   agentName: row.agentName,
   icon: row.icon ?? null,
-  clientLabel: activity.agentLabels?.get(row.publicId) ?? null,
+  clientLabel: agents.labels.get(row.publicId) ?? null,
   // This run's exact time, else the one saved to the file (at most a minute older than the call).
-  lastUsedAt: activity.agentLastUsed?.get(row.publicId) ?? row.lastUsedAt ?? null,
+  lastUsedAt: agents.lastUsed.get(row.publicId) ?? row.lastUsedAt ?? null,
   /** A bridge with this grant's token is attached to the app this moment. */
-  connected: (activity.agentConnections?.get(row.tokenHash) ?? 0) > 0,
+  connected: (agents.connections.get(row.tokenHash) ?? 0) > 0,
   createdAt: new Date(row.createdAt).toISOString(),
   enabled: row.enabled,
   canRead: row.canRead,
@@ -71,7 +63,7 @@ const listGrants = defineHandler(async ({ db, session }) =>
       .from(agentGrants)
       .where(and(isNull(agentGrants.revokedAt)))
       .orderBy(asc(agentGrants.createdAt), asc(agentGrants.agentName))
-  ).map((row) => mapGrant(row, session.today, session)));
+  ).map((row) => mapGrant(row, session)));
 
 /**
  * Creates a grant for the named agent and returns it with its token, the only
@@ -99,7 +91,7 @@ const createGrant = defineHandler(async ({ pool, session, args }) => {
         })
         .returning();
       created = true;
-      return { result: mapGrant(row!, session.today)};
+      return { result: mapGrant(row!, session)};
     },
   );
   return created ? { ...grant, token } : grant;
@@ -118,7 +110,7 @@ const updateGrant = defineHandler(async ({ pool, session, args }) =>
         .where(eq(agentGrants.id, grant.id))
         .returning();
       return {
-        result: mapGrant(row!, session.today, session),
+        result: mapGrant(row!, session),
       };
     },
   ));

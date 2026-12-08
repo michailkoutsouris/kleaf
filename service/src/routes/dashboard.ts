@@ -2,7 +2,7 @@
 // Expenses tab's expenses, the register closures as the days'
 // takings, and the settings, with today's, this month's and all-time totals.
 // The Needs attention list beside it is reminders.listReminders.
-import { addDays, addMonths, businessToday } from "../../../src/shared/business-dates";
+import { addDays, addMonths } from "../../../src/shared/business-dates";
 import { listExpenses } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { getSettings } from "./settings";
@@ -74,7 +74,7 @@ const getDashboardPageData = defineHandler(async (ctx) => {
   return {
     bills,
     sales,
-    metrics: dashboardMetrics(bills, sales, businessToday(ctx.session), settings.currency),
+    metrics: dashboardMetrics(bills, sales, ctx.session.today, settings.currency),
   };
 });
 

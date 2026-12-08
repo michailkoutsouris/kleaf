@@ -23,7 +23,7 @@ import {
 } from "../local/customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { businessToday } from "../../../src/shared/business-dates";
+
 import {
   customers,
   customerSaleItems,
@@ -438,7 +438,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       ...buildCreateSyncFields({ now }),
     })
     .returning();
-  await takeStock(tx, publicId, await createSaleItems(tx, publicId, fields.items), businessToday(session));
+  await takeStock(tx, publicId, await createSaleItems(tx, publicId, fields.items), session.today);
   await applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
   await logEntityActivity(
     { db: tx, session, args },
@@ -500,7 +500,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
     });
   }
   await retireSaleItems(tx, currentItems);
-  await takeStock(tx, current.publicId, await createSaleItems(tx, current.publicId, fields.items), businessToday(session));
+  await takeStock(tx, current.publicId, await createSaleItems(tx, current.publicId, fields.items), session.today);
   await logEntityActivity(
     { db: tx, session, args },
     { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, updated[0]) },

@@ -8,7 +8,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
-import { businessToday } from "../../../src/shared/business-dates";
+
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
@@ -809,7 +809,7 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
               consumeStatus: movementType === "sale" ? "sold" : "removed",
               refType: referenceType,
               refId: referenceId,
-              today: businessToday(session),
+              today: session.today,
             });
 
       const now = Date.now();

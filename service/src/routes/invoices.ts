@@ -16,7 +16,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { RpcError } from "../lib/rpc-error";
 import { buildCreateSyncFields } from "../lib/sync";
-import { businessToday, sessionTimeZone } from "../../../src/shared/business-dates";
+
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
@@ -346,7 +346,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     currency: args.currency,
   };
   const publicId = allocatePublicId(db, "invoices");
-  const issueDate = normalizeDate(args.issueDate, businessToday(args.session));
+  const issueDate = normalizeDate(args.issueDate, args.session.today);
   // A draft shows the notice it would be issued with now; issuing takes it again.
   const issue = args.draft
     ? { issuerSnapshot: {}, notice: (await readDocumentSettings(db)).notice }
@@ -587,7 +587,7 @@ const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) =
     if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
     const currency = await loadCurrency(tx, source.repairOrder.currency);
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_repair_order) as PaymentMethod;
-    const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, businessToday(session));
+    const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, session.today);
     const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
     const language = documentLanguage(args.language);
     const w = documentWording(language).source;
@@ -645,7 +645,7 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
       if (!buyer) throw new HttpError(404, "Customer not found");
       listing = await sellListing(tx, session, args, {
         listing, vehicle, customer: buyer, paymentMethod,
-        soldPrice: roundMoney(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, businessToday(session)),
+        soldPrice: roundMoney(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
       });
     }
     const customer = listing.soldToCustomerId ? await getActive<Customer>(tx, customers, listing.soldToCustomerId) : null;
@@ -708,14 +708,14 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
     const currency = await loadCurrency(tx, rental.currency);
     const language = documentLanguage(args.language);
     const w = documentWording(language).source;
-    const timeZone = sessionTimeZone(session);
+    const timeZone = session.timeZone;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "vehicle_rental", sourcePublicId: rental.publicId,
       sourceSalePublicId: rental.customerSaleId ?? undefined,
       documentKind: saleDocumentKind(customer), language,
-      issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, businessToday(session)), dueDate: args.dueDate,
+      issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, session.today), dueDate: args.dueDate,
       currency, paymentMethod, customer,
       lineItems: [{
         ...rented.line, id: rental.publicId, description: `${w.rental} · ${vehicleHeadline(vehicle)}`,
@@ -829,7 +829,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
         loadingAddress: opt(args.loadingAddress) ?? defaultLoading ?? null,
         unloadingAddress: opt(args.unloadingAddress) ?? (defaultUnloading || null),
         purpose,
-        dispatchDate: normalizeDate(args.dispatchDate ?? args.issueDate, businessToday(session)),
+        dispatchDate: normalizeDate(args.dispatchDate ?? args.issueDate, session.today),
         dispatchTime: opt(args.dispatchTime) ?? null,
         status: "issued",
         deliveredAt: null,

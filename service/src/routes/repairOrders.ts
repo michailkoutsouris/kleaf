@@ -10,7 +10,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildDeleteSyncFields, buildUpdateSyncFields } from "../lib/sync";
-import { businessToday } from "../../../src/shared/business-dates";
+
 import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
@@ -370,7 +370,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
       customerId: customerPublicId,
       customerPublicId,
       status: String(args.status ?? existing?.status ?? "draft"),
-      openedAt: toOptionalString(args.openedAt) ?? businessToday(session),
+      openedAt: toOptionalString(args.openedAt) ?? session.today,
       mileageAtService: args.mileageAtService ?? null,
       complaint: toOptionalString(args.complaint),
       diagnosis: toOptionalString(args.diagnosis),
@@ -461,7 +461,7 @@ const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
       return { result: await buildResponse(tx, existing)};
     }
     await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
-    const completed = await updateHeader(tx, existing, expectedVersion, { status: "completed", closedAt: businessToday(session) });
+    const completed = await updateHeader(tx, existing, expectedVersion, { status: "completed", closedAt: session.today });
     await closeCheckInFor(tx, session, { relatedEntityType: "repair_order", relatedPublicId: existing.publicId });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
     return { result: await buildResponse(tx, completed)};
@@ -479,7 +479,7 @@ const invoiceRepairOrder = defineHandler(async ({ session, args, pool }) => {
     if (!existing.customerId) throw new HttpError(409, "Repair order must have a customer to invoice");
     const customer = await getActive<typeof customers.$inferSelect>(tx, customers, existing.customerId);
     if (!customer) throw new HttpError(404, "Customer not found");
-    const saleDate = toOptionalString(args.saleDate) ?? businessToday(session);
+    const saleDate = toOptionalString(args.saleDate) ?? session.today;
     // Completing took the parts already; an order invoiced straight away takes them now.
     if (existing.status !== "completed") {
       await consumePartStock(tx, { ro: existing, now: Date.now() });

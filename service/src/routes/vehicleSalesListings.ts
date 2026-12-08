@@ -11,7 +11,7 @@ import { assertStatusChange } from "../lib/status-change";
 import { LISTING_MACHINE } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
-import { businessToday } from "../../../src/shared/business-dates";
+
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
@@ -155,7 +155,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
       askingPrice: args.askingPrice ?? null,
       minimumPrice: args.minimumPrice ?? null,
       listingStatus,
-      listedAt: existing?.listedAt ?? (listingStatus === "available" ? businessToday(session) : undefined),
+      listedAt: existing?.listedAt ?? (listingStatus === "available" ? session.today : undefined),
       description: toOptionalString(args.description),
       featurePoints: Array.isArray(args.featurePoints) ? args.featurePoints.map(String) : undefined,
       isActive: true as const,
@@ -235,7 +235,7 @@ const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, ar
     if (existing.listingStatus !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
       const rows = await tx.update(vehicleSalesListings).set({
         listingStatus: status,
-        listedAt: status === "available" && !existing.listedAt ? businessToday(session) : existing.listedAt,
+        listedAt: status === "available" && !existing.listedAt ? session.today : existing.listedAt,
         updatedAt: Date.now(),
         version: atomicVersionIncrement(vehicleSalesListings.version),
       }).where(and(

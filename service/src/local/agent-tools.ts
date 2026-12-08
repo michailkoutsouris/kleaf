@@ -61,8 +61,6 @@ export const MCP_SERVER_INFO = { name: "kleaf", version: "1.0.0" };
 /** The most rows a tool returns in one call; a larger `limit` is clamped to it. */
 export const AGENT_ROW_CAP = 50;
 const DEFAULT_ROWS = 20;
-/** How many tool calls each agent grant may make in any minute; the local service refuses the rest. */
-export const AGENT_CALLS_PER_MINUTE = 60;
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // A change may overwrite what a record held: the agent's client is told so, and may ask its person first.

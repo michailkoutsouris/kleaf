@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 import { safeNormalizePublicId } from "../lib/publicIds";
-import { businessToday } from "../../../src/shared/business-dates";
+
 import type { LocalDb as Db } from "../local/database";
 import { customers, customerSales, roundTo, settings } from "../local/schema";
 import { HttpError } from "../session";
@@ -104,7 +104,7 @@ const getAging = defineHandler(async ({ db, session }) => {
     db.select().from(customerSales),
     db.select().from(customers),
   ]);
-  return agingOf(sales, customerRows, businessToday(session));
+  return agingOf(sales, customerRows, session.today);
 });
 
 async function businessCurrency(db: Db) {

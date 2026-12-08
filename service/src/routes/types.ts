@@ -1,3 +1,4 @@
+import type { AgentActivity } from "../local/agents";
 import type { LocalDb, LocalPool } from "../local/database";
 import type { ChangeSource } from "../../../src/shared/agent-access";
 import type { RpcName } from "../../../src/shared/rpc-catalogue";
@@ -11,12 +12,8 @@ export interface LocalSession {
   timeZone: string;
   /** The business date now, by the service's clock: the day an agent grant's daily change count belongs to. */
   today: string;
-  /** What each agent grant's client last reported this run, by grant id: a display label, never written to the file. */
-  agentLabels?: ReadonlyMap<string, string>;
-  /** When each grant's agent last called, this run of the app. */
-  agentLastUsed?: ReadonlyMap<string, number>;
-  /** The bridges attached this moment, counted by token hash. */
-  agentConnections?: ReadonlyMap<string, number>;
+  /** What this run knows about each agent grant's agent (the grants list shows it). */
+  agents: AgentActivity;
   /** The History entries this call wrote, in order; dispatch announces the committed ones with the change. */
   logged?: LoggedChange[];
 }

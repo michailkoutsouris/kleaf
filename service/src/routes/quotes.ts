@@ -13,7 +13,7 @@ import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildDeleteSyncFields } from "../lib/sync";
-import { businessToday } from "../../../src/shared/business-dates";
+
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
@@ -224,7 +224,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
       const header = {
         customerPublicId,
         status: existing ? existing.status : "draft",
-        issueDate: toOptionalString(args.issueDate) ?? businessToday(session),
+        issueDate: toOptionalString(args.issueDate) ?? session.today,
         validUntil: toOptionalString(args.validUntil),
         currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await readBusinessCurrency(tx)),
         language: documentLanguage(args.language ?? existing?.language, "el"),
@@ -334,7 +334,7 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
         id: salePublicId,
         clientMutationId: args.clientMutationId,
         customerId: quote.customerPublicId ?? undefined,
-        date: toOptionalString(args.saleDate) ?? businessToday(session),
+        date: toOptionalString(args.saleDate) ?? session.today,
         paymentMethod: toOptionalString(args.paymentMethod) ?? "transfer",
         paymentStatus: "unpaid",
         items: lineItems.map((item) => ({

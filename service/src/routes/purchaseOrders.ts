@@ -20,7 +20,7 @@ import { toOptionalString } from "../lib/normalize";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
-import { businessToday } from "../../../src/shared/business-dates";
+
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
@@ -434,7 +434,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           supplierId: supplier.publicId,
           status,
           locationId: await resolveRequiredLocation(tx, args.locationId),
-          orderDate: toOptionalString(args.orderDate) ?? businessToday(session),
+          orderDate: toOptionalString(args.orderDate) ?? session.today,
           expectedDeliveryDate: toOptionalString(args.expectedDate),
           notes: toOptionalString(args.notes),
           internalNotes: toOptionalString(args.internalNotes),
@@ -865,7 +865,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       const nextStatus = isComplete ? "received" : "partial";
       const updatedOrder = await tx.update(purchaseOrders).set({
         status: nextStatus,
-        receivedDate: isComplete ? businessToday(session) : order.receivedDate,
+        receivedDate: isComplete ? session.today : order.receivedDate,
         version: atomicVersionIncrement(purchaseOrders.version),
         updatedAt: now,
       }).where(
@@ -898,7 +898,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         purchaseOrderId: order.publicId,
         status: "received",
         receivedAt: now,
-        receiptDate: businessToday(session),
+        receiptDate: session.today,
         notes: toOptionalString(args.notes),
         createdAt: now,
         ...buildCreateSyncFields({ now }),
@@ -1152,7 +1152,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           supplierId: supplier.publicId,
           status: "draft",
           locationId: await resolveGroupLocation(group),
-          orderDate: businessToday(session),
+          orderDate: session.today,
           notes: "Auto-replenishment draft",
           paymentStatus: "unpaid",
           paidAmount: 0,

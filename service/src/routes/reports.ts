@@ -22,7 +22,7 @@ import { customerDisplayName } from "../../../src/shared/customer-name";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
-import { addDays, sessionTimeZone, startOfDayInTimeZone } from "../../../src/shared/business-dates";
+import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";
@@ -358,7 +358,7 @@ const getFilterOptions = defineHandler(async ({ db, session, args }) => {
 
 /** Run a whitelisted aggregation and return chart-ready rows, with one total per currency. */
 const getReportData = defineHandler(async ({ db, session, args }) => {
-  const timeZone = sessionTimeZone(session);
+  const timeZone = session.timeZone;
   // Every selection is checked against the registry before any SQL runs.
   const src = resolveSource(args.source);
   const metricArg = (args.metric ?? {}) as { field?: unknown; agg?: unknown };
