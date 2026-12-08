@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
+import { useMemo, type Ref } from "react";
+import type { ColumnDef, ColumnFiltersState, Table } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -41,6 +41,8 @@ interface InventoryItemsTableProps {
   onViewTracking: (item: InventoryItem) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
+  /** The table, for the page's CSV export (DataTable `instanceRef`). */
+  instanceRef?: Ref<Table<InventoryItem>>;
 }
 
 // Colour is the stock's status: red when there is none, amber when it is low.
@@ -67,6 +69,7 @@ const InventoryItemsTable = ({
   onTransferStock,
   onViewTracking,
   filterRequest,
+  instanceRef,
 }: InventoryItemsTableProps) => {
   const { formatAmount: formatCurrency, currencyCode } = useOrganizationCurrency();
   const remove = useRowDelete<InventoryItem>(
@@ -206,7 +209,11 @@ const InventoryItemsTable = ({
           item.currentStock <= 0 ? "out" : item.lowStock ? "low" : "in",
         cell: ({ row }) => getStockBadge(row.original),
         enableSorting: false,
-        meta: { label: t("Stock Status") },
+        meta: {
+          label: t("Stock Status"),
+          exportValue: (item) =>
+            item.currentStock <= 0 ? t("Out of Stock") : item.lowStock ? t("Low Stock") : t("In Stock"),
+        },
       },
       {
         id: "costPrice",
@@ -214,7 +221,7 @@ const InventoryItemsTable = ({
         cell: ({ row }) => (
           <DataTableAmountText>{formatCurrency(row.original.costPrice)}</DataTableAmountText>
         ),
-        meta: { label: t("Cost Price"), align: "right" },
+        meta: { label: t("Cost Price"), align: "right", money: true },
       },
       {
         id: "sellingPrice",
@@ -226,7 +233,11 @@ const InventoryItemsTable = ({
             <DataTablePlaceholder />
           )
         ),
-        meta: { label: t("Selling Price"), align: "right" },
+        meta: {
+          label: t("Selling Price"),
+          align: "right",
+          exportValue: (item) => ((item.sellingPrice ?? 0) > 0 ? Number(item.sellingPrice).toFixed(2) : ""),
+        },
       },
       {
         id: "status",
@@ -296,7 +307,7 @@ const InventoryItemsTable = ({
   // this table owns search, filters and "no match".
   return (
     <>
-      <DataTable table={table} onRowClick={onEdit} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={remove.pendingRowIds}>
+      <DataTable table={table} instanceRef={instanceRef} onRowClick={onEdit} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={remove.pendingRowIds}>
         <DataTableToolbar table={table} />
       </DataTable>
 

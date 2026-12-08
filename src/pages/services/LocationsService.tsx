@@ -4,17 +4,16 @@ import { BuildingsIcon, DownloadIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseI
 
 import LocationsTable from "@/components/locations/LocationsTable";
 import { LocationDialog } from "@/components/locations/LocationDialog";
-import { LOCATION_TYPE } from "@/components/locations/location-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
+import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { businessToday, formatNumber } from "@/lib/formats";
-import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -58,35 +57,15 @@ const LocationsService = () => {
     setLocationDialog({ open: false });
   }, []);
 
-  const handleExportCsv = useCallback(() => {
-    downloadCsv(
-      `kleaf-locations-${businessToday()}.csv`,
-      [
-        t("Name"),
-        t("Code"),
-        t("Type"),
-        t("Address"),
-        t("City"),
-        t("Postal code"),
-        t("Phone"),
-        t("Default"),
-      ],
-      locations.map((location) => [
-        location.name,
-        location.code ?? "",
-        LOCATION_TYPE.label(location.type),
-        location.address ?? "",
-        location.city ?? "",
-        location.postalCode ?? "",
-        location.phone ?? "",
-        location.isDefault ? t("Default") : "",
-      ]),
-    );
-  }, [locations]);
+  const csv = useTableCsv<LocationRecord>();
 
   useSetPageActions(
     <>
-      <Button variant="ghost" onClick={handleExportCsv} disabled={locations.length === 0}>
+      <Button
+        variant="ghost"
+        onClick={() => csv.download(`kleaf-locations-${businessToday()}.csv`)}
+        disabled={!csv.ready}
+      >
         <DownloadIcon />
         {t("Export CSV")}
       </Button>
@@ -166,7 +145,7 @@ const LocationsService = () => {
             }
           />
         ) : (
-          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={filterRequest} />
+          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={filterRequest} instanceRef={csv.ref} />
         )}
       </ServicePageShell>
 

@@ -43,7 +43,7 @@ function withDefaults<TData>(column: ColumnDef<TData>): ColumnDef<TData> {
   const resolved = { ...column };
   // Only set what is missing: an explicit undefined would replace TanStack's own defaults.
   if (resolved.header === undefined && meta?.label) {
-    const label = meta.label;
+    const label = meta.headerLabel ?? meta.label;
     resolved.header = ({ column: target }) => <DataTableColumnHeader column={target} label={label} />;
   }
   if (resolved.filterFn === undefined && meta?.search) {

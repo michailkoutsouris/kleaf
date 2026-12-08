@@ -1,0 +1,68 @@
+import { act, render } from "@testing-library/react";
+import type { ColumnDef, Table } from "@tanstack/react-table";
+import { describe, expect, it } from "vitest";
+
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { tableCsv } from "@/components/ui/data-table/table-csv";
+import { arrIncludesExact } from "@/components/ui/data-table/filters";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+
+type Row = { id: string; name: string; status: string; price: number; notes: string };
+
+const ROWS: Row[] = Array.from({ length: 25 }, (_, index) => ({
+  id: String(index),
+  name: `Item ${String(index).padStart(2, "0")}`,
+  status: index % 2 ? "inactive" : "active",
+  price: index + 0.5,
+  notes: `note ${index}`,
+}));
+
+const COLUMNS: ColumnDef<Row>[] = [
+  { id: "expand", cell: () => null },
+  { id: "name", accessorKey: "name", meta: { label: "Name" } },
+  {
+    id: "status",
+    accessorKey: "status",
+    filterFn: arrIncludesExact,
+    meta: {
+      label: "Status filter",
+      headerLabel: "Status",
+      options: [
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+      ],
+    },
+  },
+  { id: "price", accessorKey: "price", meta: { label: "Price", money: true } },
+  { id: "shout", accessorKey: "name", meta: { label: "Shout", exportValue: (row) => row.name.toUpperCase() } },
+  { id: "notes", accessorKey: "notes", meta: { label: "Notes" } },
+  rowActionsColumn<Row>(() => <button type="button">Edit</button>),
+];
+
+function Harness({ onTable }: { onTable: (table: Table<Row> | null) => void }) {
+  const table = useDataTable({
+    data: ROWS,
+    columns: COLUMNS,
+    getRowId: (row) => row.id,
+    initialState: { sorting: [{ id: "name", desc: true }], columnVisibility: { notes: false } },
+  });
+  return <DataTable table={table} instanceRef={onTable} />;
+}
+
+describe("tableCsv", () => {
+  it("writes the visible columns under their header text, the filtered rows in the current sort, every page", () => {
+    let table: Table<Row> | null = null;
+    render(<Harness onTable={(instance) => (table = instance)} />);
+    expect(table).not.toBeNull();
+    act(() => table!.getColumn("status")!.setFilterValue(["active"]));
+
+    const { headers, rows } = tableCsv(table!);
+    // No expand button, no hidden column, no actions; the short header, not the filter's name.
+    expect(headers).toEqual(["Name", "Status", "Price", "Shout"]);
+    // 13 active rows across two pages of 20, newest name first.
+    expect(rows).toHaveLength(13);
+    expect(rows[0]).toEqual(["Item 24", "Active", "24.50", "ITEM 24"]);
+    expect(rows.at(-1)).toEqual(["Item 00", "Active", "0.50", "ITEM 00"]);
+  });
+});

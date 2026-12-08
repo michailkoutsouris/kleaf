@@ -209,6 +209,8 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   pendingRowIds?: ReadonlySet<string>;
   /** Filters set from outside the table (a metric tile's click): each new array replaces the column filters, shown in the toolbar like any other. */
   filterRequest?: ColumnFiltersState;
+  /** Hands the page this table (null once it unmounts), for an export outside it (`downloadTableCsv`). */
+  instanceRef?: React.Ref<TanstackTable<TData>>;
 }
 
 // Requests already applied: a tab that remounts (Radix unmounts hidden tabs) must not bring back a filter the person cleared.
@@ -230,11 +232,13 @@ export function DataTable<TData>({
   onRetry,
   pendingRowIds,
   filterRequest,
+  instanceRef,
   children,
   className,
   ...props
 }: DataTableProps<TData>) {
   const tableRef = React.useRef<HTMLTableElement>(null);
+  React.useImperativeHandle(instanceRef, () => table, [table]);
   React.useEffect(() => {
     if (!filterRequest || appliedFilterRequests.has(filterRequest)) return;
     appliedFilterRequests.add(filterRequest);

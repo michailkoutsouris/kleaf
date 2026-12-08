@@ -25,7 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
-import { downloadCsv } from "@/lib/csv-export";
+import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -39,7 +39,6 @@ import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 import {
   Select,
   SelectContent,
@@ -158,27 +157,7 @@ const SalesService = () => {
       }));
   }, [sales, vatQuarter, vatYear]);
 
-  const handleExportCsv = useCallback(() => {
-    downloadCsv(
-      `kleaf-sales-${businessToday()}.csv`,
-      [
-        t("Date"),
-        t("Customer"),
-        t("Amount"),
-        t("Payment Method"),
-        t("Items"),
-        t("Notes"),
-      ],
-      sales.map((sale) => [
-        sale.date,
-        sale.customerName,
-        Number(sale.amount).toFixed(2),
-        salePaymentMethodLabel(sale.paymentMethod),
-        sale.items?.length ?? 0,
-        sale.notes ?? "",
-      ]),
-    );
-  }, [sales]);
+  const csv = useTableCsv<CustomerSaleRecord>();
 
   const handleAddSale = useCallback(() => {
     setSaleDialog({ open: true });
@@ -217,7 +196,11 @@ const SalesService = () => {
 
   useSetPageActions(
     <>
-      <Button variant="ghost" onClick={handleExportCsv} disabled={sales.length === 0}>
+      <Button
+        variant="ghost"
+        onClick={() => csv.download(`kleaf-sales-${businessToday()}.csv`)}
+        disabled={!csv.ready}
+      >
         <DownloadIcon />
         {t("Export CSV")}
       </Button>
@@ -390,6 +373,7 @@ const SalesService = () => {
                 customers={customers}
                 sales={sales}
                 pendingRowIds={remove.pendingRowIds}
+                instanceRef={csv.ref}
                 onEditSale={handleEditSale}
                 onSendForInvoicing={handleSendForInvoicing}
                 moreActions={(sale) => (

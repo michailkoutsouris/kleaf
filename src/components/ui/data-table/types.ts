@@ -27,6 +27,10 @@ export type DataTableFilterVariant =
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
     label?: string;
+    /** The header's text when it is shorter than `label`, which still names the column's filter and menus. */
+    headerLabel?: string;
+    /** The column's value in the table's CSV export, when the accessor's value is not what the cell says. */
+    exportValue?: (row: TData) => string | number | null | undefined;
     placeholder?: string;
     variant?: DataTableFilterVariant;
     options?: DataTableOption[];

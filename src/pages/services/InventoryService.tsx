@@ -12,6 +12,7 @@ import {
   type InventorySupplier,
 } from "@/lib/storage";
 import InventoryItemsTable from "@/components/inventory/InventoryItemsTable";
+import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import { ImportDialog, OPENING_STOCK_IMPORT } from "@/components/import/ImportDialog";
 import CategoriesManager from "@/components/inventory/CategoriesManager";
@@ -32,7 +33,6 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { downloadCsv } from "@/lib/csv-export";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -227,31 +227,7 @@ const InventoryService = () => {
     setTransferringItem(null);
   };
 
-  const handleExportCsv = useCallback(() => {
-    downloadCsv(
-      `kleaf-inventory-${businessToday()}.csv`,
-      [
-        t("SKU"),
-        t("Name"),
-        t("Category"),
-        t("Current Stock"),
-        t("Minimum Stock"),
-        t("Cost Price"),
-        t("Selling Price"),
-      ],
-      items.map((item) => [
-        item.sku,
-        item.name,
-        item.categoryName ?? "",
-        item.currentStock,
-        item.minimumStock,
-        Number(item.costPrice).toFixed(2),
-        item.sellingPrice !== undefined && item.sellingPrice !== null
-          ? Number(item.sellingPrice).toFixed(2)
-          : "",
-      ]),
-    );
-  }, [items]);
+  const csv = useTableCsv<InventoryItem>();
 
   const lowStockCount = useMemo(
     () =>
@@ -313,7 +289,11 @@ const InventoryService = () => {
           {`${t("Replenish")} (${lowStockCount})`}
         </Button>
       ) : null}
-      <Button variant="ghost" onClick={handleExportCsv} disabled={items.length === 0}>
+      <Button
+        variant="ghost"
+        onClick={() => csv.download(`kleaf-inventory-${businessToday()}.csv`)}
+        disabled={!csv.ready}
+      >
         <DownloadIcon />
         {t("Export CSV")}
       </Button>
@@ -462,6 +442,7 @@ const InventoryService = () => {
                 onTransferStock={handleTransferStock}
                 onViewTracking={handleViewTracking}
                 filterRequest={filterRequest}
+                instanceRef={csv.ref}
               />
             )}
           </TabsContent>

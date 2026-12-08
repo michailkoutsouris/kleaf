@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
+import { useMemo, type Ref } from "react";
+import type { ColumnDef, ColumnFiltersState, Table } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -30,6 +30,8 @@ interface LocationsTableProps {
   onEdit: (location: LocationRecord) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
+  /** The table, for the page's CSV export (DataTable `instanceRef`). */
+  instanceRef?: Ref<Table<LocationRecord>>;
 }
 
 /* ── Main table: the list recipe (DESIGN.md). The page owns the empty
@@ -39,6 +41,7 @@ const LocationsTable = ({
   locations,
   onEdit,
   filterRequest,
+  instanceRef,
 }: LocationsTableProps) => {
   const remove = useRowDelete<LocationRecord>(
     locations,
@@ -161,7 +164,7 @@ const LocationsTable = ({
   return (
     <>
       <DataTable
-        table={table} filterRequest={filterRequest}
+        table={table} filterRequest={filterRequest} instanceRef={instanceRef}
         onRowClick={onEdit}
         summaryLabel={t("locations")}
         pendingRowIds={remove.pendingRowIds}

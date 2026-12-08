@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { WarningIcon, MoneyIcon, CreditCardIcon, DownloadIcon, CoinsIcon, PlusIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
-import RegisterClosuresTable from "@/components/register-closure/RegisterClosuresTable";
+import RegisterClosuresTable, { type ClosureRow } from "@/components/register-closure/RegisterClosuresTable";
+import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import RegisterClosureDialog, {
   type RegisterClosureRecord,
   type RegisterClosureReconciliationData,
@@ -18,7 +19,6 @@ import { dailySeries, lastDayKeys } from "@/lib/metric-series";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatMoney } from "@/shared/currency";
@@ -169,31 +169,15 @@ const RegisterClosureService = () => {
     setClosureDialog({ open: false });
   }, []);
 
-  const handleExportCsv = useCallback(() => {
-    downloadCsv(
-      `kleaf-register-closures-${businessToday()}.csv`,
-      [
-        t("Date"),
-        t("Cash Sales"),
-        t("Card Sales"),
-        t("Total Sales"),
-        t("Closing Cash"),
-        t("Notes"),
-      ],
-      closures.map((closure) => [
-        closure.date,
-        Number(closure.cashSales).toFixed(2),
-        Number(closure.cardSales).toFixed(2),
-        Number(closure.totalSales).toFixed(2),
-        Number(closure.closingCash).toFixed(2),
-        closure.notes ?? "",
-      ]),
-    );
-  }, [closures]);
+  const csv = useTableCsv<ClosureRow>();
 
   useSetPageActions(
     <>
-      <Button variant="ghost" onClick={handleExportCsv} disabled={closures.length === 0}>
+      <Button
+        variant="ghost"
+        onClick={() => csv.download(`kleaf-register-closures-${businessToday()}.csv`)}
+        disabled={!csv.ready}
+      >
         <DownloadIcon />
         {t("Export CSV")}
       </Button>
@@ -360,6 +344,7 @@ const RegisterClosureService = () => {
             locationNames={locationNames}
             onEdit={handleEditClosure}
             filterRequest={filterRequest}
+            instanceRef={csv.ref}
           />
         )}
       </ServicePageShell>

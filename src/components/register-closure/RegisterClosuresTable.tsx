@@ -1,5 +1,5 @@
-import { useId, useMemo, useState } from "react";
-import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
+import { useId, useMemo, useState, type Ref } from "react";
+import type { ColumnDef, ColumnFiltersState, Table } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { FieldToggle } from "@/components/ui/field";
@@ -40,7 +40,7 @@ export interface ClosureSuggestion {
 }
 
 /** A closure, or a day with sales and no closure yet (`suggestion`), drawn as the closure accepting it would save. */
-type ClosureRow = RegisterClosureRecord & { suggestion?: ClosureSuggestion };
+export type ClosureRow = RegisterClosureRecord & { suggestion?: ClosureSuggestion };
 
 interface RegisterClosuresTableProps {
   closures: RegisterClosureRecord[];
@@ -51,6 +51,8 @@ interface RegisterClosuresTableProps {
   onEdit: (closure: RegisterClosureRecord) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
+  /** The table, for the page's CSV export (DataTable `instanceRef`). */
+  instanceRef?: Ref<Table<ClosureRow>>;
 }
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
@@ -103,6 +105,7 @@ const RegisterClosuresTable = ({
   locationNames,
   onEdit,
   filterRequest,
+  instanceRef,
 }: RegisterClosuresTableProps) => {
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -258,7 +261,7 @@ const RegisterClosuresTable = ({
       cell: ({ row }) => (
         <DataTableSecondaryText className="font-mono tabular-nums">{formatAmount(amount(row.original))}</DataTableSecondaryText>
       ),
-      meta: { label, align: "right" },
+      meta: { label, align: "right", money: true },
     });
 
     const defs: ColumnDef<ClosureRow>[] = [
@@ -323,7 +326,7 @@ const RegisterClosuresTable = ({
           "cash_total_mismatch",
         ),
         filterFn: undefined,
-        meta: { label: t("Register"), align: "right" },
+        meta: { label: t("Register"), align: "right", money: true },
       },
       {
         id: "reconciliation",
@@ -342,7 +345,15 @@ const RegisterClosuresTable = ({
             // The rule, so it stays quiet: only a day that is off takes a colour.
             <Badge tone="neutral" icon={CheckIcon}>{t("Reconciled")}</Badge>
           ),
-        meta: { label: t("Reconciliation") },
+        meta: {
+          label: t("Reconciliation"),
+          exportValue: (closure) =>
+            closure.suggestion
+              ? t("Suggested")
+              : closure.warnings.length
+                ? `${closure.warnings.length} ${closure.warnings.length === 1 ? t("warning") : t("Warnings").toLowerCase()}`
+                : t("Reconciled"),
+        },
       },
     ];
 
@@ -420,6 +431,7 @@ const RegisterClosuresTable = ({
       <DataTable
         table={table}
         filterRequest={filterRequest}
+        instanceRef={instanceRef}
         summaryLabel={t("register closures")}
         pendingRowIds={remove.pendingRowIds}
         onRowClick={handleRowClick}

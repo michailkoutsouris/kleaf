@@ -1,9 +1,8 @@
-import { useMemo, type ReactNode } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import { useMemo, type ReactNode, type Ref } from "react";
+import type { ColumnDef, Table } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import {
   DataTableExpandButton,
   DataTableExpandedPanel,
@@ -59,6 +58,8 @@ interface CustomerSalesReportProps {
   /** The sale's rarer actions (delivery note, fiscal documents, delete), in an actions dialog. */
   /** The row's menu of rarer actions (SaleActionsMenu). */
   moreActions?: (sale: CustomerSaleRecord) => ReactNode;
+  /** The table, for the page's CSV export (DataTable `instanceRef`). */
+  instanceRef?: Ref<Table<CustomerSaleRecord>>;
 }
 
 const customerTypeOf = (customer: Customer | undefined) =>
@@ -71,6 +72,7 @@ const CustomerSalesReport = ({
   onEditSale,
   onSendForInvoicing,
   moreActions,
+  instanceRef,
 }: CustomerSalesReportProps) => {
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const language = useLanguage();
@@ -181,6 +183,8 @@ const CustomerSalesReport = ({
         filterFn: arrIncludesExact,
         meta: {
           label: t("Customer"),
+          exportValue: (sale) =>
+            sale.customerName && sale.customerName.trim().length > 0 ? sale.customerName : t("Unknown customer"),
           variant: "multiSelect",
           options: [
             { value: "", label: t("Unknown customer") },
@@ -259,14 +263,12 @@ const CustomerSalesReport = ({
         },
         sortingFn: (a, b) =>
           (Number(a.original.amount) || 0) - (Number(b.original.amount) || 0),
-        meta: { label: t("Amount"), align: "right" },
+        meta: { label: t("Amount"), align: "right", money: true },
       },
       {
         id: "payment",
         accessorFn: (sale) =>
           normalizeSalePaymentMethod(sale.paymentMethod) || "",
-        // Short in the header, whole in the filter.
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Payment")} />,
         cell: ({ row }) => {
           const sale = row.original;
           const method = normalizeSalePaymentMethod(sale.paymentMethod);
@@ -291,6 +293,8 @@ const CustomerSalesReport = ({
         filterFn: arrIncludesExact,
         meta: {
           label: t("Payment Method"),
+          // Short in the header, whole in the filter.
+          headerLabel: t("Payment"),
           variant: "multiSelect",
           options: SALE_PAYMENT_METHOD.options(),
         },
@@ -356,6 +360,7 @@ const CustomerSalesReport = ({
   return (
     <DataTable
       table={table}
+      instanceRef={instanceRef}
       summaryLabel={t("sales")}
       emptyContent={t("No sales match your filters")}
       pendingRowIds={pendingRowIds}
