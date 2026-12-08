@@ -23,8 +23,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
 import {
-  mapPersonnel,
-  type PersonnelRow,
   type Personnel,
   type PersonnelMetrics,
   type StoreCatalogItem,
@@ -84,7 +82,7 @@ const PersonnelService = () => {
     isPending: isInitialLoading,
     error: personnelServerError,
     refetch: reloadPersonnel,
-  } = useRpcQuery<PersonnelRow[]>(
+  } = useRpcQuery<Personnel[]>(
     api.personnel.listPersonnel,
     personnelListArgs,
   );
@@ -92,7 +90,7 @@ const PersonnelService = () => {
     catalog?: StoreCatalogItem[];
   }>(api.pageData.getProductsServicesPageData, {});
   const personnel = useMemo(
-    () => (personnelRows ?? []).map(mapPersonnel).sort(personnelNameSort),
+    () => [...(personnelRows ?? [])].sort(personnelNameSort),
     [personnelRows, personnelNameSort],
   );
 

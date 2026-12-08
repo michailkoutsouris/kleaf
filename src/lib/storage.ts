@@ -1891,8 +1891,8 @@ export interface Personnel {
   notes?: string | null;
   locationId?: string | null;
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt?: number | null;
   version?: number;
 }
 
@@ -1905,45 +1905,6 @@ export type PersonnelMetrics = {
   contractsEndingSoon: number;
 };
 
-export type PersonnelRow = {
-  publicId: string;
-  firstName: string;
-  lastName: string;
-  fullName: string;
-  preferredName?: string;
-  officialTitleUri?: string | null;
-  officialTitleCode?: string | null;
-  officialTitleLabelEn?: string | null;
-  officialTitleLabelEl?: string | null;
-  iscoCode?: string | null;
-  iscoGroup?: string | null;
-  department?: string;
-  workLocation?: string;
-  employmentType: PersonnelEmploymentType;
-  employmentStatus: PersonnelStatus;
-  startDate?: string;
-  endDate?: string;
-  weeklyHours?: number;
-  workingHours?: import("@/lib/appointment-scheduling").StaffWorkingHours;
-  bookableServiceIds?: string[];
-  bookableServiceOverrides?: PersonnelAppointmentTopicOverrides;
-  calendarColor?: string;
-  payType?: PersonnelPayType;
-  salaryAmount?: number;
-  hourlyRate?: number;
-  email?: string;
-  phone?: string;
-  taxId?: string;
-  socialInsuranceNumber?: string;
-  emergencyContactName?: string;
-  emergencyContactPhone?: string;
-  notes?: string;
-  locationId?: string;
-  isActive?: boolean;
-  createdAt: number;
-  updatedAt?: number;
-  version?: number;
-};
 
 function calculatePersonnelMetrics(personnel: Personnel[]): PersonnelMetrics {
   const today = new Date(businessToday());
@@ -1978,51 +1939,6 @@ function calculatePersonnelMetrics(personnel: Personnel[]): PersonnelMetrics {
   };
 }
 
-export function mapPersonnel(row: PersonnelRow): Personnel {
-  return {
-    id: row.publicId,
-    firstName: row.firstName,
-    lastName: row.lastName,
-    fullName: row.fullName,
-    preferredName: row.preferredName ?? null,
-    officialTitleUri: row.officialTitleUri ?? null,
-    officialTitleCode: row.officialTitleCode ?? null,
-    officialTitleLabelEn: row.officialTitleLabelEn ?? null,
-    officialTitleLabelEl: row.officialTitleLabelEl ?? null,
-    iscoCode: row.iscoCode ?? null,
-    iscoGroup: row.iscoGroup ?? null,
-    department: row.department ?? null,
-    workLocation: row.workLocation ?? null,
-    employmentType: row.employmentType,
-    employmentStatus: row.employmentStatus,
-    startDate: row.startDate ?? null,
-    endDate: row.endDate ?? null,
-    weeklyHours: row.weeklyHours ?? null,
-    workingHours: row.workingHours,
-    bookableServiceIds: row.bookableServiceIds ?? [],
-    bookableServiceOverrides: row.bookableServiceOverrides ?? {},
-    calendarColor: row.calendarColor ?? null,
-    payType: row.payType ?? null,
-    salaryAmount: row.salaryAmount ?? null,
-    hourlyRate: row.hourlyRate ?? null,
-    email: row.email ?? null,
-    phone: toCompatiblePhone(row.phone, { defaultCountryAlpha2: businessCountryAlpha2() }) ?? null,
-    taxId: row.taxId ?? null,
-    socialInsuranceNumber: row.socialInsuranceNumber ?? null,
-    emergencyContactName: row.emergencyContactName ?? null,
-    emergencyContactPhone:
-      toCompatiblePhone(row.emergencyContactPhone, {
-        defaultCountryAlpha2: businessCountryAlpha2(),
-      }) ?? null,
-    notes: row.notes ?? null,
-    locationId: row.locationId ?? null,
-    isActive: row.isActive !== false,
-    createdAt: new Date(row.createdAt).toISOString(),
-    updatedAt: new Date(row.updatedAt ?? row.createdAt).toISOString(),
-    version: row.version ?? 1,
-  };
-}
-
 const JOB_TITLE_FIELDS = [
   "officialTitleUri",
   "officialTitleCode",
@@ -2039,7 +1955,7 @@ function buildLocalPersonnel(
 ): Personnel {
   const firstName = payload.firstName ?? existing?.firstName ?? "";
   const lastName = payload.lastName ?? existing?.lastName ?? "";
-  const now = new Date().toISOString();
+  const now = Date.now();
   // A job-title field set to null clears it; left out, the current one stays.
   const titleField = (key: (typeof JOB_TITLE_FIELDS)[number]) =>
     payload[key] !== undefined ? payload[key] : (existing?.[key] ?? null);
@@ -2150,11 +2066,7 @@ const PERSONNEL_RPC_QUERIES = [
 ] as const;
 
 export const getPersonnel = async (): Promise<Personnel[]> => {
-  const data = await rpcQuery<PersonnelRow[]>(
-    rpcApi.personnel.listPersonnel,
-    {},
-  );
-  return data.map(mapPersonnel);
+  return rpcQuery<Personnel[]>(rpcApi.personnel.listPersonnel, {});
 };
 
 export const savePersonnel = async (
@@ -2164,18 +2076,17 @@ export const savePersonnel = async (
     payload,
     payload.id ?? createClientPublicId("PER"),
   );
-  const result = await rpcMutation<PersonnelRow>(
+  const result = await rpcMutation<Personnel>(
     rpcApi.personnel.upsertPersonnel,
     {
       ...buildPersonnelMutationArgs(personnel),
       clientMutationId: createClientMutationId(),
     },
   );
-  // Write-through: the list query caches RAW server rows (mapped via
-  // mapPersonnel at read time), so prime with the raw `result`.
+  // Write-through: the list query caches the server rows, so prime it with the saved one.
   upsertRpcListRow("personnel.listPersonnel", result);
   invalidateRpc(PERSONNEL_RPC_QUERIES);
-  return mapPersonnel(result);
+  return result;
 };
 
 export const updatePersonnel = async (
@@ -2186,7 +2097,7 @@ export const updatePersonnel = async (
   // unspecified fields (no single-get RPC exists for personnel).
   const existing = (await getPersonnel()).find((person) => person.id === id);
   const personnel = buildLocalPersonnel({ ...payload, id }, id, existing);
-  const result = await rpcMutation<PersonnelRow>(
+  const result = await rpcMutation<Personnel>(
     rpcApi.personnel.upsertPersonnel,
     {
       ...buildPersonnelMutationArgs(personnel),
@@ -2195,7 +2106,7 @@ export const updatePersonnel = async (
   );
   upsertRpcListRow("personnel.listPersonnel", result);
   invalidateRpc(PERSONNEL_RPC_QUERIES);
-  return mapPersonnel(result);
+  return result;
 };
 
 export const deletePersonnel = async (id: string): Promise<void> => {

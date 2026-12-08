@@ -32,6 +32,18 @@ async function findByPublicId(
   return rows[0] ?? null;
 }
 
+/** A staff member as every read and save returns it: the publicId is its id. */
+function personnelResponse(row: Person) {
+  return {
+    ...row,
+    id: row.publicId,
+    workingHours: row.workingHours ?? undefined,
+    bookableServiceIds: row.bookableServiceIds ?? [],
+    bookableServiceOverrides: row.bookableServiceOverrides ?? {},
+    isActive: row.isActive !== false,
+  };
+}
+
 const listPersonnel: RpcHandler = async ({ db, session }) => {
   const rows = await db
     .select()
@@ -50,7 +62,8 @@ const listPersonnel: RpcHandler = async ({ db, session }) => {
         if (r.employmentStatus === "active") return 1;
       }
       return l.fullName.localeCompare(r.fullName);
-    });
+    })
+    .map(personnelResponse);
 };
 
 function buildPayload(args: Record<string, any>) {
@@ -165,7 +178,7 @@ const upsertPersonnel: RpcHandler = async ({ pool, session, args }) => {
       saved = rows[0]!;
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "personnel", before: null, after: saved });
     }
-    return { result: saved };
+    return { result: personnelResponse(saved) };
   });
 };
 

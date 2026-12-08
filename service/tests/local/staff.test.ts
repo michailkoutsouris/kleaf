@@ -39,7 +39,12 @@ describe("staff members", () => {
     const saved = await saveStaff(service, {});
 
     expect(saved.publicId).toMatch(/^PER-/);
+    // The window reads this row as it is: the publicId is its id, the lists are never null.
     expect(saved).toMatchObject({
+      id: saved.publicId,
+      bookableServiceIds: [],
+      bookableServiceOverrides: {},
+      isActive: true,
       fullName: "Nikos Mastoras",
       officialTitleUri: null,
       officialTitleCode: null,

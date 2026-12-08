@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   mapSaleItemResponse,
   mapCatalogResponse,
-  mapPersonnel,
   mapTemplateResponse,
 } from "./storage";
 
@@ -134,37 +133,4 @@ describe("storage mapping helpers", () => {
     });
   });
 
-  describe("mapPersonnel", () => {
-    it("preserves staff appointment topics, overrides and availability", () => {
-      const personnel = mapPersonnel({
-        publicId: "PER-AAAABBBB",
-        firstName: "Alex",
-        lastName: "Professional",
-        fullName: "Alex Professional",
-        officialTitleUri: "urn:test:professional",
-        officialTitleCode: "professional",
-        officialTitleLabelEn: "Professional",
-        officialTitleLabelEl: "Επαγγελματίας",
-        iscoCode: "5142",
-        employmentType: "full_time",
-        employmentStatus: "active",
-        workingHours: {
-          "1": { enabled: true, start: "09:00", end: "17:00" },
-        },
-        bookableServiceIds: ["PSV-AAAABBBB"],
-        bookableServiceOverrides: {
-          "PSV-AAAABBBB": { durationMinutes: 75, price: 85 },
-        },
-        calendarColor: "#7c3aed",
-        createdAt: Date.UTC(2026, 6, 15),
-      });
-
-      expect(personnel.bookableServiceIds).toEqual(["PSV-AAAABBBB"]);
-      expect(personnel.bookableServiceOverrides).toEqual({
-        "PSV-AAAABBBB": { durationMinutes: 75, price: 85 },
-      });
-      expect(personnel.workingHours?.["1"]?.start).toBe("09:00");
-      expect(personnel.calendarColor).toBe("#7c3aed");
-    });
-  });
 });

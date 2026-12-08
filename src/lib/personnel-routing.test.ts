@@ -21,7 +21,9 @@ vi.mock("@/lib/query-client", () => ({
   removeRpcListRow: vi.fn(),
 }));
 
+// The server row as personnel reads return it: the publicId is its id.
 const SERVER_ROW = {
+  id: "PER-TEST0001",
   publicId: "PER-TEST0001",
   firstName: "Nikos",
   lastName: "Mastoras",

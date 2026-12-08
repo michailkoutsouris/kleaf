@@ -21,8 +21,8 @@ const personnel: Personnel = {
   employmentStatus: "active",
   locationId: "LOC-TEST",
   isActive: true,
-  createdAt: "2026-07-15",
-  updatedAt: "2026-07-15",
+  createdAt: Date.UTC(2026, 6, 15),
+  updatedAt: Date.UTC(2026, 6, 15),
 };
 
 const location: LocationRecord = {

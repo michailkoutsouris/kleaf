@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { mapPersonnel, type PersonnelRow, type Personnel } from "@/lib/storage";
+import { type Personnel } from "@/lib/storage";
 
 /** The one meaning of "can be picked for new work": employed now and not switched off. */
 export const isActiveStaff = (person: Personnel) => person.employmentStatus === "active" && person.isActive !== false;
@@ -29,9 +29,8 @@ interface StaffPickerArgs {
  * so an old record still reads its name.
  */
 export function useStaffPicker({ value, onChange, records, filter }: StaffPickerArgs): DomainPicker<Personnel> {
-  const { data } = useRpcQuery<PersonnelRow[]>(api.personnel.listPersonnel, {}, { enabled: records === undefined });
-  const read = useMemo(() => records ?? data?.map(mapPersonnel), [records, data]);
-  const [all, add] = useAddedRecords(read, (person) => person.id);
+  const { data } = useRpcQuery<Personnel[]>(api.personnel.listPersonnel, {}, { enabled: records === undefined });
+  const [all, add] = useAddedRecords(records ?? data, (person) => person.id);
   const listed = useMemo(
     () => all.filter((person) => person.id === value || (isActiveStaff(person) && (!filter || filter(person)))),
     [all, value, filter],

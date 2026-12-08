@@ -34,8 +34,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import {
-  mapPersonnel,
-  type PersonnelRow,
   type Customer,
   type Personnel,
   type StoreCatalogItem,
@@ -120,7 +118,7 @@ const AppointmentsService = () => {
       {},
     );
   const { data: personnelRows, isPending: personnelInitialLoading } =
-    useRpcQuery<PersonnelRow[]>(
+    useRpcQuery<Personnel[]>(
       api.personnel.listPersonnel,
       {},
     );
@@ -145,10 +143,7 @@ const AppointmentsService = () => {
     [appointments],
   );
   const catalog = productsData?.catalog ?? [];
-  const personnel: Personnel[] = useMemo(
-    () => (personnelRows ?? []).map(mapPersonnel),
-    [personnelRows],
-  );
+  const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
   const openAppointments = countOpenAppointments(regularAppointments);
   const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
