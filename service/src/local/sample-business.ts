@@ -264,7 +264,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     [landlord, 900, "Ενοίκιο", -30, true],
   ] as const) {
     await write("purchaseOrders.upsertPurchaseOrder", {
-      supplierId: supplier.id, items: [], subtotal: amount, notes: title, orderDate: day(offset),
+      supplierId: supplier.id, kind: "expense", subtotal: amount, notes: title, orderDate: day(offset),
       ...(paid ? { paymentStatus: "paid", paidAmount: amount } : {}),
     });
   }

@@ -55,7 +55,7 @@ async function seedAttention() {
     items: [{ catalogItemId: work.id, quantity: 1, unitPrice: 100 }],
   });
   const supplier = await rpc("inventory.upsertInventorySupplier", { name: "Power Co" });
-  const bill = await rpc("purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, items: [], subtotal: 120, notes: "Electricity" });
+  const bill = await rpc("purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 120, notes: "Electricity" });
   await rpc("recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
   await rpc("serviceAppointments.upsertServiceAppointment", {
     customerName: "Maria Visit",

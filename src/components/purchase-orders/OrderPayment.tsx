@@ -67,7 +67,7 @@ export function billFromOrder(order: PurchaseOrder): Bill {
     status: order.paymentStatus ?? "unpaid",
     paidAmount: order.paidAmount ?? 0,
     date: order.orderDate,
-    hasItemLines: (order.itemCount ?? order.items?.length ?? 0) > 0,
+    kind: order.kind,
     orderStatus: order.status,
   };
 }

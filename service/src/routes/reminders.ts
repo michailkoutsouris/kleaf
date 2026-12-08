@@ -13,7 +13,6 @@ import {
   inventoryItems,
   inventoryLots,
   purchaseOrders,
-  purchaseOrderItems,
   recurringExpenses,
   serviceAppointments,
 } from "../local/schema";
@@ -54,7 +53,7 @@ const EXPENSES: NotificationAction = { label: "Open expenses", to: "/operations/
 export async function remindersOn(db: LocalDb, today: string) {
   const daysFromNow = (n: number) => addDays(today, n);
 
-  const [items, sales, orders, appts, recurring, customerRows, lots, followUps, orderLines] = await Promise.all([
+  const [items, sales, orders, appts, recurring, customerRows, lots, followUps] = await Promise.all([
     db.select().from(inventoryItems).where(and(isNull(inventoryItems.deletedAt))),
     db.select().from(customerSales).where(and(isNull(customerSales.deletedAt))),
     db.select().from(purchaseOrders).where(and(isNull(purchaseOrders.deletedAt))),
@@ -63,8 +62,6 @@ export async function remindersOn(db: LocalDb, today: string) {
     db.select().from(customers).where(and(isNull(customers.deletedAt))),
     db.select().from(inventoryLots).where(and(isNull(inventoryLots.deletedAt))),
     listDueFollowUps(db, today),
-    db.selectDistinct({ orderId: purchaseOrderItems.purchaseOrderId }).from(purchaseOrderItems)
-      .where(and(isNull(purchaseOrderItems.deletedAt))),
   ]);
 
   const customerName = new Map(customerRows.map((c) => [c.publicId, customerDisplayName(c)]));
@@ -111,7 +108,6 @@ export async function remindersOn(db: LocalDb, today: string) {
   }
 
   // Unpaid supplier bills and purchase orders with payment actions.
-  const ordersWithLines = new Set(orderLines.map(({ orderId }) => orderId));
   for (const order of orders) {
     const outstanding = billBalance(order);
     if (outstanding <= 0) continue;
@@ -124,9 +120,9 @@ export async function remindersOn(db: LocalDb, today: string) {
       entityId: order.publicId,
       amount: outstanding,
       date: order.orderDate ?? undefined,
-      action: ordersWithLines.has(order.publicId)
-        ? { label: "Open orders", to: "/operations/suppliers-orders?tab=orders" }
-        : EXPENSES,
+      action: order.kind === "expense"
+        ? EXPENSES
+        : { label: "Open orders", to: "/operations/suppliers-orders?tab=orders" },
     });
   }
 

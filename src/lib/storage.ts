@@ -9,7 +9,7 @@ import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
+import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, PurchaseOrderKind, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "@/shared/register-closure";
 import { publicIdWith, type PublicIdPrefix } from "@/shared/public-ids";
 import { api, type RpcName } from "@/lib/rpc-api";
@@ -86,7 +86,7 @@ function toCompatiblePhone(
 export interface Bill {
   id: string;
   supplierId: string;
-  /** A header-only expense's own title (the PO notes); none for an order with lines. */
+  /** An expense's own title (the PO notes); none for an order. */
   name?: string | null;
   amount: number;
   /** The bill's own currency (ISO 4217); null means the business currency. */
@@ -97,7 +97,7 @@ export interface Bill {
   createdAt?: number;
   updatedAt?: number;
   version?: number;
-  hasItemLines?: boolean;
+  kind: PurchaseOrderKind;
   orderStatus?: string;
 }
 
@@ -501,6 +501,7 @@ interface PurchaseOrderReceipt {
 
 export interface PurchaseOrder {
   id: string;
+  kind: PurchaseOrderKind;
   supplierId: string;
   supplierName?: string;
   supplierEmail?: string;
@@ -560,23 +561,21 @@ type ApiRow = Record<string, unknown>;
 
 /** What the bill form edits: the header. Payment is saved on its own (savePayment). */
 export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
-  Partial<Pick<Bill, "id" | "name" | "hasItemLines" | "orderStatus">>;
+  Partial<Pick<Bill, "id" | "name" | "kind" | "orderStatus">>;
 
-/** A bill is a purchase order: a header-only one carries its amount as the subtotal. */
+/** A bill is a purchase order; a new one is an expense, whose amount is its subtotal. */
 export const saveBill = async (bill: BillHeader): Promise<void> => {
+  // An order's amount is the sum of its lines and its notes are its own: only an expense saves either.
+  const isExpense = bill.kind !== "order";
   // No payment fields: the server keeps the payment it has (a new bill is unpaid).
   await rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
-    ...(bill.id ? { id: bill.id } : {}),
+    ...(bill.id ? { id: bill.id } : { kind: "expense" }),
     supplierId: bill.supplierId,
     orderDate: bill.date,
     status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? "draft",
     shippingCost: 0,
     discountAmount: 0,
-    // The server ignores the subtotal of an order with lines (their sum is its amount).
-    subtotal: Number(bill.amount) || 0,
-    // The title lives in the notes of a header-only bill; an order with lines keeps its own notes.
-    ...(bill.hasItemLines ? {} : { notes: bill.name?.trim() || undefined }),
-    items: [],
+    ...(isExpense ? { subtotal: Number(bill.amount) || 0, notes: bill.name?.trim() || undefined } : {}),
     clientMutationId: createClientMutationId(),
   });
 };
@@ -590,8 +589,8 @@ export const deleteBill = async (id: string): Promise<void> => {
 
 // Payment-only update for a purchase order / bill. Sends ONLY the payment
 // fields, so the order's status, line items, subtotal, shipping and discount are
-// left untouched server-side (the sparse-update path). Safe for both header-only
-// bills and item-based orders — used by "Manage payment" on both tabs. The
+// left untouched server-side (the sparse-update path). Safe for both expenses
+// and orders — used by "Manage payment" on both tabs. The
 // server clamps a partial amount and derives paid/unpaid.
 export const savePayment = async (
   id: string,
@@ -2143,9 +2142,6 @@ export const savePurchaseOrder = async (
     ...item,
     id: item.id ? String(item.id) : createClientPublicId("POI"),
   }));
-  const isHeaderOnlyBill =
-    !isUpdate && normalizedItems.length === 0 && Number(order.subtotal ?? 0) > 0;
-
   const saved = await rpcMutation<PurchaseOrder>(
     api.purchaseOrders.upsertPurchaseOrder,
     {
@@ -2182,9 +2178,6 @@ export const savePurchaseOrder = async (
         : isUpdate
           ? undefined
           : [],
-      // Header-only Core bills carry the flat invoice total here so the
-      // server can store it directly on the canonical purchase order.
-      subtotal: isHeaderOnlyBill ? Number(order.subtotal) : undefined,
       clientMutationId,
     },
   );

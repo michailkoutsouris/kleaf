@@ -32,7 +32,7 @@ interface BillDetailDialogProps {
   onSaved?: () => void;
 }
 
-// Read-only overview of an expense (a header-only bill or an item-based order).
+// Read-only overview of a bill (an expense, or an order of item lines).
 export function BillDetailDialog({
   open,
   onClose,

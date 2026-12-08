@@ -80,7 +80,7 @@ describe("the dashboard's page data", () => {
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Landlord" });
     const expense = (subtotal: number, currency?: string) =>
-      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, subtotal, ...(currency ? { currency } : {}) });
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal, ...(currency ? { currency } : {}) });
     const rent = await expense(800);
     const hosting = await expense(30, "USD");
     await expense(20, "USD");
@@ -109,7 +109,7 @@ describe("the dashboard's unpaid bills", () => {
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
     const bill = (amount: number, currency?: string) =>
-      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, orderDate: "2026-11-04", subtotal: amount, paymentStatus: "unpaid", ...(currency ? { currency } : {}) });
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", orderDate: "2026-11-04", subtotal: amount, paymentStatus: "unpaid", ...(currency ? { currency } : {}) });
     await bill(100);
     await bill(40, "EUR");
     await bill(10);

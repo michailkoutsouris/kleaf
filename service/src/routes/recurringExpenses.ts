@@ -1,6 +1,6 @@
 // Recurring expenses on the business file (ADR-0002): rent, utilities,
 // subscriptions. Nothing posts on its own: the owner posts a due one, which
-// creates its expense (a header-only purchase order, the Expenses tab's model)
+// creates its expense (a purchase order of kind expense, the Expenses tab's model)
 // and moves the next due date on by the cadence in the same write transaction.
 import { asc } from "drizzle-orm";
 
@@ -92,7 +92,7 @@ const deleteRecurringExpense = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-// Post a recurring expense: create its expense (a header-only purchase order
+// Post a recurring expense: create its expense (a purchase order of kind expense
 // dated on the due date), then move the next due date on. Both commit together.
 const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool }) => {
   return runMutation({ pool, args },
@@ -108,6 +108,7 @@ const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool 
         publicId: billPublicId,
         // An expense with no supplier stores "" like a hand-entered one (the column is not null).
         supplierId: supplier?.publicId ?? "",
+        kind: "expense",
         locationId: await resolveLocation(tx, undefined),
         status: "draft",
         orderDate: billDate,

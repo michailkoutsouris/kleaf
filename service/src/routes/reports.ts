@@ -73,10 +73,8 @@ const textDim = (label: string, column: string): DimDef => ({ label, kind: "text
 // The count metric is universal and field-independent (COUNT(*)).
 const COUNT_METRIC = "__count";
 
-// An expense is a purchase order with no lines (GLOSSARY.md), as the Expenses tab lists it.
-const EXPENSE_WHERE = `coalesce(status, '') <> 'cancelled' AND NOT EXISTS (
-  SELECT 1 FROM purchase_order_items
-  WHERE purchase_order_items.purchase_order_id = purchase_orders.public_id)`;
+// An expense is a purchase order of kind expense (GLOSSARY.md), as the Expenses tab lists it.
+const EXPENSE_WHERE = `coalesce(status, '') <> 'cancelled' AND kind = 'expense'`;
 
 const SOURCE_REGISTRY: Record<string, SourceDef> = {
   purchase_orders: {

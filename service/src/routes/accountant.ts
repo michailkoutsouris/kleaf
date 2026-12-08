@@ -13,8 +13,8 @@
 //     the document or its sale; a sale with one but no business document is a
 //     row of its own. Nothing the app's own tax-authority transmission stored
 //     (the document-type code, its mark) is read.
-//  2. Expenses journal: purchase orders, header-only expenses included, with
-//     the supplier's tax ID.
+//  2. Expenses journal: purchase orders and expenses, with the supplier's
+//     tax ID.
 //  3. Tax summary: output tax per tax code against input tax, one block per
 //     currency: amounts in different currencies are never added together.
 //  4. Staff hours: the period's worked shifts and each staff member's total.

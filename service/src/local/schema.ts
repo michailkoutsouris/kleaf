@@ -12,6 +12,7 @@ import {
   type SQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import type { AgentArea } from "../../../src/shared/agent-access";
+import type { PurchaseOrderKind } from "../../../src/shared/vocabularies";
 
 /**
  * The business file's tables in Drizzle's SQLite dialect (ADR-0002). Types:
@@ -1325,6 +1326,8 @@ export const purchaseOrders = sqliteTable(
     publicId: text().notNull(), // POR-XXXXXXXX
     ...syncState(),
     supplierId: text().notNull(), // SUP- publicId
+    // An order of item lines or an expense (PURCHASE_ORDER_KINDS), fixed on create.
+    kind: text().$type<PurchaseOrderKind>().notNull().default("order"),
     status: text(),
     locationId: text(), // LOC- publicId (receiving location); mandatory on create
     orderDate: text(),
@@ -1427,8 +1430,8 @@ export const purchaseOrderReceiptItems = sqliteTable(
 
 /**
  * Rent, utilities, subscriptions: an amount, a cadence and the next due date.
- * Posting a due one (by hand, never on its own) creates its expense, a
- * header-only purchase order, and moves the next due date on by the cadence.
+ * Posting a due one (by hand, never on its own) creates its expense (a
+ * purchase order of kind expense) and moves the next due date on by the cadence.
  */
 export const recurringExpenses = sqliteTable(
   "recurring_expenses",

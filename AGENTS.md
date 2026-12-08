@@ -520,9 +520,11 @@ History. A serial- or lot-tracked item's receipt line must carry its
 `service/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
 
 **Expenses and recurring expenses** (spec story 93) run on the business file.
-An expense is a header-only purchase order: no lines, its amount the subtotal
-it is saved with (`upsertPurchaseOrder` with `items: []`, also on an edit),
-its title in the notes; it never changes stock. The Expenses tab reads
+An expense is a purchase order of `kind` `expense` (`PURCHASE_ORDER_KINDS`,
+fixed on create; an order is `kind` `order`): no lines, its amount the subtotal
+it is saved with (`upsertPurchaseOrder` with `kind: "expense"` on create, then
+`subtotal` on an edit), its title in the notes; it never changes stock. Never
+tell an expense from an order by counting its lines: read `kind`. The Expenses tab reads
 `pageData.getExpensesPageData` (`routes/pageData.ts`: the suppliers and every
 live order as an expense). Recurring expenses (`routes/recurringExpenses.ts`,
 REX-) keep an amount, a cadence (weekly, monthly, quarterly, yearly) and a
@@ -533,7 +535,7 @@ on by the cadence in one write transaction (a repeated client mutation id
 replays it), with a History entry for each. The window opens the recurring
 expenses card when one is due and marks it. Tests:
 `service/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
-header-only cases in `purchase-orders.test.ts`
+expense cases in `purchase-orders.test.ts`
 and `desktop/e2e/expenses.spec.ts`.
 
 **Customer sales and receivables** (`routes/customerSales.ts`,
@@ -1552,8 +1554,8 @@ The routes are `/dashboard`, `/operations/<module>` and
 redirects: any other path, `/operations` included, shows Not found. There is no
 Operations page: the sidebar lists every module in groups
 (`src/lib/navigation.ts`). Procurement is **Suppliers & Orders**
-(`/operations/suppliers-orders`), whose **Expenses** tab holds header-only
-purchase orders. Do not reintroduce a `/core` page or older labels.
+(`/operations/suppliers-orders`), whose **Expenses** tab holds every purchase
+order as a bill, expenses (`kind` `expense`) by their title. Do not reintroduce a `/core` page or older labels.
 
 ## ID & identity conventions
 
@@ -1593,7 +1595,7 @@ dimension, filter field) against `SOURCE_REGISTRY` in
 as SQL params: that is the injection boundary. **Add a data source or
 metric/dimension by extending `SOURCE_REGISTRY`, never by widening what reaches
 SQL.** Its eight sources are purchase orders, sales, expenses (live purchase
-orders with no lines), invoices (cancelled ones left out), repair orders,
+orders of kind expense), invoices (cancelled ones left out), repair orders,
 rentals, stock movements and register closures. Day, month, quarter and year
 buckets use SQLite's date functions; a moment stored as epoch milliseconds
 (stock movements) takes its date from `business_date(ms, zone)`, which

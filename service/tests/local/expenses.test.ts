@@ -24,7 +24,12 @@ async function expensesFile() {
 
 /** The Expenses dialog's save, as `saveBill` sends it. */
 const saveExpense = (service: LocalService, fields: Record<string, unknown>, source = "desktop") =>
-  mutate(service, "purchaseOrders.upsertPurchaseOrder", { status: "draft", shippingCost: 0, discountAmount: 0, items: [], ...fields }, source);
+  mutate(
+    service,
+    "purchaseOrders.upsertPurchaseOrder",
+    { ...(fields.id ? {} : { kind: "expense" }), status: "draft", shippingCost: 0, discountAmount: 0, ...fields },
+    source,
+  );
 
 const expensesTab = async (service: LocalService) => (await call(service, "pageData.getExpensesPageData")) as {
   suppliers: Array<{ id: string; name: string }>;
@@ -54,7 +59,7 @@ describe("expenses", () => {
         paidAmount: 0,
         status: "unpaid",
         date: "2026-11-02",
-        hasItemLines: false,
+        kind: "expense",
       }),
     ]);
 

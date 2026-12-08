@@ -191,6 +191,17 @@ export const ACTIVE_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["
 /** An order still open with its supplier (a supplier's open orders, the delete guard). */
 export const OPEN_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["draft", "pending", "approved", "ordered", "partial", "received"];
 
+/**
+ * What a purchase order is, fixed when it is created: an order of item lines,
+ * or an expense (a bill with only an amount and a title, which never changes
+ * stock). The labels are the Expenses tab's Type filter.
+ */
+export const PURCHASE_ORDER_KINDS = defineEnum({
+  order: { label: "From orders" },
+  expense: { label: "Manual" },
+});
+export type PurchaseOrderKind = EnumValue<typeof PURCHASE_ORDER_KINDS>;
+
 /** How much of an amount is paid: purchase orders, expenses and sales alike. */
 export const PAYMENT_STATUSES = defineEnum({
   unpaid: { label: "Unpaid", tone: "danger" },

@@ -121,8 +121,8 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "total_amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, order_date, total_amount, notes)
-         VALUES (?, 0, ?, 'SUP-MATRIX01', ?, ?, 'Rent')`,
+        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, kind, order_date, total_amount, notes)
+         VALUES (?, 0, ?, 'SUP-MATRIX01', 'expense', ?, ?, 'Rent')`,
         crypto.randomUUID(), `POR-E000000${n}`, date, amount,
       ),
   },
@@ -312,20 +312,16 @@ describe("money totals", () => {
 });
 
 describe("what a source counts", () => {
-  it("counts as expenses only live orders with no lines, and leaves cancelled invoices out", async () => {
+  it("counts as expenses only live orders of kind expense, and leaves cancelled invoices out", async () => {
     const { service, path } = await purchaseOrdersFile();
     const db = await inspect(path, { writable: true });
-    // POR-A0000002 gets a line, so it is a purchase order but no expense; POR-C… is cancelled.
-    db.run(
-      `INSERT INTO purchase_order_items (id, created_at, public_id, purchase_order_id, inventory_item_id, quantity_ordered)
-       VALUES (?, 0, 'POI-A0000001', 'POR-A0000002', 'ITM-AAAA1111', 1)`,
-      crypto.randomUUID(),
-    );
+    // POR-A0000002 stays an order, so it is a purchase order but no expense; POR-C… is cancelled.
     db.run(
       `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, order_date, total_amount, status)
        VALUES (?, 0, 'POR-C0000005', 'SUP-BBBB2222', '2026-06-21', 40, 'cancelled')`,
       crypto.randomUUID(),
     );
+    db.run(`UPDATE purchase_orders SET kind = 'expense' WHERE public_id <> 'POR-A0000002'`);
     const invoice = (id: string, gross: number, cancelledAt: number | null) =>
       db.run(
         `INSERT INTO invoices (id, created_at, public_id, source_type, source_public_id, document_number,

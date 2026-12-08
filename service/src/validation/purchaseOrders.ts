@@ -15,7 +15,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
-import { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import { PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
@@ -51,8 +51,10 @@ const upsertPurchaseOrder = z
     locationId: optionalIdArg,
     // Required only on create-without-id; the handler raises its own 400.
     supplierId: optionalIdArg,
+    // Read on create only: an order takes lines, an expense its amount as the subtotal.
+    kind: z.enum(PURCHASE_ORDER_KINDS.values).optional(),
     items: z.array(orderLineItem).max(1000).optional().nullable(),
-    subtotal: money.optional().nullable(), // header-only bill path
+    subtotal: money.optional().nullable(),
     status,
     orderDate: dateString.optional().nullable(),
     expectedDate: dateString.optional().nullable(),

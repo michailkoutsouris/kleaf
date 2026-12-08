@@ -155,8 +155,7 @@ const PurchaseOrderDialog = ({
   const isEditing = !!order;
   const isReadOnly =
     order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
-  const isEditingItemlessOrder =
-    Boolean(order) && (order.itemCount ?? 0) === 0 && items.length === 0;
+  const isEditingExpense = order?.kind === "expense";
 
   // Fetch full order details when editing
   useEffect(() => {
@@ -292,29 +291,29 @@ const PurchaseOrderDialog = ({
     ),
   );
   // Totals are the sums of the rounded lines.
-  const subtotal = isEditingItemlessOrder
+  const subtotal = isEditingExpense
     ? Number(order?.subtotal ?? 0)
     : roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0));
-  const taxAmount = isEditingItemlessOrder
+  const taxAmount = isEditingExpense
     ? Number(order?.taxAmount ?? 0)
     : roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0));
   const linesGross = roundMoney(taxedLines.reduce((sum, line) => sum + line.gross, 0));
 
   const total = useMemo(() => {
-    if (isEditingItemlessOrder) {
+    if (isEditingExpense) {
       return Number(order?.total ?? 0);
     }
 
     const shipping = Number(shippingCost) || 0;
     const discount = Number(discountAmount) || 0;
     return roundMoney(linesGross + shipping - discount);
-  }, [discountAmount, isEditingItemlessOrder, order?.total, shippingCost, linesGross]);
+  }, [discountAmount, isEditingExpense, order?.total, shippingCost, linesGross]);
 
   const handleSubmit = async () => {
     // Each reason goes under its field; focus lands on the first one.
     const refused = {
       supplier: supplierId ? undefined : t("Please select a supplier"),
-      items: items.length === 0 && !isEditingItemlessOrder ? t("Please add at least one item") : undefined,
+      items: items.length === 0 && !isEditingExpense ? t("Please add at least one item") : undefined,
     };
     setErrors(refused);
     if (refused.supplier || refused.items) {
@@ -324,7 +323,7 @@ const PurchaseOrderDialog = ({
 
     setIsLoading(true);
     try {
-      if (isEditingItemlessOrder) {
+      if (isEditingExpense) {
         const orderData: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] } = {
           id: order?.id,
           supplierId,
@@ -671,7 +670,7 @@ const PurchaseOrderDialog = ({
                   );
                 })}
               </LineItemList>
-            ) : isReadOnly || isEditingItemlessOrder ? (
+            ) : isReadOnly || isEditingExpense ? (
               <EmptyLine>{t("No items on this order.")}</EmptyLine>
             ) : null}
 

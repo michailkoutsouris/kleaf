@@ -23,7 +23,12 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate, formatLocale, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { deleteBill, type Bill, type InventorySupplier } from "@/lib/storage";
+import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
+
+/** The Type filter: an expense entered by hand, or an order's bill. */
+const BILL_KIND = defineVocabulary(PURCHASE_ORDER_KINDS.entries);
 
 interface BillsTableProps {
   bills: Bill[];
@@ -104,7 +109,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         cell: ({ row }) => {
           const bill = row.original;
           const code = bill.id;
-          const title = bill.hasItemLines ? t("From orders") : bill.name || null;
+          const title = bill.kind === "order" ? t("From orders") : bill.name || null;
           // One line: the bill's title, then its code; a bill with no title is listed by its code.
           return (
             <DataTableTextStack>
@@ -199,15 +204,12 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       },
       {
         id: "type",
-        accessorFn: (bill) => (bill.hasItemLines ? "orders" : "manual"),
+        accessorFn: (bill) => bill.kind,
         filterFn: arrIncludesExact,
         meta: {
           label: t("Type"),
           variant: "multiSelect",
-          options: [
-            { value: "orders", label: t("From orders") },
-            { value: "manual", label: t("Manual") },
-          ],
+          options: BILL_KIND.options(),
         },
         enableSorting: false,
         enableHiding: false,

@@ -31,6 +31,7 @@ const SUPPLIER: InventorySupplier = {
 
 const ORDER: PurchaseOrder = {
   id: "POR-AAAABBBB",
+  kind: "order",
   supplierId: SUPPLIER.id,
   supplierName: SUPPLIER.name,
   status: "ordered",

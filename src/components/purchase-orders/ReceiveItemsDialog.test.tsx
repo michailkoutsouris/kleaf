@@ -24,6 +24,7 @@ vi.mock("@/lib/storage", async () => {
 
 const purchaseOrderFixture: PurchaseOrder = {
   id: "POR-LOCAL111",
+  kind: "order",
   supplierId: "SUP-LOCAL111",
   supplierName: "Local Supplier",
   status: "approved",

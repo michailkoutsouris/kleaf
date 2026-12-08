@@ -70,7 +70,7 @@ describe("recurring expenses", () => {
         paidAmount: 0,
         status: "unpaid",
         date: "2026-12-01",
-        hasItemLines: false,
+        kind: "expense",
       }),
     ]);
     expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: posted.billId })).toMatchObject({

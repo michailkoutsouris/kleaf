@@ -84,6 +84,7 @@ const suppliers: InventorySupplier[] = [
 
 const baseBill: Bill = {
   id: "POR-EXISTING",
+  kind: "expense",
   supplierId: "SUP-MIKE12345",
   amount: 12.34,
   status: "unpaid",

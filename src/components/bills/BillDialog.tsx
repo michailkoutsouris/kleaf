@@ -40,6 +40,8 @@ interface BillDialogProps {
 
 const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const uid = useId();
+  // An order's amount is the sum of its lines and it has no title of its own.
+  const fromOrder = bill?.kind === "order";
   const [supplierId, setSupplierId] = useState("");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
@@ -112,7 +114,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
         name: name.trim() || undefined,
         amount: validation.data.amount,
         date: validation.data.date,
-        hasItemLines: bill?.hasItemLines,
+        kind: bill?.kind,
         orderStatus: bill?.orderStatus,
       });
       toast({
@@ -158,7 +160,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
             required
             error={errors.supplier}
           />
-          {bill?.hasItemLines ? null : (
+          {fromOrder ? null : (
             <Field>
               <FieldLabel htmlFor={`${uid}-bill-name`}>{t("Name")}</FieldLabel>
               <Input
@@ -185,10 +187,10 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
                 }}
                 min="0"
                 step="0.01"
-                disabled={Boolean(bill?.hasItemLines)}
+                disabled={fromOrder}
                 aria-required="true"
                 aria-invalid={errors.amount ? true : undefined}
-                aria-describedby={errors.amount ? `${uid}-amount-error` : bill?.hasItemLines ? `${uid}-amount-help` : undefined}
+                aria-describedby={errors.amount ? `${uid}-amount-error` : fromOrder ? `${uid}-amount-help` : undefined}
               />
               {errors.amount && <FieldError id={`${uid}-amount-error`}>{errors.amount}</FieldError>}
             </Field>
@@ -206,7 +208,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               disabledDates={(date) => date > new Date()}
             />
           </FieldRow>
-          {bill?.hasItemLines ? (
+          {fromOrder ? (
             <FieldHint id={`${uid}-amount-help`}>
               {t("Amount is managed from Suppliers & Orders for item-based orders.")}
             </FieldHint>

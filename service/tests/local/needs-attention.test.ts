@@ -72,7 +72,7 @@ describe("Needs attention", () => {
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Power Co" });
     const bill = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
-      items: [],
+      kind: "expense",
       subtotal: 120,
       notes: "Electricity",
     });

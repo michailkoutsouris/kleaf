@@ -12,6 +12,7 @@ import {
   PAYMENT_STATUSES,
   PURCHASE_ORDER_MACHINE,
   type PaymentStatus,
+  type PurchaseOrderKind,
   type PurchaseOrderStatus,
 } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
@@ -138,6 +139,7 @@ async function mapPurchaseOrder(
 
   return {
     id: order.publicId,
+    kind: order.kind,
     supplierId: supplier ? supplier.publicId : "",
     locationId: order.locationId ?? null,
     supplierName: supplier?.companyName ?? undefined,
@@ -312,25 +314,20 @@ export const listExpenses = defineHandler(async ({ db, session }) => {
   ]);
   const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
   const visible = orders.filter((o) => o.deletedAt == null && o.status !== "cancelled");
-  return Promise.all(
-    visible
+  return visible
       .sort((l, r) =>
         (r.orderDate ?? isoDate(r.createdAt)).localeCompare(l.orderDate ?? isoDate(l.createdAt)) ||
         Number(r.updatedAt ?? r.createdAt) - Number(l.updatedAt ?? l.createdAt) ||
         r.publicId.localeCompare(l.publicId),
       )
-      .map(async (o) => {
-        const itemCount = (
-          await db.select({ id: purchaseOrderItems.id }).from(purchaseOrderItems)
-            .where(eq(purchaseOrderItems.purchaseOrderId, o.publicId))
-        ).length;
+      .map((o) => {
         const amount = Number(o.totalAmount ?? 0);
         const ps = paymentStatusOf(o.paymentStatus);
         return {
           id: o.publicId,
           supplierId: supById.get(o.supplierId ?? "")?.publicId ?? "",
-          // A header-only expense's title (the notes); an order with lines has none.
-          name: itemCount > 0 ? null : o.notes || null,
+          // An expense's title is its notes; an order has none.
+          name: o.kind === "expense" ? o.notes || null : null,
           amount,
           // An expense that names no currency is in the business currency (as in the accountant export).
           currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
@@ -340,11 +337,10 @@ export const listExpenses = defineHandler(async ({ db, session }) => {
           createdAt: o.createdAt,
           updatedAt: o.updatedAt ?? o.createdAt,
           version: o.version ?? 1,
-          hasItemLines: itemCount > 0,
+          kind: o.kind,
           orderStatus: o.status ?? "draft",
         };
-      }),
-  );
+      });
 });
 
 // ── mutations ───────────────────────────────────────────────────────────────
@@ -352,20 +348,17 @@ export const listExpenses = defineHandler(async ({ db, session }) => {
 const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   const now = Date.now();
   const hasLineItems = Array.isArray(args.items) && args.items.length > 0;
-  const headerOnlySubtotal =
-    !hasLineItems && typeof args.subtotal === "number" && args.subtotal > 0 ? money(args.subtotal, 0) : 0;
-  const isHeaderOnlyBill = !hasLineItems && headerOnlySubtotal > 0;
+  const subtotal = typeof args.subtotal === "number" ? money(args.subtotal, 0) : null;
 
   if (!args.id && !args.supplierId) throw new HttpError(400, "Supplier is required");
-  if (!args.id && !hasLineItems && !isHeaderOnlyBill) {
-    throw new HttpError(400, "At least one item or a subtotal is required");
-  }
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findForUpsert(tx, purchaseOrders, args.id, expectedVersion) : null;
-      const initialItems = existing
-        ? await tx.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.purchaseOrderId, existing.publicId))
-        : [];
+      // The kind is fixed on create: an order is its lines, an expense its amount (the subtotal).
+      const kind: PurchaseOrderKind = existing?.kind ?? args.kind ?? "order";
+      if (kind === "expense" && hasLineItems) throw new HttpError(400, "An expense has no lines");
+      if (!existing && kind === "order" && !hasLineItems) throw new HttpError(400, "At least one item is required");
+      if (!existing && kind === "expense" && !(subtotal! > 0)) throw new HttpError(400, "An expense needs an amount");
 
       if (!existing) {
         const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
@@ -378,6 +371,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         await tx.insert(purchaseOrders).values({
           publicId,
           supplierId: supplier.publicId,
+          kind,
           status,
           locationId: await resolveLocation(tx, args.locationId),
           orderDate: toOptionalString(args.orderDate) ?? session.today,
@@ -401,8 +395,8 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           }),
         });
         const order = (await findLive(tx, purchaseOrders, publicId))!;
-        const totals = isHeaderOnlyBill
-          ? { subtotal: headerOnlySubtotal, taxAmount: 0, total: headerOnlySubtotal }
+        const totals = kind === "expense"
+          ? { subtotal: subtotal!, taxAmount: 0, total: subtotal! }
           : await replaceOrderItems(tx, order, args.items);
         const total = money(
           totals.total + money(args.shippingCost, 0) - money(args.discountAmount, 0),
@@ -472,11 +466,10 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       const discountAmount = args.discountAmount !== undefined
         ? money(args.discountAmount, 0)
         : money(existing.discountAmount, 0);
-      if (!hasLineItems && typeof args.subtotal === "number" && !initialItems.some((i) => i.deletedAt == null)) {
-        // A header-only expense: its amount is the subtotal it is saved with.
-        set.subtotal = money(args.subtotal, 0);
+      if (kind === "expense" && subtotal != null) {
+        set.subtotal = subtotal;
         set.taxAmount = 0;
-        set.totalAmount = money(set.subtotal + shippingCost - discountAmount, 0);
+        set.totalAmount = money(subtotal + shippingCost - discountAmount, 0);
       }
       if (hasLineItems) {
         const totals = await replaceOrderItems(

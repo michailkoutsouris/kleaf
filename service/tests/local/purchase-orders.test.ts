@@ -119,17 +119,29 @@ describe("purchase orders (scripts/po-test.ts)", () => {
     });
     expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: draft.id })).toBeNull();
 
-    // A header-only bill: no items, a subtotal only.
+    // An expense: no items, a subtotal only.
     const bill = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
+      kind: "expense",
       subtotal: 500,
       paymentStatus: "unpaid",
     });
-    expect(bill).toMatchObject({ total: 500, items: [] });
+    expect(bill).toMatchObject({ kind: "expense", total: 500, items: [] });
+    // The kind is what it was created as: an expense takes no lines, an order needs them.
+    await expect(
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: bill.id, items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }] }),
+    ).rejects.toMatchObject({ status: 400, message: "An expense has no lines" });
+    await expect(
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, subtotal: 500 }),
+    ).rejects.toMatchObject({ status: 400, message: "At least one item is required" });
+    await expect(
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense" }),
+    ).rejects.toMatchObject({ status: 400, message: "An expense needs an amount" });
 
     // The Expenses tab's supplier order.
     const core = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
+      kind: "expense",
       orderDate: "2026-01-15",
       subtotal: 300,
       paidAmount: 100,
@@ -520,6 +532,7 @@ describe("purchase orders in History", () => {
     const { service, path, supplier } = await procurementFile();
     const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
+      kind: "expense",
       subtotal: 50,
       paymentStatus: "unpaid",
       orderDate: "2026-07-04",

@@ -463,7 +463,7 @@ const SuppliersAndOrdersService = () => {
             )}
           </TabsContent>
 
-          {/* Expenses: every live purchase order as a bill; a header-only one is named by its title. */}
+          {/* Expenses: every live purchase order as a bill; an expense is named by its title. */}
           <TabsContent value="bills">
             <RecurringExpensesPanel suppliers={billSuppliers} />
             {expensesData !== undefined && bills.length === 0 ? (
