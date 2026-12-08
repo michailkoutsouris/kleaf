@@ -689,7 +689,7 @@ Checklist:
 5. The table is the `ui/data-table/` kit: `DataTableToolbar` as its child
    (search, faceted filters, Columns; every list is table-only, no card view),
    single-line rows, `getRowId`, actions pinned right as always-visible
-   `DataTableIconActionButton`s inside `DataTableRowActions` (three at most;
+   `IconActionButton`s (`ui/icon-action-button.tsx`) inside `DataTableRowActions` (three at most;
    the rest behind a last "More actions" button that opens an
    `ActionsMenu`), `onRowClick` to the detail page where one exists, else
    to the most obvious action (edit, or expanding the row). A

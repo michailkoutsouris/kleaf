@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
-import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
+import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -480,7 +480,7 @@ const SupplierDialog = ({
                 <LineItemList>
                   {contacts.map((contact, index) => (
                     <LineItemRow key={index}>
-                      <div className="grid items-end gap-3 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                      <LineItemFields className="grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                         <Field>
                           <FieldLabel htmlFor={`${uid}-contact-name-${index}`}>{t("Name")}</FieldLabel>
                           <Input
@@ -512,7 +512,7 @@ const SupplierDialog = ({
                             <TrashIcon />
                           </Button>
                         </LineItemActions>
-                      </div>
+                      </LineItemFields>
                       <FieldRow columns={3}>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-contact-email-${index}`}>{t("Email")}</FieldLabel>
