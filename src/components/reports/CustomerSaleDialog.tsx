@@ -17,7 +17,7 @@ import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -528,7 +528,7 @@ const CustomerSaleDialog = ({
     >
       <div>
         <FieldSection title={t("Details")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <EntityPicker
               {...customer.picker}
               label={t("Customer")}
@@ -544,7 +544,7 @@ const CustomerSaleDialog = ({
               onChange={setDate}
               disabledDates={(day) => day > new Date()}
             />
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Line items")} stacked>
@@ -578,8 +578,8 @@ const CustomerSaleDialog = ({
                         aria-describedby={invalid(`${index}.catalogItemId`)["aria-describedby"]}
                       />
                       <Field name={`${index}.quantity`}>
-                        <FieldLabel htmlFor={`${uid}-sale-line-quantity-${index}`}>
-                          {t("Quantity")} <span className="kleaf-dialog-required">*</span>
+                        <FieldLabel htmlFor={`${uid}-sale-line-quantity-${index}`} required>
+                          {t("Quantity")}
                         </FieldLabel>
                         <Input
                           id={`${uid}-sale-line-quantity-${index}`}
@@ -598,8 +598,8 @@ const CustomerSaleDialog = ({
                         />
                       </Field>
                       <Field name={`${index}.unitPrice`}>
-                        <FieldLabel htmlFor={`${uid}-sale-line-price-${index}`}>
-                          {t("Unit price")} <span className="kleaf-dialog-required">*</span>
+                        <FieldLabel htmlFor={`${uid}-sale-line-price-${index}`} required>
+                          {t("Unit price")}
                         </FieldLabel>
                         <MoneyInput
                           id={`${uid}-sale-line-price-${index}`}
@@ -678,7 +678,7 @@ const CustomerSaleDialog = ({
                     </div>
 
                     <CollapsibleRegion open={row.showMore}>
-                      <div id={moreId} className="grid gap-3 grid-cols-2">
+                      <FieldRow id={moreId}>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
                           <TaxGroupSelect
@@ -698,7 +698,7 @@ const CustomerSaleDialog = ({
                             maxLength={500}
                           />
                         </Field>
-                      </div>
+                      </FieldRow>
                     </CollapsibleRegion>
 
                     {catalog?.trackingMode === "serial" ? (
@@ -794,7 +794,7 @@ const CustomerSaleDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Payment")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Payment Method")}</FieldLabel>
               <Select value={paymentMethod} onValueChange={setPaymentMethod}>
@@ -843,7 +843,7 @@ const CustomerSaleDialog = ({
                 />
               </Field>
             ) : null}
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Notes")}>

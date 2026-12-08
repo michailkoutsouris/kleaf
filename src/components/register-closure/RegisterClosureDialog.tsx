@@ -7,7 +7,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   ReconciliationHint,
@@ -378,7 +378,7 @@ const RegisterClosureDialog = ({
     >
       <div>
         <FieldSection title={t("Day")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <DatePickerField
               label={t("Date")}
               value={date}
@@ -395,15 +395,14 @@ const RegisterClosureDialog = ({
               required
               error={reasonFor("locationId")}
             />
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Sales")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="cashSales">
-              <FieldLabel htmlFor={`${uid}-register-closure-cash-sales`}>
-                {t("Cash Sales")}{" "}
-                <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-register-closure-cash-sales`} required>
+                {t("Cash Sales")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-cash-sales`}
@@ -429,9 +428,8 @@ const RegisterClosureDialog = ({
             </Field>
 
             <Field name="cardSales">
-              <FieldLabel htmlFor={`${uid}-register-closure-card-sales`}>
-                {t("Card Sales")}{" "}
-                <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-register-closure-card-sales`} required>
+                {t("Card Sales")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-card-sales`}
@@ -482,11 +480,11 @@ const RegisterClosureDialog = ({
                 />
               ) : null}
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Register")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="openingCash">
               <FieldLabel htmlFor={`${uid}-register-closure-opening-cash`}>
                 {t("Opening Cash")}
@@ -518,12 +516,11 @@ const RegisterClosureDialog = ({
                 onChange={(e) => setMeasuredIncomeInput(e.target.value)}
               />
             </Field>
-          </div>
+          </FieldRow>
 
           <Field name="closingCash">
-            <FieldLabel htmlFor={`${uid}-register-closure-closing-cash`}>
-              {t("Closing Cash")}{" "}
-              <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-register-closure-closing-cash`} required>
+              {t("Closing Cash")}
             </FieldLabel>
             <MoneyInput
               id={`${uid}-register-closure-closing-cash`}

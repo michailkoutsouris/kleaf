@@ -1,5 +1,5 @@
 import { CountryPicker } from "@/components/ui/country-picker";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
 
@@ -51,7 +51,7 @@ export function AddressFields({
   return (
     <div className="space-y-4">
       {text("address", t("Address"), t("Enter street address"), 255)}
-      <div className="grid gap-4 grid-cols-2">
+      <FieldRow>
         {text("city", t("City"), t("Enter city"), 100)}
         {text("postalCode", t("Postal Code"), t("Enter postal code"), 20)}
         {value.region !== undefined ? text("region", t("Region"), t("Enter region"), 100) : null}
@@ -63,7 +63,7 @@ export function AddressFields({
           disabled={disabled}
           onChange={(country) => onChange({ country })}
         />
-      </div>
+      </FieldRow>
     </div>
   );
 }

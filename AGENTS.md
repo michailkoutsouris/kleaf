@@ -1220,7 +1220,8 @@ it.** Canonical homes:
 | What | Canonical home | Usage |
 | --- | --- | --- |
 | Dialog field labels | `FieldLabel` (`ui/field.tsx`) — style is built in | bare `<FieldLabel htmlFor=…>`; **no** `className` with text/size classes. Raw `<Label>`/`<label>` above a form control is drift. A `FieldLabel` with no `htmlFor` names the `SelectTrigger` in its `Field` |
-| Required asterisk | `kleaf-dialog-required` (index.css) | `<span className="kleaf-dialog-required">*</span>` |
+| Required asterisk | `FieldLabel required` (`ui/field.tsx`); the look is `kleaf-dialog-required` (index.css) | `<FieldLabel htmlFor=… required>`; a picker takes the same `required` prop. Never type the `*` span by hand |
+| Fields side by side | `FieldRow` (`ui/field.tsx`) | two equal columns, or `columns={3}`, `gap-4`. Never a hand-typed `grid gap-4 grid-cols-2` in a form |
 | Groups of fields in a long form | `FieldSection` (`ui/field.tsx`) | a titled group, its title beside the fields on a wide dialog and above them on a narrow one, groups divided by a hairline; prefer it to tabs, which hide fields. Reference: `customers/CustomerDialog.tsx` |
 | The lines of a document in a dialog (a sale, a quote) | `LineItemList`, `LineItemRow`, `LineItemFields`, `LineItemActions`, `LineItemFigure`, `LineItemTotals`, `LineItemTotalRow` (`ui/line-items.tsx`) | one bordered list with a hairline between lines, never a box per line; a line's main fields sit on one row, what is rarely changed on it (tax group, note) folds into a `CollapsibleRegion` behind an icon button with `aria-expanded`, and the totals sit under the list at the trailing edge. Reference: `reports/CustomerSaleDialog.tsx`, `quotes/QuoteDialog.tsx` |
 | Field warning (a value that looks wrong but still saves) | `FieldWarning` (`ui/field.tsx`) | under the control, which points at it with `aria-describedby`; it never blocks the save (refusals stay destructive toasts) |

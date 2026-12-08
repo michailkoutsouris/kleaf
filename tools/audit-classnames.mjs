@@ -159,6 +159,17 @@ for (const f of files) {
     }
   }
 
+  // 4b. Form pieces with a home in ui/field.tsx: the required mark is
+  //     FieldLabel's `required`, fields side by side are a FieldRow.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/className="kleaf-dialog-required"/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-typed required mark — use <FieldLabel required>`);
+    }
+    for (const m of text.matchAll(/className="grid gap-[34] grid-cols-[23]"/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-typed field grid — use <FieldRow>`);
+    }
+  }
+
   // 5. Hand-rolled section headings — candidates for <SectionHeader> (or
   //    CardTitle inside cards). Review, don't blindly convert.
   if (!isUi(f)) {

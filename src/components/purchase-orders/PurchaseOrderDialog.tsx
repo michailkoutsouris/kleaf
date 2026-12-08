@@ -17,7 +17,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
 import {
@@ -500,18 +500,18 @@ const PurchaseOrderDialog = ({
         <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : isFetchingOrder ? (
         <SkeletonRegion className="space-y-5 py-2">
-          <div aria-hidden="true" className="grid gap-4 grid-cols-2">
+          <FieldRow aria-hidden="true">
             <Skeleton className="h-8" />
             <Skeleton className="h-8" />
             <Skeleton className="h-8" />
             <Skeleton className="h-8" />
-          </div>
+          </FieldRow>
           <Skeleton aria-hidden="true" className="h-28" />
         </SkeletonRegion>
       ) : (
         <div>
           <FieldSection title={t("Order")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <EntityPicker
                 {...supplier.picker}
                 id={`${uid}-supplier`}
@@ -544,7 +544,7 @@ const PurchaseOrderDialog = ({
                 onChange={setExpectedDate}
                 disabled={isReadOnly}
               />
-            </div>
+            </FieldRow>
           </FieldSection>
 
           {/* One column: a line needs the dialog's whole width. */}
@@ -670,7 +670,7 @@ const PurchaseOrderDialog = ({
                       </div>
 
                       <CollapsibleRegion open={showMore}>
-                        <div id={moreId} className="grid gap-3 grid-cols-2">
+                        <FieldRow id={moreId}>
                           <Field>
                             <FieldLabel htmlFor={`${uid}-po-line-tax-group-${lineId}`}>{t("Tax group")}</FieldLabel>
                             <TaxGroupSelect
@@ -681,7 +681,7 @@ const PurchaseOrderDialog = ({
                               disabled={isReadOnly}
                             />
                           </Field>
-                        </div>
+                        </FieldRow>
                       </CollapsibleRegion>
                     </LineItemRow>
                   );
@@ -705,7 +705,7 @@ const PurchaseOrderDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Costs")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-shippingCost`}>{t("Shipping Cost")}</FieldLabel>
                 <MoneyInput
@@ -741,7 +741,7 @@ const PurchaseOrderDialog = ({
                 onChange={setCurrency}
                 disabled={isReadOnly}
               />
-            </div>
+            </FieldRow>
           </FieldSection>
 
           <FieldSection title={t("Notes")}>

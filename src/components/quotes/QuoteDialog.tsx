@@ -8,7 +8,7 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
@@ -325,7 +325,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     >
       <div>
         <FieldSection title={t("Details")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <EntityPicker
               {...customer.picker}
               id={`${uid}-quote-customer`}
@@ -355,7 +355,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Items")} stacked>
@@ -399,8 +399,8 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         aria-describedby={invalid("catalogItemId")["aria-describedby"]}
                       />
                       <Field name={index === 0 ? "quantity" : undefined}>
-                        <FieldLabel htmlFor={`${uid}-quote-line-quantity-${index}`}>
-                          {t("Quantity")} <span className="kleaf-dialog-required">*</span>
+                        <FieldLabel htmlFor={`${uid}-quote-line-quantity-${index}`} required>
+                          {t("Quantity")}
                         </FieldLabel>
                         <Input
                           id={`${uid}-quote-line-quantity-${index}`}
@@ -418,8 +418,8 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         />
                       </Field>
                       <Field name={index === 0 ? "unitPrice" : undefined}>
-                        <FieldLabel htmlFor={`${uid}-quote-line-price-${index}`}>
-                          {t("Unit price")} <span className="kleaf-dialog-required">*</span>
+                        <FieldLabel htmlFor={`${uid}-quote-line-price-${index}`} required>
+                          {t("Unit price")}
                         </FieldLabel>
                         <MoneyInput
                           id={`${uid}-quote-line-price-${index}`}
@@ -497,7 +497,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                     ) : null}
 
                     <CollapsibleRegion open={row.showMore}>
-                      <div id={moreId} className="grid gap-3 grid-cols-2">
+                      <FieldRow id={moreId}>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
                           <TaxGroupSelect
@@ -507,7 +507,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                             inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}
                           />
                         </Field>
-                      </div>
+                      </FieldRow>
                     </CollapsibleRegion>
                   </LineItemRow>
                 );

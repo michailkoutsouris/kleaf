@@ -6,15 +6,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldHint,
-  FieldLabel,
-  FieldSection,
-  FieldToggle, useFieldRegistry,
-  useFormFill,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -384,7 +376,7 @@ const CatalogItemDialog = ({
           ) : null}
 
           <Field name="customName">
-            <FieldLabel htmlFor={`${uid}-customName`}>{t("Display name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+            <FieldLabel htmlFor={`${uid}-customName`} required>{t("Display name")}</FieldLabel>
             <Input
               id={`${uid}-customName`}
               value={formState.customName}
@@ -401,7 +393,7 @@ const CatalogItemDialog = ({
             {errors.customName && <FieldError id={`${uid}-customName-error`}>{errors.customName}</FieldError>}
           </Field>
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-itemType`}>{t("Item type")}</FieldLabel>
               <Select
@@ -440,9 +432,9 @@ const CatalogItemDialog = ({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="defaultPrice">
               <FieldLabel htmlFor={`${uid}-defaultPrice`}>{t("Default price")}</FieldLabel>
               <MoneyInput
@@ -469,7 +461,7 @@ const CatalogItemDialog = ({
                 disabled={isManagedFromInventory}
               />
             </Field>
-          </div>
+          </FieldRow>
 
           <EntityPicker
             {...location.picker}

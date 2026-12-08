@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,7 +42,7 @@ export default function CatalogManualTemplateFields({
 }: CatalogManualTemplateFieldsProps) {
   const uid = useId();
   const categoryFields = (
-    <div className="grid gap-4 grid-cols-2">
+    <FieldRow>
       <Field>
         <FieldLabel
           htmlFor={`${uid}-manualCategoryCode`}
@@ -71,12 +71,12 @@ export default function CatalogManualTemplateFields({
           maxLength={255}
         />
       </Field>
-    </div>
+    </FieldRow>
   );
 
   const advancedFields = (
     <>
-      <div className="grid gap-4 grid-cols-2">
+      <FieldRow>
         <Field>
           <FieldLabel
             htmlFor={`${uid}-manualTemplateName`}
@@ -111,7 +111,7 @@ export default function CatalogManualTemplateFields({
             </Select>
           </Field>
         ) : null}
-      </div>
+      </FieldRow>
       <Field>
         <FieldLabel
           htmlFor={`${uid}-manualDescription`}

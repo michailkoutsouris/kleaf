@@ -9,7 +9,7 @@ import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -212,7 +212,7 @@ const AppointmentDialog = ({
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Appointment") : t("Add Appointment")}>
       <div>
         <FieldSection title={t("Appointment")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <EntityPicker {...vehicle.picker} id={`${uid}-appointment-vehicle`} label={t("Vehicle")} clearable />
             <EntityPicker {...customer.picker} id={`${uid}-appointment-customer`} label={t("Customer")} clearable />
             <Field>
@@ -237,11 +237,11 @@ const AppointmentDialog = ({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("When")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <DateTimePickerField
               id={`${uid}-appointment-start`}
               name="appointment-start"
@@ -255,11 +255,11 @@ const AppointmentDialog = ({
               }}
             />
             <DateTimePickerField label={t("End Time")} clearable value={endAt} onChange={setEndAt} />
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Workshop")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-appointment-bay`}>{t("Bay / Lift")}</FieldLabel>
               <Input
@@ -280,7 +280,7 @@ const AppointmentDialog = ({
                 placeholder={t("Technician name")}
               />
             </Field>
-          </div>
+          </FieldRow>
           <EntityPicker {...location.picker} id={`${uid}-appointment-location`} label={t("Location")} required />
         </FieldSection>
 

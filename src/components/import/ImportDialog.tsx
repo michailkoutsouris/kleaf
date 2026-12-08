@@ -1,7 +1,7 @@
 import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldHint, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -394,13 +394,13 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
         {step === 2 && file ? (
           <>
             <p className="text-sm text-muted-foreground">{t(kind.intro)}</p>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               {kind.fields.map(({ field, label, required }) => {
                 const missing = checked && required === true && mapping[field] == null;
                 return (
                   <Field key={field} name={`import-${field}`}>
-                    <FieldLabel htmlFor={`${uid}-import-${field}`}>
-                      {t(label)} {required ? <span className="kleaf-dialog-required">*</span> : null}
+                    <FieldLabel htmlFor={`${uid}-import-${field}`} required={required === true}>
+                      {t(label)}
                     </FieldLabel>
                     <Select
                       value={mapping[field] == null ? NOT_IMPORTED : String(mapping[field])}
@@ -431,8 +431,8 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
               })}
               {askType ? (
                 <Field name="import-type-choice">
-                  <FieldLabel htmlFor={`${uid}-import-type-choice`}>
-                    {t("Type of every item")} <span className="kleaf-dialog-required">*</span>
+                  <FieldLabel htmlFor={`${uid}-import-type-choice`} required>
+                    {t("Type of every item")}
                   </FieldLabel>
                   <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
                     <SelectTrigger
@@ -456,7 +456,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                   ) : null}
                 </Field>
               ) : null}
-            </div>
+            </FieldRow>
           </>
         ) : null}
 

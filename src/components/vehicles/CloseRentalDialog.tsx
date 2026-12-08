@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -172,7 +172,7 @@ const CloseRentalDialog = ({
       ) : (
         <div>
           <FieldSection title={t("Return")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <DateTimePickerField
                 label={t("Actual Return")}
                 required
@@ -189,7 +189,7 @@ const CloseRentalDialog = ({
                   onChange={(event) => setReturnMileage(event.target.value)}
                 />
               </Field>
-            </div>
+            </FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-close-rental-damage`}>{t("Damage Notes")}</FieldLabel>
               <Textarea
@@ -203,7 +203,7 @@ const CloseRentalDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Invoice")}>
-            <div className="grid gap-4 grid-cols-3">
+            <FieldRow columns={3}>
               <Field>
                 <FieldLabel htmlFor={`${uid}-close-rental-amount`}>{t("Total Amount")}</FieldLabel>
                 <MoneyInput
@@ -241,7 +241,7 @@ const CloseRentalDialog = ({
                   </SelectContent>
                 </Select>
               </Field>
-            </div>
+            </FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-close-rental-notes`}>{t("Invoice notes")}</FieldLabel>
               <Textarea

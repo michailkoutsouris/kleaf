@@ -2,7 +2,7 @@ import { useMemo, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow } from "@/components/ui/field";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -174,10 +174,10 @@ export function PriceListsDialog({
     >
       {editor ? (
         <div className="space-y-4">
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
-              <FieldLabel htmlFor={`${uid}-pls-name`}>
-                {t("Name")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-pls-name`} required>
+                {t("Name")}
               </FieldLabel>
               <Input
                 id={`${uid}-pls-name`}
@@ -212,7 +212,7 @@ export function PriceListsDialog({
                 {t("Turn off for a list whose prices are before tax, such as a wholesale list.")}
               </p>
             </Field>
-          </div>
+          </FieldRow>
 
           <div className="space-y-2">
             <FieldLabel className="mx-[var(--radius-md)]">{t("Item price tiers")}</FieldLabel>

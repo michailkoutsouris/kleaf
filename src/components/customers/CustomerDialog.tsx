@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -254,7 +254,7 @@ const CustomerDialog = ({
         {externalChange && <ExternalChangeBanner />}
 
         <FieldSection title={t("Basic Info")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Customer Type")}</FieldLabel>
               <Select
@@ -273,8 +273,8 @@ const CustomerDialog = ({
             </Field>
 
             <Field name="fullName">
-              <FieldLabel htmlFor={`${uid}-fullName`}>
-                {t("Full Name")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-fullName`} required>
+                {t("Full Name")}
               </FieldLabel>
               <Input
                 id={`${uid}-fullName`}
@@ -291,7 +291,7 @@ const CustomerDialog = ({
               />
               {errors.fullName && <FieldError id={`${uid}-fullName-error`}>{errors.fullName}</FieldError>}
             </Field>
-          </div>
+          </FieldRow>
 
           {customerType === "business" && (
             <Field>
@@ -306,7 +306,7 @@ const CustomerDialog = ({
             </Field>
           )}
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-taxId`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
               <Input
@@ -330,11 +330,11 @@ const CustomerDialog = ({
                 maxLength={100}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Contact Details")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="email">
               <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>
               <Input
@@ -366,7 +366,7 @@ const CustomerDialog = ({
                 })}
               />
             </Field>
-          </div>
+          </FieldRow>
 
           <AddressFields
             idPrefix="customer"
@@ -382,7 +382,7 @@ const CustomerDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Pricing")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-priceListId`}>{t("Price list")}</FieldLabel>
               <Select none={t("Default prices")} value={priceListId} onValueChange={setPriceListId}>
@@ -417,11 +417,11 @@ const CustomerDialog = ({
                 inheritLabel={t("Each item's own tax group")}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Preferences")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Preferred Contact Method")}</FieldLabel>
               <Select
@@ -454,7 +454,7 @@ const CustomerDialog = ({
                 onCheckedChange={setMarketingConsent}
               />
             </Field>
-          </div>
+          </FieldRow>
 
           <Field>
             <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>

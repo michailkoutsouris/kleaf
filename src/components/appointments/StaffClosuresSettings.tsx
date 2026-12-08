@@ -5,7 +5,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -195,8 +195,8 @@ export function StaffClosuresSettings({ personnel }: Props) {
         <div className="border-t border-border px-5">
           <FieldSection title={t("Add closure")}>
             <Field invalid={Boolean(errors.staff)}>
-              <FieldLabel>
-                {t("Staff members")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel required>
+                {t("Staff members")}
               </FieldLabel>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {activePersonnel.map((person) => (
@@ -218,7 +218,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
               </div>
               {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
             </Field>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <DateRangePicker
                 label={t("Date range")}
                 required
@@ -245,7 +245,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
                   </SelectContent>
                 </Select>
               </Field>
-            </div>
+            </FieldRow>
             {recurrence === "weekly" ? (
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Recurrence")}>
                 {WEEKDAYS.map(([day, dayLabel]) => (
@@ -271,7 +271,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
               <Switch id="staff-closure-all-day" checked={allDay} onCheckedChange={setAllDay} />
             </FieldToggle>
             {allDay ? null : (
-              <div className="grid gap-4 grid-cols-2">
+              <FieldRow>
                 <TimePickerField id="staff-closure-start" label={t("Start")} value={start} onChange={setStart} />
                 <TimePickerField
                   id="staff-closure-end"
@@ -283,7 +283,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
                     setErrors((current) => ({ ...current, end: undefined }));
                   }}
                 />
-              </div>
+              </FieldRow>
             )}
             <Field>
               <FieldLabel htmlFor="staff-closure-label">{t("Notes")}</FieldLabel>

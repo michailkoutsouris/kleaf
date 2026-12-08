@@ -6,15 +6,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Field,
-  FieldError,
-  FieldHint,
-  FieldLabel,
-  FieldSection,
-  FieldToggle, useFieldRegistry,
-  useFormFill,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -602,10 +594,10 @@ const InventoryItemDialog = ({
     >
       <div>
         <FieldSection title={t("Basic Info")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="sku">
-              <FieldLabel htmlFor={`${uid}-sku`}>
-                {t("SKU")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-sku`} required>
+                {t("SKU")}
               </FieldLabel>
               <Input
                 id={`${uid}-sku`}
@@ -637,11 +629,11 @@ const InventoryItemDialog = ({
                 <BarcodeScanButton onScan={setBarcode} />
               </div>
             </Field>
-          </div>
+          </FieldRow>
 
           <Field name="name">
-            <FieldLabel htmlFor={`${uid}-name`}>
-              {t("Item Name")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-name`} required>
+              {t("Item Name")}
             </FieldLabel>
             <Input
               id={`${uid}-name`}
@@ -659,7 +651,7 @@ const InventoryItemDialog = ({
             {errors.name && <FieldError id={`${uid}-name-error`}>{errors.name}</FieldError>}
           </Field>
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Category")}</FieldLabel>
               <Select none={t("No category")} value={categoryId} onValueChange={setCategoryId}>
@@ -691,16 +683,16 @@ const InventoryItemDialog = ({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
 
           <EntityPicker {...locationPicker.picker} id={`${uid}-inventory-item-location`} label={t("Location")} required />
         </FieldSection>
 
         <FieldSection title={t("Pricing")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="costPrice">
-              <FieldLabel htmlFor={`${uid}-costPrice`}>
-                {t("Cost Price")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-costPrice`} required>
+                {t("Cost Price")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-costPrice`}
@@ -721,11 +713,8 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field name="sellingPrice">
-              <FieldLabel htmlFor={`${uid}-sellingPrice`}>
+              <FieldLabel htmlFor={`${uid}-sellingPrice`} required={isSellable}>
                 {t("Selling Price")}
-                {isSellable ? (
-                  <> <span className="kleaf-dialog-required">*</span></>
-                ) : null}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-sellingPrice`}
@@ -781,7 +770,7 @@ const InventoryItemDialog = ({
                 inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Stock Settings")}>
@@ -803,7 +792,7 @@ const InventoryItemDialog = ({
             </div>
           ) : null}
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             {!item ? (
               <Field>
                 <FieldLabel htmlFor={`${uid}-currentStock`}>{t("Initial Stock")}</FieldLabel>
@@ -857,7 +846,7 @@ const InventoryItemDialog = ({
                 onChange={(e) => setReorderQuantity(e.target.value)}
               />
             </Field>
-          </div>
+          </FieldRow>
 
           <FieldToggle
             htmlFor={`${uid}-trackStock`}
@@ -876,7 +865,7 @@ const InventoryItemDialog = ({
           </FieldToggle>
 
           {/* Unit tracking (strict): mode changes only while stock is 0 */}
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-trackingMode`}>{t("Unit tracking")}</FieldLabel>
               <Select
@@ -911,7 +900,7 @@ const InventoryItemDialog = ({
                 />
               </Field>
             ) : null}
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Sales")}>
@@ -940,7 +929,7 @@ const InventoryItemDialog = ({
 
           {isSellable ? (
             <>
-              <div className="grid gap-4 grid-cols-2">
+              <FieldRow>
                 <Field>
                   <FieldLabel>{t("Catalog identity source")}</FieldLabel>
                   <Select
@@ -962,8 +951,8 @@ const InventoryItemDialog = ({
 
                 {salesTemplateMode === "template" ? (
                   <Field name="catalogTemplateId">
-                    <FieldLabel htmlFor={`${uid}-catalogTemplateId`}>
-                      {t("Catalog template")} <span className="kleaf-dialog-required">*</span>
+                    <FieldLabel htmlFor={`${uid}-catalogTemplateId`} required>
+                      {t("Catalog template")}
                     </FieldLabel>
                     <Select
                       value={catalogTemplateId}
@@ -993,7 +982,7 @@ const InventoryItemDialog = ({
                     )}
                   </Field>
                 ) : null}
-              </div>
+              </FieldRow>
 
               {salesTemplateMode === "manual" ? (
                 <CatalogManualTemplateFields
@@ -1075,7 +1064,7 @@ const InventoryItemDialog = ({
                     </DataTableIconActionButton>
                   </div>
 
-                  <div className="grid gap-3 grid-cols-2">
+                  <FieldRow>
                     <EntityPicker
                       label={t("Supplier")}
                       options={availableSuppliers.map(supplierOption)}
@@ -1093,9 +1082,9 @@ const InventoryItemDialog = ({
                         maxLength={100}
                       />
                     </Field>
-                  </div>
+                  </FieldRow>
 
-                  <div className="grid gap-3 grid-cols-3">
+                  <FieldRow columns={3}>
                     <Field>
                       <FieldLabel htmlFor={`${uid}-supplier-cost-${index}`}>{t("Cost Price")}</FieldLabel>
                       <MoneyInput
@@ -1151,7 +1140,7 @@ const InventoryItemDialog = ({
                         placeholder="1"
                       />
                     </Field>
-                  </div>
+                  </FieldRow>
 
                   <FieldToggle htmlFor={`${uid}-preferred-${index}`} label={t("Preferred Supplier")}>
                     <Switch
@@ -1180,7 +1169,7 @@ const InventoryItemDialog = ({
             />
           </Field>
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Status")}</FieldLabel>
               <Select value={status} onValueChange={(v: InventoryItemStatus) => setStatus(v)}>
@@ -1206,7 +1195,7 @@ const InventoryItemDialog = ({
                 placeholder="0.000"
               />
             </Field>
-          </div>
+          </FieldRow>
 
           <Field>
             <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>

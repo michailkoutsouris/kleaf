@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
@@ -303,13 +303,12 @@ const StockAdjustmentDialog = ({
               />
             </Field>
 
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field name="quantity">
-                <FieldLabel htmlFor={`${uid}-quantity`}>
+                <FieldLabel htmlFor={`${uid}-quantity`} required>
                   {adjustmentType === "set"
                     ? t("New Stock Level")
-                    : t("Quantity")}{" "}
-                  <span className="kleaf-dialog-required">*</span>
+                    : t("Quantity")}
                 </FieldLabel>
                 <div className="flex items-center gap-2">
                   <Input
@@ -354,13 +353,13 @@ const StockAdjustmentDialog = ({
                   </Select>
                 </Field>
               )}
-            </div>
+            </FieldRow>
 
             {/* Unit tracking (strict): serial/lot detail must match the quantity */}
             {trackingMode === "serial" ? (
               <Field>
-                <FieldLabel htmlFor={`${uid}-adj-serials`}>
-                  {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
+                <FieldLabel htmlFor={`${uid}-adj-serials`} required>
+                  {t("Serial numbers")}
                 </FieldLabel>
                 <Textarea
                   id={`${uid}-adj-serials`}
@@ -373,8 +372,8 @@ const StockAdjustmentDialog = ({
             ) : null}
             {trackingMode === "lot" ? (
               <div className="space-y-2" role="group" aria-labelledby={`${uid}-adj-lots-label`}>
-                <FieldLabel className="mx-[var(--radius-md)]" id={`${uid}-adj-lots-label`}>
-                  {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
+                <FieldLabel className="mx-[var(--radius-md)]" id={`${uid}-adj-lots-label`} required>
+                  {t("Lot allocations")}
                 </FieldLabel>
                 {lotRows.map((row, index) => (
                   <div key={index} className="grid grid-cols-[1fr_88px_160px_auto] items-center gap-2">

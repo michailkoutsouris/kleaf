@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldHint, FieldLabel, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import {
@@ -532,7 +532,7 @@ const RepairOrderDialog = ({
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
       <div>
         <FieldSection title={t("Job")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <EntityPicker
               {...vehicle.picker}
               id={`${uid}-repair-order-vehicle`}
@@ -542,11 +542,11 @@ const RepairOrderDialog = ({
               error={vehicleError && t("Vehicle is required")}
             />
             <EntityPicker {...customer.picker} id={`${uid}-repair-order-customer`} label={t("Customer")} clearable />
-          </div>
-          <div className="grid gap-4 grid-cols-3">
+          </FieldRow>
+          <FieldRow columns={3}>
             <Field>
-              <FieldLabel htmlFor={`${uid}-repair-order-status`}>
-                {t("Status")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-repair-order-status`} required>
+                {t("Status")}
               </FieldLabel>
               <Select value={status} onValueChange={(value) => setStatus(value as RepairOrderRecord["status"])}>
                 <SelectTrigger id={`${uid}-repair-order-status`}>
@@ -573,8 +573,8 @@ const RepairOrderDialog = ({
                 onChange={(event) => setMileageAtService(event.target.value)}
               />
             </Field>
-          </div>
-          <div className="grid gap-4 grid-cols-2">
+          </FieldRow>
+          <FieldRow>
             <EntityPicker
               {...technician.picker}
               value={technicianId}
@@ -586,7 +586,7 @@ const RepairOrderDialog = ({
               noneLabel={t("Not Set")}
             />
             <EntityPicker {...location.picker} id={`${uid}-repair-order-location`} label={t("Location")} required />
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Work")}>
@@ -600,7 +600,7 @@ const RepairOrderDialog = ({
               maxLength={2000}
             />
           </Field>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-repair-order-diagnosis`}>{t("Diagnosis")}</FieldLabel>
               <Textarea
@@ -621,7 +621,7 @@ const RepairOrderDialog = ({
                 maxLength={2000}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Items")} stacked>
@@ -753,7 +753,7 @@ const RepairOrderDialog = ({
                   </LineItemFields>
 
                   <CollapsibleRegion open={Boolean(line.showMore)}>
-                    <div id={moreId} className="grid gap-3 grid-cols-2">
+                    <FieldRow id={moreId}>
                       {line.lineType !== "misc" ? (
                         <Field>
                           <FieldLabel htmlFor={`${uid}-repair-line-description-${index}`}>{t("Description")}</FieldLabel>
@@ -773,7 +773,7 @@ const RepairOrderDialog = ({
                           inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(line))}`}
                         />
                       </Field>
-                    </div>
+                    </FieldRow>
                   </CollapsibleRegion>
                 </LineItemRow>
               );

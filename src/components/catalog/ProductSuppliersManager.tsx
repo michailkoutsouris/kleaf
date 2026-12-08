@@ -7,7 +7,7 @@ import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { supplierOption } from "@/components/suppliers/supplier-picker";
-import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { Input } from "@/components/ui/input";
@@ -289,7 +289,7 @@ export default function ProductSuppliersManager({
               </DataTableIconActionButton>
             </div>
 
-            <div className="grid gap-3 grid-cols-2">
+            <FieldRow>
               <EntityPicker
                 label={t("Supplier")}
                 options={supplierOptions}
@@ -322,9 +322,9 @@ export default function ProductSuppliersManager({
                   maxLength={100}
                 />
               </Field>
-            </div>
+            </FieldRow>
 
-            <div className="grid gap-3 grid-cols-3">
+            <FieldRow columns={3}>
               <Field>
                 <FieldLabel htmlFor={`${uid}-supplier-cost-${link.localId}`}>{t("Cost Price")}</FieldLabel>
                 <MoneyInput
@@ -385,7 +385,7 @@ export default function ProductSuppliersManager({
                   placeholder="1"
                 />
               </Field>
-            </div>
+            </FieldRow>
 
             <FieldToggle
               htmlFor={`preferred-product-supplier-${link.localId}`}

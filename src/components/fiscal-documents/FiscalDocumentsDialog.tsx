@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTableRowActions, DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -205,7 +205,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
         </FieldSection>
 
         <FieldSection title={editing ? t("Edit fiscal document") : t("Record fiscal document")} stacked>
-          <div className="grid gap-4 grid-cols-3">
+          <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-fiscal-channel`}>{t("Channel")}</FieldLabel>
               <Select value={form.channel} onValueChange={(value) => setForm((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>
@@ -222,8 +222,8 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               </Select>
             </Field>
             <Field name="fiscal-number">
-              <FieldLabel htmlFor={`${uid}-fiscal-number`}>
-                {t("Document number")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-fiscal-number`} required>
+                {t("Document number")}
               </FieldLabel>
               <Input
                 id={`${uid}-fiscal-number`}
@@ -241,8 +241,8 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               {errors.documentNumber && <FieldError id={`${uid}-fiscal-number-error`}>{errors.documentNumber}</FieldError>}
             </Field>
             <Field name="fiscal-mark">
-              <FieldLabel htmlFor={`${uid}-fiscal-mark`}>
-                {t("Authority mark")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-fiscal-mark`} required>
+                {t("Authority mark")}
               </FieldLabel>
               <Input
                 id={`${uid}-fiscal-mark`}
@@ -259,7 +259,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               />
               {errors.authorityMark && <FieldError id={`${uid}-fiscal-mark-error`}>{errors.authorityMark}</FieldError>}
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FormDialogFooter>

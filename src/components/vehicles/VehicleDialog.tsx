@@ -7,7 +7,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -322,7 +322,7 @@ const VehicleDialog = ({
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Vehicle") : t("Add Vehicle")}>
       <div>
         <FieldSection title={t("Vehicle")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <EntityPicker
               id={`${uid}-vehicle-make`}
               name="make"
@@ -342,8 +342,8 @@ const VehicleDialog = ({
               emptyLabel={t("No matches")}
             />
             <Field name="model" invalid={Boolean(errors.model)}>
-              <FieldLabel htmlFor={`${uid}-vehicle-model`}>
-                {t("Model")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-vehicle-model`} required>
+                {t("Model")}
               </FieldLabel>
               {isOtherMake ? (
                 <Input
@@ -377,8 +377,8 @@ const VehicleDialog = ({
               )}
               {errors.model ? <FieldError id={`${uid}-vehicle-model-error`}>{errors.model}</FieldError> : null}
             </Field>
-          </div>
-          <div className="grid gap-4 grid-cols-3">
+          </FieldRow>
+          <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-plate`}>{t("License Plate")}</FieldLabel>
               <Input
@@ -409,7 +409,7 @@ const VehicleDialog = ({
               searchPlaceholder={t("Search...")}
               emptyLabel={t("No matches")}
             />
-          </div>
+          </FieldRow>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-vin`}>{t("VIN")}</FieldLabel>
@@ -436,7 +436,7 @@ const VehicleDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Owner")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-ownership`}>{t("Ownership")}</FieldLabel>
               <Select
@@ -464,12 +464,12 @@ const VehicleDialog = ({
                 error={errors.customerId}
               />
             ) : null}
-          </div>
+          </FieldRow>
           <EntityPicker {...location.picker} id={`${uid}-vehicle-location`} label={t("Location")} required />
         </FieldSection>
 
         <FieldSection title={t("Specifications")}>
-          <div className="grid gap-4 grid-cols-3">
+          <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-fuel`}>{t("Fuel Type")}</FieldLabel>
               {optionalSelect(
@@ -526,7 +526,7 @@ const VehicleDialog = ({
                 VEHICLE_DRIVE_TYPE.options(),
               )}
             </Field>
-          </div>
+          </FieldRow>
           <Field>
             <FieldLabel htmlFor={`${uid}-vehicle-trim`}>{t("Trim")}</FieldLabel>
             <Input
@@ -540,7 +540,7 @@ const VehicleDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Service Intervals")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <DatePickerField
               label={t("Next Service Due")}
               value={nextServiceDueDate}
@@ -575,7 +575,7 @@ const VehicleDialog = ({
               onChange={setFirstRegistrationDate}
               placeholder={t("Pick a date")}
             />
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Notes")}>

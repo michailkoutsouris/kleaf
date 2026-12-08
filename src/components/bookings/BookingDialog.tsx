@@ -5,7 +5,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { CountryPicker } from "@/components/ui/country-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -249,10 +249,10 @@ const BookingDialog = ({
 
       <div>
         <FieldSection title={t("Guest")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field name="guestName">
-                <FieldLabel htmlFor={`${uid}-guestName`}>
-                  {t("Guest Name")} <span className="kleaf-dialog-required">*</span>
+                <FieldLabel htmlFor={`${uid}-guestName`} required>
+                  {t("Guest Name")}
                 </FieldLabel>
                 <Input
                   id={`${uid}-guestName`}
@@ -280,9 +280,9 @@ const BookingDialog = ({
                   maxLength={255}
                 />
               </Field>
-            </div>
+            </FieldRow>
 
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-guestPhone`}>{t("Guest Phone")}</FieldLabel>
                 <PhoneInput
@@ -303,7 +303,7 @@ const BookingDialog = ({
                 onChange={setGuestCountry}
                 clearable
               />
-            </div>
+            </FieldRow>
 
             <Field>
               <FieldLabel htmlFor={`${uid}-guestTaxId`}>{t("Guest Tax ID")}</FieldLabel>
@@ -318,7 +318,7 @@ const BookingDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Reservation")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <DatePickerField
                 name="checkIn"
                 label={t("Check-in")}
@@ -345,9 +345,9 @@ const BookingDialog = ({
                 displayFormat={NUMERIC_DATE}
               />
 
-            </div>
+            </FieldRow>
 
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-numNights`}>{t("Nights")}</FieldLabel>
                 <Input
@@ -375,15 +375,15 @@ const BookingDialog = ({
                   placeholder={t("Enter number of guests")}
                 />
               </Field>
-            </div>
+            </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Payment")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
 <CurrencyPicker id={`${uid}-currency`} label={t("Currency")} value={currency ?? ""} onChange={setCurrency} />
-            </div>
+            </FieldRow>
 
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-totalPrice`}>{t("Total Paid by Guest")}</FieldLabel>
                 <MoneyInput
@@ -410,9 +410,9 @@ const BookingDialog = ({
                   placeholder={t("Enter the tax for this stay")}
                 />
               </Field>
-            </div>
+            </FieldRow>
 
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-guestServiceFee`}>
                   {t("Guest Service Fee")}
@@ -441,9 +441,9 @@ const BookingDialog = ({
                   placeholder={t("Enter host service fee")}
                 />
               </Field>
-            </div>
+            </FieldRow>
 
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-grossRevenue`}>{t("Gross Revenue")}</FieldLabel>
                 <MoneyInput
@@ -470,11 +470,11 @@ const BookingDialog = ({
                   placeholder={t("Enter net amount")}
                 />
               </Field>
-            </div>
+            </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Listing")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-propertyName`}>{t("Listing Name")}</FieldLabel>
                 <Input
@@ -499,7 +499,7 @@ const BookingDialog = ({
                   </SelectContent>
                 </Select>
               </Field>
-            </div>
+            </FieldRow>
 
             <Field>
               <FieldLabel htmlFor={`${uid}-bookingId`}>{t("Booking ID")}</FieldLabel>

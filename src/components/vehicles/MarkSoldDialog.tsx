@@ -5,7 +5,7 @@ import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -201,7 +201,7 @@ const MarkSoldDialog = ({
       ) : (
         <div>
           <FieldSection title={t("Sale")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <EntityPicker
                 {...customer.picker}
                 id={`${uid}-mark-sold-customer`}
@@ -211,8 +211,8 @@ const MarkSoldDialog = ({
                 error={customerError && t("Customer is required")}
               />
               <Field>
-                <FieldLabel htmlFor={`${uid}-mark-sold-price`}>
-                  {t("Sold Price")} <span className="kleaf-dialog-required">*</span>
+                <FieldLabel htmlFor={`${uid}-mark-sold-price`} required>
+                  {t("Sold Price")}
                 </FieldLabel>
                 <MoneyInput
                   id={`${uid}-mark-sold-price`}
@@ -230,11 +230,11 @@ const MarkSoldDialog = ({
                 required
                 placeholder={t("Pick a date")}
               />
-            </div>
+            </FieldRow>
           </FieldSection>
 
           <FieldSection title={t("Invoice")}>
-            <div className="grid gap-4 grid-cols-3">
+            <FieldRow columns={3}>
               <Field>
                 <FieldLabel htmlFor={`${uid}-mark-sold-payment`}>{t("Payment Method")}</FieldLabel>
                 <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
@@ -272,7 +272,7 @@ const MarkSoldDialog = ({
                   )}`}
                 />
               </Field>
-            </div>
+            </FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-mark-sold-notes`}>{t("Invoice notes")}</FieldLabel>
               <Textarea

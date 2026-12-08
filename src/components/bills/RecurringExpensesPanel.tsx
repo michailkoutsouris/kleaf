@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -321,10 +321,10 @@ export default function RecurringExpensesPanel({
         size="xl"
         title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
       >
-        <div className="grid gap-4 grid-cols-2">
+        <FieldRow>
           <Field name="recurring-name" className="col-span-2">
-            <FieldLabel htmlFor={`${uid}-recurring-name`}>
-              {t("Name")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-recurring-name`} required>
+              {t("Name")}
             </FieldLabel>
             <Input
               id={`${uid}-recurring-name`}
@@ -385,7 +385,7 @@ export default function RecurringExpensesPanel({
             noneLabel={t("No supplier")}
             placeholder={t("No supplier")}
           />
-        </div>
+        </FieldRow>
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
             <XIcon />

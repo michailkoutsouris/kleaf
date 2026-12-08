@@ -8,7 +8,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -200,9 +200,9 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
         </FieldSection>
 
         <FieldSection title={t("Amount")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="amount">
-              <FieldLabel htmlFor={`${uid}-amount`}>{t("Amount")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+              <FieldLabel htmlFor={`${uid}-amount`} required>{t("Amount")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-amount`}
                 currencyCode={organizationCurrency}
@@ -233,7 +233,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               }}
               disabledDates={(date) => date > new Date()}
             />
-          </div>
+          </FieldRow>
           {bill?.hasItemLines ? (
             <FieldHint id={`${uid}-amount-help`}>
               {t("Amount is managed from Suppliers & Orders for item-based orders.")}

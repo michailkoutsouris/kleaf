@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -333,7 +333,7 @@ export default function AppointmentDialog({
     >
       <div>
         <FieldSection title={t("Appointment")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <EntityPicker
               name="service"
               label={t("Service")}
@@ -350,12 +350,12 @@ export default function AppointmentDialog({
               emptyLabel={t("No services found")}
             />
             <EntityPicker {...staff.picker} name="staff" label={t("Staff member")} required error={errors.staff} />
-          </div>
+          </FieldRow>
           <EntityPicker {...location.picker} name="location" label={t("Location")} required error={errors.location} />
         </FieldSection>
 
         <FieldSection title={t("When")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <DateTimePickerField
               name="start"
               label={t("Start Time")}
@@ -373,7 +373,7 @@ export default function AppointmentDialog({
               value={endAt ? toDateTimeValue(endAt) : ""}
               onChange={(value) => setEndAt(parseDateTimeValue(value))}
             />
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Customer")}>
@@ -387,7 +387,7 @@ export default function AppointmentDialog({
         </FieldSection>
 
         <FieldSection title={t("Details")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Status")}</FieldLabel>
               <Select
@@ -411,7 +411,7 @@ export default function AppointmentDialog({
                 placeholder={t("Optional room or resource")}
               />
             </Field>
-          </div>
+          </FieldRow>
           <Field>
             <FieldLabel htmlFor={`${uid}-appointment-notes`}>{t("Notes")}</FieldLabel>
             <Textarea

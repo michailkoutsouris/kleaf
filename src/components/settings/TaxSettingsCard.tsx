@@ -259,8 +259,8 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
       <div className="space-y-4">
         <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
           <Field name="name">
-            <FieldLabel htmlFor={`${uid}-tax-code-name`}>
-              {t("Name")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-tax-code-name`} required>
+              {t("Name")}
             </FieldLabel>
             <Input
               id={`${uid}-tax-code-name`}
@@ -277,8 +277,8 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             {errors.name ? <FieldError id={`${uid}-tax-code-name-error`}>{errors.name}</FieldError> : null}
           </Field>
           <Field name="rate">
-            <FieldLabel htmlFor={`${uid}-tax-code-rate`}>
-              {t("Rate (%)")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-tax-code-rate`} required>
+              {t("Rate (%)")}
             </FieldLabel>
             <Input
               id={`${uid}-tax-code-rate`}
@@ -388,8 +388,8 @@ function TaxGroupDialog({
     <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax group") : t("New tax group")} fields={fields}>
       <div className="space-y-4">
         <Field name="name">
-          <FieldLabel htmlFor={`${uid}-tax-group-name`}>
-            {t("Name")} <span className="kleaf-dialog-required">*</span>
+          <FieldLabel htmlFor={`${uid}-tax-group-name`} required>
+            {t("Name")}
           </FieldLabel>
           <Input
             id={`${uid}-tax-group-name`}

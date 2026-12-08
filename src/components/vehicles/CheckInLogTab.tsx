@@ -15,7 +15,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { Field, FieldError, FieldLabel, FieldToggle, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
   FormDialogFooter,
@@ -335,11 +335,10 @@ export function CheckInLogTab({
         )}
       >
         <div>
-          <div className="grid gap-4 pb-1 grid-cols-2">
+          <FieldRow>
             <Field name="check-in-plate">
-              <FieldLabel htmlFor={`${uid}-check-in-plate`}>
-                {t("Vehicle plate")}{" "}
-                <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-check-in-plate`} required>
+                {t("Vehicle plate")}
               </FieldLabel>
               <Input
                 id={`${uid}-check-in-plate`}
@@ -374,7 +373,7 @@ export function CheckInLogTab({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
           <Field className="mt-4">
             <FieldLabel htmlFor={`${uid}-check-in-notes`}>{t("Notes")}</FieldLabel>
             <Textarea

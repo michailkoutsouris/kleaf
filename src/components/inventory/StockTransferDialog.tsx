@@ -162,9 +162,8 @@ const StockTransferDialog = ({
         />
 
         <Field name="transfer-qty">
-          <FieldLabel htmlFor={`${uid}-transfer-qty`}>
-            {t("Quantity")}{" "}
-            <span className="kleaf-dialog-required">*</span>
+          <FieldLabel htmlFor={`${uid}-transfer-qty`} required>
+            {t("Quantity")}
           </FieldLabel>
           <div className="flex items-center gap-2">
             <Input
@@ -187,8 +186,8 @@ const StockTransferDialog = ({
 
         {item.trackingMode === "serial" ? (
           <Field>
-            <FieldLabel htmlFor={`${uid}-transfer-serials`}>
-              {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-transfer-serials`} required>
+              {t("Serial numbers")}
             </FieldLabel>
             <Textarea
               id={`${uid}-transfer-serials`}
@@ -201,8 +200,8 @@ const StockTransferDialog = ({
         ) : null}
         {item.trackingMode === "lot" ? (
           <Field>
-            <FieldLabel htmlFor={`${uid}-transfer-lots`}>
-              {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-transfer-lots`} required>
+              {t("Lot allocations")}
             </FieldLabel>
             <Textarea
               id={`${uid}-transfer-lots`}

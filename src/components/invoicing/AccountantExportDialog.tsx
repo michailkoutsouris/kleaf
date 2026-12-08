@@ -1,7 +1,7 @@
 import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -79,7 +79,7 @@ export function AccountantExportDialog({
     >
       <div>
         <FieldSection title={t("Period")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <DatePickerField
               id={`${uid}-acc-from`}
               label={t("From")}
@@ -97,12 +97,12 @@ export function AccountantExportDialog({
               displayFormat={{ dateStyle: "medium" }}
               error={rangeValid ? undefined : t("The period must end on or after the day it starts.")}
             />
-          </div>
+          </FieldRow>
         </FieldSection>
 
         {/* Pre-set from this computer's number format, so most people never touch it. */}
         <FieldSection title={t("CSV format")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Column separator")}</FieldLabel>
               <Select
@@ -135,7 +135,7 @@ export function AccountantExportDialog({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
       </div>
       <FormDialogFooter>

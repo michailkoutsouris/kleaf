@@ -7,7 +7,7 @@ import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { isActiveStaff, useStaffPicker } from "@/components/personnel/staff-picker";
@@ -248,7 +248,7 @@ export function ShiftsSection({
             title={dialog.id ? t("Edit shift") : t("Add shift")}
           >
             <div className="grid gap-4">
-              <div className="grid gap-4 grid-cols-2">
+              <FieldRow>
                 <EntityPicker
                   {...staff.picker}
                   id={`${uid}-shift-person`}
@@ -268,8 +268,8 @@ export function ShiftsSection({
                   }}
                   displayFormat={{ dateStyle: "medium" }}
                 />
-              </div>
-              <div className="grid gap-4 grid-cols-3">
+              </FieldRow>
+              <FieldRow columns={3}>
                 <TimePickerField
                   id={`${uid}-shift-start`}
                   label={t("Start")}
@@ -294,7 +294,7 @@ export function ShiftsSection({
                     aria-describedby={`${uid}-shift-hours-hint`}
                   />
                 </Field>
-              </div>
+              </FieldRow>
               <FieldHint id={`${uid}-shift-hours-hint`}>
                 {t("Worked hours are computed from start/end minus the break.")}
               </FieldHint>

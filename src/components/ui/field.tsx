@@ -152,8 +152,13 @@ function useFieldControl(props: {
 
 function FieldLabel({
   className,
+  required,
+  children,
   ...props
-}: React.ComponentProps<typeof Label>) {
+}: React.ComponentProps<typeof Label> & {
+  /** Marks the field required with the asterisk after the label. */
+  required?: boolean;
+}) {
   const field = React.useContext(FieldContext);
   const bare = Boolean(field) && !props.htmlFor && !props.id;
   const setBare = field?.setBare;
@@ -174,10 +179,33 @@ function FieldLabel({
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {required ? <span className="kleaf-dialog-required">*</span> : null}
+    </Label>
   );
 }
 FieldLabel.displayName = "FieldLabel";
+
+/* ------------------------------------------------------------------ */
+/*  FieldRow                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Fields side by side in a form: two (the default) or three equal columns. */
+function FieldRow({
+  columns = 2,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { columns?: 2 | 3 }) {
+  return (
+    <div
+      data-slot="field-row"
+      className={cn("grid gap-4", columns === 3 ? "grid-cols-3" : "grid-cols-2", className)}
+      {...props}
+    />
+  );
+}
+FieldRow.displayName = "FieldRow";
 
 /* ------------------------------------------------------------------ */
 /*  FieldError                                                          */
@@ -318,9 +346,8 @@ function PickerFrame({
   return (
     <Field name={name} invalid={Boolean(error)} className={className} data-disabled={disabled || undefined}>
       {label != null ? (
-        <FieldLabel htmlFor={id}>
+        <FieldLabel htmlFor={id} required={required}>
           {label}
-          {required ? <span className="kleaf-dialog-required">*</span> : null}
         </FieldLabel>
       ) : null}
       {children}
@@ -373,4 +400,4 @@ function FieldSection({
 }
 FieldSection.displayName = "FieldSection";
 
-export { Field, FieldLabel, FieldError, FieldHint, FieldSection, FieldToggle, FieldWarning, PickerFrame, useFieldControl };
+export { Field, FieldLabel, FieldError, FieldHint, FieldRow, FieldSection, FieldToggle, FieldWarning, PickerFrame, useFieldControl };

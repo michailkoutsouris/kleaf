@@ -61,8 +61,8 @@ export function SaveReportDialog({
       <div>
         <div className="grid gap-5">
         <Field>
-          <FieldLabel htmlFor={`${uid}-report-name`}>
-            {t("Report name")} <span className="kleaf-dialog-required">*</span>
+          <FieldLabel htmlFor={`${uid}-report-name`} required>
+            {t("Report name")}
           </FieldLabel>
           <Input
             ref={input}

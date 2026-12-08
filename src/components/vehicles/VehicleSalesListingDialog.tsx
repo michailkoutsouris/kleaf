@@ -6,7 +6,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -226,7 +226,7 @@ const VehicleSalesListingDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Pricing")}>
-          <div className="grid gap-4 grid-cols-3">
+          <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-asking-price`}>{t("Asking Price")}</FieldLabel>
               <MoneyInput
@@ -253,7 +253,7 @@ const VehicleSalesListingDialog = ({
               <FieldLabel htmlFor={`${uid}-listing-tax-group`}>{t("Tax group")}</FieldLabel>
               <TaxGroupSelect id={`${uid}-listing-tax-group`} value={taxGroupId} onChange={setTaxGroupId} inheritLabel={t("Automatic")} />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Description")}>
@@ -282,7 +282,7 @@ const VehicleSalesListingDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Acquisition")}>
-          <div className="grid gap-4 grid-cols-3">
+          <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-acquisition-cost`}>{t("Acquisition Cost")}</FieldLabel>
               <MoneyInput
@@ -315,7 +315,7 @@ const VehicleSalesListingDialog = ({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FormDialogFooter>

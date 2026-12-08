@@ -2,7 +2,7 @@ import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -211,7 +211,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
       <div>
         <FieldSection title={t("Rental")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <EntityPicker
               {...vehicle.picker}
               id={`${uid}-rental-vehicle`}
@@ -254,11 +254,11 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Schedule")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <DateTimePickerField label={t("Pickup")} required value={pickupAt} onChange={setPickupAt} />
             <DateTimePickerField
               id={`${uid}-rental-return-time`}
@@ -272,7 +272,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 clearError("expectedReturnAt");
               }}
             />
-          </div>
+          </FieldRow>
           <Field className="max-w-[50%]">
             <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup Mileage")}</FieldLabel>
             <Input
@@ -286,10 +286,10 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
         </FieldSection>
 
         <FieldSection title={t("Pricing")}>
-          <div className="grid gap-4 grid-cols-3">
+          <FieldRow columns={3}>
             <Field>
-              <FieldLabel htmlFor={`${uid}-rental-daily-rate`}>
-                {t("Daily Rate")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-rental-daily-rate`} required>
+                {t("Daily Rate")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-rental-daily-rate`}
@@ -322,11 +322,11 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 )}`}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Handover")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-rental-pickup-location`}>{t("Pickup Location")}</FieldLabel>
               <Input
@@ -345,7 +345,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 maxLength={255}
               />
             </Field>
-          </div>
+          </FieldRow>
           <Field>
             <FieldLabel htmlFor={`${uid}-rental-damage-notes`}>{t("Damage Notes")}</FieldLabel>
             <Textarea

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -184,7 +184,7 @@ const InvoiceDraftDialog = ({
           ) : null}
 
           <FieldSection title={t("Document")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               {kind ? (
                 <Field>
                   <FieldLabel>{t("Document")}</FieldLabel>
@@ -240,7 +240,7 @@ const InvoiceDraftDialog = ({
                   </Select>
                 </Field>
               ) : null}
-            </div>
+            </FieldRow>
           </FieldSection>
 
           <FieldSection title={t("Notes")}>

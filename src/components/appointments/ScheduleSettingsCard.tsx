@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -85,7 +85,7 @@ export function ScheduleSettingsCard() {
           )}
           stacked
         >
-          <div className="grid gap-3 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor="schedule-slot">{t("Slot length (min)")}</FieldLabel>
               <Input
@@ -110,7 +110,7 @@ export function ScheduleSettingsCard() {
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
         </SettingsRow>
         <SettingsRow
           title={t("Spacing between appointments")}
@@ -119,7 +119,7 @@ export function ScheduleSettingsCard() {
           )}
           stacked
         >
-          <div className="grid gap-3 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor="schedule-buffer">{t("Buffer between bookings (min)")}</FieldLabel>
               <Input
@@ -145,7 +145,7 @@ export function ScheduleSettingsCard() {
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
         </SettingsRow>
         <SettingsRow
           title={t("Service duration")}

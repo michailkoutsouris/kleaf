@@ -122,8 +122,8 @@ const StockCountDialog = ({
             />
 
             <Field name="countedQuantity">
-              <FieldLabel htmlFor={`${uid}-countedQuantity`}>
-                {t("Counted Quantity")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-countedQuantity`} required>
+                {t("Counted Quantity")}
               </FieldLabel>
               <div className="flex items-center gap-2">
                 <Input

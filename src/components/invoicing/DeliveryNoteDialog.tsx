@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { FileTextIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
@@ -106,7 +106,7 @@ export function DeliveryNoteDialog({
         ) : null}
 
         <FieldSection title={t("Movement")} description={t("A numbered transport document issued before the goods move.")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <DatePickerField
               label={t("Dispatch date")}
               value={dispatchDate}
@@ -133,7 +133,7 @@ export function DeliveryNoteDialog({
                 maxLength={20}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         {/* Left empty, each address is the one on file: the placeholder says which. */}

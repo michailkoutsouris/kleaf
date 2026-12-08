@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -366,10 +366,10 @@ const SupplierDialog = ({
     >
       <div>
         <FieldSection title={t("Basic Info")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="name">
-              <FieldLabel htmlFor={`${uid}-name`}>
-                {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-name`} required>
+                {t("Supplier Name")}
               </FieldLabel>
               <Input
                 id={`${uid}-name`}
@@ -401,7 +401,7 @@ const SupplierDialog = ({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
 
           <Field>
             <FieldLabel htmlFor={`${uid}-legalName`}>{t("Legal Name")}</FieldLabel>
@@ -414,7 +414,7 @@ const SupplierDialog = ({
             />
           </Field>
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-taxId`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
               <Input
@@ -438,11 +438,11 @@ const SupplierDialog = ({
                 maxLength={100}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Contact Details")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>
               <Input
@@ -494,7 +494,7 @@ const SupplierDialog = ({
                 })}
               />
             </Field>
-          </div>
+          </FieldRow>
 
           <AddressFields
             idPrefix="supplier"
@@ -555,7 +555,7 @@ const SupplierDialog = ({
                           </Button>
                         </LineItemActions>
                       </div>
-                      <div className="grid gap-3 grid-cols-3">
+                      <FieldRow columns={3}>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-contact-email-${index}`}>{t("Email")}</FieldLabel>
                           <Input
@@ -590,7 +590,7 @@ const SupplierDialog = ({
                             })}
                           />
                         </Field>
-                      </div>
+                      </FieldRow>
                       <FieldToggle htmlFor={`${uid}-primary-${index}`} label={t("Primary Contact")}>
                         <Switch
                           id={`${uid}-primary-${index}`}
@@ -613,7 +613,7 @@ const SupplierDialog = ({
         </FieldSection>
 
         <FieldSection title={t("Financial")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Payment Terms")}</FieldLabel>
               <Select
@@ -681,7 +681,7 @@ const SupplierDialog = ({
                 maxLength={50}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Notes")}>

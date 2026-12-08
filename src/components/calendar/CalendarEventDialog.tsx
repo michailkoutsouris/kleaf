@@ -10,7 +10,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { ColorInput } from "@/components/ui/color-input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -313,8 +313,8 @@ export function CalendarEventDialog({
       <div>
         <FieldSection title={t("Event")}>
           <Field name="title">
-            <FieldLabel htmlFor={`${uid}-calendar-event-title`}>
-              {t("Title")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-calendar-event-title`} required>
+              {t("Title")}
             </FieldLabel>
             <Input
               id={`${uid}-calendar-event-title`}
@@ -361,10 +361,10 @@ export function CalendarEventDialog({
           </div>
 
           {isCreatingCalendar ? (
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field name="newCalendarTitle">
-                <FieldLabel htmlFor={`${uid}-calendar-event-new-calendar`}>
-                  {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
+                <FieldLabel htmlFor={`${uid}-calendar-event-new-calendar`} required>
+                  {t("Calendar name")}
                 </FieldLabel>
                 <Input
                   id={`${uid}-calendar-event-new-calendar`}
@@ -387,7 +387,7 @@ export function CalendarEventDialog({
                   onChange={(color) => updateValue("newCalendarColor", color)}
                 />
               </Field>
-            </div>
+            </FieldRow>
           ) : null}
         </FieldSection>
 
@@ -396,7 +396,7 @@ export function CalendarEventDialog({
             <Switch id={`${uid}-calendar-all-day`} checked={values.allDay} onCheckedChange={setAllDay} />
           </FieldToggle>
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             {values.allDay ? (
               <DatePickerField
                 name="startAt"
@@ -433,9 +433,9 @@ export function CalendarEventDialog({
                 placeholder={t("Pick date & time")}
               />
             )}
-          </div>
+          </FieldRow>
 
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Repeats")}</FieldLabel>
               <Select
@@ -479,10 +479,10 @@ export function CalendarEventDialog({
                 />
               </Field>
             ) : null}
-          </div>
+          </FieldRow>
 
           {repeats ? (
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <Field>
                 <FieldLabel>{t("Ends")}</FieldLabel>
                 <Select
@@ -528,12 +528,12 @@ export function CalendarEventDialog({
                   />
                 </Field>
               ) : null}
-            </div>
+            </FieldRow>
           ) : null}
         </FieldSection>
 
         <FieldSection title={t("Details")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-calendar-event-location`}>{t("Location")}</FieldLabel>
               <Input
@@ -551,7 +551,7 @@ export function CalendarEventDialog({
                 onChange={(color) => updateValue("color", color)}
               />
             </Field>
-          </div>
+          </FieldRow>
           <Field>
             <FieldLabel htmlFor={`${uid}-calendar-event-description`}>{t("Description")}</FieldLabel>
             <Textarea

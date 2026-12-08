@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -201,14 +201,14 @@ export default function ClosureDialog({
       >
         <div>
           <FieldSection title={t("Closure")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <EntityPicker {...staff.picker} name="staff" label={t("Staff member")} required error={errors.staff} />
               <EntityPicker {...location.picker} name="location" label={t("Location")} required error={errors.location} />
-            </div>
+            </FieldRow>
           </FieldSection>
 
           <FieldSection title={t("When")}>
-            <div className="grid gap-4 grid-cols-2">
+            <FieldRow>
               <DateTimePickerField
                 name="start"
                 label={t("Start Time")}
@@ -231,7 +231,7 @@ export default function ClosureDialog({
                   clearError("end");
                 }}
               />
-            </div>
+            </FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-appointment-closure-notes`}>{t("Notes")}</FieldLabel>
               <Textarea

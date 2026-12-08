@@ -187,8 +187,8 @@ function CalendarFormDialog({
       <div>
         <div className="grid gap-4">
           <Field>
-            <FieldLabel htmlFor={`${uid}-local-calendar-title`}>
-              {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-local-calendar-title`} required>
+              {t("Calendar name")}
             </FieldLabel>
             <Input
               ref={titleRef}

@@ -27,7 +27,7 @@ import { DialogScrollBody } from "@/components/ui/dialog";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -240,8 +240,8 @@ function NewLeadActivityDialog({
           </div>
 
           <Field>
-            <FieldLabel htmlFor={`${uid}-act-body`}>
-              {t("What happened?")} <span className="kleaf-dialog-required">*</span>
+            <FieldLabel htmlFor={`${uid}-act-body`} required>
+              {t("What happened?")}
             </FieldLabel>
             <Textarea
               ref={bodyRef}
@@ -975,8 +975,8 @@ export default function CrmService() {
             <div>
               <FieldSection title={t("Lead")}>
                 <Field name="lead-title">
-                  <FieldLabel htmlFor={`${uid}-lead-title`}>
-                    {t("Title")} <span className="kleaf-dialog-required">*</span>
+                  <FieldLabel htmlFor={`${uid}-lead-title`} required>
+                    {t("Title")}
                   </FieldLabel>
                   <Input
                     id={`${uid}-lead-title`}
@@ -995,7 +995,7 @@ export default function CrmService() {
                   />
                   {titleError ? <FieldError id={`${uid}-lead-title-error`}>{titleError}</FieldError> : null}
                 </Field>
-                <div className="grid gap-4 grid-cols-2">
+                <FieldRow>
                   <Field>
                     <FieldLabel htmlFor={`${uid}-lead-value`}>{t("Value estimate")}</FieldLabel>
                     <MoneyInput
@@ -1038,7 +1038,7 @@ export default function CrmService() {
                       </SelectContent>
                     </Select>
                   </Field>
-                </div>
+                </FieldRow>
               </FieldSection>
 
               {/* Picking a customer fills the contact; a lead with none is typed in. */}
@@ -1050,7 +1050,7 @@ export default function CrmService() {
                   clearable
                   noneLabel={t("No linked customer")}
                 />
-                <div className="grid gap-4 grid-cols-2">
+                <FieldRow>
                   <Field>
                     <FieldLabel htmlFor={`${uid}-lead-contact`}>{t("Contact name")}</FieldLabel>
                     <Input
@@ -1100,7 +1100,7 @@ export default function CrmService() {
                       maxLength={320}
                     />
                   </Field>
-                </div>
+                </FieldRow>
               </FieldSection>
 
               <FieldSection title={t("Notes")}>

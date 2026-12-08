@@ -159,8 +159,8 @@ export function LocationDialog({
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-[minmax(0,1fr)_10rem]">
             <Field>
-              <FieldLabel htmlFor={`${uid}-location-name`}>
-                {t("Name")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-location-name`} required>
+                {t("Name")}
               </FieldLabel>
               <Input
                 ref={nameRef}

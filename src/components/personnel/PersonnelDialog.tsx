@@ -8,7 +8,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -256,10 +256,10 @@ const PersonnelDialog = ({
     >
       <div>
         <FieldSection title={t("Profile")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field name="firstName">
-              <FieldLabel htmlFor={`${uid}-personnel-first-name`}>
-                {t("First Name")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-personnel-first-name`} required>
+                {t("First Name")}
               </FieldLabel>
               <Input
                 id={`${uid}-personnel-first-name`}
@@ -276,8 +276,8 @@ const PersonnelDialog = ({
               {errors.firstName ? <FieldError id={`${uid}-personnel-first-name-error`}>{errors.firstName}</FieldError> : null}
             </Field>
             <Field name="lastName">
-              <FieldLabel htmlFor={`${uid}-personnel-last-name`}>
-                {t("Last Name")} <span className="kleaf-dialog-required">*</span>
+              <FieldLabel htmlFor={`${uid}-personnel-last-name`} required>
+                {t("Last Name")}
               </FieldLabel>
               <Input
                 id={`${uid}-personnel-last-name`}
@@ -293,8 +293,8 @@ const PersonnelDialog = ({
               />
               {errors.lastName ? <FieldError id={`${uid}-personnel-last-name-error`}>{errors.lastName}</FieldError> : null}
             </Field>
-          </div>
-          <div className="grid gap-4 grid-cols-2">
+          </FieldRow>
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-personnel-preferred-name`}>{t("Preferred Name")}</FieldLabel>
               <Input
@@ -310,8 +310,8 @@ const PersonnelDialog = ({
               onChange={setSelectedTitle}
               disabled={isSubmitting}
             />
-          </div>
-          <div className="grid gap-4 grid-cols-2">
+          </FieldRow>
+          <FieldRow>
             <Field name="email">
               <FieldLabel htmlFor={`${uid}-personnel-email`}>{t("Email")}</FieldLabel>
               <Input
@@ -337,11 +337,11 @@ const PersonnelDialog = ({
                 defaultCountry={businessCountryAlpha2()}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Employment")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel>{t("Employment Type")}</FieldLabel>
               <Select
@@ -370,9 +370,9 @@ const PersonnelDialog = ({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
           <EntityPicker {...location.picker} id={`${uid}-personnel-location`} label={t("Location")} required />
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-personnel-department`}>{t("Department")}</FieldLabel>
               <Input
@@ -391,8 +391,8 @@ const PersonnelDialog = ({
                 maxLength={160}
               />
             </Field>
-          </div>
-          <div className="grid gap-4 grid-cols-3">
+          </FieldRow>
+          <FieldRow columns={3}>
             <DatePickerField
               label={t("Start Date")}
               value={startDate}
@@ -418,11 +418,11 @@ const PersonnelDialog = ({
                 onChange={(event) => setWeeklyHours(event.target.value)}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Pay")}>
-          <div className="grid gap-4 grid-cols-3">
+          <FieldRow columns={3}>
             <Field>
               <FieldLabel>{t("Pay Type")}</FieldLabel>
               <Select none={t("Not Set")} value={payType} onValueChange={(value) => setPayType(value as PersonnelPayType | "")}>
@@ -456,11 +456,11 @@ const PersonnelDialog = ({
                 onChange={(event) => setHourlyRate(event.target.value)}
               />
             </Field>
-          </div>
+          </FieldRow>
         </FieldSection>
 
         <FieldSection title={t("Compliance")}>
-          <div className="grid gap-4 grid-cols-2">
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-personnel-tax-id`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
               <Input
@@ -479,8 +479,8 @@ const PersonnelDialog = ({
                 maxLength={64}
               />
             </Field>
-          </div>
-          <div className="grid gap-4 grid-cols-2">
+          </FieldRow>
+          <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-personnel-emergency-name`}>{t("Emergency Contact")}</FieldLabel>
               <Input
@@ -499,7 +499,7 @@ const PersonnelDialog = ({
                 defaultCountry={businessCountryAlpha2()}
               />
             </Field>
-          </div>
+          </FieldRow>
           <Field>
             <FieldLabel htmlFor={`${uid}-personnel-notes`}>{t("Notes")}</FieldLabel>
             <Textarea

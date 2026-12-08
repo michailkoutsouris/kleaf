@@ -112,8 +112,8 @@ const CategoryDialog = ({
 
       <div className="space-y-4">
         <Field name="categoryName">
-          <FieldLabel htmlFor={`${uid}-categoryName`}>
-            {t("Category name")} <span className="kleaf-dialog-required">*</span>
+          <FieldLabel htmlFor={`${uid}-categoryName`} required>
+            {t("Category name")}
           </FieldLabel>
           <Input
             id={`${uid}-categoryName`}
