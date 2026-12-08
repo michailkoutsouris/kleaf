@@ -34,14 +34,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
-import {
-  PackagePlus,
-  PackageMinus,
-  RefreshCw,
-  Undo2,
-  AlertTriangle,
-  Clock,
-} from "@/components/ui/phosphor-icons";
+import { StackPlusIcon, StackMinusIcon, ArrowClockwiseIcon, ArrowCounterClockwiseIcon, WarningIcon, ClockIcon } from "@/components/ui/phosphor-icons";
 
 interface StockMovementsTableProps {
   itemId?: string;
@@ -66,16 +59,16 @@ const sortStockMovementsDescending = (
 
 // One chip per movement: its own glyph says the kind. Colour is kept for
 // what is a loss (damaged, expired); the rest are neutral.
-const MOVEMENT_ICONS: Record<string, typeof Clock> = {
-  in: PackagePlus,
-  initial: PackagePlus,
-  out: PackageMinus,
-  sale: PackageMinus,
-  return: Undo2,
-  adjustment: RefreshCw,
-  transfer: RefreshCw,
-  damaged: AlertTriangle,
-  expired: AlertTriangle,
+const MOVEMENT_ICONS: Record<string, typeof ClockIcon> = {
+  in: StackPlusIcon,
+  initial: StackPlusIcon,
+  out: StackMinusIcon,
+  sale: StackMinusIcon,
+  return: ArrowCounterClockwiseIcon,
+  adjustment: ArrowClockwiseIcon,
+  transfer: ArrowClockwiseIcon,
+  damaged: WarningIcon,
+  expired: WarningIcon,
 };
 
 const getMovementBadge = (type: string) => {
@@ -93,7 +86,7 @@ const getMovementBadge = (type: string) => {
   const loss = type === "damaged" || type === "expired";
 
   return (
-    <Badge variant={loss ? "destructive" : "secondary"} icon={MOVEMENT_ICONS[type] ?? Clock}>
+    <Badge variant={loss ? "destructive" : "secondary"} icon={MOVEMENT_ICONS[type] ?? ClockIcon}>
       {labels[type] || type}
     </Badge>
   );

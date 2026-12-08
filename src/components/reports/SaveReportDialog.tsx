@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Save, X } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { FactList } from "@/components/ui/page-header";
@@ -85,11 +85,11 @@ export function SaveReportDialog({
           </div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="submit" loading={saving} loadingLabel={t("Saving…")}>
-              <Save />
+              <FloppyDiskIcon />
               {isEditing ? t("Update report") : t("Save report")}
             </Button>
           </FormDialogFooter>

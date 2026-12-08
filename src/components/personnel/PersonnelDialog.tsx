@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { X, Plus, Save } from "@/components/ui/phosphor-icons";
+import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -578,11 +578,11 @@ const PersonnelDialog = ({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void handleSubmit()} loading={isSubmitting}>
-              {personnel ? <Save /> : <Plus />}
+              {personnel ? <FloppyDiskIcon /> : <PlusIcon />}
               {personnel ? t("Update Personnel") : t("Add Personnel")}
             </Button>
           </FormDialogFooter>

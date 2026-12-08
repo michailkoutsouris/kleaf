@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal } from "@/components/ui/phosphor-icons";
+import { DotsThreeIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ export function ActionsMenu({ sections, onAction, label = t("More actions"), dis
       <DropdownMenuTrigger asChild disabled={disabled}>
         {trigger ?? (
           <DataTableIconActionButton aria-label={label}>
-            <MoreHorizontal />
+            <DotsThreeIcon />
           </DataTableIconActionButton>
         )}
       </DropdownMenuTrigger>

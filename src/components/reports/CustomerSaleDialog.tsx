@@ -34,7 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatISO } from "date-fns";
-import { Trash2, Banknote, CreditCard, Landmark, SlidersHorizontal, Wallet, X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { TrashIcon, MoneyIcon, CreditCardIcon, BankIcon, SlidersHorizontalIcon, WalletIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
   getCustomers,
   getCatalogItems,
@@ -715,7 +715,7 @@ const CustomerSaleDialog = ({
                             data-state={row.showMore ? "on" : "off"}
                             onClick={() => updateItemRow(index, { showMore: !row.showMore })}
                           >
-                            <SlidersHorizontal />
+                            <SlidersHorizontalIcon />
                           </Button>
                           <Button
                             type="button"
@@ -726,7 +726,7 @@ const CustomerSaleDialog = ({
                             className="kleaf-dialog-danger-action"
                             aria-label={t("Remove item")}
                           >
-                            <Trash2 />
+                            <TrashIcon />
                           </Button>
                         </LineItemActions>
                       </LineItemFields>
@@ -816,7 +816,7 @@ const CustomerSaleDialog = ({
                                   onClick={() => updateItemRow(index, { lots: row.lots.filter((_, i) => i !== lotIndex) })}
                                   aria-label={t("Remove line")}
                                 >
-                                  <X />
+                                  <XIcon />
                                 </Button>
                               </div>
                             );
@@ -828,7 +828,7 @@ const CustomerSaleDialog = ({
                               size="sm"
                               onClick={() => updateItemRow(index, { lots: [...row.lots, { lotNumber: "", quantity: row.quantity }] })}
                             >
-                              <Plus />
+                              <PlusIcon />
                               {t("Add lot")}
                             </Button>
                           </div>
@@ -849,7 +849,7 @@ const CustomerSaleDialog = ({
                 onClick={handleAddItem}
                 disabled={!hasCatalogItems || catalogLoading}
               >
-                <Plus />
+                <PlusIcon />
                 {t("Add item")}
               </Button>
               {itemRows.length > 0 ? (
@@ -873,25 +873,25 @@ const CustomerSaleDialog = ({
                   <SelectContent>
                     <SelectItem value="cash">
                       <span className="inline-flex items-center gap-2">
-                        <Banknote className="h-4 w-4" />
+                        <MoneyIcon className="h-4 w-4" />
                         {t("Cash")}
                       </span>
                     </SelectItem>
                     <SelectItem value="card">
                       <span className="inline-flex items-center gap-2">
-                        <CreditCard className="h-4 w-4" />
+                        <CreditCardIcon className="h-4 w-4" />
                         {t("Card")}
                       </span>
                     </SelectItem>
                     <SelectItem value="transfer">
                       <span className="inline-flex items-center gap-2">
-                        <Landmark className="h-4 w-4" />
+                        <BankIcon className="h-4 w-4" />
                         {t("Bank Transfer")}
                       </span>
                     </SelectItem>
                     <SelectItem value="other">
                       <span className="inline-flex items-center gap-2">
-                        <Wallet className="h-4 w-4" />
+                        <WalletIcon className="h-4 w-4" />
                         {t("Other")}
                       </span>
                     </SelectItem>
@@ -954,11 +954,11 @@ const CustomerSaleDialog = ({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void handleSave()} loading={loading}>
-              {sale ? <Save /> : <Plus />}
+              {sale ? <FloppyDiskIcon /> : <PlusIcon />}
               {sale ? t("Update Sale") : t("Add Sale")}
             </Button>
           </FormDialogFooter>

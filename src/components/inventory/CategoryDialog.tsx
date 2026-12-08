@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { saveInventoryCategory, type InventoryCategory } from "@/lib/storage";
@@ -158,11 +158,11 @@ const CategoryDialog = ({
             onClick={onClose}
             disabled={saving}
           >
-            <X />
+            <XIcon />
             {t("Cancel")}
           </Button>
           <Button onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
-            {category ? <Save /> : <Plus />}
+            {category ? <FloppyDiskIcon /> : <PlusIcon />}
             {category ? t("Update Category") : t("Add Category")}
           </Button>
         </FormDialogFooter>

@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -495,12 +495,12 @@ const CustomerDialog = ({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             {/* While it saves the button keeps its label and width; only its icon turns into the spinner. */}
             <Button type="submit" loading={isSubmitting} loadingLabel={t("Saving…")}>
-              {customer ? <Save /> : <Plus />}
+              {customer ? <FloppyDiskIcon /> : <PlusIcon />}
               {customer ? t("Update Customer") : t("Add Customer")}
             </Button>
           </FormDialogFooter>

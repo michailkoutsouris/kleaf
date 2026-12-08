@@ -969,7 +969,7 @@ The rollout removed these; review rejects them.
 7. **"Loading…" text or a spinner for content.** Use the skeleton set or
    `DataTable loading`.
 8. **A hand-rolled busy button**
-   (`{busy ? <Loader2 className="animate-spin" /> : <Save />}`). Use
+   (`{busy ? <LoadingSpinner /> : <FloppyDiskIcon />}`). Use
    `Button loading`.
 9. **Icon-only buttons named only by `title`**, or not at all. Give each an
    `aria-label`; the tooltip follows (a `title` as well doubles it).

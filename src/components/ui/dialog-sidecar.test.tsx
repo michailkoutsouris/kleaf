@@ -75,7 +75,7 @@ describe("DialogSidecarHost related pane", () => {
 describe("DialogSidecarHost menu action", () => {
   it("opens the record's actions as a menu, and a pick that needs input opens the pane", async () => {
     const { default: userEvent } = await import("@testing-library/user-event");
-    const { Check, Wallet } = await import("@/components/ui/phosphor-icons");
+    const { CheckIcon: Check, WalletIcon: Wallet } = await import("@/components/ui/phosphor-icons");
     const user = userEvent.setup();
     const ran: string[] = [];
     render(

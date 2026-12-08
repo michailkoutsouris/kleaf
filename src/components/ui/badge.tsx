@@ -1,13 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Circle,
-  CircleOff,
-  Info,
-} from "@/components/ui/phosphor-icons";
+import { WarningIcon, CheckCircleIcon, CircleIcon, ProhibitIcon, InfoIcon } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
 
 /* ── Universal badge ───────────────────────────────────────────────────
@@ -54,12 +48,12 @@ const VARIANT_ICONS: Record<
   NonNullable<VariantProps<typeof badgeVariants>["variant"]>,
   BadgeIcon
 > = {
-  default: Info,
-  secondary: Circle,
-  destructive: CircleOff,
-  outline: Circle,
-  success: CheckCircle2,
-  warning: AlertTriangle,
+  default: InfoIcon,
+  secondary: CircleIcon,
+  destructive: ProhibitIcon,
+  outline: CircleIcon,
+  success: CheckCircleIcon,
+  warning: WarningIcon,
 };
 
 interface BadgeProps

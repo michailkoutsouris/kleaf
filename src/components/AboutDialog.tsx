@@ -2,7 +2,7 @@ import BrandLogo from "@/components/BrandLogo";
 import { readyText, useRestartToUpdate, useUpdateState } from "@/components/desktop/UpdateReadyNotice";
 import { Button } from "@/components/ui/button";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
-import { Bug, RefreshCw } from "@/components/ui/phosphor-icons";
+import { BugIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { desktop, type KleafDesktop, type UpdateState } from "@/lib/desktop";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -22,7 +22,7 @@ export function AboutSettingsCard({ api = desktop }: { api?: KleafDesktop }) {
       description={t("Find app and update information, or report a problem.")} actions={
       <Button variant="ghost" type="button"
         onClick={() => window.open(newIssueUrl(APP_VERSION), "_blank", "noopener,noreferrer")}>
-        <Bug />
+        <BugIcon />
         {t("Report an issue")}
       </Button>
     }>
@@ -68,7 +68,7 @@ function AboutUpdates({ api }: { api: KleafDesktop }) {
           description={t("Restart the app to install the downloaded update.")}
         >
           <Button type="button" onClick={() => void restart()}>
-            <RefreshCw />
+            <ArrowClockwiseIcon />
             {t("Restart to update")}
           </Button>
         </SettingsRow>

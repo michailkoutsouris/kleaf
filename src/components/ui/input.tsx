@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { ChevronDown, ChevronUp } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, CaretUpIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -73,7 +73,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => stepFrom(event, 1)}
           >
-            <ChevronUp aria-hidden="true" />
+            <CaretUpIcon aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -83,7 +83,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => stepFrom(event, -1)}
           >
-            <ChevronDown aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
           </button>
         </span>
       </span>

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FactList, type Fact } from "@/components/ui/page-header";
-import { Edit, Link2, Trash2, X } from "@/components/ui/phosphor-icons";
+import { PencilSimpleLineIcon, LinkIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import type { CalendarEventRecord, CalendarSourceRecord } from "@/lib/calendar-events";
@@ -128,27 +128,27 @@ export function CalendarEventDetailDialog({
                 className="mr-auto text-destructive hover:text-destructive"
                 onClick={() => setConfirming(true)}
               >
-                <Trash2 />
+                <TrashIcon />
                 {t("Delete")}
               </Button>
             ) : null}
             <DialogClose asChild>
               <Button type="button" variant="outline">
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
             </DialogClose>
             {event?.sourceRoute ? (
               <Button asChild variant={canModifyCustomEvent ? "outline" : "default"}>
                 <Link to={event.sourceRoute}>
-                  <Link2 />
+                  <LinkIcon />
                   {t("Open Source")}
                 </Link>
               </Button>
             ) : null}
             {canModifyCustomEvent && event ? (
               <Button type="button" onClick={() => onEdit(event)}>
-                <Edit />
+                <PencilSimpleLineIcon />
                 {t("Edit")}
               </Button>
             ) : null}

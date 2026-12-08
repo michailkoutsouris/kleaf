@@ -21,12 +21,7 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
-import {
-  PlusCircle,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { PlusCircleIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useMacroLabel } from "@/context/KeyboardMacroContext";
 import { HIDDEN_MARK, isDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -369,9 +364,9 @@ function useExpandableSearch({
       onClick={toggle}
     >
       {open ? (
-        <X className="h-4 w-4" />
+        <XIcon className="h-4 w-4" />
       ) : (
-        <Search className="h-4 w-4" />
+        <MagnifyingGlassIcon className="h-4 w-4" />
       )}
       <span className="hidden sm:inline">{t("Search")}</span>
       {/* While the master key is held: the shortcut that opens this (master + /). */}
@@ -394,7 +389,7 @@ function ClearAllButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="gap-1.5 text-muted-foreground hover:text-foreground"
     >
-      <X className="h-4 w-4" />
+      <XIcon className="h-4 w-4" />
       {t("Clear all")}
     </Button>
   );
@@ -419,7 +414,7 @@ export function DataTableDisplayPanel({
   children,
   className,
   label,
-  icon: Icon = SlidersHorizontal,
+  icon: Icon = SlidersHorizontalIcon,
 }: DataTableDisplayPanelProps) {
   const text = label ?? t("Display");
   return (
@@ -534,7 +529,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
               // Holds the place of the clear button drawn over it (FilterClearButton).
               <span aria-hidden="true" className="h-4 w-4 shrink-0" />
             ) : (
-              <PlusCircle className="h-4 w-4" />
+              <PlusCircleIcon className="h-4 w-4" />
             )}
             {title}
             {active ? (
@@ -647,7 +642,7 @@ function FacetedFilterControl({
               // Holds the place of the clear button drawn over it (FilterClearButton).
               <span aria-hidden="true" className="h-4 w-4 shrink-0" />
             ) : (
-              <PlusCircle className="h-4 w-4" />
+              <PlusCircleIcon className="h-4 w-4" />
             )}
             {title}
             {selected.size > 0 ? (
@@ -759,7 +754,7 @@ function FilterClearButton({ label, onClick }: { label: string; onClick: () => v
       onClick={onClick}
       className="absolute inset-y-0 left-0 flex w-10 items-center justify-center rounded-l-md text-foreground/70 transition-colors duration-fast ease-kleaf hover:text-foreground"
     >
-      <X className="h-4 w-4" />
+      <XIcon className="h-4 w-4" />
     </button>
   );
 }
@@ -785,7 +780,7 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
     <DropdownMenu modal>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" aria-label={t("Columns")} className="gap-2">
-          <SlidersHorizontal className="h-4 w-4" />
+          <SlidersHorizontalIcon className="h-4 w-4" />
           <span className="hidden sm:inline">{t("Columns")}</span>
         </Button>
       </DropdownMenuTrigger>

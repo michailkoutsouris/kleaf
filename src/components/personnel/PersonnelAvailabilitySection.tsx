@@ -7,13 +7,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { ColorInput } from "@/components/ui/color-input";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
-import {
-  CalendarClock,
-  ChevronDown,
-  Plus,
-  Save,
-  Trash2,
-} from "@/components/ui/phosphor-icons";
+import { CalendarDotsIcon, CaretDownIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -142,7 +136,7 @@ export function PersonnelAvailabilitySection({
       )}
     >
       {activePersonnel.length === 0 ? (
-        <SettingsEmptyState icon={CalendarClock}>
+        <SettingsEmptyState icon={CalendarDotsIcon}>
           {t("Add an active staff member to configure appointment availability.")}
         </SettingsEmptyState>
       ) : (
@@ -171,7 +165,7 @@ export function PersonnelAvailabilitySection({
                   <span className="kleaf-staff-schedule-summary">
                     {summary(person)}
                   </span>
-                  <ChevronDown className="h-4 w-4" />
+                  <CaretDownIcon className="h-4 w-4" />
                 </button>
 
                 {open ? (
@@ -273,7 +267,7 @@ export function PersonnelAvailabilitySection({
                           onClick={addOverride}
                           disabled={!overrideDate}
                         >
-                          <Plus />
+                          <PlusIcon />
                           {t("Add")}
                         </Button>
                       </div>
@@ -306,7 +300,7 @@ export function PersonnelAvailabilitySection({
                                 }
                                 aria-label={t("Remove special schedule")}
                               >
-                                <Trash2 />
+                                <TrashIcon />
                               </Button>
                             </li>
                           ))}
@@ -327,7 +321,7 @@ export function PersonnelAvailabilitySection({
                         />
                       </Field>
                       <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")}>
-                        <Save />
+                        <FloppyDiskIcon />
                         {t("Save staff schedule")}
                       </Button>
                     </div>

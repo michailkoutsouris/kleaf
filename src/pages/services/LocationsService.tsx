@@ -1,13 +1,6 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Building2,
-  Download,
-  MapPin,
-  Plus,
-  Star,
-  Warehouse,
-} from "@/components/ui/phosphor-icons";
+import { BuildingsIcon, DownloadIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
 import LocationsTable from "@/components/locations/LocationsTable";
 import {
@@ -97,7 +90,7 @@ const LocationsService = () => {
   useSetPageActions(
     <>
       <Button variant="ghost" onClick={handleExportCsv} disabled={locations.length === 0}>
-        <Download />
+        <DownloadIcon />
         {t("Export CSV")}
       </Button>
       <Button onClick={handleAddLocation}>
@@ -139,7 +132,7 @@ const LocationsService = () => {
             <MetricTile
               title={t("Locations")}
               value={count(metrics.total)}
-              icon={MapPin}
+              icon={MapPinIcon}
               onSelect={() => setFilterRequest([])}
             />
             <MetricTile
@@ -148,7 +141,7 @@ const LocationsService = () => {
               value={count(metrics.warehouses)}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.warehouses} total={metrics.total} />}
-              icon={Warehouse}
+              icon={WarehouseIcon}
               onSelect={() => setFilterRequest([{ id: "type", value: ["warehouse"] }])}
             />
             <MetricTile
@@ -157,10 +150,10 @@ const LocationsService = () => {
               value={count(metrics.stores)}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.stores} total={metrics.total} />}
-              icon={Building2}
+              icon={BuildingsIcon}
               onSelect={() => setFilterRequest([{ id: "type", value: ["store"] }])}
             />
-            <MetricTile variant="status" title={t("Default location")} value={metrics.defaultName} hint={t("New records start here")} icon={Star} />
+            <MetricTile variant="status" title={t("Default location")} value={metrics.defaultName} hint={t("New records start here")} icon={StarIcon} />
           </div>
         }
       >
@@ -174,7 +167,7 @@ const LocationsService = () => {
             )}
             action={
               <Button onClick={handleAddLocation}>
-                <Plus />
+                <PlusIcon />
                 {t("New location")}
               </Button>
             }

@@ -44,7 +44,7 @@ import {
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { LogOut, Plus, Trash2, X } from "@/components/ui/phosphor-icons";
+import { SignOutIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { StaleDataNotice } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -297,14 +297,14 @@ export function CheckInLogTab({
               disabled={entry.checkedOutAt != null}
               onClick={() => void checkOut(entry)}
             >
-              <LogOut className="h-4 w-4" />
+              <SignOutIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               tone="danger"
               aria-label={t("Delete entry")}
               onClick={() => remove.ask(entry)}
             >
-              <Trash2 className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );
@@ -361,7 +361,7 @@ export function CheckInLogTab({
           )}
           action={
             <Button onClick={() => setDialogOpen(true)}>
-              <Plus className="h-4 w-4" />
+              <PlusIcon className="h-4 w-4" />
               {t("Check in a vehicle")}
             </Button>
           }
@@ -462,11 +462,11 @@ export function CheckInLogTab({
                 }}
                 disabled={busy}
               >
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               <Button type="submit" loading={busy}>
-                <Plus />
+                <PlusIcon />
                 {t("Check in a vehicle")}
               </Button>
             </FormDialogFooter>

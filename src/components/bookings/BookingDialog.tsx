@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { X, Plus, Save } from "@/components/ui/phosphor-icons";
+import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { businessToday, NUMERIC_DATE } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -557,11 +557,11 @@ const BookingDialog = ({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void handleSave()} loading={saving} loadingLabel={t("Saving…")}>
-              {booking ? <Save /> : <Plus />}
+              {booking ? <FloppyDiskIcon /> : <PlusIcon />}
               {booking ? t("Update Booking") : t("Add Booking")}
             </Button>
           </FormDialogFooter>

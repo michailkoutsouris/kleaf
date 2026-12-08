@@ -5,18 +5,7 @@ import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import {
-  CalendarCheck,
-  CalendarDays,
-  CalendarGlyph,
-  CalendarX,
-  ChevronLeft,
-  ChevronRight,
-  Columns,
-  ListBullets,
-  LockSimple,
-  Plus,
-} from "@/components/ui/phosphor-icons";
+import { CalendarCheckIcon, CalendarBlankIcon, CalendarIcon, CalendarXIcon, CaretLeftIcon, CaretRightIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -951,7 +940,7 @@ function ScheduleGrid({
     return (
       <div className="kleaf-schedule-frame">
         <EmptyState
-          icon={<CalendarGlyph />}
+          icon={<CalendarIcon />}
           title={t("No staff selected")}
           description={t("Select at least one staff member to view the schedule.")}
         />
@@ -1271,7 +1260,7 @@ function ScheduleGrid({
                       quickCreateTarget.startMinute,
                     )}`}
                   >
-                    <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                    <PlusIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       {formatTime(quickCreateTarget.startMinute)}–
                       {formatTime(quickCreateTarget.endMinute)}
@@ -1515,7 +1504,7 @@ export function AppointmentSchedule({
               onClick={() => navigate(-1)}
               aria-label={t("Previous")}
             >
-              <ChevronLeft />
+              <CaretLeftIcon />
             </Button>
             <Button variant="outline" onClick={() => navigate(0)}>
               {t("Today")}
@@ -1526,7 +1515,7 @@ export function AppointmentSchedule({
               onClick={() => navigate(1)}
               aria-label={t("Next")}
             >
-              <ChevronRight />
+              <CaretRightIcon />
             </Button>
           </div>
           <DatePickerField
@@ -1581,17 +1570,17 @@ export function AppointmentSchedule({
                 {
                   value: "locked",
                   label: t("Locked mode"),
-                  content: <LockSimple className="h-4 w-4" />,
+                  content: <LockSimpleIcon className="h-4 w-4" />,
                 },
                 {
                   value: "appointment",
                   label: t("Appointment mode"),
-                  content: <CalendarCheck className="h-4 w-4" />,
+                  content: <CalendarCheckIcon className="h-4 w-4" />,
                 },
                 {
                   value: "closure",
                   label: t("Closure mode"),
-                  content: <CalendarX className="h-4 w-4" />,
+                  content: <CalendarXIcon className="h-4 w-4" />,
                 },
               ]}
             />
@@ -1609,17 +1598,17 @@ export function AppointmentSchedule({
                 {
                   value: "day",
                   label: t("Day view"),
-                  content: <CalendarDays className="h-4 w-4" />,
+                  content: <CalendarBlankIcon className="h-4 w-4" />,
                 },
                 {
                   value: "week",
                   label: t("Week view"),
-                  content: <Columns className="h-4 w-4" />,
+                  content: <ColumnsIcon className="h-4 w-4" />,
                 },
                 {
                   value: "list",
                   label: t("List view"),
-                  content: <ListBullets className="h-4 w-4" />,
+                  content: <ListBulletsIcon className="h-4 w-4" />,
                 },
             ]}
           />

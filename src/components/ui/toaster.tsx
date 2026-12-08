@@ -3,7 +3,7 @@ import { MotionConfig, useReducedMotion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { Toaster as SileoToaster, sileo, type SileoState } from "sileo";
 
-import { AlertTriangle, Check, Info, X, type LucideIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, CheckIcon, InfoIcon, XIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 import type { ToastAction } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 
@@ -35,13 +35,13 @@ let mounted = false;
 /** True while a business file is open and unlocked (the viewport is mounted only then). */
 export const toasterMounted = () => mounted;
 
-const ICONS: Record<SileoState, LucideIcon> = {
-  success: Check,
-  error: X,
-  warning: AlertTriangle,
-  info: Info,
-  action: Info,
-  loading: Info,
+const ICONS: Record<SileoState, PhosphorIcon> = {
+  success: CheckIcon,
+  error: XIcon,
+  warning: WarningIcon,
+  info: InfoIcon,
+  action: InfoIcon,
+  loading: InfoIcon,
 };
 
 const toastOf = (target: EventTarget | null) =>

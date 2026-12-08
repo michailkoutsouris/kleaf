@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check, Minus } from "@/components/ui/phosphor-icons";
+import { CheckIcon, MinusIcon } from "@/components/ui/phosphor-icons";
 
 import { cn } from "@/lib/utils";
 
@@ -24,9 +24,9 @@ const Checkbox = React.forwardRef<
   >
     <CheckboxPrimitive.Indicator className="grid place-items-center text-current">
       {props.checked === "indeterminate" ? (
-        <Minus weight="bold" className="size-3" />
+        <MinusIcon weight="bold" className="size-3" />
       ) : (
-        <Check weight="bold" className="size-3" />
+        <CheckIcon weight="bold" className="size-3" />
       )}
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>

@@ -8,7 +8,7 @@ import { ColorInput } from "@/components/ui/color-input";
 import { Field, FieldError, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CalendarGlyph, Edit, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { EmptyState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -68,7 +68,7 @@ export function LocalCalendarsDialog({
           {local.length === 0 ? (
             <EmptyState
               density="compact"
-              icon={<CalendarGlyph className="h-5 w-5" />}
+              icon={<CalendarIcon className="h-5 w-5" />}
               title={t("No local calendars yet.")}
               description={t("Add, edit or delete your own calendars.")}
             />
@@ -79,10 +79,10 @@ export function LocalCalendarsDialog({
                   <ColorDot color={calendar.color} />
                   <span className="min-w-0 flex-1 truncate font-medium">{calendar.title}</span>
                   <Button type="button" variant="ghost" size="icon" aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
-                    <Edit />
+                    <PencilSimpleLineIcon />
                   </Button>
                   <Button type="button" variant="ghost" size="icon" aria-label={t("Delete calendar")} onClick={() => setDeleting(calendar)}>
-                    <Trash2 />
+                    <TrashIcon />
                   </Button>
                 </li>
               ))}
@@ -91,12 +91,12 @@ export function LocalCalendarsDialog({
           <FormDialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline">
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
             </DialogClose>
             <Button type="button" onClick={() => setEditing("new")}>
-              <Plus />
+              <PlusIcon />
               {t("Add calendar")}
             </Button>
           </FormDialogFooter>
@@ -218,11 +218,11 @@ function CalendarFormDialog({
           </div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="submit" loading={busy}>
-              {calendar ? <Save /> : <Plus />}
+              {calendar ? <FloppyDiskIcon /> : <PlusIcon />}
               {calendar ? t("Save") : t("Add calendar")}
             </Button>
           </FormDialogFooter>

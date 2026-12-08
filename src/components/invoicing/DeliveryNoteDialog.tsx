@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
-import { FileText, X } from "@/components/ui/phosphor-icons";
+import { FileTextIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -189,11 +189,11 @@ export function DeliveryNoteDialog({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="submit" loading={busy} disabled={!saleId}>
-              <FileText />
+              <FileTextIcon />
               {t("Issue delivery note")}
             </Button>
           </FormDialogFooter>

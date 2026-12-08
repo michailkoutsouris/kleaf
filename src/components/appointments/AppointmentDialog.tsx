@@ -18,7 +18,7 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -592,11 +592,11 @@ export default function AppointmentDialog({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void submit()} loading={submitting}>
-              {appointment ? <Save /> : <Plus />}
+              {appointment ? <FloppyDiskIcon /> : <PlusIcon />}
               {appointment ? t("Update Appointment") : t("Add Appointment")}
             </Button>
           </FormDialogFooter>

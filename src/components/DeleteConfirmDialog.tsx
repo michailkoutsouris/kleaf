@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle, Trash2, X } from "@/components/ui/phosphor-icons";
+import { WarningIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 import { t } from "@/lib/i18n";
@@ -130,7 +130,7 @@ const DeleteConfirmDialog = ({
 
         {hasManual ? (
           <Alert variant="warning" role="note">
-            <AlertTriangle />
+            <WarningIcon />
             <AlertTitle>{t("Resolve these first — they can't be removed automatically")}</AlertTitle>
             <ul className="space-y-0.5 text-foreground">
               {manual.map((b) => (
@@ -161,7 +161,7 @@ const DeleteConfirmDialog = ({
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>
-            <X />
+            <XIcon />
             {hasManual ? t("Close") : t("Cancel")}
           </AlertDialogCancel>
           {hasManual ? null : (
@@ -175,7 +175,7 @@ const DeleteConfirmDialog = ({
                 onConfirm({ cascade: hasCascade });
               }}
             >
-              <Trash2 />
+              <TrashIcon />
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

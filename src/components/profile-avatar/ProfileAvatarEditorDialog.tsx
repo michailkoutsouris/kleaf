@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImageOff, ImageUp, Upload, X } from "@/components/ui/phosphor-icons";
+import { ImageBrokenIcon, ImageSquareIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -252,7 +252,7 @@ export function ProfileAvatarEditorDialog({
       loading={isLoadingSource}
       disabled={isSaving}
     >
-      <Upload />
+      <UploadIcon />
       {source ? t("Choose another image") : t("Upload image")}
     </Button>
   );
@@ -276,7 +276,7 @@ export function ProfileAvatarEditorDialog({
             {!source ? (
               <EmptyState
                 density="compact"
-                icon={<ImageOff aria-hidden="true" />}
+                icon={<ImageBrokenIcon aria-hidden="true" />}
                 title={t("No image uploaded yet")}
                 description={t("PNG, JPEG or WebP. You place the round crop after choosing it.")}
                 action={uploadButton}
@@ -372,7 +372,7 @@ export function ProfileAvatarEditorDialog({
             onClick={() => onOpenChange(false)}
             disabled={isSaving}
           >
-            <X />
+            <XIcon />
             {t("Cancel")}
           </Button>
           <Button
@@ -381,7 +381,7 @@ export function ProfileAvatarEditorDialog({
             loading={isSaving} loadingLabel={t("Saving…")}
             disabled={!source || isLoadingSource}
           >
-            <ImageUp />
+            <ImageSquareIcon />
             {t("Save photo")}
           </Button>
         </FormDialogFooter>

@@ -39,26 +39,7 @@ import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import {
-  ArrowRight,
-  Building2,
-  CalendarDays,
-  CheckCircle2,
-  ChatCircle,
-  Clock,
-  GripVertical,
-  Handshake,
-  Mail,
-  NotebookPen,
-  Pencil,
-  Phone,
-  Plus,
-  Save,
-  Trash2,
-  User,
-  UserCheck,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { ArrowRightIcon, BuildingsIcon, CalendarBlankIcon, CheckCircleIcon, ChatCircleIcon, ClockIcon, DotsSixVerticalIcon, HandshakeIcon, EnvelopeIcon, NotePencilIcon, PencilIcon, PhoneIcon, PlusIcon, FloppyDiskIcon, TrashIcon, UserIcon, UserCheckIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -266,7 +247,7 @@ function NewLeadActivityDialog({
               onClick={() => setHappenedAt(approximateNow())}
               disabled={busy}
             >
-              <Clock />
+              <ClockIcon />
               {t("Now")}
             </Button>
           </div>
@@ -296,11 +277,11 @@ function NewLeadActivityDialog({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <X />
+            <XIcon />
             {t("Cancel")}
           </Button>
           <Button type="submit" loading={busy} disabled={!happenedAt}>
-            <Plus />
+            <PlusIcon />
             {t("Log activity")}
           </Button>
         </FormDialogFooter>
@@ -720,13 +701,13 @@ export default function CrmService() {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.open} total={metrics.total} />}
-              icon={Handshake}
+              icon={HandshakeIcon}
               onSelect={() => setFilters(EMPTY_FILTERS)}
             />
             <MetricTile
               title={t("Pipeline value")}
               value={<span className="font-mono tabular-nums">{money(metrics.openValue)}</span>}
-              icon={ArrowRight}
+              icon={ArrowRightIcon}
               onSelect={() => setFilters(EMPTY_FILTERS)}
             />
             <MetricTile
@@ -741,7 +722,7 @@ export default function CrmService() {
                   ]}
                 />
               }
-              icon={CheckCircle2}
+              icon={CheckCircleIcon}
             />
             <MetricTile
               variant="attention"
@@ -753,7 +734,7 @@ export default function CrmService() {
                 detail: formatDate(lead.nextFollowUpAt, { day: "numeric", month: "short" }),
               }))}
               hint={shareOfTotal(metrics.dueToday.length, metrics.open)}
-              icon={ChatCircle}
+              icon={ChatCircleIcon}
               onSelect={() => setFilters({ ...EMPTY_FILTERS, followUp: ["due"] })}
             />
           </div>
@@ -767,7 +748,7 @@ export default function CrmService() {
             description={t("Capture your first sales opportunity and move it through the pipeline.")}
             action={
               <Button onClick={() => openLead()}>
-                <Plus />
+                <PlusIcon />
                 {t("New lead")}
               </Button>
             }
@@ -802,7 +783,7 @@ export default function CrmService() {
                             setFilters(EMPTY_FILTERS);
                           }}
                         >
-                          <X />
+                          <XIcon />
                           {t("Clear all")}
                         </Button>
                       ) : null
@@ -895,7 +876,7 @@ export default function CrmService() {
                                   })
                               : null;
                             /** One line of who the lead is and how to reach them. */
-                            const contactLine = (Icon: typeof User, text: string) => (
+                            const contactLine = (Icon: typeof UserIcon, text: string) => (
                               <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                                 <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate" title={text}>{text}</span>
@@ -932,7 +913,7 @@ export default function CrmService() {
                               >
                                 <CardContent className="p-0">
                                   <div className="flex items-start gap-2 px-3 pb-2.5 pt-3">
-                                    <GripVertical
+                                    <DotsSixVerticalIcon
                                       data-lead-drag-grip
                                       className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50"
                                       aria-hidden="true"
@@ -954,7 +935,7 @@ export default function CrmService() {
                                                 aria-label={t("Customer linked")}
                                                 className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground"
                                               >
-                                                <UserCheck className="h-4 w-4" />
+                                                <UserCheckIcon className="h-4 w-4" />
                                               </span>
                                             </TooltipTrigger>
                                             <TooltipContent>
@@ -976,11 +957,11 @@ export default function CrmService() {
                                     data-lead-contact-details
                                     className="w-full space-y-1 border-t border-border px-3 py-2"
                                   >
-                                    {lead.companyName ? contactLine(Building2, lead.companyName) : null}
-                                    {lead.contactName ? contactLine(User, lead.contactName) : null}
-                                    {!hasContactIdentity ? contactLine(User, t("No contact assigned")) : null}
-                                    {lead.email ? contactLine(Mail, lead.email) : null}
-                                    {lead.phone ? contactLine(Phone, lead.phone) : null}
+                                    {lead.companyName ? contactLine(BuildingsIcon, lead.companyName) : null}
+                                    {lead.contactName ? contactLine(UserIcon, lead.contactName) : null}
+                                    {!hasContactIdentity ? contactLine(UserIcon, t("No contact assigned")) : null}
+                                    {lead.email ? contactLine(EnvelopeIcon, lead.email) : null}
+                                    {lead.phone ? contactLine(PhoneIcon, lead.phone) : null}
                                   </div>
 
                                   {/* The value is never cut: the follow-up drops to its own line when both do not fit. */}
@@ -1003,7 +984,7 @@ export default function CrmService() {
                                       // Red only once the day has come: a follow-up that is due.
                                       <Badge
                                         variant={overdue ? "destructive" : "outline"}
-                                        icon={CalendarDays}
+                                        icon={CalendarBlankIcon}
                                         data-tip={t("Next follow-up")}
                                         className="tabular-nums"
                                       >
@@ -1024,7 +1005,7 @@ export default function CrmService() {
                                     onClick={() => setActivityLead(lead)}
                                     aria-label={t("New activity")}
                                   >
-                                    <NotebookPen />
+                                    <NotePencilIcon />
                                   </DataTableIconActionButton>
                                   <div className="flex items-center">
                                     <DataTableIconActionButton
@@ -1033,7 +1014,7 @@ export default function CrmService() {
                                       onClick={() => openLead(lead)}
                                       aria-label={t("Edit lead")}
                                     >
-                                      <Pencil />
+                                      <PencilIcon />
                                     </DataTableIconActionButton>
                                     <DataTableIconActionButton
                                       type="button"
@@ -1042,7 +1023,7 @@ export default function CrmService() {
                                       onClick={() => setPendingDelete(lead)}
                                       aria-label={t("Delete lead")}
                                     >
-                                      <Trash2 />
+                                      <TrashIcon />
                                     </DataTableIconActionButton>
                                   </div>
                                 </CardFooter>
@@ -1247,7 +1228,7 @@ export default function CrmService() {
                       if (lead) setPendingDelete(lead);
                     }}
                   >
-                    <Trash2 />
+                    <TrashIcon />
                     {t("Delete lead")}
                   </Button>
                 ) : null}
@@ -1257,11 +1238,11 @@ export default function CrmService() {
                   onClick={() => setForm(null)}
                   disabled={busy}
                 >
-                  <X />
+                  <XIcon />
                   {t("Cancel")}
                 </Button>
                 <Button type="submit" loading={busy}>
-                  {form.id ? <Save /> : <Plus />}
+                  {form.id ? <FloppyDiskIcon /> : <PlusIcon />}
                   {form.id ? t("Update lead") : t("Create lead")}
                 </Button>
               </FormDialogFooter>
@@ -1310,7 +1291,7 @@ export default function CrmService() {
                 {
                   id: "activity",
                   label: t("New activity"),
-                  icon: Plus,
+                  icon: PlusIcon,
                   render: ({ close }) => (
                     <NewLeadActivityDialog lead={timelineLead} onClose={close} />
                   ),
@@ -1333,7 +1314,7 @@ export default function CrmService() {
             <LeadTimeline lead={timelineLead} />
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={() => setTimelineLead(null)}>
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
             </FormDialogFooter>

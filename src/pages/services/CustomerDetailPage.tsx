@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  CalendarDays,
-  Pencil,
-  ShoppingCart,
-  Sparkles,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, SparkleIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "@/components/customers/CustomerDialog";
@@ -275,7 +268,7 @@ const CustomerDetailPage = () => {
     customer ? (
       <>
         <Button onClick={handleEdit}>
-          <Pencil className="h-4 w-4" />
+          <PencilIcon className="h-4 w-4" />
           {t("Edit customer")}
         </Button>
       </>
@@ -292,7 +285,7 @@ const CustomerDetailPage = () => {
         fatalErrorDescription={t("This customer record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/customers")}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeftIcon className="h-4 w-4" />
             {t("Back to customers")}
           </Button>
         }
@@ -360,14 +353,14 @@ const CustomerDetailPage = () => {
               <MetricTile
                 title={t("Total Spent")}
                 value={<span className="font-mono tabular-nums">{formatAmount(customer.total_purchases)}</span>}
-                icon={ShoppingCart}
+                icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
                 title={t("Avg. Purchase")}
                 value={<span className="font-mono tabular-nums">{formatAmount(customer.average_purchase_value)}</span>}
                 hint={t("{{count}} purchases").replace("{{count}}", formatNumber(sales.length))}
-                icon={Sparkles}
+                icon={SparkleIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
@@ -375,14 +368,14 @@ const CustomerDetailPage = () => {
                 title={t("Customer since")}
                 value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.customer_since)}</span>}
                 hint={customer.customer_since ? formatTimeAgo(customer.customer_since) : undefined}
-                icon={CalendarDays}
+                icon={CalendarBlankIcon}
               />
               <MetricTile
                 variant="status"
                 title={t("Last Purchase")}
                 value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.last_purchase_date)}</span>}
                 hint={customer.last_purchase_date ? formatTimeAgo(customer.last_purchase_date) : undefined}
-                icon={ShoppingCart}
+                icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
             </div>
@@ -393,7 +386,7 @@ const CustomerDetailPage = () => {
         fatalErrorDescription={t("This customer record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/customers")}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeftIcon className="h-4 w-4" />
             {t("Back to customers")}
           </Button>
         }
@@ -413,7 +406,7 @@ const CustomerDetailPage = () => {
                         size="sm"
                         onClick={() => setHistoryOpen(true)}
                       >
-                        <ShoppingCart className="h-4 w-4" />
+                        <ShoppingCartIcon className="h-4 w-4" />
                         {t("Purchase History")}
                       </Button>
                     }
@@ -547,7 +540,7 @@ const CustomerDetailPage = () => {
               variant="outline"
               onClick={() => setHistoryOpen(false)}
             >
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
               {t("Close")}
             </Button>
           </FormDialogFooter>

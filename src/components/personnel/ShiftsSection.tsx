@@ -10,7 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight, Clock, Pencil, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { CaretLeftIcon, CaretRightIcon, ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -163,7 +163,7 @@ export function ShiftsSection({
           <>
             <div className="flex items-center gap-1">
               <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(-1)} aria-label={t("Previous week")}>
-                <ChevronLeft />
+                <CaretLeftIcon />
               </Button>
               {/* The week's label opens a calendar: pick any day to jump to its week. */}
               <DatePickerField
@@ -175,11 +175,11 @@ export function ShiftsSection({
                 triggerClassName="w-auto min-w-[11rem] justify-center px-2 text-control font-medium tabular-nums"
               />
               <Button type="button" variant="ghost" size="icon" onClick={() => shiftWeek(1)} aria-label={t("Next week")}>
-                <ChevronRight />
+                <CaretRightIcon />
               </Button>
             </div>
             <Button type="button" variant="outline" onClick={openAdd}>
-              <Plus />
+              <PlusIcon />
               {t("Add shift")}
             </Button>
           </>
@@ -198,7 +198,7 @@ export function ShiftsSection({
         ) : shifts.length === 0 ? (
           <EmptyState
             density="compact"
-            icon={<Clock />}
+            icon={<ClockIcon />}
             title={t("No shifts this week.")}
           />
         ) : (
@@ -233,7 +233,7 @@ export function ShiftsSection({
                       }}
                       aria-label={t("Edit shift")}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <PencilIcon className="h-4 w-4" />
                     </DataTableIconActionButton>
                     <DataTableIconActionButton
                       type="button"
@@ -241,7 +241,7 @@ export function ShiftsSection({
                       onClick={() => setDeleting(shift)}
                       aria-label={t("Delete shift")}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <TrashIcon className="h-4 w-4" />
                     </DataTableIconActionButton>
                   </DataTableRowActions>
                 </li>
@@ -350,11 +350,11 @@ export function ShiftsSection({
             </div>
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={() => setDialog(null)} disabled={busy}>
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               <Button type="button" onClick={() => void onSave()} loading={busy}>
-                {dialog.id ? <Save /> : <Plus />}
+                {dialog.id ? <FloppyDiskIcon /> : <PlusIcon />}
                 {dialog.id ? t("Update shift") : t("Add shift")}
               </Button>
             </FormDialogFooter>

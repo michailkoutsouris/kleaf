@@ -17,7 +17,7 @@ import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Switch } from "@/components/ui/switch";
-import { CheckCircle2, X, Check } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
 import { useToast } from "@/hooks/use-toast";
@@ -304,7 +304,7 @@ const ReceiveItemsDialog = ({
         ) : allItemsFullyReceived ? (
           <EmptyState
             density="compact"
-            icon={<CheckCircle2 />}
+            icon={<CheckCircleIcon />}
             title={t("All items in this order have been fully received.")}
           />
         ) : (
@@ -431,17 +431,17 @@ const ReceiveItemsDialog = ({
         <FormDialogFooter>
           {/* What the order becomes with this receipt, beside the action that makes it so. */}
           {loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
-            <Badge className="mr-auto" variant={willCompleteOrder ? "success" : "secondary"} icon={willCompleteOrder ? CheckCircle2 : null}>
+            <Badge className="mr-auto" variant={willCompleteOrder ? "success" : "secondary"} icon={willCompleteOrder ? CheckCircleIcon : null}>
               {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
             </Badge>
           ) : null}
           <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-            <X />
+            <XIcon />
             {allItemsFullyReceived ? t("Close") : t("Cancel")}
           </Button>
           {!allItemsFullyReceived && (
             <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
-              <Check />
+              <CheckIcon />
               {t("Receive Items")}
             </Button>
           )}

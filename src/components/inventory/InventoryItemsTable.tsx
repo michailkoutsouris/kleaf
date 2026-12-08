@@ -18,7 +18,7 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, AlertTriangle, ArrowUpDown } from "@/components/ui/phosphor-icons";
+import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber } from "@/lib/formats";
 import {
   deleteInventoryItem,
@@ -76,7 +76,7 @@ const getStatusBadge = (status: InventoryItemStatus) => {
 const getStockBadge = (item: InventoryItem) => {
   if (item.currentStock <= 0) {
     return (
-      <Badge variant="destructive" icon={AlertTriangle}>
+      <Badge variant="destructive" icon={WarningIcon}>
         {t("Out of Stock")}
       </Badge>
     );
@@ -364,13 +364,13 @@ const InventoryItemsTable = ({
               onClick={() => onAdjustStock(item)}
               aria-label={t("Adjust Stock")}
             >
-              <ArrowUpDown className="h-4 w-4" />
+              <ArrowsDownUpIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               onClick={() => onEdit(item)}
               aria-label={t("Edit item")}
             >
-              <Pencil className="h-4 w-4" />
+              <PencilIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <InventoryItemActionsMenu
               item={item}

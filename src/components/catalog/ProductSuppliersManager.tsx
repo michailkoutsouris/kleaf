@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Star, Trash2 } from "@/components/ui/phosphor-icons";
+import { PlusIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -243,7 +243,7 @@ export default function ProductSuppliersManager({
             onClick={handleAddSupplier}
             disabled={suppliers.length === 0 || isSaving}
           >
-            <Plus />
+            <PlusIcon />
             {t("Add Supplier")}
           </Button>
         }
@@ -276,7 +276,7 @@ export default function ProductSuppliersManager({
               <p className="flex items-center gap-2 text-control font-medium text-foreground">
                 {t("Supplier")} #{index + 1}
                 {link.isPrimary && (
-                  <Badge icon={Star} variant="default">
+                  <Badge icon={StarIcon} variant="default">
                     {t("Preferred")}
                   </Badge>
                 )}
@@ -290,7 +290,7 @@ export default function ProductSuppliersManager({
                 aria-label={t("Remove supplier")}
                 disabled={isSaving}
               >
-                <Trash2 className="h-4 w-4" />
+                <TrashIcon className="h-4 w-4" />
               </DataTableIconActionButton>
             </div>
 

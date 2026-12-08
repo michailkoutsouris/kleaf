@@ -5,7 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Download, X } from "@/components/ui/phosphor-icons";
+import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { accountantCsvFiles } from "@/lib/accountant-export";
@@ -151,11 +151,11 @@ export function AccountantExportDialog({
         </div>
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <X />
+            <XIcon />
             {t("Close")}
           </Button>
           <Button type="button" onClick={onDownload} loading={busy} disabled={!rangeValid}>
-            <Download />
+            <DownloadIcon />
             {t("Download CSVs")}
           </Button>
         </FormDialogFooter>

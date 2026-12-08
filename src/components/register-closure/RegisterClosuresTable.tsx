@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Pencil, Trash2, Check, Eye, X } from "@/components/ui/phosphor-icons";
+import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
@@ -411,7 +411,7 @@ const RegisterClosuresTable = ({
             </Badge>
           ) : (
             // The rule, so it stays quiet: only a day that is off takes a colour.
-            <Badge variant="outline" icon={Check}>{t("Reconciled")}</Badge>
+            <Badge variant="outline" icon={CheckIcon}>{t("Reconciled")}</Badge>
           ),
         meta: { label: t("Reconciliation") },
       },
@@ -428,14 +428,14 @@ const RegisterClosuresTable = ({
             aria-label={t("Edit Closure")}
             onClick={() => onEdit(row.original)}
           >
-            <Pencil />
+            <PencilIcon />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             tone="danger"
             aria-label={t("Delete")}
             onClick={() => handleDelete(row.original)}
           >
-            <Trash2 />
+            <TrashIcon />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),
@@ -478,7 +478,7 @@ const RegisterClosuresTable = ({
   // a Display trigger matching the Columns button. The amount ranges moved to
   // the toolbar as `range`-variant column filters.
   const displayDropdown = (
-    <DataTableDisplayPanel icon={Eye}
+    <DataTableDisplayPanel icon={EyeIcon}
       className="w-80">
       <div className="space-y-3">
         {suggestionToggle}
@@ -531,14 +531,14 @@ const RegisterClosuresTable = ({
                 onClick={() => void handleAcceptSuggestion(suggestion)}
                 disabled={isAccepting}
               >
-                <Check />
+                <CheckIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Dismiss suggestion")}
                 onClick={() => handleDismissSuggestion(suggestion.date)}
                 disabled={isAccepting}
               >
-                <X />
+                <XIcon />
               </DataTableIconActionButton>
             </DataTableActionsCell>
           ) : (

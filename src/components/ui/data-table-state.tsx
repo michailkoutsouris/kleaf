@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, RefreshCw } from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { EmptyState } from "@/components/ui/state";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { t } from "@/lib/i18n";
@@ -158,13 +158,13 @@ const DataTableErrorState = ({
     role="alert"
     density="compact"
     className={cn("py-8", className)}
-    icon={<AlertCircle className="text-destructive" />}
+    icon={<WarningCircleIcon className="text-destructive" />}
     title={t("Unable to load data. Please try again.")}
     description={message}
     action={
       onRetry ? (
         <Button variant="outline" onClick={onRetry}>
-          <RefreshCw />
+          <ArrowClockwiseIcon />
           {t("Try again")}
         </Button>
       ) : undefined

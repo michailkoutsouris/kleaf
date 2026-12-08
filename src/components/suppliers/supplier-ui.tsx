@@ -1,12 +1,4 @@
-import {
-  Factory,
-  Handshake,
-  ShoppingBag,
-  Store,
-  Truck,
-  Wrench,
-  type LucideIcon,
-} from "@/components/ui/phosphor-icons";
+import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
 import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
@@ -25,14 +17,14 @@ import { cn } from "@/lib/utils";
 
 const SUPPLIER_TYPE_META: Record<
   InventorySupplierType,
-  { icon: LucideIcon; label: () => string }
+  { icon: PhosphorIcon; label: () => string }
 > = {
-  manufacturer: { icon: Factory, label: () => t("Manufacturer") },
-  distributor: { icon: Truck, label: () => t("Distributor") },
-  wholesaler: { icon: Store, label: () => t("Wholesaler") },
-  retailer: { icon: ShoppingBag, label: () => t("Retailer") },
-  service_provider: { icon: Wrench, label: () => t("Service Provider") },
-  other: { icon: Handshake, label: () => t("Other") },
+  manufacturer: { icon: FactoryIcon, label: () => t("Manufacturer") },
+  distributor: { icon: TruckIcon, label: () => t("Distributor") },
+  wholesaler: { icon: StorefrontIcon, label: () => t("Wholesaler") },
+  retailer: { icon: ShoppingBagIcon, label: () => t("Retailer") },
+  service_provider: { icon: WrenchIcon, label: () => t("Service Provider") },
+  other: { icon: HandshakeIcon, label: () => t("Other") },
 };
 
 const SUPPLIER_TYPE_BADGE_STYLES: Record<
@@ -86,7 +78,7 @@ function formatSupplierCurrency(
 }
 
 function getSupplierTypeMeta(type: InventorySupplierType): {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   label: string;
 } {
   const meta = SUPPLIER_TYPE_META[type] ?? SUPPLIER_TYPE_META.other;

@@ -26,7 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Trash2, RefreshCw, X } from "@/components/ui/phosphor-icons";
+import { TrashIcon, ArrowClockwiseIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction } from "@/lib/toast-actions";
@@ -383,7 +383,7 @@ const ProductComponentsManager = ({
                       disabled={isSaving}
                       aria-label={t("Remove component")}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <TrashIcon className="h-4 w-4" />
                     </DataTableIconActionButton>
                   </TableCell>
                 </TableRow>
@@ -438,7 +438,7 @@ const ProductComponentsManager = ({
           onClick={loadData}
           disabled={isSaving}
         >
-          <RefreshCw />
+          <ArrowClockwiseIcon />
           {t("Refresh")}
         </Button>
       </div>
@@ -461,7 +461,7 @@ const ProductComponentsManager = ({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isSaving}>
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
               {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
@@ -470,7 +470,7 @@ const ProductComponentsManager = ({
               holdLabel={t("Hold to remove")}
               loading={isSaving}
             >
-              <Trash2 className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

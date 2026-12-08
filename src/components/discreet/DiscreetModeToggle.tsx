@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Eye, EyeOff, X } from "@/components/ui/phosphor-icons";
+import { EyeIcon, EyeSlashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { desktopErrorText, succeeded, type KleafDesktop } from "@/lib/desktop";
 import { dismissDiscreetNotice, onDiscreetOffRequest } from "@/lib/discreet-mode";
@@ -41,7 +41,7 @@ export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
         tooltip={discreet ? t("Discreet mode is on: amounts are hidden") : t("Hide amounts (discreet mode)")}
         onClick={() => (discreet ? setAsking(true) : turnOn())}
       >
-        {discreet ? <EyeOff aria-hidden="true" className="size-4 shrink-0" /> : <Eye aria-hidden="true" className="size-4 shrink-0" />}
+        {discreet ? <EyeSlashIcon aria-hidden="true" className="size-4 shrink-0" /> : <EyeIcon aria-hidden="true" className="size-4 shrink-0" />}
       </Button>
       <Dialog open={asking} onOpenChange={(open) => !open && setAsking(false)}>
         {asking ? <TurnOffDialog api={api} onClose={() => setAsking(false)} /> : null}
@@ -90,11 +90,11 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
       </Field>
       <FormDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={busy}>
-          <X className="h-4 w-4" />
+          <XIcon className="h-4 w-4" />
           {t("Cancel")}
         </Button>
         <Button onClick={() => void turnOff()} disabled={!passphrase} loading={busy}>
-          <Eye className="h-4 w-4" />
+          <EyeIcon className="h-4 w-4" />
           {t("Show amounts")}
         </Button>
       </FormDialogFooter>

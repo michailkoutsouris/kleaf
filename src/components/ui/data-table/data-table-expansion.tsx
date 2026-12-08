@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { ChevronRight } from "@/components/ui/phosphor-icons";
+import { CaretRightIcon } from "@/components/ui/phosphor-icons";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formats";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ const DataTableExpandButton = ({
           expanded ? "rotate-90" : undefined,
         )}
       >
-        <ChevronRight />
+        <CaretRightIcon />
       </span>
     </Button>
   );

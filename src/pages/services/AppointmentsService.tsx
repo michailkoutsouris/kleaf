@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-  CalendarGlyph,
-  CheckCircle2,
-} from "@/components/ui/phosphor-icons";
+import { CalendarIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
 
 import PotentialSalesManager from "@/components/appointments/PotentialSalesManager";
 import AppointmentDialog from "@/components/appointments/AppointmentDialog";
@@ -291,7 +288,7 @@ const AppointmentsService = () => {
               }
               hint={t("Next 7 days")}
               chart={<DayBars values={upcomingPerDay} current={0} />}
-              icon={CalendarGlyph}
+              icon={CalendarIcon}
               onSelect={() => handleTabChange("appointments")}
             />
             <MetricTile
@@ -300,7 +297,7 @@ const AppointmentsService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(openAppointments)}</span>}
               unit={ofTotal(formatNumber(regularAppointments.length))}
               chart={<Meter part={openAppointments} total={regularAppointments.length} />}
-              icon={CheckCircle2}
+              icon={CheckCircleIcon}
               onSelect={() => handleTabChange("appointments")}
             />
           </div>

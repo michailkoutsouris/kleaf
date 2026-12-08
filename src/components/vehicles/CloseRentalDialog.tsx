@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { X, Check, Eye } from "@/components/ui/phosphor-icons";
+import { XIcon, CheckIcon, EyeIcon } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -162,11 +162,11 @@ const CloseRentalDialog = ({
             <InvoicePreview invoice={createdInvoice} scale="compact" />
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
               <Button type="button" onClick={handleViewInvoice}>
-                <Eye />
+                <EyeIcon />
                 {t("View invoice")}
               </Button>
             </FormDialogFooter>
@@ -278,11 +278,11 @@ const CloseRentalDialog = ({
 
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               <Button type="submit" loading={submitting}>
-                <Check />
+                <CheckIcon />
                 {t("Create Invoice")}
               </Button>
             </FormDialogFooter>

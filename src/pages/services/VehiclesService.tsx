@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useSearchParams } from "react-router-dom";
-import { CalendarGlyph, Car, Plus, Tag, Wrench } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -280,7 +280,7 @@ const VehiclesService = () => {
       description={description}
       action={
         <Button onClick={ADD_ACTIONS[tab].onClick}>
-          <Plus className="h-4 w-4" />
+          <PlusIcon className="h-4 w-4" />
           {ADD_ACTIONS[tab].label}
         </Button>
       }
@@ -312,7 +312,7 @@ const VehiclesService = () => {
                   ]}
                 />
               }
-              icon={Car}
+              icon={CarIcon}
               onSelect={() => showTab("vehicles", [])}
             />
             <MetricTile
@@ -321,7 +321,7 @@ const VehiclesService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.openRepairOrders ?? 0)}</span>}
               unit={ofTotal(formatNumber(repairOrders.length))}
               chart={<Meter part={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
-              icon={Wrench}
+              icon={WrenchIcon}
               onSelect={() => showTab("repair-orders", [{ id: "status", value: OPEN_REPAIR_STATUSES }])}
             />
             <MetricTile
@@ -329,7 +329,7 @@ const VehiclesService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.upcomingThisWeek ?? 0)}</span>}
               hint={t("This week")}
               chart={<DayBars values={week.perDay} current={week.today} />}
-              icon={CalendarGlyph}
+              icon={CalendarIcon}
               onSelect={() => showTab("appointments", [])}
             />
             <MetricTile
@@ -338,7 +338,7 @@ const VehiclesService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics?.listingsAvailable ?? 0)}</span>}
               unit={ofTotal(formatNumber(listings.length))}
               chart={<Meter part={metrics?.listingsAvailable ?? 0} total={listings.length} tone="success" />}
-              icon={Tag}
+              icon={TagIcon}
               onSelect={() => showTab("listings", [{ id: "listingStatus", value: ["available"] }])}
             />
           </div>

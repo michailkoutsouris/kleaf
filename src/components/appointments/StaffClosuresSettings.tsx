@@ -7,7 +7,7 @@ import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Plus, Save, Trash2 } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
@@ -146,7 +146,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
       )}
       actions={
         <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")} disabled={!changed}>
-          <Save />
+          <FloppyDiskIcon />
           {t("Save staff closures")}
         </Button>
       }
@@ -185,7 +185,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
                   }
                   aria-label={t("Remove closure")}
                 >
-                  <Trash2 />
+                  <TrashIcon />
                 </Button>
               </li>
             ))}
@@ -307,7 +307,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
             </Field>
             <div className="flex justify-end">
               <Button type="button" variant="outline" onClick={addRule}>
-                <Plus />
+                <PlusIcon />
                 {t("Add closure")}
               </Button>
             </div>

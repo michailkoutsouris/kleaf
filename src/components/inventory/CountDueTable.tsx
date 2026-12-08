@@ -19,7 +19,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { ClipboardList } from "@/components/ui/phosphor-icons";
+import { ClipboardTextIcon } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -84,7 +84,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
         cell: ({ row }) => (
           <div className="flex items-center justify-end">
             <Button size="sm" variant="outline" onClick={() => onCount(row.original.id)}>
-              <ClipboardList />
+              <ClipboardTextIcon />
               {t("Count Stock")}
             </Button>
           </div>

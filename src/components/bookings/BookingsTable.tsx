@@ -27,10 +27,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { formatMoney } from "@/shared/currency";
 import { Badge } from "@/components/ui/badge";
-import {
-  Pencil,
-  Trash2,
-} from "@/components/ui/phosphor-icons";
+import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { businessDate, formatDate, isDiscreet } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -353,14 +350,14 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
             onClick={() => onEdit(row.original)}
             aria-label={t("Edit Booking")}
           >
-            <Pencil className="h-4 w-4" />
+            <PencilIcon className="h-4 w-4" />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             tone="danger"
             onClick={() => handleDeleteClick(row.original.id, row.original)}
             aria-label={t("Delete Booking")}
           >
-            <Trash2 className="h-4 w-4" />
+            <TrashIcon className="h-4 w-4" />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),

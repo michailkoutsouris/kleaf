@@ -40,13 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatUnitLabel } from "@/lib/unit-options";
-import {
-  Plus,
-  Trash2,
-  SlidersHorizontal,
-  X,
-  Save,
-} from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { measureAsync } from "@/lib/performanceMarks";
@@ -721,7 +715,7 @@ const PurchaseOrderDialog = ({
                               data-state={showMore ? "on" : "off"}
                               onClick={() => toggleLine(lineId)}
                             >
-                              <SlidersHorizontal />
+                              <SlidersHorizontalIcon />
                             </Button>
                             {!isReadOnly && (
                               <Button
@@ -732,7 +726,7 @@ const PurchaseOrderDialog = ({
                                 onClick={() => handleRemoveItem(lineId)}
                                 aria-label={t("Remove item")}
                               >
-                                <Trash2 />
+                                <TrashIcon />
                               </Button>
                             )}
                           </LineItemActions>
@@ -859,12 +853,12 @@ const PurchaseOrderDialog = ({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-            <X />
+            <XIcon />
             {isReadOnly ? t("Close") : t("Cancel")}
           </Button>
           {!isReadOnly && (
             <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
-              {isEditing ? <Save /> : <Plus />}
+              {isEditing ? <FloppyDiskIcon /> : <PlusIcon />}
               {isEditing ? t("Update Purchase Order") : t("Add Purchase Order")}
             </Button>
           )}

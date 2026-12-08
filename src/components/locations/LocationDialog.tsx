@@ -4,7 +4,7 @@ import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
-import { Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -267,11 +267,11 @@ export function LocationDialog({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="submit" loading={busy}>
-              {location ? <Save /> : <Plus />}
+              {location ? <FloppyDiskIcon /> : <PlusIcon />}
               {location ? t("Save changes") : t("Create location")}
             </Button>
           </FormDialogFooter>

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { addToRange, type DateRange } from "react-day-picker";
 
-import { CalendarIcon } from "@/components/ui/phosphor-icons";
+import { CalendarBlankIcon } from "@/components/ui/phosphor-icons";
 import { Button } from "@/components/ui/button";
 import { Calendar, CalendarFooter, CalendarPopoverContent } from "@/components/ui/calendar";
 import type { CalendarProps } from "@/components/ui/calendar";
@@ -67,7 +67,7 @@ export function DateRangePicker({
       }}
     >
       <PopoverTrigger asChild>
-        <FieldTrigger icon={CalendarIcon} placeholder={!hasValue} className={className}>
+        <FieldTrigger icon={CalendarBlankIcon} placeholder={!hasValue} className={className}>
           <span className="truncate">{label}</span>
         </FieldTrigger>
       </PopoverTrigger>

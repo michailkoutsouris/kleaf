@@ -33,7 +33,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { Plus, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
+import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import CategoryDialog from "@/components/inventory/CategoryDialog";
 
@@ -149,7 +149,7 @@ const CategoriesManager = ({
                 onClick={() => setCategoryDialog({ open: true, category })}
                 aria-label={t("Edit category")}
               >
-                <Pencil className="h-4 w-4" />
+                <PencilIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 tone="danger"
@@ -168,7 +168,7 @@ const CategoriesManager = ({
                     : t("Delete category")
                 }
               >
-                <Trash2 className="h-4 w-4" />
+                <TrashIcon className="h-4 w-4" />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );
@@ -208,7 +208,7 @@ const CategoriesManager = ({
         actions={
           categories.length > 0 ? (
             <Button variant="outline" onClick={openCreate}>
-              <Plus />
+              <PlusIcon />
               {t("Add Category")}
             </Button>
           ) : null
@@ -223,7 +223,7 @@ const CategoriesManager = ({
           )}
           action={
             <Button onClick={openCreate}>
-              <Plus />
+              <PlusIcon />
               {t("Add Category")}
             </Button>
           }

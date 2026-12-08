@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Save } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
@@ -72,7 +72,7 @@ export function ScheduleSettingsCard() {
       description={t("Define how available start times are generated inside each staff member's working hours.")}
       actions={
         <Button type="button" onClick={() => void onSave()} loading={saving} loadingLabel={t("Saving…")} disabled={!changed}>
-          <Save />
+          <FloppyDiskIcon />
           {t("Save schedule settings")}
         </Button>
       }

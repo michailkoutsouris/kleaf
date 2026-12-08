@@ -35,7 +35,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import ProductComponentsManager from "./ProductComponentsManager";
@@ -583,7 +583,7 @@ const CatalogItemDialog = ({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button
@@ -595,7 +595,7 @@ const CatalogItemDialog = ({
                 (mode === "create" && !template && !manualMode)
               }
             >
-              {mode === "create" ? <Plus /> : <Save />}
+              {mode === "create" ? <PlusIcon /> : <FloppyDiskIcon />}
               {mode === "create"
                 ? t("Add Catalog Item")
                 : t("Update Catalog Item")}

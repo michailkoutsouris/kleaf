@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "@/components/ui/phosphor-icons";
+import { CaretLeftIcon, CaretRightIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -82,7 +82,7 @@ const DataTablePagination = ({
             disabled={currentPage <= 1}
             aria-label={t("Previous page")}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <CaretLeftIcon className="h-4 w-4" />
           </Button>
           <span className="min-w-16 text-center font-mono text-xs tabular-nums text-foreground">
             {currentPage}/{totalPages}
@@ -96,7 +96,7 @@ const DataTablePagination = ({
             disabled={currentPage >= totalPages}
             aria-label={t("Next page")}
           >
-            <ChevronRight className="h-4 w-4" />
+            <CaretRightIcon className="h-4 w-4" />
           </Button>
         </div>
       </div>

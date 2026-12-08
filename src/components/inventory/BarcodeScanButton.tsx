@@ -6,7 +6,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { Barcode, X } from "@/components/ui/phosphor-icons";
+import { BarcodeIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 
@@ -242,7 +242,7 @@ const BarcodeScannerDialog = ({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
             {t("Cancel")}
           </Button>
         </FormDialogFooter>
@@ -275,7 +275,7 @@ const BarcodeScanButton = ({ onScan, disabled }: BarcodeScanButtonProps) => {
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
-        <Barcode className="h-4 w-4" />
+        <BarcodeIcon className="h-4 w-4" />
       </Button>
       {open ? (
         <BarcodeScannerDialog

@@ -11,7 +11,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
 } from "@tanstack/react-table";
-import { Pencil, Trash2 } from "@/components/ui/phosphor-icons";
+import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -261,14 +261,14 @@ const VehiclesTable = ({
               aria-label={t("Edit")}
               onClick={() => onEdit(row.original)}
             >
-              <Pencil className="h-4 w-4" />
+              <PencilIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               aria-label={t("Delete")}
               tone="danger"
               onClick={() => remove.ask(row.original)}
             >
-              <Trash2 className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </DataTableIconActionButton>
           </DataTableRowActions>
         ),

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
-import { FolderOpen, RotateCcw, Save } from "@/components/ui/phosphor-icons";
+import { FolderOpenIcon, ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction } from "@/lib/toast-actions";
@@ -89,7 +89,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
           loading={busy === "backup"}
         >
           <SettingsButtonContent
-            icon={<Save className="h-4 w-4" />}
+            icon={<FloppyDiskIcon className="h-4 w-4" />}
             label={t("Back up now")}
             showLabelOnMobile
           />
@@ -108,7 +108,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
           }
         >
           <Button variant="outline" onClick={() => void chooseFolder()} disabled={busy === "backup"} loading={busy === "folder"}>
-            <FolderOpen className="h-4 w-4" />
+            <FolderOpenIcon className="h-4 w-4" />
             {status?.folder ? t("Change folder") : t("Choose folder")}
           </Button>
         </SettingsRow>
@@ -125,7 +125,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
           )}
         >
           <Button variant="outline" onClick={showRestoreScreen}>
-            <RotateCcw className="h-4 w-4" />
+            <ArrowCounterClockwiseIcon className="h-4 w-4" />
             {t("Restore a backup")}
           </Button>
         </SettingsRow>

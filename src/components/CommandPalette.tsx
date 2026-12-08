@@ -11,27 +11,7 @@ import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import {
-  Search,
-  Home,
-  BuildingApartment,
-  CalendarGlyph,
-  CashRegister,
-  Car,
-  FileText,
-  Settings,
-  Users,
-  User,
-  Invoice,
-  TrendingUp,
-  Building2,
-  ShoppingCart,
-  Package,
-  Plus,
-  Tag,
-  MapPin,
-  Warehouse,
-} from "@/components/ui/phosphor-icons";
+import { MagnifyingGlassIcon, HouseIcon, BuildingApartmentIcon, CalendarIcon, CashRegisterIcon, CarIcon, FileTextIcon, GearIcon, UsersIcon, UserIcon, InvoiceIcon, TrendUpIcon, BuildingsIcon, ShoppingCartIcon, PackageIcon, PlusIcon, TagIcon, MapPinIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 import { useNavigate } from "react-router-dom";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -160,7 +140,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-dashboard",
         title: t("Dashboard"),
         description: t("View overview and statistics"),
-        icon: Home,
+        icon: HouseIcon,
         category: t("Navigation"),
         keywords: ["dashboard", "home", "overview", "stats"],
         action: () => {
@@ -172,7 +152,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-bills",
         title: t("Expenses"),
         description: t("Manage expenses and bills"),
-        icon: FileText,
+        icon: FileTextIcon,
         category: t("Navigation"),
         keywords: ["bills", "expenses", "costs"],
         action: () => {
@@ -184,7 +164,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-store-data",
         title: t("Register Closure"),
         description: t("Track sales and revenue"),
-        icon: TrendingUp,
+        icon: TrendUpIcon,
         category: t("Navigation"),
         keywords: ["store", "sales", "revenue", "income", "core"],
         action: () => {
@@ -196,7 +176,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-inventory",
         title: t("Inventory"),
         description: t("Manage inventory items"),
-        icon: Warehouse,
+        icon: WarehouseIcon,
         category: t("Navigation"),
         keywords: ["inventory", "stock", "items", "products"],
         action: () => {
@@ -208,7 +188,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-locations",
         title: t("Locations"),
         description: t("Warehouses, stores and business sites"),
-        icon: MapPin,
+        icon: MapPinIcon,
         category: t("Navigation"),
         keywords: ["locations", "warehouse", "store", "site", "branch"],
         action: () => {
@@ -220,7 +200,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-customers",
         title: t("Customers"),
         description: t("Manage customer information"),
-        icon: Users,
+        icon: UsersIcon,
         category: t("Navigation"),
         keywords: ["customers", "clients", "contacts"],
         action: () => {
@@ -232,7 +212,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-sales-service",
         title: t("Sales"),
         description: t("Track and analyze customer sales transactions"),
-        icon: ShoppingCart,
+        icon: ShoppingCartIcon,
         category: t("Navigation"),
         keywords: ["sales", "operations", "revenue", "pos"],
         action: () => {
@@ -244,7 +224,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-quotes",
         title: t("Quotes"),
         description: t("Prepare price offers and convert them into sales"),
-        icon: Invoice,
+        icon: InvoiceIcon,
         category: t("Navigation"),
         keywords: ["quote", "quotes", "offer", "proposal", "προσφορά", "operations"],
         action: () => {
@@ -256,7 +236,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-crm",
         title: t("CRM"),
         description: t("Track sales leads through the pipeline"),
-        icon: Users,
+        icon: UsersIcon,
         category: t("Navigation"),
         keywords: ["crm", "lead", "leads", "pipeline", "ευκαιρία", "operations"],
         action: () => {
@@ -268,7 +248,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-invoicing",
         title: t("Invoicing"),
         description: t("Preview and download generated invoice documents"),
-        icon: Invoice,
+        icon: InvoiceIcon,
         category: t("Navigation"),
         keywords: ["invoices", "invoice", "pdf", "billing", "operations"],
         action: () => {
@@ -280,7 +260,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-suppliers-orders",
         title: t("Suppliers & Orders"),
         description: t("Manage suppliers and purchase orders"),
-        icon: Building2,
+        icon: BuildingsIcon,
         category: t("Navigation"),
         keywords: ["suppliers", "vendors", "orders", "purchase"],
         action: () => {
@@ -292,7 +272,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-register-closure",
         title: t("Register Closure"),
         description: t("Daily register reconciliation"),
-        icon: CashRegister,
+        icon: CashRegisterIcon,
         category: t("Navigation"),
         keywords: ["register", "closure", "cash", "reconciliation", "daily"],
         action: () => {
@@ -304,7 +284,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-accommodation",
         title: t("Accommodation"),
         description: t("Manage accommodation bookings"),
-        icon: BuildingApartment,
+        icon: BuildingApartmentIcon,
         category: t("Navigation"),
         keywords: ["accommodation", "bookings", "reservations", "hotel"],
         action: () => {
@@ -316,7 +296,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "nav-calendar",
         title: t("Calendar"),
         description: t("Plan and review operational dates across every module"),
-        icon: CalendarGlyph,
+        icon: CalendarIcon,
         category: t("Navigation"),
         keywords: ["calendar", "schedule", "events", "timeline", "operations"],
         action: () => {
@@ -330,7 +310,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         description: t(
           "Schedule service appointments and configure appointment sale prompts",
         ),
-        icon: CalendarGlyph,
+        icon: CalendarIcon,
         category: t("Navigation"),
         keywords: [
           "appointments",
@@ -350,7 +330,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "action-add-sale",
         title: t("Add Sale"),
         description: t("Record a new sale"),
-        icon: Plus,
+        icon: PlusIcon,
         category: t("Quick Actions"),
         keywords: ["add", "new", "sale", "income", "create"],
         action: () => {
@@ -365,7 +345,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "action-add-bill",
         title: t("Add Bill"),
         description: t("Record a new expense"),
-        icon: Plus,
+        icon: PlusIcon,
         category: t("Quick Actions"),
         keywords: ["add", "new", "bill", "expense", "create"],
         action: () => {
@@ -380,7 +360,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "action-add-supplier",
         title: t("Add Supplier"),
         description: t("Add a new supplier"),
-        icon: Plus,
+        icon: PlusIcon,
         category: t("Quick Actions"),
         keywords: ["add", "new", "supplier", "vendor", "create"],
         action: () => {
@@ -395,7 +375,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "action-new-order",
         title: t("New Order"),
         description: t("Create a new purchase order"),
-        icon: Plus,
+        icon: PlusIcon,
         category: t("Quick Actions"),
         keywords: ["add", "new", "purchase", "order", "po", "create"],
         action: () => {
@@ -410,7 +390,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "action-add-item",
         title: t("Add Item"),
         description: t("Add a new inventory item"),
-        icon: Plus,
+        icon: PlusIcon,
         category: t("Quick Actions"),
         keywords: ["add", "new", "inventory", "item", "stock", "create"],
         action: () => {
@@ -425,7 +405,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         id: "action-add-booking",
         title: t("Add Booking"),
         description: t("Create a new booking"),
-        icon: Plus,
+        icon: PlusIcon,
         category: t("Quick Actions"),
         keywords: ["add", "new", "booking", "reservation", "create"],
         action: () => {
@@ -465,7 +445,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           title: row.fullName || row.companyName || row.publicId,
           description:
             [row.phone, row.email].filter(Boolean).join(" · ") || row.publicId,
-          icon: User,
+          icon: UserIcon,
           category: t("Customers"),
           keywords: [],
           action: goTo(`/operations/customers/customer/${row.publicId}`),
@@ -480,7 +460,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           id: `entity-inventory-${row.id}`,
           title: row.name,
           description: row.sku || row.id,
-          icon: Package,
+          icon: PackageIcon,
           category: t("Inventory Items"),
           keywords: [],
           action: goTo("/operations/inventory"),
@@ -495,7 +475,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           id: `entity-supplier-${row.id}`,
           title: row.name,
           description: row.taxId || row.id,
-          icon: Building2,
+          icon: BuildingsIcon,
           category: t("Suppliers"),
           keywords: [],
           action: goTo(`/operations/suppliers-orders/supplier/${row.id}`),
@@ -510,7 +490,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           id: `entity-catalog-${row.id}`,
           title: row.customName,
           description: row.categoryLabel || row.id,
-          icon: Tag,
+          icon: TagIcon,
           category: t("Products & Services"),
           keywords: [],
           action: goTo("/operations/products-services"),
@@ -533,7 +513,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           id: `entity-vehicle-${row.publicId}`,
           title: [row.make, row.model].filter(Boolean).join(" ") || row.publicId,
           description: row.licensePlate || row.publicId,
-          icon: Car,
+          icon: CarIcon,
           category: t("Vehicles"),
           keywords: [],
           action: goTo(`/operations/vehicles/vehicle/${row.publicId}`),
@@ -726,7 +706,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             {!hasResults ? (
               <EmptyState
                 density="compact"
-                icon={<Search />}
+                icon={<MagnifyingGlassIcon />}
                 title={t("No results found")}
                 description={t("Try a different search term")}
               />

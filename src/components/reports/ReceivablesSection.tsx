@@ -23,7 +23,7 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { CheckCircle2, Mail } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
@@ -165,7 +165,7 @@ export function ReceivablesSection({
               setReminding({ id: row.original.customerPublicId, name: row.original.customerName })
             }
           >
-            <Mail />
+            <EnvelopeIcon />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),
@@ -219,7 +219,7 @@ export function ReceivablesSection({
         <Card>
           <CardContent className="py-10">
             <EmptyState
-              icon={<CheckCircle2 />}
+              icon={<CheckCircleIcon />}
               title={t("Nothing outstanding")}
               description={t("Sales recorded as unpaid or partially paid are listed here until they are settled.")}
             />

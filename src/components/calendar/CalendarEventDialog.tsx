@@ -16,7 +16,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CalendarGlyph, Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -362,7 +362,7 @@ export function CalendarEventDialog({
                 pressed={isCreatingCalendar}
                 onPressedChange={setIsCreatingCalendar}
               >
-                <CalendarGlyph />
+                <CalendarIcon />
                 {t("New Calendar")}
               </Toggle>
             </div>
@@ -582,11 +582,11 @@ export function CalendarEventDialog({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void handleSubmit()} loading={isSaving} loadingLabel={t("Saving…")}>
-              {event ? <Save /> : <Plus />}
+              {event ? <FloppyDiskIcon /> : <PlusIcon />}
               {event ? t("Update Event") : t("Add Event")}
             </Button>
           </FormDialogFooter>

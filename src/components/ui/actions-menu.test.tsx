@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ACTION_TONES, ActionsMenu } from "@/components/ui/actions-menu";
-import { Mail, Trash2 } from "@/components/ui/phosphor-icons";
+import { EnvelopeIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 describe("ActionsMenu", () => {
   it("lists every group with a rule between them, skips an empty one, and runs the pick after closing", async () => {
@@ -13,13 +13,13 @@ describe("ActionsMenu", () => {
       <ActionsMenu
         onAction={onAction}
         sections={[
-          { key: "send", title: "Send", options: [{ key: "email", icon: Mail, accent: ACTION_TONES.neutral, title: "Email", description: "" }] },
+          { key: "send", title: "Send", options: [{ key: "email", icon: EnvelopeIcon, accent: ACTION_TONES.neutral, title: "Email", description: "" }] },
           { key: "none", title: "Nothing", options: [] },
           {
             key: "record",
             title: "Record",
             options: [
-              { key: "delete", icon: Trash2, accent: ACTION_TONES.danger, title: "Delete", description: "", enabled: false, reason: "It has payments." },
+              { key: "delete", icon: TrashIcon, accent: ACTION_TONES.danger, title: "Delete", description: "", enabled: false, reason: "It has payments." },
             ],
           },
         ]}

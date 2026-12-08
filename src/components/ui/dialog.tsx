@@ -2,7 +2,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { X } from "@/components/ui/phosphor-icons";
+import { XIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
 import { cn } from "@/lib/utils";
@@ -262,7 +262,7 @@ const DialogDismissButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
       aria-label={t("Close dialog")}
       {...props}
     >
-      <X />
+      <XIcon />
     </Button>
   ),
 );

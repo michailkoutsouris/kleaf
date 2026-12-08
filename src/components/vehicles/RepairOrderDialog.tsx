@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2, X, Save, SlidersHorizontal } from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import CustomerDialog from "@/components/customers/CustomerDialog";
@@ -913,7 +913,7 @@ const RepairOrderDialog = ({
                           data-state={line.showMore ? "on" : "off"}
                           onClick={() => updateLine(index, { showMore: !line.showMore })}
                         >
-                          <SlidersHorizontal />
+                          <SlidersHorizontalIcon />
                         </Button>
                         <Button
                           type="button"
@@ -923,7 +923,7 @@ const RepairOrderDialog = ({
                           className="kleaf-dialog-danger-action"
                           aria-label={t("Remove line")}
                         >
-                          <Trash2 />
+                          <TrashIcon />
                         </Button>
                       </LineItemActions>
                     </LineItemFields>
@@ -959,7 +959,7 @@ const RepairOrderDialog = ({
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-wrap items-end gap-3">
                 <Button type="button" variant="outline" onClick={() => setLines((prev) => [...prev, { ...emptyLine }])}>
-                  <Plus />
+                  <PlusIcon />
                   {t("Add Line")}
                 </Button>
                 <Field className="w-36">
@@ -1024,11 +1024,11 @@ const RepairOrderDialog = ({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-              {isEdit ? <Save /> : <Plus />}
+              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
               {isEdit ? t("Update Repair Order") : t("Add Repair Order")}
             </Button>
           </FormDialogFooter>

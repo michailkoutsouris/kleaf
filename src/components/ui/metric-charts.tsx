@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Check } from "@/components/ui/phosphor-icons";
+import { CheckIcon } from "@/components/ui/phosphor-icons";
 import { numberFormat } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
@@ -110,7 +110,7 @@ function DayChecks({ days, className }: { days: ReadonlyArray<boolean | null>; c
               : { boxShadow: `inset 0 0 0 1.5px ${done === null ? "hsl(var(--border))" : TRACK}` }
           }
         >
-          {done ? <Check weight="bold" className="size-[60%]" /> : null}
+          {done ? <CheckIcon weight="bold" className="size-[60%]" /> : null}
         </span>
       ))}
     </Frame>

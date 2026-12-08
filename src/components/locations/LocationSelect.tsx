@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SelectEmptyState } from "@/components/ui/select-empty-state";
-import { MapPin, Plus } from "@/components/ui/phosphor-icons";
+import { MapPinIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { t } from "@/lib/i18n";
@@ -81,7 +81,7 @@ export function LocationSelect({
           <SelectContent>
             {locationList.length === 0 ? (
               <SelectEmptyState
-                icon={<MapPin />}
+                icon={<MapPinIcon />}
                 title={t("No locations yet")}
                 description={t(
                   "Create your first location with the New location button.",
@@ -107,7 +107,7 @@ export function LocationSelect({
             onClick={() => setCreateOpen(true)}
             disabled={disabled}
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
           </Button>
         ) : null}
       </div>

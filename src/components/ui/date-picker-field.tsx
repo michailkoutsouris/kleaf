@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CalendarIcon } from "@/components/ui/phosphor-icons";
+import { CalendarBlankIcon } from "@/components/ui/phosphor-icons";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday } from "@/components/ui/calendar";
@@ -186,13 +186,13 @@ function DatePickerField(props: DatePickerFieldProps) {
               disabled={disabled}
               className={cn("w-full justify-start text-left font-normal", triggerClassName)}
             >
-              <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+              <CalendarBlankIcon className="mr-2 h-4 w-4 shrink-0" />
               <span id={valueId}>{triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}</span>
             </Button>
           ) : (
             <FieldTrigger
               {...triggerProps}
-              icon={CalendarIcon}
+              icon={CalendarBlankIcon}
               disabled={disabled}
               placeholder={!selectedDate}
               className={triggerClassName}

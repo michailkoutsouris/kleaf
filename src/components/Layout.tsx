@@ -19,7 +19,7 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { Button } from "@/components/ui/button";
-import { Bookmark, ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Search } from "@/components/ui/phosphor-icons";
+import { BookmarkIcon, CaretDownIcon, LockIcon, SidebarSimpleIcon, MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { useKeyboardMacro, useMacroLabel } from "@/context/KeyboardMacroContext";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
@@ -176,7 +176,7 @@ const NavLinkItem = memo(function NavLinkItem({
         disabled={!pinned && pinLimitReached}
         aria-label={`${pinned ? t("Unpin page") : t("Pin page")} · ${label}`}
         onClick={() => onTogglePin(item.path)}>
-        <Bookmark weight={pinned ? "fill" : "regular"} />
+        <BookmarkIcon weight={pinned ? "fill" : "regular"} />
       </Button>}
     </div>
   );
@@ -213,7 +213,7 @@ const NavGroupSection = memo(function NavGroupSection({
           className="group/heading flex h-[1.625rem] items-center justify-between rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           {t(group.label)}
-          <ChevronDown
+          <CaretDownIcon
             aria-hidden
             className={cn(
               "size-3 opacity-0 transition-[opacity,transform] duration-fast ease-kleaf group-hover/heading:opacity-100 group-focus-visible/heading:opacity-100",
@@ -593,9 +593,9 @@ const Layout = ({ children }: LayoutProps) => {
               aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
             >
               {sidebarCollapsed ? (
-                <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0" />
+                <SidebarSimpleIcon aria-hidden="true" className="size-4 shrink-0" />
               ) : (
-                <PanelLeftClose aria-hidden="true" className="size-4 shrink-0" />
+                <SidebarSimpleIcon aria-hidden="true" className="size-4 shrink-0" />
               )}
             </Button>
           </div>
@@ -614,7 +614,7 @@ const Layout = ({ children }: LayoutProps) => {
           onClick={handleSearchOpen}
           aria-keyshortcuts="/ Control+K Meta+K"
         >
-          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <MagnifyingGlassIcon aria-hidden="true" className="size-4 shrink-0" />
           <span className="truncate">{t("Search")}</span>
           {/* Always shown: "/" opens the search with no master key. Not part of the name: aria-keyshortcuts announces it. */}
           <kbd aria-hidden="true" className="kleaf-key-hint absolute right-2">
@@ -743,7 +743,7 @@ const Layout = ({ children }: LayoutProps) => {
               aria-keyshortcuts="Control+L Meta+L"
               onClick={() => void desktop?.lock()}
             >
-              <Lock aria-hidden="true" className="size-4 shrink-0" />
+              <LockIcon aria-hidden="true" className="size-4 shrink-0" />
             </Button>
           ) : null}
         </div>

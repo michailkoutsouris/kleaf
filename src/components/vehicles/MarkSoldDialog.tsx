@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { X, Check, Eye } from "@/components/ui/phosphor-icons";
+import { XIcon, CheckIcon, EyeIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -216,11 +216,11 @@ const MarkSoldDialog = ({
             <InvoicePreview invoice={createdInvoice} scale="compact" />
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
               <Button type="button" onClick={handleViewInvoice}>
-                <Eye />
+                <EyeIcon />
                 {t("View invoice")}
               </Button>
             </FormDialogFooter>
@@ -333,11 +333,11 @@ const MarkSoldDialog = ({
 
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-                <Check />
+                <CheckIcon />
                 {t("Create Invoice")}
               </Button>
             </FormDialogFooter>

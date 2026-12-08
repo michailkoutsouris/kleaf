@@ -3,17 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
-import {
-  AlertCircle,
-  AlertTriangle,
-  Bell,
-  CheckCheck,
-  CheckCircle2,
-  Info,
-  RefreshCw,
-  Trash2,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, WarningIcon, BellIcon, ChecksIcon, CheckCircleIcon, InfoIcon, ArrowClockwiseIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
@@ -50,11 +40,11 @@ export function useAttentionSync() {
   }, [data]);
 }
 
-const KIND: Record<NotificationKind, { icon: typeof Info; className: string }> = {
-  success: { icon: CheckCircle2, className: "text-success" },
-  error: { icon: AlertCircle, className: "text-destructive" },
-  warning: { icon: AlertTriangle, className: "text-[hsl(var(--warning-foreground))]" },
-  info: { icon: Info, className: "text-muted-foreground" },
+const KIND: Record<NotificationKind, { icon: typeof InfoIcon; className: string }> = {
+  success: { icon: CheckCircleIcon, className: "text-success" },
+  error: { icon: WarningCircleIcon, className: "text-destructive" },
+  warning: { icon: WarningIcon, className: "text-[hsl(var(--warning-foreground))]" },
+  info: { icon: InfoIcon, className: "text-muted-foreground" },
 };
 
 const dayKey = (ms: number) => new Date(ms).toDateString();
@@ -146,7 +136,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                 disabled={!unread}
                 onClick={() => markNotificationsRead().catch(failed)}
               >
-                <CheckCheck aria-hidden="true" />
+                <ChecksIcon aria-hidden="true" />
               </Button>
               <Button
                 variant="quiet"
@@ -155,10 +145,10 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                 disabled={rows.length === 0}
                 onClick={() => setConfirmClear(true)}
               >
-                <Trash2 aria-hidden="true" />
+                <TrashIcon aria-hidden="true" />
               </Button>
               <Button variant="quiet" size="icon" aria-label={t("Close")} onClick={onClose}>
-                <X aria-hidden="true" />
+                <XIcon aria-hidden="true" />
               </Button>
             </div>
           }
@@ -167,11 +157,11 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
         <div className="min-h-0 flex-1 overflow-y-auto">
           {isError && data === undefined ? (
             <EmptyState
-              icon={<AlertCircle />}
+              icon={<WarningCircleIcon />}
               title={t("Couldn't load data")}
               action={
                 <Button variant="outline" onClick={() => void refetch()}>
-                  <RefreshCw />
+                  <ArrowClockwiseIcon />
                   {t("Try again")}
                 </Button>
               }
@@ -187,7 +177,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
             </div>
           ) : rows.length === 0 ? (
             <EmptyState
-              icon={<Bell />}
+              icon={<BellIcon />}
               title={t("No notifications")}
               description={t("Confirmations, errors, updates and what needs attention land here.")}
             />
@@ -238,7 +228,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                                 tooltip={t("Dismiss")}
                                 onClick={() => dismissNotification(row.id).catch(failed)}
                               >
-                                <X aria-hidden="true" className="size-3.5" />
+                                <XIcon aria-hidden="true" className="size-3.5" />
                               </Button>
                             </div>
                             {body ? <p className="mt-0.5 break-words text-control text-muted-foreground">{body}</p> : null}

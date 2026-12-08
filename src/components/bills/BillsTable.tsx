@@ -10,7 +10,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
 } from "@tanstack/react-table";
-import { Pencil, Wallet, Trash2 } from "@/components/ui/phosphor-icons";
+import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
 import { BillStatusBadge, PaymentMenu } from "@/components/bills/ExpensePayment";
@@ -329,19 +329,19 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
                 onSaved={onUpdate}
                 trigger={
                   <DataTableIconActionButton aria-label={t("Manage payment")}>
-                    <Wallet className="h-4 w-4" />
+                    <WalletIcon className="h-4 w-4" />
                   </DataTableIconActionButton>
                 }
               />
               <DataTableIconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
-                <Pencil className="h-4 w-4" />
+                <PencilIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 tone="danger"
                 onClick={() => handleDeleteClick(bill.id)}
                 aria-label={t("Delete Bill")}
               >
-                <Trash2 className="h-4 w-4" />
+                <TrashIcon className="h-4 w-4" />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

@@ -19,16 +19,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import {
-  RotateCcw,
-  Pencil,
-  PlusCircle,
-  Trash2,
-  Monitor,
-  AlertTriangle,
-  ChevronDown,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon, CaretDownIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { PageSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, StaleDataNotice } from "@/components/ui/state";
@@ -117,12 +108,12 @@ const RECORD_PATHS: Record<string, (id: string) => string> = {
 // of mostly "created" rows stays quiet.
 const ACTION_META: Record<
   ActivityAction,
-  { label: string; Icon: typeof PlusCircle; tone: keyof typeof ACTION_TONES }
+  { label: string; Icon: typeof PlusCircleIcon; tone: keyof typeof ACTION_TONES }
 > = {
-  create: { label: ACTION_LABELS.create, Icon: PlusCircle, tone: "neutral" },
-  update: { label: ACTION_LABELS.update, Icon: Pencil, tone: "neutral" },
-  delete: { label: ACTION_LABELS.delete, Icon: Trash2, tone: "danger" },
-  reverse: { label: ACTION_LABELS.reverse, Icon: RotateCcw, tone: "neutral" },
+  create: { label: ACTION_LABELS.create, Icon: PlusCircleIcon, tone: "neutral" },
+  update: { label: ACTION_LABELS.update, Icon: PencilIcon, tone: "neutral" },
+  delete: { label: ACTION_LABELS.delete, Icon: TrashIcon, tone: "danger" },
+  reverse: { label: ACTION_LABELS.reverse, Icon: ArrowCounterClockwiseIcon, tone: "neutral" },
 };
 
 const META_FIELDS = new Set([
@@ -448,7 +439,7 @@ const HistoryService = () => {
           </div>
 
           <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
-            <Monitor className="size-3.5" aria-hidden="true" />
+            <MonitorIcon className="size-3.5" aria-hidden="true" />
             {changeSourceLabel(entry.changeSource)}
           </span>
           <time
@@ -469,16 +460,16 @@ const HistoryService = () => {
                 aria-label={open ? t("Hide details") : t("Show details")}
                 onClick={toggle}
               >
-                <ChevronDown className={cn("transition-transform duration-fast ease-kleaf", open && "rotate-180")} />
+                <CaretDownIcon className={cn("transition-transform duration-fast ease-kleaf", open && "rotate-180")} />
               </Button>
             ) : null}
             {canReverseHere ? (
               <Button variant="ghost" size="sm" onClick={() => void openReverse(entry)}>
-                <RotateCcw />
+                <ArrowCounterClockwiseIcon />
                 {t("Reverse")}
               </Button>
             ) : isReversed ? (
-              <Badge variant="secondary" icon={RotateCcw}>
+              <Badge variant="secondary" icon={ArrowCounterClockwiseIcon}>
                 {t("Reversed")}
               </Badge>
             ) : null}
@@ -580,7 +571,7 @@ const HistoryService = () => {
             </SkeletonRegion>
           ) : blocked ? (
             <Alert variant="warning" role="note">
-              <AlertTriangle />
+              <WarningIcon />
               <AlertTitle>{t("Can't reverse — other records depend on it")}</AlertTitle>
               <ul className="space-y-0.5 text-foreground">
                 {analysis?.blockers.map((b) => (
@@ -601,12 +592,12 @@ const HistoryService = () => {
 
           <FormDialogFooter>
             <Button variant="outline" onClick={() => setTarget(null)} disabled={reversing}>
-              <X />
+              <XIcon />
               {blocked ? t("Close") : t("Cancel")}
             </Button>
             {!blocked ? (
               <Button onClick={() => void confirmReverse()} disabled={analyzing} loading={reversing}>
-                <RotateCcw />
+                <ArrowCounterClockwiseIcon />
                 {t("Reverse")}
               </Button>
             ) : null}

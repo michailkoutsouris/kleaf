@@ -4,7 +4,7 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { businessDate, businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { Plus, Users, UserPlus, Crown, TrendingUp } from "@/components/ui/phosphor-icons";
+import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import {
   type Customer,
   mapConvexCustomer,
@@ -21,7 +21,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
 import { CUSTOMER_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
-import { Tag, Upload } from "@/components/ui/phosphor-icons";
+import { TagIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -122,11 +122,11 @@ const CustomerService = () => {
   useSetPageActions(
     <div className="flex items-center gap-2">
       <Button variant="ghost" onClick={() => setPriceListsOpen(true)}>
-        <Tag className="h-4 w-4" />
+        <TagIcon className="h-4 w-4" />
         {t("Price lists")}
       </Button>
       <Button variant="ghost" onClick={() => setImportOpen(true)}>
-        <Upload className="h-4 w-4" />
+        <UploadIcon className="h-4 w-4" />
         {t("Import")}
       </Button>
       <Button onClick={handleAddCustomer}>
@@ -154,14 +154,14 @@ const CustomerService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalCustomers)}</span>}
               hint={t("Last 30 days")}
               chart={<Sparkline values={metrics.customerLevel} />}
-              icon={Users}
+              icon={UsersIcon}
               onSelect={() => setFilterRequest([])}
             />
             <MetricTile
               title={t("New This Month")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.newThisMonth)}</span>}
               chart={<DayBars values={metrics.newPerDay} />}
-              icon={UserPlus}
+              icon={UserPlusIcon}
             />
             <MetricTile
               variant="progress"
@@ -169,7 +169,7 @@ const CustomerService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.vipCustomers)}</span>}
               unit={ofTotal(formatNumber(metrics.totalCustomers))}
               chart={<Meter part={metrics.vipCustomers} total={metrics.totalCustomers} />}
-              icon={Crown}
+              icon={CrownIcon}
               onSelect={() => setFilterRequest([{ id: "segment", value: ["vip"] }])}
             />
             <MetricTile
@@ -177,7 +177,7 @@ const CustomerService = () => {
               title={t("Avg Purchase Value")}
               value={<span className="font-mono tabular-nums">{formatCurrency(metrics.avgPurchaseValue)}</span>}
               hint={t("Per customer")}
-              icon={TrendingUp}
+              icon={TrendUpIcon}
             />
           </div>
         }
@@ -191,11 +191,11 @@ const CustomerService = () => {
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" onClick={() => setImportOpen(true)}>
-                  <Upload className="h-4 w-4" />
+                  <UploadIcon className="h-4 w-4" />
                   {t("Import")}
                 </Button>
                 <Button onClick={handleAddCustomer}>
-                  <Plus className="h-4 w-4" />
+                  <PlusIcon className="h-4 w-4" />
                   {t("Add Customer")}
                 </Button>
               </div>

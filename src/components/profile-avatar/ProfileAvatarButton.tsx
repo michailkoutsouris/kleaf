@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Pencil, Trash2, User } from "@/components/ui/phosphor-icons";
+import { PencilIcon, TrashIcon, UserIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -68,7 +68,7 @@ export function ProfileAvatarButton({
           shape === "square" ? "rounded-md" : "rounded-full",
         )}
       >
-        {fallback || <User className="h-5 w-5" />}
+        {fallback || <UserIcon className="h-5 w-5" />}
       </AvatarFallback>
     </Avatar>
   );
@@ -105,7 +105,7 @@ export function ProfileAvatarButton({
                 shape === "square" ? "rounded-md" : "rounded-full",
               )}
             >
-              <Pencil className="!h-6 !w-6" aria-hidden="true" />
+              <PencilIcon className="!h-6 !w-6" aria-hidden="true" />
             </span>
           </Button>
         </DropdownMenuTrigger>
@@ -116,7 +116,7 @@ export function ProfileAvatarButton({
               void onUpdate?.();
             }}
           >
-            <Pencil className="h-4 w-4" />
+            <PencilIcon className="h-4 w-4" />
             {t("Update")}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -124,7 +124,7 @@ export function ProfileAvatarButton({
             onSelect={() => setConfirmRemoval(true)}
             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
           >
-            <Trash2 className="h-4 w-4" />
+            <TrashIcon className="h-4 w-4" />
             {t("Remove")}
           </DropdownMenuItem>
         </DropdownMenuContent>

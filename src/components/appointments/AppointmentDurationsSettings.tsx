@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CalendarClock, Save } from "@/components/ui/phosphor-icons";
+import { CalendarDotsIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import {
   SettingsEmptyState,
   SettingsPanel,
@@ -75,14 +75,14 @@ export function AppointmentDurationsSettings({ services }: Props) {
       actions={
         eligible.length > 0 ? (
           <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")} disabled={!changed}>
-            <Save />
+            <FloppyDiskIcon />
             {t("Save durations")}
           </Button>
         ) : null
       }
     >
       {eligible.length === 0 ? (
-        <SettingsEmptyState icon={CalendarClock}>
+        <SettingsEmptyState icon={CalendarDotsIcon}>
           {t("Enable an active appointment topic first.")}
         </SettingsEmptyState>
       ) : (

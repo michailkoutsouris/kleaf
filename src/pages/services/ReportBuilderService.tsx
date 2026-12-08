@@ -32,22 +32,7 @@ import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { MetricTile } from "@/components/ui/metric-tile";
-import {
-  Calculator,
-  ChartBar,
-  ChartLine,
-  ChartLineUp,
-  ChartPie,
-  Coins,
-  Export,
-  FloppyDisk,
-  Hash,
-  Plus,
-  RefreshCw,
-  type LucideIcon,
-  TableChart,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { CalculatorIcon, ChartBarIcon, ChartLineIcon, ChartLineUpIcon, ChartPieIcon, CoinsIcon, ExportIcon, FloppyDiskIcon, HashIcon, PlusIcon, ArrowClockwiseIcon, type PhosphorIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
   Select,
@@ -98,12 +83,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const CHART_TYPES: ReportChartType[] = ["bar", "line", "area", "pie", "table"];
-const CHART_ICONS: Record<ReportChartType, LucideIcon> = {
-  bar: ChartBar,
-  line: ChartLine,
-  area: ChartLineUp,
-  pie: ChartPie,
-  table: TableChart,
+const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
+  bar: ChartBarIcon,
+  line: ChartLineIcon,
+  area: ChartLineUpIcon,
+  pie: ChartPieIcon,
+  table: TableIcon,
 };
 // One accent: every series is the accent, and a pie's slices are steps of it
 // from full strength down, largest first, so no second hue is needed.
@@ -201,7 +186,7 @@ function FilterRow({
         </SelectContent>
       </Select>
       <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" onClick={onRemove} aria-label={t("Remove filter")}>
-        <X />
+        <XIcon />
       </Button>
     </div>
   );
@@ -496,11 +481,11 @@ export default function ReportBuilderService() {
   useSetPageActions(
     <>
       <Button type="button" variant="ghost" onClick={() => setExportOpen(true)}>
-        <Export />
+        <ExportIcon />
         {t("Export")}
       </Button>
       <Button type="button" onClick={() => setSaveOpen(true)} disabled={!query}>
-        <FloppyDisk />
+        <FloppyDiskIcon />
         {editingId ? t("Update report") : t("Save report")}
       </Button>
     </>,
@@ -543,7 +528,7 @@ export default function ReportBuilderService() {
                     onClick={() => setDeleting(r)}
                     aria-label={t("Delete report")}
                   >
-                    <X />
+                    <XIcon />
                   </Button>
                 </li>
               ))}
@@ -623,12 +608,12 @@ export default function ReportBuilderService() {
                     size="sm"
                     onClick={() => patch({ filters: [...(state?.filters ?? []), { field: source.filters[0].field, value: "" }] })}
                   >
-                    <Plus />
+                    <PlusIcon />
                     {t("Add filter")}
                   </Button>
                 ) : null}
                 <Button type="button" variant="ghost" size="sm" onClick={resetBuilder}>
-                  <RefreshCw />
+                  <ArrowClockwiseIcon />
                   {t("Reset")}
                 </Button>
               </div>
@@ -660,10 +645,10 @@ export default function ReportBuilderService() {
             description={source ? `${valueLabel} · ${groupLabel}` : undefined}
           />
           <div className="kleaf-metric-grid">
-            <MetricTile title={t("Total")} value={<span className="font-mono tabular-nums">{summary?.total ?? "—"}</span>} loading={resultLoading} icon={Coins} />
-            <MetricTile title={t("Average")} value={<span className="font-mono tabular-nums">{summary?.average ?? "—"}</span>} loading={resultLoading} icon={Calculator} />
-            <MetricTile variant="status" title={t("Groups")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.groups) : "—"}</span>} loading={resultLoading} icon={ChartBar} />
-            <MetricTile variant="status" title={t("Records")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.records) : "—"}</span>} loading={resultLoading} icon={Hash} />
+            <MetricTile title={t("Total")} value={<span className="font-mono tabular-nums">{summary?.total ?? "—"}</span>} loading={resultLoading} icon={CoinsIcon} />
+            <MetricTile title={t("Average")} value={<span className="font-mono tabular-nums">{summary?.average ?? "—"}</span>} loading={resultLoading} icon={CalculatorIcon} />
+            <MetricTile variant="status" title={t("Groups")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.groups) : "—"}</span>} loading={resultLoading} icon={ChartBarIcon} />
+            <MetricTile variant="status" title={t("Records")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.records) : "—"}</span>} loading={resultLoading} icon={HashIcon} />
           </div>
           <Card>
             <Tabs value={state?.chartType ?? "bar"} onValueChange={(v) => patch({ chartType: v as ReportChartType })}>

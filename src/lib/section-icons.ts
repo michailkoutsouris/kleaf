@@ -1,9 +1,9 @@
-import { Bookmark, CardsThree, Storefront } from "@/components/ui/phosphor-icons";
+import { BookmarkIcon, CardsThreeIcon, StorefrontIcon } from "@/components/ui/phosphor-icons";
 
 const SECTION_IDENTITY_ICONS = {
-  core: Bookmark,
-  operations: CardsThree,
-  productsServices: Storefront,
+  core: BookmarkIcon,
+  operations: CardsThreeIcon,
+  productsServices: StorefrontIcon,
 } as const;
 
 export { SECTION_IDENTITY_ICONS };

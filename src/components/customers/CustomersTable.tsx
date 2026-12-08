@@ -11,13 +11,7 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
-import {
-  Building2,
-  Pencil,
-  ShoppingCart,
-  Trash2,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { BuildingsIcon, PencilIcon, ShoppingCartIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import PurchaseHistory from "@/components/customers/PurchaseHistory";
@@ -213,7 +207,7 @@ const CustomersTable = ({
                 {/* A person shows their initials, a business the building glyph: the type at a glance. */}
                 <AvatarFallback className="rounded-sm bg-transparent text-[0.625rem] font-medium">
                   {customer.customer_type === "business" ? (
-                    <Building2 className="h-3.5 w-3.5" />
+                    <BuildingsIcon className="h-3.5 w-3.5" />
                   ) : (
                     getCustomerInitials(customer)
                   )}
@@ -340,20 +334,20 @@ const CustomersTable = ({
               onClick={() => setHistoryCustomer(customer)}
               aria-label={t("Purchase History")}
             >
-              <ShoppingCart className="h-4 w-4" />
+              <ShoppingCartIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               onClick={() => onEdit(customer)}
               aria-label={t("Edit customer")}
             >
-              <Pencil className="h-4 w-4" />
+              <PencilIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               tone="danger"
               onClick={() => handleDelete(customer)}
               aria-label={t("Delete customer")}
             >
-              <Trash2 className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );
@@ -448,7 +442,7 @@ const CustomersTable = ({
               variant="outline"
               onClick={() => setHistoryCustomer(null)}
             >
-              <X className="h-4 w-4" />
+              <XIcon className="h-4 w-4" />
               {t("Close")}
             </Button>
           </FormDialogFooter>

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Search, X } from "@/components/ui/phosphor-icons";
+import { MagnifyingGlassIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,7 +102,7 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
             {searchIcon}
           </span>
         ) : (
-          <Search className="kleaf-search-icon" aria-hidden="true" />
+          <MagnifyingGlassIcon className="kleaf-search-icon" aria-hidden="true" />
         )}
         <Input
           ref={setRefs}
@@ -122,7 +122,7 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
             onClick={handleClear}
             aria-label={clearLabel}
           >
-            <X className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </Button>
         ) : showShortcutHint ? (
           <kbd className="kleaf-search-shortcut" aria-hidden="true">

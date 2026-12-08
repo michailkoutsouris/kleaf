@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Users, TrendingUp, Coins, Calculator, Download } from "@/components/ui/phosphor-icons";
+import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
 
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
 import { ReceivablesSection, type Aging } from "@/components/reports/ReceivablesSection";
@@ -280,7 +280,7 @@ const SalesService = () => {
   useSetPageActions(
     <>
       <Button variant="ghost" onClick={handleExportCsv} disabled={sales.length === 0}>
-        <Download />
+        <DownloadIcon />
         {t("Export CSV")}
       </Button>
       <Button onClick={handleAddSale}>
@@ -386,7 +386,7 @@ const SalesService = () => {
                 },
                 ...seriesPeriods(tileSeries.revenue, { format: formatVatAmount, chart: "line" }),
               }}
-              icon={Coins}
+              icon={CoinsIcon}
               onSelect={() => setTab("ledger")}
             />
             <MetricTile
@@ -399,7 +399,7 @@ const SalesService = () => {
                 },
                 ...seriesPeriods(tileSeries.count, { format: (value) => formatNumber(value) }),
               }}
-              icon={TrendingUp}
+              icon={TrendUpIcon}
               onSelect={() => setTab("ledger")}
             />
             <MetricTile
@@ -409,7 +409,7 @@ const SalesService = () => {
                 all: { value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.averageTransaction)}</span> },
                 ...averagePeriods,
               }}
-              icon={Calculator}
+              icon={CalculatorIcon}
             />
             <MetricTile
               variant="progress"
@@ -417,7 +417,7 @@ const SalesService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.customersWithSales)}</span>}
               unit={ofTotal(formatNumber(customers.length))}
               chart={<Meter part={metrics.customersWithSales} total={customers.length} />}
-              icon={Users}
+              icon={UsersIcon}
             />
           </div>
         }
@@ -446,7 +446,7 @@ const SalesService = () => {
                 description={t("Record your first customer sale to unlock transaction history and reporting.")}
                 action={
                   <Button onClick={handleAddSale}>
-                    <Plus />
+                    <PlusIcon />
                     {t("Record Sale")}
                   </Button>
                 }
@@ -514,7 +514,7 @@ const SalesService = () => {
               <Card>
                 <CardContent className="py-10">
                   <EmptyState
-                    icon={<Calculator />}
+                    icon={<CalculatorIcon />}
                     title={t("No sales recorded in this quarter.")}
                     description={t("Tax is added up from each sale line as it was saved.")}
                   />

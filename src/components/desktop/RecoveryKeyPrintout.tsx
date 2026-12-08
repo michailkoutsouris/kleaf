@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldLabel } from "@/components/ui/field";
-import { Printer } from "@/components/ui/phosphor-icons";
+import { PrinterIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 
 export function RecoveryKeyPrintout({
@@ -30,7 +30,7 @@ export function RecoveryKeyPrintout({
         {recoveryKey}
       </p>
       <Button variant="outline" className="w-full print:hidden" onClick={() => window.print()}>
-        <Printer className="h-4 w-4" />
+        <PrinterIcon className="h-4 w-4" />
         {t("Print recovery key")}
       </Button>
       <div className="flex items-center gap-2 print:hidden">

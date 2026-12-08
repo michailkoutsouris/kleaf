@@ -9,7 +9,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { X } from "@/components/ui/phosphor-icons";
+import { XIcon } from "@/components/ui/phosphor-icons";
 
 function renderShell({
   onCancel = vi.fn(),
@@ -27,7 +27,7 @@ function renderShell({
         <textarea aria-label="notes" />
         <FormDialogFooter>
           <Button variant="outline" onClick={onCancel}>
-            <X />
+            <XIcon />
             Cancel
           </Button>
           <Button onClick={onSubmit} disabled={submitDisabled}>
@@ -157,7 +157,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
             <input aria-label="first-field" />
             <FormDialogFooter>
               <Button variant="outline" onClick={first.onCancel}>
-                <X />
+                <XIcon />
                 Cancel
               </Button>
               <Button onClick={first.onSubmit}>Save</Button>
@@ -169,7 +169,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
             <input aria-label="second-field" />
             <FormDialogFooter>
               <Button variant="outline" onClick={second.onCancel}>
-                <X />
+                <XIcon />
                 Cancel
               </Button>
               <Button onClick={second.onSubmit}>Save</Button>
@@ -211,7 +211,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
           <input aria-label="gap-name" />
           <FormDialogFooter>
             <Button variant="outline" onClick={onCancel}>
-              <X />
+              <XIcon />
               Cancel
             </Button>
             <Button onClick={onSubmit}>Save</Button>
@@ -322,7 +322,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
             <input aria-label="front-field" />
             <FormDialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>
-                <X />
+                <XIcon />
                 Cancel
               </Button>
               <Button onClick={() => {}}>Save</Button>
@@ -339,7 +339,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
             <input aria-label="behind-field" />
             <FormDialogFooter>
               <Button variant="outline" onClick={behind.onCancel}>
-                <X />
+                <XIcon />
                 Cancel
               </Button>
               <Button onClick={behind.onSubmit}>Save</Button>
@@ -372,7 +372,7 @@ describe("FormDialogShell focus-lost keyboard fallback", () => {
           <div>Read-only content</div>
           <FormDialogFooter>
             <Button variant="outline" onClick={onClose}>
-              <X />
+              <XIcon />
               Close
             </Button>
           </FormDialogFooter>

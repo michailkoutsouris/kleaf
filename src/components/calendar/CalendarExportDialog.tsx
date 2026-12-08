@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
 import { FieldSection, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Download, X } from "@/components/ui/phosphor-icons";
+import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import type {
@@ -136,12 +136,12 @@ export function CalendarExportDialog({
         <FormDialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline">
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
           </DialogClose>
           <Button type="button" onClick={handleExport}>
-            <Download />
+            <DownloadIcon />
             {t("Export")}
           </Button>
         </FormDialogFooter>

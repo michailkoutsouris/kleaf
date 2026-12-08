@@ -19,7 +19,7 @@ import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FlowArrow, X } from "@/components/ui/phosphor-icons";
+import { FlowArrowIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -106,7 +106,7 @@ export function QuoteDetailDialog({
           </div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              <X />
+              <XIcon />
               {t("Close")}
             </Button>
           </FormDialogFooter>
@@ -124,7 +124,7 @@ export function QuoteDetailDialog({
     {
       id: "actions",
       label: t("Actions"),
-      icon: FlowArrow,
+      icon: FlowArrowIcon,
       menu: { sections: lifecycle.sections, onAction: lifecycle.run, disabled: busy },
     },
   ];
@@ -236,7 +236,7 @@ export function QuoteDetailDialog({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            <X />
+            <XIcon />
             {t("Close")}
           </Button>
         </FormDialogFooter>

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CalendarIcon, Clock } from "@/components/ui/phosphor-icons";
+import { CalendarBlankIcon, ClockIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday } from "@/components/ui/calendar";
@@ -327,7 +327,7 @@ function DateTimePickerField({
         <PopoverTrigger asChild>
           <FieldTrigger
             id={id}
-            icon={CalendarIcon}
+            icon={CalendarBlankIcon}
             disabled={disabled}
             placeholder={!value}
             aria-invalid={invalid || undefined}
@@ -455,7 +455,7 @@ function TimePickerField({
           id={id}
           // A label replaces a button's text as its name, so the chosen time joins it.
           aria-label={ariaLabel && shown ? `${ariaLabel}, ${shown}` : ariaLabel}
-          icon={Clock}
+          icon={ClockIcon}
           disabled={disabled}
           placeholder={!match}
           aria-invalid={invalid || undefined}

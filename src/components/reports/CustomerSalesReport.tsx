@@ -40,15 +40,7 @@ import { formatDate } from "@/lib/formats";
 import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
-import {
-  Invoice,
-  Pencil,
-  Banknote,
-  CreditCard,
-  Landmark,
-  Wallet,
-  type LucideIcon,
-} from "@/components/ui/phosphor-icons";
+import { InvoiceIcon, PencilIcon, MoneyIcon, CreditCardIcon, BankIcon, WalletIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const normalizeCustomerSalePaymentMethod = (
@@ -80,16 +72,16 @@ const getCustomerSalePaymentMethodLabel = (
 
 const getCustomerSalePaymentMethodIcon = (
   paymentMethod: string | undefined,
-): LucideIcon | null => {
+): PhosphorIcon | null => {
   switch (normalizeCustomerSalePaymentMethod(paymentMethod)) {
     case "cash":
-      return Banknote;
+      return MoneyIcon;
     case "card":
-      return CreditCard;
+      return CreditCardIcon;
     case "transfer":
-      return Landmark;
+      return BankIcon;
     case "other":
-      return Wallet;
+      return WalletIcon;
     default:
       return null;
   }
@@ -447,7 +439,7 @@ const CustomerSalesReport = ({
                   onClick={() => onSendForInvoicing(sale)}
                   aria-label={t("Send for invoicing")}
                 >
-                  <Invoice />
+                  <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}
               {onEditSale ? (
@@ -455,7 +447,7 @@ const CustomerSalesReport = ({
                   onClick={() => onEditSale(sale)}
                   aria-label={t("Edit sale")}
                 >
-                  <Pencil />
+                  <PencilIcon />
                 </DataTableIconActionButton>
               ) : null}
               {moreActions?.(sale)}

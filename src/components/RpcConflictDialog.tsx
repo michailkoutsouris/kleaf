@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Check, RefreshCw } from "@/components/ui/phosphor-icons";
+import { CheckIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
 import { invalidateAllRpc } from "@/lib/query-client";
@@ -94,7 +94,7 @@ export function RpcConflictDialog() {
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => void reload()} disabled={reapplying}>
-            <RefreshCw />
+            <ArrowClockwiseIcon />
             {t("Reload current values")}
           </AlertDialogCancel>
           {typeof currentVersion === "number" && !details.tombstone ? (
@@ -106,7 +106,7 @@ export function RpcConflictDialog() {
                 void reapply();
               }}
             >
-              <Check />
+              <CheckIcon />
             </AlertDialogAction>
           ) : null}
         </AlertDialogFooter>

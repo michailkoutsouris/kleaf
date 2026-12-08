@@ -33,13 +33,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { measureAsync } from "@/lib/performanceMarks";
-import {
-  Plus,
-  Trash2,
-  Star,
-  X,
-  Save,
-} from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon, StarIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
@@ -389,7 +383,7 @@ const SupplierDialog = ({
             className="h-8 w-8 rounded-sm p-1"
             aria-label={t("Rate") + ` ${star}`}
           >
-            <Star
+            <StarIcon
               className={cn(
                 "h-5 w-5",
                 star <= rating
@@ -609,7 +603,7 @@ const SupplierDialog = ({
                               className="kleaf-dialog-danger-action"
                               aria-label={t("Remove contact")}
                             >
-                              <Trash2 />
+                              <TrashIcon />
                             </Button>
                           </LineItemActions>
                         </div>
@@ -662,7 +656,7 @@ const SupplierDialog = ({
                 ) : null}
                 <div>
                   <Button type="button" variant="outline" onClick={handleAddContact}>
-                    <Plus />
+                    <PlusIcon />
                     {t("Add Contact")}
                   </Button>
                 </div>
@@ -783,12 +777,12 @@ const SupplierDialog = ({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             {/* Its contacts are saved with it, so it waits for them to be read. */}
             <Button type="submit" loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
-              {supplier ? <Save /> : <Plus />}
+              {supplier ? <FloppyDiskIcon /> : <PlusIcon />}
               {supplier ? t("Update Supplier") : t("Add Supplier")}
             </Button>
           </FormDialogFooter>

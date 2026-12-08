@@ -4,7 +4,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { ChevronDown, Plus, RefreshCw, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -278,7 +278,7 @@ export default function RecurringExpensesPanel({
               loading={busyId === expense.id}
               onClick={() => handleGenerate(expense)}
             >
-              <RefreshCw />
+              <ArrowClockwiseIcon />
               {t("Create bill")}
             </Button>
             <DataTableIconActionButton
@@ -287,7 +287,7 @@ export default function RecurringExpensesPanel({
               disabled={busyId === expense.id}
               onClick={() => setDeleting(expense)}
             >
-              <Trash2 className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );
@@ -323,7 +323,7 @@ export default function RecurringExpensesPanel({
             aria-controls={regionId}
             onClick={() => setSectionOpen((current) => !current)}
           >
-            <ChevronDown
+            <CaretDownIcon
               aria-hidden
               className={cn(
                 "size-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-kleaf",
@@ -344,7 +344,7 @@ export default function RecurringExpensesPanel({
             ) : null}
           </button>
           <Button variant="outline" size="sm" onClick={openCreate}>
-            <Plus />
+            <PlusIcon />
             {t("Add recurring expense")}
           </Button>
         </div>
@@ -467,11 +467,11 @@ export default function RecurringExpensesPanel({
           </div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
-              {editing ? <Save /> : <Plus />}
+              {editing ? <FloppyDiskIcon /> : <PlusIcon />}
               {editing ? t("Update recurring expense") : t("Add recurring expense")}
             </Button>
           </FormDialogFooter>

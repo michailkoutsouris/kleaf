@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertCircle, RefreshCw } from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 
 import PageTransition from "@/components/PageTransition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -93,7 +93,7 @@ const ServicePageShell = ({
 
         {loadError && !showFatalError ? (
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+            <WarningCircleIcon className="h-4 w-4" />
             <AlertTitle>{t("Error")}</AlertTitle>
             <AlertDescription className="flex flex-wrap items-center gap-3">
               <span>{loadError}</span>
@@ -112,14 +112,14 @@ const ServicePageShell = ({
           <Card>
             <CardContent className="py-10">
               <EmptyState
-                icon={fatalErrorIcon || <AlertCircle className="h-5 w-5" />}
+                icon={fatalErrorIcon || <WarningCircleIcon className="h-5 w-5" />}
                 title={fatalErrorTitle || t("Unable to load this page right now.")}
                 description={fatalErrorDescription}
                 action={
                   fatalErrorAction ||
                   (onRetry ? (
                     <Button onClick={onRetry}>
-                      <RefreshCw className="h-4 w-4" />
+                      <ArrowClockwiseIcon className="h-4 w-4" />
                       {t("Refresh")}
                     </Button>
                   ) : null)

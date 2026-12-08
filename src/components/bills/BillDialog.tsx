@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -307,11 +307,11 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               onClick={onClose}
               disabled={saving}
             >
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void handleSaveBill()} loading={saving} loadingLabel={t("Saving…")}>
-              {bill ? <Save /> : <Plus />}
+              {bill ? <FloppyDiskIcon /> : <PlusIcon />}
               {bill ? t("Update Bill") : t("Add Bill")}
             </Button>
           </FormDialogFooter>

@@ -1,5 +1,5 @@
 import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
-import { ClipboardList, Mail, Printer, Trash2, Truck, Undo2 } from "@/components/ui/phosphor-icons";
+import { ClipboardTextIcon, EnvelopeIcon, PrinterIcon, TrashIcon, TruckIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
@@ -37,7 +37,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
   const send: Array<ActionsMenuOption & { key: InvoiceAction }> = [
     {
       key: "print",
-      icon: Printer,
+      icon: PrinterIcon,
       accent: ACTION_TONES.neutral,
       title: t("Print"),
       description: t("Print the document as its PDF shows it."),
@@ -46,7 +46,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
     },
     {
       key: "email",
-      icon: Mail,
+      icon: EnvelopeIcon,
       accent: ACTION_TONES.neutral,
       title: t("Email draft"),
       description: t("Save the PDF and open a draft in your mail app. Nothing is sent."),
@@ -59,7 +59,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
       ? [
           {
             key: "delivery" as const,
-            icon: Truck,
+            icon: TruckIcon,
             accent: ACTION_TONES.info,
             title: t("Advance delivery status"),
             description: t("Move the delivery on: issued, in transit, delivered."),
@@ -70,14 +70,14 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
       : []),
     {
       key: "fiscal",
-      icon: ClipboardList,
+      icon: ClipboardTextIcon,
       accent: ACTION_TONES.neutral,
       title: t("Recorded fiscal documents"),
       description: t("The tax documents you issued for this one outside the app."),
     },
     {
       key: "credit",
-      icon: Undo2,
+      icon: ArrowCounterClockwiseIcon,
       accent: ACTION_TONES.warning,
       title: t("Issue credit note"),
       description: t("A numbered credit note that fully credits this document."),
@@ -88,7 +88,7 @@ export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }
   const record: typeof send = [
     {
       key: "remove",
-      icon: Trash2,
+      icon: TrashIcon,
       accent: ACTION_TONES.danger,
       title: t("Remove invoice"),
       description: t("Removes the saved document. You confirm before anything is deleted."),

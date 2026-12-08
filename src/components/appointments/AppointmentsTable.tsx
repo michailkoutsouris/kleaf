@@ -27,7 +27,7 @@ import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-p
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { Pencil, Trash2 } from "@/components/ui/phosphor-icons";
+import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -335,14 +335,14 @@ export default function AppointmentsTable({
               aria-label={t("Edit")}
               onClick={() => onEdit(row.original)}
             >
-              <Pencil className="h-4 w-4" />
+              <PencilIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               aria-label={t("Delete")}
               tone="danger"
               onClick={() => setPendingDelete(row.original)}
             >
-              <Trash2 className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </DataTableIconActionButton>
           </DataTableRowActions>
         ),

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2 } from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
@@ -200,7 +200,7 @@ export default function ProductBundleManager({
           loading={isSaving} loadingLabel={t("Saving…")}
           disabled={!childProductId}
         >
-          <Plus />
+          <PlusIcon />
           {t("Add bundle item")}
         </Button>
       </div>
@@ -241,7 +241,7 @@ export default function ProductBundleManager({
                     disabled={isSaving}
                     aria-label={t("Remove bundle item")}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <TrashIcon className="h-4 w-4" />
                   </DataTableIconActionButton>
                 </TableCell>
               </TableRow>

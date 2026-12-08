@@ -8,7 +8,7 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { ArrowLeft, Pencil, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -245,7 +245,7 @@ export function PriceListsDialog({
                     onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
                     aria-label={t("Remove line")}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <TrashIcon className="h-4 w-4" />
                   </DataTableIconActionButton>
                 </div>
               ))}
@@ -261,7 +261,7 @@ export function PriceListsDialog({
                   })
                 }
               >
-                <Plus className="mr-1 h-4 w-4" />
+                <PlusIcon className="mr-1 h-4 w-4" />
                 {t("Add tier")}
               </Button>
             </div>
@@ -306,7 +306,7 @@ export function PriceListsDialog({
                         aria-label={t("Edit price list")}
                         title={t("Edit price list")}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <PencilIcon className="h-4 w-4" />
                       </DataTableIconActionButton>
                       <DataTableIconActionButton
                         type="button"
@@ -315,7 +315,7 @@ export function PriceListsDialog({
                         aria-label={t("Delete price list")}
                         title={t("Delete price list")}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <TrashIcon className="h-4 w-4" />
                       </DataTableIconActionButton>
                     </div>
                   </li>
@@ -328,22 +328,22 @@ export function PriceListsDialog({
           {editor ? (
             <>
               <Button variant="outline" onClick={() => setEditor(null)} disabled={busy}>
-                <ArrowLeft />
+                <ArrowLeftIcon />
                 {t("Back")}
               </Button>
               <Button onClick={onSave} disabled={busy || !editorValid}>
-                {editor.id ? <Save /> : <Plus />}
+                {editor.id ? <FloppyDiskIcon /> : <PlusIcon />}
                 {editor.id ? t("Update price list") : t("Create price list")}
               </Button>
             </>
           ) : (
             <>
               <Button variant="outline" onClick={onClose}>
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
               <Button onClick={() => openEditor()}>
-                <Plus className="mr-1 h-4 w-4" />
+                <PlusIcon className="mr-1 h-4 w-4" />
                 {t("New price list")}
               </Button>
             </>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { ChevronDown, Save, Tag } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, FloppyDiskIcon, TagIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
@@ -135,7 +135,7 @@ export function PersonnelAppointmentTopicsSection({
       />
 
       {activePersonnel.length === 0 ? (
-        <SettingsEmptyState icon={Tag}>
+        <SettingsEmptyState icon={TagIcon}>
           {t("Add an active staff member to configure appointment availability.")}
         </SettingsEmptyState>
       ) : (
@@ -165,7 +165,7 @@ export function PersonnelAppointmentTopicsSection({
                   <span className="kleaf-staff-schedule-summary">
                     {t("{{count}} topics").replace("{{count}}", String(assigned))}
                   </span>
-                  <ChevronDown className="h-4 w-4" />
+                  <CaretDownIcon className="h-4 w-4" />
                 </button>
 
                 {open ? (
@@ -247,7 +247,7 @@ export function PersonnelAppointmentTopicsSection({
                         disabled={availableTopics.length === 0}
                         onClick={() => void save()}
                       >
-                        <Save />
+                        <FloppyDiskIcon />
                         {t("Save appointment topics")}
                       </Button>
                     </div>

@@ -9,7 +9,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { parseISO } from "date-fns";
-import { AlertTriangle, Pencil, X } from "@/components/ui/phosphor-icons";
+import { WarningIcon, PencilIcon, XIcon } from "@/components/ui/phosphor-icons";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 
 interface RegisterClosureWarningDialogProps {
@@ -46,7 +46,7 @@ const WarningBlock = ({
   // One warning: what is off and the three figures, divided from the next by a hairline.
   <div className="space-y-3 border-t border-border py-4 first:border-t-0 first:pt-1">
     <div className="flex items-start gap-2">
-      <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-[hsl(var(--warning-foreground))]" />
+      <WarningIcon aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-[hsl(var(--warning-foreground))]" />
       <div className="space-y-1">
         <h3 className="text-control font-medium leading-5 text-foreground">{title}</h3>
         <p className="text-xs text-muted-foreground">{description}</p>
@@ -146,7 +146,7 @@ const RegisterClosureWarningDialog = ({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            <X />
+            <XIcon />
             {t("Close")}
           </Button>
           {onEdit ? (
@@ -157,7 +157,7 @@ const RegisterClosureWarningDialog = ({
                 onEdit(closure);
               }}
             >
-              <Pencil />
+              <PencilIcon />
               {t("Edit Closure")}
             </Button>
           ) : null}

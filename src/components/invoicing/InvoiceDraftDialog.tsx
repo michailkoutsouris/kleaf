@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { X, Check, Save } from "@/components/ui/phosphor-icons";
+import { XIcon, CheckIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -160,11 +160,11 @@ const InvoiceDraftDialog = ({
             <InvoicePreview invoice={createdInvoice} scale="compact" />
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
               <Button type="button" onClick={handleViewInvoice}>
-                <Check />
+                <CheckIcon />
                 {t("View invoice")}
               </Button>
             </FormDialogFooter>
@@ -264,7 +264,7 @@ const InvoiceDraftDialog = ({
 
             <FormDialogFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={submitting !== null}>
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               {allowDraft ? (
@@ -275,13 +275,13 @@ const InvoiceDraftDialog = ({
                   disabled={submitting !== null}
                   onClick={() => void submit(true)}
                 >
-                  <Save />
+                  <FloppyDiskIcon />
                   {t("Save draft")}
                 </Button>
               ) : null}
               <Button type="submit" holdToConfirm holdLabel={allowDraft ? t("Hold to issue") : t("Hold to create invoice")}
                 loading={submitting === "issue"} disabled={submitting !== null}>
-                <Check />
+                <CheckIcon />
               </Button>
             </FormDialogFooter>
           </form>

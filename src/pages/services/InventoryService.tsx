@@ -5,16 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import {
-  Plus,
-  AlertTriangle,
-  Box,
-  Download,
-  Upload,
-  FolderOpen,
-  TrendingDown,
-  Truck,
-} from "@/components/ui/phosphor-icons";
+import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import {
   type InventoryItem,
   type InventoryCategory,
@@ -320,16 +311,16 @@ const InventoryService = () => {
     <>
       {lowStockCount > 0 ? (
         <Button variant="ghost" onClick={handleReplenish} loading={replenishing}>
-          <Truck />
+          <TruckIcon />
           {`${t("Replenish")} (${lowStockCount})`}
         </Button>
       ) : null}
       <Button variant="ghost" onClick={handleExportCsv} disabled={items.length === 0}>
-        <Download />
+        <DownloadIcon />
         {t("Export CSV")}
       </Button>
       <Button variant="ghost" onClick={() => setImportOpen(true)}>
-        <Upload />
+        <UploadIcon />
         {t("Import opening stock")}
       </Button>
       <Button onClick={handleAddItem}>
@@ -396,7 +387,7 @@ const InventoryService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeItems)}</span>}
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.activeItems} total={metrics.totalItems} />}
-              icon={Box}
+              icon={CubeIcon}
               onSelect={() => showItems([{ id: "status", value: ["active"] }])}
             />
             <MetricTile
@@ -405,7 +396,7 @@ const InventoryService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.lowStockItems.length)}</span>}
               items={metrics.lowStockItems}
               hint={shareOfTotal(metrics.lowStockItems.length, metrics.totalItems)}
-              icon={TrendingDown}
+              icon={TrendDownIcon}
               onSelect={() => showItems([{ id: "currentStock", value: ["low"] }])}
             />
             <MetricTile
@@ -414,7 +405,7 @@ const InventoryService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.outOfStockItems)}</span>}
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
-              icon={AlertTriangle}
+              icon={WarningIcon}
               onSelect={() => showItems([{ id: "currentStock", value: ["out"] }])}
             />
             <MetricTile
@@ -422,7 +413,7 @@ const InventoryService = () => {
               title={t("Inventory Value")}
               value={<span className="font-mono tabular-nums">{formatCurrency(metrics.inventoryValue)}</span>}
               hint={t("At cost")}
-              icon={FolderOpen}
+              icon={FolderOpenIcon}
               onSelect={() => showItems([])}
             />
           </div>
@@ -454,11 +445,11 @@ const InventoryService = () => {
                 action={
                   <>
                     <Button variant="outline" onClick={() => setImportOpen(true)}>
-                      <Upload />
+                      <UploadIcon />
                       {t("Import opening stock")}
                     </Button>
                     <Button onClick={handleAddItem}>
-                      <Plus />
+                      <PlusIcon />
                       {t("Add Item")}
                     </Button>
                   </>

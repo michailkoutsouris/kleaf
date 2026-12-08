@@ -9,7 +9,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { ArrowRightCircle, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
+import { ArrowCircleRightIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
@@ -309,21 +309,21 @@ const AppointmentsTable = ({
                   onClick={() => void runConvert(appointment)}
                   disabled={acting}
                 >
-                  <ArrowRightCircle className="h-4 w-4" />
+                  <ArrowCircleRightIcon className="h-4 w-4" />
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 onClick={() => onEdit(appointment)}
               >
-                <Pencil className="h-4 w-4" />
+                <PencilIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Delete")}
                 tone="danger"
                 onClick={() => remove.ask(appointment)}
               >
-                <Trash2 className="h-4 w-4" />
+                <TrashIcon className="h-4 w-4" />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

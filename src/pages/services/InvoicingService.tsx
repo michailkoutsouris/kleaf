@@ -11,18 +11,7 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  CalendarCheck,
-  Check,
-  Download,
-  Coins,
-  Eye,
-  FileText,
-  Invoice,
-  Receipt,
-  Upload,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -446,7 +435,7 @@ const InvoicingService = () => {
 
   useSetPageActions(
     <Button variant="ghost" onClick={() => setAccountantOpen(true)}>
-      <Upload />
+      <UploadIcon />
       {t("Accountant export")}
     </Button>,
   );
@@ -639,16 +628,16 @@ const InvoicingService = () => {
           return (
             <DataTableRowActions onClick={(event) => event.stopPropagation()}>
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
-                <Eye />
+                <EyeIcon />
               </DataTableIconActionButton>
               {/* The row's next step: a draft is issued, an issued document is saved as its PDF. */}
               {draft ? (
                 <DataTableIconActionButton holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
-                  <Check />
+                  <CheckIcon />
                 </DataTableIconActionButton>
               ) : (
                 <DataTableIconActionButton aria-label={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
-                  <Download />
+                  <DownloadIcon />
                 </DataTableIconActionButton>
               )}
               <InvoiceActionsMenu
@@ -700,7 +689,7 @@ const InvoicingService = () => {
               title={t("Invoiced this month")}
               value={<span className="font-mono tabular-nums">{metrics.monthAmount}</span>}
               chart={metrics.monthPerDay ? <Sparkline values={metrics.monthPerDay} /> : undefined}
-              icon={CalendarCheck}
+              icon={CalendarCheckIcon}
               onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
@@ -714,13 +703,13 @@ const InvoicingService = () => {
                 // Invoices issued in the period, by issue date.
                 ...seriesPeriods(metrics.perDay, { format: (value) => formatNumber(value) }),
               }}
-              icon={Invoice}
+              icon={InvoiceIcon}
               onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
               title={t("Total invoiced")}
               value={<span className="font-mono tabular-nums">{metrics.totalAmount}</span>}
-              icon={Coins}
+              icon={CoinsIcon}
               onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
@@ -732,7 +721,7 @@ const InvoicingService = () => {
                 label: invoice.customerSnapshot.name || "—",
                 detail: formatDate(invoice.issueDate, { day: "numeric", month: "short" }),
               }))}
-              icon={FileText}
+              icon={FileTextIcon}
               onSelect={() => invoiceTable.resetColumnFilters()}
             />
           </div>
@@ -748,7 +737,7 @@ const InvoicingService = () => {
             )}
             action={
               <Button variant="outline" onClick={() => navigate("/operations/sales")}>
-                <Receipt />
+                <ReceiptIcon />
                 {t("Go to Sales")}
               </Button>
             }
@@ -820,7 +809,7 @@ const InvoicingService = () => {
                 variant="outline"
                 onClick={() => setPreviewInvoice(null)}
               >
-                <X />
+                <XIcon />
                 {t("Close")}
               </Button>
               <Button
@@ -828,7 +817,7 @@ const InvoicingService = () => {
                 onClick={() => handleDownload(previewInvoice)}
                 loading={downloadingId === previewInvoice.publicId}
               >
-                <Download />
+                <DownloadIcon />
                 {t("Save PDF")}
               </Button>
             </FormDialogFooter>
@@ -879,7 +868,7 @@ const InvoicingService = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={crediting}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
@@ -890,7 +879,7 @@ const InvoicingService = () => {
                 void handleCreditNote();
               }}
             >
-              <Receipt />
+              <ReceiptIcon />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

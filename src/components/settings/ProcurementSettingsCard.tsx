@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
-import { Save } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import {
   SettingsPanel,
   SettingsRow,
@@ -77,7 +77,7 @@ export function ProcurementSettingsCard() {
         >
           <SettingsButtonContent
             showLabelOnMobile
-            icon={<Save className="h-4 w-4" />}
+            icon={<FloppyDiskIcon className="h-4 w-4" />}
             label={t("Save")}
           />
         </Button>

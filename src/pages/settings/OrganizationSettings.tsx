@@ -3,7 +3,7 @@ import { List as SettingsTabsList } from "@radix-ui/react-tabs";
 import { useSearchParams } from "react-router-dom";
 
 import { AboutSettingsCard } from "@/components/AboutDialog";
-import { Save, X } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { BusinessFileKeys, BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
@@ -210,12 +210,12 @@ const OrganizationSettings = () => {
               <>
                 {editMode ? (
                   <Button variant="ghost" onClick={() => setEditMode(false)} disabled={saving}>
-                    <X className="h-4 w-4" />
+                    <XIcon className="h-4 w-4" />
                     {t("Discard changes")}
                   </Button>
                 ) : null}
                 <Button onClick={handleSaveMetadata} disabled={!editMode} loading={saving} loadingLabel={t("Saving…")}>
-                  <Save className="h-4 w-4" />
+                  <FloppyDiskIcon className="h-4 w-4" />
                   {t("Save details")}
                 </Button>
               </>

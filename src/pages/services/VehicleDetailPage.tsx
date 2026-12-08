@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarGlyph, Car, Gauge, Pencil, ShieldCheck, Wrench } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
@@ -135,7 +135,7 @@ const VehicleDetailPage = () => {
   useSetPageActions(
     vehicle ? (
       <Button onClick={() => setVehicleDialogOpen(true)}>
-        <Pencil className="h-4 w-4" />
+        <PencilIcon className="h-4 w-4" />
         {t("Edit Vehicle")}
       </Button>
     ) : null,
@@ -143,7 +143,7 @@ const VehicleDetailPage = () => {
 
   const backToList = (
     <Button onClick={() => navigate("/operations/vehicles")}>
-      <ArrowLeft className="h-4 w-4" />
+      <ArrowLeftIcon className="h-4 w-4" />
       {t("Back to Vehicles")}
     </Button>
   );
@@ -175,7 +175,7 @@ const VehicleDetailPage = () => {
         breadcrumbs={breadcrumbs}
         media={
           <div className="kleaf-icon-tile size-12 rounded-lg">
-            <Car className="h-6 w-6" />
+            <CarIcon className="h-6 w-6" />
           </div>
         }
         title={
@@ -219,21 +219,21 @@ const VehicleDetailPage = () => {
                   {typeof vehicle.mileage === "number" ? formatNumber(vehicle.mileage) : "—"}
                 </span>
               }
-              icon={Gauge}
+              icon={GaugeIcon}
             />
             <MetricTile
               title={t("Repair Orders")}
               value={<span className="font-mono tabular-nums">{linkedRepairOrders.length}</span>}
               hint={`${t("Open")} ${formatNumber(openRepairOrders)}`}
               chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
-              icon={Wrench}
+              icon={WrenchIcon}
             />
             <MetricTile
               title={t("Appointments")}
               value={<span className="font-mono tabular-nums">{linkedAppointments.length}</span>}
               hint={`${t("Upcoming")} ${formatNumber(upcomingAppointments)}`}
               chart={<DotGrid filled={upcomingAppointments} total={linkedAppointments.length} />}
-              icon={CalendarGlyph}
+              icon={CalendarIcon}
             />
             <MetricTile
               variant="status"
@@ -251,7 +251,7 @@ const VehicleDetailPage = () => {
                   </span>
                 ) : undefined
               }
-              icon={ShieldCheck}
+              icon={ShieldCheckIcon}
             />
           </div>
         }

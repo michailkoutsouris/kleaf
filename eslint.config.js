@@ -79,6 +79,13 @@ export default tseslint.config(
                 "App dialogs go through FormDialogShell/FormDialogFooter (ui/form-dialog-shell.tsx) — they carry the universal header, scroll body, and footer spacing.",
             },
           ],
+          patterns: [
+            {
+              group: ["@phosphor-icons/react", "@phosphor-icons/react/*"],
+              message:
+                "Import icons from @/components/ui/phosphor-icons by their Phosphor name (FooIcon); add a glyph there if it is missing.",
+            },
+          ],
         },
       ],
       "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS],
@@ -93,6 +100,11 @@ export default tseslint.config(
       "no-restricted-syntax": "off",
       "no-restricted-imports": "off",
     },
+  },
+  {
+    // The icon barrel is the one file that imports Phosphor's modules.
+    files: ["src/components/ui/phosphor-icons.ts"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     files: ["src/**/*.{ts,tsx}"],

@@ -1,8 +1,8 @@
 import * as React from "react";
 
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import type { PhosphorIcon } from "@/components/ui/phosphor-icons";
 
-import { ChevronDown } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
 
 /* The one look of a control that opens a list or a calendar: the select, the
@@ -26,7 +26,7 @@ interface FieldTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement
 
 /** A button with the field-trigger look, for a popover (PopoverTrigger asChild). */
 export const FieldTrigger = React.forwardRef<HTMLButtonElement, FieldTriggerProps>(
-  ({ className, children, icon: Icon = ChevronDown, placeholder, type = "button", ...props }, ref) => (
+  ({ className, children, icon: Icon = CaretDownIcon, placeholder, type = "button", ...props }, ref) => (
     <button
       ref={ref}
       type={type}

@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Mail, Printer, X } from "@/components/ui/phosphor-icons";
+import { EnvelopeIcon, PrinterIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
@@ -99,15 +99,15 @@ export function PaymentReminderDialog({
       </div>
       <FormDialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          <X />
+          <XIcon />
           {t("Close")}
         </Button>
         <Button type="button" variant="outline" onClick={() => setPrinting(true)} disabled={!reminder}>
-          <Printer />
+          <PrinterIcon />
           {t("Print letter")}
         </Button>
         <Button onClick={() => void emailDraft()} disabled={!reminder}>
-          <Mail />
+          <EnvelopeIcon />
           {t("Email draft")}
         </Button>
       </FormDialogFooter>

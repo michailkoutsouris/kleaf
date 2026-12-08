@@ -9,7 +9,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Slider } from "@/components/ui/slider";
-import { CheckCircle2, CircleOff, Save, Wallet, X } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, ProhibitIcon, FloppyDiskIcon, WalletIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -42,21 +42,21 @@ const OPTIONS: Array<{
 }> = [
   {
     value: "unpaid",
-    icon: CircleOff,
+    icon: ProhibitIcon,
     accent: ACTION_TONES.danger,
     title: "Mark as unpaid",
     description: "Nothing has been paid yet.",
   },
   {
     value: "partially_paid",
-    icon: Wallet,
+    icon: WalletIcon,
     accent: ACTION_TONES.warning,
     title: "Mark as partially paid",
     description: "Record the amount paid so far.",
   },
   {
     value: "paid",
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     accent: ACTION_TONES.success,
     title: "Mark as paid",
     description: "The expense is fully paid.",
@@ -157,7 +157,7 @@ export function paymentSidecarAction(bill: Bill, payment: PaymentActions): Sidec
   return {
     id: "payment",
     label: t("Manage payment"),
-    icon: Wallet,
+    icon: WalletIcon,
     menu: {
       sections: payment.sections,
       disabled: payment.saving,
@@ -254,11 +254,11 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
           </div>
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="submit" loading={busy}>
-              <Save />
+              <FloppyDiskIcon />
               {t("Save changes")}
             </Button>
           </FormDialogFooter>

@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Search, X } from "@/components/ui/phosphor-icons";
+import { MagnifyingGlassIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
@@ -115,7 +115,7 @@ export function TrackingDialog({
                   }}
                 />
                 <Button type="button" variant="outline" onClick={onLookup} loading={looking} disabled={!search.trim()}>
-                  <Search />
+                  <MagnifyingGlassIcon />
                   {t("Look up")}
                 </Button>
               </div>
@@ -230,7 +230,7 @@ export function TrackingDialog({
         </div>
         <FormDialogFooter>
           <Button variant="outline" onClick={onClose}>
-            <X />
+            <XIcon />
             {t("Close")}
           </Button>
         </FormDialogFooter>

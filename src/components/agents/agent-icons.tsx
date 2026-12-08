@@ -15,7 +15,7 @@ import ollama from "@/assets/agent-icons/ollama.svg";
 import openai from "@/assets/agent-icons/openai.svg";
 import perplexity from "@/assets/agent-icons/perplexity.svg";
 import windsurf from "@/assets/agent-icons/windsurf.svg";
-import { Robot } from "@/components/ui/phosphor-icons";
+import { RobotIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +67,7 @@ export const agentIcon = (icon: string | null | undefined, agentName: string): A
 /** The logo at the text size; decorative, so the name beside it does the naming. */
 export function AgentIcon({ icon, className }: { icon: AgentIconKey; className?: string }) {
   const size = cn("size-4 shrink-0", className);
-  if (icon === "other") return <Robot aria-hidden data-agent-icon={icon} className={size} />;
+  if (icon === "other") return <RobotIcon aria-hidden data-agent-icon={icon} className={size} />;
   const logo: { src: string; mono?: boolean } = LOGOS[icon];
   return logo.mono ? (
     <span aria-hidden data-agent-icon={icon} className={cn("inline-block bg-current", size)} style={{ mask: `url("${logo.src}") center / contain no-repeat` }} />

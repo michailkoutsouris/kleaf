@@ -1,4 +1,4 @@
-import { AlertCircle } from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon } from "@/components/ui/phosphor-icons";
 
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ export const ExternalChangeBanner = ({ className }: ExternalChangeBannerProps) =
       className,
     )}
   >
-    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+    <WarningCircleIcon className="h-3.5 w-3.5 shrink-0" />
     {t("This record was modified by another session. Close and reopen to see the latest data.")}
   </div>
 );

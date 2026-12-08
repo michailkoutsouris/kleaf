@@ -15,17 +15,7 @@ import {
 } from "@/components/ui/chart";
 import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
-import {
-  CashRegister,
-  ClipboardList,
-  Coins,
-  Plus,
-  Receipt,
-  ShoppingBag,
-  ShoppingCart,
-  Store,
-  TrendingUp,
-} from "@/components/ui/phosphor-icons";
+import { CashRegisterIcon, ClipboardTextIcon, CoinsIcon, PlusIcon, ReceiptIcon, ShoppingBagIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import {
@@ -99,10 +89,10 @@ const currentSeason = (): SeasonTimeframe => {
 
 // Where the day's frequent tasks start. The purchasing ones open their form on arrival.
 const QUICK_ACTIONS = [
-  { label: "Record a sale", icon: ShoppingBag, to: "/operations/sales" },
-  { label: "Close the register", icon: CashRegister, to: "/operations/register-closure" },
-  { label: "New Order", icon: ClipboardList, to: "/operations/suppliers-orders?tab=orders", create: "order" },
-  { label: "Add Bill", icon: Receipt, to: "/operations/suppliers-orders?tab=bills", create: "bill" },
+  { label: "Record a sale", icon: ShoppingBagIcon, to: "/operations/sales" },
+  { label: "Close the register", icon: CashRegisterIcon, to: "/operations/register-closure" },
+  { label: "New Order", icon: ClipboardTextIcon, to: "/operations/suppliers-orders?tab=orders", create: "order" },
+  { label: "Add Bill", icon: ReceiptIcon, to: "/operations/suppliers-orders?tab=bills", create: "bill" },
 ] as const;
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -467,13 +457,13 @@ const Dashboard = () => {
                     <>
                       <Button asChild variant="outline">
                         <Link to="/operations/suppliers-orders?tab=bills" state={{ create: "bill" }}>
-                          <Plus />
+                          <PlusIcon />
                           {t("Add Bill")}
                         </Link>
                       </Button>
                       <Button asChild>
                         <Link to="/operations/register-closure">
-                          <Plus />
+                          <PlusIcon />
                           {t("Add Sale")}
                         </Link>
                       </Button>
@@ -491,7 +481,7 @@ const Dashboard = () => {
                   variant="hero"
                   title={t("Sales")}
                   periods={sellingPeriods}
-                  icon={ShoppingCart}
+                  icon={ShoppingCartIcon}
                   to="/operations/register-closure"
                 />
                 <MetricTile
@@ -501,7 +491,7 @@ const Dashboard = () => {
                   hint={`${t("Last month")} ${formatMoney(metrics.lastMonthSales)}`}
                   // No change chip: the month so far against a whole month would read as a fall.
                   chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This Month"), t("Last month")]} />}
-                  icon={TrendingUp}
+                  icon={TrendUpIcon}
                   to="/operations/register-closure"
                 />
                 <MetricTile
@@ -529,7 +519,7 @@ const Dashboard = () => {
                       ]}
                     />
                   }
-                  icon={Coins}
+                  icon={CoinsIcon}
                   to="/operations/suppliers-orders?tab=bills&status=unpaid,partially_paid"
                 />
                 <MetricTile
@@ -537,7 +527,7 @@ const Dashboard = () => {
                   value={<span className="font-mono tabular-nums">{formatMoney(metrics.allTimeIncome)}</span>}
                   hint={t("By month")}
                   chart={<Sparkline values={monthlyIncome} />}
-                  icon={Store}
+                  icon={StorefrontIcon}
                   to="/operations/register-closure"
                 />
               </div>

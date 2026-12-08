@@ -26,16 +26,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  FolderOpen,
-  Lock,
-  Plus,
-  RotateCcw,
-  Unlock,
-} from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, ArrowLeftIcon, ArrowRightIcon, FolderOpenIcon, LockIcon, PlusIcon, ArrowCounterClockwiseIcon, LockOpenIcon } from "@/components/ui/phosphor-icons";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { StepProgress } from "@/components/ui/steps";
 import { hasTrafficLights, useWindowState, WindowControls } from "./WindowControls";
@@ -54,7 +45,7 @@ import {
 } from "@/lib/desktop";
 import { LANGUAGES, t, useLanguage, type Language } from "@/lib/i18n";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
-import { Sun, Moon, Monitor, Globe } from "@/components/ui/phosphor-icons";
+import { SunIcon, MoonIcon, MonitorIcon, GlobeIcon } from "@/components/ui/phosphor-icons";
 
 const fileName = (path: string) =>
   path
@@ -84,7 +75,7 @@ const SETUP_STEPS = introPages.length + 4;
 const FileActions = createContext<{ open(): void; create(): void; restore(): void } | null>(null);
 
 const themes = ["light", "system", "dark"] as const;
-const themeIcons = { light: Sun, system: Monitor, dark: Moon };
+const themeIcons = { light: SunIcon, system: MonitorIcon, dark: MoonIcon };
 const themeLabels = { light: "Light mode", system: "System theme", dark: "Dark mode" };
 const languages = Object.keys(LANGUAGES) as Language[];
 
@@ -231,7 +222,7 @@ function GateStage({
   // A plain text link, by the owner's choice: a button's hover fill would reach past the step bar.
   const back = (
     <button type="button" className="kleaf-gate-link" onClick={() => onBack.current?.()}>
-      <ArrowLeft aria-hidden="true" className="size-3" />
+      <ArrowLeftIcon aria-hidden="true" className="size-3" />
       {t("Back")}
     </button>
   );
@@ -264,7 +255,7 @@ function GateStage({
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon" aria-label={languageLabel}
                 className="shrink-0 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground">
-                <Globe aria-hidden="true" />
+                <GlobeIcon aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={t("Language")}>
@@ -369,7 +360,7 @@ function ScreenContent({
         </header>
         {fileLabel ? (
           <p className="kleaf-gate-file">
-            <Lock aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <LockIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 break-words">{fileLabel}</span>
           </p>
         ) : null}
@@ -403,7 +394,7 @@ function ErrorLine({ text }: { text: string | null }) {
       role="alert"
       className="flex items-start gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[0.8125rem] font-medium leading-snug text-destructive"
     >
-      <AlertCircle className="mt-px h-4 w-4 shrink-0" />
+      <WarningCircleIcon className="mt-px h-4 w-4 shrink-0" />
       <span>{text}</span>
     </p>
   ) : null;
@@ -432,7 +423,7 @@ function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: 
       primaryAction={
         problem.code === "BUSINESS_FILE_UPGRADE_FAILED" && onRetry ? (
           <Button className="w-full" onClick={onRetry}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeftIcon className="h-4 w-4" />
             {t("Try again")}
           </Button>
         ) : null
@@ -510,7 +501,7 @@ function CreateScreen({
               }
             }}
           >
-            {t(action)} <ArrowRight className="h-4 w-4" />
+            {t(action)} <ArrowRightIcon className="h-4 w-4" />
           </Button>
         }
       />
@@ -528,7 +519,7 @@ function CreateScreen({
         step={introPages.length + 1}
         primaryAction={
           <Button type="submit" form="gate-form" className="w-full">
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRightIcon className="h-4 w-4" />
             {t("Continue")}
           </Button>
         }
@@ -593,7 +584,7 @@ function CreateScreen({
       step={introPages.length + 2}
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" loading={busy} loadingLabel={t("Creating business file…")}>
-          <Plus className="h-4 w-4" />
+          <PlusIcon className="h-4 w-4" />
           {t("Create business file")}
         </Button>
       }
@@ -717,14 +708,14 @@ function RestoreScreen({
       pattern={6}
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" disabled={!secret || !backupName} loading={busy} loadingLabel={t("Restoring…")}>
-          <RotateCcw className="h-4 w-4" />
+          <ArrowCounterClockwiseIcon className="h-4 w-4" />
           {t("Restore")}
         </Button>
       }
     >
       <div className="space-y-2">
         <Button variant="outline" className="w-full" onClick={() => void choose()}>
-          <FolderOpen className="h-4 w-4" />
+          <FolderOpenIcon className="h-4 w-4" />
           {t("Choose backup file")}
         </Button>
         {backupName ? (
@@ -790,7 +781,7 @@ function BackupFolderScreen({
       step={restored ? undefined : SETUP_STEPS}
       primaryAction={
         <Button className="w-full" loading={busy} loadingLabel={t("Choosing folder…")} onClick={() => void choose()}>
-          <FolderOpen className="h-4 w-4" />
+          <FolderOpenIcon className="h-4 w-4" />
           {t("Choose backup folder")}
         </Button>
       }
@@ -810,7 +801,7 @@ function RecoveryKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDon
       step={introPages.length + 3}
       primaryAction={
         <Button className="w-full print:hidden" disabled={!stored} onClick={onDone}>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRightIcon className="h-4 w-4" />
           {t("Continue")}
         </Button>
       }
@@ -886,7 +877,7 @@ function UnlockScreen({
       busy={busy || keyringBusy}
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" disabled={keyringBusy || !secret} loading={busy} loadingLabel={t("Unlocking…")}>
-          <Unlock className="h-4 w-4" />
+          <LockOpenIcon className="h-4 w-4" />
           {t("Unlock")}
         </Button>
       }

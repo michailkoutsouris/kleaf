@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import {
-  AlertCircle,
-  CalendarClock,
-  Plus,
-  UserCheck,
-  UsersRound,
-} from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, CalendarDotsIcon, PlusIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 
 import OfficialJobTitleLibrary from "@/components/personnel/OfficialJobTitleLibrary";
 import { PersonnelAppointmentTopicsSection } from "@/components/personnel/PersonnelAppointmentTopicsSection";
@@ -157,7 +151,7 @@ const PersonnelService = () => {
             <MetricTile
               title={t("Total Personnel")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalPersonnel)}</span>}
-              icon={UsersRound}
+              icon={UsersThreeIcon}
               onSelect={() => showTeam([])}
             />
             <MetricTile
@@ -166,7 +160,7 @@ const PersonnelService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activePersonnel)}</span>}
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.activePersonnel} total={metrics.totalPersonnel} tone="success" />}
-              icon={UserCheck}
+              icon={UserCheckIcon}
               onSelect={() => showTeam([{ id: "employment", value: ["active"] }])}
             />
             <MetricTile
@@ -175,7 +169,7 @@ const PersonnelService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.onLeavePersonnel)}</span>}
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="muted" />}
-              icon={CalendarClock}
+              icon={CalendarDotsIcon}
               onSelect={() => showTeam([{ id: "employment", value: ["on_leave"] }])}
             />
             <MetricTile
@@ -188,7 +182,7 @@ const PersonnelService = () => {
                 label: person.fullName,
                 detail: formatDate(person.endDate, { day: "numeric", month: "short" }),
               }))}
-              icon={AlertCircle}
+              icon={WarningCircleIcon}
             />
           </div>
         }
@@ -212,7 +206,7 @@ const PersonnelService = () => {
                 description={t("Add your first personnel record with an official ESCO title.")}
                 action={
                   <Button onClick={() => handleAddPersonnel()}>
-                    <Plus />
+                    <PlusIcon />
                     {t("Add Personnel")}
                   </Button>
                 }

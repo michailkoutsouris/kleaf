@@ -24,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
-import { Plus, Minus, RotateCcw, Trash2, X, Check } from "@/components/ui/phosphor-icons";
+import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, TrashIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import {
   getFirstErrorMessage,
   stockAdjustmentSchema,
@@ -286,9 +286,9 @@ const StockAdjustmentDialog = ({
                   value={adjustmentType}
                   onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
                   items={[
-                    { value: "add", label: t("Add"), content: <span className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" />{t("Add")}</span> },
-                    { value: "remove", label: t("Remove"), content: <span className="inline-flex items-center gap-1.5"><Minus className="h-4 w-4" />{t("Remove")}</span> },
-                    { value: "set", label: t("Set To"), content: <span className="inline-flex items-center gap-1.5"><RotateCcw className="h-4 w-4" />{t("Set To")}</span> },
+                    { value: "add", label: t("Add"), content: <span className="inline-flex items-center gap-1.5"><PlusIcon className="h-4 w-4" />{t("Add")}</span> },
+                    { value: "remove", label: t("Remove"), content: <span className="inline-flex items-center gap-1.5"><MinusIcon className="h-4 w-4" />{t("Remove")}</span> },
+                    { value: "set", label: t("Set To"), content: <span className="inline-flex items-center gap-1.5"><ArrowCounterClockwiseIcon className="h-4 w-4" />{t("Set To")}</span> },
                   ]}
                 />
               </Field>
@@ -417,7 +417,7 @@ const StockAdjustmentDialog = ({
                         onClick={() => setLotRows((cur) => cur.filter((_, i) => i !== index))}
                         aria-label={t("Remove line")}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <TrashIcon className="h-4 w-4" />
                       </DataTableIconActionButton>
                     </div>
                   ))}
@@ -427,7 +427,7 @@ const StockAdjustmentDialog = ({
                     size="sm"
                     onClick={() => setLotRows((cur) => [...cur, { lotNumber: "", quantity: "", expiryDate: "" }])}
                   >
-                    <Plus />
+                    <PlusIcon />
                     {t("Add lot")}
                   </Button>
                 </div>
@@ -473,11 +473,11 @@ const StockAdjustmentDialog = ({
                 onClick={() => handleOpenChange(false)}
                 disabled={isSubmitting}
               >
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               <Button type="submit" loading={isSubmitting} disabled={refusedNegative}>
-                <Check />
+                <CheckIcon />
                 {t("Adjust Stock")}
               </Button>
             </FormDialogFooter>

@@ -4,7 +4,7 @@ import { Link, type To } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
-import { ArrowDown, ArrowUp, CheckCircle2, ChevronRight, type LucideIcon, Minus } from "@/components/ui/phosphor-icons";
+import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CaretRightIcon, type PhosphorIcon, MinusIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showsHiddenAmount } from "@/lib/discreet-mode";
 import { numberFormat } from "@/lib/formats";
@@ -53,7 +53,7 @@ type MetricTileBase = {
   variant?: MetricVariant;
   /** An attention tile's colour while it has records: amber to look at soon, red when something is wrong. */
   tone?: "warning" | "danger";
-  icon?: LucideIcon;
+  icon?: PhosphorIcon;
   /** The figure is still loading: the figure and the chart hold skeletons, the label stays. */
   loading?: boolean;
   /** The list behind the figure, on another page: the whole tile becomes one link. */
@@ -93,7 +93,7 @@ const ITEMS_SHOWN = 3;
 function MetricChange({ current, previous, id }: { current: number; previous: number; id: string }) {
   if (!(previous > 0) || !Number.isFinite(current)) return null;
   const ratio = (current - previous) / previous;
-  const Arrow = ratio > 0 ? ArrowUp : ratio < 0 ? ArrowDown : Minus;
+  const Arrow = ratio > 0 ? ArrowUpIcon : ratio < 0 ? ArrowDownIcon : MinusIcon;
   return (
     <span
       id={id}
@@ -201,7 +201,7 @@ const MetricTile = (props: MetricTileProps) => {
             }
           >
             {t(PERIOD_LABELS[current])}
-            <ChevronRight />
+            <CaretRightIcon />
           </Button>
         ) : null}
       </div>
@@ -224,7 +224,7 @@ const MetricTile = (props: MetricTileProps) => {
             <div id={`${id}-detail`} className="kleaf-metric-chart">
               {items.length === 0 ? (
                 <p className="kleaf-metric-clear">
-                  <CheckCircle2 aria-hidden className="text-success" />
+                  <CheckCircleIcon aria-hidden className="text-success" />
                   {t("All clear")}
                 </p>
               ) : (

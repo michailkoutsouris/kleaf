@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -466,11 +466,11 @@ const AppointmentDialog = ({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-              {isEdit ? <Save /> : <Plus />}
+              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
               {isEdit ? t("Update Appointment") : t("Add Appointment")}
             </Button>
           </FormDialogFooter>

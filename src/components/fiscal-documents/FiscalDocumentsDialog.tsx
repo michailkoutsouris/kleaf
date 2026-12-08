@@ -9,7 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { AlertTriangle, Pencil, Plus, Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -176,14 +176,14 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                           <DataTableCodeText>{record.authorityMark}</DataTableCodeText>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="warning" icon={AlertTriangle}>
+                          <Badge variant="warning" icon={WarningIcon}>
                             {t("Entered by you, not verified")}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
                           <DataTableActionsGroup>
                             <DataTableIconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
-                              <Pencil />
+                              <PencilIcon />
                             </DataTableIconActionButton>
                             <DataTableIconActionButton
                               type="button"
@@ -191,7 +191,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                               aria-label={t("Delete fiscal document")}
                               onClick={() => setPendingDelete(record)}
                             >
-                              <Trash2 />
+                              <TrashIcon />
                             </DataTableIconActionButton>
                           </DataTableActionsGroup>
                         </TableCell>
@@ -263,11 +263,11 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={editing ? stopEdit : onClose} disabled={busy}>
-              <X />
+              <XIcon />
               {editing ? t("Cancel") : t("Close")}
             </Button>
             <Button type="submit" loading={busy}>
-              {editing ? <Save /> : <Plus />}
+              {editing ? <FloppyDiskIcon /> : <PlusIcon />}
               {editing ? t("Save changes") : t("Record fiscal document")}
             </Button>
           </FormDialogFooter>

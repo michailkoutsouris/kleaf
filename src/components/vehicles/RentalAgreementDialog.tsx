@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -541,11 +541,11 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-              {isEdit ? <Save /> : <Plus />}
+              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
               {isEdit ? t("Update Rental") : t("Add Rental")}
             </Button>
           </FormDialogFooter>

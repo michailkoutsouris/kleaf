@@ -10,7 +10,7 @@ import {
 import { BillStatusBadge } from "@/components/bills/ExpensePayment";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { Button } from "@/components/ui/button";
-import { X } from "@/components/ui/phosphor-icons";
+import { XIcon } from "@/components/ui/phosphor-icons";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -84,7 +84,7 @@ function SupplierOrderHistoryDialog({
         </div>
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <X />
+            <XIcon />
             {t("Close")}
           </Button>
         </FormDialogFooter>

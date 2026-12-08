@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, CaretLeftIcon, CaretRightIcon } from "@/components/ui/phosphor-icons";
 import { DayPicker, dateMatchModifiers, type Matcher } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
       }}
       components={{
         Chevron: ({ className: chevronClassName, orientation }) => {
-          const Icon = orientation === "left" ? ChevronLeft : orientation === "right" ? ChevronRight : ChevronDown;
+          const Icon = orientation === "left" ? CaretLeftIcon : orientation === "right" ? CaretRightIcon : CaretDownIcon;
           return <Icon aria-hidden className={cn("h-4 w-4", chevronClassName)} />;
         },
         ...components,

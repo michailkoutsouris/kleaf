@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FolderOpen, Lock, LogOut, MaximizeIcon, Menu, MinimizeIcon, PlusIcon, ZoomIn, ZoomOut } from "@/components/ui/phosphor-icons";
+import { FolderOpenIcon, LockIcon, SignOutIcon, CornersOutIcon, ListIcon, CornersInIcon, PlusIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon } from "@/components/ui/phosphor-icons";
 import { desktop, type KleafDesktop, type MenuCommand, type WindowState } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 
@@ -42,15 +42,15 @@ export const hasTrafficLights = (api: KleafDesktop | undefined, state: WindowSta
 const glyph = { width: 10, height: 10, viewBox: "0 0 10 10", fill: "none", stroke: "currentColor", strokeWidth: 1, "aria-hidden": true } as const;
 
 // `aria` is the shortcut as aria-keyshortcuts spells it, where that differs from what is shown.
-const MENU_ITEMS: Array<{ id: MenuCommand; label: string; keys: string; aria?: string; icon: typeof Lock; separated?: boolean }> = [
+const MENU_ITEMS: Array<{ id: MenuCommand; label: string; keys: string; aria?: string; icon: typeof LockIcon; separated?: boolean }> = [
   { id: "new-window", label: "New Window", keys: "Ctrl+N", icon: PlusIcon },
-  { id: "open-business-file", label: "Open Business File…", keys: "Ctrl+O", icon: FolderOpen },
-  { id: "lock", label: "Lock", keys: "Ctrl+L", icon: Lock, separated: true },
-  { id: "zoom-in", label: "Zoom In", keys: "Ctrl+Plus", aria: "Control+Shift+=", icon: ZoomIn, separated: true },
-  { id: "zoom-out", label: "Zoom Out", keys: "Ctrl+Minus", aria: "Control+-", icon: ZoomOut },
-  { id: "reset-zoom", label: "Actual Size", keys: "Ctrl+0", icon: MinimizeIcon },
-  { id: "toggle-full-screen", label: "Toggle Full Screen", keys: "F11", icon: MaximizeIcon },
-  { id: "quit", label: "Quit", keys: "Ctrl+Q", icon: LogOut, separated: true },
+  { id: "open-business-file", label: "Open Business File…", keys: "Ctrl+O", icon: FolderOpenIcon },
+  { id: "lock", label: "Lock", keys: "Ctrl+L", icon: LockIcon, separated: true },
+  { id: "zoom-in", label: "Zoom In", keys: "Ctrl+Plus", aria: "Control+Shift+=", icon: MagnifyingGlassPlusIcon, separated: true },
+  { id: "zoom-out", label: "Zoom Out", keys: "Ctrl+Minus", aria: "Control+-", icon: MagnifyingGlassMinusIcon },
+  { id: "reset-zoom", label: "Actual Size", keys: "Ctrl+0", icon: CornersInIcon },
+  { id: "toggle-full-screen", label: "Toggle Full Screen", keys: "F11", icon: CornersOutIcon },
+  { id: "quit", label: "Quit", keys: "Ctrl+Q", icon: SignOutIcon, separated: true },
 ];
 
 export function WindowControls({ api = desktop }: { api?: KleafDesktop }) {
@@ -63,7 +63,7 @@ export function WindowControls({ api = desktop }: { api?: KleafDesktop }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className="kleaf-window-control" data-control="menu" aria-label={t("Application menu")} data-tip={t("Application menu")}>
-            <Menu className="size-4" />
+            <ListIcon className="size-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={4} className="min-w-[11rem]">

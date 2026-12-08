@@ -1,4 +1,4 @@
-import { Save } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
@@ -40,7 +40,7 @@ const SettingsCashRegisterSection = ({
       )}
       actions={
         <Button onClick={onSave} disabled={!dirty} loading={savingBaseAmount}>
-          <Save className="h-4 w-4" />
+          <FloppyDiskIcon className="h-4 w-4" />
           {t("Save Settings")}
         </Button>
       }

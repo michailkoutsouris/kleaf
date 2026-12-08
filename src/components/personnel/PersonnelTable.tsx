@@ -10,14 +10,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
 } from "@tanstack/react-table";
-import {
-  CheckCircle2,
-  CircleOff,
-  PauseCircle,
-  Pencil,
-  Trash2,
-  type LucideIcon,
-} from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, ProhibitIcon, PauseCircleIcon, PencilIcon, TrashIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -75,12 +68,12 @@ const formatPhoneHref = (phone: string) =>
 
 const statusBadgeConfig: Record<
   PersonnelStatus,
-  { icon: LucideIcon; variant: "warning" | "secondary" | "outline" }
+  { icon: PhosphorIcon; variant: "warning" | "secondary" | "outline" }
 > = {
   // The common status is neutral; colour is for the one that needs a look.
-  active: { icon: CheckCircle2, variant: "secondary" },
-  on_leave: { icon: PauseCircle, variant: "warning" },
-  offboarded: { icon: CircleOff, variant: "outline" },
+  active: { icon: CheckCircleIcon, variant: "secondary" },
+  on_leave: { icon: PauseCircleIcon, variant: "warning" },
+  offboarded: { icon: ProhibitIcon, variant: "outline" },
 };
 
 const PersonnelTable = ({
@@ -382,7 +375,7 @@ const PersonnelTable = ({
             aria-label={t("Edit Personnel")}
             onClick={() => onEdit(row.original)}
           >
-            <Pencil className="h-4 w-4" />
+            <PencilIcon className="h-4 w-4" />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             type="button"
@@ -396,7 +389,7 @@ const PersonnelTable = ({
               })
             }
           >
-            <Trash2 className="h-4 w-4" />
+            <TrashIcon className="h-4 w-4" />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),

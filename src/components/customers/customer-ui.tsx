@@ -1,12 +1,4 @@
-import {
-  Building2,
-  CircleOff,
-  Crown,
-  Sparkles,
-  User,
-  UserCheck,
-  type LucideIcon,
-} from "@/components/ui/phosphor-icons";
+import { BuildingsIcon, ProhibitIcon, CrownIcon, SparkleIcon, UserIcon, UserCheckIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,17 +22,17 @@ const CUSTOMER_SEGMENT_STYLES: Record<
   Customer["customer_segment"],
   {
     variant: "default" | "secondary" | "outline";
-    icon: LucideIcon;
+    icon: PhosphorIcon;
     className?: string;
   }
 > = {
   // Only VIP takes the accent; the other segments stay neutral.
-  new: { variant: "outline", icon: Sparkles },
-  regular: { variant: "secondary", icon: UserCheck },
-  vip: { variant: "default", icon: Crown },
+  new: { variant: "outline", icon: SparkleIcon },
+  regular: { variant: "secondary", icon: UserCheckIcon },
+  vip: { variant: "default", icon: CrownIcon },
   inactive: {
     variant: "outline",
-    icon: CircleOff,
+    icon: ProhibitIcon,
     className: "text-muted-foreground",
   },
 };
@@ -106,14 +98,14 @@ function getCustomerInitials(customer: Customer) {
 }
 
 function getCustomerTypeMeta(customerType: Customer["customer_type"]): {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   label: string;
 } {
   if (customerType === "business") {
-    return { icon: Building2, label: t("Business") };
+    return { icon: BuildingsIcon, label: t("Business") };
   }
 
-  return { icon: User, label: t("Individual") };
+  return { icon: UserIcon, label: t("Individual") };
 }
 
 function getCustomerAddress(customer: Customer) {

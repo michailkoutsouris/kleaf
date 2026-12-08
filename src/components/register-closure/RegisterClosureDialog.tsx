@@ -24,7 +24,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { LocationDialog } from "@/components/locations/LocationDialog";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { AlertTriangle, X, Save, Plus } from "@/components/ui/phosphor-icons";
+import { WarningIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveRegisterClosure } from "@/lib/storage";
 import {
   computeClosureWarnings,
@@ -614,7 +614,7 @@ const RegisterClosureDialog = ({
 
             {liveWarnings.length > 0 ? (
               <Alert variant="warning" role="note">
-                <AlertTriangle aria-hidden />
+                <WarningIcon aria-hidden />
                 <AlertDescription>
                   {t(
                     "Saving will record {{count}} reconciliation warning(s)",
@@ -626,11 +626,11 @@ const RegisterClosureDialog = ({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={handleSubmit(onSubmit, onInvalid)} loading={loading} disabled={!date}>
-              {isEdit ? <Save /> : <Plus />}
+              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
               {isEdit ? t("Update Register Closure") : t("Add Register Closure")}
             </Button>
           </FormDialogFooter>

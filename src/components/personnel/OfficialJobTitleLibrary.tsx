@@ -9,7 +9,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { Plus } from "@/components/ui/phosphor-icons";
+import { PlusIcon } from "@/components/ui/phosphor-icons";
 
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import {
@@ -154,7 +154,7 @@ const OfficialJobTitleLibrary = ({
             aria-label={t("Add Personnel")}
             onClick={() => onAddWithTitle(row.original)}
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),

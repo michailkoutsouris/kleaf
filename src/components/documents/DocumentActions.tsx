@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
-import { Download, Mail, Printer } from "@/components/ui/phosphor-icons";
+import { DownloadIcon, EnvelopeIcon, PrinterIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction } from "@/lib/toast-actions";
 import { downloadBlob } from "@/lib/csv-export";
@@ -84,15 +84,15 @@ export function DocumentActions({
       {hideLabel ? null : <p className="kleaf-eyebrow">{label}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => void savePdf()} loading={busy === "pdf"} disabled={busy !== null}>
-          <Download />
+          <DownloadIcon />
           {t("Save PDF")}
         </Button>
         <Button type="button" variant="outline" onClick={() => void emailDraft()} loading={busy === "email"} disabled={busy !== null}>
-          <Mail />
+          <EnvelopeIcon />
           {t("Email draft")}
         </Button>
         <Button type="button" variant="outline" onClick={() => blockedByDiscreetMode() || setPrinting(true)} disabled={busy !== null}>
-          <Printer />
+          <PrinterIcon />
           {t("Print")}
         </Button>
       </div>

@@ -64,15 +64,7 @@ import {
 import { NACE_SECTOR_OPTIONS } from "@/lib/naceSectors";
 import { formatNumber } from "@/lib/formats";
 import { formatUnitLabel } from "@/lib/unit-options";
-import {
-  BookOpenText,
-  Plus,
-  Pencil,
-  Trash2,
-  CheckCircle2,
-  CircleOff,
-  Upload,
-} from "@/components/ui/phosphor-icons";
+import { BookOpenTextIcon, PlusIcon, PencilIcon, TrashIcon, CheckCircleIcon, ProhibitIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -550,7 +542,7 @@ const ProductsServices = () => {
             variant="outline"
             onClick={() => openCreateDialog(row.original)}
           >
-            <Plus className="h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             {t("Add")}
           </Button>
         </DataTableRowActions>
@@ -763,23 +755,23 @@ const ProductsServices = () => {
               aria-label={item.isActive ? t("Deactivate item") : t("Activate item")}
             >
               {item.isActive ? (
-                <CircleOff className="h-4 w-4" />
+                <ProhibitIcon className="h-4 w-4" />
               ) : (
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircleIcon className="h-4 w-4" />
               )}
             </DataTableIconActionButton>
             <DataTableIconActionButton
               onClick={() => openEditDialog(item)}
               aria-label={t("Edit catalog item")}
             >
-              <Pencil className="h-4 w-4" />
+              <PencilIcon className="h-4 w-4" />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               tone="danger"
               onClick={() => handleDeleteCatalogItem(item)}
               aria-label={t("Delete item")}
             >
-              <Trash2 className="h-4 w-4" />
+              <TrashIcon className="h-4 w-4" />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );
@@ -819,7 +811,7 @@ const ProductsServices = () => {
   useSetPageActions(
     <>
       <Button variant="ghost" onClick={() => setImportOpen(true)}>
-        <Upload className="h-4 w-4" />
+        <UploadIcon className="h-4 w-4" />
         {t("Import")}
       </Button>
       <Button onClick={openManualCreateDialog}>
@@ -870,7 +862,7 @@ const ProductsServices = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeCatalogCount)}</span>}
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.activeCatalogCount} total={metrics.catalogCount} tone="success" />}
-              icon={CheckCircle2}
+              icon={CheckCircleIcon}
               onSelect={() => showCatalog([{ id: "status", value: ["active"] }])}
             />
             <MetricTile
@@ -879,14 +871,14 @@ const ProductsServices = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.inactiveCatalogCount)}</span>}
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="muted" />}
-              icon={CircleOff}
+              icon={ProhibitIcon}
               onSelect={() => showCatalog([{ id: "status", value: ["inactive"] }])}
             />
             <MetricTile
               variant="status"
               title={t("Template library")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.templateCount)}</span>}
-              icon={BookOpenText}
+              icon={BookOpenTextIcon}
               onSelect={() => setTab("templates")}
             />
           </div>
@@ -911,11 +903,11 @@ const ProductsServices = () => {
                 action={
                   <>
                     <Button variant="outline" onClick={() => setTab("templates")}>
-                      <BookOpenText className="h-4 w-4" />
+                      <BookOpenTextIcon className="h-4 w-4" />
                       {t("Template library")}
                     </Button>
                     <Button onClick={openManualCreateDialog}>
-                      <Plus className="h-4 w-4" />
+                      <PlusIcon className="h-4 w-4" />
                       {t("Add manual item")}
                     </Button>
                   </>

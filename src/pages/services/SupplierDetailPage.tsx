@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  CalendarDays,
-  ClipboardList,
-  Coins,
-  Pencil,
-  ShoppingCart,
-} from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
@@ -258,7 +251,7 @@ const SupplierDetailPage = () => {
     supplier ? (
       <>
         <Button onClick={handleEdit}>
-          <Pencil className="h-4 w-4" />
+          <PencilIcon className="h-4 w-4" />
           {t("Edit supplier")}
         </Button>
       </>
@@ -275,7 +268,7 @@ const SupplierDetailPage = () => {
         fatalErrorDescription={t("This supplier record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/suppliers-orders")}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeftIcon className="h-4 w-4" />
             {t("Back to suppliers")}
           </Button>
         }
@@ -342,14 +335,14 @@ const SupplierDetailPage = () => {
                 value={<span className="font-mono tabular-nums">{openOrders.length}</span>}
                 unit={ofTotal(String(orders.length))}
                 chart={<Meter part={openOrders.length} total={orders.length} />}
-                icon={ClipboardList}
+                icon={ClipboardTextIcon}
               />
               <MetricTile
                 title={t("Pending Value")}
                 value={
                   <span className="font-mono tabular-nums">{formatSupplierCurrency(pendingValue, supplierCurrency)}</span>
                 }
-                icon={Coins}
+                icon={CoinsIcon}
               />
               <MetricTile
                 title={t("Purchase volume")}
@@ -358,14 +351,14 @@ const SupplierDetailPage = () => {
                     {formatSupplierCurrency(totalOrderValue, supplierCurrency)}
                   </span>
                 }
-                icon={ShoppingCart}
+                icon={ShoppingCartIcon}
               />
               <MetricTile
                 variant="status"
                 title={t("Last order")}
                 value={<span className="font-mono tabular-nums">{formatSupplierDate(lastOrderDate)}</span>}
                 hint={lastOrderDate ? formatTimeAgo(lastOrderDate) : undefined}
-                icon={CalendarDays}
+                icon={CalendarBlankIcon}
               />
             </div>
           ) : undefined
@@ -375,7 +368,7 @@ const SupplierDetailPage = () => {
         fatalErrorDescription={t("This supplier record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/suppliers-orders")}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeftIcon className="h-4 w-4" />
             {t("Back to suppliers")}
           </Button>
         }
@@ -510,7 +503,7 @@ const SupplierDetailPage = () => {
                       description={t("Add contact people for this supplier")}
                       action={
                         <Button variant="outline" onClick={handleEdit}>
-                          <Pencil />
+                          <PencilIcon />
                           {t("Edit supplier")}
                         </Button>
                       }

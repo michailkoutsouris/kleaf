@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
-import { X } from "@/components/ui/phosphor-icons";
+import { XIcon } from "@/components/ui/phosphor-icons";
 import { Toaster } from "@/components/ui/toaster";
 import { onDiscreetOffRequest } from "@/lib/discreet-mode";
 import { setDiscreet } from "@/lib/formats";
@@ -24,7 +24,7 @@ function renderDialog(content: React.ReactNode, { sensitive = false }: { sensiti
           {content}
           <FormDialogFooter>
             <Button variant="outline" onClick={onCancel}>
-              <X />
+              <XIcon />
               Cancel
             </Button>
           </FormDialogFooter>
@@ -77,7 +77,7 @@ describe("a dialog in discreet mode", () => {
             <p>{total ?? "Loading"}</p>
             <FormDialogFooter>
               <Button variant="outline" onClick={onCancel}>
-                <X />
+                <XIcon />
                 Cancel
               </Button>
             </FormDialogFooter>

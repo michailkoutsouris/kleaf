@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { StockFigures } from "@/components/inventory/StockFigures";
-import { ArrowsLeftRight, X } from "@/components/ui/phosphor-icons";
+import { ArrowsLeftRightIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -227,11 +227,11 @@ const StockTransferDialog = ({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <X />
+            <XIcon />
             {t("Cancel")}
           </Button>
           <Button type="button" onClick={() => void submit()} loading={busy} disabled={qty > available}>
-            <ArrowsLeftRight />
+            <ArrowsLeftRightIcon />
             {t("Transfer stock")}
           </Button>
         </FormDialogFooter>

@@ -12,7 +12,7 @@ import {
   DataTableSecondaryText,
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { ShoppingCart } from "@/components/ui/phosphor-icons";
+import { ShoppingCartIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -74,7 +74,7 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
   if (sales.length === 0) {
     return (
       <EmptyState
-        icon={<ShoppingCart />}
+        icon={<ShoppingCartIcon />}
         title={t("No purchase history found for this customer")}
         description={t("Sales will appear here once linked to this customer")}
       />

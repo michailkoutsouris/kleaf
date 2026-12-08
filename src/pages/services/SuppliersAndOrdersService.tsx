@@ -8,14 +8,7 @@ import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
-import {
-  Plus,
-  Clock,
-  Coins,
-  Factory,
-  Mailbox,
-  Upload,
-} from "@/components/ui/phosphor-icons";
+import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import {
   type Bill,
   type InventorySupplier,
@@ -339,7 +332,7 @@ const SuppliersAndOrdersService = () => {
       {activeTab === "suppliers" ? (
         <>
           <Button variant="ghost" onClick={() => setImportOpen(true)}>
-            <Upload className="h-4 w-4" />
+            <UploadIcon className="h-4 w-4" />
             {t("Import")}
           </Button>
           <Button onClick={handleAddSupplier}>
@@ -374,7 +367,7 @@ const SuppliersAndOrdersService = () => {
               variant="status"
               title={t("Total Suppliers")}
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.suppliers)}</span>}
-              icon={Factory}
+              icon={FactoryIcon}
               onSelect={() => showTab("suppliers", [])}
             />
             <MetricTile
@@ -383,7 +376,7 @@ const SuppliersAndOrdersService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeOrders)}</span>}
               unit={ofTotal(formatNumber(metrics.totalOrders))}
               chart={<Meter part={metrics.activeOrders} total={metrics.totalOrders} />}
-              icon={Clock}
+              icon={ClockIcon}
               onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
             />
             <MetricTile
@@ -397,13 +390,13 @@ const SuppliersAndOrdersService = () => {
                 // Orders received in the period, by received date.
                 ...seriesPeriods(metrics.receivedPerDay, { format: (value) => formatNumber(value) }),
               }}
-              icon={Mailbox}
+              icon={MailboxIcon}
               onSelect={() => showTab("orders", [{ id: "status", value: ["received"] }])}
             />
             <MetricTile
               title={t("Pending Value")}
               value={<span className="font-mono tabular-nums">{metrics.pendingValue}</span>}
-              icon={Coins}
+              icon={CoinsIcon}
               onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
             />
           </div>
@@ -434,11 +427,11 @@ const SuppliersAndOrdersService = () => {
                 action={
                   <>
                     <Button variant="outline" onClick={() => setImportOpen(true)}>
-                      <Upload className="h-4 w-4" />
+                      <UploadIcon className="h-4 w-4" />
                       {t("Import")}
                     </Button>
                     <Button onClick={handleAddSupplier}>
-                      <Plus className="h-4 w-4" />
+                      <PlusIcon className="h-4 w-4" />
                       {t("Add Supplier")}
                     </Button>
                   </>
@@ -463,7 +456,7 @@ const SuppliersAndOrdersService = () => {
                 description={t("Create a purchase order once suppliers and items are ready.")}
                 action={
                   <Button onClick={handleAddOrder}>
-                    <Plus className="h-4 w-4" />
+                    <PlusIcon className="h-4 w-4" />
                     {t("New Order")}
                   </Button>
                 }
@@ -494,7 +487,7 @@ const SuppliersAndOrdersService = () => {
                 description={t("Record a bill when it arrives and mark it paid when you pay it.")}
                 action={
                   <Button onClick={handleAddBill}>
-                    <Plus className="h-4 w-4" />
+                    <PlusIcon className="h-4 w-4" />
                     {t("Add Bill")}
                   </Button>
                 }

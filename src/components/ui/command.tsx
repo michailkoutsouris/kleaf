@@ -2,7 +2,7 @@ import * as React from "react";
 import { type DialogProps } from "@radix-ui/react-dialog";
 import { Command as CommandPrimitive } from "cmdk";
 import { GlideHighlight } from "@/components/ui/glide-highlight";
-import { Check, Search } from "@/components/ui/phosphor-icons";
+import { CheckIcon, MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -44,7 +44,7 @@ const CommandInput = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
   <div className="flex items-center border-b border-border px-3" cmdk-input-wrapper="">
-    <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+    <MagnifyingGlassIcon className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
@@ -120,7 +120,7 @@ CommandItem.displayName = CommandPrimitive.Item.displayName;
 
 /** The tick in front of a picker's option: shown on the chosen one, kept as room on the rest. */
 const CommandCheck = ({ checked }: { checked: boolean }) => (
-  <Check aria-hidden className={cn("h-4 w-4 shrink-0", checked ? "opacity-100" : "opacity-0")} />
+  <CheckIcon aria-hidden className={cn("h-4 w-4 shrink-0", checked ? "opacity-100" : "opacity-0")} />
 );
 
 const CommandShortcut = ({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) => {

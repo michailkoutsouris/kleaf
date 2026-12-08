@@ -43,7 +43,7 @@ import {
   PurchaseOrderStatusBadge,
   purchaseOrderStatusLabel,
 } from "@/components/purchase-orders/purchase-order-ui";
-import { PackageCheck, Pencil } from "@/components/ui/phosphor-icons";
+import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -529,14 +529,14 @@ const PurchaseOrdersTable = ({
                 disabled={!canReceive(order)}
                 onClick={() => openReceive(order)}
               >
-                <PackageCheck className="h-4 w-4" />
+                <PackageIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 disabled={!canEdit(order)}
                 onClick={() => onEdit(order)}
               >
-                <Pencil className="h-4 w-4" />
+                <PencilIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <PurchaseOrderActionsMenu
                 order={order}

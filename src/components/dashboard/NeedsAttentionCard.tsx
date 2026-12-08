@@ -1,15 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Package,
-  Coins,
-  CalendarDays,
-  RefreshCw,
-  CheckCircle2,
-  ChevronRight,
-  Handshake,
-  Hourglass,
-} from "@/components/ui/phosphor-icons";
+import { PackageIcon, CoinsIcon, CalendarBlankIcon, ArrowClockwiseIcon, CheckCircleIcon, CaretRightIcon, HandshakeIcon, HourglassIcon } from "@/components/ui/phosphor-icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,14 +23,14 @@ interface Reminder extends AttentionFacts {
   action: { label: string; to: string };
 }
 
-const CATEGORY_META: Record<AttentionCategory, { icon: typeof Package; group: GroupKey }> = {
-  low_stock: { icon: Package, group: "stock" },
-  receivable: { icon: Coins, group: "collect" },
-  bill_due: { icon: Coins, group: "pay" },
-  appointment: { icon: CalendarDays, group: "schedule" },
-  recurring_due: { icon: RefreshCw, group: "pay" },
-  expiring_lot: { icon: Hourglass, group: "stock" },
-  follow_up: { icon: Handshake, group: "schedule" },
+const CATEGORY_META: Record<AttentionCategory, { icon: typeof PackageIcon; group: GroupKey }> = {
+  low_stock: { icon: PackageIcon, group: "stock" },
+  receivable: { icon: CoinsIcon, group: "collect" },
+  bill_due: { icon: CoinsIcon, group: "pay" },
+  appointment: { icon: CalendarBlankIcon, group: "schedule" },
+  recurring_due: { icon: ArrowClockwiseIcon, group: "pay" },
+  expiring_lot: { icon: HourglassIcon, group: "stock" },
+  follow_up: { icon: HandshakeIcon, group: "schedule" },
 };
 
 // What to do about a reminder, in the order money and stock are chased.
@@ -100,7 +91,7 @@ export function NeedsAttentionCard() {
           </div>
         ) : reminders.length === 0 ? (
           <p className="flex items-center gap-2 text-control text-muted-foreground">
-            <CheckCircle2 className="size-4 text-success" aria-hidden />
+            <CheckCircleIcon className="size-4 text-success" aria-hidden />
             {t("All clear — nothing needs your attention.")}
           </p>
         ) : (
@@ -146,7 +137,7 @@ export function NeedsAttentionCard() {
                             <span className="min-w-0 flex-1 truncate text-muted-foreground">
                               {formatAttentionDetail(r, formatAmount, r.detail)}
                             </span>
-                            <ChevronRight
+                            <CaretRightIcon
                               aria-hidden
                               className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
                             />

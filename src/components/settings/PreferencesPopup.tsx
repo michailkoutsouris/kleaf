@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { SlidersHorizontal } from "@/components/ui/phosphor-icons";
+import { SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsRow } from "@/components/ui/settings-panel";
@@ -57,7 +57,7 @@ export function PreferencesPopup() {
     <Dialog>
       <DialogTrigger asChild>
         <Button type="button" variant="ghost" size="icon" aria-label={t("Preferences")}>
-          <SlidersHorizontal aria-hidden="true" />
+          <SlidersHorizontalIcon aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <FormDialogShell

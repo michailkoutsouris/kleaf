@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
-import { X, Check } from "@/components/ui/phosphor-icons";
+import { XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 
 interface StockCountDialogProps {
   open: boolean;
@@ -166,11 +166,11 @@ const StockCountDialog = ({
                 onClick={() => handleOpenChange(false)}
                 disabled={isSubmitting}
               >
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               <Button type="submit" loading={isSubmitting} disabled={isInvalid}>
-                <Check />
+                <CheckIcon />
                 {t("Reconcile Count")}
               </Button>
             </FormDialogFooter>

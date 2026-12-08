@@ -14,7 +14,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Check, Eye, Key, KeyRound, X } from "@/components/ui/phosphor-icons";
+import { CheckIcon, EyeIcon, KeyIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -99,7 +99,7 @@ export function BusinessFileSecuritySection({ api }: { api: KleafDesktop }) {
           )}
         >
           <SectionAction
-            icon={<Key className="h-4 w-4" />}
+            icon={<KeyIcon className="h-4 w-4" />}
             label={t("Change passphrase")}
             onClick={() => setOpen("passphrase")}
           />
@@ -150,7 +150,7 @@ export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
         >
           <SectionAction
             danger
-            icon={<KeyRound className="h-4 w-4" />}
+            icon={<KeyIcon className="h-4 w-4" />}
             label={t("Issue new recovery key")}
             onClick={() => setOpen("recovery")}
           />
@@ -161,7 +161,7 @@ export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
         >
           <SectionAction
             danger
-            icon={<Eye className="h-4 w-4" />}
+            icon={<EyeIcon className="h-4 w-4" />}
             label={t("Reveal database key")}
             onClick={() => setOpen("reveal")}
           />
@@ -181,7 +181,7 @@ export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
 function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => void; busy?: boolean; label?: string }) {
   return (
     <Button variant="outline" onClick={onClose} disabled={busy}>
-      <X className="h-4 w-4" />
+      <XIcon className="h-4 w-4" />
       {label}
     </Button>
   );
@@ -320,7 +320,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
         <Button onClick={() => void submit()} disabled={!current || !next} loading={busy}>
-          <Check className="h-4 w-4" />
+          <CheckIcon className="h-4 w-4" />
           {t("Change passphrase")}
         </Button>
       </FormDialogFooter>
@@ -381,7 +381,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
           <Button onClick={() => void issue()} disabled={!passphrase} loading={busy}>
-            <KeyRound className="h-4 w-4" />
+            <KeyIcon className="h-4 w-4" />
             {t("Issue new recovery key")}
           </Button>
         </FormDialogFooter>
@@ -400,7 +400,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
         <Button holdToConfirm onClick={() => void confirm()} disabled={!stored} loading={busy}>
-          <Check className="h-4 w-4" />
+          <CheckIcon className="h-4 w-4" />
         </Button>
       </FormDialogFooter>
     </FormDialogShell>
@@ -448,7 +448,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
           <Button onClick={() => void reveal()} disabled={!passphrase} loading={busy}>
-            <Eye className="h-4 w-4" />
+            <EyeIcon className="h-4 w-4" />
             {t("Reveal key")}
           </Button>
         </FormDialogFooter>
@@ -519,7 +519,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
         <Button onClick={() => void turnOn()} disabled={!passphrase} loading={busy}>
-          <Check className="h-4 w-4" />
+          <CheckIcon className="h-4 w-4" />
           {t("Turn on")}
         </Button>
       </FormDialogFooter>

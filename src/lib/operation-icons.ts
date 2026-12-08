@@ -1,43 +1,25 @@
-import {
-  RotateCcw,
-  BuildingApartment,
-  CalendarCheck,
-  CalendarGlyph,
-  Car,
-  CashRegister,
-  ChartBar,
-  IdCard,
-  Tag,
-  Handshake,
-  Invoice,
-  MapPin,
-  ShoppingCart,
-  Truck,
-  Users,
-  Warehouse,
-  type LucideIcon,
-} from "@/components/ui/phosphor-icons";
+import { ArrowCounterClockwiseIcon, BuildingApartmentIcon, CalendarCheckIcon, CalendarIcon, CarIcon, CashRegisterIcon, ChartBarIcon, IdentificationCardIcon, TagIcon, HandshakeIcon, InvoiceIcon, MapPinIcon, ShoppingCartIcon, TruckIcon, UsersIcon, WarehouseIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 import { SECTION_IDENTITY_ICONS } from "@/lib/section-icons";
 import type { OperationModuleId } from "@/lib/operation-modules";
 
 const OPERATION_MODULE_ICONS = {
-  accommodation: BuildingApartment,
-  inventory: Warehouse,
+  accommodation: BuildingApartmentIcon,
+  inventory: WarehouseIcon,
   "products-services": SECTION_IDENTITY_ICONS.productsServices,
-  customers: Users,
-  personnel: IdCard,
-  locations: MapPin,
-  sales: ShoppingCart,
-  quotes: Tag,
-  crm: Handshake,
-  invoicing: Invoice,
-  "suppliers-orders": Truck,
-  "register-closure": CashRegister,
-  vehicles: Car,
-  appointments: CalendarCheck,
-  calendar: CalendarGlyph,
-  reports: ChartBar,
-  history: RotateCcw,
-} satisfies Record<OperationModuleId, LucideIcon>;
+  customers: UsersIcon,
+  personnel: IdentificationCardIcon,
+  locations: MapPinIcon,
+  sales: ShoppingCartIcon,
+  quotes: TagIcon,
+  crm: HandshakeIcon,
+  invoicing: InvoiceIcon,
+  "suppliers-orders": TruckIcon,
+  "register-closure": CashRegisterIcon,
+  vehicles: CarIcon,
+  appointments: CalendarCheckIcon,
+  calendar: CalendarIcon,
+  reports: ChartBarIcon,
+  history: ArrowCounterClockwiseIcon,
+} satisfies Record<OperationModuleId, PhosphorIcon>;
 
 export { OPERATION_MODULE_ICONS };

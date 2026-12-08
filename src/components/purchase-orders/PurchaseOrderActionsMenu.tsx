@@ -1,14 +1,7 @@
 import { type ComponentType } from "react";
 
 import { ACTION_TONES, ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  PackageCheck,
-  PaperPlaneRight,
-  ShieldCheck,
-  Trash2,
-} from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CheckCircleIcon, PackageIcon, PaperPlaneRightIcon, ShieldCheckIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { purchaseOrderStatusLabel } from "@/components/purchase-orders/purchase-order-ui";
 import { t } from "@/lib/i18n";
 import type {
@@ -40,35 +33,35 @@ const STATUS_ACTIONS: Array<{
 }> = [
   {
     target: "pending",
-    icon: PaperPlaneRight,
+    icon: PaperPlaneRightIcon,
     color: "warning",
     title: "Mark as pending",
     description: "Move the order into the pending queue.",
   },
   {
     target: "approved",
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     color: "success",
     title: "Mark as approved",
     description: "Approve the order so it can be placed and received.",
   },
   {
     target: "ordered",
-    icon: PaperPlaneRight,
+    icon: PaperPlaneRightIcon,
     color: "info",
     title: "Mark as ordered",
     description: "Record that the order was placed with the supplier.",
   },
   {
     target: "closed",
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     color: "info",
     title: "Close order",
     description: "Close a fully received order.",
   },
   {
     target: "draft",
-    icon: ArrowLeft,
+    icon: ArrowLeftIcon,
     color: "neutral",
     title: "Return to draft",
     description: "Send the order back to draft for edits.",
@@ -96,7 +89,7 @@ export function purchaseOrderActions(
     ? [
         {
           key: "approve",
-          icon: ShieldCheck,
+          icon: ShieldCheckIcon,
           accent: ACTION_TONES.success,
           title: t("Approve order"),
           description: t(
@@ -110,7 +103,7 @@ export function purchaseOrderActions(
         },
         {
           key: "receive",
-          icon: PackageCheck,
+          icon: PackageIcon,
           accent: ACTION_TONES.neutral,
           title: t("Receive items"),
           description: t("Record received quantities and add the stock."),
@@ -139,7 +132,7 @@ export function purchaseOrderActions(
     ? [
         {
           key: "remove",
-          icon: Trash2,
+          icon: TrashIcon,
           accent: ACTION_TONES.danger,
           title: order.status === "draft" ? t("Delete") : t("Cancel Order"),
           description:

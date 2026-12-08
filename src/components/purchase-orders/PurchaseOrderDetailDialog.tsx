@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FlowArrow, PackageCheck, X } from "@/components/ui/phosphor-icons";
+import { FlowArrowIcon, PackageIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -160,7 +160,7 @@ export function PurchaseOrderDetailDialog({
     {
       id: "actions",
       label: t("Actions"),
-      icon: FlowArrow,
+      icon: FlowArrowIcon,
       menu: { sections: orderActions.sections, onAction: orderActions.run, disabled: busy },
     },
     paymentSidecarAction(billFromOrder(view), payment),
@@ -270,12 +270,12 @@ export function PurchaseOrderDetailDialog({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            <X />
+            <XIcon />
             {t("Close")}
           </Button>
           {canReceive ? (
             <Button type="button" onClick={() => onReceive(view)}>
-              <PackageCheck />
+              <PackageIcon />
               {t("Receive items")}
             </Button>
           ) : null}

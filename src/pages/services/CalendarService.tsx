@@ -41,13 +41,7 @@ import {
   type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
 import { FieldToggle } from "@/components/ui/field";
-import {
-  CalendarGlyph,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  RotateCcw,
-} from "@/components/ui/phosphor-icons";
+import { CalendarIcon, CaretLeftIcon, CaretRightIcon, DownloadIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StaleDataNotice } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
@@ -384,11 +378,11 @@ const CalendarService = () => {
   useSetPageActions(
     <div className="flex items-center gap-2">
       <Button type="button" variant="ghost" onClick={() => setLocalCalendarsOpen(true)}>
-        <CalendarGlyph />
+        <CalendarIcon />
         {t("Local calendars")}
       </Button>
       <Button type="button" variant="ghost" onClick={() => setExportOpen(true)}>
-        <Download />
+        <DownloadIcon />
         {t("Export Calendar")}
       </Button>
       <Button onClick={() => openAddEvent()}>
@@ -433,7 +427,7 @@ const CalendarService = () => {
                 </FieldToggle>
                 {hasLayoutOverrides ? (
                   <Button type="button" variant="outline" size="sm" onClick={resetLayout}>
-                    <RotateCcw />
+                    <ArrowCounterClockwiseIcon />
                     {t("Reset layout")}
                   </Button>
                 ) : null}
@@ -452,7 +446,7 @@ const CalendarService = () => {
                 aria-label={t("Previous")}
                 onClick={() => navigateCalendar("prev")}
               >
-                <ChevronLeft />
+                <CaretLeftIcon />
               </Button>
               <Button type="button" variant="outline" onClick={() => navigateCalendar("today")}>
                 {t("Today")}
@@ -464,7 +458,7 @@ const CalendarService = () => {
                 aria-label={t("Next")}
                 onClick={() => navigateCalendar("next")}
               >
-                <ChevronRight />
+                <CaretRightIcon />
               </Button>
             </div>
             {/* The period's title opens a calendar: pick any day to go to it. */}

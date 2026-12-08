@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { ACTION_TONES } from "@/components/ui/actions-menu";
 import { FieldSection } from "@/components/ui/field";
-import { Download, FileText, TableChart, X } from "@/components/ui/phosphor-icons";
+import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
@@ -26,9 +26,9 @@ import {
 import { type ReportPdfSection, downloadReportPdf } from "@/components/reports/ReportPdf";
 
 type ExportFormat = "pdf" | "csv";
-const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; icon: typeof FileText }> = [
-  { value: "pdf", title: "PDF document", subtitle: "Print-ready report with chart and table", icon: FileText },
-  { value: "csv", title: "CSV spreadsheet", subtitle: "Raw rows for a spreadsheet", icon: TableChart },
+const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; icon: typeof FileTextIcon }> = [
+  { value: "pdf", title: "PDF document", subtitle: "Print-ready report with chart and table", icon: FileTextIcon },
+  { value: "csv", title: "CSV spreadsheet", subtitle: "Raw rows for a spreadsheet", icon: TableIcon },
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -149,7 +149,7 @@ export function ExportReportsDialog({
         contentClassName="sm:max-w-lg"
       >
         {noneSaved ? (
-          <EmptyState density="compact" icon={<Download />} title={t("Save a report first to export it.")} />
+          <EmptyState density="compact" icon={<DownloadIcon />} title={t("Save a report first to export it.")} />
         ) : (
           <div>
             <FieldSection title={t("Format")} stacked>
@@ -183,11 +183,11 @@ export function ExportReportsDialog({
 
         <FormDialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            <X />
+            <XIcon />
             {t("Cancel")}
           </Button>
           <Button onClick={runExport} loading={busy} disabled={noneSaved || chosen.length === 0}>
-            <Download />
+            <DownloadIcon />
             {t("Export")}
           </Button>
         </FormDialogFooter>

@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { Pencil, Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { PencilIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -84,7 +84,7 @@ export function TaxSettingsCard() {
         description={t("Each tax with its rate and the note printed on documents. A new rate applies to new sales only.")}
         actions={
           <Button variant="ghost" onClick={() => setCode({ record: null })}>
-            <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax code")} showLabelOnMobile />
+            <SettingsButtonContent icon={<PlusIcon className="h-4 w-4" />} label={t("Add tax code")} showLabelOnMobile />
           </Button>
         }
       >
@@ -103,7 +103,7 @@ export function TaxSettingsCard() {
                 ])}
               >
                 <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setCode({ record: entry })}>
-                  <Pencil className="h-4 w-4" />
+                  <PencilIcon className="h-4 w-4" />
                 </Button>
               </SettingsRow>
             );
@@ -117,7 +117,7 @@ export function TaxSettingsCard() {
         description={t("The taxes a line carries together. Catalog items, customers and sale lines pick a group.")}
         actions={
           <Button variant="ghost" onClick={() => setGroup({ record: null })}>
-            <SettingsButtonContent icon={<Plus className="h-4 w-4" />} label={t("Add tax group")} showLabelOnMobile />
+            <SettingsButtonContent icon={<PlusIcon className="h-4 w-4" />} label={t("Add tax group")} showLabelOnMobile />
           </Button>
         }
       >
@@ -139,7 +139,7 @@ export function TaxSettingsCard() {
                 ])}
               >
                 <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setGroup({ record: entry })}>
-                  <Pencil className="h-4 w-4" />
+                  <PencilIcon className="h-4 w-4" />
                 </Button>
               </SettingsRow>
             );
@@ -198,11 +198,11 @@ function DialogButtons({ busy, isNew, addLabel, onClose }: { busy: boolean; isNe
   return (
     <FormDialogFooter>
       <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-        <X />
+        <XIcon />
         {t("Cancel")}
       </Button>
       <Button type="submit" loading={busy}>
-        {isNew ? <Plus /> : <Save />}
+        {isNew ? <PlusIcon /> : <FloppyDiskIcon />}
         {isNew ? addLabel : t("Save changes")}
       </Button>
     </FormDialogFooter>

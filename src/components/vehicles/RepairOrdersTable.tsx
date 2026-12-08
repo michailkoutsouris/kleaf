@@ -10,7 +10,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
 } from "@tanstack/react-table";
-import { Invoice, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
+import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -286,7 +286,7 @@ const RepairOrdersTable = ({
                   onClick={() => onSendForInvoicing(order)}
                   disabled={acting}
                 >
-                  <Invoice className="h-4 w-4" />
+                  <InvoiceIcon className="h-4 w-4" />
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton
@@ -294,7 +294,7 @@ const RepairOrdersTable = ({
                 onClick={() => onEdit(order)}
                 disabled={closed}
               >
-                <Pencil className="h-4 w-4" />
+                <PencilIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Delete")}
@@ -302,7 +302,7 @@ const RepairOrdersTable = ({
                 onClick={() => remove.ask(order)}
                 disabled={closed}
               >
-                <Trash2 className="h-4 w-4" />
+                <TrashIcon className="h-4 w-4" />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

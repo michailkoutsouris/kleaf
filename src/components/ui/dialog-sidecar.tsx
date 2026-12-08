@@ -9,7 +9,7 @@ import {
   restoreDialogFocus,
 } from "@/components/ui/dialog";
 import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { useReturnFocus } from "@/components/ui/return-focus";
 import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
@@ -379,7 +379,7 @@ export function DialogSidecarHost({
           {actions.length > 0 && !secondaryOpen ? (
             <div className="kleaf-sidecar-actions order-1 flex shrink-0 flex-row flex-wrap items-center justify-center gap-2 xl:order-2 xl:w-56 xl:flex-col xl:items-stretch">
               {actions.map((action) => {
-                const Mark = action.menu ? ChevronDown : Plus;
+                const Mark = action.menu ? CaretDownIcon : PlusIcon;
                 const button = (
                   <Button
                     key={action.id}
@@ -459,7 +459,7 @@ export function DialogSidecarHost({
                   : "pointer-events-none scale-90 opacity-0",
               )}
             >
-              <ChevronLeft className="h-5 w-5" />
+              <CaretLeftIcon className="h-5 w-5" />
             </button>
             {/* Right edge */}
             <div
@@ -480,7 +480,7 @@ export function DialogSidecarHost({
                   : "pointer-events-none scale-90 opacity-0",
               )}
             >
-              <ChevronRight className="h-5 w-5" />
+              <CaretRightIcon className="h-5 w-5" />
             </button>
           </>
         ) : null}

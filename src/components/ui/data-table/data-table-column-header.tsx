@@ -1,11 +1,7 @@
 import type { Column } from "@tanstack/react-table";
 import type * as React from "react";
 
-import {
-  ChevronDown,
-  ChevronsUpDown,
-  ChevronUp,
-} from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, CaretUpDownIcon, CaretUpIcon } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
 
 /* ── Column header, adapted ────────────────────────────────────────────
@@ -54,11 +50,11 @@ export function DataTableColumnHeader<TData, TValue>({
     >
       {label}
       {sorted === "desc" ? (
-        <ChevronDown />
+        <CaretDownIcon />
       ) : sorted === "asc" ? (
-        <ChevronUp />
+        <CaretUpIcon />
       ) : (
-        <ChevronsUpDown className="opacity-45" />
+        <CaretUpDownIcon className="opacity-45" />
       )}
     </button>
   );

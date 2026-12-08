@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
-import { ArrowLeft, FileSearch, Home } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, FileMagnifyingGlassIcon, HouseIcon } from "@/components/ui/phosphor-icons";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
@@ -22,7 +22,7 @@ const NotFound = () => {
       title={t("Page not found")}
       width="narrow"
       showFatalError
-      fatalErrorIcon={<FileSearch />}
+      fatalErrorIcon={<FileMagnifyingGlassIcon />}
       fatalErrorTitle={t("Page not found")}
       fatalErrorDescription={
         <span className="break-all font-mono text-xs">{location.pathname}</span>
@@ -30,12 +30,12 @@ const NotFound = () => {
       fatalErrorAction={
         <>
           <Button variant="outline" onClick={() => navigate(-1)}>
-            <ArrowLeft />
+            <ArrowLeftIcon />
             {t("Go Back")}
           </Button>
           <Button asChild>
             <Link to="/dashboard">
-              <Home />
+              <HouseIcon />
               {t("Return to Home")}
             </Link>
           </Button>

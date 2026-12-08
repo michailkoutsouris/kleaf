@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { countries } from "country-data-list";
-import { ChevronDown, Globe } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, GlobeIcon } from "@/components/ui/phosphor-icons";
 import { CountryFlag } from "@/components/ui/country-flag";
 
 import { CommandCheck, CommandGroup, CommandItem } from "@/components/ui/command";
@@ -180,13 +180,13 @@ const CountryDropdownComponent = (
               ) : null}
             </div>
           ) : slim ? (
-            <Globe className="h-4 w-4 text-muted-foreground" />
+            <GlobeIcon className="h-4 w-4 text-muted-foreground" />
           ) : (
             <span className="truncate text-subtle">
               {resolvedPlaceholder}
             </span>
           )}
-          <ChevronDown className={FIELD_TRIGGER_ICON_CLASS} />
+          <CaretDownIcon className={FIELD_TRIGGER_ICON_CLASS} />
         </button>
       }
       filter={filterCountryOption}
@@ -204,7 +204,7 @@ const CountryDropdownComponent = (
           >
             <CommandCheck checked={!selectedCountry} />
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <GlobeIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="truncate">{resolvedClearLabel}</span>
             </div>
           </CommandItem>

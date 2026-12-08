@@ -5,7 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, ArrowRight, Eye, Upload, X } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StepProgress } from "@/components/ui/steps";
@@ -353,7 +353,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
       }}
       disabled={busy}
     >
-      <ArrowLeft />
+      <ArrowLeftIcon />
       {t("Back")}
     </Button>
   );
@@ -527,22 +527,22 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
         <FormDialogFooter>
           {step > 1 ? back : null}
           <Button variant="outline" onClick={close} disabled={busy}>
-            <X />
+            <XIcon />
             {t("Cancel")}
           </Button>
           {step === 1 ? (
             <Button onClick={leaveFileStep}>
-              <ArrowRight />
+              <ArrowRightIcon />
               {t("Continue")}
             </Button>
           ) : step === 2 ? (
             <Button onClick={() => void showPreview()} loading={busy}>
-              <Eye />
+              <EyeIcon />
               {t("Preview")}
             </Button>
           ) : (
             <Button onClick={() => void runImport()} loading={busy} disabled={!preview || preview.errors.length > 0 || preview.records.length === 0}>
-              <Upload />
+              <UploadIcon />
               {t("Import")}
             </Button>
           )}

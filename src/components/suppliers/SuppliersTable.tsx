@@ -11,7 +11,7 @@ import {
   type ColumnFiltersState,
 } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
-import { ClipboardList, Pencil, Trash2 } from "@/components/ui/phosphor-icons";
+import { ClipboardTextIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { LocalAvatarImage } from "@/components/profile-avatar/LocalAvatarImage";
@@ -330,13 +330,13 @@ const SuppliersTable = ({
                 onClick={() => setHistorySupplier(supplier)}
                 aria-label={t("Orders")}
               >
-                <ClipboardList className="h-4 w-4" />
+                <ClipboardTextIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 onClick={() => onEdit(supplier)}
                 aria-label={t("Edit supplier")}
               >
-                <Pencil className="h-4 w-4" />
+                <PencilIcon className="h-4 w-4" />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 tone="danger"
@@ -345,7 +345,7 @@ const SuppliersTable = ({
                 }
                 aria-label={t("Delete supplier")}
               >
-                <Trash2 className="h-4 w-4" />
+                <TrashIcon className="h-4 w-4" />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

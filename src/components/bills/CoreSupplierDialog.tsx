@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
-import { Plus, Save, X } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
@@ -279,11 +279,11 @@ const CoreSupplierDialog = ({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="submit" loading={isSubmitting}>
-              {isEditMode ? <Save /> : <Plus />}
+              {isEditMode ? <FloppyDiskIcon /> : <PlusIcon />}
               {isEditMode ? t("Update Supplier") : t("Add Supplier")}
             </Button>
           </FormDialogFooter>

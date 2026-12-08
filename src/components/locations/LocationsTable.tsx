@@ -21,19 +21,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from "@/components/ui/context-menu";
-import {
-  Building2,
-  BuildingApartment,
-  Car,
-  Copy,
-  MapPin,
-  Pencil,
-  Phone,
-  Star,
-  Storefront,
-  Trash2,
-  Warehouse,
-} from "@/components/ui/phosphor-icons";
+import { BuildingsIcon, BuildingApartmentIcon, CarIcon, CopyIcon, MapPinIcon, PencilIcon, PhoneIcon, StarIcon, StorefrontIcon, TrashIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction, toastLinks } from "@/lib/toast-actions";
@@ -74,12 +62,12 @@ const TYPE_CHIP: Record<
   LocationType,
   { icon: ComponentType<{ className?: string }> }
 > = {
-  warehouse: { icon: Warehouse },
-  store: { icon: Storefront },
-  office: { icon: Building2 },
-  garage: { icon: Car },
-  site: { icon: MapPin },
-  other: { icon: BuildingApartment },
+  warehouse: { icon: WarehouseIcon },
+  store: { icon: StorefrontIcon },
+  office: { icon: BuildingsIcon },
+  garage: { icon: CarIcon },
+  site: { icon: MapPinIcon },
+  other: { icon: BuildingApartmentIcon },
 };
 
 /* ── Main table: the list recipe (DESIGN.md). The page owns the empty
@@ -151,7 +139,7 @@ const LocationsTable = ({
             <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>
             {/* The one accent in the list: the location new records start from. */}
             {row.original.isDefault ? (
-              <Badge icon={Star}>{t("Default")}</Badge>
+              <Badge icon={StarIcon}>{t("Default")}</Badge>
             ) : null}
           </span>
         ),
@@ -250,7 +238,7 @@ const LocationsTable = ({
             aria-label={t("Edit location")}
             onClick={() => onEdit(row.original)}
           >
-            <Pencil className="h-4 w-4" />
+            <PencilIcon className="h-4 w-4" />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             tone="danger"
@@ -259,7 +247,7 @@ const LocationsTable = ({
               setDeleteDialog({ open: true, location: row.original })
             }
           >
-            <Trash2 className="h-4 w-4" />
+            <TrashIcon className="h-4 w-4" />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),
@@ -300,7 +288,7 @@ const LocationsTable = ({
         rowContextMenu={(location) => (
           <>
             <ContextMenuItem onSelect={() => onEdit(location)}>
-              <Pencil className="h-4 w-4" />
+              <PencilIcon className="h-4 w-4" />
               {t("Edit location")}
             </ContextMenuItem>
             <ContextMenuSeparator />
@@ -308,7 +296,7 @@ const LocationsTable = ({
               <ContextMenuItem
                 onSelect={() => void copyToClipboard(location.code ?? "")}
               >
-                <Copy className="h-4 w-4" />
+                <CopyIcon className="h-4 w-4" />
                 {t("Copy ID")}
                 <span className="ml-auto font-mono text-xs text-muted-foreground">
                   {location.code}
@@ -318,14 +306,14 @@ const LocationsTable = ({
             <ContextMenuItem
               onSelect={() => void copyToClipboard(location.name)}
             >
-              <Copy className="h-4 w-4" />
+              <CopyIcon className="h-4 w-4" />
               {t("Copy name")}
             </ContextMenuItem>
             {location.phone ? (
               <ContextMenuItem
                 onSelect={() => void copyToClipboard(location.phone ?? "")}
               >
-                <Phone className="h-4 w-4" />
+                <PhoneIcon className="h-4 w-4" />
                 {t("Copy phone")}
               </ContextMenuItem>
             ) : null}
@@ -335,7 +323,7 @@ const LocationsTable = ({
                 className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 onSelect={() => setDeleteDialog({ open: true, location })}
               >
-                <Trash2 className="h-4 w-4" />
+                <TrashIcon className="h-4 w-4" />
                 {t("Delete location")}
               </ContextMenuItem>
             </>

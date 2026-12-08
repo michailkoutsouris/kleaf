@@ -4,7 +4,7 @@ import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
-import { Plus, FileText, CheckCircle2 } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
 import { type Booking, mapConvexBooking } from "@/lib/storage";
 import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
@@ -116,7 +116,7 @@ const AccommodationService = () => {
                 // Bookings made in the period, by booking date.
                 ...seriesPeriods(bookingSeries.byDay, { format: (value) => formatNumber(value) }),
               }}
-              icon={FileText}
+              icon={FileTextIcon}
               onSelect={() => setFilterRequest([])}
             />
             <MetricTile
@@ -125,7 +125,7 @@ const AccommodationService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.confirmedBookings)}</span>}
               unit={ofTotal(formatNumber(metrics.totalBookings))}
               chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
-              icon={CheckCircle2}
+              icon={CheckCircleIcon}
               onSelect={() => setFilterRequest([])}
             />
           </div>
@@ -139,7 +139,7 @@ const AccommodationService = () => {
             description={t("Add your first booking to start tracking guest stays and revenue.")}
             action={
               <Button onClick={handleAddBooking}>
-                <Plus />
+                <PlusIcon />
                 {t("Add Booking")}
               </Button>
             }

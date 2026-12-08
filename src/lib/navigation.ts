@@ -2,13 +2,13 @@
 // away. Groups and their items are ordered by how often a small business
 // reaches for them (selling first, setup-like records last). Labels are
 // translation keys.
-import { Home, type LucideIcon } from "@/components/ui/phosphor-icons";
+import { HouseIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 
 export type NavItem = {
   path: string;
   label: string;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   /** Older addresses of the same page. */
   aliases?: string[];
 };
@@ -25,7 +25,7 @@ export const DASHBOARD_PATH = "/dashboard";
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: "home",
-    items: [{ path: DASHBOARD_PATH, label: "Dashboard", icon: Home }],
+    items: [{ path: DASHBOARD_PATH, label: "Dashboard", icon: HouseIcon }],
   },
   {
     id: "sales",

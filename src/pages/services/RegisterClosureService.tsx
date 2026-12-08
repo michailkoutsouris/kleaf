@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import {
-  AlertTriangle,
-  Banknote,
-  CreditCard,
-  Download,
-  Coins,
-  Plus,
-  type LucideIcon,
-} from "@/components/ui/phosphor-icons";
+import { WarningIcon, MoneyIcon, CreditCardIcon, DownloadIcon, CoinsIcon, PlusIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
 import RegisterClosuresTable from "@/components/register-closure/RegisterClosuresTable";
 import RegisterClosureDialog, {
@@ -43,7 +35,7 @@ interface RegisterClosureMetricProjection {
     | "totalCashMismatch";
   title: string;
   value: string;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   variant: MetricVariant;
   /** The all-time view; the tile also cycles through the last day, 7 and 30 days of `series`. */
   hint?: MetricView["hint"];
@@ -204,7 +196,7 @@ const RegisterClosureService = () => {
   useSetPageActions(
     <>
       <Button variant="ghost" onClick={handleExportCsv} disabled={closures.length === 0}>
-        <Download />
+        <DownloadIcon />
         {t("Export CSV")}
       </Button>
       <Button onClick={handleAddClosure}>
@@ -268,7 +260,7 @@ const RegisterClosureService = () => {
       hint: t("Closed {{count}} of 7 days").replace("{{count}}", String(closedDays.filter(Boolean).length)),
       chart: <DayChecks days={closedDays} />,
       series: series.declared,
-      icon: Coins,
+      icon: CoinsIcon,
     },
     {
       key: "totalCardSales",
@@ -285,7 +277,7 @@ const RegisterClosureService = () => {
         />
       ),
       series: series.card,
-      icon: CreditCard,
+      icon: CreditCardIcon,
     },
     {
       key: "totalCashSales",
@@ -295,7 +287,7 @@ const RegisterClosureService = () => {
       unit: ofTotal(formatMetricAmount(tenderTotal)),
       chart: <Meter part={metrics.totalCashSales} total={tenderTotal} />,
       series: series.cash,
-      icon: Banknote,
+      icon: MoneyIcon,
     },
     {
       key: "totalCashMismatch",
@@ -310,7 +302,7 @@ const RegisterClosureService = () => {
       })),
       series: series.mismatch,
       dayChart: "bars",
-      icon: AlertTriangle,
+      icon: WarningIcon,
     },
   ];
 
@@ -359,7 +351,7 @@ const RegisterClosureService = () => {
             )}
             action={
               <Button onClick={handleAddClosure}>
-                <Plus />
+                <PlusIcon />
                 {t("Add Closure")}
               </Button>
             }

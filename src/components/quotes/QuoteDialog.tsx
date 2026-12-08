@@ -17,13 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { MoneyInput } from "@/components/ui/money-input";
-import {
-  Plus,
-  Save,
-  SlidersHorizontal,
-  Trash2,
-  X,
-} from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -533,7 +527,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                             data-state={row.showMore ? "on" : "off"}
                             onClick={() => updateRow(index, { showMore: !row.showMore })}
                           >
-                            <SlidersHorizontal />
+                            <SlidersHorizontalIcon />
                           </Button>
                           <Button
                             type="button"
@@ -543,7 +537,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                             className="kleaf-dialog-danger-action"
                             aria-label={t("Remove line")}
                           >
-                            <Trash2 />
+                            <TrashIcon />
                           </Button>
                         </LineItemActions>
                       </LineItemFields>
@@ -595,7 +589,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                 disabled={!hasCatalog}
                 onClick={() => setRows((cur) => [...cur, { ...emptyLine }])}
               >
-                <Plus />
+                <PlusIcon />
                 {t("Add line")}
               </Button>
               {hasCatalog ? (
@@ -624,11 +618,11 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button type="button" onClick={() => void submit()} loading={busy}>
-              {quote ? <Save /> : <Plus />}
+              {quote ? <FloppyDiskIcon /> : <PlusIcon />}
               {quote ? t("Save changes") : t("Create quote")}
             </Button>
           </FormDialogFooter>

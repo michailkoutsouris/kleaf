@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 
-import { ChevronRight } from "@/components/ui/phosphor-icons";
+import { CaretRightIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageHeading } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,7 @@ const Breadcrumbs = ({ items, className }: { items: Crumb[]; className?: string 
         const current = index === items.length - 1;
         return (
           <li key={index} className={cn("flex items-center gap-1.5", current ? "min-w-0" : "shrink-0")}>
-            {index > 0 ? <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground/70" /> : null}
+            {index > 0 ? <CaretRightIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground/70" /> : null}
             {item.to && !current ? (
               <Link to={item.to} className="rounded-sm font-medium text-muted-foreground hover:text-foreground">
                 {item.label}

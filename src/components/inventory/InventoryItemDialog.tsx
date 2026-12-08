@@ -47,7 +47,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { Plus, Save, Trash2, Star, X } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, TrashIcon, StarIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { sanitizeText } from "@/lib/sanitize";
@@ -1063,7 +1063,7 @@ const InventoryItemDialog = ({
                     onClick={handleAddSupplier}
                     disabled={availableSuppliers.length === 0}
                   >
-                    <Plus />
+                    <PlusIcon />
                     {t("Add Supplier")}
                   </Button>
                 }
@@ -1092,7 +1092,7 @@ const InventoryItemDialog = ({
                       <p className="flex items-center gap-2 text-control font-medium text-foreground">
                         {t("Supplier")} #{index + 1}
                         {supplier.isPreferred && (
-                          <Badge icon={Star} variant="default">
+                          <Badge icon={StarIcon} variant="default">
                             {t("Preferred")}
                           </Badge>
                         )}
@@ -1103,7 +1103,7 @@ const InventoryItemDialog = ({
                         onClick={() => handleRemoveSupplier(index)}
                         aria-label={t("Remove supplier")}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <TrashIcon className="h-4 w-4" />
                       </DataTableIconActionButton>
                     </div>
 
@@ -1268,7 +1268,7 @@ const InventoryItemDialog = ({
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-              <X />
+              <XIcon />
               {t("Cancel")}
             </Button>
             <Button
@@ -1277,7 +1277,7 @@ const InventoryItemDialog = ({
               loading={isSubmitting}
               disabled={isLoadingDetails}
             >
-              {item ? <Save /> : <Plus />}
+              {item ? <FloppyDiskIcon /> : <PlusIcon />}
               {item ? t("Update Item") : t("Add Item")}
             </Button>
           </FormDialogFooter>

@@ -16,7 +16,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { Save, Trash2, X } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -343,16 +343,16 @@ export default function ClosureDialog({
                   className="mr-auto text-destructive hover:text-destructive"
                   onClick={() => setDeleteOpen(true)}
                 >
-                  <Trash2 />
+                  <TrashIcon />
                   {t("Delete")}
                 </Button>
               ) : null}
               <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                <X />
+                <XIcon />
                 {t("Cancel")}
               </Button>
               <Button type="button" onClick={() => void submit()} loading={submitting}>
-                <Save />
+                <FloppyDiskIcon />
                 {t("Save")}
               </Button>
             </FormDialogFooter>

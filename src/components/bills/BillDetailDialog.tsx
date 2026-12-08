@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { X } from "@/components/ui/phosphor-icons";
+import { XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -232,7 +232,7 @@ export function BillDetailDialog({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            <X />
+            <XIcon />
             {t("Close")}
           </Button>
         </FormDialogFooter>

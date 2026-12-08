@@ -42,15 +42,7 @@ import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import {
-  ArrowRight,
-  CheckCircle2,
-  FileText,
-  PaperPlaneRight,
-  Pencil,
-  Plus,
-  Trash2,
-} from "@/components/ui/phosphor-icons";
+import { ArrowRightIcon, CheckCircleIcon, FileTextIcon, PaperPlaneRightIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -400,7 +392,7 @@ const QuotesService = () => {
                 disabled={!editable}
                 onClick={() => setDialog({ open: true, quote })}
               >
-                <Pencil />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 tone="danger"
@@ -408,7 +400,7 @@ const QuotesService = () => {
                 disabled={quote.status === "accepted"}
                 onClick={() => setPendingDelete(quote)}
               >
-                <Trash2 />
+                <TrashIcon />
               </DataTableIconActionButton>
               <QuoteActionsMenu
                 quote={quote}
@@ -469,7 +461,7 @@ const QuotesService = () => {
                   ]}
                 />
               }
-              icon={FileText}
+              icon={FileTextIcon}
               onSelect={() => quoteTable.resetColumnFilters()}
             />
             <MetricTile
@@ -478,7 +470,7 @@ const QuotesService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.open} total={metrics.total} />}
-              icon={PaperPlaneRight}
+              icon={PaperPlaneRightIcon}
               onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
             />
             <MetricTile
@@ -487,13 +479,13 @@ const QuotesService = () => {
               value={<span className="font-mono tabular-nums">{formatNumber(metrics.accepted)}</span>}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.accepted} total={metrics.total} tone="success" />}
-              icon={CheckCircle2}
+              icon={CheckCircleIcon}
               onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["accepted"] }])}
             />
             <MetricTile
               title={t("Open value")}
               value={<span className="font-mono tabular-nums">{metrics.openValue}</span>}
-              icon={ArrowRight}
+              icon={ArrowRightIcon}
               onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
             />
           </div>
@@ -507,7 +499,7 @@ const QuotesService = () => {
             description={t("Create your first quote to send a customer a price offer.")}
             action={
               <Button onClick={handleNew}>
-                <Plus />
+                <PlusIcon />
                 {t("New quote")}
               </Button>
             }

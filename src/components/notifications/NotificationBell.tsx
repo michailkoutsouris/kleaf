@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Bell } from "@/components/ui/phosphor-icons";
+import { BellIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -37,7 +37,7 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
         tooltip={t("Notifications")}
         onClick={onClick}
       >
-        <Bell aria-hidden="true" className="size-4 shrink-0" />
+        <BellIcon aria-hidden="true" className="size-4 shrink-0" />
         {unread > 0 ? (
           <span
             aria-hidden="true"
