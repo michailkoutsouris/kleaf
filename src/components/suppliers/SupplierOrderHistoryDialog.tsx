@@ -1,11 +1,5 @@
 import { useMemo } from "react";
-import {
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { BillStatusBadge } from "@/components/bills/ExpensePayment";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
@@ -18,9 +12,7 @@ import {
   DataTableNumericText,
 } from "@/components/ui/data-table-content";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import "@/components/ui/data-table/types";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -110,78 +102,56 @@ function SupplierOrdersTable({
       {
         id: "id",
         accessorKey: "id",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Order #")} />,
         cell: ({ row }) => <DataTableCodeText className="text-foreground">{row.original.id}</DataTableCodeText>,
         meta: { label: t("Order #") },
       },
       {
         id: "orderDate",
         accessorFn: (order) => order.orderDate ?? "",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Date")} />,
         cell: ({ row }) => <DataTableDateText>{formatSupplierDate(row.original.orderDate)}</DataTableDateText>,
         meta: { label: t("Date") },
       },
       {
         id: "items",
         accessorFn: (order) => order.itemCount || 0,
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Items")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableNumericText>{row.original.itemCount || 0}</DataTableNumericText>
-          </div>
+          <DataTableNumericText>{row.original.itemCount || 0}</DataTableNumericText>
         ),
-        meta: { label: t("Items") },
+        meta: { label: t("Items"), align: "right" },
       },
       {
         id: "status",
         accessorKey: "status",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Status")} />,
         cell: ({ row }) => <PurchaseOrderStatusBadge status={row.original.status} />,
         meta: { label: t("Status") },
       },
       {
         id: "payment",
         accessorKey: "paymentStatus",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Payment")} />,
         cell: ({ row }) => <BillStatusBadge status={PAYMENT_STATUS[row.original.paymentStatus] ?? "unpaid"} />,
         meta: { label: t("Payment") },
       },
       {
         id: "total",
         accessorFn: (order) => Number(order.total ?? 0),
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Total")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {formatMoney(Number(row.original.total ?? 0), row.original.currency || supplierCurrency)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>
+            {formatMoney(Number(row.original.total ?? 0), row.original.currency || supplierCurrency)}
+          </DataTableAmountText>
         ),
-        meta: { label: t("Total") },
+        meta: { label: t("Total"), align: "right" },
       },
     ],
     [supplierCurrency],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: orders,
     columns,
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "orderDate", desc: true }],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   if (orders.length === 0 && !loading) {
@@ -195,14 +165,7 @@ function SupplierOrdersTable({
     );
   }
 
-  return (
-    <DataTable
-      table={table}
-      summaryLabel={t("orders")}
-      loading={loading}
-      hidePagination={orders.length <= DEFAULT_TABLE_PAGE_SIZE}
-    />
-  );
+  return <DataTable table={table} summaryLabel={t("orders")} loading={loading} />;
 }
 
 export { SupplierOrderHistoryDialog, SupplierOrdersTable };

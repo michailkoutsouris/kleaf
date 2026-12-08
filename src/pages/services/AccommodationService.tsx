@@ -145,7 +145,7 @@ const AccommodationService = () => {
             }
           />
         ) : (
-          <BookingsTable bookings={bookings} onEdit={handleEditBooking} onUpdate={() => {}} filterRequest={filterRequest} />
+          <BookingsTable bookings={bookings} onEdit={handleEditBooking} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 

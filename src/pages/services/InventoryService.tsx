@@ -464,7 +464,6 @@ const InventoryService = () => {
                 onCountStock={handleCountStock}
                 onTransferStock={handleTransferStock}
                 onViewTracking={handleViewTracking}
-                onUpdate={() => {}}
                 filterRequest={filterRequest}
               />
             )}
@@ -472,7 +471,7 @@ const InventoryService = () => {
 
           {/* The categories tab's header (with its Add action) is the manager's own. */}
           <TabsContent value="categories">
-            <CategoriesManager categories={categories} onUpdate={() => {}} />
+            <CategoriesManager categories={categories} />
           </TabsContent>
 
           <TabsContent value="movements">

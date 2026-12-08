@@ -1,23 +1,12 @@
 import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import "@/components/ui/data-table/types";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableNumericText,
   DataTablePlaceholder,
@@ -29,8 +18,7 @@ import {
   deleteInventoryCategory,
   type InventoryCategory,
 } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
@@ -39,64 +27,29 @@ import CategoryDialog from "@/components/inventory/CategoryDialog";
 
 interface CategoriesManagerProps {
   categories: InventoryCategory[];
-  onUpdate: () => void;
 }
 
 const CategoriesManager = ({
   categories,
-  onUpdate,
 }: CategoriesManagerProps) => {
-  const { toast } = useToast();
   const [categoryDialog, setCategoryDialog] = useState<{
     open: boolean;
     category?: InventoryCategory;
   }>({ open: false });
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    categoryId: string | null;
-    categoryName: string | null;
-  }>({ open: false, categoryId: null, categoryName: null });
-  // The row being deleted steps back at once; a refusal brings it back.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
+  const remove = useRowDelete<InventoryCategory>(
+    categories,
+    (category, { cascade }) => deleteInventoryCategory(category.id, cascade),
+    { rowId: (category) => category.id, name: (category) => category.name, entityType: "inventory_category" },
+  );
 
   const openCreate = () => setCategoryDialog({ open: true });
   const closeCategoryDialog = () => setCategoryDialog({ open: false });
-
-  const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
-    const categoryId = deleteDialog.categoryId;
-    if (!categoryId) return;
-
-    setPendingRowIds(new Set([categoryId]));
-    try {
-      await deleteInventoryCategory(categoryId, cascade);
-      toast({
-        title: t("Changes saved"),
-        description: t("Category deleted successfully"),
-        actions: [toastLinks.history()],
-      });
-      onUpdate();
-    } catch (error) {
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to delete category"),
-        variant: "destructive",
-      });
-    } finally {
-      setDeleteDialog({ open: false, categoryId: null, categoryName: null });
-    }
-  };
 
   const columns = useMemo<ColumnDef<InventoryCategory>[]>(
     () => [
       {
         id: "name",
         accessorKey: "name",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Category name")} />
-        ),
         cell: ({ row }) => (
           <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>
         ),
@@ -107,97 +60,54 @@ const CategoriesManager = ({
       {
         id: "description",
         accessorKey: "description",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Description")} />
-        ),
-        cell: ({ row }) => (
-          <div className="max-w-[28rem]">
-            {row.original.description ? (
-              <DataTableSecondaryText title={row.original.description}>
-                {row.original.description}
-              </DataTableSecondaryText>
-            ) : (
-              <DataTablePlaceholder>-</DataTablePlaceholder>
-            )}
-          </div>
-        ),
+        cell: ({ row }) =>
+          row.original.description ? (
+            <DataTableSecondaryText>{row.original.description}</DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
         enableSorting: false,
-        meta: { label: t("Description") },
+        meta: { label: t("Description"), truncate: true },
       },
       {
         id: "itemCount",
         accessorKey: "itemCount",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Items")} />
-        ),
         cell: ({ row }) => (
           <DataTableNumericText>{formatNumber(row.original.itemCount ?? 0)}</DataTableNumericText>
         ),
         enableSorting: false,
-        meta: { label: t("Items") },
+        meta: { label: t("Items"), align: "right" },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const category = row.original;
-          const hasItems =
-            category.itemCount !== undefined && category.itemCount > 0;
-          return (
-            <DataTableRowActions>
-              <DataTableIconActionButton
-                onClick={() => setCategoryDialog({ open: true, category })}
-                aria-label={t("Edit category")}
-              >
-                <PencilIcon />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                onClick={() =>
-                  setDeleteDialog({
-                    open: true,
-                    categoryId: category.id,
-                    categoryName: category.name,
-                  })
-                }
-                disabled={hasItems}
-                // Its name is also its tooltip: a category in use says why it stays.
-                aria-label={
-                  hasItems
-                    ? t("Cannot delete category with items")
-                    : t("Delete category")
-                }
-              >
-                <TrashIcon />
-              </DataTableIconActionButton>
-            </DataTableRowActions>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      },
+      rowActionsColumn<InventoryCategory>((category) => {
+        const hasItems = category.itemCount !== undefined && category.itemCount > 0;
+        return (
+          <>
+            <DataTableIconActionButton
+              onClick={() => setCategoryDialog({ open: true, category })}
+              aria-label={t("Edit category")}
+            >
+              <PencilIcon />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              onClick={() => remove.ask(category)}
+              disabled={hasItems}
+              // Its name is also its tooltip: a category in use says why it stays.
+              aria-label={hasItems ? t("Cannot delete category with items") : t("Delete category")}
+            >
+              <TrashIcon />
+            </DataTableIconActionButton>
+          </>
+        );
+      }),
     ],
     [],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: categories,
     columns,
     getRowId: (row) => row.id,
-    initialState: {
-      sorting: [],
-      // "All" preselected — pagination kicks in only when the user picks a size.
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Row actions stay visible during horizontal scroll.
-      columnPinning: { right: ["actions"] },
-    },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   // The tab's one header: its label, and the action that adds to this list.
@@ -233,7 +143,7 @@ const CategoriesManager = ({
           table={table}
           onRowClick={(category) => setCategoryDialog({ open: true, category })}
           summaryLabel={t("Categories")}
-          pendingRowIds={pendingRowIds}
+          pendingRowIds={remove.pendingRowIds}
         />
       )}
 
@@ -242,22 +152,12 @@ const CategoriesManager = ({
         category={categoryDialog.category}
         sortOrder={categories.length}
         onClose={closeCategoryDialog}
-        onSaved={() => onUpdate()}
       />
 
       <DeleteConfirmDialog
-        open={deleteDialog.open}
-        entityType="inventory_category"
-        entityId={deleteDialog.categoryId ?? undefined}
+        {...remove.dialogProps}
         title={t("Delete Category")}
-        description={t(
-          "This category will be permanently deleted. Items in this category won't be affected.",
-        )}
-        itemName={deleteDialog.categoryName || ""}
-        onConfirm={confirmDelete}
-        onCancel={() =>
-          setDeleteDialog({ open: false, categoryId: null, categoryName: null })
-        }
+        description={t("This category will be permanently deleted. Items in this category won't be affected.")}
       />
     </>
   );

@@ -1,20 +1,9 @@
 import { useMemo } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
@@ -113,32 +102,16 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
       {
         id: "date",
         accessorKey: "createdAt",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Date")} />
-        ),
-        cell: ({ row }) => (
-          <div className="whitespace-nowrap">
-            <DataTableDateText>
-              {formatDate(row.original.createdAt)}
-            </DataTableDateText>
-          </div>
-        ),
-        // The toolbar's text filter searches the movement id, the item's
-        // name, the notes and the batch number.
-        filterFn: (row, _columnId, value) => {
-          const query = String(value ?? "").toLowerCase();
-          if (!query) return true;
-          const movement = row.original;
-          return (
-            movement.id.toLowerCase().includes(query) ||
-            (itemNames?.get(movement.itemId ?? "")?.toLowerCase().includes(query) ?? false) ||
-            (movement.notes?.toLowerCase().includes(query) ?? false) ||
-            (movement.batchNumber?.toLowerCase().includes(query) ?? false)
-          );
-        },
+        cell: ({ row }) => <DataTableDateText>{formatDate(row.original.createdAt)}</DataTableDateText>,
         meta: {
           label: t("Date"),
           variant: "text",
+          search: (movement) => [
+            movement.id,
+            itemNames?.get(movement.itemId ?? ""),
+            movement.notes,
+            movement.batchNumber,
+          ],
           placeholder: t("Search by notes or batch number..."),
         },
         enableSorting: false,
@@ -150,24 +123,20 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
             {
               id: "item",
               accessorFn: (movement) => itemNames.get(movement.itemId ?? "") ?? "",
-              header: ({ column }) => <DataTableColumnHeader column={column} label={t("Item")} />,
               cell: ({ getValue }) =>
                 getValue() ? (
-                  <DataTablePrimaryText className="max-w-[16rem]">{String(getValue())}</DataTablePrimaryText>
+                  <DataTablePrimaryText>{String(getValue())}</DataTablePrimaryText>
                 ) : (
-                  <DataTablePlaceholder>-</DataTablePlaceholder>
+                  <DataTablePlaceholder />
                 ),
               enableSorting: false,
-              meta: { label: t("Item") },
+              meta: { label: t("Item"), truncate: true },
             } satisfies ColumnDef<InventoryStockMovement>,
           ]
         : []),
       {
         id: "type",
         accessorKey: "movementType",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Type")} />
-        ),
         cell: ({ row }) => getMovementBadge(row.original.movementType),
         filterFn: arrIncludesExact,
         meta: {
@@ -180,85 +149,59 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
       {
         id: "quantity",
         accessorKey: "quantity",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Quantity")} />
-          </div>
-        ),
         cell: ({ row }) => {
           const movement = row.original;
           const direction = getMovementDirection(movement);
           const absoluteQuantity = Math.abs(Number(movement.quantity ?? 0));
           return (
-            <div className="text-right">
-              <DataTableNumericText
-                // Stock that came in reads as a gain; what left is plain ink.
-                className={cn("font-medium", direction === "in" ? "text-success" : "text-foreground")}
-              >
-                {direction === "in" ? "+" : "-"}
-                {formatNumber(absoluteQuantity)}
-              </DataTableNumericText>
-            </div>
+            <DataTableNumericText
+              // Stock that came in reads as a gain; what left is plain ink.
+              className={cn("font-medium", direction === "in" ? "text-success" : "text-foreground")}
+            >
+              {direction === "in" ? "+" : "-"}
+              {formatNumber(absoluteQuantity)}
+            </DataTableNumericText>
           );
         },
         enableSorting: false,
-        meta: { label: t("Quantity") },
+        meta: { label: t("Quantity"), align: "right" },
       },
       {
         id: "stockBefore",
         accessorKey: "stockBefore",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Stock Before")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right text-muted-foreground">
-            {row.original.stockBefore !== undefined ? (
-              <DataTableNumericText className="text-muted-foreground">
-                {formatNumber(row.original.stockBefore)}
-              </DataTableNumericText>
-            ) : (
-              <DataTablePlaceholder>-</DataTablePlaceholder>
-            )}
-          </div>
+          row.original.stockBefore !== undefined ? (
+            <DataTableNumericText className="text-muted-foreground">
+              {formatNumber(row.original.stockBefore)}
+            </DataTableNumericText>
+          ) : (
+            <DataTablePlaceholder />
+          )
         ),
         enableSorting: false,
-        meta: { label: t("Stock Before") },
+        meta: { label: t("Stock Before"), align: "right" },
       },
       {
         id: "stockAfter",
         accessorKey: "stockAfter",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Stock After")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right font-medium">
-            {row.original.stockAfter !== undefined ? (
-              <DataTableNumericText>
-                {formatNumber(row.original.stockAfter)}
-              </DataTableNumericText>
-            ) : (
-              <DataTablePlaceholder>-</DataTablePlaceholder>
-            )}
-          </div>
+          row.original.stockAfter !== undefined ? (
+            <DataTableNumericText className="font-medium">{formatNumber(row.original.stockAfter)}</DataTableNumericText>
+          ) : (
+            <DataTablePlaceholder />
+          )
         ),
         enableSorting: false,
-        meta: { label: t("Stock After") },
+        meta: { label: t("Stock After"), align: "right" },
       },
       {
         id: "batch",
         accessorKey: "batchNumber",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Batch/Lot")} />
-        ),
         cell: ({ row }) =>
           row.original.batchNumber ? (
             <DataTableCodeText>{row.original.batchNumber}</DataTableCodeText>
           ) : (
-            <DataTablePlaceholder>-</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         enableSorting: false,
         meta: { label: t("Batch/Lot") },
@@ -266,43 +209,29 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
       {
         id: "notes",
         accessorKey: "notes",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Notes")} />
-        ),
-        // One line per row: a long note is cut short and whole in its tooltip.
         cell: ({ row }) => {
           const movementNotes = row.original.notes?.trim();
           return movementNotes ? (
-            <DataTableSecondaryText className="max-w-[20rem]" title={movementNotes}>
-              {movementNotes}
-            </DataTableSecondaryText>
+            <DataTableSecondaryText>{movementNotes}</DataTableSecondaryText>
           ) : (
-            <DataTablePlaceholder>-</DataTablePlaceholder>
+            <DataTablePlaceholder />
           );
         },
         enableSorting: false,
-        meta: { label: t("Notes") },
+        meta: { label: t("Notes"), truncate: true },
       },
     ],
     [itemNames, itemId],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: movements,
     columns,
     getRowId: (row) => row.id,
     initialState: {
       // Data is pre-sorted newest-first (createdAt desc, id tiebreak).
       sorting: [],
-      // "All" preselected — pagination kicks in only when the user picks a size.
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   if (movementsData !== undefined && movements.length === 0) {

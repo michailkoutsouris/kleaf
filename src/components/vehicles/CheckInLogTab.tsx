@@ -1,24 +1,13 @@
 import { useCallback, useMemo, useState, type FormEvent, useId } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -59,7 +48,7 @@ import {
   setCheckInAutoEntries,
   type CheckInEntryType,
 } from "@/lib/vehicles-storage";
-import { useRowDelete } from "./use-row-delete";
+import { useRowDelete } from "@/hooks/use-row-delete";
 
 export type CheckInEntry = {
   id: string;
@@ -109,10 +98,14 @@ export function CheckInLogTab({
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [savingAutoEntries, setSavingAutoEntries] = useState(false);
-  const remove = useRowDelete<CheckInEntry>((entry) => deleteCheckInEntry(entry.publicId));
 
   const { data, error, refetch } = useRpcQuery<CheckInEntry[]>(api.checkInLog.listEntries, {});
   const allEntries = useMemo(() => data ?? [], [data]);
+  const remove = useRowDelete<CheckInEntry>(
+    allEntries,
+    (entry) => deleteCheckInEntry(entry.publicId),
+    { name: (entry) => entry.vehiclePlate },
+  );
   const { data: settings } = useRpcQuery<{ vehicleCheckInLog?: { autoEntries?: boolean } | null }>(
     api.settings.getSettings,
     {},
@@ -188,38 +181,21 @@ export function CheckInLogTab({
       {
         id: "plate",
         accessorKey: "vehiclePlate",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Plate")} />
-        ),
         cell: ({ row }) => (
           <DataTablePrimaryText>{row.original.vehiclePlate}</DataTablePrimaryText>
         ),
-        // The toolbar's text filter replicates the previous search across
-        // plate, related record id and notes.
-        filterFn: (row, _columnId, value) => {
-          const q = String(value ?? "").toLowerCase();
-          if (!q) return true;
-          const entry = row.original;
-          return Boolean(
-            entry.vehiclePlate.toLowerCase().includes(q) ||
-              entry.relatedPublicId?.toLowerCase().includes(q) ||
-              entry.notes?.toLowerCase().includes(q),
-          );
-        },
         enableSorting: false,
         meta: {
           label: t("Plate"),
           variant: "text",
           placeholder: t("Search by plate or record..."),
+          search: (entry) => [entry.vehiclePlate, entry.relatedPublicId, entry.notes],
         },
         enableHiding: false,
       },
       {
         id: "entryType",
         accessorKey: "entryType",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Type")} />
-        ),
         cell: ({ row }) => (
           <Badge tone="neutral">
             {ENTRY_TYPE.label(row.original.entryType)}
@@ -231,9 +207,6 @@ export function CheckInLogTab({
       {
         id: "checkedInAt",
         accessorKey: "checkedInAt",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Checked in")} />
-        ),
         cell: ({ row }) => (
           <DataTableDateText>{formatWhen(row.original.checkedInAt)}</DataTableDateText>
         ),
@@ -243,9 +216,6 @@ export function CheckInLogTab({
       {
         id: "checkedOutAt",
         accessorKey: "checkedOutAt",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Checked out")} />
-        ),
         cell: ({ row }) =>
           row.original.checkedOutAt ? (
             <DataTableDateText>{formatWhen(row.original.checkedOutAt)}</DataTableDateText>
@@ -258,9 +228,6 @@ export function CheckInLogTab({
       {
         id: "source",
         accessorKey: "relatedPublicId",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Source")} />
-        ),
         cell: ({ row }) =>
           row.original.relatedPublicId ? (
             <DataTableCodeText>{row.original.relatedPublicId}</DataTableCodeText>
@@ -273,69 +240,44 @@ export function CheckInLogTab({
       {
         id: "notes",
         accessorKey: "notes",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Notes")} />
-        ),
-        cell: ({ row }) =>
-          row.original.notes ? (
-            <span className="block max-w-[20rem] truncate">{row.original.notes}</span>
-          ) : (
-            <DataTablePlaceholder />
-          ),
+        cell: ({ row }) => row.original.notes || <DataTablePlaceholder />,
         enableSorting: false,
-        meta: { label: t("Notes") },
+        meta: { label: t("Notes"), truncate: true },
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => {
-        const entry = row.original;
-        return (
-          <DataTableRowActions>
-            <DataTableIconActionButton
-              aria-label={t("Check out")}
-              disabled={entry.checkedOutAt != null}
-              onClick={() => void checkOut(entry)}
-            >
-              <SignOutIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              aria-label={t("Delete entry")}
-              onClick={() => remove.ask(entry)}
-            >
-              <TrashIcon />
-            </DataTableIconActionButton>
-          </DataTableRowActions>
-        );
-      },
-      enableSorting: false,
-      enableHiding: false,
-      size: 88,
-    });
+    defs.push(
+      rowActionsColumn<CheckInEntry>((entry) => (
+        <>
+          <DataTableIconActionButton
+            aria-label={t("Check out")}
+            disabled={entry.checkedOutAt != null}
+            onClick={() => void checkOut(entry)}
+          >
+            <SignOutIcon />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            aria-label={t("Delete entry")}
+            onClick={() => remove.ask(entry)}
+          >
+            <TrashIcon />
+          </DataTableIconActionButton>
+        </>
+      )),
+    );
 
     return defs;
   }, [checkOut, remove.ask]);
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: allEntries,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       // No default sort — entries keep the server's order.
       sorting: [],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -466,13 +408,9 @@ export function CheckInLogTab({
       </FormDialogShell>
 
       <DeleteConfirmDialog
-        open={Boolean(remove.pending)}
-        onCancel={remove.cancel}
-        onConfirm={remove.confirm}
-        isLoading={remove.deleting}
+        {...remove.dialogProps}
         title={t("Delete entry?")}
         description={t("The entry leaves the check-in log. You can undo this from History.")}
-        itemName={remove.pending?.vehiclePlate}
       />
     </>
   );

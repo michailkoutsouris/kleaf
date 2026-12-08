@@ -1,37 +1,26 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
 import { BILL_STATUS, BillStatusBadge, PaymentMenu } from "@/components/bills/ExpensePayment";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import {
   DataTableAmountText,
   DataTableDateText,
   DataTablePrimaryText,
   DataTableSecondaryText,
+  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
-import { formatDate, formatLocale, isDiscreet } from "@/lib/formats";
+import { useRowDelete } from "@/hooks/use-row-delete";
+import { formatDate, formatLocale } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { deleteBill, type Bill, type Supplier } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
@@ -44,7 +33,6 @@ interface BillsTableProps {
   error?: ReactNode;
   onRetry?: () => void;
   onEdit: (bill: Bill) => void;
-  onUpdate: () => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
@@ -58,16 +46,13 @@ const parseDateString = (dateStr: string): string | null => {
 // The list recipe (DESIGN.md): single-line rows that open the bill, three row
 // actions at most, and every state drawn by the table. The page owns the
 // zero state (no bills at all) and the Add Bill action.
-const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, onUpdate, filterRequest }: BillsTableProps) => {
-  const { toast } = useToast();
+const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, filterRequest }: BillsTableProps) => {
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    billId: string | number | null;
-  }>({ open: false, billId: null });
-  const [isDeleting, setIsDeleting] = useState(false);
-  // The row being deleted steps back at once and stays so until the ledger is read again.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
+  const remove = useRowDelete<Bill>(
+    bills,
+    (bill) => deleteBill(bill.id),
+    { rowId: (bill) => String(bill.id), name: (bill) => bill.name ?? String(bill.id) },
+  );
   const [detailBillId, setDetailBillId] = useState<string | number | null>(
     null,
   );
@@ -113,86 +98,35 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     [locale]
   );
 
-  const handleDeleteClick = (id: string | number) => {
-    setDeleteDialog({ open: true, billId: id });
-  };
-
-  const handleDeleteCancel = () => {
-    setDeleteDialog({ open: false, billId: null });
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!deleteDialog.billId) return;
-
-    setIsDeleting(true);
-    setPendingRowIds(new Set([String(deleteDialog.billId)]));
-    try {
-      await deleteBill(deleteDialog.billId);
-      toast({
-        title: t("Bill removed"),
-        description: t("The bill has been removed from the expense ledger."),
-        actions: [toastLinks.history()],
-      });
-      setDeleteDialog({ open: false, billId: null });
-      onUpdate();
-    } catch (error) {
-      console.error("Error deleting bill:", error);
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete"),
-        description: t("Failed to delete bill. Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   const columns = useMemo<ColumnDef<Bill>[]>(
     () => [
       {
         id: "name",
         accessorFn: (bill) => bill.name ?? String(bill.id),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Name")} />
-        ),
         cell: ({ row }) => {
           const bill = row.original;
           const code = String(bill.id);
           const title = bill.hasItemLines ? t("From orders") : bill.name && bill.name !== code ? bill.name : null;
           // One line: the bill's title, then its code; a bill with no title is listed by its code.
           return (
-            <span className="flex min-w-0 items-baseline gap-2">
-              <DataTablePrimaryText data-row-primary className={title ? undefined : "font-mono"}>
-                {title ?? code}
-              </DataTablePrimaryText>
+            <DataTableTextStack>
+              <DataTablePrimaryText className={title ? undefined : "font-mono"}>{title ?? code}</DataTablePrimaryText>
               {title ? <DataTableSecondaryText className="font-mono">{code}</DataTableSecondaryText> : null}
-            </span>
+            </DataTableTextStack>
           );
-        },
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLowerCase();
-          if (!term) return true;
-          const bill = row.original;
-          const remaining = Math.max(0, bill.amount - bill.paidAmount);
-          // Not in discreet mode: a search by amount would tell the amounts it hides.
-          if (!isDiscreet() && /^\d+([.,]\d+)?$/.test(term)) {
-            const number = term.replace(",", ".");
-            return [bill.amount, bill.paidAmount, remaining].some((amount) =>
-              amount.toFixed(2).includes(number),
-            );
-          }
-          return [
-            bill.name ?? String(bill.id),
-            getSupplierName(bill.supplierId),
-            bill.status,
-            formatDateLabel(bill.date),
-          ].some((field) => field.toLowerCase().includes(term));
         },
         meta: {
           label: t("Name"),
           variant: "text",
           placeholder: t("Search bills (date, supplier, amount, status, etc.)"),
+          search: (bill) => [
+            bill.name ?? String(bill.id),
+            getSupplierName(bill.supplierId),
+            bill.status,
+            BILL_STATUS.label(bill.status),
+            formatDateLabel(bill.date),
+          ],
+          searchAmounts: (bill) => [bill.amount, bill.paidAmount, Math.max(0, bill.amount - bill.paidAmount)],
         },
         enableHiding: false,
       },
@@ -200,9 +134,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         id: "date",
         accessorFn: (bill) =>
           new Date(parseDateString(bill.date) || "1970-01-01").getTime(),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Date")} />
-        ),
         cell: ({ row }) => (
           <DataTableDateText>{formatDateLabel(row.original.date)}</DataTableDateText>
         ),
@@ -211,12 +142,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       {
         id: "supplier",
         accessorFn: (bill) => String(bill.supplierId),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Supplier")} />
-        ),
-        cell: ({ row }) => (
-          <span className="block max-w-[16rem] truncate">{getSupplierName(row.original.supplierId)}</span>
-        ),
+        cell: ({ row }) => getSupplierName(row.original.supplierId),
         sortingFn: (a, b) =>
           getSupplierName(a.original.supplierId).localeCompare(
             getSupplierName(b.original.supplierId),
@@ -224,6 +150,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         filterFn: arrIncludesExact,
         meta: {
           label: t("Supplier"),
+          truncate: true,
           variant: "multiSelect",
           options: suppliers.map((supplier) => ({
             value: String(supplier.id),
@@ -234,36 +161,18 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       {
         id: "amount",
         accessorKey: "amount",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Amount")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {moneyFormatter.format(row.original.amount)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>{moneyFormatter.format(row.original.amount)}</DataTableAmountText>
         ),
-        meta: { label: t("Amount") },
+        meta: { label: t("Amount"), align: "right" },
       },
       {
         id: "paidAmount",
         accessorKey: "paidAmount",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Paid")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {moneyFormatter.format(row.original.paidAmount)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>{moneyFormatter.format(row.original.paidAmount)}</DataTableAmountText>
         ),
-        meta: { label: t("Paid") },
+        meta: { label: t("Paid"), align: "right" },
       },
       {
         id: "status",
@@ -282,21 +191,12 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       {
         id: "remaining",
         accessorFn: (bill) => Math.max(0, bill.amount - bill.paidAmount),
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Remaining")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {moneyFormatter.format(
-                Math.max(0, row.original.amount - row.original.paidAmount),
-              )}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>
+            {moneyFormatter.format(Math.max(0, row.original.amount - row.original.paidAmount))}
+          </DataTableAmountText>
         ),
-        meta: { label: t("Remaining") },
+        meta: { label: t("Remaining"), align: "right" },
       },
       {
         id: "type",
@@ -313,67 +213,46 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         enableSorting: false,
         enableHiding: false,
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const bill = row.original;
-          return (
-            <DataTableRowActions onClick={(event) => event.stopPropagation()}>
-              <PaymentMenu
-                bill={bill}
-                onSaved={onUpdate}
-                trigger={
-                  <DataTableIconActionButton aria-label={t("Manage payment")}>
-                    <WalletIcon />
-                  </DataTableIconActionButton>
-                }
-              />
-              <DataTableIconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
-                <PencilIcon />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                onClick={() => handleDeleteClick(bill.id)}
-                aria-label={t("Delete Bill")}
-              >
-                <TrashIcon />
-              </DataTableIconActionButton>
-            </DataTableRowActions>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 112,
-      },
+      rowActionsColumn<Bill>(
+        (bill) => (
+          <>
+            <PaymentMenu
+              bill={bill}
+              trigger={
+                <DataTableIconActionButton aria-label={t("Manage payment")}>
+                  <WalletIcon />
+                </DataTableIconActionButton>
+              }
+            />
+            <DataTableIconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
+              <PencilIcon />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton tone="danger" onClick={() => remove.ask(bill)} aria-label={t("Delete Bill")}>
+              <TrashIcon />
+            </DataTableIconActionButton>
+          </>
+        ),
+        { buttons: 3 },
+      ),
     ],
     [
       formatDateLabel,
       getSupplierName,
       moneyFormatter,
       onEdit,
-      onUpdate,
+      remove.ask,
       suppliers,
     ],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: bills,
     columns,
     getRowId: (row) => String(row.id),
     initialState: {
       // Amount, balance and status tell a bill's payment; what was paid is one click away in Columns.
       columnVisibility: { type: false, paidAmount: false },
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -385,19 +264,16 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         loading={isLoading}
         error={error}
         onRetry={onRetry}
-        pendingRowIds={pendingRowIds}
+        pendingRowIds={remove.pendingRowIds}
         onRowClick={(bill) => setDetailBillId(bill.id)}
       >
         <DataTableToolbar table={table} />
       </DataTable>
 
       <DeleteConfirmDialog
-        open={deleteDialog.open}
+        {...remove.dialogProps}
         title={t("Delete Bill")}
         description={t("This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.")}
-        onConfirm={handleDeleteConfirm}
-        onCancel={handleDeleteCancel}
-        isLoading={isDeleting}
       />
 
       <BillDetailDialog
@@ -407,7 +283,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         supplierName={
           detailBill ? getSupplierName(detailBill.supplierId) : ""
         }
-        onSaved={onUpdate}
       />
     </>
   );

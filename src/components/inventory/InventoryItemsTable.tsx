@@ -1,21 +1,9 @@
-import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import { useMemo } from "react";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
 import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
@@ -27,13 +15,12 @@ import {
   type InventoryCategory,
   type InventoryItemStatus,
 } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InventoryItemActionsMenu } from "@/components/inventory/InventoryItemActionsMenu";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -51,7 +38,6 @@ interface InventoryItemsTableProps {
   onCountStock: (item: InventoryItem) => void;
   onTransferStock: (item: InventoryItem) => void;
   onViewTracking: (item: InventoryItem) => void;
-  onUpdate: () => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
@@ -79,54 +65,20 @@ const InventoryItemsTable = ({
   onCountStock,
   onTransferStock,
   onViewTracking,
-  onUpdate,
   filterRequest,
 }: InventoryItemsTableProps) => {
-  const { toast } = useToast();
   const { formatAmount: formatCurrency, currencyCode } = useOrganizationCurrency();
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    itemId: string | null;
-    itemName: string | null;
-  }>({ open: false, itemId: null, itemName: null });
-  // The rarer actions of a row (count, transfer, register, delete) open here.
-  // The row being deleted steps back at once and stays so until the list is
-  // read again without it; a refusal brings it back.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
-
-  const confirmDelete = async ({ cascade }: { cascade: boolean }) => {
-    const itemId = deleteDialog.itemId;
-    if (!itemId) return;
-
-    setPendingRowIds(new Set([itemId]));
-    try {
-      await deleteInventoryItem(itemId, cascade);
-      toast({
-        title: t("Changes saved"),
-        description: t("Item deleted successfully"),
-        actions: [toastLinks.history()],
-      });
-      onUpdate();
-    } catch (error) {
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete"),
-        description: t("Failed to delete item"),
-        variant: "destructive",
-      });
-    } finally {
-      setDeleteDialog({ open: false, itemId: null, itemName: null });
-    }
-  };
+  const remove = useRowDelete<InventoryItem>(
+    items,
+    (item, { cascade }) => deleteInventoryItem(item.id, cascade),
+    { rowId: (item) => item.id, name: (item) => item.name, entityType: "inventory_item" },
+  );
 
   const columns = useMemo<ColumnDef<InventoryItem>[]>(() => {
     const defs: ColumnDef<InventoryItem>[] = [
       {
         id: "sku",
         accessorKey: "sku",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("SKU")} />
-        ),
         cell: ({ row }) => (
           <DataTableCodeText className="text-foreground">
             {row.original.sku}
@@ -137,32 +89,18 @@ const InventoryItemsTable = ({
       {
         id: "name",
         accessorKey: "name",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Item")} />
-        ),
         // One line per row: whether it is sold is the Sales filter, and the
         // barcode is a column one click away in Columns.
         cell: ({ row }) => (
-          <DataTablePrimaryText className="max-w-[18rem]" title={row.original.description || undefined}>
+          <DataTablePrimaryText title={row.original.description || undefined}>
             {row.original.name}
           </DataTablePrimaryText>
         ),
-        // The toolbar's text filter replicates the previous multi-field
-        // search: name, SKU, barcode and description.
-        filterFn: (row, _columnId, value) => {
-          const query = String(value ?? "").toLowerCase();
-          if (!query) return true;
-          const item = row.original;
-          return (
-            item.name.toLowerCase().includes(query) ||
-            item.sku.toLowerCase().includes(query) ||
-            (item.barcode?.toLowerCase().includes(query) ?? false) ||
-            (item.description?.toLowerCase().includes(query) ?? false)
-          );
-        },
         meta: {
           label: t("Item"),
+          truncate: true,
           variant: "text",
+          search: (item) => [item.name, item.sku, item.barcode, item.description],
           placeholder: t("Search items (name, SKU, barcode)..."),
         },
         enableHiding: false,
@@ -170,26 +108,20 @@ const InventoryItemsTable = ({
       {
         id: "barcode",
         accessorKey: "barcode",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Barcode")} />
-        ),
         cell: ({ row }) =>
           row.original.barcode ? (
             <DataTableCodeText>{row.original.barcode}</DataTableCodeText>
           ) : (
-            <DataTablePlaceholder>-</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("Barcode") },
       },
       {
         id: "categoryName",
         accessorKey: "categoryName",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Category")} />
-        ),
         cell: ({ row }) =>
           row.original.categoryName || (
-            <DataTablePlaceholder>-</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         // The filter matches on the category id (the options' values), not
         // on the displayed name.
@@ -227,15 +159,10 @@ const InventoryItemsTable = ({
       {
         id: "currentStock",
         accessorKey: "currentStock",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Stock")} />
-          </div>
-        ),
         cell: ({ row }) => {
           const item = row.original;
           return (
-            <div className="whitespace-nowrap text-right">
+            <div className="whitespace-nowrap">
               <DataTableNumericText>
                 {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
               </DataTableNumericText>
@@ -262,7 +189,7 @@ const InventoryItemsTable = ({
           });
         },
         meta: {
-          label: t("Stock"),
+          label: t("Stock"), align: "right",
           variant: "multiSelect",
           options: [
             { value: "in", label: t("In Stock") },
@@ -275,9 +202,6 @@ const InventoryItemsTable = ({
         id: "stockStatus",
         accessorFn: (item) =>
           item.currentStock <= 0 ? "out" : item.lowStock ? "low" : "in",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Stock Status")} />
-        ),
         cell: ({ row }) => getStockBadge(row.original),
         enableSorting: false,
         meta: { label: t("Stock Status") },
@@ -285,43 +209,26 @@ const InventoryItemsTable = ({
       {
         id: "costPrice",
         accessorKey: "costPrice",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Cost Price")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>{formatCurrency(row.original.costPrice)}</DataTableAmountText>
-          </div>
+          <DataTableAmountText>{formatCurrency(row.original.costPrice)}</DataTableAmountText>
         ),
-        meta: { label: t("Cost Price") },
+        meta: { label: t("Cost Price"), align: "right" },
       },
       {
         id: "sellingPrice",
         accessorFn: (item) => item.sellingPrice ?? 0,
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Selling Price")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            {(row.original.sellingPrice ?? 0) > 0 ? (
-              <DataTableAmountText>{formatCurrency(row.original.sellingPrice)}</DataTableAmountText>
-            ) : (
-              <DataTablePlaceholder>-</DataTablePlaceholder>
-            )}
-          </div>
+          (row.original.sellingPrice ?? 0) > 0 ? (
+            <DataTableAmountText>{formatCurrency(row.original.sellingPrice)}</DataTableAmountText>
+          ) : (
+            <DataTablePlaceholder />
+          )
         ),
-        meta: { label: t("Selling Price") },
+        meta: { label: t("Selling Price"), align: "right" },
       },
       {
         id: "status",
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Status")} />
-        ),
         cell: ({ row }) => (
           <Badge tone={INVENTORY_ITEM_STATUS.tone(row.original.status)}>
             {INVENTORY_ITEM_STATUS.label(row.original.status)}
@@ -336,24 +243,15 @@ const InventoryItemsTable = ({
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => {
-        const item = row.original;
-        return (
+    defs.push(
+      rowActionsColumn<InventoryItem>(
+        (item) => (
           // The two frequent actions, then the rest behind More actions.
-          <DataTableRowActions>
-            <DataTableIconActionButton
-              onClick={() => onAdjustStock(item)}
-              aria-label={t("Adjust Stock")}
-            >
+          <>
+            <DataTableIconActionButton onClick={() => onAdjustStock(item)} aria-label={t("Adjust Stock")}>
               <ArrowsDownUpIcon />
             </DataTableIconActionButton>
-            <DataTableIconActionButton
-              onClick={() => onEdit(item)}
-              aria-label={t("Edit item")}
-            >
+            <DataTableIconActionButton onClick={() => onEdit(item)} aria-label={t("Edit item")}>
               <PencilIcon />
             </DataTableIconActionButton>
             <InventoryItemActionsMenu
@@ -361,15 +259,13 @@ const InventoryItemsTable = ({
               onCountStock={onCountStock}
               onTransferStock={onTransferStock}
               onViewTracking={onViewTracking}
-              onDelete={(target) => setDeleteDialog({ open: true, itemId: target.id, itemName: target.name })}
+              onDelete={remove.ask}
             />
-          </DataTableRowActions>
-        );
-      },
-      size: 112,
-      enableSorting: false,
-      enableHiding: false,
-    });
+          </>
+        ),
+        { buttons: 3 },
+      ),
+    );
 
     return defs;
   }, [
@@ -380,48 +276,29 @@ const InventoryItemsTable = ({
     onTransferStock,
     onViewTracking,
     currencyCode,
+    remove.ask,
   ]);
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: items,
     columns,
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "name", desc: false }],
-      // "All" preselected — pagination kicks in only when the user picks a size.
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       // The "Sales" column exists only to host its filter; the barcode is in Columns.
       columnVisibility: { sellable: false, barcode: false },
-      // Row actions stay visible during horizontal scroll.
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   // The page owns the empty dataset (its zero state invites the first item);
   // this table owns search, filters and "no match".
   return (
     <>
-      <DataTable table={table} onRowClick={onEdit} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={pendingRowIds}>
+      <DataTable table={table} onRowClick={onEdit} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={remove.pendingRowIds}>
         <DataTableToolbar table={table} />
       </DataTable>
 
-      <DeleteConfirmDialog
-        open={deleteDialog.open}
-        entityType="inventory_item"
-        entityId={deleteDialog.itemId ?? undefined}
-        title={t("Delete Item")}
-        itemName={deleteDialog.itemName || ""}
-        onConfirm={confirmDelete}
-        onCancel={() =>
-          setDeleteDialog({ open: false, itemId: null, itemName: null })
-        }
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Item")} />
     </>
   );
 };

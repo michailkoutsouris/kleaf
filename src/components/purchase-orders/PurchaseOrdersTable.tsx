@@ -1,21 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getExpandedRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
   DataTableExpandButton,
   DataTableExpandedPanel,
@@ -23,9 +12,7 @@ import {
   DataTableExpandedTableHead,
   DataTableExpandedTableHeader,
 } from "@/components/ui/data-table/data-table-expansion";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import {
   DataTableAmountText,
@@ -35,6 +22,8 @@ import {
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
+import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { EmptyState } from "@/components/ui/state";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { PurchaseOrderActionsMenu } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
@@ -66,7 +55,6 @@ interface PurchaseOrdersTableProps {
   suppliers: InventorySupplier[];
   onEdit: (order: PurchaseOrder) => void;
   onReceive: (order: PurchaseOrder) => void;
-  onUpdate: () => void;
   /** The first load is running: skeleton rows under the real header. */
   loading?: boolean;
   /** The load failed and there is nothing to show. */
@@ -101,6 +89,7 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
     data: fullOrder,
     isPending,
     isError,
+    refetch,
   } = useRpcQuery<PurchaseOrder | null>(
     api.purchaseOrders.getPurchaseOrder,
     { id: order.id },
@@ -116,39 +105,25 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
       count={itemCount}
     >
       {isError && items.length === 0 ? (
-        <div className="px-4 py-5 text-sm text-destructive">
-          {t("Couldn't load data")}
-        </div>
+        <DataTableErrorState onRetry={() => void refetch()} />
       ) : isPending && items.length === 0 ? (
         <div aria-busy="true" className="space-y-2 px-4 py-4">
           <Skeleton className="h-3 w-56" />
           <Skeleton className="h-3 w-40" />
         </div>
       ) : items.length === 0 ? (
-        <div className="px-4 py-5 text-sm text-muted-foreground">
-          {t("No items on this order.")}
-        </div>
+        <EmptyState density="compact" title={t("No items on this order.")} />
       ) : (
         <DataTableExpandedTable>
           <DataTableExpandedTableHeader>
             <DataTableExpandedTableHead>
               {t("Product")}
             </DataTableExpandedTableHead>
-            <DataTableExpandedTableHead className="text-center">
-              {t("Ordered")}
-            </DataTableExpandedTableHead>
-            <DataTableExpandedTableHead className="text-center">
-              {t("Received")}
-            </DataTableExpandedTableHead>
-            <DataTableExpandedTableHead className="text-center">
-              {t("Remaining")}
-            </DataTableExpandedTableHead>
-            <DataTableExpandedTableHead className="text-right">
-              {t("Unit cost")}
-            </DataTableExpandedTableHead>
-            <DataTableExpandedTableHead className="text-right">
-              {t("Line total")}
-            </DataTableExpandedTableHead>
+            <DataTableExpandedTableHead align="right">{t("Ordered")}</DataTableExpandedTableHead>
+            <DataTableExpandedTableHead align="right">{t("Received")}</DataTableExpandedTableHead>
+            <DataTableExpandedTableHead align="right">{t("Remaining")}</DataTableExpandedTableHead>
+            <DataTableExpandedTableHead align="right">{t("Unit cost")}</DataTableExpandedTableHead>
+            <DataTableExpandedTableHead align="right">{t("Line total")}</DataTableExpandedTableHead>
           </DataTableExpandedTableHeader>
           <TableBody>
             {items.map((item, index) => {
@@ -172,23 +147,23 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
                       </DataTableSecondaryText>
                     </div>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell align="right">
                     <DataTableNumericText>
                       {item.quantityOrdered}
                     </DataTableNumericText>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell align="right">
                     <DataTableNumericText>{received}</DataTableNumericText>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell align="right">
                     <DataTableNumericText>{remaining}</DataTableNumericText>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <DataTableAmountText>
                       {formatCurrency(item.unitPrice, order.currency)}
                     </DataTableAmountText>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <DataTableAmountText>
                       {formatCurrency(lineTotal, order.currency)}
                     </DataTableAmountText>
@@ -208,7 +183,6 @@ const PurchaseOrdersTable = ({
   suppliers,
   onEdit,
   onReceive,
-  onUpdate,
   loading,
   error,
   onRetry,
@@ -253,15 +227,16 @@ const PurchaseOrdersTable = ({
           deletingOrder.status === "draft"
             ? t("Purchase order deleted successfully")
             : t("Purchase order cancelled successfully"),
-            actions: [toastLinks.history()],
+        actions: [toastLinks.history()],
       });
-      onUpdate();
     } catch (error) {
-      console.error("Error deleting purchase order:", error);
       setRemovingId(null);
       toast({
         title: t("Couldn't delete"),
-        description: t("Failed to delete purchase order. Please try again."),
+        description:
+          error instanceof Error && error.message
+            ? t(error.message)
+            : t("Failed to delete purchase order. Please try again."),
         variant: "destructive",
       });
     }
@@ -285,7 +260,6 @@ const PurchaseOrdersTable = ({
     try {
       await approvePurchaseOrder(order.id);
       toast({ title: t("Order approved"), description: order.id, actions: [toastLinks.orders()] });
-      onUpdate();
     } catch (error) {
       toast({
         title: t("Couldn't approve the order"),
@@ -316,7 +290,6 @@ const PurchaseOrdersTable = ({
         description: t("Order status updated successfully"),
         actions: [toastLinks.orders()],
       });
-      onUpdate();
     } catch (error) {
       console.error("Error updating order status:", error);
       toast({
@@ -359,10 +332,6 @@ const PurchaseOrdersTable = ({
     onReceive(order);
   };
 
-  // The row menus live in the memoized columns: they read the latest render's state and handlers.
-  const latest = useRef({ busy: false, availableStatusesFor, needsApproval, canDelete, handleStatusChange, handleApprove, openReceive, handleDeleteClick });
-  latest.current = { busy: busyId !== null, availableStatusesFor, needsApproval, canDelete, handleStatusChange, handleApprove, openReceive, handleDeleteClick };
-
   const columns = useMemo<ColumnDef<PurchaseOrder>[]>(
     () => [
       {
@@ -372,8 +341,6 @@ const PurchaseOrdersTable = ({
           row.getCanExpand() ? (
             <DataTableExpandButton
               expanded={row.getIsExpanded()}
-              showLabel={t("Show details")}
-              hideLabel={t("Hide details")}
               aria-controls={`purchase-order-${row.original.id}-items`}
               onClick={() => row.toggleExpanded()}
             />
@@ -385,27 +352,11 @@ const PurchaseOrdersTable = ({
       {
         id: "id",
         accessorKey: "id",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Order #")} />
-        ),
-        cell: ({ row }) => (
-          <DataTableCodeText className="text-foreground" data-row-primary>
-            {row.original.id}
-          </DataTableCodeText>
-        ),
-        filterFn: (row, _columnId, value) => {
-          const query = String(value ?? "")
-            .trim()
-            .toLowerCase();
-          if (!query) return true;
-          const order = row.original;
-          return [order.id, order.supplierName, order.notes].some((field) =>
-            field?.toLowerCase().includes(query),
-          );
-        },
+        cell: ({ row }) => <DataTableCodeText className="text-foreground">{row.original.id}</DataTableCodeText>,
         meta: {
           label: t("Order #"),
           variant: "text",
+          search: (order) => [order.id, order.supplierName, order.notes],
           placeholder: t("Search orders..."),
         },
         enableHiding: false,
@@ -413,9 +364,6 @@ const PurchaseOrdersTable = ({
       {
         id: "supplier",
         accessorFn: (order) => String(order.supplierId),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Supplier")} />
-        ),
         cell: ({ row }) => (
           <DataTablePrimaryText>
             {row.original.supplierName}
@@ -438,9 +386,6 @@ const PurchaseOrdersTable = ({
       {
         id: "orderDate",
         accessorKey: "orderDate",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Date")} />
-        ),
         cell: ({ row }) => (
           <DataTableDateText>
             {formatDate(row.original.orderDate)}
@@ -454,43 +399,20 @@ const PurchaseOrdersTable = ({
       {
         id: "items",
         accessorFn: (order) => order.itemCount || 0,
-        header: ({ column }) => (
-          <div className="flex justify-center">
-            <DataTableColumnHeader column={column} label={t("Items")} />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="text-center">
-            <DataTableNumericText>
-              {row.original.itemCount || 0}
-            </DataTableNumericText>
-          </div>
-        ),
-        meta: { label: t("Items") },
+        cell: ({ row }) => <DataTableNumericText>{row.original.itemCount || 0}</DataTableNumericText>,
+        meta: { label: t("Items"), align: "right" },
       },
       {
         id: "total",
         accessorFn: (order) => order.total || 0,
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Total")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {formatCurrency(row.original.total, row.original.currency)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>{formatCurrency(row.original.total, row.original.currency)}</DataTableAmountText>
         ),
-        meta: { label: t("Total") },
+        meta: { label: t("Total"), align: "right" },
       },
       {
         id: "status",
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Status")} />
-        ),
         cell: ({ row }) => {
           const order = row.original;
           return (
@@ -509,71 +431,51 @@ const PurchaseOrdersTable = ({
           options: PO_STATUS.options(),
         },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const order = row.original;
-          // Three at most: the frequent one (receiving), editing, and the
-          // menu that holds every other step. A click on the row views it.
-          return (
-            <DataTableRowActions onClick={(event) => event.stopPropagation()}>
-              <DataTableIconActionButton
-                aria-label={t("Receive items")}
-                disabled={!canReceive(order)}
-                onClick={() => openReceive(order)}
-              >
-                <PackageIcon />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                aria-label={t("Edit")}
-                disabled={!canEdit(order)}
-                onClick={() => onEdit(order)}
-              >
-                <PencilIcon />
-              </DataTableIconActionButton>
-              <PurchaseOrderActionsMenu
-                order={order}
-                busy={latest.current.busy}
-                availableStatuses={latest.current.availableStatusesFor(order)}
-                canApprove={latest.current.needsApproval(order)}
-                canReceive={canReceive(order)}
-                canDelete={latest.current.canDelete(order)}
-                onStatusChange={(target, status) => void latest.current.handleStatusChange(target, status)}
-                onApprove={(target) => void latest.current.handleApprove(target)}
-                onReceive={(target) => latest.current.openReceive(target)}
-                onDelete={(target) => latest.current.handleDeleteClick(target)}
-              />
-            </DataTableRowActions>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 112,
-      },
+      // Three at most: the frequent one (receiving), editing, and the
+      // menu that holds every other step. A click on the row views it.
+      rowActionsColumn<PurchaseOrder>(
+        (order) => (
+          <>
+            <DataTableIconActionButton
+              aria-label={t("Receive items")}
+              disabled={!canReceive(order)}
+              onClick={() => openReceive(order)}
+            >
+              <PackageIcon />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton aria-label={t("Edit")} disabled={!canEdit(order)} onClick={() => onEdit(order)}>
+              <PencilIcon />
+            </DataTableIconActionButton>
+            <PurchaseOrderActionsMenu
+              order={order}
+              busy={busyId !== null}
+              availableStatuses={availableStatusesFor(order)}
+              canApprove={needsApproval(order)}
+              canReceive={canReceive(order)}
+              canDelete={canDelete(order)}
+              onStatusChange={(target, status) => void handleStatusChange(target, status)}
+              onApprove={(target) => void handleApprove(target)}
+              onReceive={openReceive}
+              onDelete={handleDeleteClick}
+            />
+          </>
+        ),
+        { buttons: 3 },
+      ),
     ],
-    [approvalThreshold, onEdit, onReceive, suppliers],
+    // The handlers read only setters, toast and these, so the cells stay current.
+    [approvalThreshold, busyId, onEdit, onReceive, suppliers],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: orders,
     columns,
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "orderDate", desc: true }],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
     },
     getRowCanExpand: (row) =>
       Number(row.original.itemCount ?? row.original.items?.length ?? 0) > 0,
-    getCoreRowModel: getCoreRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   const pendingRowIds = useMemo(

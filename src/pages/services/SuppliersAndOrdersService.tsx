@@ -442,7 +442,6 @@ const SuppliersAndOrdersService = () => {
                 suppliers={suppliers}
                 orders={orders}
                 onEdit={handleEditSupplier}
-                onUpdate={() => {}}
                 filterRequest={filterRequest?.tab === "suppliers" ? filterRequest.filters : undefined}
               />
             )}
@@ -467,7 +466,6 @@ const SuppliersAndOrdersService = () => {
                 suppliers={suppliers}
                 onEdit={handleEditOrder}
                 onReceive={handleReceiveOrder}
-                onUpdate={() => {}}
                 loading={procurementInitialLoading}
                 error={procurementError && procurementData === undefined ? t("Couldn't load data") : undefined}
                 onRetry={() => void reloadProcurement()}
@@ -503,7 +501,6 @@ const SuppliersAndOrdersService = () => {
                   setEditingBill(bill);
                   setIsBillDialogOpen(true);
                 }}
-                onUpdate={() => {}}
                 filterRequest={filterRequest?.tab === "bills" ? filterRequest.filters : undefined}
               />
             )}

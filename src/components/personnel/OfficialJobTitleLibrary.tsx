@@ -1,26 +1,16 @@
 import { useMemo } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { PlusIcon } from "@/components/ui/phosphor-icons";
 
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { SectionHeader } from "@/components/ui/section-header";
 import { formatNumber } from "@/lib/formats";
@@ -61,38 +51,15 @@ const OfficialJobTitleLibrary = ({
       {
         id: "title",
         accessorFn: (title) => labelOf(title),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Official Title")} />
-        ),
-        cell: ({ row }) => (
-          <div className="max-w-[26rem] truncate">
-            <DataTablePrimaryText>{labelOf(row.original)}</DataTablePrimaryText>
-          </div>
-        ),
+        cell: ({ row }) => <DataTablePrimaryText>{labelOf(row.original)}</DataTablePrimaryText>,
         sortingFn: (a, b) =>
           labelOf(a.original).localeCompare(labelOf(b.original)),
-        // The toolbar's text filter keeps the previous haystack search
-        // across both languages, ESCO code and ISCO group.
-        filterFn: (row, _columnId, value) => {
-          const query = String(value ?? "")
-            .trim()
-            .toLowerCase();
-          if (!query) return true;
-          const title = row.original;
-          return [
-            title.labelEn,
-            title.labelEl,
-            title.code,
-            title.iscoCode,
-            title.iscoGroup,
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(query);
-        },
         meta: {
           label: t("Official Title"),
+          truncate: true,
           variant: "text",
+          // Both languages, whichever the app shows.
+          search: (title) => [title.labelEn, title.labelEl, title.code, title.iscoCode, title.iscoGroup],
           placeholder: t("Search by title, ESCO code or ISCO group"),
         },
         enableHiding: false,
@@ -100,24 +67,14 @@ const OfficialJobTitleLibrary = ({
       {
         id: "iscoGroup",
         accessorKey: "iscoGroup",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("ISCO group")} />
-        ),
-        cell: ({ row }) => (
-          <div className="max-w-[20rem] truncate">
-            <DataTableSecondaryText>{row.original.iscoGroup}</DataTableSecondaryText>
-          </div>
-        ),
+        cell: ({ row }) => <DataTableSecondaryText>{row.original.iscoGroup}</DataTableSecondaryText>,
         sortingFn: (a, b) =>
           a.original.iscoGroup.localeCompare(b.original.iscoGroup),
-        meta: { label: t("ISCO group") },
+        meta: { label: t("ISCO group"), truncate: true },
       },
       {
         id: "code",
         accessorKey: "code",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("ESCO code")} />
-        ),
         cell: ({ row }) => (
           <DataTableCodeText>
             ESCO {row.original.code} · ISCO-08 {row.original.iscoCode}
@@ -145,47 +102,30 @@ const OfficialJobTitleLibrary = ({
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => (
-        <DataTableRowActions>
-          <DataTableIconActionButton
-            aria-label={t("Add Personnel")}
-            onClick={() => onAddWithTitle(row.original)}
-          >
+    defs.push(
+      rowActionsColumn<OfficialJobTitle>(
+        (row) => (
+          <DataTableIconActionButton aria-label={t("Add Personnel")} onClick={() => onAddWithTitle(row)}>
             <PlusIcon />
           </DataTableIconActionButton>
-        </DataTableRowActions>
+        ),
+        { buttons: 1 },
       ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 56,
-    });
+    );
 
     return defs;
   }, [language, onAddWithTitle]);
 
   const data = useMemo(() => [...OFFICIAL_JOB_TITLES], []);
 
-  const table = useReactTable({
+  const table = useDataTable({
     data,
     columns,
     getRowId: (row) => row.uri,
     initialState: {
       sorting: [{ id: "title", desc: false }],
       columnVisibility: { majorGroup: false },
-      // 3,043 static reference rows — a finite default keeps the library
-      // snappy on open; "All" stays available in the pager.
-      pagination: { pageIndex: 0, pageSize: 50 },
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (

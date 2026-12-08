@@ -42,7 +42,9 @@ export function DataTableColumnHeader<TData, TValue>({
       className={cn(
         // Inherits the th's bold sentence-case foreground type; the chevron
         // alone signals sort state (idle chevrons sit dimmed).
-        "-ml-1.5 inline-flex items-center gap-1 rounded-sm px-1.5 py-1 transition-colors duration-fast ease-kleaf hover:bg-fill-hover hover:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "inline-flex items-center gap-1 rounded-sm px-1.5 py-1 transition-colors duration-fast ease-kleaf hover:bg-fill-hover hover:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
+        // The label lines up with the column's text: the padding hangs out on the far side.
+        column.columnDef.meta?.align === "right" ? "-mr-1.5" : "-ml-1.5",
         sorted && "text-foreground",
         className,
       )}

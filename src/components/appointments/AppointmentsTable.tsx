@@ -1,33 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import { useMemo, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import {
-  DataTableIconActionButton,
-  DataTableRowActions,
-} from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
@@ -68,13 +56,11 @@ export default function AppointmentsTable({
   const language = useLanguage();
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] =
-    useState<ServiceAppointmentRecord | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  // The row being deleted steps back at once and stays so until the list is
-  // read again without it; a refusal brings it back.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => setPendingRowIds(new Set()), [appointments]);
+  const remove = useRowDelete<ServiceAppointmentRecord>(
+    appointments,
+    (appointment) => deleteServiceAppointment(appointment.publicId, { expectedVersion: appointment.version }),
+    { name: (appointment) => appointment.customerName || appointment.publicId },
+  );
 
   const personnelById = useMemo(
     () => new Map(personnel.map((person) => [person.id, person])),
@@ -108,37 +94,6 @@ export default function AppointmentsTable({
       });
     } finally {
       setActingId(null);
-    }
-  };
-
-  const remove = async () => {
-    if (!pendingDelete) return;
-    const isClosure = isScheduleClosure(pendingDelete.source);
-    setDeleting(true);
-    setPendingRowIds(new Set([pendingDelete.publicId]));
-    try {
-      await deleteServiceAppointment(pendingDelete.publicId, {
-        expectedVersion: pendingDelete.version,
-      });
-      toast({
-        title: t(isClosure ? "Closure deleted" : "Appointment deleted"),
-        description: t(
-          isClosure
-            ? "The closure was removed from the schedule."
-            : "The appointment was removed from the schedule.",
-        ),
-        actions: [toastLinks.history()],
-      });
-      setPendingDelete(null);
-    } catch (error) {
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete appointment"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
-    } finally {
-      setDeleting(false);
     }
   };
 
@@ -177,9 +132,6 @@ export default function AppointmentsTable({
       {
         id: "customer",
         accessorFn: (appointment) => appointment.customerName ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Customer")} />
-        ),
         cell: ({ row }) => {
           const appointment = row.original;
           return isScheduleClosure(appointment.source) ? (
@@ -187,53 +139,35 @@ export default function AppointmentsTable({
           ) : appointment.customerName ? (
             <DataTablePrimaryText>{appointment.customerName}</DataTablePrimaryText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           );
         },
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLocaleLowerCase();
-          if (!term) return true;
-          const appointment = row.original;
-          const service = appointment.servicePublicId
-            ? servicesById.get(appointment.servicePublicId)
-            : undefined;
-          const staff = appointment.personnelPublicId
-            ? personnelById.get(appointment.personnelPublicId)
-            : undefined;
-          return [
+        meta: {
+          label: t("Customer"),
+          variant: "text",
+          placeholder: t("Search appointments"),
+          search: (appointment) => [
             appointment.publicId,
             appointment.customerName,
             appointment.customerPhone,
             appointment.customerEmail,
             appointment.bayLabel,
             appointment.notes,
-            service?.customName,
-            staff?.fullName,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLocaleLowerCase()
-            .includes(term);
-        },
-        meta: {
-          label: t("Customer"),
-          variant: "text",
-          placeholder: t("Search appointments"),
+            appointment.servicePublicId ? servicesById.get(appointment.servicePublicId)?.customName : undefined,
+            appointment.personnelPublicId ? personnelById.get(appointment.personnelPublicId)?.fullName : undefined,
+          ],
         },
         enableHiding: false,
       },
       {
         id: "contact",
         accessorFn: (appointment) => appointment.customerPhone || appointment.customerEmail || "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Contact")} />
-        ),
         cell: ({ row }) => {
           const contact = row.original.customerPhone || row.original.customerEmail;
           return contact ? (
             <DataTableSecondaryText>{contact}</DataTableSecondaryText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           );
         },
         meta: { label: t("Contact") },
@@ -242,9 +176,6 @@ export default function AppointmentsTable({
         id: "service",
         accessorFn: (appointment) =>
           servicesById.get(appointment.servicePublicId ?? "")?.customName ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Service")} />
-        ),
         cell: ({ row }) => {
           const appointment = row.original;
           const service = appointment.servicePublicId
@@ -257,7 +188,7 @@ export default function AppointmentsTable({
           ) : service?.customName ? (
             service.customName
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           );
         },
         meta: { label: t("Service") },
@@ -266,14 +197,11 @@ export default function AppointmentsTable({
         id: "personnel",
         accessorFn: (appointment) =>
           personnelById.get(appointment.personnelPublicId ?? "")?.fullName ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Staff member")} />
-        ),
         cell: ({ row }) => {
           const person = personnelById.get(row.original.personnelPublicId ?? "");
           return (
             person?.preferredName ||
-            person?.fullName || <DataTablePlaceholder>—</DataTablePlaceholder>
+            person?.fullName || <DataTablePlaceholder />
           );
         },
         meta: { label: t("Staff member") },
@@ -281,9 +209,6 @@ export default function AppointmentsTable({
       {
         id: "status",
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Status")} />
-        ),
         cell: ({ row }) => {
           const appointment = row.original;
           return isScheduleClosure(appointment.source) ? (
@@ -305,55 +230,44 @@ export default function AppointmentsTable({
           options: APPOINTMENT_STATUS.options(),
         },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          <DataTableRowActions>
+      rowActionsColumn<ServiceAppointmentRecord>(
+        (row) => (
+          <>
             <DataTableIconActionButton
               aria-label={t("Edit")}
-              onClick={() => onEdit(row.original)}
+              onClick={() => onEdit(row)}
             >
               <PencilIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               aria-label={t("Delete")}
               tone="danger"
-              onClick={() => setPendingDelete(row.original)}
+              onClick={() => remove.ask(row)}
             >
               <TrashIcon />
             </DataTableIconActionButton>
-          </DataTableRowActions>
+          </>
         ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      },
+        { buttons: 2 },
+      ),
     ],
     [
       actingId,
       language,
       onEdit,
       personnelById,
+      remove.ask,
       servicesById,
     ],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: appointments,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "scheduledStart", desc: false }],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -362,7 +276,7 @@ export default function AppointmentsTable({
         table={table}
         onRowClick={onEdit}
         summaryLabel={t("appointments")}
-        pendingRowIds={pendingRowIds}
+        pendingRowIds={remove.pendingRowIds}
         emptyContent={
           appointments.length === 0
             ? t("No appointments yet")
@@ -373,16 +287,8 @@ export default function AppointmentsTable({
       </DataTable>
 
       <DeleteConfirmDialog
-        open={Boolean(pendingDelete)}
-        onCancel={() => setPendingDelete(null)}
-        title={t(
-          pendingDelete && isScheduleClosure(pendingDelete.source)
-            ? "Delete closure?"
-            : "Delete Appointment",
-        )}
-        itemName={pendingDelete?.customerName || pendingDelete?.publicId}
-        onConfirm={remove}
-        isLoading={deleting}
+        {...remove.dialogProps}
+        title={t(remove.pending && isScheduleClosure(remove.pending.source) ? "Delete closure?" : "Delete Appointment")}
       />
     </>
   );

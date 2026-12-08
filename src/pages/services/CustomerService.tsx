@@ -45,13 +45,6 @@ const CustomerService = () => {
   const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(
     undefined
   );
-  const customerNameSort = useMemo(
-    () => (left: Customer, right: Customer) =>
-      // Null-safe: a record with a missing name must not throw and hang the
-      // list loader (which would never resolve → permanent skeleton).
-      (left.full_name ?? "").localeCompare(right.full_name ?? ""),
-    [],
-  );
   const customerListArgs = useMemo(() => ({}), []);
 
   useEffect(() => {
@@ -71,8 +64,8 @@ const CustomerService = () => {
     customerListArgs,
   );
   const customers = useMemo(
-    () => (customerRows ?? []).map(mapConvexCustomer).sort(customerNameSort),
-    [customerRows, customerNameSort],
+    () => (customerRows ?? []).map(mapConvexCustomer),
+    [customerRows],
   );
   const hasResolvedCustomerPage = customerRows !== undefined;
 
@@ -202,7 +195,7 @@ const CustomerService = () => {
             }
           />
         ) : (
-          <CustomersTable customers={customers} onEdit={handleEditCustomer} onUpdate={() => {}} filterRequest={filterRequest} />
+          <CustomersTable customers={customers} onEdit={handleEditCustomer} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 

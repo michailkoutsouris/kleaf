@@ -1,35 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import { useMemo } from "react";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import {
@@ -59,45 +47,11 @@ const PersonnelTable = ({
   onEdit,
   filterRequest,
 }: PersonnelTableProps) => {
-  const { toast } = useToast();
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    id: string | null;
-    name: string | null;
-  }>({ open: false, id: null, name: null });
-  const [isDeleting, setIsDeleting] = useState(false);
-  // The row being deleted steps back at once and stays so until the list is
-  // read again without it; a refusal brings it back.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => setPendingRowIds(new Set()), [personnel]);
-
+  const remove = useRowDelete<Personnel>(personnel, (person) => deletePersonnel(person.id), {
+    rowId: (person) => person.id,
+    name: (person) => person.fullName,
+  });
   const language = getLanguage();
-
-  const handleDelete = async () => {
-    if (!deleteDialog.id) {
-      return;
-    }
-    setIsDeleting(true);
-    setPendingRowIds(new Set([deleteDialog.id]));
-    try {
-      await deletePersonnel(deleteDialog.id);
-      toast({
-        title: t("Personnel removed"),
-        description: t("The personnel record has been removed."),
-        actions: [toastLinks.history()],
-      });
-      setDeleteDialog({ open: false, id: null, name: null });
-    } catch {
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete record"),
-        description: t("Failed to delete personnel record"),
-        variant: "destructive",
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   const columns = useMemo<ColumnDef<Personnel>[]>(() => {
     const titleOf = (person: Personnel) =>
@@ -111,22 +65,14 @@ const PersonnelTable = ({
       {
         id: "personnel",
         accessorKey: "fullName",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Personnel")} />
-        ),
         cell: ({ row }) => (
           <DataTablePrimaryText>{row.original.fullName}</DataTablePrimaryText>
         ),
         sortingFn: (a, b) => byFullName(a.original, b.original),
-        // The toolbar's text filter replicates the previous multi-field
-        // search across identity, contact, department and title fields.
-        filterFn: (row, _columnId, value) => {
-          const normalizedSearch = String(value ?? "")
-            .trim()
-            .toLowerCase();
-          if (!normalizedSearch) return true;
-          const person = row.original;
-          const searchHaystack = [
+        meta: {
+          label: t("Personnel"),
+          variant: "text",
+          search: (person) => [
             person.fullName,
             person.preferredName,
             person.email,
@@ -137,16 +83,7 @@ const PersonnelTable = ({
             person.iscoCode,
             person.officialTitleLabelEn,
             person.officialTitleLabelEl,
-            titleOf(person),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return searchHaystack.includes(normalizedSearch);
-        },
-        meta: {
-          label: t("Personnel"),
-          variant: "text",
+          ],
           placeholder: t("Search personnel"),
         },
         enableHiding: false,
@@ -154,56 +91,44 @@ const PersonnelTable = ({
       {
         id: "taxId",
         accessorFn: (person) => person.taxId ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Tax ID")} />
-        ),
         cell: ({ row }) =>
           row.original.taxId ? (
             <DataTableCodeText>{row.original.taxId}</DataTableCodeText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("Tax ID") },
       },
       {
         id: "officialTitle",
         accessorFn: (person) => titleOf(person),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Official Title")} />
-        ),
         cell: ({ row }) =>
           titleOf(row.original) ? (
-            <div className="max-w-[18rem] truncate">{titleOf(row.original)}</div>
+            titleOf(row.original)
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         sortingFn: (a, b) =>
           titleOf(a.original).localeCompare(titleOf(b.original)) ||
           byFullName(a.original, b.original),
-        meta: { label: t("Official Title") },
+        meta: { label: t("Official Title"), truncate: true },
       },
       {
         id: "titleCode",
         accessorFn: (person) => person.officialTitleCode ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("ESCO code")} />
-        ),
         cell: ({ row }) =>
           row.original.officialTitleCode || row.original.iscoCode ? (
             <DataTableCodeText>
               ESCO {row.original.officialTitleCode} · ISCO-08 {row.original.iscoCode}
             </DataTableCodeText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("ESCO code") },
       },
       {
         id: "employmentType",
         accessorKey: "employmentType",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Employment Type")} />
-        ),
         cell: ({ row }) => PERSONNEL_EMPLOYMENT_TYPE.label(row.original.employmentType),
         filterFn: arrIncludesExact,
         meta: {
@@ -215,11 +140,8 @@ const PersonnelTable = ({
       {
         id: "department",
         accessorFn: (person) => person.department ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Department")} />
-        ),
         cell: ({ row }) =>
-          row.original.department || <DataTablePlaceholder>—</DataTablePlaceholder>,
+          row.original.department || <DataTablePlaceholder />,
         sortingFn: (a, b) =>
           (a.original.department ?? "").localeCompare(
             b.original.department ?? "",
@@ -229,11 +151,8 @@ const PersonnelTable = ({
       {
         id: "workLocation",
         accessorFn: (person) => person.workLocation ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Work Location")} />
-        ),
         cell: ({ row }) =>
-          row.original.workLocation || <DataTablePlaceholder>—</DataTablePlaceholder>,
+          row.original.workLocation || <DataTablePlaceholder />,
         meta: { label: t("Work Location") },
       },
       {
@@ -260,48 +179,39 @@ const PersonnelTable = ({
       {
         id: "payType",
         accessorFn: (person) => person.payType ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Pay Type")} />
-        ),
         cell: ({ row }) =>
-          row.original.payType ? PERSONNEL_PAY_TYPE.label(row.original.payType) : <DataTablePlaceholder>—</DataTablePlaceholder>,
+          row.original.payType ? PERSONNEL_PAY_TYPE.label(row.original.payType) : <DataTablePlaceholder />,
         meta: { label: t("Pay Type") },
       },
       {
         id: "email",
         accessorFn: (person) => person.email ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Email")} />
-        ),
         cell: ({ row }) =>
           row.original.email ? (
             <a
               href={`mailto:${row.original.email}`}
-              onClick={(event) => event.stopPropagation()}
               className="hover:text-accent-text hover:underline"
             >
               {row.original.email}
             </a>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("Email") },
       },
       {
         id: "phone",
         accessorFn: (person) => person.phone ?? "",
-        header: () => <span>{t("Phone")}</span>,
         cell: ({ row }) =>
           row.original.phone ? (
             <a
               href={formatPhoneHref(row.original.phone)}
-              onClick={(event) => event.stopPropagation()}
               className="tabular-nums hover:text-accent-text hover:underline"
             >
               {row.original.phone}
             </a>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         enableSorting: false,
         meta: { label: t("Phone") },
@@ -309,86 +219,64 @@ const PersonnelTable = ({
       {
         id: "startDate",
         accessorFn: (person) => person.startDate ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Start Date")} />
-        ),
         cell: ({ row }) =>
           row.original.startDate ? (
             <DataTableDateText>{formatDate(row.original.startDate)}</DataTableDateText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("Start Date") },
       },
       {
         id: "endDate",
         accessorFn: (person) => person.endDate ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("End Date")} />
-        ),
         cell: ({ row }) =>
           row.original.endDate ? (
             <DataTableDateText>{formatDate(row.original.endDate)}</DataTableDateText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("End Date") },
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => (
-        <DataTableRowActions>
-          <DataTableIconActionButton
-            type="button"
-            aria-label={t("Edit Personnel")}
-            onClick={() => onEdit(row.original)}
-          >
-            <PencilIcon />
-          </DataTableIconActionButton>
-          <DataTableIconActionButton
-            type="button"
-            tone="danger"
-            aria-label={t("Delete Personnel")}
-            onClick={() =>
-              setDeleteDialog({
-                open: true,
-                id: row.original.id,
-                name: row.original.fullName,
-              })
-            }
-          >
-            <TrashIcon />
-          </DataTableIconActionButton>
-        </DataTableRowActions>
+    defs.push(
+      rowActionsColumn<Personnel>(
+        (row) => (
+          <>
+            <DataTableIconActionButton
+              type="button"
+              aria-label={t("Edit Personnel")}
+              onClick={() => onEdit(row)}
+            >
+              <PencilIcon />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              type="button"
+              tone="danger"
+              aria-label={t("Delete Personnel")}
+              onClick={() => remove.ask(row)}
+            >
+              <TrashIcon />
+            </DataTableIconActionButton>
+          </>
+        ),
+        { buttons: 2 },
       ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 88,
-    });
+    );
 
     return defs;
-  }, [language, onEdit]);
+  }, [language, onEdit, remove.ask]);
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: personnel,
     columns,
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "personnel", desc: false }],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
       // One click away in Columns: what is rarely needed at a glance.
       columnVisibility: { taxId: false, workLocation: false, payType: false, email: false, endDate: false },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -397,19 +285,15 @@ const PersonnelTable = ({
         table={table} filterRequest={filterRequest}
         onRowClick={onEdit}
         summaryLabel={t("Personnel").toLowerCase()}
-        pendingRowIds={pendingRowIds}
+        pendingRowIds={remove.pendingRowIds}
       >
         <DataTableToolbar table={table} />
       </DataTable>
 
       <DeleteConfirmDialog
-        open={deleteDialog.open}
+        {...remove.dialogProps}
         title={t("Delete Personnel")}
         description={t("Are you sure you want to delete this personnel record?")}
-        itemName={deleteDialog.name ?? undefined}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteDialog({ open: false, id: null, name: null })}
-        isLoading={isDeleting}
       />
     </>
   );

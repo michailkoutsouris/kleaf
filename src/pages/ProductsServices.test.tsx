@@ -512,14 +512,14 @@ describe("/operations/products-services", () => {
     });
   });
 
-  it("supports template rows-per-page ALL and merged template sorting", async () => {
+  it("shows every template on one page and sorts the merged templates", async () => {
     const user = userEvent.setup();
 
     render(<ProductsServices />);
 
     await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
-    // "All" is preselected — every template renders on a single page.
+    // 12 templates fit the default page of 20.
     expect(await screen.findByText(/Showing 12 of 12 templates/)).toBeInTheDocument();
     const templateRow = screen.getByText("Zulu Template").closest("tr") as HTMLElement;
     expect(within(templateRow).getByText("CAT-Z")).toBeInTheDocument();
@@ -531,15 +531,12 @@ describe("/operations/products-services", () => {
       .getByRole("button", { name: "Template" })
       .closest("table") as HTMLElement;
 
-    // 12 data rows + 1 header row, one page (scoped: the catalog table
-    // renders its own pager with the same text).
+    // 12 data rows + 1 header row on one page, so no page controls.
     expect(within(templateTable).getAllByRole("row")).toHaveLength(13);
     const templateTableWrapper = templateTable.closest(
       "div.flex.w-full.flex-col",
     ) as HTMLElement;
-    expect(
-      within(templateTableWrapper).getByText(/Page 1 of 1/),
-    ).toBeInTheDocument();
+    expect(within(templateTableWrapper).queryByText(/Page 1 of 1/)).toBeNull();
     await user.click(
       within(templateTable).getByRole("button", { name: "Template" }),
     );

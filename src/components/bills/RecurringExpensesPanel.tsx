@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
-import {
-  getCoreRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
@@ -27,16 +23,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTableAmountText, DataTableDateText, DataTablePrimaryText } from "@/components/ui/data-table-content";
-import "@/components/ui/data-table/types";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -100,7 +94,6 @@ export default function RecurringExpensesPanel({
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ name?: string; date?: string }>({});
-  const [deleting, setDeleting] = useState<RecurringExpenseRecord | null>(null);
 
   const openCreate = () => {
     setEditing(null);
@@ -182,26 +175,10 @@ export default function RecurringExpensesPanel({
     }
   };
 
-  const handleDelete = async (e: RecurringExpenseRecord) => {
-    setBusyId(e.id);
-    try {
-      await deleteRecurringExpense(e.id);
-      toast({
-        title: t("Deleted"),
-        description: t("The recurring expense was removed."),
-        actions: [toastLinks.history()],
-      });
-    } catch (error) {
-      console.error("Error deleting recurring expense:", error);
-      toast({
-        title: t("Couldn't delete"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const remove = useRowDelete<RecurringExpenseRecord>(expenses, (expense) => deleteRecurringExpense(expense.id), {
+    rowId: (expense) => expense.id,
+    name: (expense) => expense.name,
+  });
 
   const { formatAmount, currencyCode } = useOrganizationCurrency();
 
@@ -210,11 +187,8 @@ export default function RecurringExpensesPanel({
       {
         id: "name",
         accessorKey: "name",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Name")} />
-        ),
         cell: ({ row }) => (
-          <DataTablePrimaryText data-row-primary>{row.original.name}</DataTablePrimaryText>
+          <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>
         ),
         enableSorting: false,
         enableHiding: false,
@@ -223,9 +197,6 @@ export default function RecurringExpensesPanel({
       {
         id: "cadence",
         accessorKey: "cadence",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Cadence")} />
-        ),
         cell: ({ row }) => cadenceLabel(row.original.cadence),
         enableSorting: false,
         meta: { label: t("Cadence") },
@@ -233,27 +204,15 @@ export default function RecurringExpensesPanel({
       {
         id: "amount",
         accessorKey: "amount",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Amount")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {formatAmount(row.original.amount)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>{formatAmount(row.original.amount)}</DataTableAmountText>
         ),
         enableSorting: false,
-        meta: { label: t("Amount") },
+        meta: { label: t("Amount"), align: "right" },
       },
       {
         id: "nextDue",
         accessorKey: "nextDueDate",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Next due")} />
-        ),
         cell: ({ row }) => (
           <span className="flex items-center gap-2">
             <DataTableDateText>{formatDate(row.original.nextDueDate)}</DataTableDateText>
@@ -267,47 +226,35 @@ export default function RecurringExpensesPanel({
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => {
-        const expense = row.original;
-        return (
-          // Its buttons act on the row; they don't also open it for editing.
-          <DataTableRowActions className="gap-1.5" onClick={(event) => event.stopPropagation()}>
-            <Button
-              variant="outline"
-              size="sm"
-              loading={busyId === expense.id}
-              onClick={() => handleGenerate(expense)}
-            >
-              <ArrowClockwiseIcon />
-              {t("Create bill")}
-            </Button>
-            <DataTableIconActionButton
-              tone="danger"
-              aria-label={t("Delete")}
-              disabled={busyId === expense.id}
-              onClick={() => setDeleting(expense)}
-            >
-              <TrashIcon />
-            </DataTableIconActionButton>
-          </DataTableRowActions>
-        );
-      },
-      enableSorting: false,
-      enableHiding: false,
-      size: 200,
-    });
+    defs.push(
+      rowActionsColumn<RecurringExpenseRecord>((expense) => (
+        <>
+          <DataTableIconActionButton
+            aria-label={t("Create bill")}
+            loading={busyId === expense.id}
+            onClick={() => handleGenerate(expense)}
+          >
+            <ArrowClockwiseIcon />
+          </DataTableIconActionButton>
+          <DataTableIconActionButton
+            tone="danger"
+            aria-label={t("Delete")}
+            disabled={busyId === expense.id}
+            onClick={() => remove.ask(expense)}
+          >
+            <TrashIcon />
+          </DataTableIconActionButton>
+        </>
+      )),
+    );
 
     return defs;
-  }, [busyId, today, currencyCode]);
+  }, [busyId, today, currencyCode, remove.ask]);
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: expenses,
     columns,
     getRowId: (row) => String(row.id),
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const dueCount = expenses.filter((e) => e.nextDueDate <= today).length;
@@ -347,38 +294,23 @@ export default function RecurringExpensesPanel({
         </div>
         <CollapsibleRegion open={sectionOpen}>
           <div id={regionId} className="border-t border-border p-3">
-            {loadFailed ? (
-              <DataTableErrorState onRetry={() => void refetch()} />
-            ) : data === undefined ? (
-              <div aria-busy="true" className="space-y-2 p-1">
-                <Skeleton className="h-3 w-64" />
-                <Skeleton className="h-3 w-48" />
-              </div>
-            ) : expenses.length === 0 ? (
-              <p className="px-1 py-2 text-control text-muted-foreground">{t("No recurring expenses yet.")}</p>
-            ) : (
-              <DataTable
-                table={table}
-                hidePagination
-                pendingRowIds={busyId ? new Set([busyId]) : undefined}
-                onRowClick={(expense) => openEdit(expense)}
-              />
-            )}
+            <DataTable
+              table={table}
+              loading={data === undefined && !loadFailed}
+              error={loadFailed ? t("Couldn't load data") : undefined}
+              onRetry={() => void refetch()}
+              emptyContent={t("No recurring expenses yet.")}
+              pendingRowIds={remove.pendingRowIds}
+              onRowClick={(expense) => openEdit(expense)}
+            />
           </div>
         </CollapsibleRegion>
       </Card>
 
       <DeleteConfirmDialog
-        open={deleting !== null}
+        {...remove.dialogProps}
         title={t("Delete recurring expense?")}
         description={t("No more bills will be created from it. The bills it already created stay in the ledger.")}
-        itemName={deleting?.name}
-        onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          const expense = deleting;
-          setDeleting(null);
-          if (expense) void handleDelete(expense);
-        }}
       />
 
       <FormDialogShell

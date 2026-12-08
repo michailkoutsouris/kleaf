@@ -1,31 +1,18 @@
 import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
   DataTableDateText,
   DataTablePlaceholder,
-  DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/hooks/use-toast";
@@ -43,9 +30,9 @@ import {
   REPAIR_ORDER_STATUS,
   formatVehicleCurrency,
   formatVehicleDate,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
-import { useRowDelete } from "./use-row-delete";
+import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns, vehicleSearchFields } from "./vehicle-columns";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface RepairOrdersTableProps {
@@ -73,13 +60,12 @@ const RepairOrdersTable = ({
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
-  const remove = useRowDelete<RepairOrderRecord>((order) => deleteRepairOrder(order.publicId));
-
-  const vehiclesByPublicId = useMemo(() => {
-    const map = new Map<string, VehicleRecord>();
-    vehicles.forEach((vehicle) => map.set(vehicle.publicId, vehicle));
-    return map;
-  }, [vehicles]);
+  const remove = useRowDelete<RepairOrderRecord>(
+    repairOrders,
+    (order) => deleteRepairOrder(order.publicId),
+    { name: (order) => order.publicId },
+  );
+  const vehiclesByPublicId = useVehicleLookup(vehicles);
 
   // Invoicing is its own dialog: without it (a vehicle's page) the status can't be picked here.
   const options = useMemo(
@@ -127,96 +113,34 @@ const RepairOrdersTable = ({
       {
         id: "order",
         accessorKey: "publicId",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Repair Order")} />
-        ),
         cell: ({ row }) => <DataTableCodeText>{row.original.publicId}</DataTableCodeText>,
-        // The toolbar's search reads the order, its notes and its vehicle.
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLowerCase();
-          if (!term) return true;
-          const order = row.original;
-          const vehicle = order.vehiclePublicId
-            ? vehiclesByPublicId.get(order.vehiclePublicId)
-            : undefined;
-          const haystack = [
-            order.publicId,
-            order.complaint,
-            order.diagnosis,
-            order.technicianName,
-            vehicle ? formatVehicleHeadline(vehicle) : "",
-            vehicle?.licensePlate,
-            vehicle?.vin,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(term);
-        },
         enableSorting: false,
         enableHiding: false,
         meta: {
           label: t("Repair Order"),
           variant: "text",
           placeholder: t("Search..."),
+          // The order, its notes and its vehicle.
+          search: (order) => [
+            order.publicId,
+            order.complaint,
+            order.diagnosis,
+            order.technicianName,
+            ...vehicleSearchFields(vehiclesByPublicId, order),
+          ],
         },
       },
-      {
-        id: "vehicle",
-        accessorFn: (row) => {
-          const vehicle = row.vehiclePublicId
-            ? vehiclesByPublicId.get(row.vehiclePublicId)
-            : undefined;
-          return vehicle ? formatVehicleHeadline(vehicle) : "";
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Vehicle")} />
-        ),
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <DataTablePrimaryText>{getValue<string>()}</DataTablePrimaryText>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
-        meta: { label: t("Vehicle") },
-      },
-      {
-        id: "licensePlate",
-        accessorFn: (row) =>
-          (row.vehiclePublicId ? vehiclesByPublicId.get(row.vehiclePublicId)?.licensePlate : undefined) ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("License Plate")} />
-        ),
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <DataTableCodeText>{getValue<string>()}</DataTableCodeText>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
-        enableSorting: false,
-        meta: { label: t("License Plate") },
-      },
+      ...vehicleColumns<RepairOrderRecord>(vehiclesByPublicId),
       {
         id: "complaint",
         accessorFn: (row) => row.complaint ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Complaint")} />
-        ),
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <span className="block max-w-[22rem] truncate">{getValue<string>()}</span>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
+        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
         enableSorting: false,
-        meta: { label: t("Complaint") },
+        meta: { label: t("Complaint"), truncate: true },
       },
       {
         id: "status",
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Status")} />
-        ),
         cell: ({ row }) => (
           <StatusSelect
             label={t("Status")}
@@ -237,44 +161,30 @@ const RepairOrdersTable = ({
       {
         id: "openedAt",
         accessorFn: (row) => row.openedAt ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Opened")} />
-        ),
         cell: ({ row }) =>
           row.original.openedAt ? (
             <DataTableDateText>{formatVehicleDate(row.original.openedAt)}</DataTableDateText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
-        sortingFn: (a, b) =>
-          (a.original.openedAt ?? "").localeCompare(b.original.openedAt ?? ""),
         meta: { label: t("Opened") },
       },
       {
         id: "total",
         accessorFn: (row) => row.totalAmount ?? 0,
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Total Amount")} />
-        ),
         cell: ({ row }) => (
           <DataTableAmountText>
             {formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}
           </DataTableAmountText>
         ),
-        sortingFn: (a, b) =>
-          (a.original.totalAmount ?? 0) - (b.original.totalAmount ?? 0),
-        meta: { label: t("Total Amount") },
+        meta: { label: t("Total Amount"), align: "right" },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const order = row.original;
+      rowActionsColumn<RepairOrderRecord>(
+        (order) => {
           const acting = actingId === order.publicId;
-          const closed =
-            order.status === "invoiced" || order.status === "cancelled";
+          const closed = order.status === "invoiced" || order.status === "cancelled";
           return (
-            <DataTableRowActions>
+            <>
               {!closed && onSendForInvoicing ? (
                 <DataTableIconActionButton
                   aria-label={t("Send for invoicing")}
@@ -284,11 +194,7 @@ const RepairOrdersTable = ({
                   <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}
-              <DataTableIconActionButton
-                aria-label={t("Edit")}
-                onClick={() => onEdit(order)}
-                disabled={closed}
-              >
+              <DataTableIconActionButton aria-label={t("Edit")} onClick={() => onEdit(order)} disabled={closed}>
                 <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
@@ -299,35 +205,23 @@ const RepairOrdersTable = ({
               >
                 <TrashIcon />
               </DataTableIconActionButton>
-            </DataTableRowActions>
+            </>
           );
         },
-        enableSorting: false,
-        enableHiding: false,
-        size: 120,
-      },
+        { buttons: 3 },
+      ),
     ],
     [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, options, remove.ask],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: repairOrders,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "openedAt", desc: true }],
-      columnVisibility: related ? { vehicle: false, licensePlate: false } : {},
-      // "All" preselected — pagination kicks in only when the user picks a size.
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
+      columnVisibility: related ? HIDE_VEHICLE_COLUMNS : {},
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -338,20 +232,12 @@ const RepairOrdersTable = ({
         onRowClick={onEdit}
         rowClickable={(order) => order.status !== "invoiced" && order.status !== "cancelled"}
         summaryLabel={t("Repair Orders")}
-        hidePagination={related}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
         {related ? null : <DataTableToolbar table={table} />}
       </DataTable>
-      <DeleteConfirmDialog
-        open={Boolean(remove.pending)}
-        onCancel={remove.cancel}
-        title={t("Delete Repair Order")}
-        itemName={remove.pending?.publicId}
-        onConfirm={remove.confirm}
-        isLoading={remove.deleting}
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Repair Order")} />
     </>
   );
 };

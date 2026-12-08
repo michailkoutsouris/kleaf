@@ -14,11 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
@@ -28,6 +23,7 @@ import { DataTablePagination } from "./data-table-pagination";
 import {
   DATA_TABLE_GRID_CLASS,
   DATA_TABLE_HEAD_CELL_CLASS,
+  DATA_TABLE_TRUNCATE_CLASS,
 } from "./data-table-styles";
 
 /* ── THE list table (DiceUI composition, adapted) ─────────────────────
@@ -52,13 +48,18 @@ import {
      than being masked. Once that side is scrolled to its end nothing sits
      under the column any more, so the glass switches off entirely (plain
      opaque cell) — driven by the data-dt-scroll-* flags below.
-   • Row actions are always-visible buttons in an "actions" column, three
-     at most, the rest in a More actions menu. Rows with `onRowClick` show a pointer; the row
-     hover tint is the only affordance — no text underline.
+   • Row actions are always-visible buttons in an "actions" column
+     (rowActionsColumn), three at most, the rest in a More actions menu.
+     Rows with `onRowClick` show a pointer; the row hover tint is the only
+     affordance — no text underline.
+   • Column meta places the cells: `align: "right"` for figures,
+     `truncate` for long text (one width, the whole text in the tooltip).
+   • `rowTone` gives a row a state colour (muted, attention) that its
+     pinned cell repeats (index.css, keyed on data-dt-tone).
 
-   `rowContextMenu` optionally wraps each row in the shared right-click
-   menu. Controls (search/filters/columns) come from DataTableToolbar,
-   passed as children.
+   Controls (search/filters/columns) come from DataTableToolbar, passed as
+   children. The footer always counts the rows; its page controls show
+   only when the list is longer than a page.
 
    STATES, all drawn here so every list has them (DESIGN.md, "List page"):
    • loading (`loading`): the header stays and the body is skeleton rows;
@@ -101,19 +102,31 @@ function isOwnRowClick(event: React.MouseEvent<HTMLElement> | React.KeyboardEven
 /** TanStack's fallback column width — meaningless as a real size. */
 const DEFAULT_COLUMN_SIZE = 150;
 
+/** A column's declared width, or nothing when it never asked for one. */
+function declaredWidth<TData>(column: Column<TData, unknown>) {
+  const size = column.getSize();
+  return size === DEFAULT_COLUMN_SIZE ? undefined : size;
+}
+
+/** A tone's row colours. The pinned cell repeats them from data-dt-tone
+ *  (index.css): keep the two in step (warning at 5% on hover). */
+const ROW_TONE_CLASS: Record<DataTableRowTone, string> = {
+  muted: "bg-fill-sunken text-muted-foreground hover:bg-fill-hover",
+  attention: "hover:bg-warning/5",
+};
+
 function getPinningStyles<TData>(
   column: Column<TData, unknown>,
 ): React.CSSProperties | undefined {
   const isPinned = column.getIsPinned();
   if (!isPinned) return undefined;
-  const size = column.getSize();
   return {
     position: "sticky",
     left: isPinned === "left" ? `${column.getStart("left")}px` : undefined,
     right: isPinned === "right" ? `${column.getAfter("right")}px` : undefined,
     // Only honor a DECLARED width; forcing the 150px fallback would stretch
     // action columns that never asked for a size.
-    width: size === DEFAULT_COLUMN_SIZE ? undefined : size,
+    width: declaredWidth(column),
     zIndex: 1,
   };
 }
@@ -161,10 +174,11 @@ function usePinnedScrollFlags(
   }, [tableRef]);
 }
 
+/** A row's state colour: `muted` (a row that is only a suggestion), `attention` (a record that is off). */
+export type DataTableRowTone = "muted" | "attention";
+
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;
-  /** Right-click menu items for a row; omit for no context menu. */
-  rowContextMenu?: (row: TData) => React.ReactNode;
   /** Extra text for the pagination's summary slot (e.g. entity naming). */
   summaryLabel?: string;
   /**
@@ -175,23 +189,16 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   onRowClick?: (row: TData) => void;
   /** Whether a row's click does anything now (a closed record whose actions are all off does not). */
   rowClickable?: (row: TData) => boolean;
-  /** Optional row classes, resolved from the authoritative row value. */
-  rowClassName?: string | ((row: TData) => string | undefined);
-  /** Optional non-data rows rendered before the table model (for suggestions). */
-  beforeRows?: React.ReactNode;
-  /** Custom filtered-empty content; pass null when beforeRows is sufficient. */
-  emptyContent?: React.ReactNode | null;
-  /** Optional companion row rendered immediately after each data row. */
-  renderSubRow?: (row: TData, visibleColumnCount: number) => React.ReactNode;
+  /** A row's state colour, repeated on its pinned cell. */
+  rowTone?: (row: TData) => DataTableRowTone | undefined;
+  /** The filtered-empty line, when "No results found" says too little. */
+  emptyContent?: React.ReactNode;
   /** Optional detail content rendered in a full-width row when TanStack marks
    *  the corresponding data row as expanded. */
   renderExpandedRow?: (
     row: TData,
     visibleColumnCount: number,
   ) => React.ReactNode;
-  /** Drop the pagination row — for short tables embedded in a panel/card,
-   *  where a rows-per-page control is noise. Full pages keep it. */
-  hidePagination?: boolean;
   /** The first load is running: skeleton rows under the real header. */
   loading?: boolean;
   /** The load failed and there is nothing to show: the reason, in the body. */
@@ -212,16 +219,12 @@ const SKELETON_WIDTHS = ["w-32", "w-44", "w-24", "w-20", "w-28", "w-16"];
 
 export function DataTable<TData>({
   table,
-  rowContextMenu,
   summaryLabel,
   onRowClick,
   rowClickable,
-  rowClassName,
-  beforeRows,
+  rowTone,
   emptyContent,
-  renderSubRow,
   renderExpandedRow,
-  hidePagination = false,
   loading = false,
   error,
   onRetry,
@@ -274,11 +277,13 @@ export function DataTable<TData>({
                   <TableHead
                     key={header.id}
                     colSpan={header.colSpan}
-                    className={DATA_TABLE_HEAD_CELL_CLASS}
+                    className={cn(
+                      DATA_TABLE_HEAD_CELL_CLASS,
+                      header.column.columnDef.meta?.align === "right" && "text-right",
+                    )}
                     data-dt-pinned={header.column.getIsPinned() || undefined}
                     style={{
-                      width:
-                        header.getSize() !== 150 ? header.getSize() : undefined,
+                      width: declaredWidth(header.column),
                       ...getPinningStyles(header.column),
                     }}
                   >
@@ -295,7 +300,6 @@ export function DataTable<TData>({
           ))}
         </TableHeader>
         <TableBody>
-          {beforeRows}
           {loading ? (
             Array.from({ length: SKELETON_ROWS }, (_, row) => (
               <TableRow key={`loading-${row}`} className="!border-b-0" aria-hidden="true">
@@ -314,21 +318,32 @@ export function DataTable<TData>({
             </TableRow>
           ) : table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => {
-              const cells = row.getVisibleCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  // Pinned-cell backgrounds (the opaque, per-state match of the
-                  // row) and the overflow edge shadow live in index.css keyed on
-                  // [data-dt-pinned] — see .kleaf-dt-* rules.
-                  data-dt-pinned={cell.column.getIsPinned() || undefined}
-                  style={getPinningStyles(cell.column)}
-                  // One line per row: a narrow window scrolls the table sideways
-                  // instead of wrapping; long text truncates in its own cell.
-                  className="whitespace-nowrap"
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ));
+              const cells = row.getVisibleCells().map((cell) => {
+                const meta = cell.column.columnDef.meta;
+                const content = flexRender(cell.column.columnDef.cell, cell.getContext());
+                const value = cell.getValue();
+                return (
+                  <TableCell
+                    key={cell.id}
+                    // Pinned-cell backgrounds (the opaque, per-state match of the
+                    // row) and the overflow edge shadow live in index.css keyed on
+                    // [data-dt-pinned] — see .kleaf-dt-* rules.
+                    data-dt-pinned={cell.column.getIsPinned() || undefined}
+                    style={getPinningStyles(cell.column)}
+                    // One line per row: a narrow window scrolls the table sideways
+                    // instead of wrapping; long text truncates in its own cell.
+                    className={cn("whitespace-nowrap", meta?.align === "right" && "text-right")}
+                  >
+                    {meta?.truncate ? (
+                      <div className={DATA_TABLE_TRUNCATE_CLASS} title={typeof value === "string" && value ? value : undefined}>
+                        {content}
+                      </div>
+                    ) : (
+                      content
+                    )}
+                  </TableCell>
+                );
+              });
               // A row's click: the table's own, else opening or closing the row when it expands.
               const rowAction = onRowClick
                 ? rowClickable && !rowClickable(row.original)
@@ -337,21 +352,21 @@ export function DataTable<TData>({
                 : renderExpandedRow && row.getCanExpand()
                   ? () => row.toggleExpanded()
                   : undefined;
+              const tone = rowTone?.(row.original);
               const tableRow = (
                 <TableRow
                   key={row.id}
+                  data-dt-tone={tone}
                   // Lets a dialog opened from this row find its button again if the row re-rendered (ui/return-focus.ts).
                   data-row-id={row.id}
                   data-state={row.getIsSelected() && "selected"}
                   data-row-pending={pendingRowIds?.has(row.id) || undefined}
                   aria-busy={pendingRowIds?.has(row.id) || undefined}
                   className={cn(
-                    "!border-b-0 hover:bg-fill-hover",
+                    "!border-b-0",
+                    tone ? ROW_TONE_CLASS[tone] : "hover:bg-fill-hover",
                     newRowIds?.has(row.id) && "kleaf-row-in",
                     rowAction && "cursor-pointer",
-                    typeof rowClassName === "function"
-                      ? rowClassName(row.original)
-                      : rowClassName,
                   )}
                   onClick={
                     rowAction
@@ -377,19 +392,6 @@ export function DataTable<TData>({
                   {cells}
                 </TableRow>
               );
-              const resolvedRow = rowContextMenu ? (
-                <ContextMenu key={row.id}>
-                  <ContextMenuTrigger asChild>{tableRow}</ContextMenuTrigger>
-                  <ContextMenuContent>
-                    {rowContextMenu(row.original)}
-                  </ContextMenuContent>
-                </ContextMenu>
-              ) : (
-                tableRow
-              );
-              const companionRow = renderSubRow
-                ? renderSubRow(row.original, cells.length)
-                : null;
               const expandedRow =
                 renderExpandedRow && row.getIsExpanded() ? (
                   <TableRow
@@ -402,11 +404,9 @@ export function DataTable<TData>({
                   </TableRow>
                 ) : null;
 
-              return companionRow || expandedRow
-                ? [resolvedRow, companionRow, expandedRow]
-                : resolvedRow;
+              return expandedRow ? [tableRow, expandedRow] : tableRow;
             })
-          ) : emptyContent === null ? null : (
+          ) : (
             <TableRow>
               <TableCell
                 colSpan={columnCount}
@@ -425,7 +425,7 @@ export function DataTable<TData>({
     <div className={cn("flex w-full min-w-0 flex-col gap-3", className)} {...props}>
       {children}
       {tableNode}
-      {hidePagination || loading ? null : (
+      {loading ? null : (
         <DataTablePagination table={table} summaryLabel={summaryLabel} />
       )}
     </div>

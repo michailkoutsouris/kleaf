@@ -1,21 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { useMemo } from "react";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import {
   DataTableAmountText,
@@ -29,10 +18,9 @@ import { formatMoney } from "@/shared/currency";
 import { Badge } from "@/components/ui/badge";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { businessDate, formatDate, isDiscreet } from "@/lib/formats";
+import { businessDate, formatDate } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
-import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -68,60 +56,16 @@ const parseDateString = (dateStr: unknown): string | null => {
 interface BookingsTableProps {
   bookings: Booking[];
   onEdit: (booking: Booking) => void;
-  onUpdate: () => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
 
-const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTableProps) => {
-  const { toast } = useToast();
+const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) => {
   const touristTaxLabel = useTouristTaxLabel();
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    bookingId: string | number | null;
-    displayId: string | null;
-  }>({ open: false, bookingId: null, displayId: null });
-  const [isDeleting, setIsDeleting] = useState(false);
-  // The row being deleted steps back at once and stays so until the list is
-  // read again without it; a refusal brings it back.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => setPendingRowIds(new Set()), [bookings]);
-
-  const handleDeleteClick = (id: string | number, booking: Booking) => {
-    const displayId = booking.id || String(id);
-    setDeleteDialog({ open: true, bookingId: id, displayId });
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!deleteDialog.bookingId) return;
-
-    setIsDeleting(true);
-    setPendingRowIds(new Set([String(deleteDialog.bookingId)]));
-    try {
-      await deleteBooking(deleteDialog.bookingId);
-      toast({
-        title: t("Booking deleted"),
-        description: t("The booking has been removed successfully."),
-        actions: [toastLinks.history()],
-      });
-      setDeleteDialog({ open: false, bookingId: null, displayId: null });
-      onUpdate();
-    } catch (error) {
-      console.error("Error deleting booking:", error);
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete"),
-        description: t("Failed to delete booking. Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const handleDeleteCancel = () => {
-    setDeleteDialog({ open: false, bookingId: null, displayId: null });
-  };
+  const remove = useRowDelete<Booking>(bookings, (booking) => deleteBooking(booking.id), {
+    rowId: (booking) => String(booking.id),
+    name: (booking) => `${t("Booking ID")}: ${booking.id}`,
+  });
 
   const formatDateValue = (value: unknown) => {
     const parsed = parseDateString(value);
@@ -146,63 +90,33 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       {
         id: "search",
         accessorFn: (booking) => booking.id,
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "");
-          if (!term) return true;
-          const booking = row.original;
-          try {
-            const normalized = term.toLowerCase();
-            if (/^\d+\.?\d*$/.test(term)) {
-              // Discreet mode: a search by amount would tell the amounts it hides.
-              if (isDiscreet()) return [booking.num_nights, booking.num_guests].some((count) => String(count ?? "").includes(term));
-              if (term.includes(".")) {
-                return [
-                  booking.total_price,
-                  booking.tourist_tax,
-                  booking.net_amount,
-                  booking.guest_service_fee,
-                  booking.host_service_fee,
-                  booking.gross_revenue,
-                ].some((amount) =>
-                  Number(amount || 0).toFixed(2).includes(term),
-                );
-              }
-              return [
-                Math.floor(Number(booking.total_price || 0)),
-                Math.floor(Number(booking.tourist_tax || 0)),
-                Math.floor(Number(booking.net_amount || 0)),
-                booking.num_nights,
-                booking.num_guests,
-              ].some((amount) => String(amount ?? "").includes(term));
-            }
-            return [
-              booking.property_name,
-              booking.id,
-              booking.platform_booking_id,
-              booking.platform_confirmation_code,
-              booking.guest_name,
-              booking.guest_tax_id,
-              booking.platform,
-              formatDateValue(booking.check_in_date),
-              formatDateValue(booking.check_out_date),
-            ].some((field) =>
-              String(field ?? "").toLowerCase().includes(normalized),
-            );
-          } catch (error) {
-            console.warn(
-              "[BookingsTable] Skipping malformed row during search:",
-              booking?.id,
-              error,
-            );
-            return false;
-          }
-        },
         meta: {
           label: t("Search"),
           variant: "text",
           placeholder: t(
             "Search bookings (guest, listing, booking ID, dates, etc.)",
           ),
+          search: (booking) => [
+            booking.property_name,
+            booking.id,
+            booking.platform_booking_id,
+            booking.platform_confirmation_code,
+            booking.guest_name,
+            booking.guest_tax_id,
+            booking.platform,
+            formatDateValue(booking.check_in_date),
+            formatDateValue(booking.check_out_date),
+            booking.num_nights,
+            booking.num_guests,
+          ],
+          searchAmounts: (booking) => [
+            booking.total_price,
+            booking.tourist_tax,
+            booking.net_amount,
+            booking.guest_service_fee,
+            booking.host_service_fee,
+            booking.gross_revenue,
+          ],
         },
         enableSorting: false,
         enableHiding: false,
@@ -217,7 +131,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
           row.original.property_name ? (
             <DataTablePrimaryText>{row.original.property_name}</DataTablePrimaryText>
           ) : (
-            <DataTablePlaceholder>{t("No data")}</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         filterFn: arrIncludesExact,
         meta: {
@@ -229,9 +143,6 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       {
         id: "id",
         accessorKey: "id",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Booking ID")} />
-        ),
         cell: ({ row }) => (
           <DataTableCodeText className="text-foreground">
             {row.original.id}
@@ -242,9 +153,6 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       {
         id: "guest",
         accessorFn: (booking) => booking.guest_name || "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Guest Name")} />
-        ),
         cell: ({ row }) => (
           <DataTablePrimaryText>{row.original.guest_name}</DataTablePrimaryText>
         ),
@@ -253,53 +161,39 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       {
         id: "checkIn",
         accessorFn: (booking) => parseDateString(booking.check_in_date) || "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Check-in")} />
-        ),
         cell: ({ row }) =>
           parseDateString(row.original.check_in_date) ? (
             <DataTableDateText>
               {formatDateValue(row.original.check_in_date)}
             </DataTableDateText>
           ) : (
-            <DataTablePlaceholder>{t("Not Available")}</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("Check-in") },
       },
       {
         id: "checkOut",
         accessorFn: (booking) => parseDateString(booking.check_out_date) || "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Check-out")} />
-        ),
         cell: ({ row }) =>
           parseDateString(row.original.check_out_date) ? (
             <DataTableDateText>
               {formatDateValue(row.original.check_out_date)}
             </DataTableDateText>
           ) : (
-            <DataTablePlaceholder>{t("Not Available")}</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("Check-out") },
       },
       {
         id: "nights",
         accessorFn: (booking) => booking.num_nights || 0,
-        header: ({ column }) => (
-          <div className="flex justify-center">
-            <DataTableColumnHeader column={column} label={t("Nights")} />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="text-center">
-            {row.original.num_nights ? (
-              <DataTableNumericText>{row.original.num_nights}</DataTableNumericText>
-            ) : (
-              <DataTablePlaceholder>{t("No data")}</DataTablePlaceholder>
-            )}
-          </div>
-        ),
-        meta: { label: t("Nights") },
+        cell: ({ row }) =>
+          row.original.num_nights ? (
+            <DataTableNumericText>{row.original.num_nights}</DataTableNumericText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
+        meta: { label: t("Nights"), align: "right" },
       },
       ...[
         ["total", "total_price", t("Total Paid by Guest")],
@@ -308,26 +202,16 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       ].map(([id, key, label]) => ({
         id,
         accessorFn: (booking: Booking) => Number(booking[key as keyof Booking] || 0),
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={label} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {formatMoney(Number(row.original[key as keyof Booking] || 0), row.original.currency)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>
+            {formatMoney(Number(row.original[key as keyof Booking] || 0), row.original.currency)}
+          </DataTableAmountText>
         ),
-        meta: { label },
+        meta: { label, align: "right" },
       })) as ColumnDef<Booking>[],
       {
         id: "platform",
         accessorFn: (booking) => booking.platform || DEFAULT_BOOKING_PLATFORM,
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Platform")} />
-        ),
         cell: ({ row }) => (
           <Badge tone="neutral" icon={null} className="capitalize">
             {BOOKING_PLATFORM.label(row.original.platform || DEFAULT_BOOKING_PLATFORM)}
@@ -342,49 +226,39 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => (
-        <DataTableRowActions>
-          <DataTableIconActionButton
-            onClick={() => onEdit(row.original)}
-            aria-label={t("Edit Booking")}
-          >
-            <PencilIcon />
-          </DataTableIconActionButton>
-          <DataTableIconActionButton
-            tone="danger"
-            onClick={() => handleDeleteClick(row.original.id, row.original)}
-            aria-label={t("Delete Booking")}
-          >
-            <TrashIcon />
-          </DataTableIconActionButton>
-        </DataTableRowActions>
+    defs.push(
+      rowActionsColumn<Booking>(
+        (row) => (
+          <>
+            <DataTableIconActionButton
+              onClick={() => onEdit(row)}
+              aria-label={t("Edit Booking")}
+            >
+              <PencilIcon />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              onClick={() => remove.ask(row)}
+              aria-label={t("Delete Booking")}
+            >
+              <TrashIcon />
+            </DataTableIconActionButton>
+          </>
+        ),
+        { buttons: 2 },
       ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 88,
-    });
+    );
 
     return defs;
   }, [bookings, onEdit, touristTaxLabel]);
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: bookings,
     columns,
     getRowId: (row, index) => (row.id ? String(row.id) : `booking-${index}`),
     initialState: {
       columnVisibility: { search: false },
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -395,21 +269,15 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
         filterRequest={filterRequest}
         summaryLabel={t("items")}
         emptyContent={t("No bookings match your search")}
-        pendingRowIds={pendingRowIds}
+        pendingRowIds={remove.pendingRowIds}
       >
         <DataTableToolbar table={table} />
       </DataTable>
 
       <DeleteConfirmDialog
-        open={deleteDialog.open}
+        {...remove.dialogProps}
         title={t("Delete Booking")}
         description={t("This booking will be permanently deleted.")}
-        itemName={
-          deleteDialog.displayId ? `${t("Booking ID")}: ${deleteDialog.displayId}` : ""
-        }
-        onConfirm={handleDeleteConfirm}
-        onCancel={handleDeleteCancel}
-        isLoading={isDeleting}
       />
 
     </>

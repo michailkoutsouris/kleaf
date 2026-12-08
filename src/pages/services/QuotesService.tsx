@@ -1,16 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { isQuoteOpen, OPEN_QUOTE_STATUSES, QUOTE_STATUS } from "@/components/quotes/quote-status";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { QuoteActionsMenu } from "@/components/quotes/QuoteActionsMenu";
 import { QuoteDialog } from "@/components/quotes/QuoteDialog";
@@ -22,12 +13,10 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import {
   DataTableAmountText,
@@ -46,6 +35,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ArrowRightIcon, CheckCircleIcon, FileTextIcon, PaperPlaneRightIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate, formatNumber } from "@/lib/formats";
@@ -67,8 +57,6 @@ const QuotesService = () => {
   const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
     open: false,
   });
-  const [pendingDelete, setPendingDelete] = useState<QuoteRecord | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
@@ -80,9 +68,11 @@ const QuotesService = () => {
     api.quotes.listQuotes,
     {},
   );
-  // The quote being deleted steps back in the table until the list is read again.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   const quotes = useMemo(() => data ?? [], [data]);
+  const remove = useRowDelete<QuoteRecord>(quotes, (quote) => deleteQuote(quote.id), {
+    rowId: (quote) => quote.id,
+    name: (quote) => quote.id,
+  });
   const hasResolved = data !== undefined;
 
   // Detail dialog reads the freshest row by id, so its status badge + available
@@ -200,74 +190,27 @@ const QuotesService = () => {
     }
   };
 
-  const confirmDelete = async () => {
-    if (!pendingDelete) return;
-    setDeleting(true);
-    setPendingRowIds(new Set([pendingDelete.id]));
-    try {
-      await deleteQuote(pendingDelete.id);
-      toast({
-        title: t("Quote deleted"),
-        description: `${pendingDelete.id} — ${t("The quote and its lines were removed.")}`,
-      });
-      setPendingDelete(null);
-    } catch (error) {
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete the quote"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  // The row menus live in the memoized columns: they call the handlers of the latest render.
-  const latest = useRef({ runStatus, handleConvert });
-  latest.current = { runStatus, handleConvert };
-
   const quoteColumns = useMemo<ColumnDef<QuoteRecord>[]>(
     () => [
       {
         id: "id",
         accessorKey: "id",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Quote")} />
-        ),
         cell: ({ row }) => (
-          <DataTableCodeText className="text-foreground" data-row-primary>
+          <DataTableCodeText className="text-foreground">
             {row.original.documentNumber ?? row.original.id}
           </DataTableCodeText>
         ),
-        // Toolbar search — same multi-field match the old SearchField ran.
-        filterFn: (row, _columnId, value) => {
-          const query = String(value ?? "").trim().toLowerCase();
-          if (!query) return true;
-          const quote = row.original;
-          return (
-            quote.id.toLowerCase().includes(query) ||
-            (quote.documentNumber ?? "").toLowerCase().includes(query) ||
-            (quote.customerName ?? "").toLowerCase().includes(query) ||
-            (quote.itemNames ?? []).some((name) =>
-              name.toLowerCase().includes(query),
-            )
-          );
-        },
         enableHiding: false,
         meta: {
           label: t("Quote"),
           variant: "text",
+          search: (quote) => [quote.id, quote.documentNumber, quote.customerName, ...(quote.itemNames ?? [])],
           placeholder: t("Search by number, customer or product..."),
         },
       },
       {
         id: "customer",
         accessorFn: (quote) => quote.customerName ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Customer")} />
-        ),
         cell: ({ row }) => (
           <DataTablePrimaryText>
             {row.original.customerName ?? t("No customer")}
@@ -283,16 +226,10 @@ const QuotesService = () => {
       },
       {
         id: "products",
-        accessorFn: (quote) => (quote.itemNames ?? []).join(" "),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Products")} />
-        ),
-        cell: ({ row }) =>
-          row.original.itemNames?.length ? (
-            // One line: the names run on and are whole in the tooltip.
-            <DataTableSecondaryText className="max-w-[280px] truncate" title={row.original.itemNames.join(", ")}>
-              {row.original.itemNames.join(", ")}
-            </DataTableSecondaryText>
+        accessorFn: (quote) => (quote.itemNames ?? []).join(", "),
+        cell: ({ getValue }) =>
+          getValue<string>() ? (
+            <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -306,6 +243,7 @@ const QuotesService = () => {
         },
         meta: {
           label: t("Products"),
+          truncate: true,
           ...(productOptions.length
             ? { variant: "multiSelect" as const, options: productOptions }
             : {}),
@@ -314,9 +252,6 @@ const QuotesService = () => {
       {
         id: "validUntil",
         accessorFn: (quote) => quote.validUntil ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Valid until")} />
-        ),
         cell: ({ row }) =>
           row.original.validUntil ? (
             <DataTableDateText>{formatDate(row.original.validUntil)}</DataTableDateText>
@@ -328,9 +263,6 @@ const QuotesService = () => {
       {
         id: "status",
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Status")} />
-        ),
         cell: ({ row }) => (
           <Badge tone={QUOTE_STATUS.tone(row.original.status)}>
             {QUOTE_STATUS.label(row.original.status)}
@@ -348,76 +280,49 @@ const QuotesService = () => {
       {
         id: "total",
         accessorKey: "total",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Total")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>{money(row.original.total)}</DataTableAmountText>
-          </div>
+          <DataTableAmountText>{money(row.original.total)}</DataTableAmountText>
         ),
-        meta: { label: t("Total") },
+        meta: { label: t("Total"), align: "right" },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const quote = row.original;
-          const editable = isQuoteOpen(quote.status);
-          return (
-            <DataTableRowActions
-              onClick={(event) => event.stopPropagation()}
+      rowActionsColumn<QuoteRecord>(
+        (quote) => (
+          <>
+            <DataTableIconActionButton
+              aria-label={t("Edit quote")}
+              disabled={!isQuoteOpen(quote.status)}
+              onClick={() => setDialog({ open: true, quote })}
             >
-              <DataTableIconActionButton
-                aria-label={t("Edit quote")}
-                disabled={!editable}
-                onClick={() => setDialog({ open: true, quote })}
-              >
-                <PencilIcon />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
-                tone="danger"
-                aria-label={t("Delete quote")}
-                disabled={quote.status === "accepted"}
-                onClick={() => setPendingDelete(quote)}
-              >
-                <TrashIcon />
-              </DataTableIconActionButton>
-              <QuoteActionsMenu
-                quote={quote}
-                busy={busyId !== null}
-                onSend={(target) => void latest.current.runStatus(target, "sent", "Quote marked as sent")}
-                onAccept={(target) => void latest.current.handleConvert(target)}
-                onDecline={(target) => void latest.current.runStatus(target, "declined", "Quote marked as declined")}
-              />
-            </DataTableRowActions>
-          );
-        },
-        enableSorting: false,
-        enableHiding: false,
-        size: 116,
-      },
+              <PencilIcon />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton
+              tone="danger"
+              aria-label={t("Delete quote")}
+              disabled={quote.status === "accepted"}
+              onClick={() => remove.ask(quote)}
+            >
+              <TrashIcon />
+            </DataTableIconActionButton>
+            {/* The handlers read only setters and toast, so a cell built earlier still acts right. */}
+            <QuoteActionsMenu
+              quote={quote}
+              busy={busyId !== null}
+              onSend={(target) => void runStatus(target, "sent", "Quote marked as sent")}
+              onAccept={(target) => void handleConvert(target)}
+              onDecline={(target) => void runStatus(target, "declined", "Quote marked as declined")}
+            />
+          </>
+        ),
+        { buttons: 3 },
+      ),
     ],
-    [currencyCode, customerOptions, productOptions, busyId],
+    [currencyCode, customerOptions, productOptions, busyId, remove.ask],
   );
 
-  const quoteTable = useReactTable({
+  const quoteTable = useDataTable({
     data: quotes,
     columns: quoteColumns,
     getRowId: (row) => row.id,
-    initialState: {
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
-    },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -492,7 +397,7 @@ const QuotesService = () => {
           <DataTable
             table={quoteTable}
             summaryLabel={t("quotes")}
-            pendingRowIds={pendingRowIds}
+            pendingRowIds={remove.pendingRowIds}
             onRowClick={(quote) => setDetailId(quote.id)}
           >
             <DataTableToolbar table={quoteTable} />
@@ -525,13 +430,9 @@ const QuotesService = () => {
       />
 
       <DeleteConfirmDialog
-        open={Boolean(pendingDelete)}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={confirmDelete}
-        isLoading={deleting}
+        {...remove.dialogProps}
         title={t("Delete quote?")}
         description={t("This permanently removes the quote and its lines.")}
-        itemName={pendingDelete?.id}
       />
     </>
   );

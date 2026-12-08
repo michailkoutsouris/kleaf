@@ -1,53 +1,30 @@
-import { useMemo, useState, type ReactNode } from "react";
-import {
-  getCoreRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
-import {
-  TableCell,
-  TableRow,
-} from "@/components/ui/table";
+import { useMemo, useState } from "react";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { formatISO, subDays, subMonths } from "date-fns";
-import { cn } from "@/lib/utils";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
 import { deleteRegisterClosure, saveRegisterClosure } from "@/lib/storage";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import {
-  DataTableActionsCell,
-  DataTableIconActionButton,
-  DataTableRowActions,
-} from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
   DataTableDisplayPanel,
   DataTableToolbar,
 } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import {
   DataTableAmountText,
   DataTableDateText,
   DataTablePlaceholder,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
@@ -59,6 +36,9 @@ export interface ClosureSuggestion {
   cardSales: number;
   totalSales: number;
 }
+
+/** A closure, or a day with sales and no closure yet (`suggestion`), drawn as the closure accepting it would save. */
+type ClosureRow = RegisterClosureRecord & { suggestion?: ClosureSuggestion };
 
 interface RegisterClosuresTableProps {
   closures: RegisterClosureRecord[];
@@ -129,13 +109,10 @@ const RegisterClosuresTable = ({
     new Set(),
   );
   const [acceptingDate, setAcceptingDate] = useState<string | null>(null);
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    closure: RegisterClosureRecord | null;
-  }>({ open: false, closure: null });
-  const [isDeleting, setIsDeleting] = useState(false);
-  // The closure being deleted steps back in the table until the list is read again.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
+  const remove = useRowDelete<ClosureRow>(closures, (closure) => deleteRegisterClosure(closure.id), {
+    rowId: (closure) => String(closure.id),
+    name: (closure) => `${formatDateDisplay(closure.date)} — ${formatAmount(closure.totalSales)}`,
+  });
   const [warningDialog, setWarningDialog] = useState<{
     open: boolean;
     closure: RegisterClosureRecord | null;
@@ -172,48 +149,34 @@ const RegisterClosuresTable = ({
     </label>
   );
 
-  // Search, period AND the amount ranges are all toolbar column filters now
-  // (the amount columns use the kit's `range` variant); nothing pre-filters
-  // the data outside TanStack.
-
-  // ── Visible suggestions ──────────────────────────────────────────
-  const visibleSuggestions = useMemo(() => {
-    if (!showSuggestions) return [];
-    return suggestions.filter((s) => !dismissedSuggestions.has(s.date));
-  }, [suggestions, showSuggestions, dismissedSuggestions]);
+  // ── Rows: the closures, then the suggestions still showing ────────
+  // A suggestion is a row like any other, so it sorts, filters and follows
+  // the visible columns with the closures.
+  const rows = useMemo<ClosureRow[]>(() => {
+    if (!showSuggestions) return closures;
+    const suggested = suggestions
+      .filter((suggestion) => !dismissedSuggestions.has(suggestion.date))
+      .map((suggestion) => ({
+        id: `suggestion-${suggestion.date}`,
+        date: suggestion.date,
+        openingCash: baseRegisterAmount,
+        cashSales: suggestion.cashSales,
+        cardSales: suggestion.cardSales,
+        totalSales: suggestion.totalSales,
+        closingCash: roundAmount(baseRegisterAmount + suggestion.cashSales),
+        expectedTotalSales: suggestion.totalSales,
+        expectedCashSales: suggestion.cashSales,
+        expectedCardSales: getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales),
+        warnings: [],
+        createdAt: 0,
+        suggestion,
+      }));
+    return [...closures, ...suggested];
+  }, [closures, suggestions, showSuggestions, dismissedSuggestions, baseRegisterAmount]);
 
   // ── Handlers ─────────────────────────────────────────────────────
-  const handleDelete = (closure: RegisterClosureRecord) => {
-    setDeleteDialog({ open: true, closure });
-  };
-
-  const confirmDelete = async () => {
-    if (!deleteDialog.closure) return;
-
-    setIsDeleting(true);
-    setPendingRowIds(new Set([String(deleteDialog.closure.id)]));
-    try {
-      await deleteRegisterClosure(deleteDialog.closure.id);
-      toast({
-        title: t("Register closure deleted"),
-        description: t("Register closure deleted successfully."),
-        actions: [toastLinks.history()],
-      });
-    } catch {
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete"),
-        description: t("Failed to delete register closure."),
-        variant: "destructive",
-      });
-    } finally {
-      setIsDeleting(false);
-      setDeleteDialog({ open: false, closure: null });
-    }
-  };
-
   // A closure that is off opens its warnings first (they lead on to editing); any other opens its edit.
-  const handleRowClick = (closure: RegisterClosureRecord) => {
+  const handleRowClick = (closure: ClosureRow) => {
     if (closure.warnings.length > 0) setWarningDialog({ open: true, closure });
     else onEdit(closure);
   };
@@ -255,7 +218,7 @@ const RegisterClosuresTable = ({
     setDismissedSuggestions((prev) => new Set(prev).add(date));
   };
 
-  const columns = useMemo<ColumnDef<RegisterClosureRecord>[]>(() => {
+  const columns = useMemo<ColumnDef<ClosureRow>[]>(() => {
     const mismatched = (closure: RegisterClosureRecord, type: string) =>
       closure.warnings.some((warning) => warning.type === type);
     const expectedCard = (closure: RegisterClosureRecord) =>
@@ -269,82 +232,56 @@ const RegisterClosuresTable = ({
     const declared = (
       id: string,
       label: string,
-      amount: (closure: RegisterClosureRecord) => number,
-      expected: (closure: RegisterClosureRecord) => number,
+      amount: (closure: ClosureRow) => number,
+      expected: (closure: ClosureRow) => number,
       mismatch?: string,
-    ): ColumnDef<RegisterClosureRecord> => ({
+    ): ColumnDef<ClosureRow> => ({
       id,
       accessorFn: amount,
-      header: ({ column }) => (
-        <div className="flex justify-end">
-          <DataTableColumnHeader column={column} label={label} />
-        </div>
-      ),
       cell: ({ row }) => {
         const off = mismatch ? mismatched(row.original, mismatch) : false;
         return (
-          <div className="text-right">
-            <DataTableAmountText
-              className={off ? "text-warning-foreground" : undefined}
-              title={off ? `${t("Expected")} ${formatAmount(expected(row.original))}` : undefined}
-            >
-              {formatAmount(amount(row.original))}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText
+            className={off ? "text-warning-foreground" : row.original.suggestion ? "text-muted-foreground" : undefined}
+            title={off ? `${t("Expected")} ${formatAmount(expected(row.original))}` : undefined}
+          >
+            {formatAmount(amount(row.original))}
+          </DataTableAmountText>
         );
       },
       filterFn: "inNumberRange",
-      meta: { label, variant: "range", rangeFormatter: formatAmount },
+      meta: { label, align: "right", variant: "range", rangeFormatter: formatAmount },
     });
 
     /** What the recorded sales (or the float) say, hidden until asked for under Columns. */
     const counterpart = (
       id: string,
       label: string,
-      amount: (closure: RegisterClosureRecord) => number,
-    ): ColumnDef<RegisterClosureRecord> => ({
+      amount: (closure: ClosureRow) => number,
+    ): ColumnDef<ClosureRow> => ({
       id,
       accessorFn: amount,
-      header: ({ column }) => (
-        <div className="flex justify-end">
-          <DataTableColumnHeader column={column} label={label} />
-        </div>
-      ),
       cell: ({ row }) => (
-        <div className="text-right">
-          <DataTableSecondaryText className="font-mono tabular-nums">{formatAmount(amount(row.original))}</DataTableSecondaryText>
-        </div>
+        <DataTableSecondaryText className="font-mono tabular-nums">{formatAmount(amount(row.original))}</DataTableSecondaryText>
       ),
-      meta: { label },
+      meta: { label, align: "right" },
     });
 
-    const defs: ColumnDef<RegisterClosureRecord>[] = [
+    const defs: ColumnDef<ClosureRow>[] = [
       {
         id: "date",
         accessorKey: "date",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Date")} />
-        ),
         cell: ({ row }) => <DataTableDateText>{formatDateDisplay(row.original.date)}</DataTableDateText>,
-        // Toolbar search: date (raw + displayed), location and notes.
-        filterFn: (row, _columnId, value) => {
-          const query = String(value ?? "").toLowerCase();
-          if (!query) return true;
-          const closure = row.original;
-          const locationName = closure.locationId
-            ? locationNames?.[closure.locationId]
-            : undefined;
-          return Boolean(
-            closure.date.includes(query) ||
-              formatDateDisplay(closure.date).toLowerCase().includes(query) ||
-              locationName?.toLowerCase().includes(query) ||
-              closure.notes?.toLowerCase().includes(query),
-          );
-        },
         enableHiding: false,
         meta: {
           label: t("Date"),
           variant: "text",
+          search: (closure) => [
+            closure.date,
+            formatDateDisplay(closure.date),
+            closure.locationId ? locationNames?.[closure.locationId] : undefined,
+            closure.notes,
+          ],
           placeholder: t("Search by date or notes..."),
         },
       },
@@ -352,7 +289,6 @@ const RegisterClosuresTable = ({
         // One closure per location per day: the location is part of the row's identity.
         id: "location",
         accessorFn: (closure) => (closure.locationId ? (locationNames?.[closure.locationId] ?? "") : ""),
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Location")} />,
         cell: ({ getValue }) =>
           getValue<string>() ? <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText> : <DataTablePlaceholder />,
         meta: { label: t("Location") },
@@ -393,16 +329,15 @@ const RegisterClosuresTable = ({
           "cash_total_mismatch",
         ),
         filterFn: undefined,
-        meta: { label: t("Register") },
+        meta: { label: t("Register"), align: "right" },
       },
       {
         id: "reconciliation",
         accessorFn: (closure) => closure.warnings.length,
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Reconciliation")} />
-        ),
         cell: ({ row }) =>
-          row.original.warnings.length ? (
+          row.original.suggestion ? (
+            <Badge tone="neutral">{t("Suggested")}</Badge>
+          ) : row.original.warnings.length ? (
             <Badge tone="warning">
               {row.original.warnings.length}{" "}
               {row.original.warnings.length === 1
@@ -417,115 +352,13 @@ const RegisterClosuresTable = ({
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => (
-        <DataTableRowActions
-          onClick={(event) => event.stopPropagation()}
-        >
-          <DataTableIconActionButton
-            aria-label={t("Edit Closure")}
-            onClick={() => onEdit(row.original)}
-          >
-            <PencilIcon />
-          </DataTableIconActionButton>
-          <DataTableIconActionButton
-            tone="danger"
-            aria-label={t("Delete")}
-            onClick={() => handleDelete(row.original)}
-          >
-            <TrashIcon />
-          </DataTableIconActionButton>
-        </DataTableRowActions>
-      ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 88,
-    });
-    return defs;
-  }, [locationNames, onEdit, periodFilterOptions, currencyCode]);
-
-  const table = useReactTable({
-    data: closures,
-    columns,
-    getRowId: (row) => String(row.id),
-    initialState: {
-      sorting: [{ id: "date", desc: true }],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Filter-only column — never rendered as a table column.
-      columnVisibility: {
-        period: false,
-        // What the sales and the float say is a click away, under Columns.
-        expectedTotalSales: false,
-        expectedCardSales: false,
-        expectedCashSales: false,
-        openingCash: false,
-      },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
-    },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
-    getPaginationRowModel: getPaginationRowModel(),
-  });
-
-  // Controls that aren't column metadata (suggestion visibility) sit behind
-  // a Display trigger matching the Columns button. The amount ranges moved to
-  // the toolbar as `range`-variant column filters.
-  const displayDropdown = (
-    <DataTableDisplayPanel icon={EyeIcon}
-      className="w-80">
-      <div className="space-y-3">
-        {suggestionToggle}
-      </div>
-    </DataTableDisplayPanel>
-  );
-
-  // A suggestion's row follows the columns that are showing, so it stays in
-  // line whatever the person hides or shows under Columns.
-  const suggestionRows = visibleSuggestions.map((suggestion) => {
-    const isAccepting = acceptingDate === suggestion.date;
-    const expectedCardBankSales = getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales);
-    const amounts: Record<string, number> = {
-      totalSales: suggestion.totalSales,
-      expectedTotalSales: suggestion.totalSales,
-      cardSales: suggestion.cardSales,
-      expectedCardSales: expectedCardBankSales,
-      cashSales: suggestion.cashSales,
-      expectedCashSales: suggestion.cashSales,
-      openingCash: baseRegisterAmount,
-      register: roundAmount(baseRegisterAmount + suggestion.cashSales),
-    };
-    const cell = (columnId: string): ReactNode => {
-      if (columnId === "date") {
-        return <DataTableDateText className="text-muted-foreground">{formatDateDisplay(suggestion.date)}</DataTableDateText>;
-      }
-      if (columnId === "reconciliation") return <Badge tone="neutral">{t("Suggested")}</Badge>;
-      if (columnId in amounts) {
-        return (
-          <div className="text-right">
-            <DataTableAmountText className="text-muted-foreground">{formatAmount(amounts[columnId])}</DataTableAmountText>
-          </div>
-        );
-      }
-      return <DataTablePlaceholder />;
-    };
-
-    return (
-      <TableRow
-        key={`suggestion-${suggestion.date}`}
-        // kleaf-dt-row-muted keeps the sticky actions cell matching the
-        // muted tint (see index.css) instead of a white gap.
-        className="kleaf-dt-row-muted bg-fill-sunken text-muted-foreground"
-      >
-        {table.getVisibleLeafColumns().map((column) =>
-          column.id === "actions" ? (
-            <DataTableActionsCell key={column.id}>
+    defs.push(
+      rowActionsColumn<ClosureRow>((row) => {
+        const { suggestion } = row;
+        if (suggestion) {
+          const isAccepting = acceptingDate === suggestion.date;
+          return (
+            <>
               <DataTableIconActionButton
                 aria-label={t("Accept suggestion")}
                 onClick={() => void handleAcceptSuggestion(suggestion)}
@@ -540,26 +373,53 @@ const RegisterClosuresTable = ({
               >
                 <XIcon />
               </DataTableIconActionButton>
-            </DataTableActionsCell>
-          ) : (
-            <TableCell key={column.id}>{cell(column.id)}</TableCell>
-          ),
-        )}
-      </TableRow>
+            </>
+          );
+        }
+        return (
+          <>
+            <DataTableIconActionButton aria-label={t("Edit Closure")} onClick={() => onEdit(row)}>
+              <PencilIcon />
+            </DataTableIconActionButton>
+            <DataTableIconActionButton tone="danger" aria-label={t("Delete")} onClick={() => remove.ask(row)}>
+              <TrashIcon />
+            </DataTableIconActionButton>
+          </>
+        );
+      }),
     );
+    return defs;
+  }, [locationNames, onEdit, periodFilterOptions, currencyCode, acceptingDate, baseRegisterAmount, remove.ask]);
+
+  const table = useDataTable({
+    data: rows,
+    columns,
+    getRowId: (row) => String(row.id),
+    initialState: {
+      sorting: [{ id: "date", desc: true }],
+      // Filter-only column — never rendered as a table column.
+      columnVisibility: {
+        period: false,
+        // What the sales and the float say is a click away, under Columns.
+        expectedTotalSales: false,
+        expectedCardSales: false,
+        expectedCashSales: false,
+        openingCash: false,
+      },
+    },
   });
 
-  if (closures.length === 0 && visibleSuggestions.length === 0) {
-    return (
-      <DataTableZeroState
-        icon={<StaticModuleIcon module="register-closure" />}
-        title={t("No register closures yet")}
-        description={t(
-          "Add your first register closure to start tracking daily reconciliation.",
-        )}
-      />
-    );
-  }
+  // Controls that aren't column metadata (suggestion visibility) sit behind
+  // a Display trigger matching the Columns button. The amount ranges moved to
+  // the toolbar as `range`-variant column filters.
+  const displayDropdown = (
+    <DataTableDisplayPanel icon={EyeIcon}
+      className="w-80">
+      <div className="space-y-3">
+        {suggestionToggle}
+      </div>
+    </DataTableDisplayPanel>
+  );
 
   return (
     <>
@@ -567,33 +427,15 @@ const RegisterClosuresTable = ({
         table={table}
         filterRequest={filterRequest}
         summaryLabel={t("register closures")}
-        beforeRows={suggestionRows}
-        emptyContent={visibleSuggestions.length > 0 ? null : undefined}
-        pendingRowIds={pendingRowIds}
+        pendingRowIds={remove.pendingRowIds}
         onRowClick={handleRowClick}
-        rowClassName={(closure) =>
-          cn(
-            // kleaf-dt-row-attention mirrors this warning hover onto the
-            // pinned actions cell (see index.css).
-            closure.warnings.length > 0 && "kleaf-dt-row-attention hover:bg-warning/5",
-          )
-        }
+        rowClickable={(row) => !row.suggestion}
+        rowTone={(row) => (row.suggestion ? "muted" : row.warnings.length > 0 ? "attention" : undefined)}
       >
         <DataTableToolbar table={table}>{displayDropdown}</DataTableToolbar>
       </DataTable>
 
-      <DeleteConfirmDialog
-        open={deleteDialog.open}
-        onCancel={() => setDeleteDialog({ open: false, closure: null })}
-        onConfirm={confirmDelete}
-        isLoading={isDeleting}
-        title={t("Delete register closure?")}
-        itemName={
-          deleteDialog.closure
-            ? `${formatDateDisplay(deleteDialog.closure.date)} — ${formatAmount(deleteDialog.closure.totalSales)}`
-            : undefined
-        }
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete register closure?")} />
 
       <RegisterClosureWarningDialog
         open={warningDialog.open}

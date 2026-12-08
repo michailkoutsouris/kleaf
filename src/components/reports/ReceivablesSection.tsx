@@ -1,21 +1,10 @@
 import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import "@/components/ui/data-table/types";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableNumericText,
@@ -24,7 +13,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
-import { EmptyState } from "@/components/ui/state";
+import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { t } from "@/lib/i18n";
 import { formatMoney } from "@/shared/currency";
 
@@ -84,18 +73,14 @@ export function ReceivablesSection({
   const bucket = (id: string, label: string, amount: (row: AgingRow) => number, overdue = false): ColumnDef<AgingRow> => ({
     id,
     accessorFn: amount,
-    header: () => <div className="text-right">{label}</div>,
-    cell: ({ row }) => (
-      <div className="text-right">
-        {amount(row.original) > 0 ? (
-          <DataTableAmountText className={overdue ? "text-destructive" : undefined}>{money(amount(row.original))}</DataTableAmountText>
-        ) : (
-          <DataTablePlaceholder />
-        )}
-      </div>
-    ),
+    cell: ({ row }) =>
+      amount(row.original) > 0 ? (
+        <DataTableAmountText className={overdue ? "text-destructive" : undefined}>{money(amount(row.original))}</DataTableAmountText>
+      ) : (
+        <DataTablePlaceholder />
+      ),
     enableSorting: false,
-    meta: { label },
+    meta: { label, align: "right" },
   });
 
   // No search and no filters on this table, so no DataTableToolbar; the rows
@@ -104,7 +89,6 @@ export function ReceivablesSection({
     {
       id: "customer",
       accessorKey: "customerName",
-      header: () => t("Customer"),
       cell: ({ row }) => <DataTablePrimaryText>{row.original.customerName}</DataTablePrimaryText>,
       enableSorting: false,
       enableHiding: false,
@@ -113,26 +97,20 @@ export function ReceivablesSection({
     {
       id: "openCount",
       accessorKey: "openCount",
-      header: () => <div className="text-right">{t("Open sales")}</div>,
       cell: ({ row }) => (
-        <div className="text-right">
-          <DataTableNumericText>{row.original.openCount}</DataTableNumericText>
-        </div>
+        <DataTableNumericText>{row.original.openCount}</DataTableNumericText>
       ),
       enableSorting: false,
-      meta: { label: t("Open sales") },
+      meta: { label: t("Open sales"), align: "right" },
     },
     {
       id: "oldestDays",
       accessorKey: "oldestDays",
-      header: () => <div className="text-right">{t("Oldest (days)")}</div>,
       cell: ({ row }) => (
-        <div className="text-right">
-          <DataTableNumericText>{row.original.oldestDays}</DataTableNumericText>
-        </div>
+        <DataTableNumericText>{row.original.oldestDays}</DataTableNumericText>
       ),
       enableSorting: false,
-      meta: { label: t("Oldest (days)") },
+      meta: { label: t("Oldest (days)"), align: "right" },
     },
     bucket("current", t("Current"), (row) => row.current),
     bucket("d30", t("31–60 days"), (row) => row.d30),
@@ -141,55 +119,40 @@ export function ReceivablesSection({
     {
       id: "outstanding",
       accessorKey: "outstanding",
-      header: () => <div className="text-right">{t("Outstanding")}</div>,
       cell: ({ row }) => (
-        <div className="text-right">
-          <DataTableAmountText className="font-semibold">{money(row.original.outstanding)}</DataTableAmountText>
-        </div>
+        <DataTableAmountText className="font-semibold">{money(row.original.outstanding)}</DataTableAmountText>
       ),
       enableSorting: false,
       enableHiding: false,
-      meta: { label: t("Outstanding") },
+      meta: { label: t("Outstanding"), align: "right" },
     },
-    {
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => (
-        <DataTableRowActions>
+    rowActionsColumn<AgingRow>(
+      (row) => (
+        <>
           <DataTableIconActionButton
             aria-label={t("Payment reminder")}
-            disabled={!row.original.customerPublicId}
+            disabled={!row.customerPublicId}
             onClick={() =>
-              row.original.customerPublicId &&
-              setReminding({ id: row.original.customerPublicId, name: row.original.customerName })
+              row.customerPublicId &&
+              setReminding({ id: row.customerPublicId, name: row.customerName })
             }
           >
             <EnvelopeIcon />
           </DataTableIconActionButton>
-        </DataTableRowActions>
+        </>
       ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 56,
-    },
+      { buttons: 1 },
+    ),
   ];
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: rows,
     columns,
     getRowId: (row) => row.customerPublicId ?? row.customerName,
     initialState: {
       // Server order preserved (the table was never client-sorted).
       sorting: [],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   const nothingOwed = aging !== undefined && rows.length === 0;
@@ -216,15 +179,11 @@ export function ReceivablesSection({
         }
       />
       {nothingOwed ? (
-        <Card>
-          <CardContent className="py-10">
-            <EmptyState
-              icon={<CheckCircleIcon />}
-              title={t("Nothing outstanding")}
-              description={t("Sales recorded as unpaid or partially paid are listed here until they are settled.")}
-            />
-          </CardContent>
-        </Card>
+        <DataTableZeroState
+          icon={<CheckCircleIcon />}
+          title={t("Nothing outstanding")}
+          description={t("Sales recorded as unpaid or partially paid are listed here until they are settled.")}
+        />
       ) : (
         <DataTable
           table={table}

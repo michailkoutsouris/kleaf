@@ -87,7 +87,6 @@ const renderCustomersTable = () =>
         <CustomersTable
           customers={customers}
           onEdit={vi.fn()}
-          onUpdate={vi.fn()}
         />
       </MemoryRouter>
     </TooltipProvider>,

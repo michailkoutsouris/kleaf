@@ -100,7 +100,6 @@ describe("BookingsTable hardens malformed rows during search (2026-05-15)", () =
       <BookingsTable
         bookings={[...malformedRows, goodBooking]}
         onEdit={() => {}}
-        onUpdate={() => {}}
       />,
     );
 
@@ -131,7 +130,6 @@ describe("BookingsTable hardens malformed rows during search (2026-05-15)", () =
       <BookingsTable
         bookings={[...malformedRows, goodBooking]}
         onEdit={() => {}}
-        onUpdate={() => {}}
       />,
     );
     const search = screen.getByPlaceholderText(/search bookings/i);

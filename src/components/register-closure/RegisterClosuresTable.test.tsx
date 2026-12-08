@@ -86,8 +86,9 @@ describe("RegisterClosuresTable", () => {
       />,
     );
 
+    // Sortable headers; the amount columns also get their range filter in the toolbar.
     for (const name of ["Date", "Location", "Total (Z)", "Card/Bank", "Cash", "Register"]) {
-      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      expect(within(screen.getByRole("columnheader", { name })).getByRole("button", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("columnheader", { name: "Reconciliation" })).toBeInTheDocument();
     // What the sales say is hidden until asked for, under Columns.

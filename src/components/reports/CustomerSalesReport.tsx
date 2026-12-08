@@ -1,18 +1,8 @@
 import { useMemo, type ReactNode } from "react";
-import {
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import {
   DataTableExpandButton,
@@ -22,10 +12,10 @@ import {
   DataTableExpandedTableHeader,
 } from "@/components/ui/data-table/data-table-expansion";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { DATA_TABLE_TRUNCATE_CLASS } from "@/components/ui/data-table/data-table-styles";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -34,6 +24,7 @@ import {
   DataTablePrimaryText,
   DataTablePlaceholder,
   DataTableSecondaryText,
+  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/formats";
@@ -90,20 +81,6 @@ const CustomerSalesReport = ({
     return map;
   }, [customers]);
 
-  // The pre-kit table defaulted to newest-first by date whenever no header
-  // sort was active; pre-sorting the data preserves that default (and the
-  // fallback order when a header sort is cycled back off).
-  const data = useMemo(
-    () =>
-      [...sales]
-        .filter((sale) => Boolean(sale))
-        .sort((a, b) => {
-          const aDate = a.date ? new Date(a.date).getTime() : 0;
-          const bDate = b.date ? new Date(b.date).getTime() : 0;
-          return bDate - aDate;
-        }),
-    [sales],
-  );
 
   const canManageRows = Boolean(onEditSale || onSendForInvoicing || moreActions);
 
@@ -116,8 +93,6 @@ const CustomerSalesReport = ({
           row.getCanExpand() ? (
             <DataTableExpandButton
               expanded={row.getIsExpanded()}
-              showLabel={t("Show details")}
-              hideLabel={t("Hide details")}
               aria-controls={`sale-${row.original.id}-items`}
               onClick={() => row.toggleExpanded()}
             />
@@ -129,9 +104,6 @@ const CustomerSalesReport = ({
       {
         id: "saleId",
         accessorKey: "id",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Sale ID")} />
-        ),
         cell: ({ row }) => (
           <DataTableCodeText>{row.original.id}</DataTableCodeText>
         ),
@@ -141,33 +113,11 @@ const CustomerSalesReport = ({
             .localeCompare(b.original.id.toLowerCase(), undefined, {
               sensitivity: "base",
             }),
-        // The toolbar's text filter replicates the previous multi-field
-        // search: sale id, customer, company, amount and dd/MM/yyyy date.
-        filterFn: (row, _columnId, value) => {
-          const searchTerm = String(value ?? "");
-          if (searchTerm === "") return true;
-          const sale = row.original;
-          const searchLower = searchTerm.toLowerCase();
-          let dateMatch = false;
-          try {
-            if (sale.date) {
-              const formattedDate = formatDate(sale.date);
-              dateMatch = formattedDate.includes(searchTerm);
-            }
-          } catch {
-            dateMatch = false;
-          }
-          return (
-            sale.id.toLowerCase().includes(searchLower) ||
-            sale.customerName?.toLowerCase().includes(searchLower) ||
-            sale.companyName?.toLowerCase().includes(searchLower) ||
-            sale.amount?.toString().includes(searchTerm) ||
-            dateMatch
-          );
-        },
         meta: {
           label: t("Sale ID"),
           variant: "text",
+          search: (sale) => [sale.id, sale.customerName, sale.companyName, sale.date ? formatSaleDate(sale.date) : undefined],
+          searchAmounts: (sale) => [sale.amount],
           placeholder: t(
             "Search sales (customer, company, amount, date, etc.)",
           ),
@@ -177,14 +127,12 @@ const CustomerSalesReport = ({
       {
         id: "date",
         accessorKey: "date",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Date")} />
-        ),
-        cell: ({ row }) => (
-          <DataTableDateText>
-            {formatSaleDate(row.original.date)}
-          </DataTableDateText>
-        ),
+        cell: ({ row }) =>
+          row.original.date ? (
+            <DataTableDateText>{formatSaleDate(row.original.date)}</DataTableDateText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
         sortingFn: (a, b) =>
           (a.original.date ? new Date(a.original.date).getTime() : 0) -
           (b.original.date ? new Date(b.original.date).getTime() : 0),
@@ -193,9 +141,6 @@ const CustomerSalesReport = ({
       {
         id: "customer",
         accessorFn: (sale) => sale.customerId?.toString() ?? "unknown",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Customer")} />
-        ),
         cell: ({ row }) => {
           const sale = row.original;
           const customerDetails =
@@ -208,12 +153,15 @@ const CustomerSalesReport = ({
             customerTypeOf(customerDetails) === "business" && Boolean(companyName) && companyName !== sale.customerName;
           return (
             // One line: a business buyer's company follows the name, and is in the tooltip when cut.
-            <div className="flex max-w-[280px] items-baseline gap-1.5" title={business ? `${sale.customerName} · ${companyName}` : undefined}>
+            <DataTableTextStack
+              className={DATA_TABLE_TRUNCATE_CLASS}
+              title={business ? `${sale.customerName} · ${companyName}` : undefined}
+            >
               <DataTablePrimaryText className="shrink-0">
                 {sale.customerName && sale.customerName.trim().length > 0 ? sale.customerName : t("Unknown customer")}
               </DataTablePrimaryText>
-              {business ? <DataTableSecondaryText className="truncate">{companyName}</DataTableSecondaryText> : null}
-            </div>
+              {business ? <DataTableSecondaryText>{companyName}</DataTableSecondaryText> : null}
+            </DataTableTextStack>
           );
         },
         sortingFn: (a, b) =>
@@ -245,7 +193,6 @@ const CustomerSalesReport = ({
         id: "type",
         accessorFn: (sale) =>
           customerTypeOf(typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined),
-        header: () => t("Type"),
         cell: ({ getValue }) => {
           const customerType = getValue<string>();
           return customerType === "unknown" ? (
@@ -260,7 +207,6 @@ const CustomerSalesReport = ({
       {
         id: "items",
         accessorFn: (sale) => sale.items?.length ?? 0,
-        header: () => t("Items"),
         cell: ({ row }) => {
           const sale = row.original;
           return (
@@ -270,7 +216,7 @@ const CustomerSalesReport = ({
           );
         },
         enableSorting: false,
-        meta: { label: t("Items") },
+        meta: { label: t("Items"), align: "right" },
       },
       {
         // Filter-only (hidden through initialState.columnVisibility): what is still owed on the sale.
@@ -292,11 +238,6 @@ const CustomerSalesReport = ({
       {
         id: "amount",
         accessorFn: (sale) => Number(sale.amount) || 0,
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Amount")} />
-          </div>
-        ),
         cell: ({ row }) => {
           const sale = row.original;
           const owed = sale.paymentStatus === "unpaid" || sale.paymentStatus === "partial";
@@ -316,15 +257,14 @@ const CustomerSalesReport = ({
         },
         sortingFn: (a, b) =>
           (Number(a.original.amount) || 0) - (Number(b.original.amount) || 0),
-        meta: { label: t("Amount") },
+        meta: { label: t("Amount"), align: "right" },
       },
       {
         id: "payment",
         accessorFn: (sale) =>
           normalizeSalePaymentMethod(sale.paymentMethod) || "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Payment")} />
-        ),
+        // Short in the header, whole in the filter.
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Payment")} />,
         cell: ({ row }) => {
           const sale = row.original;
           const method = normalizeSalePaymentMethod(sale.paymentMethod);
@@ -356,54 +296,36 @@ const CustomerSalesReport = ({
       {
         id: "notes",
         accessorFn: (sale) => sale.notes?.trim() ?? "",
-        header: () => t("Notes"),
         cell: ({ row }) => {
           const saleNotes = row.original.notes?.trim();
-          return saleNotes ? (
-            <DataTableSecondaryText className="max-w-[220px] truncate" title={saleNotes}>
-              {saleNotes}
-            </DataTableSecondaryText>
-          ) : (
-            <DataTablePlaceholder />
-          );
+          return saleNotes ? <DataTableSecondaryText>{saleNotes}</DataTableSecondaryText> : <DataTablePlaceholder />;
         },
         enableSorting: false,
-        meta: { label: t("Notes") },
+        meta: { label: t("Notes"), truncate: true },
       },
     ];
 
     if (canManageRows) {
-      defs.push({
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const sale = row.original;
-          return (
-            <DataTableRowActions>
+      defs.push(
+        rowActionsColumn<CustomerSaleRecord>(
+          (sale) => (
+            <>
               {onSendForInvoicing ? (
-                <DataTableIconActionButton
-                  onClick={() => onSendForInvoicing(sale)}
-                  aria-label={t("Send for invoicing")}
-                >
+                <DataTableIconActionButton onClick={() => onSendForInvoicing(sale)} aria-label={t("Send for invoicing")}>
                   <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}
               {onEditSale ? (
-                <DataTableIconActionButton
-                  onClick={() => onEditSale(sale)}
-                  aria-label={t("Edit sale")}
-                >
+                <DataTableIconActionButton onClick={() => onEditSale(sale)} aria-label={t("Edit sale")}>
                   <PencilIcon />
                 </DataTableIconActionButton>
               ) : null}
               {moreActions?.(sale)}
-            </DataTableRowActions>
-          );
-        },
-        size: 116,
-        enableSorting: false,
-        enableHiding: false,
-      });
+            </>
+          ),
+          { buttons: 3 },
+        ),
+      );
     }
 
     return defs;
@@ -417,27 +339,16 @@ const CustomerSalesReport = ({
     onSendForInvoicing,
   ]);
 
-  const table = useReactTable({
-    data,
+  const table = useDataTable({
+    data: sales,
     columns,
     getRowId: (row) => row.id,
     initialState: {
-      // The pre-kit default sort (date desc) lives in the pre-sorted data;
-      // no header sort is active initially, matching the old UI.
-      sorting: [],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
+      sorting: [{ id: "date", desc: true }],
       // The buyer's type and the line count are a click away, under Columns.
       columnVisibility: { paymentStatus: false, type: false, items: false },
-      columnPinning: { right: ["actions"] },
     },
     getRowCanExpand: (row) => Boolean(row.original.items?.length),
-    getCoreRowModel: getCoreRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -457,21 +368,11 @@ const CustomerSalesReport = ({
               <DataTableExpandedTableHead>
                 {t("Product")}
               </DataTableExpandedTableHead>
-              <DataTableExpandedTableHead className="text-center">
-                {t("Quantity")}
-              </DataTableExpandedTableHead>
-              <DataTableExpandedTableHead className="text-right">
-                {t("Unit price")}
-              </DataTableExpandedTableHead>
-              <DataTableExpandedTableHead className="text-right">
-                {t("Discount")}
-              </DataTableExpandedTableHead>
-              <DataTableExpandedTableHead className="text-right">
-                {t("Tax")}
-              </DataTableExpandedTableHead>
-              <DataTableExpandedTableHead className="text-right">
-                {t("Line total")}
-              </DataTableExpandedTableHead>
+              <DataTableExpandedTableHead align="right">{t("Quantity")}</DataTableExpandedTableHead>
+              <DataTableExpandedTableHead align="right">{t("Unit price")}</DataTableExpandedTableHead>
+              <DataTableExpandedTableHead align="right">{t("Discount")}</DataTableExpandedTableHead>
+              <DataTableExpandedTableHead align="right">{t("Tax")}</DataTableExpandedTableHead>
+              <DataTableExpandedTableHead align="right">{t("Line total")}</DataTableExpandedTableHead>
             </DataTableExpandedTableHeader>
             <TableBody>
               {(sale.items ?? []).map((item, index) => (
@@ -486,23 +387,23 @@ const CustomerSalesReport = ({
                       </DataTableSecondaryText>
                     </div>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell align="right">
                     <DataTableNumericText>
                       {item.quantity}
                       {item.unitLabel ? ` ${item.unitLabel}` : ""}
                     </DataTableNumericText>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <DataTableAmountText>
                       {formatAmount(item.unitPrice)}
                     </DataTableAmountText>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <DataTableAmountText>
                       {formatAmount(item.discountAmount ?? 0)}
                     </DataTableAmountText>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <DataTableAmountText>
                       {formatAmount(item.taxAmount ?? 0)}
                     </DataTableAmountText>
@@ -517,7 +418,7 @@ const CustomerSalesReport = ({
                       </DataTableSecondaryText>
                     ) : null}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell align="right">
                     <DataTableAmountText>
                       {formatAmount(item.lineTotal)}
                     </DataTableAmountText>

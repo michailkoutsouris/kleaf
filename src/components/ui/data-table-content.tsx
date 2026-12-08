@@ -2,11 +2,12 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+/** A row's name and its secondary text on the one line a list row has (the name first, then a code or a detail). */
 const DataTableTextStack = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
+  HTMLSpanElement,
+  React.HTMLAttributes<HTMLSpanElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("min-w-0 space-y-0.5", className)} {...props} />
+  <span ref={ref} className={cn("flex min-w-0 items-baseline gap-2", className)} {...props} />
 ));
 DataTableTextStack.displayName = "DataTableTextStack";
 
@@ -101,15 +102,18 @@ const DataTableAmountText = React.forwardRef<
 ));
 DataTableAmountText.displayName = "DataTableAmountText";
 
+/** An empty cell: the one glyph (an em dash) unless a word says more ("Never counted"). */
 const DataTablePlaceholder = React.forwardRef<
   HTMLSpanElement,
   React.HTMLAttributes<HTMLSpanElement>
->(({ className, ...props }, ref) => (
+>(({ className, children = "—", ...props }, ref) => (
   <span
     ref={ref}
     className={cn("text-control text-muted-foreground/70", className)}
     {...props}
-  />
+  >
+    {children}
+  </span>
 ));
 DataTablePlaceholder.displayName = "DataTablePlaceholder";
 

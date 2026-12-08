@@ -1,16 +1,10 @@
 import { useMemo } from "react";
-import {
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { Button } from "@/components/ui/button";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -46,28 +40,24 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
       {
         id: "name",
         accessorKey: "name",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Item")} />,
         cell: ({ row }) => <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>,
         meta: { label: t("Item") },
       },
       {
         id: "sku",
         accessorKey: "sku",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("SKU")} />,
         cell: ({ row }) => <DataTableCodeText>{row.original.sku}</DataTableCodeText>,
         meta: { label: t("SKU") },
       },
       {
         id: "currentStock",
         accessorKey: "currentStock",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Current Stock")} />,
         cell: ({ row }) => <DataTableNumericText>{formatNumber(row.original.currentStock)}</DataTableNumericText>,
         meta: { label: t("Current Stock") },
       },
       {
         id: "lastCountedAt",
         accessorFn: (row) => row.lastCountedAt ?? 0,
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Last counted")} />,
         cell: ({ row }) =>
           row.original.lastCountedAt ? (
             <DataTableDateText>{formatDate(new Date(row.original.lastCountedAt))}</DataTableDateText>
@@ -77,38 +67,23 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
         meta: { label: t("Last counted") },
       },
       {
-        id: "actions",
-        size: 148,
-        header: () => <span className="sr-only">{t("Actions")}</span>,
         // Counting is what this list is for: the action is a named button, not an icon.
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end">
-            <Button size="sm" variant="outline" onClick={() => onCount(row.original.id)}>
-              <ClipboardTextIcon />
-              {t("Count Stock")}
-            </Button>
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
+        ...rowActionsColumn<CountDueItem>((item) => (
+          <Button size="sm" variant="outline" onClick={() => onCount(item.id)}>
+            <ClipboardTextIcon />
+            {t("Count Stock")}
+          </Button>
+        )),
+        size: 148,
       },
     ],
     [onCount],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: items,
     columns,
     getRowId: (row) => row.id,
-    initialState: {
-      // The server sends the longest-waiting first.
-      sorting: [],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
-    },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   if (data !== undefined && items.length === 0) {

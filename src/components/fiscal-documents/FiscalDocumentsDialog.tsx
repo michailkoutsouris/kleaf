@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent, useId } from "react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTableActionsGroup, DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableRowActions, DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
 import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -182,7 +182,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <DataTableActionsGroup>
+                        <DataTableRowActions>
                           <DataTableIconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
                             <PencilIcon />
                           </DataTableIconActionButton>
@@ -194,7 +194,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                           >
                             <TrashIcon />
                           </DataTableIconActionButton>
-                        </DataTableActionsGroup>
+                        </DataTableRowActions>
                       </TableCell>
                     </TableRow>
                   ))}

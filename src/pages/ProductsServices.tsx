@@ -1,28 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
   DataTableToolbar,
   FacetedFilters,
   type FilterToolbarSection as FilterSection,
   type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
@@ -31,7 +19,7 @@ import { StaleDataNotice } from "@/components/ui/state";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -46,6 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import {
   ServicePageInitialSkeleton,
   ServicePageShell,
@@ -105,21 +94,7 @@ const ProductsServices = () => {
   );
   const [editingItem, setEditingItem] = useState<StoreCatalogItem | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  // A row being switched or deleted steps back at once (DataTable's pending
-  // rows); a deleted one stays so until the list is read again without it.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
-  const setRowPending = (id: string, pending: boolean) =>
-    setPendingRowIds((current) => {
-      const next = new Set(current);
-      if (pending) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    item: StoreCatalogItem | null;
-  }>({ open: false, item: null });
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const { formatAmount, currencyCode } = useOrganizationCurrency();
 
@@ -202,6 +177,20 @@ const ProductsServices = () => {
     [catalogRows, catalogNameSort],
   );
   const hasResolvedCatalog = catalogRows !== undefined;
+  const remove = useRowDelete<StoreCatalogItem>(
+    catalog,
+    async (item, { cascade }) => {
+      try {
+        await deleteCatalogItem(item.id, cascade);
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("linked sales")) {
+          throw new Error(t("You cannot delete this item because recorded sales still reference it."));
+        }
+        throw error;
+      }
+    },
+    { rowId: (item) => item.id, name: (item) => item.customName, entityType: "product_service" },
+  );
 
   // Stable reference per query result — the table's data identity drives
   // TanStack Table's auto-reset behavior.
@@ -286,7 +275,7 @@ const ProductsServices = () => {
     item: StoreCatalogItem,
     nextState: boolean,
   ) => {
-    setRowPending(item.id, true);
+    setTogglingId(item.id);
     try {
       await updateCatalogItem(item.id, { isActive: nextState });
       toast({
@@ -304,58 +293,7 @@ const ProductsServices = () => {
         variant: "destructive",
       });
     } finally {
-      setRowPending(item.id, false);
-    }
-  };
-
-  const handleDeleteCatalogItem = (item: StoreCatalogItem) => {
-    setDeleteDialog({ open: true, item });
-  };
-
-  const closeDeleteDialog = (force = false) => {
-    if (deleteLoading && !force) {
-      return;
-    }
-    setDeleteDialog({ open: false, item: null });
-  };
-
-  const confirmDeleteCatalogItem = async ({
-    cascade,
-  }: {
-    cascade: boolean;
-  }) => {
-    if (!deleteDialog.item) {
-      return;
-    }
-    const itemId = deleteDialog.item.id;
-    setDeleteLoading(true);
-    setRowPending(itemId, true);
-    try {
-      await deleteCatalogItem(itemId, cascade);
-      toast({
-        title: t("Catalog item deleted"),
-        description: t("The entry has been removed from your catalog."),
-        actions: [toastLinks.history()],
-      });
-      closeDeleteDialog(true);
-    } catch (error) {
-      setRowPending(itemId, false);
-      console.error("Failed to delete catalog item", error);
-      const description =
-        error instanceof Error && error.message.includes("linked sales")
-          ? t(
-              "You cannot delete this item because recorded sales still reference it.",
-            )
-          : error instanceof Error
-            ? error.message
-            : t("Please try again.");
-      toast({
-        title: t("Unable to delete catalog item"),
-        description,
-        variant: "destructive",
-      });
-    } finally {
-      setDeleteLoading(false);
+      setTogglingId(null);
     }
   };
 
@@ -381,9 +319,6 @@ const ProductsServices = () => {
         id: "code",
         accessorFn: (template) =>
           template.categoryCode || template.categoryLabel || t("Not recorded"),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Code")} />
-        ),
         cell: ({ getValue }) => (
           <DataTableCodeText>{String(getValue())}</DataTableCodeText>
         ),
@@ -392,23 +327,13 @@ const ProductsServices = () => {
       {
         id: "template",
         accessorKey: "templateName",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Template")} />
-        ),
-        cell: ({ row }) => (
-          <DataTablePrimaryText className="max-w-[26rem]">
-            {row.original.templateName}
-          </DataTablePrimaryText>
-        ),
-        meta: { label: t("Template") },
+        cell: ({ row }) => <DataTablePrimaryText>{row.original.templateName}</DataTablePrimaryText>,
+        meta: { label: t("Template"), truncate: true },
         enableHiding: false,
       },
       {
         id: "type",
         accessorKey: "itemType",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Type")} />
-        ),
         cell: ({ row }) => (
           <Badge tone="neutral" icon={null}>
             {t(row.original.itemType)}
@@ -420,86 +345,53 @@ const ProductsServices = () => {
       {
         id: "sector",
         accessorKey: "sectorLabel",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Sector")} />
-        ),
         cell: ({ row }) =>
           row.original.sectorLabel ? (
-            <DataTableSecondaryText className="max-w-[16rem]">
-              {row.original.sectorLabel}
-            </DataTableSecondaryText>
+            <DataTableSecondaryText>{row.original.sectorLabel}</DataTableSecondaryText>
           ) : (
-            <DataTablePlaceholder>-</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         enableSorting: false,
-        meta: { label: t("Sector") },
+        meta: { label: t("Sector"), truncate: true },
       },
       {
         id: "vat",
         accessorKey: "vatRate",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("VAT")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
-          </div>
+          <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
         ),
         enableSorting: false,
-        meta: { label: t("VAT") },
+        meta: { label: t("VAT"), align: "right" },
       },
       {
         id: "unit",
         accessorKey: "unitLabel",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Unit")} />
-        ),
         cell: ({ row }) => formatUnitLabel(row.original.unitLabel),
         enableSorting: false,
         meta: { label: t("Unit") },
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => (
-        <DataTableRowActions>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => openCreateDialog(row.original)}
-          >
-            <PlusIcon />
-            {t("Add")}
-          </Button>
-        </DataTableRowActions>
+    defs.push(
+      rowActionsColumn<ProductServiceTemplate>(
+        (row) => (
+          <>
+            <DataTableIconActionButton aria-label={t("Add")} onClick={() => openCreateDialog(row)}>
+              <PlusIcon />
+            </DataTableIconActionButton>
+          </>
+        ),
+        { buttons: 1 },
       ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 88,
-    });
+    );
 
     return defs;
   }, []);
 
-  const templateTableInstance = useReactTable({
+  const templateTableInstance = useDataTable({
     data: filteredTemplates,
     columns: templateColumns,
     getRowId: (row) => String(row.id),
-    initialState: {
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
-    },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   const catalogColumns = useMemo<ColumnDef<StoreCatalogItem>[]>(() => {
@@ -507,33 +399,13 @@ const ProductsServices = () => {
       {
         id: "name",
         accessorKey: "customName",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Name")} />
-        ),
-        cell: ({ row }) => (
-          <DataTablePrimaryText className="max-w-[20rem]">
-            {row.original.customName}
-          </DataTablePrimaryText>
-        ),
-        // The toolbar's text filter keeps the previous multi-field search.
-        filterFn: (row, _columnId, value) => {
-          const query = String(value ?? "")
-            .trim()
-            .toLowerCase();
-          if (!query) return true;
-          const item = row.original;
-          return [
-            item.id,
-            item.customName,
-            item.categoryLabel,
-            item.categoryCode,
-            item.templateName,
-          ].some((field) => field?.toLowerCase().includes(query));
-        },
+        cell: ({ row }) => <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>,
         meta: {
           label: t("Name"),
+          truncate: true,
           variant: "text",
           placeholder: t("Search catalog (name, code, category)..."),
+          search: (item) => [item.id, item.customName, item.categoryLabel, item.categoryCode, item.templateName],
         },
         enableHiding: false,
       },
@@ -541,18 +413,12 @@ const ProductsServices = () => {
         // One click away in Columns: the name already identifies the entry.
         id: "code",
         accessorKey: "id",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Code")} />
-        ),
         cell: ({ row }) => <DataTableCodeText>{row.original.id}</DataTableCodeText>,
         meta: { label: t("Code") },
       },
       {
         id: "type",
         accessorFn: (item) => item.itemType,
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Type")} />
-        ),
         cell: ({ row }) => (
           <Badge tone="neutral" icon={null}>
             {t(row.original.itemType)}
@@ -572,88 +438,52 @@ const ProductsServices = () => {
       },
       {
         id: "category",
-        accessorKey: "categoryLabel",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Category")} />
-        ),
-        cell: ({ row }) => {
-          const category = [row.original.categoryCode, row.original.categoryLabel]
-            .filter(Boolean)
-            .join(" · ");
-          return category ? (
-            <DataTableSecondaryText className="max-w-[14rem]" title={category}>
-              {category}
-            </DataTableSecondaryText>
+        accessorFn: (item) => [item.categoryCode, item.categoryLabel].filter(Boolean).join(" · "),
+        cell: ({ getValue }) =>
+          getValue<string>() ? (
+            <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText>
           ) : (
-            <DataTablePlaceholder>-</DataTablePlaceholder>
-          );
-        },
-        meta: { label: t("Category") },
+            <DataTablePlaceholder />
+          ),
+        meta: { label: t("Category"), truncate: true },
       },
       {
         id: "details",
         accessorFn: (item) => getCatalogDetailLabels(item).join(" · "),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Details")} />
-        ),
         cell: ({ getValue }) =>
           getValue() ? (
-            <DataTableSecondaryText className="max-w-[16rem]">
-              {String(getValue())}
-            </DataTableSecondaryText>
+            <DataTableSecondaryText>{String(getValue())}</DataTableSecondaryText>
           ) : (
-            <DataTablePlaceholder>-</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         enableSorting: false,
-        meta: { label: t("Details") },
+        meta: { label: t("Details"), truncate: true },
       },
       {
         id: "price",
         accessorKey: "defaultPrice",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Price")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {formatAmount(row.original.defaultPrice)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>{formatAmount(row.original.defaultPrice)}</DataTableAmountText>
         ),
-        meta: { label: t("Price") },
+        meta: { label: t("Price"), align: "right" },
       },
       {
         id: "vat",
         accessorKey: "vatRate",
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("VAT")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
-          </div>
+          <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
         ),
-        meta: { label: t("VAT") },
+        meta: { label: t("VAT"), align: "right" },
       },
       {
         id: "unit",
         accessorKey: "unitLabel",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Unit")} />
-        ),
         cell: ({ row }) => formatUnitLabel(row.original.unitLabel),
         meta: { label: t("Unit") },
       },
       {
         id: "status",
         accessorFn: (item) => (item.isActive ? "active" : "inactive"),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Status")} />
-        ),
         // The common status is neutral; the accent is not spent on every row.
         cell: ({ row }) =>
           row.original.isActive ? (
@@ -673,64 +503,40 @@ const ProductsServices = () => {
       },
     ];
 
-    defs.push({
-      id: "actions",
-      header: () => <span className="sr-only">{t("Actions")}</span>,
-      cell: ({ row }) => {
-        const item = row.original;
-        return (
-          <DataTableRowActions>
+    defs.push(
+      rowActionsColumn<StoreCatalogItem>(
+        (item) => (
+          <>
             <DataTableIconActionButton
               onClick={() => handleToggleActive(item, !item.isActive)}
+              loading={togglingId === item.id}
               aria-label={item.isActive ? t("Deactivate item") : t("Activate item")}
             >
-              {item.isActive ? (
-                <ProhibitIcon />
-              ) : (
-                <CheckCircleIcon />
-              )}
+              {item.isActive ? <ProhibitIcon /> : <CheckCircleIcon />}
             </DataTableIconActionButton>
-            <DataTableIconActionButton
-              onClick={() => openEditDialog(item)}
-              aria-label={t("Edit catalog item")}
-            >
+            <DataTableIconActionButton onClick={() => openEditDialog(item)} aria-label={t("Edit catalog item")}>
               <PencilIcon />
             </DataTableIconActionButton>
-            <DataTableIconActionButton
-              tone="danger"
-              onClick={() => handleDeleteCatalogItem(item)}
-              aria-label={t("Delete item")}
-            >
+            <DataTableIconActionButton tone="danger" onClick={() => remove.ask(item)} aria-label={t("Delete item")}>
               <TrashIcon />
             </DataTableIconActionButton>
-          </DataTableRowActions>
-        );
-      },
-      enableSorting: false,
-      enableHiding: false,
-      size: 112,
-    });
+          </>
+        ),
+        { buttons: 3 },
+      ),
+    );
 
     return defs;
-  }, [currencyCode]);
+  }, [currencyCode, togglingId, remove.ask]);
 
-  const catalogTableInstance = useReactTable({
+  const catalogTableInstance = useDataTable({
     data: catalog,
     columns: catalogColumns,
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "name", desc: false }],
       columnVisibility: { code: false },
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   const hasActiveTemplateFilters =
@@ -848,7 +654,7 @@ const ProductsServices = () => {
                 table={catalogTableInstance}
                 onRowClick={openEditDialog}
                 summaryLabel={t("catalog entries")}
-                pendingRowIds={pendingRowIds}
+                pendingRowIds={remove.pendingRowIds}
               >
                 <DataTableToolbar table={catalogTableInstance} />
               </DataTable>
@@ -915,14 +721,8 @@ const ProductsServices = () => {
       />
 
       <DeleteConfirmDialog
-        open={deleteDialog.open}
-        entityType="product_service"
-        entityId={deleteDialog.item?.id ?? undefined}
+        {...remove.dialogProps}
         title={t("Delete catalog item")}
-        itemName={deleteDialog.item?.customName}
-        onConfirm={confirmDeleteCatalogItem}
-        onCancel={closeDeleteDialog}
-        isLoading={deleteLoading}
         loadingButtonText={t("Deleting")}
       />
     </>

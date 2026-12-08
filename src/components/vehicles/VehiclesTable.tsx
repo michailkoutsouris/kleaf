@@ -1,26 +1,14 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -40,7 +28,7 @@ import {
   formatVehicleDate,
   formatVehicleHeadline,
 } from "./vehicle-ui";
-import { useRowDelete } from "./use-row-delete";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/lib/storage";
 
 interface VehiclesTableProps {
@@ -59,7 +47,9 @@ const VehiclesTable = ({
 }: VehiclesTableProps) => {
   const navigate = useNavigate();
   const remove = useRowDelete<VehicleRecord>(
-    (vehicle, { cascade }) => deleteVehicle(vehicle.publicId, cascade)
+    vehicles,
+    (vehicle, { cascade }) => deleteVehicle(vehicle.publicId, cascade),
+    { name: formatVehicleHeadline, entityType: "vehicle" },
   );
 
   const customerByPublicId = useMemo(() => {
@@ -73,11 +63,8 @@ const VehiclesTable = ({
       {
         id: "vehicle",
         accessorFn: (row) => formatVehicleHeadline(row),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Vehicle")} />
-        ),
         cell: ({ row }) => (
-          <DataTablePrimaryText data-row-primary>
+          <DataTablePrimaryText>
             {formatVehicleHeadline(row.original) || row.original.publicId}
           </DataTablePrimaryText>
         ),
@@ -85,42 +72,28 @@ const VehiclesTable = ({
           formatVehicleHeadline(a.original).localeCompare(
             formatVehicleHeadline(b.original),
           ),
-        // The toolbar's text filter replicates the previous multi-field search.
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLowerCase();
-          if (!term) return true;
-          const vehicle = row.original;
-          const haystack = [
-            vehicle.make,
-            vehicle.model,
-            vehicle.licensePlate,
-            vehicle.vin,
-            vehicle.color,
-            String(vehicle.year ?? ""),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(term);
-        },
         meta: {
           label: t("Vehicle"),
           variant: "text",
           placeholder: t("Search..."),
+          search: (vehicle) => [
+            formatVehicleHeadline(vehicle),
+            vehicle.licensePlate,
+            vehicle.vin,
+            vehicle.color,
+            vehicle.year,
+          ],
         },
         enableHiding: false,
       },
       {
         id: "licensePlate",
         accessorFn: (row) => row.licensePlate ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("License Plate")} />
-        ),
         cell: ({ row }) =>
           row.original.licensePlate ? (
             <DataTableCodeText>{row.original.licensePlate}</DataTableCodeText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("License Plate") },
       },
@@ -128,14 +101,11 @@ const VehiclesTable = ({
         // Off until asked for in Columns: the plate identifies a car day to day.
         id: "vin",
         accessorFn: (row) => row.vin ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("VIN")} />
-        ),
         cell: ({ row }) =>
           row.original.vin ? (
             <DataTableCodeText>{row.original.vin}</DataTableCodeText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         enableSorting: false,
         meta: { label: t("VIN") },
@@ -143,9 +113,6 @@ const VehiclesTable = ({
       {
         id: "ownership",
         accessorKey: "ownership",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Ownership")} />
-        ),
         cell: ({ row }) =>
           VEHICLE_OWNERSHIP.label(row.original.ownership),
         sortingFn: (a, b) =>
@@ -178,9 +145,6 @@ const VehiclesTable = ({
           row.customerPublicId
             ? customerByPublicId.get(row.customerPublicId)?.full_name ?? ""
             : "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Customer")} />
-        ),
         cell: ({ row }) => {
           const customer = row.original.customerPublicId
             ? customerByPublicId.get(row.original.customerPublicId)
@@ -188,7 +152,7 @@ const VehiclesTable = ({
           return customer ? (
             customer.full_name
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           );
         },
         enableSorting: false,
@@ -197,16 +161,13 @@ const VehiclesTable = ({
       {
         id: "mileage",
         accessorKey: "mileage",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Mileage")} />
-        ),
         cell: ({ row }) =>
           typeof row.original.mileage === "number" ? (
             <DataTableNumericText>
               {formatNumber(row.original.mileage)}
             </DataTableNumericText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         sortingFn: (a, b) =>
           (a.original.mileage ?? 0) - (b.original.mileage ?? 0),
@@ -215,19 +176,13 @@ const VehiclesTable = ({
       {
         id: "nextService",
         accessorFn: (row) => row.nextServiceDueDate ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader
-            column={column}
-            label={t("Next Service Due")}
-          />
-        ),
         cell: ({ row }) =>
           row.original.nextServiceDueDate ? (
             <DataTableDateText>
               {formatVehicleDate(row.original.nextServiceDueDate)}
             </DataTableDateText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         sortingFn: (a, b) =>
           (a.original.nextServiceDueDate ?? "").localeCompare(
@@ -235,55 +190,38 @@ const VehiclesTable = ({
           ),
         meta: { label: t("Next Service Due") },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => (
-          // Always-visible action buttons — never a dots menu.
-          <DataTableRowActions
-            onClick={(event) => event.stopPropagation()}
-          >
+      rowActionsColumn<VehicleRecord>(
+        (row) => (
+          <>
             <DataTableIconActionButton
               aria-label={t("Edit")}
-              onClick={() => onEdit(row.original)}
+              onClick={() => onEdit(row)}
             >
               <PencilIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               aria-label={t("Delete")}
               tone="danger"
-              onClick={() => remove.ask(row.original)}
+              onClick={() => remove.ask(row)}
             >
               <TrashIcon />
             </DataTableIconActionButton>
-          </DataTableRowActions>
+          </>
         ),
-        enableSorting: false,
-        enableHiding: false,
-        size: 88,
-      },
+        { buttons: 2 },
+      ),
     ],
     [customerByPublicId, onEdit, remove.ask],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: vehicles,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "vehicle", desc: false }],
       columnVisibility: { fuel: false, vin: false },
-      // "All" preselected — pagination kicks in only when the user picks a size.
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -298,16 +236,7 @@ const VehiclesTable = ({
       >
         <DataTableToolbar table={table} />
       </DataTable>
-      <DeleteConfirmDialog
-        open={Boolean(remove.pending)}
-        entityType="vehicle"
-        entityId={remove.pending?.publicId ?? undefined}
-        onCancel={remove.cancel}
-        title={t("Delete Vehicle")}
-        itemName={remove.pending ? formatVehicleHeadline(remove.pending) : undefined}
-        onConfirm={remove.confirm}
-        isLoading={remove.deleting}
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Vehicle")} />
     </>
   );
 };

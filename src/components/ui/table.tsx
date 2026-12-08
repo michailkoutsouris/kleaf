@@ -83,10 +83,13 @@ const TableRow = React.forwardRef<
 ));
 TableRow.displayName = "TableRow";
 
-const TableHead = React.forwardRef<
-  HTMLTableCellElement,
-  React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className, onClick, onKeyDown, ...props }, ref) => (
+interface TableHeadProps extends Omit<React.ThHTMLAttributes<HTMLTableCellElement>, "align"> {
+  /** Over a column of figures: the label sits at the right edge with them. */
+  align?: "right";
+}
+
+const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
+  ({ className, align, onClick, onKeyDown, ...props }, ref) => (
   <th
     ref={ref}
     data-kleaf-select="none"
@@ -97,6 +100,7 @@ const TableHead = React.forwardRef<
       onClick &&
         // The cell sits in a clipped frame, so its focus outline is drawn inside it.
         "cursor-pointer hover:text-foreground/80 focus-visible:-outline-offset-2",
+      align === "right" && "text-right",
       className,
     )}
     onClick={onClick}
@@ -110,23 +114,32 @@ const TableHead = React.forwardRef<
     {...(onClick ? { tabIndex: 0, role: "button" } : {})}
     {...props}
   />
-));
+  ),
+);
 TableHead.displayName = "TableHead";
 
-const TableCell = React.forwardRef<
-  HTMLTableCellElement,
-  React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
-  <td
-    ref={ref}
-    data-kleaf-select="text"
-    className={cn(
-      "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-control leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
-      className,
-    )}
-    {...props}
-  />
-));
+interface TableCellProps extends Omit<React.TdHTMLAttributes<HTMLTableCellElement>, "align"> {
+  /** Right edge, for a cell under a right-aligned head. */
+  align?: "right";
+  /** A figure (quantity, money): mono digits at the right edge. */
+  numeric?: boolean;
+}
+
+const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
+  ({ className, align, numeric, ...props }, ref) => (
+    <td
+      ref={ref}
+      data-kleaf-select="text"
+      className={cn(
+        "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-control leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
+        (align === "right" || numeric) && "text-right",
+        numeric && "font-mono",
+        className,
+      )}
+      {...props}
+    />
+  ),
+);
 TableCell.displayName = "TableCell";
 
 export {

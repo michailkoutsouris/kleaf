@@ -2,8 +2,10 @@ import type { ComponentType } from "react";
 import type { RowData } from "@tanstack/react-table";
 
 /* ── DiceUI data-table types, adapted (locations preview) ─────────────
-   Column `meta` drives the toolbar: `label` names the column in menus,
-   `variant` picks the filter control, `options` feeds faceted filters. */
+   Column `meta` drives the toolbar and the cells: `label` names the column
+   (its header and its menus), `variant` picks the filter control, `options`
+   feeds faceted filters, `align`/`truncate` place the cell, `search` feeds
+   the toolbar's search. */
 
 export interface DataTableOption {
   label: string;
@@ -32,5 +34,14 @@ declare module "@tanstack/react-table" {
      *  Bounds come from getFacetedMinMaxValues(), so tables using `range`
      *  must include that row model. */
     rangeFormatter?: (value: number) => string;
+    /** Figures: the head and the cells sit at the right edge. */
+    align?: "right";
+    /** Long text: cut at the kit's one width with an ellipsis, the whole text in its tooltip. */
+    truncate?: boolean;
+    /** On the search column: what the toolbar's search reads for a row
+     *  (useDataTable builds the filter from it). */
+    search?: (row: TData) => unknown[];
+    /** Amounts the search also matches (as 0.00), never in discreet mode. */
+    searchAmounts?: (row: TData) => unknown[];
   }
 }

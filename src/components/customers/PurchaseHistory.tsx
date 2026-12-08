@@ -10,7 +10,6 @@ import {
 import {
   DataTableDateText,
   DataTableSecondaryText,
-  DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { ShoppingCartIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -106,16 +105,14 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
               return (
                 <TableRow key={sale.id}>
                   <TableCell className="pl-0 align-top">
-                    <DataTableTextStack>
-                      <DataTableDateText>{formatDate(sale.date)}</DataTableDateText>
-                      {saleNotes ? (
-                        <DataTableSecondaryText className="overflow-visible whitespace-pre-wrap break-words text-foreground/72">
-                          {saleNotes}
-                        </DataTableSecondaryText>
-                      ) : null}
-                    </DataTableTextStack>
+                    <DataTableDateText>{formatDate(sale.date)}</DataTableDateText>
+                    {saleNotes ? (
+                      <DataTableSecondaryText className="mt-0.5 overflow-visible whitespace-pre-wrap break-words text-foreground/72">
+                        {saleNotes}
+                      </DataTableSecondaryText>
+                    ) : null}
                   </TableCell>
-                  <TableCell className="text-right align-top">
+                  <TableCell align="right" className="align-top">
                     {formatCurrency(sale.amount)}
                   </TableCell>
                   <TableCell className="capitalize align-top pr-0">

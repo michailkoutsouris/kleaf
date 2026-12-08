@@ -1,12 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -16,11 +9,10 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -38,20 +30,15 @@ function formatItemUnit(unitLabel: string) {
   return formatUnitLabel(unitLabel) || t("Unit");
 }
 
-function getSearchText(item: StoreCatalogItem) {
-  return [
-    item.customName,
-    item.id,
-    item.templateName,
-    item.categoryCode,
-    item.categoryLabel,
-    item.itemType,
-    item.linkedInventoryItemName,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
+const searchFields = (item: StoreCatalogItem) => [
+  item.customName,
+  item.id,
+  item.templateName,
+  item.categoryCode,
+  item.categoryLabel,
+  item.itemType,
+  item.linkedInventoryItemName,
+];
 
 /** The catalog as the list of appointment topics: a switch per item says whether it can be booked. */
 const PotentialSalesManager = ({
@@ -88,9 +75,6 @@ const PotentialSalesManager = ({
       {
         id: "topic",
         accessorKey: "customName",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Appointment topic")} />
-        ),
         cell: ({ row }) => (
           <span className="flex min-w-0 items-center gap-2">
             <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>
@@ -99,21 +83,17 @@ const PotentialSalesManager = ({
             ) : null}
           </span>
         ),
-        filterFn: (row, _columnId, value) =>
-          getSearchText(row.original).includes(String(value ?? "").trim().toLowerCase()),
         meta: {
           label: t("Appointment topic"),
           variant: "text",
           placeholder: t("Search appointment topics"),
+          search: searchFields,
         },
         enableHiding: false,
       },
       {
         id: "category",
         accessorFn: (item) => item.categoryLabel ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Category")} />
-        ),
         cell: ({ row }) =>
           row.original.categoryLabel ? (
             <DataTableSecondaryText>
@@ -122,16 +102,13 @@ const PotentialSalesManager = ({
                 : row.original.categoryLabel}
             </DataTableSecondaryText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         meta: { label: t("Category") },
       },
       {
         id: "type",
         accessorFn: (item) => t(item.itemType),
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Type")} />
-        ),
         cell: ({ row }) => (
           <DataTableSecondaryText>{t(row.original.itemType)}</DataTableSecondaryText>
         ),
@@ -140,62 +117,39 @@ const PotentialSalesManager = ({
       {
         id: "price",
         accessorFn: (item) => Number(item.defaultPrice ?? 0),
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Price")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>
-              {formatPrice(row.original.defaultPrice)} / {formatItemUnit(row.original.unitLabel)}
-            </DataTableAmountText>
-          </div>
+          <DataTableAmountText>
+            {formatPrice(row.original.defaultPrice)} / {formatItemUnit(row.original.unitLabel)}
+          </DataTableAmountText>
         ),
-        meta: { label: t("Price") },
+        meta: { label: t("Price"), align: "right" },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Appointment topic")}</span>,
-        cell: ({ row }) => {
-          const item = row.original;
+      rowActionsColumn<StoreCatalogItem>(
+        (item) => {
           const enabled = item.isPotentialSale !== false;
           return (
-            <div className="flex justify-end">
-              <Switch
-                checked={enabled}
-                disabled={actingId === item.id}
-                aria-label={
-                  enabled
-                    ? t("Disable appointment topic")
-                    : t("Enable appointment topic")
-                }
-                onCheckedChange={(checked) => void handleToggle(item, checked)}
-              />
-            </div>
+            <Switch
+              checked={enabled}
+              disabled={actingId === item.id}
+              aria-label={enabled ? t("Disable appointment topic") : t("Enable appointment topic")}
+              onCheckedChange={(checked) => void handleToggle(item, checked)}
+            />
           );
         },
-        enableSorting: false,
-        enableHiding: false,
-        size: 72,
-      },
+        // A switch is wider than one icon button.
+        { buttons: 2 },
+      ),
     ],
     [actingId, formatPrice],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: items,
     columns,
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "topic", desc: false }],
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (

@@ -1,15 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -29,17 +20,17 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import {
   DataTableAmountText,
   DataTableCodeText,
   DataTableDateText,
+  DataTablePlaceholder,
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
@@ -60,6 +51,7 @@ import { AccountantExportDialog } from "@/components/invoicing/AccountantExportD
 import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction, toastLinks } from "@/lib/toast-actions";
 import { downloadBlob } from "@/lib/csv-export";
@@ -124,19 +116,12 @@ const InvoicingService = () => {
   const [previewInvoice, setPreviewInvoice] = useState<InvoiceRecord | null>(
     null,
   );
-  const [pendingDelete, setPendingDelete] = useState<InvoiceRecord | null>(
-    null,
-  );
-  const [deleting, setDeleting] = useState(false);
   const [pendingCredit, setPendingCredit] = useState<InvoiceRecord | null>(
     null,
   );
   const [crediting, setCrediting] = useState(false);
   // The document whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
-  // The document whose rarer actions are open.
-  // The document being removed steps back in the table until the list is read again.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   // The document on the print sheet: Chromium's print path shows it alone.
   const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
 
@@ -378,37 +363,18 @@ const InvoicingService = () => {
     }
   };
 
-  const handleDelete = async () => {
-    if (!pendingDelete) return;
-    setDeleting(true);
-    setPendingRowIds(new Set([pendingDelete.publicId]));
-    try {
-      await deleteInvoice(pendingDelete.publicId);
-      toast({
-        title: t("Invoice removed"),
-        description: t("The invoice has been removed."),
-        actions: [toastLinks.history()],
-      });
-      if (selectedPublicId === pendingDelete.publicId) {
+  const remove = useRowDelete<InvoiceRecord>(
+    invoices,
+    async (invoice) => {
+      await deleteInvoice(invoice.publicId);
+      if (selectedPublicId === invoice.publicId) {
         const nextParams = new URLSearchParams(searchParams);
         nextParams.delete("invoice");
         setSearchParams(nextParams, { replace: true });
       }
-      setPendingDelete(null);
-    } catch (error) {
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't remove invoice"),
-        description:
-          error instanceof Error
-            ? error.message
-            : t("Failed to remove invoice."),
-        variant: "destructive",
-      });
-    } finally {
-      setDeleting(false);
-    }
-  };
+    },
+    { name: (invoice) => invoice.publicId },
+  );
 
   /** One of a document's rarer actions, picked in its row's menu. */
   const handleAction = (action: "print" | "email" | "delivery" | "fiscal" | "credit" | "remove", invoice: InvoiceRecord) => {
@@ -417,11 +383,8 @@ const InvoicingService = () => {
     else if (action === "delivery") void handleAdvanceDelivery(invoice);
     else if (action === "fiscal") setFiscalFor(invoice);
     else if (action === "credit") setPendingCredit(invoice);
-    else setPendingDelete(invoice);
+    else remove.ask(invoice);
   };
-  // The row menus live in the memoized columns: they call the handler of the latest render.
-  const handleActionRef = useRef(handleAction);
-  handleActionRef.current = handleAction;
 
   useSetPageActions(
     <Button variant="ghost" onClick={() => setAccountantOpen(true)}>
@@ -435,14 +398,11 @@ const InvoicingService = () => {
       {
         id: "invoice",
         accessorKey: "publicId",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Invoice")} />
-        ),
         cell: ({ row }) => {
           const invoice = row.original;
           return (
             <span className="flex items-center gap-2">
-              <DataTableCodeText className="text-foreground" data-row-primary>
+              <DataTableCodeText className="text-foreground">
                 {invoiceDisplayNumber(invoice)}
               </DataTableCodeText>
               {/* A draft is the one status that waits on the owner. */}
@@ -462,30 +422,20 @@ const InvoicingService = () => {
             </span>
           );
         },
-        // The old SearchField's multi-field haystack, verbatim.
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLowerCase();
-          if (!term) return true;
-          const invoice = row.original;
-          const haystack = [
+        enableHiding: false,
+        meta: {
+          label: t("Invoice"),
+          variant: "text",
+          search: (invoice) => [
             invoice.publicId,
-            invoice.documentNumber ?? "",
+            invoice.documentNumber,
             invoice.sourcePublicId,
             invoice.sourceSalePublicId,
             getDisplayInvoice(invoice).labels.title,
             invoice.customerSnapshot.name,
             invoice.issuerSnapshot.name,
             SOURCE_LABELS[invoice.sourceType],
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(term);
-        },
-        enableHiding: false,
-        meta: {
-          label: t("Invoice"),
-          variant: "text",
+          ],
           placeholder: t("Search invoices"),
         },
       },
@@ -493,7 +443,8 @@ const InvoicingService = () => {
         // What the document is, as it titles itself in its own language.
         id: "documentKind",
         accessorFn: (invoice) => invoice.documentKind,
-        header: () => t("Document"),
+        // Short in the header, whole in the filter.
+        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Document")} />,
         cell: ({ row }) => (
           <DataTablePrimaryText>{getDisplayInvoice(row.original).labels.title}</DataTablePrimaryText>
         ),
@@ -508,11 +459,12 @@ const InvoicingService = () => {
       {
         id: "customer",
         accessorFn: (invoice) => invoice.customerSnapshot.name || "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Customer")} />
-        ),
         cell: ({ row }) => (
-          <DataTablePrimaryText>{row.original.customerSnapshot.name || "—"}</DataTablePrimaryText>
+          row.original.customerSnapshot.name ? (
+            <DataTablePrimaryText>{row.original.customerSnapshot.name}</DataTablePrimaryText>
+          ) : (
+            <DataTablePlaceholder />
+          )
         ),
         meta: { label: t("Customer") },
       },
@@ -538,9 +490,6 @@ const InvoicingService = () => {
       {
         id: "source",
         accessorFn: (invoice) => `${invoice.sourceType} ${invoice.sourcePublicId}`,
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Source")} />
-        ),
         cell: ({ row }) => (
           <span className="flex items-baseline gap-1.5">
             <DataTableSecondaryText>{t(SOURCE_LABELS[row.original.sourceType])}</DataTableSecondaryText>
@@ -552,9 +501,6 @@ const InvoicingService = () => {
       {
         id: "issueDate",
         accessorKey: "issueDate",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Issue date")} />
-        ),
         cell: ({ row }) => (
           <DataTableDateText>
             {formatInvoiceDate(row.original.issueDate, getDisplayInvoice(row.original).language)}
@@ -566,9 +512,6 @@ const InvoicingService = () => {
         // Hidden until asked for (Columns); it is changed in the document's preview.
         id: "language",
         accessorFn: (invoice) => getDisplayInvoice(invoice).language,
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Language")} />
-        ),
         cell: ({ getValue }) => (
           <DataTableSecondaryText>
             {DOCUMENT_LANGUAGE_OPTIONS.find((option) => option.value === getValue<string>())?.label ?? getValue<string>()}
@@ -585,36 +528,26 @@ const InvoicingService = () => {
       {
         id: "amount",
         accessorFn: (invoice) => invoice.totals.payableAmount,
-        header: ({ column }) => (
-          <div className="flex justify-end">
-            <DataTableColumnHeader column={column} label={t("Amount")} />
-          </div>
-        ),
         cell: ({ row }) => {
           const invoice = row.original;
           return (
-            <div className="text-right">
-              <DataTableAmountText>
-                {formatInvoiceMoney(
-                  invoice.totals.payableAmount,
-                  invoice.totals.currency,
-                  getDisplayInvoice(invoice).language,
-                )}
-              </DataTableAmountText>
-            </div>
+            <DataTableAmountText>
+              {formatInvoiceMoney(
+                invoice.totals.payableAmount,
+                invoice.totals.currency,
+                getDisplayInvoice(invoice).language,
+              )}
+            </DataTableAmountText>
           );
         },
-        meta: { label: t("Amount") },
+        meta: { label: t("Amount"), align: "right" },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const invoice = row.original;
+      rowActionsColumn<InvoiceRecord>(
+        (invoice) => {
           // A draft goes to the customer once it is issued.
           const draft = invoice.documentNumber == null;
           return (
-            <DataTableRowActions onClick={(event) => event.stopPropagation()}>
+            <>
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
                 <EyeIcon />
               </DataTableIconActionButton>
@@ -632,35 +565,25 @@ const InvoicingService = () => {
                 invoice={invoice}
                 credited={creditedPublicIds.has(invoice.publicId)}
                 busy={downloadingId === invoice.publicId}
-                onAction={(action, target) => handleActionRef.current(action, target)}
+                onAction={handleAction}
               />
-            </DataTableRowActions>
+            </>
           );
         },
-        enableSorting: false,
-        enableHiding: false,
-        size: 116,
-      },
+        { buttons: 3 },
+      ),
     ],
-    [downloadingId, languageOverrides, creditedPublicIds],
+    // Everything the cells' handlers read, so they act on the current state.
+    [downloadingId, languageOverrides, creditedPublicIds, searchParams, paymentSettings, remove.ask],
   );
 
-  const invoiceTable = useReactTable({
+  const invoiceTable = useDataTable({
     data: invoices,
     columns: invoiceColumns,
     getRowId: (row) => row.publicId,
     initialState: {
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
       columnVisibility: { sourceType: false, language: false },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
   return (
     <>
@@ -734,7 +657,7 @@ const InvoicingService = () => {
           <DataTable
             table={invoiceTable}
             summaryLabel={t("invoices")}
-            pendingRowIds={pendingRowIds}
+            pendingRowIds={remove.pendingRowIds}
             onRowClick={handlePreview}
           >
             <DataTableToolbar table={invoiceTable} />
@@ -810,15 +733,9 @@ const InvoicingService = () => {
         ) : null}
 
       <DeleteConfirmDialog
-        open={Boolean(pendingDelete)}
-        onCancel={() => setPendingDelete(null)}
+        {...remove.dialogProps}
         title={t("Remove invoice")}
-        description={t(
-          "This removes the generated invoice snapshot. The source transaction stays unchanged.",
-        )}
-        itemName={pendingDelete?.publicId}
-        onConfirm={handleDelete}
-        isLoading={deleting}
+        description={t("This removes the generated invoice snapshot. The source transaction stays unchanged.")}
       />
 
       {printing

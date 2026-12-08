@@ -1,30 +1,15 @@
 import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
 import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowCircleRightIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
-import {
-  DataTableCodeText,
-  DataTableDateText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-} from "@/components/ui/data-table-content";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { DataTableDateText, DataTablePlaceholder } from "@/components/ui/data-table-content";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/hooks/use-toast";
@@ -41,9 +26,9 @@ import {
 import {
   APPOINTMENT_TYPE,
   formatVehicleDateTime,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
-import { useRowDelete } from "./use-row-delete";
+import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns } from "./vehicle-columns";
+import { useRowDelete } from "@/hooks/use-row-delete";
 
 interface AppointmentsTableProps {
   appointments: ServiceAppointmentRecord[];
@@ -65,14 +50,11 @@ const AppointmentsTable = ({
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<ServiceAppointmentRecord>(
-    (appointment) => deleteServiceAppointment(appointment.publicId, { expectedVersion: appointment.version })
+    appointments,
+    (appointment) => deleteServiceAppointment(appointment.publicId, { expectedVersion: appointment.version }),
+    { name: (appointment) => appointment.publicId },
   );
-
-  const vehiclesByPublicId = useMemo(() => {
-    const map = new Map<string, VehicleRecord>();
-    vehicles.forEach((vehicle) => map.set(vehicle.publicId, vehicle));
-    return map;
-  }, [vehicles]);
+  const vehiclesByPublicId = useVehicleLookup(vehicles);
   const options = useMemo(() => APPOINTMENT_STATUS.options(), []);
 
   const runStatusChange = async (
@@ -158,84 +140,24 @@ const AppointmentsTable = ({
           ],
         },
       },
-      {
-        id: "subject",
-        accessorFn: (appointment) => {
-          const vehicle = appointment.vehiclePublicId
-            ? vehiclesByPublicId.get(appointment.vehiclePublicId)
-            : undefined;
-          return vehicle ? formatVehicleHeadline(vehicle) : "";
-        },
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Vehicle")} />
-        ),
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <DataTablePrimaryText>{getValue<string>()}</DataTablePrimaryText>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLowerCase();
-          if (!term) return true;
-          const appointment = row.original;
-          const vehicle = appointment.vehiclePublicId
-            ? vehiclesByPublicId.get(appointment.vehiclePublicId)
-            : undefined;
-          return [
-            appointment.publicId,
-            appointment.bayLabel,
-            appointment.assignedTechnicianName,
-            appointment.notes,
-            vehicle ? formatVehicleHeadline(vehicle) : "",
-            vehicle?.licensePlate,
-            appointment.customerName,
-            appointment.customerPhone,
-            appointment.customerEmail,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .includes(term);
-        },
-        meta: {
-          label: t("Vehicle"),
-          variant: "text",
-          placeholder: t("Search..."),
-        },
-        enableHiding: false,
-      },
-      {
-        id: "licensePlate",
-        accessorFn: (row) =>
-          (row.vehiclePublicId ? vehiclesByPublicId.get(row.vehiclePublicId)?.licensePlate : undefined) ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("License Plate")} />
-        ),
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <DataTableCodeText>{getValue<string>()}</DataTableCodeText>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
-        enableSorting: false,
-        meta: { label: t("License Plate") },
-      },
+      ...vehicleColumns<ServiceAppointmentRecord>(vehiclesByPublicId, (appointment) => [
+        appointment.publicId,
+        appointment.bayLabel,
+        appointment.assignedTechnicianName,
+        appointment.notes,
+        appointment.customerName,
+        appointment.customerPhone,
+        appointment.customerEmail,
+      ]),
       {
         id: "customer",
         accessorFn: (row) => row.customerName ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Customer")} />
-        ),
-        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder>—</DataTablePlaceholder>,
+        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
         meta: { label: t("Customer") },
       },
       {
         id: "type",
         accessorKey: "appointmentType",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Type")} />
-        ),
         cell: ({ row }) => APPOINTMENT_TYPE.label(row.original.appointmentType),
         filterFn: arrIncludesExact,
         meta: {
@@ -247,9 +169,6 @@ const AppointmentsTable = ({
       {
         id: "status",
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Status")} />
-        ),
         cell: ({ row }) => (
           <StatusSelect
             label={t("Status")}
@@ -269,77 +188,48 @@ const AppointmentsTable = ({
       {
         id: "technician",
         accessorFn: (appointment) => appointment.assignedTechnicianName ?? "",
-        header: ({ column }) => (
-          <DataTableColumnHeader column={column} label={t("Technician")} />
-        ),
-        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder>—</DataTablePlaceholder>,
+        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
         meta: { label: t("Technician") },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const appointment = row.original;
+      rowActionsColumn<ServiceAppointmentRecord>(
+        (appointment) => {
           const closed =
-            appointment.status === "completed" ||
-            appointment.status === "cancelled" ||
-            appointment.status === "no_show";
-          const acting = actingId === appointment.publicId;
+            appointment.status === "completed" || appointment.status === "cancelled" || appointment.status === "no_show";
           return (
-            <DataTableRowActions>
+            <>
               {/* The one way an appointment becomes a repair order. */}
-              {!closed &&
-              appointment.vehiclePublicId &&
-              !appointment.repairOrderPublicId ? (
+              {!closed && appointment.vehiclePublicId && !appointment.repairOrderPublicId ? (
                 <DataTableIconActionButton
                   aria-label={t("Convert to Repair Order")}
                   onClick={() => void runConvert(appointment)}
-                  disabled={acting}
+                  disabled={actingId === appointment.publicId}
                 >
                   <ArrowCircleRightIcon />
                 </DataTableIconActionButton>
               ) : null}
-              <DataTableIconActionButton
-                aria-label={t("Edit")}
-                onClick={() => onEdit(appointment)}
-              >
+              <DataTableIconActionButton aria-label={t("Edit")} onClick={() => onEdit(appointment)}>
                 <PencilIcon />
               </DataTableIconActionButton>
-              <DataTableIconActionButton
-                aria-label={t("Delete")}
-                tone="danger"
-                onClick={() => remove.ask(appointment)}
-              >
+              <DataTableIconActionButton aria-label={t("Delete")} tone="danger" onClick={() => remove.ask(appointment)}>
                 <TrashIcon />
               </DataTableIconActionButton>
-            </DataTableRowActions>
+            </>
           );
         },
-        enableSorting: false,
-        enableHiding: false,
-        size: 128,
-      },
+        { buttons: 3 },
+      ),
     ],
     [actingId, onEdit, options, remove.ask, vehiclesByPublicId],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: appointments,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "scheduledStart", desc: false }],
-      columnVisibility: related ? { subject: false, licensePlate: false } : {},
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      // Actions stay visible while the table scrolls horizontally.
-      columnPinning: { right: ["actions"] },
+      columnVisibility: related ? HIDE_VEHICLE_COLUMNS : {},
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -348,20 +238,12 @@ const AppointmentsTable = ({
         table={table}
         onRowClick={onEdit}
         summaryLabel={t("appointments")}
-        hidePagination={related}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
         {related ? null : <DataTableToolbar table={table} />}
       </DataTable>
-      <DeleteConfirmDialog
-        open={Boolean(remove.pending)}
-        onCancel={remove.cancel}
-        title={t("Delete Appointment")}
-        itemName={remove.pending?.publicId}
-        onConfirm={remove.confirm}
-        isLoading={remove.deleting}
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Appointment")} />
     </>
   );
 };

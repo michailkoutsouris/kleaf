@@ -1,30 +1,17 @@
 import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
-  DataTableCodeText,
   DataTableDateText,
   DataTablePlaceholder,
-  DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/hooks/use-toast";
@@ -42,9 +29,9 @@ import {
   RENTAL_STATUS,
   formatVehicleCurrency,
   formatVehicleDateTime,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
-import { useRowDelete } from "./use-row-delete";
+import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns } from "./vehicle-columns";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
@@ -72,13 +59,12 @@ const RentalAgreementsTable = ({
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
-  const remove = useRowDelete<RentalAgreementRecord>((rental) => deleteRentalAgreement(rental.publicId));
-
-  const vehiclesByPublicId = useMemo(() => {
-    const map = new Map<string, VehicleRecord>();
-    vehicles.forEach((vehicle) => map.set(vehicle.publicId, vehicle));
-    return map;
-  }, [vehicles]);
+  const remove = useRowDelete<RentalAgreementRecord>(
+    rentals,
+    (rental) => deleteRentalAgreement(rental.publicId),
+    { name: (rental) => rental.publicId },
+  );
+  const vehiclesByPublicId = useVehicleLookup(vehicles);
   const customersByPublicId = useMemo(() => {
     const map = new Map<string, Customer>();
     customers.forEach((customer) => map.set(customer.id, customer));
@@ -111,61 +97,21 @@ const RentalAgreementsTable = ({
 
   const columns = useMemo<ColumnDef<RentalAgreementRecord>[]>(
     () => [
-      {
-        id: "vehicle",
-        accessorFn: (row) => {
-          const vehicle = row.vehiclePublicId ? vehiclesByPublicId.get(row.vehiclePublicId) : undefined;
-          return vehicle ? formatVehicleHeadline(vehicle) : "";
-        },
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Vehicle")} />,
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <DataTablePrimaryText>{getValue<string>()}</DataTablePrimaryText>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
-        // The toolbar's search reads the rental, its vehicle, plate and customer.
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLowerCase();
-          if (!term) return true;
-          const rental = row.original;
-          const vehicle = rental.vehiclePublicId ? vehiclesByPublicId.get(rental.vehiclePublicId) : undefined;
-          const customer = rental.customerPublicId ? customersByPublicId.get(rental.customerPublicId) : undefined;
-          return [rental.publicId, vehicle ? formatVehicleHeadline(vehicle) : "", vehicle?.licensePlate, customer?.full_name]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .includes(term);
-        },
-        meta: { label: t("Vehicle"), variant: "text", placeholder: t("Search...") },
-        enableHiding: false,
-      },
-      {
-        id: "licensePlate",
-        accessorFn: (row) =>
-          (row.vehiclePublicId ? vehiclesByPublicId.get(row.vehiclePublicId)?.licensePlate : undefined) ?? "",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("License Plate")} />,
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <DataTableCodeText>{getValue<string>()}</DataTableCodeText>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
-        enableSorting: false,
-        meta: { label: t("License Plate") },
-      },
+      // The toolbar's search reads the rental, its vehicle, plate and customer.
+      ...vehicleColumns<RentalAgreementRecord>(vehiclesByPublicId, (rental) => [
+        rental.publicId,
+        rental.customerPublicId ? customersByPublicId.get(rental.customerPublicId)?.full_name : undefined,
+      ]),
       {
         id: "customer",
         accessorFn: (row) =>
           (row.customerPublicId ? customersByPublicId.get(row.customerPublicId)?.full_name : undefined) ?? "",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Customer")} />,
-        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder>—</DataTablePlaceholder>,
+        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
         meta: { label: t("Customer") },
       },
       {
         id: "pickupAt",
         accessorKey: "pickupAt",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Pickup")} />,
         cell: ({ row }) => <DataTableDateText>{formatVehicleDateTime(row.original.pickupAt)}</DataTableDateText>,
         sortingFn: (a, b) => a.original.pickupAt.localeCompare(b.original.pickupAt),
         meta: { label: t("Pickup") },
@@ -173,12 +119,11 @@ const RentalAgreementsTable = ({
       {
         id: "expectedReturnAt",
         accessorKey: "expectedReturnAt",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Expected Return")} />,
         cell: ({ row }) =>
           row.original.expectedReturnAt ? (
             <DataTableDateText>{formatVehicleDateTime(row.original.expectedReturnAt)}</DataTableDateText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         sortingFn: (a, b) => (a.original.expectedReturnAt ?? "").localeCompare(b.original.expectedReturnAt ?? ""),
         meta: { label: t("Expected Return") },
@@ -186,7 +131,6 @@ const RentalAgreementsTable = ({
       {
         id: "agreementStatus",
         accessorKey: "agreementStatus",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Status")} />,
         cell: ({ row }) => (
           <StatusSelect
             label={t("Status")}
@@ -222,27 +166,17 @@ const RentalAgreementsTable = ({
       {
         id: "total",
         accessorKey: "totalAmount",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Total Amount")} />
-          </div>
-        ),
         cell: ({ row }) => (
-          <div className="text-right">
-            <DataTableAmountText>{formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}</DataTableAmountText>
-          </div>
+          <DataTableAmountText>{formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}</DataTableAmountText>
         ),
         sortingFn: (a, b) => (a.original.totalAmount ?? 0) - (b.original.totalAmount ?? 0),
-        meta: { label: t("Total Amount") },
+        meta: { label: t("Total Amount"), align: "right" },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const rental = row.original;
+      rowActionsColumn<RentalAgreementRecord>(
+        (rental) => {
           const closed = rental.agreementStatus === "completed" || rental.agreementStatus === "cancelled";
           return (
-            <DataTableRowActions>
+            <>
               {!closed ? (
                 <DataTableIconActionButton aria-label={t("Send for invoicing")} onClick={() => onClose(rental)}>
                   <InvoiceIcon />
@@ -259,35 +193,23 @@ const RentalAgreementsTable = ({
               >
                 <TrashIcon />
               </DataTableIconActionButton>
-            </DataTableRowActions>
+            </>
           );
         },
-        enableSorting: false,
-        enableHiding: false,
-        size: 124,
-      },
+        { buttons: 3 },
+      ),
     ],
     [vehiclesByPublicId, customersByPublicId, actingId, options, onEdit, onClose, currencyCode, remove.ask],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: rentals,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "pickupAt", desc: true }],
-      columnVisibility: related
-        ? { paymentStatus: false, vehicle: false, licensePlate: false }
-        : { paymentStatus: false },
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
+      columnVisibility: related ? { paymentStatus: false, ...HIDE_VEHICLE_COLUMNS } : { paymentStatus: false },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -298,20 +220,12 @@ const RentalAgreementsTable = ({
         onRowClick={onEdit}
         rowClickable={(rental) => rental.agreementStatus !== "completed" && rental.agreementStatus !== "cancelled"}
         summaryLabel={t("Rental Agreements")}
-        hidePagination={related}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
         {related ? null : <DataTableToolbar table={table} />}
       </DataTable>
-      <DeleteConfirmDialog
-        open={Boolean(remove.pending)}
-        onCancel={remove.cancel}
-        title={t("Delete Rental")}
-        itemName={remove.pending?.publicId}
-        onConfirm={remove.confirm}
-        isLoading={remove.deleting}
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Rental")} />
     </>
   );
 };

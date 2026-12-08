@@ -565,7 +565,7 @@ const SupplierDetailPage = () => {
                               {product.supplierSku ? (
                                 <DataTableCodeText>{product.supplierSku}</DataTableCodeText>
                               ) : (
-                                <DataTablePlaceholder>-</DataTablePlaceholder>
+                                <DataTablePlaceholder />
                               )}
                             </TableCell>
                             <TableCell className="text-right">
@@ -574,7 +574,7 @@ const SupplierDetailPage = () => {
                                   {formatSupplierCurrency(product.costPrice, supplier.currency)}
                                 </DataTableAmountText>
                               ) : (
-                                <DataTablePlaceholder>-</DataTablePlaceholder>
+                                <DataTablePlaceholder />
                               )}
                             </TableCell>
                           </TableRow>

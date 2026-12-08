@@ -79,7 +79,6 @@ describe("PurchaseOrdersTable expandable order items", () => {
         suppliers={[SUPPLIER]}
         onEdit={vi.fn()}
         onReceive={vi.fn()}
-        onUpdate={vi.fn()}
       />,
     );
 

@@ -1,25 +1,13 @@
 import { useMemo, useState } from "react";
-import {
-  getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
-  type ColumnFiltersState,
-} from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -42,9 +30,9 @@ import {
   LISTING_STATUS,
   formatVehicleCurrency,
   formatVehicleDate,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
-import { useRowDelete } from "./use-row-delete";
+import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns } from "./vehicle-columns";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface VehicleSalesListingsTableProps {
@@ -73,14 +61,11 @@ const VehicleSalesListingsTable = ({
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<VehicleSalesListingRecord>(
-    (listing) => deleteVehicleSalesListing(listing.publicId)
+    listings,
+    (listing) => deleteVehicleSalesListing(listing.publicId),
+    { name: (listing) => listing.publicId },
   );
-
-  const vehiclesByPublicId = useMemo(() => {
-    const map = new Map<string, VehicleRecord>();
-    vehicles.forEach((vehicle) => map.set(vehicle.publicId, vehicle));
-    return map;
-  }, [vehicles]);
+  const vehiclesByPublicId = useVehicleLookup(vehicles);
 
   // A sale takes the buyer, the price and the payment: only its own dialog reaches "Sold".
   const options = useMemo(() => LISTING_STATUS.options(["sold"]), []);
@@ -108,63 +93,19 @@ const VehicleSalesListingsTable = ({
 
   const columns = useMemo<ColumnDef<VehicleSalesListingRecord>[]>(
     () => [
-      {
-        id: "vehicle",
-        accessorFn: (row) => {
-          const vehicle = row.vehiclePublicId ? vehiclesByPublicId.get(row.vehiclePublicId) : undefined;
-          return vehicle ? formatVehicleHeadline(vehicle) : "";
-        },
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Vehicle")} />,
-        cell: ({ getValue, row }) =>
-          getValue<string>() ? (
-            <DataTablePrimaryText>{getValue<string>()}</DataTablePrimaryText>
-          ) : (
-            <DataTableCodeText>{row.original.publicId}</DataTableCodeText>
-          ),
-        // The toolbar's search reads the listing, its description, vehicle, plate and VIN.
-        filterFn: (row, _columnId, value) => {
-          const term = String(value ?? "").trim().toLowerCase();
-          if (!term) return true;
-          const listing = row.original;
-          const vehicle = listing.vehiclePublicId ? vehiclesByPublicId.get(listing.vehiclePublicId) : undefined;
-          return [
-            listing.publicId,
-            listing.description,
-            vehicle ? formatVehicleHeadline(vehicle) : "",
-            vehicle?.licensePlate,
-            vehicle?.vin,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .includes(term);
-        },
-        meta: { label: t("Vehicle"), variant: "text", placeholder: t("Search...") },
-        enableHiding: false,
-      },
-      {
-        id: "licensePlate",
-        accessorFn: (row) =>
-          (row.vehiclePublicId ? vehiclesByPublicId.get(row.vehiclePublicId)?.licensePlate : undefined) ?? "",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("License Plate")} />,
-        cell: ({ getValue }) =>
-          getValue<string>() ? (
-            <DataTableCodeText>{getValue<string>()}</DataTableCodeText>
-          ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
-          ),
-        enableSorting: false,
-        meta: { label: t("License Plate") },
-      },
+      // The toolbar's search reads the listing, its description and its vehicle.
+      ...vehicleColumns<VehicleSalesListingRecord>(vehiclesByPublicId, (listing) => [
+        listing.publicId,
+        listing.description,
+      ]),
       {
         id: "listedAt",
         accessorKey: "listedAt",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Listed")} />,
         cell: ({ row }) =>
           row.original.listedAt ? (
             <DataTableDateText>{formatVehicleDate(row.original.listedAt)}</DataTableDateText>
           ) : (
-            <DataTablePlaceholder>—</DataTablePlaceholder>
+            <DataTablePlaceholder />
           ),
         sortingFn: (a, b) => (a.original.listedAt ?? "").localeCompare(b.original.listedAt ?? ""),
         meta: { label: t("Listed") },
@@ -172,7 +113,6 @@ const VehicleSalesListingsTable = ({
       {
         id: "listingStatus",
         accessorKey: "listingStatus",
-        header: ({ column }) => <DataTableColumnHeader column={column} label={t("Status")} />,
         cell: ({ row }) => (
           <StatusSelect
             label={t("Status")}
@@ -194,56 +134,34 @@ const VehicleSalesListingsTable = ({
         // Off until asked for in Columns: what was paid matters less day to day than the asking price.
         id: "acquisitionCost",
         accessorKey: "acquisitionCost",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Acquisition Cost")} />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="text-right">
-            {typeof row.original.acquisitionCost === "number" ? (
-              <DataTableAmountText>{formatVehicleCurrency(row.original.acquisitionCost, currencyCode)}</DataTableAmountText>
-            ) : (
-              <DataTablePlaceholder>—</DataTablePlaceholder>
-            )}
-          </div>
-        ),
+        cell: ({ row }) =>
+          typeof row.original.acquisitionCost === "number" ? (
+            <DataTableAmountText>{formatVehicleCurrency(row.original.acquisitionCost, currencyCode)}</DataTableAmountText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
         enableSorting: false,
-        meta: { label: t("Acquisition Cost") },
+        meta: { label: t("Acquisition Cost"), align: "right" },
       },
       {
         id: "askingPrice",
         accessorKey: "askingPrice",
-        header: ({ column }) => (
-          <div className="text-right">
-            <DataTableColumnHeader column={column} label={t("Asking Price")} />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="text-right">
-            {typeof row.original.askingPrice === "number" ? (
-              <DataTableAmountText>{formatVehicleCurrency(row.original.askingPrice, currencyCode)}</DataTableAmountText>
-            ) : (
-              <DataTablePlaceholder>—</DataTablePlaceholder>
-            )}
-          </div>
-        ),
+        cell: ({ row }) =>
+          typeof row.original.askingPrice === "number" ? (
+            <DataTableAmountText>{formatVehicleCurrency(row.original.askingPrice, currencyCode)}</DataTableAmountText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
         sortingFn: (a, b) => (a.original.askingPrice ?? 0) - (b.original.askingPrice ?? 0),
-        meta: { label: t("Asking Price") },
+        meta: { label: t("Asking Price"), align: "right" },
       },
-      {
-        id: "actions",
-        header: () => <span className="sr-only">{t("Actions")}</span>,
-        cell: ({ row }) => {
-          const listing = row.original;
+      rowActionsColumn<VehicleSalesListingRecord>(
+        (listing) => {
           const closed = listing.listingStatus === "sold" || listing.listingStatus === "withdrawn";
           return (
-            <DataTableRowActions>
+            <>
               {!closed ? (
-                <DataTableIconActionButton
-                  aria-label={t("Send for invoicing")}
-                  onClick={() => onMarkSold(listing)}
-                >
+                <DataTableIconActionButton aria-label={t("Send for invoicing")} onClick={() => onMarkSold(listing)}>
                   <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}
@@ -258,35 +176,23 @@ const VehicleSalesListingsTable = ({
               >
                 <TrashIcon />
               </DataTableIconActionButton>
-            </DataTableRowActions>
+            </>
           );
         },
-        enableSorting: false,
-        enableHiding: false,
-        size: 124,
-      },
+        { buttons: 3 },
+      ),
     ],
     [vehiclesByPublicId, actingId, options, onEdit, onMarkSold, currencyCode, remove.ask],
   );
 
-  const table = useReactTable({
+  const table = useDataTable({
     data: listings,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "listedAt", desc: true }],
-      columnVisibility: related
-        ? { acquisitionCost: false, vehicle: false, licensePlate: false }
-        : { acquisitionCost: false },
-      pagination: { pageIndex: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE },
-      columnPinning: { right: ["actions"] },
+      columnVisibility: related ? { acquisitionCost: false, ...HIDE_VEHICLE_COLUMNS } : { acquisitionCost: false },
     },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
   return (
@@ -297,20 +203,12 @@ const VehicleSalesListingsTable = ({
         onRowClick={onEdit}
         rowClickable={(listing) => listing.listingStatus !== "sold" && listing.listingStatus !== "withdrawn"}
         summaryLabel={t("Sales Listings")}
-        hidePagination={related}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
         {related ? null : <DataTableToolbar table={table} />}
       </DataTable>
-      <DeleteConfirmDialog
-        open={Boolean(remove.pending)}
-        onCancel={remove.cancel}
-        title={t("Delete Listing")}
-        itemName={remove.pending?.publicId}
-        onConfirm={remove.confirm}
-        isLoading={remove.deleting}
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Listing")} />
     </>
   );
 };

@@ -537,9 +537,9 @@
     -webkit-backdrop-filter: blur(8px) saturate(1.4);
     backdrop-filter: blur(8px) saturate(1.4);
   }
-  /* Muted rows (register-closure suggestions) sit on the sunken wash; the
-     pinned cell lays the same wash over its glass. */
-  tr.kleaf-dt-row-muted > td[data-dt-pinned] {
+  /* Row tones (DataTable rowTone, ROW_TONE_CLASS): a muted row sits on the
+     sunken wash, and the pinned cell lays the same wash over its glass. */
+  tr[data-dt-tone="muted"] > td[data-dt-pinned] {
     background-image: linear-gradient(hsl(var(--fill-sunken)), hsl(var(--fill-sunken)));
   }
   /* Row hover is the hover wash (TableRow). The pinned cell lays the same
@@ -548,8 +548,8 @@
   tr:hover > td[data-dt-pinned] {
     background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
   }
-  /* Attention rows (register closures with warnings) hover at bg-warning/5. */
-  tr.kleaf-dt-row-attention:hover > td[data-dt-pinned] {
+  /* An attention row hovers at bg-warning/5 (ROW_TONE_CLASS). */
+  tr[data-dt-tone="attention"]:hover > td[data-dt-pinned] {
     --dt-row: color-mix(
       in srgb,
       hsl(var(--warning)) 5%,

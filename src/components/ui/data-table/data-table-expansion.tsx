@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DisclosureChevron } from "@/components/ui/collapsible";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import {
@@ -16,19 +17,15 @@ interface DataTableExpandButtonProps extends Omit<
   "children" | "size"
 > {
   expanded: boolean;
-  showLabel: string;
-  hideLabel: string;
 }
 
 const DataTableExpandButton = ({
   expanded,
-  showLabel,
-  hideLabel,
   className,
   onClick,
   ...props
 }: DataTableExpandButtonProps) => {
-  const label = expanded ? hideLabel : showLabel;
+  const label = expanded ? t("Hide details") : t("Show details");
 
   return (
     <Button
