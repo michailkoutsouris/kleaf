@@ -7,7 +7,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -512,10 +512,7 @@ const SupplierDialog = ({
           {contactsFailed ? (
             <ErrorState onRetry={() => setContactsAttempt((attempt) => attempt + 1)} />
           ) : isLoadingDetails ? (
-            <div aria-busy="true" className="space-y-2">
-              <Skeleton className="h-8" />
-              <Skeleton className="h-8" />
-            </div>
+            <LinesSkeleton controls count={2} />
           ) : (
             <>
               {contacts.length > 0 ? (

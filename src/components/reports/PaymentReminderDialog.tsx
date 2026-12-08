@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { EnvelopeIcon, PrinterIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { desktop, desktopErrorText, mailtoHref, type KleafDesktop } from "@/lib/desktop";
@@ -82,18 +82,14 @@ export function PaymentReminderDialog({
           </Select>
         </Field>
         {/* The letter as it will be sent or printed; its shape holds the place while it is prepared. */}
-        <div className="kleaf-subpanel space-y-2 text-sm" aria-busy={!reminder || undefined}>
+        <div className="kleaf-subpanel space-y-2 text-sm">
           {reminder ? (
             <>
               <p className="font-semibold">{reminder.subject}</p>
               <p className="whitespace-pre-wrap">{reminder.body}</p>
             </>
           ) : (
-            <>
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-            </>
+            <LinesSkeleton count={3} />
           )}
         </div>
       </div>

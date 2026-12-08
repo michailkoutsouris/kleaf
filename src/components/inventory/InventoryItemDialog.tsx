@@ -20,7 +20,7 @@ import {
 import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -1009,10 +1009,7 @@ const InventoryItemDialog = ({
           description={t("Link suppliers to this inventory item")}
         >
           {isLoadingDetails ? (
-            <div className="space-y-2" aria-busy="true">
-              <Skeleton className="h-[var(--control-h)] w-full" />
-              <Skeleton className="h-[var(--control-h)] w-2/3" />
-            </div>
+            <LinesSkeleton controls count={2} />
           ) : (
             <EditableCollectionSection
               action={

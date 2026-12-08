@@ -26,6 +26,26 @@ function SkeletonRegion({ className, children, ...props }: React.HTMLAttributes<
   );
 }
 
+const LINE_WIDTHS = ["w-full", "w-2/3", "w-5/6"];
+
+/**
+ * A block of a dialog or a panel that is loading: `count` lines of text, or
+ * with `controls` rows the height of a field (a list of links, a form part).
+ * It announces itself (it is its own SkeletonRegion).
+ */
+function LinesSkeleton({ count = 3, controls = false, className }: { count?: number; controls?: boolean; className?: string }) {
+  return (
+    <SkeletonRegion className={cn(controls ? "space-y-2" : "space-y-2.5", "py-1", className)}>
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton
+          key={index}
+          className={cn(controls ? "h-[var(--control-h)]" : "h-4", LINE_WIDTHS[index % LINE_WIDTHS.length])}
+        />
+      ))}
+    </SkeletonRegion>
+  );
+}
+
 // Widths that repeat without looking ruled.
 const CELL_WIDTHS = ["w-32", "w-44", "w-28", "w-20", "w-24", "w-16"];
 
@@ -99,4 +119,4 @@ function DetailSkeleton({ className }: { className?: string }) {
   );
 }
 
-export { DetailSkeleton, MetricTilesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };
+export { DetailSkeleton, LinesSkeleton, MetricTilesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };

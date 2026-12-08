@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/data-table/data-table-toolbar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon } from "@/components/ui/phosphor-icons";
-import { PageSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { PageSkeleton, LinesSkeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
 import { EmptyState, StaleDataNotice, ZeroState } from "@/components/ui/state";
@@ -567,10 +567,7 @@ const HistoryService = () => {
       >
         {analyzing ? (
           // The dependency check is running: the consequence's place, not a "checking" line.
-          <SkeletonRegion className="space-y-2 py-1">
-            <Skeleton className="h-3.5 w-full" />
-            <Skeleton className="h-3.5 w-2/3" />
-          </SkeletonRegion>
+          <LinesSkeleton count={2} />
         ) : blocked ? (
           <Alert tone="warning" role="note">
             <WarningIcon />

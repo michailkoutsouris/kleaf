@@ -28,7 +28,7 @@ import {
   LineItemTotalRow,
   LineItemTotals,
 } from "@/components/ui/line-items";
-import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
@@ -500,15 +500,7 @@ const PurchaseOrderDialog = ({
       {loadFailed ? (
         <ErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : isFetchingOrder ? (
-        <SkeletonRegion className="space-y-5 py-2">
-          <FieldRow aria-hidden="true">
-            <Skeleton className="h-8" />
-            <Skeleton className="h-8" />
-            <Skeleton className="h-8" />
-            <Skeleton className="h-8" />
-          </FieldRow>
-          <Skeleton aria-hidden="true" className="h-28" />
-        </SkeletonRegion>
+        <LinesSkeleton controls count={4} />
       ) : (
         <div>
           <FieldSection title={t("Order")}>

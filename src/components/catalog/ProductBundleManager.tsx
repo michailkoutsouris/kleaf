@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { EmptyState } from "@/components/ui/state";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import {
@@ -140,10 +140,7 @@ export default function ProductBundleManager({
 
   if (isLoading) {
     return (
-      <div className="space-y-2" aria-busy="true">
-        <Skeleton className="h-[var(--control-h)] w-full" />
-        <Skeleton className="h-16 w-full" />
-      </div>
+      <LinesSkeleton controls count={2} />
     );
   }
 

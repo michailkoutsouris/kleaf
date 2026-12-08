@@ -16,7 +16,7 @@ import {
 import { FieldSection } from "@/components/ui/field";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlowArrowIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
@@ -93,11 +93,7 @@ export function QuoteDetailDialog({
   if (!quote || !view) {
     return (
       <FormDialogShell open={open} onClose={onClose} sensitive size="3xl" allowDismiss>
-        <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
+        <LinesSkeleton count={3} />
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             <XIcon />
@@ -191,10 +187,7 @@ export function QuoteDetailDialog({
               </Table>
             </div>
           ) : full === undefined ? (
-            <div className="space-y-2" aria-busy="true">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-3/4" />
-            </div>
+            <LinesSkeleton count={2} />
           ) : (
             <p className="text-control text-muted-foreground">{t("No items on this quote.")}</p>
           )}

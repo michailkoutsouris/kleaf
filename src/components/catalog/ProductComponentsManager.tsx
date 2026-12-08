@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { FieldHint } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import {
   Table,
@@ -251,10 +251,7 @@ const ProductComponentsManager = ({
 
   if (isLoading) {
     return (
-      <div className="space-y-2" aria-busy="true">
-        <Skeleton className="h-[var(--control-h)] w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
+      <LinesSkeleton controls count={2} />
     );
   }
 

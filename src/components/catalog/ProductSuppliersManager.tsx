@@ -8,7 +8,7 @@ import { EditableCollectionSection } from "@/components/ui/editable-collection-s
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { supplierOption } from "@/components/suppliers/supplier-picker";
 import { Field, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -215,10 +215,7 @@ export default function ProductSuppliersManager({
 
   if (isLoading) {
     return (
-      <div className="space-y-2" aria-busy="true">
-        <Skeleton className="h-[var(--control-h)] w-40" />
-        <Skeleton className="h-24 w-full" />
-      </div>
+      <LinesSkeleton controls count={2} />
     );
   }
 

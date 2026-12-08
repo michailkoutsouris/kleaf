@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
-import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -174,11 +174,7 @@ export function ShiftsSection({
 
       <SettingsPanel>
         {isPending && data === undefined ? (
-          <SkeletonRegion className="grid gap-3 p-4">
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="h-4 w-3/5" />
-          </SkeletonRegion>
+          <LinesSkeleton count={3} />
         ) : error && data === undefined ? (
           <ErrorState onRetry={() => void refetch()} />
         ) : shifts.length === 0 ? (

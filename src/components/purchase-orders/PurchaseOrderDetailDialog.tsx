@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { FactList } from "@/components/ui/page-header";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -193,10 +193,7 @@ export function PurchaseOrderDetailDialog({
       {/* One column: the lines need the dialog's whole width. */}
       <FieldSection title={t("Items")} stacked className="mt-5 border-t">
         {full === undefined ? (
-          <div aria-busy="true" className="space-y-2">
-            <Skeleton className="h-3 w-64" />
-            <Skeleton className="h-3 w-48" />
-          </div>
+          <LinesSkeleton count={2} />
         ) : items.length === 0 ? (
           <p className="text-control text-muted-foreground">{t("No items on this order.")}</p>
         ) : (

@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
@@ -294,11 +294,7 @@ const ReceiveItemsDialog = ({
       description={order ? [order.id, order.supplierName].filter(Boolean).join(" · ") : undefined}
     >
       {isFetchingOrder ? (
-        <SkeletonRegion className="space-y-3 py-2">
-          <Skeleton aria-hidden="true" className="h-8" />
-          <Skeleton aria-hidden="true" className="h-8" />
-          <Skeleton aria-hidden="true" className="h-8" />
-        </SkeletonRegion>
+        <LinesSkeleton controls count={3} />
       ) : loadState === "failed" ? (
         <ErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : allItemsFullyReceived ? (

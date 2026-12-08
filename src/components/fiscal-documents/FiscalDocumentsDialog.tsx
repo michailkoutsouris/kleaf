@@ -9,7 +9,7 @@ import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
@@ -146,10 +146,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
       <div>
         <FieldSection title={t("Recorded")} stacked>
           {records === undefined ? (
-            <div className="space-y-2" aria-busy="true">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
+            <LinesSkeleton count={2} />
           ) : listed.length === 0 ? (
             <p className="text-control text-muted-foreground">{t("No fiscal documents recorded yet.")}</p>
           ) : (
