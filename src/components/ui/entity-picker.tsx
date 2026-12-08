@@ -85,7 +85,8 @@ export function PickerList({
     <Command
       className="w-full"
       filter={matchPickerSearch}
-      aria-label={ariaLabel}
+      // Names the search field.
+      label={ariaLabel}
       // With no search field the list itself takes the arrow keys.
       tabIndex={search ? undefined : -1}
       data-picker-list=""
@@ -93,11 +94,14 @@ export function PickerList({
       {search ? <CommandInput placeholder={searchPlaceholder ?? t("Search...")} /> : null}
       <CommandList
         ref={scrollRef}
+        // cmdk names the listbox "Suggestions" unless told; the list and its group take the picker's name.
+        label={ariaLabel}
         className="kleaf-scrollbar-hidden overscroll-contain"
         onWheelCapture={handleWheel}
       >
         <CommandEmpty>{emptyLabel ?? t("No matches")}</CommandEmpty>
-        <CommandGroup>
+        {/* The heading is for screen readers only: it names the options' group. */}
+        <CommandGroup heading={ariaLabel} className="[&_[cmdk-group-heading]]:sr-only">
           {noneLabel !== undefined ? (
             <CommandItem value={NONE_ROW} keywords={[noneLabel]} onSelect={() => onSelect("")}>
               <CommandCheck checked={isSelected("")} />

@@ -230,6 +230,16 @@ describe("DataTableToolbar", () => {
     expect(screen.getByTestId("rows").closest("[aria-hidden]")).not.toBeNull();
   });
 
+  it("names a filter's list and group after the filter", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    const popover = await screen.findByRole("dialog");
+    expect(within(popover).getByRole("listbox", { name: "Status" })).toBeInTheDocument();
+    expect(within(within(popover).getByRole("group", { name: "Status" })).getByRole("option", { name: /^Active/ })).toBeInTheDocument();
+  });
+
   it("matches faceted filter values exactly, never as substrings", async () => {
     const user = userEvent.setup();
     render(<Harness />);
