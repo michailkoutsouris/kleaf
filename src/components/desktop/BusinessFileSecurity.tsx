@@ -8,11 +8,9 @@
 import { desktopOnly } from "@/components/desktop/desktop-only";
 import { useEffect, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { useFieldRegistry } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
 import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
@@ -27,7 +25,7 @@ import {
 import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { SecretText } from "@/components/ui/secret-text";
+import { PassphraseField, SecretText, UnlockSecretField } from "@/components/ui/secret-text";
 
 type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
 type DialogProps = { api: KleafDesktop; onClose: () => void };
@@ -178,35 +176,6 @@ function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => v
   );
 }
 
-function PassphraseField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-}) {
-  return (
-    <Field name={id}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <PasswordInput
-        id={id}
-        autoComplete="off"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
-      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
-    </Field>
-  );
-}
-
 function ChangePassphraseDialog({ api, onClose }: DialogProps) {
   const uid = useId();
   const fields = useFieldRegistry();
@@ -254,37 +223,17 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
       size="md"
     >
       <div className="space-y-4">
-        <Field>
-          <FieldLabel htmlFor={`${uid}-current-secret`}>
-            {useRecoveryKey ? t("Recovery key") : t("Current passphrase")}
-          </FieldLabel>
-          {useRecoveryKey ? (
-            <Input
-              id={`${uid}-current-secret`}
-              autoComplete="off"
-              className="font-mono"
-              value={current}
-              onChange={(event) => setCurrent(event.target.value)}
-            />
-          ) : (
-            <PasswordInput
-              id={`${uid}-current-secret`}
-              autoComplete="off"
-              value={current}
-              onChange={(event) => setCurrent(event.target.value)}
-            />
-          )}
-          <Button
-            variant="link"
-            className="h-auto justify-start px-0"
-            onClick={() => {
-              setUseRecoveryKey((value) => !value);
-              setCurrent("");
-            }}
-          >
-            {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
-          </Button>
-        </Field>
+        <UnlockSecretField
+          id={`${uid}-current-secret`}
+          passphraseLabel={t("Current passphrase")}
+          useRecoveryKey={useRecoveryKey}
+          value={current}
+          onChange={setCurrent}
+          onToggle={() => {
+            setUseRecoveryKey((value) => !value);
+            setCurrent("");
+          }}
+        />
         <PassphraseField
           id={`${uid}-next-passphrase`}
           label={t("New passphrase")}

@@ -4,6 +4,7 @@
 // backup, or the unlock screen. Lock reloads every window (main process), so
 // the gate is also what a locked window shows.
 //
+import { PassphraseField, UnlockSecretField } from "@/components/ui/secret-text";
 import {
   createContext,
   useContext,
@@ -23,8 +24,6 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WarningCircleIcon, ArrowLeftIcon, ArrowRightIcon, FolderOpenIcon, LockIcon, PlusIcon, ArrowCounterClockwiseIcon, LockOpenIcon } from "@/components/ui/phosphor-icons";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -583,75 +582,11 @@ function CreateScreen({
       }
     >
       <form id="gate-form" className="flex flex-col gap-4" onSubmit={submit}>
-        <Field>
-          <FieldLabel htmlFor="new-passphrase">{t("Passphrase")}</FieldLabel>
-          <PasswordInput
-            id="new-passphrase"
-            autoComplete="new-password"
-            autoFocus
-            value={passphrase}
-            onChange={(event) => setPassphrase(event.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="repeat-passphrase">{t("Repeat the passphrase")}</FieldLabel>
-          <PasswordInput
-            id="repeat-passphrase"
-            autoComplete="new-password"
-            value={repeated}
-            onChange={(event) => setRepeated(event.target.value)}
-          />
-        </Field>
+        <PassphraseField id="new-passphrase" label={t("Passphrase")} autoComplete="new-password" autoFocus value={passphrase} onChange={setPassphrase} />
+        <PassphraseField id="repeat-passphrase" label={t("Repeat the passphrase")} autoComplete="new-password" value={repeated} onChange={setRepeated} />
         <ErrorLine text={error} />
       </form>
     </Screen>
-  );
-}
-
-/** The passphrase or recovery-key field, with the link that switches between them. */
-function SecretField({
-  useRecoveryKey,
-  value,
-  onChange,
-  onToggle,
-}: {
-  useRecoveryKey: boolean;
-  value: string;
-  onChange: (value: string) => void;
-  onToggle: () => void;
-}) {
-  return (
-    <Field>
-      <div className="kleaf-field-label-row flex flex-wrap items-baseline justify-between gap-x-3">
-        <FieldLabel htmlFor="unlock-secret">{useRecoveryKey ? t("Recovery key") : t("Passphrase")}</FieldLabel>
-        <Button
-          type="button"
-          variant="link"
-          className="h-auto whitespace-normal px-0 py-1 text-right text-xs"
-          onClick={onToggle}
-        >
-          {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
-        </Button>
-      </div>
-      {useRecoveryKey ? (
-        <Input
-          id="unlock-secret"
-          autoComplete="off"
-          autoFocus
-          className="font-mono"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <PasswordInput
-          id="unlock-secret"
-          autoComplete="current-password"
-          autoFocus
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      )}
-    </Field>
   );
 }
 
@@ -716,7 +651,10 @@ function RestoreScreen({
         ) : null}
       </div>
       <form id="gate-form" className="flex flex-col gap-4" onSubmit={submit}>
-        <SecretField
+        <UnlockSecretField
+          id="unlock-secret"
+          autoComplete="current-password"
+          autoFocus
           useRecoveryKey={useRecoveryKey}
           value={secret}
           onChange={setSecret}
@@ -876,7 +814,10 @@ function UnlockScreen({
       }
     >
       <form id="gate-form" className="flex flex-col gap-4" onSubmit={submit}>
-        <SecretField
+        <UnlockSecretField
+          id="unlock-secret"
+          autoComplete="current-password"
+          autoFocus
           useRecoveryKey={useRecoveryKey}
           value={secret}
           onChange={setSecret}
