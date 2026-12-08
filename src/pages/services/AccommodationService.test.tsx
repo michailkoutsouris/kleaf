@@ -121,7 +121,7 @@ describe("/operations/accommodation", () => {
       within(tableToolbar).getByRole("button", { name: "Platform" }),
     );
     const reopenedFilterPopover = await screen.findByRole("dialog");
-    await user.click(within(reopenedFilterPopover).getByText("airbnb"));
+    await user.click(within(reopenedFilterPopover).getByText("Airbnb"));
 
     await waitFor(() => {
       expect(screen.getByText("Showing 0 of 3 items")).toBeInTheDocument();

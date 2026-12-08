@@ -53,7 +53,7 @@ describe("LocationDialog", () => {
       publicId: "LOC-STORE001",
       name: "Downtown Store",
       code: "STR-01",
-      type: "store",
+      type: "store" as const,
       address: null,
       city: null,
       postalCode: null,

@@ -10,11 +10,11 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
 } from "@tanstack/react-table";
-import { CheckCircleIcon, ProhibitIcon, PauseCircleIcon, PencilIcon, TrashIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
+import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import type { Tone } from "@/components/ui/tone";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
@@ -35,8 +35,6 @@ import { getLanguage, t } from "@/lib/i18n";
 import {
   deletePersonnel,
   type Personnel,
-  type PersonnelEmploymentType,
-  type PersonnelStatus,
 } from "@/lib/storage";
 
 interface PersonnelTableProps {
@@ -45,17 +43,6 @@ interface PersonnelTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-const employmentTypes: PersonnelEmploymentType[] = [
-  "full_time",
-  "part_time",
-  "seasonal",
-  "contractor",
-  "temporary",
-  "intern",
-];
-
-const statusFilters: PersonnelStatus[] = ["active", "on_leave", "offboarded"];
 
 const formatDate = (date: string | null | undefined) => {
   if (!date) {
@@ -66,16 +53,6 @@ const formatDate = (date: string | null | undefined) => {
 
 const formatPhoneHref = (phone: string) =>
   `tel:${phone.replace(/[^\d+]/g, "")}`;
-
-const statusBadgeConfig: Record<
-  PersonnelStatus,
-  { icon: PhosphorIcon; tone: Tone }
-> = {
-  // The common status is neutral; colour is for the one that needs a look.
-  active: { icon: CheckCircleIcon, tone: "neutral" },
-  on_leave: { icon: PauseCircleIcon, tone: "warning" },
-  offboarded: { icon: ProhibitIcon, tone: "neutral" },
-};
 
 const PersonnelTable = ({
   personnel,
@@ -227,15 +204,12 @@ const PersonnelTable = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Employment Type")} />
         ),
-        cell: ({ row }) => t(row.original.employmentType),
+        cell: ({ row }) => PERSONNEL_EMPLOYMENT_TYPE.label(row.original.employmentType),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Employment Type"),
           variant: "multiSelect",
-          options: employmentTypes.map((value) => ({
-            value,
-            label: t(value),
-          })),
+          options: PERSONNEL_EMPLOYMENT_TYPE.options(),
         },
       },
       {
@@ -269,10 +243,10 @@ const PersonnelTable = ({
           <DataTableColumnHeader column={column} label={t("Status")} />
         ),
         cell: ({ row }) => {
-          const config = statusBadgeConfig[row.original.employmentStatus];
+          const status = row.original.employmentStatus;
           return (
-            <Badge tone={config.tone} icon={config.icon}>
-              {t(row.original.employmentStatus)}
+            <Badge tone={PERSONNEL_STATUS.tone(status)} icon={PERSONNEL_STATUS.icon(status)}>
+              {PERSONNEL_STATUS.label(status)}
             </Badge>
           );
         },
@@ -280,11 +254,7 @@ const PersonnelTable = ({
         meta: {
           label: t("Personnel Status"),
           variant: "multiSelect",
-          options: statusFilters.map((value) => ({
-            value,
-            label: t(value),
-            icon: statusBadgeConfig[value].icon,
-          })),
+          options: PERSONNEL_STATUS.options(),
         },
       },
       {
@@ -294,7 +264,7 @@ const PersonnelTable = ({
           <DataTableColumnHeader column={column} label={t("Pay Type")} />
         ),
         cell: ({ row }) =>
-          row.original.payType ? t(row.original.payType) : <DataTablePlaceholder>—</DataTablePlaceholder>,
+          row.original.payType ? PERSONNEL_PAY_TYPE.label(row.original.payType) : <DataTablePlaceholder>—</DataTablePlaceholder>,
         meta: { label: t("Pay Type") },
       },
       {

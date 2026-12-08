@@ -3,10 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BuildingsIcon, DownloadIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
 import LocationsTable from "@/components/locations/LocationsTable";
-import {
-  LocationDialog,
-  LOCATION_TYPE_LABELS,
-} from "@/components/locations/LocationDialog";
+import { LocationDialog } from "@/components/locations/LocationDialog";
+import { LOCATION_TYPE } from "@/components/locations/location-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
@@ -21,7 +19,7 @@ import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import type { LocationRecord, LocationType } from "@/lib/locations-storage";
+import type { LocationRecord } from "@/lib/locations-storage";
 
 const LocationsService = () => {
   const [locationDialog, setLocationDialog] = useState<{
@@ -77,7 +75,7 @@ const LocationsService = () => {
       locations.map((location) => [
         location.name,
         location.code ?? "",
-        t(LOCATION_TYPE_LABELS[location.type as LocationType] ?? location.type),
+        LOCATION_TYPE.label(location.type),
         location.address ?? "",
         location.city ?? "",
         location.postalCode ?? "",

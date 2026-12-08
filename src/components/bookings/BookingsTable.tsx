@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { formatMoney } from "@/shared/currency";
 import { Badge } from "@/components/ui/badge";
+import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { businessDate, formatDate, isDiscreet } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
@@ -139,7 +140,7 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       ...new Set(bookings.map((booking) => booking.platform).filter(Boolean)),
     ]
       .sort()
-      .map((platform) => ({ value: platform!, label: platform! }));
+      .map((platform) => ({ value: platform!, label: BOOKING_PLATFORM.label(platform) }));
 
     const defs: ColumnDef<Booking>[] = [
       {
@@ -323,13 +324,13 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
       })) as ColumnDef<Booking>[],
       {
         id: "platform",
-        accessorFn: (booking) => booking.platform || "airbnb",
+        accessorFn: (booking) => booking.platform || DEFAULT_BOOKING_PLATFORM,
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Platform")} />
         ),
         cell: ({ row }) => (
           <Badge tone="neutral" icon={null} className="capitalize">
-            {row.original.platform || "airbnb"}
+            {BOOKING_PLATFORM.label(row.original.platform || DEFAULT_BOOKING_PLATFORM)}
           </Badge>
         ),
         filterFn: arrIncludesExact,

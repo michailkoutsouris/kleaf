@@ -16,7 +16,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -38,6 +38,7 @@ import {
   type PersonnelStatus,
 } from "@/lib/storage";
 import { personnelSchema, validateInput } from "@/lib/validation";
+import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 
 interface PersonnelDialogProps {
   open: boolean;
@@ -47,23 +48,6 @@ interface PersonnelDialogProps {
   /** Receives the saved person, so a host form (sidecar quick-add) can pick them. */
   onSaved?: (person: Personnel) => void;
 }
-
-const employmentTypes: PersonnelEmploymentType[] = [
-  "full_time",
-  "part_time",
-  "seasonal",
-  "contractor",
-  "temporary",
-  "intern",
-];
-
-const employmentStatuses: PersonnelStatus[] = [
-  "active",
-  "on_leave",
-  "offboarded",
-];
-
-const payTypes: PersonnelPayType[] = ["salary", "hourly", "contract"];
 
 const optionalNumber = (value: string) => {
   if (!value.trim()) {
@@ -370,11 +354,7 @@ const PersonnelDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {employmentTypes.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={PERSONNEL_EMPLOYMENT_TYPE.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -388,11 +368,7 @@ const PersonnelDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {employmentStatuses.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={PERSONNEL_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -456,11 +432,7 @@ const PersonnelDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {payTypes.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={PERSONNEL_PAY_TYPE.options()} />
                 </SelectContent>
               </Select>
             </Field>

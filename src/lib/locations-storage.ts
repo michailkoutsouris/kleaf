@@ -12,15 +12,6 @@ export type LocationType =
   | "site"
   | "other";
 
-export const LOCATION_TYPES: LocationType[] = [
-  "warehouse",
-  "store",
-  "office",
-  "garage",
-  "site",
-  "other",
-];
-
 export interface LocationRecord {
   /** The version this record was loaded at: a save on an older one is refused. */
   version?: number;
@@ -28,7 +19,7 @@ export interface LocationRecord {
   publicId: string;
   name: string;
   code: string | null;
-  type: LocationType | string;
+  type: LocationType;
   address: string | null;
   city: string | null;
   postalCode: string | null;

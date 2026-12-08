@@ -10,10 +10,11 @@ import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { businessToday, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
@@ -47,7 +48,7 @@ const BookingDialog = ({
   const fields = useFieldRegistry();
   const [propertyName, setPropertyName] = useState("");
   const [platformBookingId, setPlatformBookingId] = useState("");
-  const [platform, setPlatform] = useState("airbnb");
+  const [platform, setPlatform] = useState(DEFAULT_BOOKING_PLATFORM);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -78,7 +79,7 @@ const BookingDialog = ({
     if (booking) {
       setPropertyName(booking.property_name || "");
       setPlatformBookingId(booking.platform_booking_id || "");
-      setPlatform(booking.platform || "airbnb");
+      setPlatform(booking.platform || DEFAULT_BOOKING_PLATFORM);
       setGuestName(booking.guest_name || "");
       setGuestEmail(booking.guest_email || "");
       setGuestPhone(booking.guest_phone || "");
@@ -104,7 +105,7 @@ const BookingDialog = ({
       // Reset for new booking
       setPropertyName("");
       setPlatformBookingId("");
-      setPlatform("airbnb");
+      setPlatform(DEFAULT_BOOKING_PLATFORM);
       setGuestName("");
       setGuestEmail("");
       setGuestPhone("");
@@ -154,7 +155,7 @@ const BookingDialog = ({
       const validation = validateInput(bookingSchema, {
         property_name: sanitizeText(propertyName, 200) || undefined,
         platform_booking_id: sanitizeText(platformBookingId, 100) || undefined,
-        platform: platform || "airbnb",
+        platform: platform || DEFAULT_BOOKING_PLATFORM,
         guest_name: sanitizeText(guestName, 200),
         guest_email: sanitizeEmail(guestEmail, 255) || undefined,
         guest_phone: sanitizeText(guestPhone, 30) || undefined,
@@ -187,7 +188,7 @@ const BookingDialog = ({
       }
 
       const payload = {
-        platform: validation.data.platform ?? "airbnb",
+        platform: validation.data.platform ?? DEFAULT_BOOKING_PLATFORM,
         platform_booking_id: validation.data.platform_booking_id || "",
         property_name: validation.data.property_name,
         guest_name: validation.data.guest_name,
@@ -494,10 +495,7 @@ const BookingDialog = ({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="airbnb">{t("Airbnb")}</SelectItem>
-                    <SelectItem value="booking">{t("Booking.com")}</SelectItem>
-                    <SelectItem value="vrbo">{t("VRBO")}</SelectItem>
-                    <SelectItem value="other">{t("Other")}</SelectItem>
+                    <SelectOptions options={BOOKING_PLATFORM.options()} />
                   </SelectContent>
                 </Select>
               </Field>

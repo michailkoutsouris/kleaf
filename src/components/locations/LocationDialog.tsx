@@ -14,28 +14,19 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { LOCATION_TYPE } from "@/components/locations/location-ui";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
-  LOCATION_TYPES,
   saveLocation,
   type LocationRecord,
   type LocationType,
 } from "@/lib/locations-storage";
-
-export const LOCATION_TYPE_LABELS: Record<LocationType, string> = {
-  warehouse: "Warehouse",
-  store: "Store",
-  office: "Office",
-  garage: "Garage",
-  site: "Site",
-  other: "Other",
-};
 
 interface LocationDialogProps {
   open: boolean;
@@ -95,7 +86,7 @@ export function LocationDialog({
         ? {
             name: location.name ?? "",
             code: location.code ?? "",
-            type: (location.type as LocationType) || "warehouse",
+            type: location.type || "warehouse",
             address: location.address ?? "",
             city: location.city ?? "",
             postalCode: location.postalCode ?? "",
@@ -208,11 +199,7 @@ export function LocationDialog({
                 <SelectValue placeholder={t("Select type")} />
               </SelectTrigger>
               <SelectContent>
-                {LOCATION_TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {t(LOCATION_TYPE_LABELS[type])}
-                  </SelectItem>
-                ))}
+                <SelectOptions options={LOCATION_TYPE.options()} />
               </SelectContent>
             </Select>
           </Field>

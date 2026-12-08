@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentType } from "react";
+import { useMemo, useState } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -21,7 +21,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from "@/components/ui/context-menu";
-import { BuildingsIcon, BuildingApartmentIcon, CarIcon, CopyIcon, MapPinIcon, PencilIcon, PhoneIcon, StarIcon, StorefrontIcon, TrashIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
+import { CopyIcon, PencilIcon, PhoneIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction, toastLinks } from "@/lib/toast-actions";
@@ -33,13 +33,11 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { LOCATION_TYPE_LABELS } from "@/components/locations/LocationDialog";
+import { LOCATION_TYPE } from "@/components/locations/location-ui";
 import { copyText } from "@/lib/desktop";
 import {
   deleteLocation,
-  LOCATION_TYPES,
   type LocationRecord,
-  type LocationType,
 } from "@/lib/locations-storage";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
@@ -50,25 +48,6 @@ interface LocationsTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-const typeLabel = (type: string) =>
-  t(LOCATION_TYPE_LABELS[type as LocationType] ?? type);
-
-/* ── Type chips ────────────────────────────────────────────────────────
-   A location's type is not a status, so its chip is neutral: the icon
-   tells the types apart. The same icons feed the faceted filter options. */
-
-const TYPE_CHIP: Record<
-  LocationType,
-  { icon: ComponentType<{ className?: string }> }
-> = {
-  warehouse: { icon: WarehouseIcon },
-  store: { icon: StorefrontIcon },
-  office: { icon: BuildingsIcon },
-  garage: { icon: CarIcon },
-  site: { icon: MapPinIcon },
-  other: { icon: BuildingApartmentIcon },
-};
 
 /* ── Main table: the list recipe (DESIGN.md). The page owns the empty
    dataset; this table owns search, filters and "no match". ─────────── */
@@ -155,7 +134,7 @@ const LocationsTable = ({
             location.city,
             location.address,
             location.phone,
-            typeLabel(location.type),
+            LOCATION_TYPE.label(location.type),
           ].some((field) => field?.toLowerCase().includes(query));
         },
         meta: {
@@ -186,24 +165,19 @@ const LocationsTable = ({
           <DataTableColumnHeader column={column} label={t("Type")} />
         ),
         cell: ({ row }) => {
-          const chip = TYPE_CHIP[row.original.type] ?? TYPE_CHIP.other;
           return (
-            <Badge tone="neutral" icon={chip.icon}>
-              {typeLabel(row.original.type)}
+            <Badge tone="neutral" icon={LOCATION_TYPE.icon(row.original.type) ?? LOCATION_TYPE.icon("other")}>
+              {LOCATION_TYPE.label(row.original.type)}
             </Badge>
           );
         },
         sortingFn: (a, b) =>
-          typeLabel(a.original.type).localeCompare(typeLabel(b.original.type)),
+          LOCATION_TYPE.label(a.original.type).localeCompare(LOCATION_TYPE.label(b.original.type)),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Type"),
           variant: "multiSelect",
-          options: LOCATION_TYPES.map((type) => ({
-            value: type,
-            label: typeLabel(type),
-            icon: (TYPE_CHIP[type] ?? TYPE_CHIP.other).icon,
-          })),
+          options: LOCATION_TYPE.options(),
         },
       },
       {
