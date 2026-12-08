@@ -2,7 +2,7 @@ import type { Column, Table } from "@tanstack/react-table";
 import * as React from "react";
 
 import { ColorDot } from "@/components/ui/color-dot";
-import { GlideHighlight } from "@/components/ui/glide-highlight";
+import { focusPickerList, PickerList } from "@/components/ui/entity-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -605,8 +605,6 @@ function FacetedFilterControl({
   onClear,
 }: FacetedFilterControlProps) {
   const [open, setOpen] = React.useState(false);
-  // The row under the pointer or the keys, so the list highlights like every other menu.
-  const [active, setActive] = React.useState<string | null>(null);
   const selected = React.useMemo(
     () => new Set(selectedValues),
     [selectedValues],
@@ -665,59 +663,26 @@ function FacetedFilterControl({
         </PopoverTrigger>
         {selected.size > 0 ? <FilterClearButton label={`${t("Clear")} ${title}`} onClick={() => handleReset()} /> : null}
       </div>
-      {/* Universal dropdown surface — same as DropdownMenuContent. */}
-      <PopoverContent
-        align="start"
-        className="max-h-[var(--radix-popover-content-available-height)] w-56 min-w-[10rem] overflow-y-auto p-1"
-      >
-        <div role="group" aria-label={title} className="kleaf-glide relative" onPointerLeave={() => setActive(null)}>
-          <GlideHighlight />
-          {options.map((option) => {
-            const isSelected = selected.has(option.value);
-            // Column filters count via faceted values; standalone options
-            // may carry a precomputed count.
-            const count = getCount?.(option.value) ?? option.count ?? 0;
-            return (
-              <div
-                key={option.value}
-                role="option"
-                aria-selected={isSelected}
-                // Chosen rows show their tick; the wash is only for the row under the pointer or the keys.
-                data-checkable=""
-                data-highlighted={active === option.value ? "" : undefined}
-                tabIndex={0}
-                onPointerMove={() => setActive(option.value)}
-                onFocus={() => setActive(option.value)}
-                onBlur={() => setActive((current) => (current === option.value ? null : current))}
-                onClick={() => handleSelect(option.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    handleSelect(option.value);
-                  }
-                }}
-                className="kleaf-option w-full text-left"
-              >
-                <Checkbox
-                  checked={isSelected}
-                  tabIndex={-1}
-                  className="pointer-events-none shrink-0"
-                />
-                {option.color ? (
-                  <ColorDot color={option.color} />
-                ) : option.icon ? (
-                  <option.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                ) : null}
-                <span className="truncate">{option.label}</span>
-                {count > 0 ? (
-                  <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">
-                    {count}
-                  </span>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
+      {/* The pickers' own list, with no search: the rows take the arrow keys. */}
+      <PopoverContent align="start" className="w-56 min-w-[10rem] p-0" onOpenAutoFocus={focusPickerList}>
+        <PickerList
+          aria-label={title}
+          search={false}
+          multiple={multiple}
+          options={options.map((option) => ({
+            value: option.value,
+            label: option.label,
+            // Column filters count via faceted values; standalone options may carry a precomputed count.
+            count: getCount?.(option.value) ?? option.count ?? 0,
+            leftAdornment: option.color ? (
+              <ColorDot color={option.color} />
+            ) : option.icon ? (
+              <option.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+            ) : undefined,
+          }))}
+          isSelected={(value) => selected.has(value)}
+          onSelect={handleSelect}
+        />
       </PopoverContent>
     </Popover>
   );

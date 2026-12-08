@@ -212,7 +212,7 @@ describe("DataTableToolbar", () => {
     expect(screen.getByTestId("rows")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    await screen.findByRole("group", { name: "Status" });
+    await screen.findByRole("dialog");
 
     // Radix modal marks everything outside the popover inert, which is what
     // holds the page still while values are being picked.
@@ -224,7 +224,7 @@ describe("DataTableToolbar", () => {
     render(<Harness />);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    const popover = await screen.findByRole("group", { name: "Status" });
+    const popover = await screen.findByRole("dialog");
     await user.click(within(popover).getByText("Active"));
     await user.keyboard("{Escape}");
 
@@ -237,7 +237,7 @@ describe("DataTableToolbar", () => {
     render(<Harness />);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    const popover = await screen.findByRole("group", { name: "Status" });
+    const popover = await screen.findByRole("dialog");
 
     // On: only actives remain.
     await user.click(within(popover).getByText("Active"));
@@ -250,7 +250,7 @@ describe("DataTableToolbar", () => {
       screen.getByRole("button", { name: /Status/, expanded: false }),
     );
     await user.click(
-      within(await screen.findByRole("group", { name: "Status" })).getByText(
+      within(await screen.findByRole("dialog")).getByText(
         "Active",
       ),
     );
@@ -263,7 +263,7 @@ describe("DataTableToolbar", () => {
     render(<Harness />);
 
     await user.click(screen.getByRole("button", { name: /Status/ }));
-    const popover = await screen.findByRole("group", { name: "Status" });
+    const popover = await screen.findByRole("dialog");
     await user.click(within(popover).getByText("Inactive"));
     await user.keyboard("{Escape}");
     expect(visibleNames()).toEqual(["Beta"]);
