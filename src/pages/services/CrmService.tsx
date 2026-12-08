@@ -1096,10 +1096,7 @@ export default function CrmService() {
                     <PhoneInput
                       id={`${uid}-lead-phone`}
                       value={form.phone}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, phone: event.target.value } : current,
-                        )}
+                      onChange={(phone) => setForm((current) => (current ? { ...current, phone } : current))}
                       placeholder={t("Enter phone number")}
                     />
                   </Field>

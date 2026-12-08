@@ -359,7 +359,7 @@ const CustomerDialog = ({
               <PhoneInput
                 id={`${uid}-phone`}
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onChange={setPhone}
                 placeholder={t("Enter phone number")}
                 defaultCountry={resolveDefaultPhoneCountryAlpha2({
                   country,

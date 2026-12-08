@@ -510,7 +510,7 @@ const SupplierDialog = ({
               <PhoneInput
                 id={`${uid}-phone`}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={setPhone}
                 placeholder={t("Enter phone number")}
                 defaultCountry={resolveDefaultPhoneCountryAlpha2({
                   country,
@@ -524,7 +524,7 @@ const SupplierDialog = ({
               <PhoneInput
                 id={`${uid}-mobile`}
                 value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
+                onChange={setMobile}
                 placeholder={t("Enter mobile number")}
                 defaultCountry={resolveDefaultPhoneCountryAlpha2({
                   country,
@@ -609,7 +609,7 @@ const SupplierDialog = ({
                           <PhoneInput
                             id={`contact-phone-${index}`}
                             value={contact.phone || ""}
-                            onChange={(e) => handleContactChange(index, "phone", e.target.value)}
+                            onChange={(phone) => handleContactChange(index, "phone", phone)}
                             defaultCountry={resolveDefaultPhoneCountryAlpha2({
                               country,
                               rawInput: contact.phone,
@@ -621,7 +621,7 @@ const SupplierDialog = ({
                           <PhoneInput
                             id={`contact-mobile-${index}`}
                             value={contact.mobile || ""}
-                            onChange={(e) => handleContactChange(index, "mobile", e.target.value)}
+                            onChange={(mobile) => handleContactChange(index, "mobile", mobile)}
                             defaultCountry={resolveDefaultPhoneCountryAlpha2({
                               country,
                               rawInput: contact.mobile,

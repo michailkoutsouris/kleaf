@@ -5,7 +5,6 @@ import { CountryFlag } from "@/components/ui/country-flag";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
-  getPhoneCallingCode,
   normalizePhoneDraftValue,
   resolveDefaultPhoneCountryAlpha2,
   resolvePhoneInput,
@@ -14,27 +13,11 @@ import {
 interface PhoneInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> {
   value?: string;
-  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  /** The number as typed, made E.164 once it resolves; never called on mount. */
+  onChange?: (value: string) => void;
   placeholder?: string;
   defaultCountry?: string;
   className?: string;
-}
-
-function buildSyntheticChangeEvent(
-  event: React.ChangeEvent<HTMLInputElement>,
-  value: string,
-) {
-  return {
-    ...event,
-    target: {
-      ...event.target,
-      value,
-    },
-    currentTarget: {
-      ...event.currentTarget,
-      value,
-    },
-  } as React.ChangeEvent<HTMLInputElement>;
 }
 
 export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
@@ -61,7 +44,6 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
         }),
       [defaultCountry, value],
     );
-    const initializedRef = React.useRef(false);
     const resolved = React.useMemo(
       () =>
         resolvePhoneInput(value, {
@@ -73,29 +55,6 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       (resolved.status === "resolved" || resolved.status === "empty" || resolved.status === "unresolved"
         ? resolved.alpha2
         : undefined) || defaultCountryAlpha2;
-    React.useEffect(() => {
-      if (initializedRef.current) {
-        return;
-      }
-
-      if (normalizePhoneDraftValue(value)) {
-        initializedRef.current = true;
-        return;
-      }
-
-      const callingCode = getPhoneCallingCode(defaultCountryAlpha2);
-      if (!callingCode || !onChange) {
-        initializedRef.current = true;
-        return;
-      }
-
-      initializedRef.current = true;
-      const syntheticEvent = {
-        target: { value: callingCode },
-        currentTarget: { value: callingCode },
-      } as React.ChangeEvent<HTMLInputElement>;
-      onChange(syntheticEvent);
-    }, [defaultCountryAlpha2, onChange, value]);
 
     const handlePhoneChange = React.useCallback(
       (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -104,12 +63,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
           defaultCountryAlpha2,
         });
 
-        if (nextResolved.status === "resolved") {
-          onChange?.(buildSyntheticChangeEvent(event, nextResolved.e164));
-          return;
-        }
-
-        onChange?.(buildSyntheticChangeEvent(event, nextResolved.normalizedInput));
+        onChange?.(nextResolved.status === "resolved" ? nextResolved.e164 : nextResolved.normalizedInput);
       },
       [defaultCountryAlpha2, onChange],
     );

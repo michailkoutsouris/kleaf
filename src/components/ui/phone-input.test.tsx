@@ -38,7 +38,7 @@ function ControlledPhoneInput({
       <PhoneInput
         value={value}
         defaultCountry={defaultCountry}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={setValue}
       />
       <output data-testid="phone-value">{value}</output>
     </>
@@ -50,14 +50,11 @@ describe("PhoneInput", () => {
     i18nState.language = "en";
   });
 
-  it("prefills the default calling code on first empty mount", async () => {
+  it("shows the default country's flag and writes nothing on mount", () => {
     render(<ControlledPhoneInput defaultCountry="GR" />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId("phone-value")).toHaveTextContent("+30");
-    });
-
-    expect(screen.getByDisplayValue("+30")).toBeInTheDocument();
+    expect(screen.getByTestId("phone-value")).toHaveTextContent("");
+    expect(screen.getByRole("textbox")).toHaveValue("");
     expect(document.querySelector('[data-country="gr"]')).toHaveTextContent("🇬🇷");
   });
 

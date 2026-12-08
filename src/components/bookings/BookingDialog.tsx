@@ -287,7 +287,7 @@ const BookingDialog = ({
                 <PhoneInput
                   id={`${uid}-guestPhone`}
                   value={guestPhone}
-                  onChange={(e) => setGuestPhone(e.target.value)}
+                  onChange={setGuestPhone}
                   placeholder={t("Enter guest phone")}
                   defaultCountry={resolveDefaultPhoneCountryAlpha2({
                     country: guestCountry,

@@ -351,7 +351,7 @@ const PersonnelDialog = ({
               <PhoneInput
                 id={`${uid}-personnel-phone`}
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onChange={setPhone}
                 defaultCountry={businessCountryAlpha2()}
               />
             </Field>
@@ -529,7 +529,7 @@ const PersonnelDialog = ({
               <PhoneInput
                 id={`${uid}-personnel-emergency-phone`}
                 value={emergencyContactPhone}
-                onChange={(event) => setEmergencyContactPhone(event.target.value)}
+                onChange={setEmergencyContactPhone}
                 defaultCountry={businessCountryAlpha2()}
               />
             </Field>
