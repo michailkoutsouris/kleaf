@@ -145,7 +145,7 @@ describe("InventoryItemDialog", () => {
             sortOrder: 0,
           },
         ]}
-        onUpdate={vi.fn()}
+        onSaved={vi.fn()}
       />,
     );
 
@@ -184,7 +184,7 @@ describe("InventoryItemDialog", () => {
     getInventoryItemById.mockResolvedValue(tracked);
     saveInventoryItem.mockResolvedValue(tracked);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} categories={[]} onUpdate={vi.fn()} />);
+    render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} categories={[]} onSaved={vi.fn()} />);
     await waitFor(() => {
       expect(screen.getByDisplayValue("SKU-1")).toBeInTheDocument();
     });
@@ -200,7 +200,7 @@ describe("InventoryItemDialog", () => {
     fetchProductServiceTemplates.mockResolvedValue([templateFixture]);
     getInventoryItemById.mockResolvedValue(itemFixture);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onUpdate={vi.fn()} />);
+    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onSaved={vi.fn()} />);
 
     // No tabs: pricing, stock, sales and suppliers are all there, filled in.
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
@@ -221,7 +221,7 @@ describe("InventoryItemDialog", () => {
     saveInventoryItem.mockClear();
     toast.mockClear();
 
-    render(<InventoryItemDialog open onClose={vi.fn()} categories={[]} onUpdate={vi.fn()} />);
+    render(<InventoryItemDialog open onClose={vi.fn()} categories={[]} onSaved={vi.fn()} />);
     fireEvent.click(screen.getByRole("switch", { name: "Sell this inventory item" }));
     fireEvent.click(screen.getByRole("button", { name: /add item/i }));
 

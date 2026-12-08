@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
@@ -97,6 +97,7 @@ export default function AppointmentDialog({
   initialLocationId,
   onSaved,
 }: Props) {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
@@ -288,7 +289,7 @@ export default function AppointmentDialog({
       label: t("New customer"),
       icon: OPERATION_MODULE_ICONS.customers,
       render: ({ close }) => (
-        <CustomerDialog open onClose={close} onUpdate={handleCustomerCreated} />
+        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
       ),
     },
     {
@@ -445,7 +446,6 @@ export default function AppointmentDialog({
       size="3xl"
       title={appointment ? t("Edit Appointment") : t("Add Appointment")}
     >
-      {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
       <div>
         <FieldSection title={t("Appointment")}>
           <div className="grid gap-4 grid-cols-2">
@@ -559,9 +559,9 @@ export default function AppointmentDialog({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="appointment-resource">{t("Room / resource")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-resource`}>{t("Room / resource")}</FieldLabel>
               <Input
-                id="appointment-resource"
+                id={`${uid}-appointment-resource`}
                 value={resource}
                 onChange={(event) => setResource(event.target.value)}
                 placeholder={t("Optional room or resource")}
@@ -569,9 +569,9 @@ export default function AppointmentDialog({
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="appointment-notes">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-appointment-notes`}>{t("Notes")}</FieldLabel>
             <Textarea
-              id="appointment-notes"
+              id={`${uid}-appointment-notes`}
               rows={3}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}

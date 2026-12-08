@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useId } from "react";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import {
@@ -73,7 +73,7 @@ interface PurchaseOrderDialogProps {
   suppliers: InventorySupplier[];
   inventoryItems: InventoryItem[];
   categories?: InventoryCategory[];
-  onUpdate: () => void;
+  onSaved?: () => void;
 }
 
 interface OrderLineItem extends PurchaseOrderItem {
@@ -89,8 +89,9 @@ const PurchaseOrderDialog = ({
   suppliers,
   inventoryItems,
   categories = [],
-  onUpdate,
+  onSaved,
 }: PurchaseOrderDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
@@ -357,7 +358,7 @@ const PurchaseOrderDialog = ({
           description: t("Purchase order saved successfully"),
           actions: [toastLinks.orders()],
         });
-        onUpdate();
+        onSaved?.();
         onClose();
         return;
       }
@@ -438,7 +439,7 @@ const PurchaseOrderDialog = ({
           actions: [toastLinks.orders()],
       });
 
-      onUpdate();
+      onSaved?.();
       onClose();
     } catch (error) {
       console.error("Error saving purchase order:", error);
@@ -472,7 +473,7 @@ const PurchaseOrderDialog = ({
 
   const payment = usePaymentActions(order ? billFromOrder(order) : null, ({ status }) => {
     setPaymentStatus(status === "partially_paid" ? "partial" : status);
-    onUpdate();
+    onSaved?.();
   });
   const sidecarActions: SidecarAction[] = [
     // Payment is a menu on its own button — offered only for an already-saved order.
@@ -482,7 +483,7 @@ const PurchaseOrderDialog = ({
       label: t("New supplier"),
       icon: OPERATION_MODULE_ICONS["suppliers-orders"],
       render: ({ close }) => (
-        <SupplierDialog open onClose={close} onUpdate={handleSupplierCreated} />
+        <SupplierDialog open onClose={close} onSaved={handleSupplierCreated} />
       ),
     },
     {
@@ -494,7 +495,7 @@ const PurchaseOrderDialog = ({
           open
           onClose={close}
           categories={categories}
-          onUpdate={handleInventoryItemCreated}
+          onSaved={handleInventoryItemCreated}
         />
       ),
     },
@@ -530,8 +531,6 @@ const PurchaseOrderDialog = ({
           : t("New Purchase Order")
       }
     >
-      {/* Not a <form>: the supplier options load after the dialog opens, and
-          a form's native mirror of the select would reset the saved value. */}
       {loadFailed ? (
         <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : isFetchingOrder ? (
@@ -564,7 +563,7 @@ const PurchaseOrderDialog = ({
                     id="supplier"
                     aria-required="true"
                     aria-invalid={supplierError ? true : undefined}
-                    aria-describedby={supplierError ? "supplier-error" : undefined}
+                    aria-describedby={supplierError ? `${uid}-supplier-error` : undefined}
                   >
                     <SelectValue placeholder={t("Select supplier")} />
                   </SelectTrigger>
@@ -576,13 +575,13 @@ const PurchaseOrderDialog = ({
                     ))}
                   </SelectContent>
                 </Select>
-                {supplierError && <FieldError id="supplier-error">{supplierError}</FieldError>}
+                {supplierError && <FieldError id={`${uid}-supplier-error`}>{supplierError}</FieldError>}
               </Field>
 
               <LocationSelect
                 value={locationId}
                 onChange={setLocationId}
-                id="purchase-order-location"
+                id={`${uid}-purchase-order-location`}
                 label={t("Delivery location")}
                 disabled={isReadOnly}
                 showQuickAdd={false}
@@ -772,9 +771,9 @@ const PurchaseOrderDialog = ({
           <FieldSection title={t("Costs")}>
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="shippingCost">{t("Shipping Cost")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-shippingCost`}>{t("Shipping Cost")}</FieldLabel>
                 <MoneyInput
-                  id="shippingCost"
+                  id={`${uid}-shippingCost`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -786,9 +785,9 @@ const PurchaseOrderDialog = ({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="discountAmount">{t("Order Discount")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-discountAmount`}>{t("Order Discount")}</FieldLabel>
                 <MoneyInput
-                  id="discountAmount"
+                  id={`${uid}-discountAmount`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -800,9 +799,9 @@ const PurchaseOrderDialog = ({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-currency`}>{t("Currency")}</FieldLabel>
                 <CurrencySelect
-                  id="currency"
+                  id={`${uid}-currency`}
                   value={currencyCode}
                   onValueChange={setCurrency}
                   disabled={isReadOnly}
@@ -813,9 +812,9 @@ const PurchaseOrderDialog = ({
 
           <FieldSection title={t("Notes")}>
             <Field>
-              <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
               <Textarea
-                id="notes"
+                id={`${uid}-notes`}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("Notes visible to supplier")}
@@ -826,9 +825,9 @@ const PurchaseOrderDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="internalNotes">{t("Internal Notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-internalNotes`}>{t("Internal Notes")}</FieldLabel>
               <Textarea
-                id="internalNotes"
+                id={`${uid}-internalNotes`}
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
                 placeholder={t("Internal notes (not visible to supplier)")}

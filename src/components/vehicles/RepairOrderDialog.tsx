@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
@@ -140,6 +140,7 @@ const RepairOrderDialog = ({
   inventoryItems,
   onSaved,
 }: RepairOrderDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -559,7 +560,7 @@ const RepairOrderDialog = ({
       id: "customer",
       label: t("New customer"),
       icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => <CustomerDialog open onClose={close} onUpdate={handleCustomerCreated} />,
+      render: ({ close }) => <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />,
     },
     {
       id: "vehicle",
@@ -614,7 +615,7 @@ const RepairOrderDialog = ({
       label: t("New inventory item"),
       icon: OPERATION_MODULE_ICONS.inventory,
       render: ({ close }) => (
-        <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onUpdate={handlePartCreated} />
+        <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={handlePartCreated} />
       ),
     },
     {
@@ -645,18 +646,15 @@ const RepairOrderDialog = ({
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          resets a value whose option has not loaded yet (the technician). The footer's
-          primary button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Job")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="repair-order-vehicle">
-              <FieldLabel htmlFor="repair-order-vehicle">
+              <FieldLabel htmlFor={`${uid}-repair-order-vehicle`}>
                 {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <EntityPicker
-                id="repair-order-vehicle"
+                id={`${uid}-repair-order-vehicle`}
                 invalid={vehicleError}
                 describedBy={vehicleError ? "repair-order-vehicle-error" : undefined}
                 options={vehicleOptions}
@@ -675,9 +673,9 @@ const RepairOrderDialog = ({
               ) : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="repair-order-customer">{t("Customer")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-repair-order-customer`}>{t("Customer")}</FieldLabel>
               <EntityPicker
-                id="repair-order-customer"
+                id={`${uid}-repair-order-customer`}
                 options={customerOptions}
                 value={customerId || undefined}
                 onChange={(next) => setCustomerId(next ?? "")}
@@ -689,11 +687,11 @@ const RepairOrderDialog = ({
           </div>
           <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="repair-order-status">
+              <FieldLabel htmlFor={`${uid}-repair-order-status`}>
                 {t("Status")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Select value={status} onValueChange={(value) => setStatus(value as RepairOrderRecord["status"])}>
-                <SelectTrigger id="repair-order-status">
+                <SelectTrigger id={`${uid}-repair-order-status`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -713,9 +711,9 @@ const RepairOrderDialog = ({
               placeholder={t("Pick a date")}
             />
             <Field>
-              <FieldLabel htmlFor="repair-order-mileage">{t("Mileage")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-repair-order-mileage`}>{t("Mileage")}</FieldLabel>
               <Input
-                id="repair-order-mileage"
+                id={`${uid}-repair-order-mileage`}
                 type="number"
                 inputMode="numeric"
                 value={mileageAtService}
@@ -725,12 +723,12 @@ const RepairOrderDialog = ({
           </div>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="repair-order-technician">{t("Technician")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-repair-order-technician`}>{t("Technician")}</FieldLabel>
               <Select
                 value={technicianName || NO_TECHNICIAN_VALUE}
                 onValueChange={(value) => setTechnicianName(value === NO_TECHNICIAN_VALUE ? "" : value)}
               >
-                <SelectTrigger id="repair-order-technician">
+                <SelectTrigger id={`${uid}-repair-order-technician`}>
                   <SelectValue placeholder={t("Select technician")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -746,7 +744,7 @@ const RepairOrderDialog = ({
             <LocationSelect
               value={locationId}
               onChange={setLocationId}
-              id="repair-order-location"
+              id={`${uid}-repair-order-location`}
               showQuickAdd={false}
             />
           </div>
@@ -754,9 +752,9 @@ const RepairOrderDialog = ({
 
         <FieldSection title={t("Work")}>
           <Field>
-            <FieldLabel htmlFor="repair-order-complaint">{t("Complaint")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-repair-order-complaint`}>{t("Complaint")}</FieldLabel>
             <Textarea
-              id="repair-order-complaint"
+              id={`${uid}-repair-order-complaint`}
               rows={2}
               value={complaint}
               onChange={(event) => setComplaint(event.target.value)}
@@ -765,9 +763,9 @@ const RepairOrderDialog = ({
           </Field>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="repair-order-diagnosis">{t("Diagnosis")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-repair-order-diagnosis`}>{t("Diagnosis")}</FieldLabel>
               <Textarea
-                id="repair-order-diagnosis"
+                id={`${uid}-repair-order-diagnosis`}
                 rows={3}
                 value={diagnosis}
                 onChange={(event) => setDiagnosis(event.target.value)}
@@ -775,9 +773,9 @@ const RepairOrderDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="repair-order-recommendation">{t("Recommendation")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-repair-order-recommendation`}>{t("Recommendation")}</FieldLabel>
               <Textarea
-                id="repair-order-recommendation"
+                id={`${uid}-repair-order-recommendation`}
                 rows={3}
                 value={recommendation}
                 onChange={(event) => setRecommendation(event.target.value)}
@@ -956,9 +954,9 @@ const RepairOrderDialog = ({
                 {t("Add Line")}
               </Button>
               <Field className="w-36">
-                <FieldLabel htmlFor="repair-order-discount">{t("Order discount")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-repair-order-discount`}>{t("Order discount")}</FieldLabel>
                 <MoneyInput
-                  id="repair-order-discount"
+                  id={`${uid}-repair-order-discount`}
                   currencyCode={currencyCode}
                   min="0"
                   step="0.01"
@@ -987,9 +985,9 @@ const RepairOrderDialog = ({
 
         <FieldSection title={t("Warranty")}>
           <Field>
-            <FieldLabel htmlFor="ro-serial">{t("Unit serial number")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-ro-serial`}>{t("Unit serial number")}</FieldLabel>
             <Input
-              id="ro-serial"
+              id={`${uid}-ro-serial`}
               value={serialNumber}
               onChange={(event) => {
                 setSerialNumber(event.target.value);
@@ -1000,8 +998,8 @@ const RepairOrderDialog = ({
             />
             {warrantyInfo ? <FieldHint>{warrantyInfo}</FieldHint> : null}
           </Field>
-          <FieldToggle label={t("Warranty work")} htmlFor="ro-warranty">
-            <Switch id="ro-warranty" checked={isWarrantyWork} onCheckedChange={setIsWarrantyWork} />
+          <FieldToggle label={t("Warranty work")} htmlFor={`${uid}-ro-warranty`}>
+            <Switch id={`${uid}-ro-warranty`} checked={isWarrantyWork} onCheckedChange={setIsWarrantyWork} />
           </FieldToggle>
         </FieldSection>
 

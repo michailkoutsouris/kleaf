@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import {
   getCoreRowModel,
   useReactTable,
@@ -67,6 +67,7 @@ interface RecurringExpensesPanelProps {
 export default function RecurringExpensesPanel({
   suppliers = [],
 }: RecurringExpensesPanelProps) {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -383,7 +384,6 @@ export default function RecurringExpensesPanel({
         size="xl"
         title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
       >
-        {/* Not a <form>: the supplier options can load after the dialog opens. */}
         <div className="grid gap-4 grid-cols-2">
           <Field name="recurring-name" className="col-span-2">
             <FieldLabel htmlFor="recurring-name">
@@ -399,14 +399,14 @@ export default function RecurringExpensesPanel({
               placeholder={t("e.g. Office rent")}
               aria-required="true"
               aria-invalid={errors.name ? true : undefined}
-              aria-describedby={errors.name ? "recurring-name-error" : undefined}
+              aria-describedby={errors.name ? `${uid}-recurring-name-error` : undefined}
             />
-            {errors.name && <FieldError id="recurring-name-error">{errors.name}</FieldError>}
+            {errors.name && <FieldError id={`${uid}-recurring-name-error`}>{errors.name}</FieldError>}
           </Field>
           <Field>
-            <FieldLabel htmlFor="recurring-amount">{t("Amount")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-recurring-amount`}>{t("Amount")}</FieldLabel>
             <MoneyInput
-              id="recurring-amount"
+              id={`${uid}-recurring-amount`}
               currencyCode={currencyCode}
               min="0"
               step="0.01"
@@ -415,9 +415,9 @@ export default function RecurringExpensesPanel({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="recurring-cadence">{t("Cadence")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-recurring-cadence`}>{t("Cadence")}</FieldLabel>
             <Select value={cadence} onValueChange={(v) => setCadence(v as Cadence)}>
-              <SelectTrigger id="recurring-cadence">
+              <SelectTrigger id={`${uid}-recurring-cadence`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -443,9 +443,9 @@ export default function RecurringExpensesPanel({
             {errors.date && <FieldError className="mt-1.5">{errors.date}</FieldError>}
           </Field>
           <Field>
-            <FieldLabel htmlFor="recurring-supplier">{t("Supplier")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-recurring-supplier`}>{t("Supplier")}</FieldLabel>
             <Select value={supplierId} onValueChange={setSupplierId}>
-              <SelectTrigger id="recurring-supplier">
+              <SelectTrigger id={`${uid}-recurring-supplier`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

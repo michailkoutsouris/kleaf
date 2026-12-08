@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { ImageBrokenIcon, ImageSquareIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ import {
 
 interface ProfileAvatarEditorDialogProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   title: string;
   localImage?: {
     kind: LocalAvatarKind;
@@ -46,11 +46,12 @@ const MAX_ZOOM = 3;
 
 export function ProfileAvatarEditorDialog({
   open,
-  onOpenChange,
+  onClose,
   title,
   localImage,
   onSave,
 }: ProfileAvatarEditorDialogProps) {
+  const uid = useId();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
@@ -177,7 +178,7 @@ export function ProfileAvatarEditorDialog({
         title: t("Avatar updated"),
         description: t("The profile photo has been saved."),
       });
-      onOpenChange(false);
+      onClose();
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),
@@ -257,7 +258,7 @@ export function ProfileAvatarEditorDialog({
   );
 
   return (
-    <FormDialogShell open={open} onClose={() => onOpenChange(false)} size="xl" title={title}>
+    <FormDialogShell open={open} onClose={onClose} size="xl" title={title}>
       <div className="space-y-4">
         <input
           ref={fileInputRef}
@@ -321,10 +322,10 @@ export function ProfileAvatarEditorDialog({
         {source ? (
           <>
             <Field>
-              <FieldLabel htmlFor="avatar-zoom">{t("Zoom")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-avatar-zoom`}>{t("Zoom")}</FieldLabel>
               <div className="flex h-[var(--control-h)] items-center gap-3">
                 <Slider
-                  id="avatar-zoom"
+                  id={`${uid}-avatar-zoom`}
                   min={MIN_ZOOM}
                   max={MAX_ZOOM}
                   step={0.01}
@@ -367,7 +368,7 @@ export function ProfileAvatarEditorDialog({
         <Button
           type="button"
           variant="outline"
-          onClick={() => onOpenChange(false)}
+          onClick={onClose}
           disabled={isSaving}
         >
           <XIcon />

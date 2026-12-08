@@ -310,6 +310,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
 }
 
 function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [agentName, setAgentName] = useState("");
   // The logo follows the name until the person picks one.
@@ -397,7 +398,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
         <p className="text-sm">{t("A new grant can read the catalog and stock, without prices. You switch on more after creating it.")}</p>
         {setup && !setup.on && <p className="text-sm">{t("Creating this grant also turns on the local connector.")}</p>}
         <Field>
-          <FieldLabel htmlFor="agent-name">{t("Agent name")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-agent-name`}>{t("Agent name")}</FieldLabel>
           <div className="flex gap-2">
             <Select value={icon} onValueChange={(value) => setPickedIcon(value as AgentIconKey)}>
               {/* A square that shows only the logo: the list names them. */}
@@ -417,7 +418,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
                 ))}
               </SelectContent>
             </Select>
-            <Input id="agent-name" autoComplete="off" maxLength={100} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
+            <Input id={`${uid}-agent-name`} autoComplete="off" maxLength={100} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
           </div>
         </Field>
         <p className="text-sm text-muted-foreground">

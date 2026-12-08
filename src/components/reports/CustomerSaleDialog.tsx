@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useId } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import {
   getCreditStatus,
@@ -94,15 +94,16 @@ interface CustomerSaleDialogProps {
   open: boolean;
   onClose: () => void;
   sale?: CustomerSaleRecord;
-  onSave: () => void;
+  onSaved?: () => void;
 }
 
 const CustomerSaleDialog = ({
   open,
   onClose,
   sale,
-  onSave,
+  onSaved,
 }: CustomerSaleDialogProps) => {
+  const uid = useId();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax: catalogPricesIncludeTax, wording } = useTaxSettings();
@@ -359,7 +360,7 @@ const CustomerSaleDialog = ({
         actions: [toastLinks.sales()],
       });
 
-      onSave();
+      onSaved?.();
       onClose();
     } catch (error) {
       console.error("Error saving sale:", error);
@@ -521,7 +522,7 @@ const CustomerSaleDialog = ({
         <CustomerDialog
           open
           onClose={close}
-          onUpdate={handleCustomerCreated}
+          onSaved={handleCustomerCreated}
         />
       ),
     },
@@ -564,9 +565,6 @@ const CustomerSaleDialog = ({
       size="3xl"
       title={sale ? t("Edit Customer Sale") : t("Record Customer Sale")}
     >
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-        resets a value whose option has not loaded yet (the customer, the catalog item).
-        The footer's primary button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-2">
@@ -892,7 +890,7 @@ const CustomerSaleDialog = ({
                 value={paymentStatus}
                 onValueChange={(v) => setPaymentStatus(v as "paid" | "partial" | "unpaid")}
               >
-                <SelectTrigger aria-describedby={creditExceeded ? "sale-credit-warning" : undefined}>
+                <SelectTrigger aria-describedby={creditExceeded ? `${uid}-sale-credit-warning` : undefined}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -902,7 +900,7 @@ const CustomerSaleDialog = ({
                 </SelectContent>
               </Select>
               {creditExceeded && creditStatus ? (
-                <FieldWarning id="sale-credit-warning">
+                <FieldWarning id={`${uid}-sale-credit-warning`}>
                   {t("Credit limit warning")}: {formatMoney(creditStatus.outstanding, organizationCurrency)} {t("outstanding of")} {formatMoney(creditStatus.creditLimit ?? 0, organizationCurrency)} {t("limit — this sale exceeds it.")}
                 </FieldWarning>
               ) : null}
@@ -910,9 +908,9 @@ const CustomerSaleDialog = ({
 
             {paymentStatus === "partial" ? (
               <Field>
-                <FieldLabel htmlFor="sale-paid-amount">{t("Amount paid so far")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-sale-paid-amount`}>{t("Amount paid so far")}</FieldLabel>
                 <MoneyInput
-                  id="sale-paid-amount"
+                  id={`${uid}-sale-paid-amount`}
                   currencyCode={organizationCurrency}
                   inputMode="decimal"
                   min="0"
@@ -927,9 +925,9 @@ const CustomerSaleDialog = ({
 
         <FieldSection title={t("Notes")}>
           <Field>
-            <FieldLabel htmlFor="notes" className="sr-only">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-notes`} className="sr-only">{t("Notes")}</FieldLabel>
             <Textarea
-              id="notes"
+              id={`${uid}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("Optional notes visible in reports")}

@@ -1,7 +1,7 @@
 // The top bar's discreet mode switch (docs/discreet-mode.md). On at one click, with nothing to
 // confirm; off only with the business file's passphrase, so the person the screen was turned
 // towards cannot turn it off.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -48,6 +48,7 @@ export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
 }
 
 function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,9 +79,9 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
       size="md"
     >
       <Field>
-        <FieldLabel htmlFor="discreet-passphrase">{t("Passphrase")}</FieldLabel>
+        <FieldLabel htmlFor={`${uid}-discreet-passphrase`}>{t("Passphrase")}</FieldLabel>
         <PasswordInput
-          id="discreet-passphrase"
+          id={`${uid}-discreet-passphrase`}
           autoComplete="off"
           autoFocus
           value={passphrase}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
@@ -55,6 +55,7 @@ export function PriceListsDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const { pricesIncludeTax: catalogPricesIncludeTax } = useTaxSettings();
   const { data: listData } = useRpcQuery<PriceListRecord[]>(
@@ -174,20 +175,20 @@ export function PriceListsDialog({
         <div className="space-y-4">
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="pls-name">
+              <FieldLabel htmlFor={`${uid}-pls-name`}>
                 {t("Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="pls-name"
+                id={`${uid}-pls-name`}
                 value={editor.name}
                 onChange={(e) => patch({ name: e.target.value })}
                 placeholder={t("e.g. Wholesale")}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="pls-adjust">{t("Adjustment %")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-pls-adjust`}>{t("Adjustment %")}</FieldLabel>
               <Input
-                id="pls-adjust"
+                id={`${uid}-pls-adjust`}
                 type="number"
                 min={-100}
                 max={1000}
@@ -200,9 +201,9 @@ export function PriceListsDialog({
               </p>
             </Field>
             <Field>
-              <FieldLabel htmlFor="pls-tax-included">{t("Prices include tax")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-pls-tax-included`}>{t("Prices include tax")}</FieldLabel>
               <Switch
-                id="pls-tax-included"
+                id={`${uid}-pls-tax-included`}
                 checked={editor.pricesIncludeTax}
                 onCheckedChange={(checked) => patch({ pricesIncludeTax: checked })}
               />
@@ -267,9 +268,9 @@ export function PriceListsDialog({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="pls-notes">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-pls-notes`}>{t("Notes")}</FieldLabel>
             <Textarea
-              id="pls-notes"
+              id={`${uid}-pls-notes`}
               rows={2}
               value={editor.notes}
               onChange={(e) => patch({ notes: e.target.value })}

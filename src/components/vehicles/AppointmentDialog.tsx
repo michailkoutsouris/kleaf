@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
@@ -82,6 +82,7 @@ const AppointmentDialog = ({
   customers,
   onSaved,
 }: AppointmentDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
@@ -296,7 +297,7 @@ const AppointmentDialog = ({
       label: t("New customer"),
       icon: OPERATION_MODULE_ICONS.customers,
       render: ({ close }) => (
-        <CustomerDialog open onClose={close} onUpdate={handleCustomerCreated} />
+        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
       ),
     },
     {
@@ -331,16 +332,13 @@ const AppointmentDialog = ({
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Appointment") : t("Add Appointment")}>
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          resets a value whose option has not loaded yet (the location). The footer's primary
-          button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Appointment")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="appointment-vehicle">{t("Vehicle")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-vehicle`}>{t("Vehicle")}</FieldLabel>
               <EntityPicker
-                id="appointment-vehicle"
+                id={`${uid}-appointment-vehicle`}
                 options={vehicleOptions}
                 value={vehicleId || undefined}
                 onChange={(next) => setVehicleId(next ?? "")}
@@ -350,9 +348,9 @@ const AppointmentDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="appointment-customer">{t("Customer")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-customer`}>{t("Customer")}</FieldLabel>
               <EntityPicker
-                id="appointment-customer"
+                id={`${uid}-appointment-customer`}
                 options={customerOptions}
                 value={customerId || undefined}
                 onChange={(next) => setCustomerId(next ?? "")}
@@ -362,9 +360,9 @@ const AppointmentDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="appointment-type">{t("Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-type`}>{t("Type")}</FieldLabel>
               <Select value={appointmentType} onValueChange={(value) => setAppointmentType(value as ServiceAppointmentType)}>
-                <SelectTrigger id="appointment-type">
+                <SelectTrigger id={`${uid}-appointment-type`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -377,9 +375,9 @@ const AppointmentDialog = ({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="appointment-status">{t("Status")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-status`}>{t("Status")}</FieldLabel>
               <Select value={status} onValueChange={(value) => setStatus(value as ServiceAppointmentStatus)}>
-                <SelectTrigger id="appointment-status">
+                <SelectTrigger id={`${uid}-appointment-status`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -398,7 +396,7 @@ const AppointmentDialog = ({
           <div className="grid gap-4 grid-cols-2">
             <Field name="appointment-start">
               <DateTimePickerField
-                id="appointment-start"
+                id={`${uid}-appointment-start`}
                 invalid={startError}
                 describedBy={startError ? "appointment-start-error" : undefined}
                 label={t("Start Time")}
@@ -424,9 +422,9 @@ const AppointmentDialog = ({
         <FieldSection title={t("Workshop")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="appointment-bay">{t("Bay / Lift")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-bay`}>{t("Bay / Lift")}</FieldLabel>
               <Input
-                id="appointment-bay"
+                id={`${uid}-appointment-bay`}
                 value={bayLabel}
                 onChange={(event) => setBayLabel(event.target.value)}
                 maxLength={60}
@@ -434,9 +432,9 @@ const AppointmentDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="appointment-technician">{t("Technician")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-technician`}>{t("Technician")}</FieldLabel>
               <Input
-                id="appointment-technician"
+                id={`${uid}-appointment-technician`}
                 value={technicianName}
                 onChange={(event) => setTechnicianName(event.target.value)}
                 maxLength={200}
@@ -444,7 +442,7 @@ const AppointmentDialog = ({
               />
             </Field>
           </div>
-          <LocationSelect value={locationId} onChange={setLocationId} id="appointment-location" showQuickAdd={false} />
+          <LocationSelect value={locationId} onChange={setLocationId} id={`${uid}-appointment-location`} showQuickAdd={false} />
         </FieldSection>
 
         <FieldSection title={t("Notes")}>

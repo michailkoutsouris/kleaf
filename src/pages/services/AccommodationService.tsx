@@ -153,7 +153,6 @@ const AccommodationService = () => {
         open={bookingDialogOpen}
         onClose={handleCloseBookingDialog}
         booking={editingBooking}
-        onUpdate={() => {}}
       />
     </>
   );

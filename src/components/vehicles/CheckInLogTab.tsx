@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent, useId } from "react";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -98,6 +98,7 @@ export function CheckInLogTab({
   checkInOpen: boolean;
   onCheckInOpenChange: (open: boolean) => void;
 }) {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [plate, setPlate] = useState("");
@@ -341,9 +342,9 @@ export function CheckInLogTab({
       <SectionHeader
         className="pt-1"
         actions={
-          <FieldToggle htmlFor="check-in-auto-entries" label={t("Open an entry for each new repair order")}>
+          <FieldToggle htmlFor={`${uid}-check-in-auto-entries`} label={t("Open an entry for each new repair order")}>
             <Switch
-              id="check-in-auto-entries"
+              id={`${uid}-check-in-auto-entries`}
               checked={autoEntries}
               disabled={!settings || savingAutoEntries}
               onCheckedChange={(on) => void turnAutoEntries(on)}
@@ -393,12 +394,12 @@ export function CheckInLogTab({
         <div>
           <div className="grid gap-4 pb-1 grid-cols-2">
             <Field name="check-in-plate">
-              <FieldLabel htmlFor="check-in-plate">
+              <FieldLabel htmlFor={`${uid}-check-in-plate`}>
                 {t("Vehicle plate")}{" "}
                 <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="check-in-plate"
+                id={`${uid}-check-in-plate`}
                 value={plate}
                 placeholder={t("e.g. ΑΒΧ-1234")}
                 onChange={(e) => {
@@ -408,21 +409,21 @@ export function CheckInLogTab({
                 maxLength={20}
                 aria-required="true"
                 aria-invalid={plateError || undefined}
-                aria-describedby={plateError ? "check-in-plate-error" : undefined}
+                aria-describedby={plateError ? `${uid}-check-in-plate-error` : undefined}
               />
               {plateError ? (
-                <FieldError id="check-in-plate-error">{t("Enter the vehicle's plate.")}</FieldError>
+                <FieldError id={`${uid}-check-in-plate-error`}>{t("Enter the vehicle's plate.")}</FieldError>
               ) : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="check-in-type">{t("Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-check-in-type`}>{t("Type")}</FieldLabel>
               <Select
                 value={entryType}
                 onValueChange={(v) =>
                   setEntryType(v as CheckInEntryType)
                 }
               >
-                <SelectTrigger id="check-in-type">
+                <SelectTrigger id={`${uid}-check-in-type`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -438,9 +439,9 @@ export function CheckInLogTab({
             </Field>
           </div>
           <Field className="mt-4">
-            <FieldLabel htmlFor="check-in-notes">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-check-in-notes`}>{t("Notes")}</FieldLabel>
             <Textarea
-              id="check-in-notes"
+              id={`${uid}-check-in-notes`}
               value={notes}
               placeholder={t("Optional")}
               onChange={(e) => setNotes(e.target.value)}

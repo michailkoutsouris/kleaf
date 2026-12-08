@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { Button } from "@/components/ui/button";
@@ -75,6 +75,7 @@ const VehicleSalesListingDialog = ({
   customers,
   onSaved,
 }: VehicleSalesListingDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -255,18 +256,15 @@ const VehicleSalesListingDialog = ({
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          resets a value whose option has not loaded yet (the tax group). The footer's
-          primary button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Listing")}>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Field name="listing-vehicle">
-              <FieldLabel htmlFor="listing-vehicle">
+              <FieldLabel htmlFor={`${uid}-listing-vehicle`}>
                 {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <EntityPicker
-                id="listing-vehicle"
+                id={`${uid}-listing-vehicle`}
                 invalid={vehicleError}
                 describedBy={vehicleError ? "listing-vehicle-error" : undefined}
                 options={vehicleOptions}
@@ -284,9 +282,9 @@ const VehicleSalesListingDialog = ({
               {vehicleError ? <FieldError id="listing-vehicle-error">{t("Vehicle is required")}</FieldError> : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="listing-status">{t("Status")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-status`}>{t("Status")}</FieldLabel>
               <Select value={listingStatus} onValueChange={(value) => setListingStatus(value as VehicleSalesListingStatus)}>
-                <SelectTrigger id="listing-status">
+                <SelectTrigger id={`${uid}-listing-status`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -304,9 +302,9 @@ const VehicleSalesListingDialog = ({
         <FieldSection title={t("Pricing")}>
           <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="listing-asking-price">{t("Asking Price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-asking-price`}>{t("Asking Price")}</FieldLabel>
               <MoneyInput
-                id="listing-asking-price"
+                id={`${uid}-listing-asking-price`}
                 currencyCode={currencyCode}
                 min="0"
                 step="0.01"
@@ -315,9 +313,9 @@ const VehicleSalesListingDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="listing-minimum-price">{t("Minimum Price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-minimum-price`}>{t("Minimum Price")}</FieldLabel>
               <MoneyInput
-                id="listing-minimum-price"
+                id={`${uid}-listing-minimum-price`}
                 currencyCode={currencyCode}
                 min="0"
                 step="0.01"
@@ -326,19 +324,19 @@ const VehicleSalesListingDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="listing-tax-group">{t("Tax group")}</FieldLabel>
-              <TaxGroupSelect id="listing-tax-group" value={taxGroupId} onChange={setTaxGroupId} inheritLabel={t("Automatic")} />
+              <FieldLabel htmlFor={`${uid}-listing-tax-group`}>{t("Tax group")}</FieldLabel>
+              <TaxGroupSelect id={`${uid}-listing-tax-group`} value={taxGroupId} onChange={setTaxGroupId} inheritLabel={t("Automatic")} />
             </Field>
           </div>
         </FieldSection>
 
         <FieldSection title={t("Description")}>
           <Field>
-            <FieldLabel htmlFor="listing-description" className="sr-only">
+            <FieldLabel htmlFor={`${uid}-listing-description`} className="sr-only">
               {t("Description")}
             </FieldLabel>
             <Textarea
-              id="listing-description"
+              id={`${uid}-listing-description`}
               rows={3}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -346,9 +344,9 @@ const VehicleSalesListingDialog = ({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="listing-features">{t("Features (one per line)")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-listing-features`}>{t("Features (one per line)")}</FieldLabel>
             <Textarea
-              id="listing-features"
+              id={`${uid}-listing-features`}
               rows={3}
               value={featurePoints}
               onChange={(event) => setFeaturePoints(event.target.value)}
@@ -360,9 +358,9 @@ const VehicleSalesListingDialog = ({
         <FieldSection title={t("Acquisition")}>
           <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="listing-acquisition-cost">{t("Acquisition Cost")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-acquisition-cost`}>{t("Acquisition Cost")}</FieldLabel>
               <MoneyInput
-                id="listing-acquisition-cost"
+                id={`${uid}-listing-acquisition-cost`}
                 currencyCode={currencyCode}
                 min="0"
                 step="0.01"
@@ -378,14 +376,14 @@ const VehicleSalesListingDialog = ({
               placeholder={t("Pick a date")}
             />
             <Field>
-              <FieldLabel htmlFor="listing-acquisition-source">{t("Acquisition Source")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-listing-acquisition-source`}>{t("Acquisition Source")}</FieldLabel>
               <Select
                 value={acquisitionSource || NONE_SELECT_VALUE}
                 onValueChange={(value) =>
                   setAcquisitionSource(value === NONE_SELECT_VALUE ? "" : (value as VehicleAcquisitionSource))
                 }
               >
-                <SelectTrigger id="listing-acquisition-source">
+                <SelectTrigger id={`${uid}-listing-acquisition-source`}>
                   <SelectValue placeholder={t("None")} />
                 </SelectTrigger>
                 <SelectContent>

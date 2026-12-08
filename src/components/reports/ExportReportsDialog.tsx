@@ -34,7 +34,7 @@ const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").r
 
 interface ExportReportsDialogProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   saved: SavedReportRecord[];
   catalog: ReportCatalog | undefined;
   /** The business currency: a report with no rows totals zero in it. */
@@ -45,7 +45,7 @@ interface ExportReportsDialogProps {
  *  reports are intentionally not exportable — the user must save first. */
 export function ExportReportsDialog({
   open,
-  onOpenChange,
+  onClose,
   saved,
   catalog,
   currencyCode,
@@ -125,7 +125,7 @@ export function ExportReportsDialog({
           if (i < chosen.length - 1) await sleep(350);
         }
       }
-      onOpenChange(false);
+      onClose();
     } catch (err) {
       toast({
         title: t("Export reports"),
@@ -140,7 +140,7 @@ export function ExportReportsDialog({
   const noneSaved = saved.length === 0;
 
   return (
-    <FormDialogShell open={open} onClose={() => onOpenChange(false)} sensitive
+    <FormDialogShell open={open} onClose={onClose} sensitive
       title={t("Export reports")}
       description={t("Only saved reports can be exported")}
       
@@ -178,7 +178,7 @@ export function ExportReportsDialog({
       )}
 
       <FormDialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+        <Button variant="outline" onClick={onClose} disabled={busy}>
           <XIcon />
           {t("Cancel")}
         </Button>

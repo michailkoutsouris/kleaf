@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useId } from "react";
 
 import {
   sourceTitle,
@@ -175,8 +175,9 @@ export function CalendarEventDialog({
   calendars: CalendarSourceRecord[];
   defaultCalendarId?: CalendarSourceId;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved?: () => void;
 }) {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const resolvedDefaultCalendarId =
@@ -267,7 +268,7 @@ export function CalendarEventDialog({
           : t("The event has been added to your calendar."),
           actions: [toastLinks.calendar()],
       });
-      onSaved();
+      onSaved?.();
       onClose();
     } catch (error) {
       console.error("Failed to save calendar event", error);
@@ -313,24 +314,23 @@ export function CalendarEventDialog({
       title={event ? t("Edit Event") : t("Add Event")}
       size="3xl"
     >
-      {/* A div, not a form: the calendar select's options arrive with the page's data (AGENTS.md, "Dialogs"). */}
       <div>
         <FieldSection title={t("Event")}>
           <Field name="title">
-            <FieldLabel htmlFor="calendar-event-title">
+            <FieldLabel htmlFor={`${uid}-calendar-event-title`}>
               {t("Title")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
-              id="calendar-event-title"
+              id={`${uid}-calendar-event-title`}
               value={values.title}
               onChange={(inputEvent) => updateValue("title", inputEvent.target.value)}
               placeholder={t("Event title")}
               aria-required="true"
               aria-invalid={errors.title ? true : undefined}
-              aria-describedby={errors.title ? "calendar-event-title-error" : undefined}
+              aria-describedby={errors.title ? `${uid}-calendar-event-title-error` : undefined}
             />
             {errors.title ? (
-              <FieldError id="calendar-event-title-error">{errors.title}</FieldError>
+              <FieldError id={`${uid}-calendar-event-title-error`}>{errors.title}</FieldError>
             ) : null}
           </Field>
 
@@ -367,26 +367,26 @@ export function CalendarEventDialog({
           {isCreatingCalendar ? (
             <div className="grid gap-4 grid-cols-2">
               <Field name="newCalendarTitle">
-                <FieldLabel htmlFor="calendar-event-new-calendar">
+                <FieldLabel htmlFor={`${uid}-calendar-event-new-calendar`}>
                   {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
-                  id="calendar-event-new-calendar"
+                  id={`${uid}-calendar-event-new-calendar`}
                   value={values.newCalendarTitle ?? ""}
                   onChange={(inputEvent) => updateValue("newCalendarTitle", inputEvent.target.value)}
                   placeholder={t("New Calendar")}
                   aria-required="true"
                   aria-invalid={errors.newCalendarTitle ? true : undefined}
-                  aria-describedby={errors.newCalendarTitle ? "calendar-event-new-calendar-error" : undefined}
+                  aria-describedby={errors.newCalendarTitle ? `${uid}-calendar-event-new-calendar-error` : undefined}
                 />
                 {errors.newCalendarTitle ? (
-                  <FieldError id="calendar-event-new-calendar-error">{errors.newCalendarTitle}</FieldError>
+                  <FieldError id={`${uid}-calendar-event-new-calendar-error`}>{errors.newCalendarTitle}</FieldError>
                 ) : null}
               </Field>
               <Field>
-                <FieldLabel htmlFor="calendar-event-new-calendar-color">{t("Calendar color")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-calendar-event-new-calendar-color`}>{t("Calendar color")}</FieldLabel>
                 <ColorInput
-                  id="calendar-event-new-calendar-color"
+                  id={`${uid}-calendar-event-new-calendar-color`}
                   value={values.newCalendarColor ?? CUSTOM_CALENDAR_COLOR}
                   onChange={(color) => updateValue("newCalendarColor", color)}
                 />
@@ -396,8 +396,8 @@ export function CalendarEventDialog({
         </FieldSection>
 
         <FieldSection title={t("When")}>
-          <FieldToggle label={t("All-day event")} htmlFor="calendar-all-day">
-            <Switch id="calendar-all-day" checked={values.allDay} onCheckedChange={setAllDay} />
+          <FieldToggle label={t("All-day event")} htmlFor={`${uid}-calendar-all-day`}>
+            <Switch id={`${uid}-calendar-all-day`} checked={values.allDay} onCheckedChange={setAllDay} />
           </FieldToggle>
 
           <div className="grid gap-4 grid-cols-2">
@@ -472,9 +472,9 @@ export function CalendarEventDialog({
 
             {repeats ? (
               <Field>
-                <FieldLabel htmlFor="calendar-repeat-interval">{t("Repeat every")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-calendar-repeat-interval`}>{t("Repeat every")}</FieldLabel>
                 <Input
-                  id="calendar-repeat-interval"
+                  id={`${uid}-calendar-repeat-interval`}
                   type="number"
                   min={1}
                   max={365}
@@ -526,9 +526,9 @@ export function CalendarEventDialog({
                 </Field>
               ) : values.repeatEndMode === "after" ? (
                 <Field>
-                  <FieldLabel htmlFor="calendar-repeat-count">{t("Occurrences")}</FieldLabel>
+                  <FieldLabel htmlFor={`${uid}-calendar-repeat-count`}>{t("Occurrences")}</FieldLabel>
                   <Input
-                    id="calendar-repeat-count"
+                    id={`${uid}-calendar-repeat-count`}
                     type="number"
                     min={1}
                     max={500}
@@ -546,27 +546,27 @@ export function CalendarEventDialog({
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="calendar-event-location">{t("Location")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-calendar-event-location`}>{t("Location")}</FieldLabel>
               <Input
-                id="calendar-event-location"
+                id={`${uid}-calendar-event-location`}
                 value={values.location ?? ""}
                 onChange={(inputEvent) => updateValue("location", inputEvent.target.value)}
                 placeholder={t("Location")}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="calendar-event-color">{t("Color")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-calendar-event-color`}>{t("Color")}</FieldLabel>
               <ColorInput
-                id="calendar-event-color"
+                id={`${uid}-calendar-event-color`}
                 value={values.color ?? CUSTOM_CALENDAR_COLOR}
                 onChange={(color) => updateValue("color", color)}
               />
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="calendar-event-description">{t("Description")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-calendar-event-description`}>{t("Description")}</FieldLabel>
             <Textarea
-              id="calendar-event-description"
+              id={`${uid}-calendar-event-description`}
               value={values.description ?? ""}
               onChange={(inputEvent) => updateValue("description", inputEvent.target.value)}
               rows={3}

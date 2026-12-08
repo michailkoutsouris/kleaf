@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
@@ -91,6 +91,7 @@ interface QuoteDialogProps {
 }
 
 export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps) {
+  const uid = useId();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax: catalogPricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
@@ -329,7 +330,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
         <CustomerDialog
           open
           onClose={close}
-          onUpdate={handleCustomerCreated}
+          onSaved={handleCustomerCreated}
         />
       ),
     },
@@ -363,16 +364,13 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       size="3xl"
       title={quote ? t("Edit quote") : t("New quote")}
     >
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-        resets a value whose option has not loaded yet (the customer, the catalog item).
-        The footer's primary button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="quote-customer">{t("Customer")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-quote-customer`}>{t("Customer")}</FieldLabel>
               <Select value={customerId || undefined} onValueChange={setCustomerId}>
-                <SelectTrigger id="quote-customer">
+                <SelectTrigger id={`${uid}-quote-customer`}>
                   <SelectValue placeholder={t("Select customer")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -393,9 +391,9 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
               onChange={setValidUntil}
             />
             <Field>
-              <FieldLabel htmlFor="quote-language">{t("Document language")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-quote-language`}>{t("Document language")}</FieldLabel>
               <Select value={language} onValueChange={(value) => setLanguage(value as DocumentLanguage)}>
-                <SelectTrigger id="quote-language">
+                <SelectTrigger id={`${uid}-quote-language`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -594,9 +592,9 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
 
         <FieldSection title={t("Notes")}>
           <Field>
-            <FieldLabel htmlFor="quote-notes" className="sr-only">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-quote-notes`} className="sr-only">{t("Notes")}</FieldLabel>
             <Textarea
-              id="quote-notes"
+              id={`${uid}-quote-notes`}
               value={notes}
               placeholder={t("Optional")}
               onChange={(e) => setNotes(e.target.value)}

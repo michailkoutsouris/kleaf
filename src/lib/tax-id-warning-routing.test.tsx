@@ -56,7 +56,7 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/full name/i), "Typo Ltd");
     const taxId = screen.getByLabelText(/tax id/i);
@@ -88,7 +88,7 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
     // The supplier dialog is one page of sections; its currency picker reads the route.
     render(
       <MemoryRouter>
-        <SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} />
+        <SupplierDialog open onClose={vi.fn()} onSaved={vi.fn()} />
       </MemoryRouter>,
     );
 

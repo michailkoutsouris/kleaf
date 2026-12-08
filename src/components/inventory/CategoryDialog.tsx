@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
@@ -25,7 +25,7 @@ interface CategoryDialogProps {
   sortOrder?: number;
   /** Receives the created/updated category so callers (incl. the sidecar
    *  quick-add) can flow it back into a host form. */
-  onUpdate: (category?: InventoryCategory) => void;
+  onSaved?: (category?: InventoryCategory) => void;
   externalChange?: boolean;
 }
 
@@ -34,9 +34,10 @@ const CategoryDialog = ({
   onClose,
   category,
   sortOrder = 0,
-  onUpdate,
+  onSaved,
   externalChange,
 }: CategoryDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [name, setName] = useState("");
@@ -87,7 +88,7 @@ const CategoryDialog = ({
           ? t("Category updated successfully")
           : t("Category added successfully"),
       });
-      onUpdate(saved);
+      onSaved?.(saved);
       onClose();
     } catch (error) {
       toast({
@@ -113,11 +114,11 @@ const CategoryDialog = ({
 
       <div className="space-y-4">
         <Field name="categoryName">
-          <FieldLabel htmlFor="categoryName">
+          <FieldLabel htmlFor={`${uid}-categoryName`}>
             {t("Category name")} <span className="kleaf-dialog-required">*</span>
           </FieldLabel>
           <Input
-            id="categoryName"
+            id={`${uid}-categoryName`}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -128,17 +129,17 @@ const CategoryDialog = ({
             autoFocus
             aria-required="true"
             aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? "categoryName-error" : undefined}
+            aria-describedby={nameError ? `${uid}-categoryName-error` : undefined}
           />
-          {nameError && <FieldError id="categoryName-error">{nameError}</FieldError>}
+          {nameError && <FieldError id={`${uid}-categoryName-error`}>{nameError}</FieldError>}
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="categoryDescription">
+          <FieldLabel htmlFor={`${uid}-categoryDescription`}>
             {t("Description (optional)")}
           </FieldLabel>
           <Textarea
-            id="categoryDescription"
+            id={`${uid}-categoryDescription`}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t("Description (optional)")}

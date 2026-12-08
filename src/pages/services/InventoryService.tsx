@@ -492,21 +492,18 @@ const InventoryService = () => {
         item={editingItem}
         categories={categories}
         availableSuppliers={suppliers}
-        onUpdate={() => {}}
       />
 
       <StockAdjustmentDialog
         open={adjustStockDialogOpen}
         onClose={handleCloseAdjustStock}
         item={adjustingItem}
-        onUpdate={() => {}}
       />
 
       <StockCountDialog
         open={countStockDialogOpen}
         onClose={handleCloseCountStock}
         item={countingItem}
-        onUpdate={() => {}}
       />
 
       <TrackingDialog
@@ -519,7 +516,6 @@ const InventoryService = () => {
         open={transferDialogOpen}
         onClose={handleCloseTransfer}
         item={transferringItem}
-        onUpdate={() => {}}
       />
     </>
   );

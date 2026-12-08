@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -125,6 +125,7 @@ const RegisterClosureDialog = ({
   reconciliation,
   isMultiLocation = false,
 }: RegisterClosureDialogProps) => {
+  const uid = useId();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [loading, setLoading] = useState(false);
@@ -388,9 +389,6 @@ const RegisterClosureDialog = ({
       // Narrow enough that its New location button still fits beside it in a 1024px window.
       size="3xl"
     >
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          resets a value whose option has not loaded yet (the location). The footer's
-          primary button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Day")}>
           <div className="grid gap-4 grid-cols-2">
@@ -407,7 +405,7 @@ const RegisterClosureDialog = ({
               <LocationSelect
                 value={locationId}
                 onChange={(next) => change("locationId", next)}
-                id="register-closure-location"
+                id={`${uid}-register-closure-location`}
                 showQuickAdd={false}
               />
               {reason("locationId")}
@@ -418,12 +416,12 @@ const RegisterClosureDialog = ({
         <FieldSection title={t("Sales")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="cashSales">
-              <FieldLabel htmlFor="register-closure-cash-sales">
+              <FieldLabel htmlFor={`${uid}-register-closure-cash-sales`}>
                 {t("Cash Sales")}{" "}
                 <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <MoneyInput
-                id="register-closure-cash-sales"
+                id={`${uid}-register-closure-cash-sales`}
                 currencyCode={organizationCurrency}
                 min="0"
                 step="0.01"
@@ -446,12 +444,12 @@ const RegisterClosureDialog = ({
             </Field>
 
             <Field name="cardSales">
-              <FieldLabel htmlFor="register-closure-card-sales">
+              <FieldLabel htmlFor={`${uid}-register-closure-card-sales`}>
                 {t("Card Sales")}{" "}
                 <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <MoneyInput
-                id="register-closure-card-sales"
+                id={`${uid}-register-closure-card-sales`}
                 currencyCode={organizationCurrency}
                 min="0"
                 step="0.01"
@@ -474,11 +472,11 @@ const RegisterClosureDialog = ({
             </Field>
 
             <Field name="totalSales">
-              <FieldLabel htmlFor="register-closure-total-sales">
+              <FieldLabel htmlFor={`${uid}-register-closure-total-sales`}>
                 {t("Total Sales")}
               </FieldLabel>
               <MoneyInput
-                id="register-closure-total-sales"
+                id={`${uid}-register-closure-total-sales`}
                 currencyCode={organizationCurrency}
                 min="0"
                 step="0.01"
@@ -505,11 +503,11 @@ const RegisterClosureDialog = ({
         <FieldSection title={t("Register")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="openingCash">
-              <FieldLabel htmlFor="register-closure-opening-cash">
+              <FieldLabel htmlFor={`${uid}-register-closure-opening-cash`}>
                 {t("Opening Cash")}
               </FieldLabel>
               <MoneyInput
-                id="register-closure-opening-cash"
+                id={`${uid}-register-closure-opening-cash`}
                 currencyCode={organizationCurrency}
                 min="0"
                 step="0.01"
@@ -522,11 +520,11 @@ const RegisterClosureDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="register-closure-measured-income">
+              <FieldLabel htmlFor={`${uid}-register-closure-measured-income`}>
                 {t("Measured daily income")}
               </FieldLabel>
               <MoneyInput
-                id="register-closure-measured-income"
+                id={`${uid}-register-closure-measured-income`}
                 currencyCode={organizationCurrency}
                 min="0"
                 step="0.01"
@@ -538,12 +536,12 @@ const RegisterClosureDialog = ({
           </div>
 
           <Field name="closingCash">
-            <FieldLabel htmlFor="register-closure-closing-cash">
+            <FieldLabel htmlFor={`${uid}-register-closure-closing-cash`}>
               {t("Closing Cash")}{" "}
               <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <MoneyInput
-              id="register-closure-closing-cash"
+              id={`${uid}-register-closure-closing-cash`}
               currencyCode={organizationCurrency}
               min="0"
               step="0.01"
@@ -577,11 +575,11 @@ const RegisterClosureDialog = ({
 
         <FieldSection title={t("Notes")}>
           <Field name="notes">
-            <FieldLabel htmlFor="register-closure-notes" className="sr-only">
+            <FieldLabel htmlFor={`${uid}-register-closure-notes`} className="sr-only">
               {t("Notes")}
             </FieldLabel>
             <Textarea
-              id="register-closure-notes"
+              id={`${uid}-register-closure-notes`}
               placeholder={t("Optional notes about this closure")}
               value={notes}
               onChange={(e) => change("notes", e.target.value)}

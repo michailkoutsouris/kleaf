@@ -529,7 +529,6 @@ const SalesService = () => {
         open={saleDialog.open}
         onClose={handleCloseSaleDialog}
         sale={saleDialog.sale}
-        onSave={() => {}}
       />
 
       <DeleteConfirmDialog

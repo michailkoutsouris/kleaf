@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useId } from "react";
 import BarcodeScanButton from "@/components/inventory/BarcodeScanButton";
 import CategoryDialog from "@/components/inventory/CategoryDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
@@ -77,7 +77,7 @@ interface InventoryItemDialogProps {
   availableSuppliers?: InventorySupplier[];
   /** Receives the created/updated item so callers (sidecar quick-add) can flow
    *  it back into a host form. */
-  onUpdate: (item?: InventoryItem) => void;
+  onSaved?: (item?: InventoryItem) => void;
 }
 
 const defaultManualTemplateState: CatalogManualTemplateState = {
@@ -94,8 +94,9 @@ const InventoryItemDialog = ({
   item,
   categories,
   availableSuppliers: providedSuppliers,
-  onUpdate,
+  onSaved,
 }: InventoryItemDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
@@ -520,7 +521,7 @@ const InventoryItemDialog = ({
           actions: [toastLinks.inventory()],
       });
 
-      onUpdate(savedItem);
+      onSaved?.(savedItem);
       onClose();
     } catch (error) {
       toast({
@@ -572,7 +573,7 @@ const InventoryItemDialog = ({
       label: t("New supplier"),
       icon: OPERATION_MODULE_ICONS["suppliers-orders"],
       render: ({ close }) => (
-        <SupplierDialog open onClose={close} onUpdate={handleSupplierCreated} />
+        <SupplierDialog open onClose={close} onSaved={handleSupplierCreated} />
       ),
     },
     {
@@ -584,7 +585,7 @@ const InventoryItemDialog = ({
           open
           sortOrder={allCategories.length}
           onClose={close}
-          onUpdate={handleCategoryCreated}
+          onSaved={handleCategoryCreated}
         />
       ),
     },
@@ -615,9 +616,6 @@ const InventoryItemDialog = ({
       size="3xl"
       title={item ? t("Edit Inventory Item") : t("Add Inventory Item")}
     >
-      {/* Not a <form>: inside one, a Select mirrors itself into a native
-          select that drops a value whose options (templates, suppliers) have
-          not loaded yet. The shell wires Enter to the footer's button. */}
       <div>
         <FieldSection title={t("Basic Info")}>
           <div className="grid gap-4 grid-cols-2">
@@ -636,16 +634,16 @@ const InventoryItemDialog = ({
                 maxLength={100}
                 aria-required="true"
                 aria-invalid={errors.sku ? true : undefined}
-                aria-describedby={errors.sku ? "sku-error" : undefined}
+                aria-describedby={errors.sku ? `${uid}-sku-error` : undefined}
               />
-              {errors.sku && <FieldError id="sku-error">{errors.sku}</FieldError>}
+              {errors.sku && <FieldError id={`${uid}-sku-error`}>{errors.sku}</FieldError>}
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="barcode">{t("Barcode")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-barcode`}>{t("Barcode")}</FieldLabel>
               <div className="flex gap-2">
                 <Input
-                  id="barcode"
+                  id={`${uid}-barcode`}
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
                   placeholder={t("Enter barcode")}
@@ -672,9 +670,9 @@ const InventoryItemDialog = ({
               maxLength={255}
               aria-required="true"
               aria-invalid={errors.name ? true : undefined}
-              aria-describedby={errors.name ? "name-error" : undefined}
+              aria-describedby={errors.name ? `${uid}-name-error` : undefined}
             />
-            {errors.name && <FieldError id="name-error">{errors.name}</FieldError>}
+            {errors.name && <FieldError id={`${uid}-name-error`}>{errors.name}</FieldError>}
           </Field>
 
           <div className="grid gap-4 grid-cols-2">
@@ -715,7 +713,7 @@ const InventoryItemDialog = ({
           <LocationSelect
             value={locationId}
             onChange={setLocationId}
-            id="inventory-item-location"
+            id={`${uid}-inventory-item-location`}
             showQuickAdd={false}
           />
         </FieldSection>
@@ -739,9 +737,9 @@ const InventoryItemDialog = ({
                 }}
                 aria-required="true"
                 aria-invalid={errors.costPrice ? true : undefined}
-                aria-describedby={errors.costPrice ? "costPrice-error" : undefined}
+                aria-describedby={errors.costPrice ? `${uid}-costPrice-error` : undefined}
               />
-              {errors.costPrice && <FieldError id="costPrice-error">{errors.costPrice}</FieldError>}
+              {errors.costPrice && <FieldError id={`${uid}-costPrice-error`}>{errors.costPrice}</FieldError>}
             </Field>
 
             <Field name="sellingPrice">
@@ -765,13 +763,13 @@ const InventoryItemDialog = ({
                 aria-required={isSellable ? "true" : undefined}
                 aria-invalid={errors.sellingPrice ? true : undefined}
                 aria-describedby={
-                  errors.sellingPrice ? "sellingPrice-error" : margin !== null ? "sellingPrice-margin" : undefined
+                  errors.sellingPrice ? `${uid}-sellingPrice-error` : margin !== null ? `${uid}-sellingPrice-margin` : undefined
                 }
               />
               {errors.sellingPrice ? (
-                <FieldError id="sellingPrice-error">{errors.sellingPrice}</FieldError>
+                <FieldError id={`${uid}-sellingPrice-error`}>{errors.sellingPrice}</FieldError>
               ) : margin !== null ? (
-                <FieldHint id="sellingPrice-margin">
+                <FieldHint id={`${uid}-sellingPrice-margin`}>
                   {t("Profit Margin")}: <span className="font-mono tabular-nums">{margin.toFixed(1)}%</span>
                   {" · "}
                   {t("Profit per unit")}:{" "}
@@ -783,9 +781,9 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="wholesalePrice">{t("Wholesale Price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-wholesalePrice`}>{t("Wholesale Price")}</FieldLabel>
               <MoneyInput
-                id="wholesalePrice"
+                id={`${uid}-wholesalePrice`}
                 currencyCode={organizationCurrency}
                 min="0"
                 max="99999999.99"
@@ -797,9 +795,9 @@ const InventoryItemDialog = ({
 
             {/* The item's default tax group: its purchase and repair-order lines start from it. */}
             <Field>
-              <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-taxGroupId`}>{t("Tax group")}</FieldLabel>
               <TaxGroupSelect
-                id="taxGroupId"
+                id={`${uid}-taxGroupId`}
                 value={taxGroupId}
                 onChange={setTaxGroupId}
                 inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
@@ -830,9 +828,9 @@ const InventoryItemDialog = ({
           <div className="grid gap-4 grid-cols-2">
             {!item ? (
               <Field>
-                <FieldLabel htmlFor="currentStock">{t("Initial Stock")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-currentStock`}>{t("Initial Stock")}</FieldLabel>
                 <Input
-                  id="currentStock"
+                  id={`${uid}-currentStock`}
                   type="number"
                   min="0"
                   max="99999999.99"
@@ -844,9 +842,9 @@ const InventoryItemDialog = ({
             ) : null}
 
             <Field>
-              <FieldLabel htmlFor="minimumStock">{t("Minimum Stock")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-minimumStock`}>{t("Minimum Stock")}</FieldLabel>
               <Input
-                id="minimumStock"
+                id={`${uid}-minimumStock`}
                 type="number"
                 min="0"
                 max="99999999.99"
@@ -857,9 +855,9 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="reorderPoint">{t("Reorder Point")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-reorderPoint`}>{t("Reorder Point")}</FieldLabel>
               <Input
-                id="reorderPoint"
+                id={`${uid}-reorderPoint`}
                 type="number"
                 min="0"
                 max="99999999.99"
@@ -870,9 +868,9 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="reorderQuantity">{t("Reorder Quantity")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-reorderQuantity`}>{t("Reorder Quantity")}</FieldLabel>
               <Input
-                id="reorderQuantity"
+                id={`${uid}-reorderQuantity`}
                 type="number"
                 min="1"
                 max="99999999.99"
@@ -884,31 +882,31 @@ const InventoryItemDialog = ({
           </div>
 
           <FieldToggle
-            htmlFor="trackStock"
+            htmlFor={`${uid}-trackStock`}
             label={t("Track Stock")}
             description={t("Enable stock tracking for this item")}
           >
-            <Switch id="trackStock" checked={trackStock} onCheckedChange={setTrackStock} />
+            <Switch id={`${uid}-trackStock`} checked={trackStock} onCheckedChange={setTrackStock} />
           </FieldToggle>
 
           <FieldToggle
-            htmlFor="allowNegative"
+            htmlFor={`${uid}-allowNegative`}
             label={t("Allow Negative Stock")}
             description={t("Allow stock to go below zero")}
           >
-            <Switch id="allowNegative" checked={allowNegativeStock} onCheckedChange={setAllowNegativeStock} />
+            <Switch id={`${uid}-allowNegative`} checked={allowNegativeStock} onCheckedChange={setAllowNegativeStock} />
           </FieldToggle>
 
           {/* Unit tracking (strict): mode changes only while stock is 0 */}
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="trackingMode">{t("Unit tracking")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-trackingMode`}>{t("Unit tracking")}</FieldLabel>
               <Select
                 value={trackingMode || "__none__"}
                 onValueChange={(v) => setTrackingMode(v === "__none__" ? "" : (v as "serial" | "lot"))}
                 disabled={Boolean(item && item.currentStock !== 0 && (item.trackingMode || trackingMode))}
               >
-                <SelectTrigger id="trackingMode" aria-describedby="trackingMode-hint">
+                <SelectTrigger id={`${uid}-trackingMode`} aria-describedby={`${uid}-trackingMode-hint`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -917,15 +915,15 @@ const InventoryItemDialog = ({
                   <SelectItem value="lot">{t("Lots / batches (expiry)")}</SelectItem>
                 </SelectContent>
               </Select>
-              <FieldHint id="trackingMode-hint">
+              <FieldHint id={`${uid}-trackingMode-hint`}>
                 {t("Changeable only while stock is 0. Movements then require serial/lot detail.")}
               </FieldHint>
             </Field>
             {trackingMode === "serial" ? (
               <Field>
-                <FieldLabel htmlFor="warrantyMonths">{t("Warranty (months)")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-warrantyMonths`}>{t("Warranty (months)")}</FieldLabel>
                 <Input
-                  id="warrantyMonths"
+                  id={`${uid}-warrantyMonths`}
                   type="number"
                   min={0}
                   max={240}
@@ -940,12 +938,12 @@ const InventoryItemDialog = ({
 
         <FieldSection title={t("Sales")}>
           <FieldToggle
-            htmlFor="isSellable"
+            htmlFor={`${uid}-isSellable`}
             label={t("Sell this inventory item")}
             description={t("Creates or updates a linked catalog item used in sales.")}
           >
             <Switch
-              id="isSellable"
+              id={`${uid}-isSellable`}
               checked={isSellable}
               onCheckedChange={(checked) => {
                 setIsSellable(checked);
@@ -1000,7 +998,7 @@ const InventoryItemDialog = ({
                         id="catalogTemplateId"
                         aria-required="true"
                         aria-invalid={errors.catalogTemplateId ? true : undefined}
-                        aria-describedby={errors.catalogTemplateId ? "catalogTemplateId-error" : undefined}
+                        aria-describedby={errors.catalogTemplateId ? `${uid}-catalogTemplateId-error` : undefined}
                       >
                         <SelectValue placeholder={t("Select a template")} />
                       </SelectTrigger>
@@ -1013,7 +1011,7 @@ const InventoryItemDialog = ({
                       </SelectContent>
                     </Select>
                     {errors.catalogTemplateId && (
-                      <FieldError id="catalogTemplateId-error">{errors.catalogTemplateId}</FieldError>
+                      <FieldError id={`${uid}-catalogTemplateId-error`}>{errors.catalogTemplateId}</FieldError>
                     )}
                   </Field>
                 ) : null}
@@ -1028,11 +1026,11 @@ const InventoryItemDialog = ({
               ) : null}
 
               <FieldToggle
-                htmlFor="isMadeInHouse"
+                htmlFor={`${uid}-isMadeInHouse`}
                 label={t("Made in house")}
                 description={t("Use this when the linked catalog item is produced internally.")}
               >
-                <Switch id="isMadeInHouse" checked={isMadeInHouse} onCheckedChange={setIsMadeInHouse} />
+                <Switch id={`${uid}-isMadeInHouse`} checked={isMadeInHouse} onCheckedChange={setIsMadeInHouse} />
               </FieldToggle>
             </>
           ) : null}
@@ -1204,9 +1202,9 @@ const InventoryItemDialog = ({
         {/* What is rarely filled in comes last. */}
         <FieldSection title={t("More details")}>
           <Field>
-            <FieldLabel htmlFor="description">{t("Description")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-description`}>{t("Description")}</FieldLabel>
             <Textarea
-              id="description"
+              id={`${uid}-description`}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t("Enter item description")}
@@ -1231,9 +1229,9 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="weight">{t("Weight (kg)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-weight`}>{t("Weight (kg)")}</FieldLabel>
               <Input
-                id="weight"
+                id={`${uid}-weight`}
                 type="number"
                 min="0"
                 max="100000"
@@ -1246,9 +1244,9 @@ const InventoryItemDialog = ({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
             <Textarea
-              id="notes"
+              id={`${uid}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("Enter any additional notes")}

@@ -226,13 +226,13 @@ export default function ProductSuppliersManager({
   }
 
   return (
-    // A link saves as its fields change: Enter saves the field it is in and
-    // must not reach the dialog's Save.
+    // A link saves as its fields change: Enter saves the field it is in, and
+    // a handled Enter tells the dialog's keys to leave Save alone.
     <div
       onKeyDown={(event) => {
-        if (event.key !== "Enter") return;
-        event.stopPropagation();
-        if (event.target instanceof HTMLInputElement) event.target.blur();
+        if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+        event.preventDefault();
+        event.target.blur();
       }}
     >
       <EditableCollectionSection

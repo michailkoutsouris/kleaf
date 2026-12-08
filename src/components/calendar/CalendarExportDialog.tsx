@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 
 import { sourceTitle } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
@@ -33,6 +33,7 @@ export function CalendarExportDialog({
   selectedCalendarIds: Set<CalendarSourceId>;
   onClose: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [exportIds, setExportIds] = useState<CalendarSourceId[]>([]);
   const [separateFiles, setSeparateFiles] = useState(true);
@@ -121,10 +122,10 @@ export function CalendarExportDialog({
           <FieldToggle
             label={t("Separate files")}
             description={t("One calendar file per calendar.")}
-            htmlFor="calendar-export-separate"
+            htmlFor={`${uid}-calendar-export-separate`}
           >
             <Switch
-              id="calendar-export-separate"
+              id={`${uid}-calendar-export-separate`}
               checked={separateFiles}
               onCheckedChange={setSeparateFiles}
             />

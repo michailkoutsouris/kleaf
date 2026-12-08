@@ -16,8 +16,8 @@ vi.mock("@/lib/storage", async () => ({
 vi.mock("@/components/locations/LocationSelect", () => ({ LocationSelect: () => <div data-testid="location-select" /> }));
 // The quick-add's own dialog: it hands back the item it made.
 vi.mock("@/components/inventory/InventoryItemDialog", () => ({
-  default: ({ onUpdate }: { onUpdate: (item: unknown) => void }) => (
-    <button type="button" onClick={() => onUpdate({ id: "ITM-NEW", name: "Brake pad", sellingPrice: 30, currentStock: 4 })}>
+  default: ({ onSaved }: { onSaved: (item: unknown) => void }) => (
+    <button type="button" onClick={() => onSaved({ id: "ITM-NEW", name: "Brake pad", sellingPrice: 30, currentStock: 4 })}>
       Make the item
     </button>
   ),

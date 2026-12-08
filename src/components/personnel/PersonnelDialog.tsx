@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useId } from "react";
 
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { LocationDialog } from "@/components/locations/LocationDialog";
@@ -81,6 +81,7 @@ const PersonnelDialog = ({
   initialTitle,
   onSaved,
 }: PersonnelDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -287,16 +288,15 @@ const PersonnelDialog = ({
       size="3xl"
       title={personnel ? t("Edit Personnel") : t("Add Personnel")}
     >
-      {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
       <div>
         <FieldSection title={t("Profile")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="firstName">
-              <FieldLabel htmlFor="personnel-first-name">
+              <FieldLabel htmlFor={`${uid}-personnel-first-name`}>
                 {t("First Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="personnel-first-name"
+                id={`${uid}-personnel-first-name`}
                 value={firstName}
                 onChange={(event) => {
                   setFirstName(event.target.value);
@@ -305,16 +305,16 @@ const PersonnelDialog = ({
                 maxLength={120}
                 aria-required="true"
                 aria-invalid={errors.firstName ? true : undefined}
-                aria-describedby={errors.firstName ? "personnel-first-name-error" : undefined}
+                aria-describedby={errors.firstName ? `${uid}-personnel-first-name-error` : undefined}
               />
-              {errors.firstName ? <FieldError id="personnel-first-name-error">{errors.firstName}</FieldError> : null}
+              {errors.firstName ? <FieldError id={`${uid}-personnel-first-name-error`}>{errors.firstName}</FieldError> : null}
             </Field>
             <Field name="lastName">
-              <FieldLabel htmlFor="personnel-last-name">
+              <FieldLabel htmlFor={`${uid}-personnel-last-name`}>
                 {t("Last Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="personnel-last-name"
+                id={`${uid}-personnel-last-name`}
                 value={lastName}
                 onChange={(event) => {
                   setLastName(event.target.value);
@@ -323,16 +323,16 @@ const PersonnelDialog = ({
                 maxLength={120}
                 aria-required="true"
                 aria-invalid={errors.lastName ? true : undefined}
-                aria-describedby={errors.lastName ? "personnel-last-name-error" : undefined}
+                aria-describedby={errors.lastName ? `${uid}-personnel-last-name-error` : undefined}
               />
-              {errors.lastName ? <FieldError id="personnel-last-name-error">{errors.lastName}</FieldError> : null}
+              {errors.lastName ? <FieldError id={`${uid}-personnel-last-name-error`}>{errors.lastName}</FieldError> : null}
             </Field>
           </div>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="personnel-preferred-name">{t("Preferred Name")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-preferred-name`}>{t("Preferred Name")}</FieldLabel>
               <Input
-                id="personnel-preferred-name"
+                id={`${uid}-personnel-preferred-name`}
                 value={preferredName}
                 onChange={(event) => setPreferredName(event.target.value)}
                 maxLength={120}
@@ -349,9 +349,9 @@ const PersonnelDialog = ({
           </div>
           <div className="grid gap-4 grid-cols-2">
             <Field name="email">
-              <FieldLabel htmlFor="personnel-email">{t("Email")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-email`}>{t("Email")}</FieldLabel>
               <Input
-                id="personnel-email"
+                id={`${uid}-personnel-email`}
                 type="email"
                 value={email}
                 onChange={(event) => {
@@ -360,14 +360,14 @@ const PersonnelDialog = ({
                 }}
                 maxLength={255}
                 aria-invalid={errors.email ? true : undefined}
-                aria-describedby={errors.email ? "personnel-email-error" : undefined}
+                aria-describedby={errors.email ? `${uid}-personnel-email-error` : undefined}
               />
-              {errors.email ? <FieldError id="personnel-email-error">{errors.email}</FieldError> : null}
+              {errors.email ? <FieldError id={`${uid}-personnel-email-error`}>{errors.email}</FieldError> : null}
             </Field>
             <Field>
-              <FieldLabel htmlFor="personnel-phone">{t("Phone")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-phone`}>{t("Phone")}</FieldLabel>
               <PhoneInput
-                id="personnel-phone"
+                id={`${uid}-personnel-phone`}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 defaultCountry={businessCountryAlpha2()}
@@ -418,23 +418,23 @@ const PersonnelDialog = ({
           <LocationSelect
             value={locationId}
             onChange={setLocationId}
-            id="personnel-location"
+            id={`${uid}-personnel-location`}
             showQuickAdd={false}
           />
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="personnel-department">{t("Department")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-department`}>{t("Department")}</FieldLabel>
               <Input
-                id="personnel-department"
+                id={`${uid}-personnel-department`}
                 value={department}
                 onChange={(event) => setDepartment(event.target.value)}
                 maxLength={120}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="personnel-work-location">{t("Work Location")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-work-location`}>{t("Work Location")}</FieldLabel>
               <Input
-                id="personnel-work-location"
+                id={`${uid}-personnel-work-location`}
                 value={workLocation}
                 onChange={(event) => setWorkLocation(event.target.value)}
                 maxLength={160}
@@ -457,9 +457,9 @@ const PersonnelDialog = ({
               placeholder={t("Pick a date")}
             />
             <Field>
-              <FieldLabel htmlFor="personnel-weekly-hours">{t("Weekly Hours")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-weekly-hours`}>{t("Weekly Hours")}</FieldLabel>
               <Input
-                id="personnel-weekly-hours"
+                id={`${uid}-personnel-weekly-hours`}
                 type="number"
                 inputMode="decimal"
                 min="0"
@@ -494,9 +494,9 @@ const PersonnelDialog = ({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="personnel-salary">{t("Salary Amount")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-salary`}>{t("Salary Amount")}</FieldLabel>
               <MoneyInput
-                id="personnel-salary"
+                id={`${uid}-personnel-salary`}
                 currencyCode={currencyCode}
                 min="0"
                 step="0.01"
@@ -505,9 +505,9 @@ const PersonnelDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="personnel-hourly-rate">{t("Hourly Rate")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-hourly-rate`}>{t("Hourly Rate")}</FieldLabel>
               <MoneyInput
-                id="personnel-hourly-rate"
+                id={`${uid}-personnel-hourly-rate`}
                 currencyCode={currencyCode}
                 min="0"
                 step="0.01"
@@ -521,18 +521,18 @@ const PersonnelDialog = ({
         <FieldSection title={t("Compliance")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="personnel-tax-id">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-tax-id`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
               <Input
-                id="personnel-tax-id"
+                id={`${uid}-personnel-tax-id`}
                 value={taxId}
                 onChange={(event) => setTaxId(event.target.value)}
                 maxLength={32}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="personnel-social-insurance">{t("Social Insurance Number")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-social-insurance`}>{t("Social Insurance Number")}</FieldLabel>
               <Input
-                id="personnel-social-insurance"
+                id={`${uid}-personnel-social-insurance`}
                 value={socialInsuranceNumber}
                 onChange={(event) => setSocialInsuranceNumber(event.target.value)}
                 maxLength={64}
@@ -541,18 +541,18 @@ const PersonnelDialog = ({
           </div>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="personnel-emergency-name">{t("Emergency Contact")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-emergency-name`}>{t("Emergency Contact")}</FieldLabel>
               <Input
-                id="personnel-emergency-name"
+                id={`${uid}-personnel-emergency-name`}
                 value={emergencyContactName}
                 onChange={(event) => setEmergencyContactName(event.target.value)}
                 maxLength={160}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="personnel-emergency-phone">{t("Emergency Phone")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-emergency-phone`}>{t("Emergency Phone")}</FieldLabel>
               <PhoneInput
-                id="personnel-emergency-phone"
+                id={`${uid}-personnel-emergency-phone`}
                 value={emergencyContactPhone}
                 onChange={(event) => setEmergencyContactPhone(event.target.value)}
                 defaultCountry={businessCountryAlpha2()}
@@ -560,9 +560,9 @@ const PersonnelDialog = ({
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="personnel-notes">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-personnel-notes`}>{t("Notes")}</FieldLabel>
             <Textarea
-              id="personnel-notes"
+              id={`${uid}-personnel-notes`}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               maxLength={2000}

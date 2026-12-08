@@ -242,7 +242,7 @@ const CategoriesManager = ({
         category={categoryDialog.category}
         sortOrder={categories.length}
         onClose={closeCategoryDialog}
-        onUpdate={() => onUpdate()}
+        onSaved={() => onUpdate()}
       />
 
       <DeleteConfirmDialog

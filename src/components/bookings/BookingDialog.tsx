@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -49,15 +49,16 @@ interface BookingDialogProps {
   open: boolean;
   onClose: () => void;
   booking?: Booking;
-  onUpdate: () => void;
+  onSaved?: () => void;
 }
 
 const BookingDialog = ({
   open,
   onClose,
   booking,
-  onUpdate,
+  onSaved,
 }: BookingDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const [propertyName, setPropertyName] = useState("");
   const [platformBookingId, setPlatformBookingId] = useState("");
@@ -245,7 +246,7 @@ const BookingDialog = ({
           actions: [toastLinks.bookings()],
       });
 
-      onUpdate();
+      onSaved?.();
       onClose();
     } catch (error) {
       console.error("Error saving booking:", error);
@@ -285,14 +286,14 @@ const BookingDialog = ({
                   maxLength={200}
                   aria-required="true"
                   aria-invalid={errors.guestName ? true : undefined}
-                  aria-describedby={errors.guestName ? "guestName-error" : undefined}
+                  aria-describedby={errors.guestName ? `${uid}-guestName-error` : undefined}
                 />
-                {errors.guestName ? <FieldError id="guestName-error">{errors.guestName}</FieldError> : null}
+                {errors.guestName ? <FieldError id={`${uid}-guestName-error`}>{errors.guestName}</FieldError> : null}
               </Field>
               <Field>
-                <FieldLabel htmlFor="guestEmail">{t("Guest Email")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-guestEmail`}>{t("Guest Email")}</FieldLabel>
                 <Input
-                  id="guestEmail"
+                  id={`${uid}-guestEmail`}
                   type="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
@@ -304,9 +305,9 @@ const BookingDialog = ({
 
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="guestPhone">{t("Guest Phone")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-guestPhone`}>{t("Guest Phone")}</FieldLabel>
                 <PhoneInput
-                  id="guestPhone"
+                  id={`${uid}-guestPhone`}
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                   placeholder={t("Enter guest phone")}
@@ -317,9 +318,9 @@ const BookingDialog = ({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="guestCountry">{t("Guest Country")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-guestCountry`}>{t("Guest Country")}</FieldLabel>
                 <CountryDropdown
-                  id="guestCountry"
+                  id={`${uid}-guestCountry`}
                   defaultValue={guestCountry}
                   onChange={(selectedCountry) =>
                     setGuestCountry(selectedCountry?.alpha3 || "")
@@ -331,9 +332,9 @@ const BookingDialog = ({
             </div>
 
             <Field>
-              <FieldLabel htmlFor="guestTaxId">{t("Guest Tax ID")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-guestTaxId`}>{t("Guest Tax ID")}</FieldLabel>
               <Input
-                id="guestTaxId"
+                id={`${uid}-guestTaxId`}
                 value={guestTaxId}
                 onChange={(e) => setGuestTaxId(e.target.value)}
                 placeholder={t("Enter guest tax ID (default: 000000000)")}
@@ -376,9 +377,9 @@ const BookingDialog = ({
 
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="numNights">{t("Nights")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-numNights`}>{t("Nights")}</FieldLabel>
                 <Input
-                  id="numNights"
+                  id={`${uid}-numNights`}
                   type="number"
                   min="1"
                   max="3650"
@@ -390,9 +391,9 @@ const BookingDialog = ({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="numGuests">{t("Number of Guests")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-numGuests`}>{t("Number of Guests")}</FieldLabel>
                 <Input
-                  id="numGuests"
+                  id={`${uid}-numGuests`}
                   type="number"
                   min="1"
                   max="100"
@@ -408,20 +409,20 @@ const BookingDialog = ({
         <FieldSection title={t("Payment")}>
             <div className="grid gap-4 grid-cols-2">
 <Field>
-                <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-currency`}>{t("Currency")}</FieldLabel>
                 <CurrencySelect
                   value={currency ?? undefined}
                   onValueChange={setCurrency}
-                  id="currency"
+                  id={`${uid}-currency`}
                 />
               </Field>
             </div>
 
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="totalPrice">{t("Total Paid by Guest")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-totalPrice`}>{t("Total Paid by Guest")}</FieldLabel>
                 <MoneyInput
-                  id="totalPrice"
+                  id={`${uid}-totalPrice`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -432,9 +433,9 @@ const BookingDialog = ({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="touristTax">{touristTaxLabel}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-touristTax`}>{touristTaxLabel}</FieldLabel>
                 <MoneyInput
-                  id="touristTax"
+                  id={`${uid}-touristTax`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -448,11 +449,11 @@ const BookingDialog = ({
 
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="guestServiceFee">
+                <FieldLabel htmlFor={`${uid}-guestServiceFee`}>
                   {t("Guest Service Fee")}
                 </FieldLabel>
                 <MoneyInput
-                  id="guestServiceFee"
+                  id={`${uid}-guestServiceFee`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -463,9 +464,9 @@ const BookingDialog = ({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="hostServiceFee">{t("Host Service Fee")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-hostServiceFee`}>{t("Host Service Fee")}</FieldLabel>
                 <MoneyInput
-                  id="hostServiceFee"
+                  id={`${uid}-hostServiceFee`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -479,9 +480,9 @@ const BookingDialog = ({
 
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="grossRevenue">{t("Gross Revenue")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-grossRevenue`}>{t("Gross Revenue")}</FieldLabel>
                 <MoneyInput
-                  id="grossRevenue"
+                  id={`${uid}-grossRevenue`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -492,9 +493,9 @@ const BookingDialog = ({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="netAmount">{t("Host Earnings")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-netAmount`}>{t("Host Earnings")}</FieldLabel>
                 <MoneyInput
-                  id="netAmount"
+                  id={`${uid}-netAmount`}
                   currencyCode={currency}
                   min="0"
                   max="99999999.99"
@@ -510,9 +511,9 @@ const BookingDialog = ({
         <FieldSection title={t("Listing")}>
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="propertyName">{t("Listing Name")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-propertyName`}>{t("Listing Name")}</FieldLabel>
                 <Input
-                  id="propertyName"
+                  id={`${uid}-propertyName`}
                   value={propertyName}
                   onChange={(e) => setPropertyName(e.target.value)}
                   placeholder={t("Enter listing name")}
@@ -520,12 +521,12 @@ const BookingDialog = ({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="platform">{t("Platform")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-platform`}>{t("Platform")}</FieldLabel>
                 <Select
                   value={platform}
                   onValueChange={setPlatform}
                 >
-                  <SelectTrigger id="platform">
+                  <SelectTrigger id={`${uid}-platform`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -539,9 +540,9 @@ const BookingDialog = ({
             </div>
 
             <Field>
-              <FieldLabel htmlFor="bookingId">{t("Booking ID")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-bookingId`}>{t("Booking ID")}</FieldLabel>
               <Input
-                id="bookingId"
+                id={`${uid}-bookingId`}
                 value={platformBookingId}
                 onChange={(e) => setPlatformBookingId(e.target.value)}
                 placeholder={t("Enter booking ID")}

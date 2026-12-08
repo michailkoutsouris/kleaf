@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -10,7 +10,7 @@ import { t } from "@/lib/i18n";
 
 interface SaveReportDialogProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   defaultName: string;
   isEditing: boolean;
   saving: boolean;
@@ -23,13 +23,14 @@ interface SaveReportDialogProps {
  *  before saving. */
 export function SaveReportDialog({
   open,
-  onOpenChange,
+  onClose,
   defaultName,
   isEditing,
   saving,
   summary,
   onSave,
 }: SaveReportDialogProps) {
+  const uid = useId();
   const [name, setName] = useState(defaultName);
   // Shown under the name once a save is refused for it, and cleared as it is typed.
   const [error, setError] = useState<string>();
@@ -54,19 +55,19 @@ export function SaveReportDialog({
   return (
     <FormDialogShell
       open={open}
-      onClose={() => onOpenChange(false)}
+      onClose={onClose}
       title={isEditing ? t("Update report") : t("Save report")}
       
     >
       <div>
         <div className="grid gap-5">
         <Field>
-          <FieldLabel htmlFor="report-name">
+          <FieldLabel htmlFor={`${uid}-report-name`}>
             {t("Report name")} <span className="kleaf-dialog-required">*</span>
           </FieldLabel>
           <Input
             ref={input}
-            id="report-name"
+            id={`${uid}-report-name`}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -76,15 +77,15 @@ export function SaveReportDialog({
             autoFocus
             aria-required="true"
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "report-name-error" : undefined}
+            aria-describedby={error ? `${uid}-report-name-error` : undefined}
           />
-          {error && <FieldError id="report-name-error">{error}</FieldError>}
+          {error && <FieldError id={`${uid}-report-name-error`}>{error}</FieldError>}
         </Field>
         {/* What the saved report will hold. */}
         <FactList items={summary} />
         </div>
         <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             <XIcon />
             {t("Cancel")}
           </Button>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
@@ -62,6 +62,7 @@ const MarkSoldDialog = ({
   customers,
   onSold,
 }: MarkSoldDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -188,7 +189,7 @@ const MarkSoldDialog = ({
         <CustomerDialog
           open
           onClose={close}
-          onUpdate={(created?: Customer) => {
+          onSaved={(created?: Customer) => {
             if (!created) return;
             setExtraCustomers((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]));
             setCustomerId(created.id);
@@ -225,17 +226,15 @@ const MarkSoldDialog = ({
           </FormDialogFooter>
         </>
       ) : (
-        // Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-        // resets a value whose option has not loaded yet (the listing's tax group).
         <div>
           <FieldSection title={t("Sale")}>
             <div className="grid gap-4 grid-cols-2">
               <Field name="mark-sold-customer">
-                <FieldLabel htmlFor="mark-sold-customer">
+                <FieldLabel htmlFor={`${uid}-mark-sold-customer`}>
                   {t("Sold To")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <EntityPicker
-                  id="mark-sold-customer"
+                  id={`${uid}-mark-sold-customer`}
                   invalid={customerError}
                   describedBy={customerError ? "mark-sold-customer-error" : undefined}
                   options={customerOptions}
@@ -252,11 +251,11 @@ const MarkSoldDialog = ({
                 {customerError ? <FieldError id="mark-sold-customer-error">{t("Customer is required")}</FieldError> : null}
               </Field>
               <Field>
-                <FieldLabel htmlFor="mark-sold-price">
+                <FieldLabel htmlFor={`${uid}-mark-sold-price`}>
                   {t("Sold Price")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <MoneyInput
-                  id="mark-sold-price"
+                  id={`${uid}-mark-sold-price`}
                   currencyCode={currencyCode}
                   min="0"
                   step="0.01"
@@ -278,9 +277,9 @@ const MarkSoldDialog = ({
           <FieldSection title={t("Invoice")}>
             <div className="grid gap-4 grid-cols-3">
               <Field>
-                <FieldLabel htmlFor="mark-sold-payment">{t("Payment Method")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-mark-sold-payment`}>{t("Payment Method")}</FieldLabel>
                 <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
-                  <SelectTrigger id="mark-sold-payment">
+                  <SelectTrigger id={`${uid}-mark-sold-payment`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -292,9 +291,9 @@ const MarkSoldDialog = ({
                 </Select>
               </Field>
               <Field>
-                <FieldLabel htmlFor="mark-sold-language">{t("Invoice language")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-mark-sold-language`}>{t("Invoice language")}</FieldLabel>
                 <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-                  <SelectTrigger id="mark-sold-language">
+                  <SelectTrigger id={`${uid}-mark-sold-language`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -307,9 +306,9 @@ const MarkSoldDialog = ({
                 </Select>
               </Field>
               <Field>
-                <FieldLabel htmlFor="mark-sold-tax-group">{t("Tax group")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-mark-sold-tax-group`}>{t("Tax group")}</FieldLabel>
                 <TaxGroupSelect
-                  id="mark-sold-tax-group"
+                  id={`${uid}-mark-sold-tax-group`}
                   value={taxGroupId}
                   onChange={setTaxGroupId}
                   inheritLabel={`${t("Automatic")}: ${groupLabel(
@@ -319,9 +318,9 @@ const MarkSoldDialog = ({
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="mark-sold-notes">{t("Invoice notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-mark-sold-notes`}>{t("Invoice notes")}</FieldLabel>
               <Textarea
-                id="mark-sold-notes"
+                id={`${uid}-mark-sold-notes`}
                 rows={2}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}

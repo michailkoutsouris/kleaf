@@ -51,7 +51,7 @@ describe("CustomerDialog local-first submit", () => {
     setBusinessCountry("DE");
     saveCustomerMock.mockResolvedValue({ id: "CUS-DE0001" });
 
-    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await user.type(screen.getByLabelText(/full name/i), "Jonas Beispiel");
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
@@ -84,8 +84,8 @@ describe("CustomerDialog local-first submit", () => {
     };
 
     // As on the customers page: the dialog is there closed, then opens on a customer.
-    const { rerender } = render(<CustomerDialog open={false} onClose={vi.fn()} onUpdate={vi.fn()} />);
-    rerender(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} customer={customer} />);
+    const { rerender } = render(<CustomerDialog open={false} onClose={vi.fn()} onSaved={vi.fn()} />);
+    rerender(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} customer={customer} />);
 
     expect(await screen.findByLabelText("Phone")).toHaveValue("+306900005281");
     await user.click(screen.getByRole("button", { name: /update customer/i }));
@@ -98,7 +98,7 @@ describe("CustomerDialog local-first submit", () => {
     const user = userEvent.setup();
     saveCustomerMock.mockResolvedValue({ id: "CUS-000001" });
 
-    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await user.type(screen.getByLabelText("Email"), "not-an-address");
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
@@ -130,7 +130,7 @@ describe("CustomerDialog local-first submit", () => {
       <CustomerDialog
         open
         onClose={onClose}
-        onUpdate={vi.fn()}
+        onSaved={vi.fn()}
       />,
     );
 
@@ -161,7 +161,7 @@ describe("CustomerDialog local-first submit", () => {
   it("marks a customer tax-exempt by giving them an exempt tax group, else leaves each item's group", async () => {
     const user = userEvent.setup();
     saveCustomerMock.mockResolvedValue({ id: "CUS-EXPORT1", full_name: "Exporter" });
-    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/full name/i), "Exporter");
     const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
@@ -183,7 +183,7 @@ describe("CustomerDialog local-first submit", () => {
       <CustomerDialog
         open
         onClose={vi.fn()}
-        onUpdate={vi.fn()}
+        onSaved={vi.fn()}
         customer={{
           id: "CUS-EDIT1",
           store_id: 0,
@@ -222,7 +222,7 @@ describe("CustomerDialog local-first submit", () => {
     vi.stubGlobal("fetch", fetchMock);
     saveCustomerMock.mockResolvedValue({ id: "CUS-TYPED001" });
 
-    render(<CustomerDialog open onClose={vi.fn()} onUpdate={vi.fn()} />);
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/full name/i), "Maria Example");
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Odos Ermou 42, 2nd floor");

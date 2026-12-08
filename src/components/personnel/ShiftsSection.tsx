@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,7 @@ export function ShiftsSection({
 }: {
   personnel: Personnel[];
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [anchor, setAnchor] = useState(() => new Date());
   const range = weekOf(anchor);
@@ -263,7 +264,7 @@ export function ShiftsSection({
             <div className="grid gap-4">
               <div className="grid gap-4 grid-cols-2">
                 <Field invalid={Boolean(errors.person)}>
-                  <FieldLabel htmlFor="shift-person">
+                  <FieldLabel htmlFor={`${uid}-shift-person`}>
                     {t("Person")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Select
@@ -273,7 +274,7 @@ export function ShiftsSection({
                       setErrors((current) => ({ ...current, person: undefined }));
                     }}
                   >
-                    <SelectTrigger id="shift-person">
+                    <SelectTrigger id={`${uid}-shift-person`}>
                       <SelectValue placeholder={t("Select person")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -287,11 +288,11 @@ export function ShiftsSection({
                   {errors.person ? <FieldError>{errors.person}</FieldError> : null}
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="shift-date">
+                  <FieldLabel htmlFor={`${uid}-shift-date`}>
                     {t("Date")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <DatePickerField
-                    id="shift-date"
+                    id={`${uid}-shift-date`}
                     valueType="string"
                     value={dialog.date}
                     onChange={(date) => {
@@ -307,41 +308,41 @@ export function ShiftsSection({
               </div>
               <div className="grid gap-4 grid-cols-3">
                 <Field>
-                  <FieldLabel htmlFor="shift-start">{t("Start")}</FieldLabel>
+                  <FieldLabel htmlFor={`${uid}-shift-start`}>{t("Start")}</FieldLabel>
                   <TimePickerField
-                    id="shift-start"
+                    id={`${uid}-shift-start`}
                     value={dialog.startTime}
                     onChange={(startTime) => setDialog((d) => (d ? { ...d, startTime } : d))}
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="shift-end">{t("End")}</FieldLabel>
+                  <FieldLabel htmlFor={`${uid}-shift-end`}>{t("End")}</FieldLabel>
                   <TimePickerField
-                    id="shift-end"
+                    id={`${uid}-shift-end`}
                     value={dialog.endTime}
                     onChange={(endTime) => setDialog((d) => (d ? { ...d, endTime } : d))}
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="shift-break">{t("Break (min)")}</FieldLabel>
+                  <FieldLabel htmlFor={`${uid}-shift-break`}>{t("Break (min)")}</FieldLabel>
                   <Input
-                    id="shift-break"
+                    id={`${uid}-shift-break`}
                     type="number"
                     min={0}
                     max={720}
                     value={dialog.breakMinutes}
                     onChange={(e) => setDialog((d) => (d ? { ...d, breakMinutes: e.target.value } : d))}
-                    aria-describedby="shift-hours-hint"
+                    aria-describedby={`${uid}-shift-hours-hint`}
                   />
                 </Field>
               </div>
-              <FieldHint id="shift-hours-hint">
+              <FieldHint id={`${uid}-shift-hours-hint`}>
                 {t("Worked hours are computed from start/end minus the break.")}
               </FieldHint>
               <Field>
-                <FieldLabel htmlFor="shift-notes">{t("Notes")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-shift-notes`}>{t("Notes")}</FieldLabel>
                 <Input
-                  id="shift-notes"
+                  id={`${uid}-shift-notes`}
                   value={dialog.notes}
                   onChange={(e) => setDialog((d) => (d ? { ...d, notes: e.target.value } : d))}
                 />

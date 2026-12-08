@@ -108,7 +108,7 @@ describe("CustomerSaleDialog", () => {
       <CustomerSaleDialog
         open
         onClose={vi.fn()}
-        onSave={vi.fn()}
+        onSaved={vi.fn()}
       />,
     );
 
@@ -152,7 +152,7 @@ describe("CustomerSaleDialog editing", () => {
       <CustomerSaleDialog
         open
         onClose={vi.fn()}
-        onSave={vi.fn()}
+        onSaved={vi.fn()}
         sale={{
           id: "SAL-AAAA1111",
           customerId: "CUS-AAAA1111",
@@ -182,7 +182,7 @@ describe("CustomerSaleDialog validation", () => {
     getCustomers.mockResolvedValue([]);
     getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     saveCustomerSale.mockClear();
-    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     const quantity = await screen.findByRole("spinbutton", { name: /Quantity/ });
     await user.clear(quantity);
@@ -229,7 +229,7 @@ describe("CustomerSaleDialog taxes", () => {
     getCustomers.mockResolvedValue([]);
     getCatalogItems.mockResolvedValue([widget]);
     saveCustomerSale.mockResolvedValue(undefined);
-    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     const taxGroup = await openTaxGroup(user);
     // 11.20 with GST 5% + PST 7% included: 1.20 of tax.
@@ -260,7 +260,7 @@ describe("CustomerSaleDialog taxes", () => {
     const user = userEvent.setup();
     getCustomers.mockResolvedValue([{ id: "CUS-EXPORT01", full_name: "Exporter", tax_group_id: "exempt" }]);
     getCatalogItems.mockResolvedValue([widget]);
-    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await openTaxGroup(user);
     await user.click(screen.getByRole("combobox", { name: "Customer" }));
@@ -274,7 +274,7 @@ describe("CustomerSaleDialog taxes", () => {
     const user = userEvent.setup();
     getCustomers.mockResolvedValue([{ id: "CUS-TRADE001", full_name: "Trade buyer" }]);
     getCatalogItems.mockResolvedValue([widget]);
-    render(<CustomerSaleDialog open onClose={vi.fn()} onSave={vi.fn()} />);
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await openTaxGroup(user);
     expect(amountBeside("Line total")).toHaveTextContent("€11.20");

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -113,6 +113,7 @@ const CatalogItemDialog = ({
   onClose,
   onSubmit,
 }: CatalogItemDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings } = useTaxSettings();
@@ -349,7 +350,7 @@ const CatalogItemDialog = ({
           label: t("New inventory item"),
           icon: OPERATION_MODULE_ICONS.inventory,
           render: ({ close }) => (
-            <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onUpdate={(created) => created && refreshLists()} />
+            <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={(created) => created && refreshLists()} />
           ),
         } satisfies SidecarAction]
       : []),
@@ -358,7 +359,7 @@ const CatalogItemDialog = ({
           id: "supplier",
           label: t("New supplier"),
           icon: OPERATION_MODULE_ICONS["suppliers-orders"],
-          render: ({ close }) => <SupplierDialog open onClose={close} onUpdate={(created) => created && refreshLists()} />,
+          render: ({ close }) => <SupplierDialog open onClose={close} onSaved={(created) => created && refreshLists()} />,
         } satisfies SidecarAction]
       : []),
     {
@@ -383,8 +384,6 @@ const CatalogItemDialog = ({
       size="3xl"
       title={headerTitle}
     >
-      {/* Not a <form>: the sections below hold their own buttons and fields
-          that save on their own; the shell wires Enter to the footer. */}
       <div>
         <FieldSection title={t("Details")}>
           {isManagedFromInventory ? (
@@ -406,20 +405,20 @@ const CatalogItemDialog = ({
               disabled={isManagedFromInventory}
               aria-required="true"
               aria-invalid={errors.customName ? true : undefined}
-              aria-describedby={errors.customName ? "customName-error" : undefined}
+              aria-describedby={errors.customName ? `${uid}-customName-error` : undefined}
             />
-            {errors.customName && <FieldError id="customName-error">{errors.customName}</FieldError>}
+            {errors.customName && <FieldError id={`${uid}-customName-error`}>{errors.customName}</FieldError>}
           </Field>
 
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="itemType">{t("Item type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-itemType`}>{t("Item type")}</FieldLabel>
               <Select
                 value={itemType}
                 onValueChange={(value: ProductServiceItemType) => setItemType(value)}
                 disabled={isManagedFromInventory}
               >
-                <SelectTrigger id="itemType">
+                <SelectTrigger id={`${uid}-itemType`}>
                   <SelectValue placeholder={t("Select item type")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -466,9 +465,9 @@ const CatalogItemDialog = ({
                 }
                 disabled={isManagedFromInventory}
                 aria-invalid={errors.defaultPrice ? true : undefined}
-                aria-describedby={errors.defaultPrice ? "defaultPrice-error" : undefined}
+                aria-describedby={errors.defaultPrice ? `${uid}-defaultPrice-error` : undefined}
               />
-              {errors.defaultPrice && <FieldError id="defaultPrice-error">{errors.defaultPrice}</FieldError>}
+              {errors.defaultPrice && <FieldError id={`${uid}-defaultPrice-error`}>{errors.defaultPrice}</FieldError>}
             </Field>
             <Field>
               <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
@@ -484,7 +483,7 @@ const CatalogItemDialog = ({
           <LocationSelect
             value={locationId}
             onChange={setLocationId}
-            id="catalog-item-location"
+            id={`${uid}-catalog-item-location`}
             disabled={isManagedFromInventory}
             showQuickAdd={false}
           />
@@ -528,12 +527,12 @@ const CatalogItemDialog = ({
         {showProduction ? (
           <FieldSection title={t("Production")}>
             <FieldToggle
-              htmlFor="isMadeInHouse"
+              htmlFor={`${uid}-isMadeInHouse`}
               label={t("Made in house")}
               description={t("Enable this if sales should consume inventory components instead of finished stock.")}
             >
               <Switch
-                id="isMadeInHouse"
+                id={`${uid}-isMadeInHouse`}
                 checked={isMadeInHouse}
                 onCheckedChange={setIsMadeInHouse}
               />

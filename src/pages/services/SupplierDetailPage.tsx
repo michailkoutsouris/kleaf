@@ -597,14 +597,13 @@ const SupplierDetailPage = () => {
           open={dialogOpen}
           onClose={handleCloseDialog}
           supplier={supplier}
-          onUpdate={() => {}}
         />
       ) : null}
 
       {supplier ? (
         <ProfileAvatarEditorDialog
           open={avatarDialogOpen}
-          onOpenChange={setAvatarDialogOpen}
+          onClose={() => setAvatarDialogOpen(false)}
           title={t("Profile photo")}
           localImage={{ kind: "supplier", id: supplier.id }}
           onSave={async (image, localImageUrl) => {

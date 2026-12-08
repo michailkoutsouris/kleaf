@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ interface CoreSupplierDialogProps {
   onClose: () => void;
   /** Receives the created/updated supplier so callers (sidecar quick-add) can
    *  flow it back into a host form. */
-  onSaved: (supplier?: Supplier) => void;
+  onSaved?: (supplier?: Supplier) => void;
   supplier?: Supplier;
 }
 
@@ -29,6 +29,7 @@ const CoreSupplierDialog = ({
   onSaved,
   supplier,
 }: CoreSupplierDialogProps) => {
+  const uid = useId();
   const { toast } = useToast();
   const isEditMode = Boolean(supplier);
 
@@ -112,7 +113,7 @@ const CoreSupplierDialog = ({
           description: t("The supplier has been updated successfully."),
           actions: [toastLinks.supplier(String(savedSupplier.id))],
         });
-        onSaved(savedSupplier);
+        onSaved?.(savedSupplier);
         onClose();
       } catch (error) {
         console.error("Error updating supplier:", error);
@@ -160,7 +161,7 @@ const CoreSupplierDialog = ({
         description: t("The supplier has been created successfully."),
         actions: [toastLinks.supplier(String(savedSupplier.id))],
       });
-      onSaved(savedSupplier);
+      onSaved?.(savedSupplier);
       onClose();
     } catch (error) {
       console.error("Error creating supplier:", error);
@@ -185,11 +186,11 @@ const CoreSupplierDialog = ({
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="name">
-              <FieldLabel htmlFor="coreSupplierName">
+              <FieldLabel htmlFor={`${uid}-coreSupplierName`}>
                 {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="coreSupplierName"
+                id={`${uid}-coreSupplierName`}
                 value={name}
                 onChange={(event) => {
                   setName(event.target.value);
@@ -200,17 +201,17 @@ const CoreSupplierDialog = ({
                 disabled={isEditMode}
                 aria-required="true"
                 aria-invalid={errors.name ? true : undefined}
-                aria-describedby={errors.name ? "coreSupplierName-error" : undefined}
+                aria-describedby={errors.name ? `${uid}-coreSupplierName-error` : undefined}
               />
-              {errors.name && <FieldError id="coreSupplierName-error">{errors.name}</FieldError>}
+              {errors.name && <FieldError id={`${uid}-coreSupplierName-error`}>{errors.name}</FieldError>}
             </Field>
 
             <Field name="taxId">
-              <FieldLabel htmlFor="coreSupplierTaxId">
+              <FieldLabel htmlFor={`${uid}-coreSupplierTaxId`}>
                 {t("Tax ID")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="coreSupplierTaxId"
+                id={`${uid}-coreSupplierTaxId`}
                 value={taxId}
                 onChange={(event) => {
                   setTaxId(event.target.value);
@@ -221,9 +222,9 @@ const CoreSupplierDialog = ({
                 disabled={isEditMode}
                 aria-required="true"
                 aria-invalid={errors.taxId ? true : undefined}
-                aria-describedby={errors.taxId ? "coreSupplierTaxId-error" : undefined}
+                aria-describedby={errors.taxId ? `${uid}-coreSupplierTaxId-error` : undefined}
               />
-              {errors.taxId && <FieldError id="coreSupplierTaxId-error">{errors.taxId}</FieldError>}
+              {errors.taxId && <FieldError id={`${uid}-coreSupplierTaxId-error`}>{errors.taxId}</FieldError>}
             </Field>
           </div>
         </FieldSection>
@@ -231,11 +232,11 @@ const CoreSupplierDialog = ({
         <FieldSection title={t("Contact Details")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="coreSupplierPhone">
+              <FieldLabel htmlFor={`${uid}-coreSupplierPhone`}>
                 {t("Phone")}
               </FieldLabel>
               <PhoneInput
-                id="coreSupplierPhone"
+                id={`${uid}-coreSupplierPhone`}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder={t("Phone number")}
@@ -244,9 +245,9 @@ const CoreSupplierDialog = ({
             </Field>
 
             <Field name="email">
-              <FieldLabel htmlFor="coreSupplierEmail">{t("Email")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-coreSupplierEmail`}>{t("Email")}</FieldLabel>
               <Input
-                id="coreSupplierEmail"
+                id={`${uid}-coreSupplierEmail`}
                 type="email"
                 value={email}
                 onChange={(event) => {
@@ -256,9 +257,9 @@ const CoreSupplierDialog = ({
                 placeholder={t("Enter email address")}
                 maxLength={255}
                 aria-invalid={errors.email ? true : undefined}
-                aria-describedby={errors.email ? "coreSupplierEmail-error" : undefined}
+                aria-describedby={errors.email ? `${uid}-coreSupplierEmail-error` : undefined}
               />
-              {errors.email && <FieldError id="coreSupplierEmail-error">{errors.email}</FieldError>}
+              {errors.email && <FieldError id={`${uid}-coreSupplierEmail-error`}>{errors.email}</FieldError>}
             </Field>
           </div>
         </FieldSection>

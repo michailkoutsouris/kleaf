@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
@@ -47,7 +47,7 @@ interface SupplierDialogProps {
   supplier?: InventorySupplier;
   /** Receives the created/updated supplier so callers (sidecar quick-add) can
    *  flow it back into a host form. */
-  onUpdate: (supplier?: InventorySupplier) => void;
+  onSaved?: (supplier?: InventorySupplier) => void;
 }
 
 const SUPPLIER_TYPES: InventorySupplierType[] = [
@@ -88,8 +88,9 @@ const SupplierDialog = ({
   open,
   onClose,
   supplier,
-  onUpdate,
+  onSaved,
 }: SupplierDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
@@ -354,7 +355,7 @@ const SupplierDialog = ({
           actions: [toastLinks.supplier(savedSupplier.id)],
       });
 
-      onUpdate(savedSupplier);
+      onSaved?.(savedSupplier);
       onClose();
     } catch (error) {
       toast({
@@ -423,9 +424,9 @@ const SupplierDialog = ({
                 maxLength={100}
                 aria-required="true"
                 aria-invalid={nameError ? true : undefined}
-                aria-describedby={nameError ? "name-error" : undefined}
+                aria-describedby={nameError ? `${uid}-name-error` : undefined}
               />
-              {nameError && <FieldError id="name-error">{nameError}</FieldError>}
+              {nameError && <FieldError id={`${uid}-name-error`}>{nameError}</FieldError>}
             </Field>
 
             <Field>
@@ -450,9 +451,9 @@ const SupplierDialog = ({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="legalName">{t("Legal Name")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-legalName`}>{t("Legal Name")}</FieldLabel>
             <Input
-              id="legalName"
+              id={`${uid}-legalName`}
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
               placeholder={t("Enter legal/registered name if different")}
@@ -462,22 +463,22 @@ const SupplierDialog = ({
 
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-taxId`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
               <Input
-                id="taxId"
+                id={`${uid}-taxId`}
                 value={taxId}
                 onChange={(e) => setTaxId(e.target.value)}
                 placeholder={t("Enter tax ID")}
                 maxLength={30}
-                aria-describedby={taxIdHint ? "taxId-warning" : undefined}
+                aria-describedby={taxIdHint ? `${uid}-taxId-warning` : undefined}
               />
-              {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
+              {taxIdHint && <FieldWarning id={`${uid}-taxId-warning`}>{taxIdHint}</FieldWarning>}
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
               <Input
-                id="taxOffice"
+                id={`${uid}-taxOffice`}
                 value={taxOffice}
                 onChange={(e) => setTaxOffice(e.target.value)}
                 placeholder={t("Enter tax office")}
@@ -502,9 +503,9 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="website">{t("Website")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-website`}>{t("Website")}</FieldLabel>
               <Input
-                id="website"
+                id={`${uid}-website`}
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
@@ -699,9 +700,9 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="creditLimit">{t("Credit Limit")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-creditLimit`}>{t("Credit Limit")}</FieldLabel>
               <MoneyInput
-                id="creditLimit"
+                id={`${uid}-creditLimit`}
                 currencyCode={currency}
                 min={0}
                 max="99999999.99"
@@ -713,18 +714,18 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-currency`}>{t("Currency")}</FieldLabel>
               <CurrencySelect
-                id="currency"
+                id={`${uid}-currency`}
                 value={currency ?? undefined}
                 onValueChange={setCurrency}
               />
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="bankName">{t("Bank Name")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-bankName`}>{t("Bank Name")}</FieldLabel>
               <Input
-                id="bankName"
+                id={`${uid}-bankName`}
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
                 placeholder={t("Enter bank name")}
@@ -733,9 +734,9 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="bankIban">{t("IBAN")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-bankIban`}>{t("IBAN")}</FieldLabel>
               <Input
-                id="bankIban"
+                id={`${uid}-bankIban`}
                 value={bankIban}
                 onChange={(e) => setBankIban(e.target.value.toUpperCase())}
                 placeholder={t("Enter IBAN")}
@@ -752,9 +753,9 @@ const SupplierDialog = ({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
             <Textarea
-              id="notes"
+              id={`${uid}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("Enter any additional notes")}

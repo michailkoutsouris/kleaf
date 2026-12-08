@@ -260,11 +260,11 @@ const ProductComponentsManager = ({
   const grossProfit = product.defaultPrice - totalComponentCost;
 
   return (
-    // The fields here save on their own: Enter must not reach the dialog's Save.
+    // The fields here save on their own: a handled Enter tells the dialog's keys to leave Save alone.
     <div
       className="space-y-4"
       onKeyDown={(event) => {
-        if (event.key === "Enter") event.stopPropagation();
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
       }}
     >
       <Field>

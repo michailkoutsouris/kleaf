@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -39,16 +40,17 @@ export default function CatalogManualTemplateFields({
   itemTypeOptions = ["product", "service", "bundle"],
   variant = "all",
 }: CatalogManualTemplateFieldsProps) {
+  const uid = useId();
   const categoryFields = (
     <div className="grid gap-4 grid-cols-2">
       <Field>
         <FieldLabel
-          htmlFor="manualCategoryCode"
+          htmlFor={`${uid}-manualCategoryCode`}
         >
           {t("Category code (ΚΑΔ)")}
         </FieldLabel>
         <Input
-          id="manualCategoryCode"
+          id={`${uid}-manualCategoryCode`}
           value={state.categoryCode}
           onChange={(event) => onChange("categoryCode", event.target.value)}
           placeholder={t("e.g. 5610")}
@@ -57,12 +59,12 @@ export default function CatalogManualTemplateFields({
       </Field>
       <Field>
         <FieldLabel
-          htmlFor="manualCategoryLabel"
+          htmlFor={`${uid}-manualCategoryLabel`}
         >
           {t("Category label")}
         </FieldLabel>
         <Input
-          id="manualCategoryLabel"
+          id={`${uid}-manualCategoryLabel`}
           value={state.categoryLabel}
           onChange={(event) => onChange("categoryLabel", event.target.value)}
           placeholder={t("Short description of the activity")}
@@ -77,12 +79,12 @@ export default function CatalogManualTemplateFields({
       <div className="grid gap-4 grid-cols-2">
         <Field>
           <FieldLabel
-            htmlFor="manualTemplateName"
+            htmlFor={`${uid}-manualTemplateName`}
           >
             {t("Template name (official)")}
           </FieldLabel>
           <Input
-            id="manualTemplateName"
+            id={`${uid}-manualTemplateName`}
             value={state.templateName}
             onChange={(event) => onChange("templateName", event.target.value)}
             placeholder={t("Official template name")}
@@ -91,12 +93,12 @@ export default function CatalogManualTemplateFields({
         </Field>
         {variant === "all" ? (
           <Field>
-            <FieldLabel htmlFor="manualItemType">{t("Item type")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-manualItemType`}>{t("Item type")}</FieldLabel>
             <Select
               value={state.itemType}
               onValueChange={(value: ProductServiceItemType) => onChange("itemType", value)}
             >
-              <SelectTrigger id="manualItemType">
+              <SelectTrigger id={`${uid}-manualItemType`}>
                 <SelectValue placeholder={t("Select item type")} />
               </SelectTrigger>
               <SelectContent>
@@ -112,12 +114,12 @@ export default function CatalogManualTemplateFields({
       </div>
       <Field>
         <FieldLabel
-          htmlFor="manualDescription"
+          htmlFor={`${uid}-manualDescription`}
         >
           {t("Template description (optional)")}
         </FieldLabel>
         <Textarea
-          id="manualDescription"
+          id={`${uid}-manualDescription`}
           value={state.description}
           onChange={(event) => onChange("description", event.target.value)}
           placeholder={t("This appears in bookkeeping exports only.")}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 
 import CoreSupplierDialog from "@/components/bills/CoreSupplierDialog";
 import { paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
@@ -46,6 +46,7 @@ interface BillDialogProps {
 }
 
 const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
+  const uid = useId();
   const [supplierId, setSupplierId] = useState("");
   // Suppliers created via the sidecar quick-add, merged into the dropdown.
   const [extraSuppliers, setExtraSuppliers] = useState<Supplier[]>([]);
@@ -201,8 +202,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       size="2xl"
       title={bill ? t("Edit Bill") : t("Add Bill")}
     >
-      {/* Not a <form>: the supplier options can load after the dialog opens, and a
-          form's native mirror of the select would reset the saved supplier. */}
       <div>
         <FieldSection title={t("Details")}>
           <Field name="supplier">
@@ -218,7 +217,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
                 id="supplier"
                 aria-required="true"
                 aria-invalid={errors.supplier ? true : undefined}
-                aria-describedby={errors.supplier ? "supplier-error" : undefined}
+                aria-describedby={errors.supplier ? `${uid}-supplier-error` : undefined}
               >
                 <SelectValue placeholder={t("Select supplier")} />
               </SelectTrigger>
@@ -233,13 +232,13 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
                 ))}
               </SelectContent>
             </Select>
-            {errors.supplier && <FieldError id="supplier-error">{errors.supplier}</FieldError>}
+            {errors.supplier && <FieldError id={`${uid}-supplier-error`}>{errors.supplier}</FieldError>}
           </Field>
           {bill?.hasItemLines ? null : (
             <Field>
-              <FieldLabel htmlFor="bill-name">{t("Name")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-bill-name`}>{t("Name")}</FieldLabel>
               <Input
-                id="bill-name"
+                id={`${uid}-bill-name`}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t("e.g. Office rent")}
@@ -251,9 +250,9 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
         <FieldSection title={t("Amount")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="amount">
-              <FieldLabel htmlFor="amount">{t("Amount")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+              <FieldLabel htmlFor={`${uid}-amount`}>{t("Amount")} <span className="kleaf-dialog-required">*</span></FieldLabel>
               <MoneyInput
-                id="amount"
+                id={`${uid}-amount`}
                 currencyCode={organizationCurrency}
                 value={amount}
                 onChange={(event) => {
@@ -265,9 +264,9 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
                 disabled={Boolean(bill?.hasItemLines)}
                 aria-required="true"
                 aria-invalid={errors.amount ? true : undefined}
-                aria-describedby={errors.amount ? "amount-error" : bill?.hasItemLines ? "amount-help" : undefined}
+                aria-describedby={errors.amount ? `${uid}-amount-error` : bill?.hasItemLines ? `${uid}-amount-help` : undefined}
               />
-              {errors.amount && <FieldError id="amount-error">{errors.amount}</FieldError>}
+              {errors.amount && <FieldError id={`${uid}-amount-error`}>{errors.amount}</FieldError>}
             </Field>
 
             <Field name="date">
@@ -286,7 +285,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
             </Field>
           </div>
           {bill?.hasItemLines ? (
-            <FieldHint id="amount-help">
+            <FieldHint id={`${uid}-amount-help`}>
               {t("Amount is managed from Suppliers & Orders for item-based orders.")}
             </FieldHint>
           ) : null}

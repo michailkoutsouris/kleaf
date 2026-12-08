@@ -101,9 +101,14 @@ export default tseslint.config(
           paths: [
             {
               name: "@/components/ui/dialog",
-              importNames: ["DialogContent", "DialogHeader", "DialogFooter"],
+              importNames: ["Dialog", "DialogTrigger", "DialogContent", "DialogHeader"],
               message:
-                "App dialogs go through FormDialogShell/FormDialogFooter (ui/form-dialog-shell.tsx) — they carry the universal header, scroll body, and footer spacing.",
+                "App dialogs go through FormDialogShell/FormDialogFooter (ui/form-dialog-shell.tsx), or ConfirmDialog for a confirm: the shell owns open/onClose, the size, the keyboard and the footer.",
+            },
+            {
+              name: "@/components/ui/dialog-sidecar",
+              importNames: ["DialogSidecarHost"],
+              message: "Pass quick-add actions to FormDialogShell's `quickAdd`; it hosts the sidecar itself.",
             },
           ],
           patterns: [

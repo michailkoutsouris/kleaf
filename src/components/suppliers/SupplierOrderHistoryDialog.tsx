@@ -38,7 +38,7 @@ import { formatMoney } from "@/shared/currency";
 
 interface SupplierOrderHistoryDialogProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   orders: PurchaseOrder[];
   supplier?: Pick<InventorySupplier, "currency" | "name"> | null;
 }
@@ -46,7 +46,7 @@ interface SupplierOrderHistoryDialogProps {
 /** A supplier's purchase orders as a record view: how many, what they come to, then the list. */
 function SupplierOrderHistoryDialog({
   open,
-  onOpenChange,
+  onClose,
   orders,
   supplier,
 }: SupplierOrderHistoryDialogProps) {
@@ -58,7 +58,7 @@ function SupplierOrderHistoryDialog({
   return (
     <FormDialogShell
       open={open}
-      onClose={() => onOpenChange(false)}
+      onClose={onClose}
       size="3xl"
       allowDismiss
       title={t("Purchase Orders")}
@@ -83,7 +83,7 @@ function SupplierOrderHistoryDialog({
         <SupplierOrdersTable orders={orders} supplierCurrency={supplier?.currency} />
       </div>
       <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <Button type="button" variant="outline" onClick={onClose}>
           <XIcon />
           {t("Close")}
         </Button>

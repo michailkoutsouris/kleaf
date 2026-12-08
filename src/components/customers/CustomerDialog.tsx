@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
@@ -37,7 +37,7 @@ interface CustomerDialogProps {
   customer?: Customer;
   /** Called after a successful save. The created/updated customer is passed so
    *  callers (e.g. the sidecar quick-add) can flow it back into a host form. */
-  onUpdate: (customer?: Customer) => void;
+  onSaved?: (customer?: Customer) => void;
   externalChange?: boolean;
 }
 
@@ -45,9 +45,10 @@ const CustomerDialog = ({
   open,
   onClose,
   customer,
-  onUpdate,
+  onSaved,
   externalChange,
 }: CustomerDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -229,7 +230,7 @@ const CustomerDialog = ({
         });
       }
 
-      onUpdate(savedCustomer);
+      onSaved?.(savedCustomer);
       markLocalFirstTiming("CustomerDialog close", {
         mode: customer ? "edit" : "create",
       });
@@ -294,17 +295,17 @@ const CustomerDialog = ({
                 maxLength={200}
                 aria-required="true"
                 aria-invalid={errors.fullName ? true : undefined}
-                aria-describedby={errors.fullName ? "fullName-error" : undefined}
+                aria-describedby={errors.fullName ? `${uid}-fullName-error` : undefined}
               />
-              {errors.fullName && <FieldError id="fullName-error">{errors.fullName}</FieldError>}
+              {errors.fullName && <FieldError id={`${uid}-fullName-error`}>{errors.fullName}</FieldError>}
             </Field>
           </div>
 
           {customerType === "business" && (
             <Field>
-              <FieldLabel htmlFor="companyName">{t("Company Name")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-companyName`}>{t("Company Name")}</FieldLabel>
               <Input
-                id="companyName"
+                id={`${uid}-companyName`}
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder={t("Enter company name")}
@@ -315,22 +316,22 @@ const CustomerDialog = ({
 
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-taxId`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
               <Input
-                id="taxId"
+                id={`${uid}-taxId`}
                 value={taxId}
                 onChange={(e) => setTaxId(e.target.value)}
                 placeholder={t("Enter tax ID")}
                 maxLength={30}
-                aria-describedby={taxIdHint ? "taxId-warning" : undefined}
+                aria-describedby={taxIdHint ? `${uid}-taxId-warning` : undefined}
               />
-              {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
+              {taxIdHint && <FieldWarning id={`${uid}-taxId-warning`}>{taxIdHint}</FieldWarning>}
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
               <Input
-                id="taxOffice"
+                id={`${uid}-taxOffice`}
                 value={taxOffice}
                 onChange={(e) => setTaxOffice(e.target.value)}
                 placeholder={t("Enter tax office")}
@@ -355,9 +356,9 @@ const CustomerDialog = ({
                 placeholder={t("Enter email address")}
                 maxLength={255}
                 aria-invalid={errors.email ? true : undefined}
-                aria-describedby={errors.email ? "email-error" : undefined}
+                aria-describedby={errors.email ? `${uid}-email-error` : undefined}
               />
-              {errors.email && <FieldError id="email-error">{errors.email}</FieldError>}
+              {errors.email && <FieldError id={`${uid}-email-error`}>{errors.email}</FieldError>}
             </Field>
 
             <Field>
@@ -391,12 +392,12 @@ const CustomerDialog = ({
         <FieldSection title={t("Pricing")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="priceListId">{t("Price list")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-priceListId`}>{t("Price list")}</FieldLabel>
               <Select
                 value={priceListId || "__none__"}
                 onValueChange={(v) => setPriceListId(v === "__none__" ? "" : v)}
               >
-                <SelectTrigger id="priceListId">
+                <SelectTrigger id={`${uid}-priceListId`}>
                   <SelectValue placeholder={t("Default prices")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -410,9 +411,9 @@ const CustomerDialog = ({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="creditLimit">{t("Credit limit")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-creditLimit`}>{t("Credit limit")}</FieldLabel>
               <MoneyInput
-                id="creditLimit"
+                id={`${uid}-creditLimit`}
                 inputMode="decimal"
                 value={creditLimit}
                 onChange={(e) => setCreditLimit(e.target.value)}
@@ -420,9 +421,9 @@ const CustomerDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="customerTaxGroupId">{t("Tax group")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-customerTaxGroupId`}>{t("Tax group")}</FieldLabel>
               <TaxGroupSelect
-                id="customerTaxGroupId"
+                id={`${uid}-customerTaxGroupId`}
                 value={taxGroupId}
                 onChange={setTaxGroupId}
                 inheritLabel={t("Each item's own tax group")}
@@ -454,13 +455,13 @@ const CustomerDialog = ({
 
             <Field className="flex-row items-center justify-between gap-3 rounded-md border border-border px-3 mt-[1.4375rem] h-[var(--control-h)]">
               <FieldLabel
-                htmlFor="marketingConsent"
+                htmlFor={`${uid}-marketingConsent`}
                 className="cursor-pointer"
               >
                 {t("Marketing Consent")}
               </FieldLabel>
               <Switch
-                id="marketingConsent"
+                id={`${uid}-marketingConsent`}
                 checked={marketingConsent}
                 onCheckedChange={setMarketingConsent}
               />
@@ -468,9 +469,9 @@ const CustomerDialog = ({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
             <Textarea
-              id="notes"
+              id={`${uid}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t(

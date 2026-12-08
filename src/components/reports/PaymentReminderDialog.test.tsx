@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
-import { Dialog } from "@/components/ui/dialog";
 import type { KleafDesktop } from "@/lib/desktop";
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
@@ -44,9 +43,7 @@ function renderDialog() {
     emailDraft: ReturnType<typeof vi.fn>;
   };
   render(
-    <Dialog open>
-      <PaymentReminderDialog customer={{ id: "CUS-ACME0001", name: "Acme" }} onClose={vi.fn()} api={api} />
-    </Dialog>,
+    <PaymentReminderDialog customer={{ id: "CUS-ACME0001", name: "Acme" }} onClose={vi.fn()} api={api} />,
   );
   return { api, fetchSpy };
 }

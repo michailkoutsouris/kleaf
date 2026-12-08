@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
@@ -55,7 +55,7 @@ interface InvoiceDraftDialogProps {
   /** Offers Save draft beside Issue. */
   allowDraft?: boolean;
   onConfirm: (values: InvoiceDraftValues) => Promise<InvoiceRecord>;
-  onCreated?: (invoice: InvoiceRecord) => void;
+  onSaved?: (invoice: InvoiceRecord) => void;
 }
 
 const InvoiceDraftDialog = ({
@@ -68,8 +68,9 @@ const InvoiceDraftDialog = ({
   documentKind,
   allowDraft = false,
   onConfirm,
-  onCreated,
+  onSaved,
 }: InvoiceDraftDialogProps) => {
+  const uid = useId();
   const navigate = useNavigate();
   const { toast } = useToast();
   // Which of the two saves is running: its button shows it.
@@ -123,7 +124,7 @@ const InvoiceDraftDialog = ({
         paymentMethod: requirePaymentMethod ? paymentMethod : undefined,
       });
       setCreatedInvoice(invoice);
-      onCreated?.(invoice);
+      onSaved?.(invoice);
       toast({
         title: draft ? t("Draft saved") : t("Invoice created"),
         description: draft
@@ -249,9 +250,9 @@ const InvoiceDraftDialog = ({
 
           <FieldSection title={t("Notes")}>
             <Field>
-              <FieldLabel htmlFor="invoice-draft-notes" className="sr-only">{t("Notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-invoice-draft-notes`} className="sr-only">{t("Notes")}</FieldLabel>
               <Textarea
-                id="invoice-draft-notes"
+                id={`${uid}-invoice-draft-notes`}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 rows={2}

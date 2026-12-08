@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ColorDot } from "@/components/ui/color-dot";
@@ -133,6 +133,7 @@ function CalendarFormDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [title, setTitle] = useState("");
   const [color, setColor] = useState(CUSTOM_CALENDAR_COLOR);
@@ -187,12 +188,12 @@ function CalendarFormDialog({
       <div>
         <div className="grid gap-4">
           <Field>
-            <FieldLabel htmlFor="local-calendar-title">
+            <FieldLabel htmlFor={`${uid}-local-calendar-title`}>
               {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
               ref={titleRef}
-              id="local-calendar-title"
+              id={`${uid}-local-calendar-title`}
               value={title}
               onChange={(event) => {
                 setTitle(event.target.value);
@@ -201,20 +202,20 @@ function CalendarFormDialog({
               maxLength={80}
               aria-required="true"
               aria-invalid={titleError ? true : undefined}
-              aria-describedby={titleError ? "local-calendar-title-error" : undefined}
+              aria-describedby={titleError ? `${uid}-local-calendar-title-error` : undefined}
             />
-            {titleError ? <FieldError id="local-calendar-title-error">{titleError}</FieldError> : null}
+            {titleError ? <FieldError id={`${uid}-local-calendar-title-error`}>{titleError}</FieldError> : null}
           </Field>
           <Field>
-            <FieldLabel htmlFor="local-calendar-color">{t("Calendar color")}</FieldLabel>
-            <ColorInput id="local-calendar-color" value={color} onChange={setColor} />
+            <FieldLabel htmlFor={`${uid}-local-calendar-color`}>{t("Calendar color")}</FieldLabel>
+            <ColorInput id={`${uid}-local-calendar-color`} value={color} onChange={setColor} />
           </Field>
           <FieldToggle
             label={t("Show by default")}
             description={t("Its events show when the calendar page opens.")}
-            htmlFor="local-calendar-visible"
+            htmlFor={`${uid}-local-calendar-visible`}
           >
-            <Switch id="local-calendar-visible" checked={defaultVisible} onCheckedChange={setDefaultVisible} />
+            <Switch id={`${uid}-local-calendar-visible`} checked={defaultVisible} onCheckedChange={setDefaultVisible} />
           </FieldToggle>
         </div>
         <FormDialogFooter>

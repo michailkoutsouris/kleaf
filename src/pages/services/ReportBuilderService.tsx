@@ -325,6 +325,7 @@ export default function ReportBuilderService() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [deleting, setDeleting] = useState<SavedReportRecord | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     if (state || !catalog?.sources.length) return;
@@ -688,7 +689,7 @@ export default function ReportBuilderService() {
 
       <SaveReportDialog
         open={saveOpen}
-        onOpenChange={setSaveOpen}
+        onClose={() => setSaveOpen(false)}
         defaultName={reportName}
         isEditing={!!editingId}
         saving={saving}
@@ -700,16 +701,20 @@ export default function ReportBuilderService() {
         title={t("Delete report")}
         description={t("The saved report is removed. The records it reads are not touched.")}
         itemName={deleting?.name}
+        isLoading={deleteBusy}
         onCancel={() => setDeleting(null)}
-        onConfirm={() => {
-          const report = deleting;
+        onConfirm={async () => {
+          if (!deleting) return;
+          // The confirm stays up until the delete has run, as every other confirm does.
+          setDeleteBusy(true);
+          await onDelete(deleting);
+          setDeleteBusy(false);
           setDeleting(null);
-          if (report) void onDelete(report);
         }}
       />
       <ExportReportsDialog
         open={exportOpen}
-        onOpenChange={setExportOpen}
+        onClose={() => setExportOpen(false)}
         saved={saved}
         catalog={catalog}
         currencyCode={currencyCode}

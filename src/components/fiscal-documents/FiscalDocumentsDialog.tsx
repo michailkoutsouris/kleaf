@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +43,7 @@ const EMPTY = { channel: "authority_app" as FiscalDocumentChannel, documentNumbe
  * entered by the owner and not verified; nothing is sent anywhere.
  */
 export function FiscalDocumentsDialog({ open, onClose, target, subject }: FiscalDocumentsDialogProps) {
+  const uid = useId();
   const registry = useFieldRegistry();
   const { toast } = useToast();
   const [form, setForm] = useState(EMPTY);
@@ -206,9 +207,9 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
         <FieldSection title={editing ? t("Edit fiscal document") : t("Record fiscal document")} stacked>
           <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="fiscal-channel">{t("Channel")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-fiscal-channel`}>{t("Channel")}</FieldLabel>
               <Select value={form.channel} onValueChange={(value) => setForm((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>
-                <SelectTrigger id="fiscal-channel" aria-label={t("Channel")}>
+                <SelectTrigger id={`${uid}-fiscal-channel`} aria-label={t("Channel")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -235,9 +236,9 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                 maxLength={200}
                 aria-required="true"
                 aria-invalid={errors.documentNumber ? true : undefined}
-                aria-describedby={errors.documentNumber ? "fiscal-number-error" : undefined}
+                aria-describedby={errors.documentNumber ? `${uid}-fiscal-number-error` : undefined}
               />
-              {errors.documentNumber && <FieldError id="fiscal-number-error">{errors.documentNumber}</FieldError>}
+              {errors.documentNumber && <FieldError id={`${uid}-fiscal-number-error`}>{errors.documentNumber}</FieldError>}
             </Field>
             <Field name="fiscal-mark">
               <FieldLabel htmlFor="fiscal-mark">
@@ -254,9 +255,9 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                 maxLength={200}
                 aria-required="true"
                 aria-invalid={errors.authorityMark ? true : undefined}
-                aria-describedby={errors.authorityMark ? "fiscal-mark-error" : undefined}
+                aria-describedby={errors.authorityMark ? `${uid}-fiscal-mark-error` : undefined}
               />
-              {errors.authorityMark && <FieldError id="fiscal-mark-error">{errors.authorityMark}</FieldError>}
+              {errors.authorityMark && <FieldError id={`${uid}-fiscal-mark-error`}>{errors.authorityMark}</FieldError>}
             </Field>
           </div>
         </FieldSection>

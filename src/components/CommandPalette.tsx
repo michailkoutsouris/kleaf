@@ -635,10 +635,10 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
               } as CSSProperties)
             : undefined
         }
+        size="2xl"
         className={cn(
-          "flex flex-col max-w-2xl gap-0 overflow-hidden p-0 max-h-[min(30rem,calc(100dvh-2.5rem))]",
-          anchor &&
-            "kleaf-palette left-[var(--cc-left)] top-[var(--cc-top)] max-w-none translate-x-0 translate-y-0 rounded-lg w-[var(--cc-width)] max-h-[min(30rem,calc(100dvh-var(--cc-top)-1rem))]",
+          "flex flex-col gap-0 overflow-hidden p-0 max-h-[min(30rem,calc(100dvh-2.5rem))]",
+          anchor && "kleaf-palette",
         )}
         onEscapeKeyDown={(event) => {
           if (!search.trim()) {

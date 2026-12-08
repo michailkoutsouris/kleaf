@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, useId } from "react";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +20,7 @@ interface StockCountDialogProps {
   open: boolean;
   onClose: () => void;
   item: InventoryItem | null;
-  onUpdate: () => void;
+  onSaved?: () => void;
 }
 
 
@@ -28,8 +28,9 @@ const StockCountDialog = ({
   open,
   onClose,
   item,
-  onUpdate,
+  onSaved,
 }: StockCountDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [countedQuantity, setCountedQuantity] = useState("");
@@ -76,7 +77,7 @@ const StockCountDialog = ({
         description: `${t("Stock count reconciled successfully")}. ${t("New stock")}: ${formatNumber(countedValue)} ${formatUnitLabel(item.unit)}`,
         actions: [toastLinks.inventory()],
       });
-      onUpdate();
+      onSaved?.();
       handleOpenChange(false);
     } catch (error) {
       toast({
@@ -122,12 +123,12 @@ const StockCountDialog = ({
             />
 
             <Field name="countedQuantity">
-              <FieldLabel htmlFor="countedQuantity">
+              <FieldLabel htmlFor={`${uid}-countedQuantity`}>
                 {t("Counted Quantity")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <div className="flex items-center gap-2">
                 <Input
-                  id="countedQuantity"
+                  id={`${uid}-countedQuantity`}
                   type="number"
                   min="0"
                   step="0.01"
@@ -135,23 +136,23 @@ const StockCountDialog = ({
                   onChange={(event) => setCountedQuantity(event.target.value)}
                   aria-required="true"
                   aria-invalid={isInvalid ? true : undefined}
-                  aria-describedby={isInvalid ? "countedQuantity-error" : undefined}
+                  aria-describedby={isInvalid ? `${uid}-countedQuantity-error` : undefined}
                 />
                 <span className="shrink-0 text-sm text-muted-foreground">
                   {formatUnitLabel(item.unit)}
                 </span>
               </div>
               {isInvalid ? (
-                <FieldError id="countedQuantity-error">{t("Counted quantity must be zero or greater")}</FieldError>
+                <FieldError id={`${uid}-countedQuantity-error`}>{t("Counted quantity must be zero or greater")}</FieldError>
               ) : null}
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="stockCountNotes">
+              <FieldLabel htmlFor={`${uid}-stockCountNotes`}>
                 {t("Notes")}
               </FieldLabel>
               <Textarea
-                id="stockCountNotes"
+                id={`${uid}-stockCountNotes`}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder={t("Optional")}

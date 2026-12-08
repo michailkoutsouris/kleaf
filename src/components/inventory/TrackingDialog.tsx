@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useId } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import type { Tone } from "@/components/ui/tone";
@@ -50,6 +50,7 @@ export function TrackingDialog({
   onClose: () => void;
   item: InventoryItem | null;
 }) {
+  const uid = useId();
   const mode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
   const { data: serialData, error: serialError, refetch: refetchSerials } = useRpcQuery<SerialRecord[]>(
     api.tracking.listSerials,
@@ -100,17 +101,16 @@ export function TrackingDialog({
       <div className="space-y-4">
         {mode === "serial" ? (
           <Field>
-            <FieldLabel htmlFor="serial-lookup">{t("Warranty check")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-serial-lookup`}>{t("Warranty check")}</FieldLabel>
             <div className="flex items-center gap-2">
               <Input
-                id="serial-lookup"
+                id={`${uid}-serial-lookup`}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("Look up any serial number (warranty check)")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    e.stopPropagation();
                     void onLookup();
                   }
                 }}

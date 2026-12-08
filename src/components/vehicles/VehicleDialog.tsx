@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
@@ -98,6 +98,7 @@ const VehicleDialog = ({
   onSaved,
   defaultOwnership,
 }: VehicleDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const isEdit = Boolean(vehicle);
@@ -344,7 +345,7 @@ const VehicleDialog = ({
       label: t("New customer"),
       icon: OPERATION_MODULE_ICONS.customers,
       render: ({ close }) => (
-        <CustomerDialog open onClose={close} onUpdate={handleCustomerCreated} />
+        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
       ),
     },
     {
@@ -391,9 +392,6 @@ const VehicleDialog = ({
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Vehicle") : t("Add Vehicle")}>
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          resets a value whose option has not loaded yet (the location). The footer's primary
-          button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Vehicle")}>
           <div className="grid gap-4 grid-cols-2">
@@ -459,9 +457,9 @@ const VehicleDialog = ({
           </div>
           <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="vehicle-plate">{t("License Plate")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-plate`}>{t("License Plate")}</FieldLabel>
               <Input
-                id="vehicle-plate"
+                id={`${uid}-vehicle-plate`}
                 value={licensePlate}
                 onChange={(event) => setLicensePlate(event.target.value.toUpperCase())}
                 placeholder={t("ABC-1234")}
@@ -478,9 +476,9 @@ const VehicleDialog = ({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-color">{t("Color")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-color`}>{t("Color")}</FieldLabel>
               <EntityPicker
-                id="vehicle-color"
+                id={`${uid}-vehicle-color`}
                 options={colorOptions}
                 value={color || undefined}
                 onChange={(next) => setColor(next ?? "")}
@@ -492,9 +490,9 @@ const VehicleDialog = ({
           </div>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Field>
-              <FieldLabel htmlFor="vehicle-vin">{t("VIN")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-vin`}>{t("VIN")}</FieldLabel>
               <Input
-                id="vehicle-vin"
+                id={`${uid}-vehicle-vin`}
                 value={vin}
                 onChange={(event) => setVin(event.target.value.toUpperCase())}
                 placeholder={t("17 characters")}
@@ -502,9 +500,9 @@ const VehicleDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-mileage">{t("Mileage")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-mileage`}>{t("Mileage")}</FieldLabel>
               <Input
-                id="vehicle-mileage"
+                id={`${uid}-vehicle-mileage`}
                 type="number"
                 inputMode="numeric"
                 min="0"
@@ -518,7 +516,7 @@ const VehicleDialog = ({
         <FieldSection title={t("Owner")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="vehicle-ownership">{t("Ownership")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-ownership`}>{t("Ownership")}</FieldLabel>
               <Select
                 value={ownership}
                 onValueChange={(value) => {
@@ -526,7 +524,7 @@ const VehicleDialog = ({
                   clearError("customerId");
                 }}
               >
-                <SelectTrigger id="vehicle-ownership">
+                <SelectTrigger id={`${uid}-vehicle-ownership`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -560,7 +558,7 @@ const VehicleDialog = ({
               </Field>
             ) : null}
           </div>
-          <LocationSelect value={locationId} onChange={setLocationId} id="vehicle-location" showQuickAdd={false} />
+          <LocationSelect value={locationId} onChange={setLocationId} id={`${uid}-vehicle-location`} showQuickAdd={false} />
         </FieldSection>
 
         <FieldSection title={t("Specifications")}>
@@ -593,9 +591,9 @@ const VehicleDialog = ({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-engine-cc">{t("Engine Size (cc)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-engine-cc`}>{t("Engine Size (cc)")}</FieldLabel>
               <Input
-                id="vehicle-engine-cc"
+                id={`${uid}-vehicle-engine-cc`}
                 type="number"
                 inputMode="numeric"
                 value={engineSizeCc}
@@ -603,9 +601,9 @@ const VehicleDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-engine-kw">{t("Engine Power (kW)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-engine-kw`}>{t("Engine Power (kW)")}</FieldLabel>
               <Input
-                id="vehicle-engine-kw"
+                id={`${uid}-vehicle-engine-kw`}
                 type="number"
                 inputMode="numeric"
                 value={enginePowerKw}
@@ -623,9 +621,9 @@ const VehicleDialog = ({
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="vehicle-trim">{t("Trim")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-vehicle-trim`}>{t("Trim")}</FieldLabel>
             <Input
-              id="vehicle-trim"
+              id={`${uid}-vehicle-trim`}
               value={trim}
               onChange={(event) => setTrim(event.target.value)}
               placeholder="GT-Line, RS, …"
@@ -644,9 +642,9 @@ const VehicleDialog = ({
               placeholder={t("Pick a date")}
             />
             <Field>
-              <FieldLabel htmlFor="vehicle-next-service-mileage">{t("Next Service Mileage")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-next-service-mileage`}>{t("Next Service Mileage")}</FieldLabel>
               <Input
-                id="vehicle-next-service-mileage"
+                id={`${uid}-vehicle-next-service-mileage`}
                 type="number"
                 inputMode="numeric"
                 value={nextServiceDueMileage}

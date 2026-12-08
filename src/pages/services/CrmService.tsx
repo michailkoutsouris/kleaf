@@ -4,8 +4,7 @@ import {
   useRef,
   useState,
   type DragEvent,
-  type FormEvent,
-} from "react";
+  type FormEvent, useId } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
@@ -178,6 +177,7 @@ function NewLeadActivityDialog({
   lead: LeadRecord;
   onClose: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [kind, setKind] = useState<"note" | "call" | "email" | "meeting">("note");
   const [body, setBody] = useState("");
@@ -221,9 +221,9 @@ function NewLeadActivityDialog({
       <div>
         <div className="grid gap-4">
           <Field>
-            <FieldLabel htmlFor="act-kind">{t("Type")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-act-kind`}>{t("Type")}</FieldLabel>
             <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
-              <SelectTrigger id="act-kind">
+              <SelectTrigger id={`${uid}-act-kind`}>
                 <SelectValue placeholder={t("Select type")} />
               </SelectTrigger>
               <SelectContent>
@@ -256,12 +256,12 @@ function NewLeadActivityDialog({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="act-body">
+            <FieldLabel htmlFor={`${uid}-act-body`}>
               {t("What happened?")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Textarea
               ref={bodyRef}
-              id="act-body"
+              id={`${uid}-act-body`}
               value={body}
               onChange={(event) => {
                 setBody(event.target.value);
@@ -272,9 +272,9 @@ function NewLeadActivityDialog({
               maxLength={4000}
               aria-required="true"
               aria-invalid={bodyError ? true : undefined}
-              aria-describedby={bodyError ? "act-body-error" : undefined}
+              aria-describedby={bodyError ? `${uid}-act-body-error` : undefined}
             />
-            {bodyError ? <FieldError id="act-body-error">{bodyError}</FieldError> : null}
+            {bodyError ? <FieldError id={`${uid}-act-body-error`}>{bodyError}</FieldError> : null}
           </Field>
         </div>
 
@@ -325,6 +325,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
 }
 
 export default function CrmService() {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -663,7 +664,7 @@ export default function CrmService() {
       label: t("New customer"),
       icon: OPERATION_MODULE_ICONS.customers,
       render: ({ close }) => (
-        <CustomerDialog open onClose={close} onUpdate={handleCustomerCreated} />
+        <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />
       ),
     },
   ];
@@ -1053,11 +1054,11 @@ export default function CrmService() {
             <div>
               <FieldSection title={t("Lead")}>
                 <Field name="lead-title">
-                  <FieldLabel htmlFor="lead-title">
+                  <FieldLabel htmlFor={`${uid}-lead-title`}>
                     {t("Title")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Input
-                    id="lead-title"
+                    id={`${uid}-lead-title`}
                     value={form.title}
                     onChange={(event) => {
                       setForm((current) =>
@@ -1069,15 +1070,15 @@ export default function CrmService() {
                     maxLength={300}
                     aria-required="true"
                     aria-invalid={titleError ? true : undefined}
-                    aria-describedby={titleError ? "lead-title-error" : undefined}
+                    aria-describedby={titleError ? `${uid}-lead-title-error` : undefined}
                   />
-                  {titleError ? <FieldError id="lead-title-error">{titleError}</FieldError> : null}
+                  {titleError ? <FieldError id={`${uid}-lead-title-error`}>{titleError}</FieldError> : null}
                 </Field>
                 <div className="grid gap-4 grid-cols-2">
                   <Field>
-                    <FieldLabel htmlFor="lead-value">{t("Value estimate")}</FieldLabel>
+                    <FieldLabel htmlFor={`${uid}-lead-value`}>{t("Value estimate")}</FieldLabel>
                     <MoneyInput
-                      id="lead-value"
+                      id={`${uid}-lead-value`}
                       inputMode="decimal"
                       value={form.valueEstimate}
                       onChange={(event) =>
@@ -1100,7 +1101,7 @@ export default function CrmService() {
                     placeholder={t("Pick a follow-up date")}
                   />
                   <Field>
-                    <FieldLabel htmlFor="lead-source">{t("Source")}</FieldLabel>
+                    <FieldLabel htmlFor={`${uid}-lead-source`}>{t("Source")}</FieldLabel>
                     <Select
                       value={form.source}
                       onValueChange={(value) =>
@@ -1109,7 +1110,7 @@ export default function CrmService() {
                         )
                       }
                     >
-                      <SelectTrigger id="lead-source">
+                      <SelectTrigger id={`${uid}-lead-source`}>
                         <SelectValue placeholder={t("Select lead source")} />
                       </SelectTrigger>
                       <SelectContent>
@@ -1140,9 +1141,9 @@ export default function CrmService() {
                 </Field>
                 <div className="grid gap-4 grid-cols-2">
                   <Field>
-                    <FieldLabel htmlFor="lead-contact">{t("Contact name")}</FieldLabel>
+                    <FieldLabel htmlFor={`${uid}-lead-contact`}>{t("Contact name")}</FieldLabel>
                     <Input
-                      id="lead-contact"
+                      id={`${uid}-lead-contact`}
                       value={form.contactName}
                       onChange={(event) =>
                         setForm((current) =>
@@ -1153,9 +1154,9 @@ export default function CrmService() {
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="lead-company">{t("Company")}</FieldLabel>
+                    <FieldLabel htmlFor={`${uid}-lead-company`}>{t("Company")}</FieldLabel>
                     <Input
-                      id="lead-company"
+                      id={`${uid}-lead-company`}
                       value={form.companyName}
                       onChange={(event) =>
                         setForm((current) =>
@@ -1166,9 +1167,9 @@ export default function CrmService() {
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="lead-phone">{t("Phone")}</FieldLabel>
+                    <FieldLabel htmlFor={`${uid}-lead-phone`}>{t("Phone")}</FieldLabel>
                     <PhoneInput
-                      id="lead-phone"
+                      id={`${uid}-lead-phone`}
                       value={form.phone}
                       onChange={(event) =>
                         setForm((current) =>
@@ -1178,9 +1179,9 @@ export default function CrmService() {
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="lead-email">{t("Email")}</FieldLabel>
+                    <FieldLabel htmlFor={`${uid}-lead-email`}>{t("Email")}</FieldLabel>
                     <Input
-                      id="lead-email"
+                      id={`${uid}-lead-email`}
                       type="email"
                       value={form.email}
                       onChange={(event) =>
@@ -1196,9 +1197,9 @@ export default function CrmService() {
 
               <FieldSection title={t("Notes")}>
                 <Field>
-                  <FieldLabel htmlFor="lead-notes" className="sr-only">{t("Notes")}</FieldLabel>
+                  <FieldLabel htmlFor={`${uid}-lead-notes`} className="sr-only">{t("Notes")}</FieldLabel>
                   <Textarea
-                    id="lead-notes"
+                    id={`${uid}-lead-notes`}
                     rows={3}
                     value={form.notes}
                     onChange={(event) =>

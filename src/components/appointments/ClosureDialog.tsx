@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
@@ -62,6 +62,7 @@ export default function ClosureDialog({
   initialPersonnelId,
   initialLocationId,
 }: Props) {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [personnelId, setPersonnelId] = useState("");
@@ -262,7 +263,6 @@ export default function ClosureDialog({
         title={closure ? t("Edit closure") : t("Add closure")}
         size="3xl"
       >
-        {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
         <div>
           <FieldSection title={t("Closure")}>
             <div className="grid gap-4 grid-cols-2">
@@ -325,9 +325,9 @@ export default function ClosureDialog({
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="appointment-closure-notes">{t("Notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-appointment-closure-notes`}>{t("Notes")}</FieldLabel>
               <Textarea
-                id="appointment-closure-notes"
+                id={`${uid}-appointment-closure-notes`}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 rows={3}

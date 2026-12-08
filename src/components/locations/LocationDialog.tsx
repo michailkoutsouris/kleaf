@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, useId } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,7 @@ export function LocationDialog({
   location,
   onSaved,
 }: LocationDialogProps) {
+  const uid = useId();
   const { toast } = useToast();
   const [form, setForm] = useState<LocationForm>(emptyForm);
   const [busy, setBusy] = useState(false);
@@ -168,12 +169,12 @@ export function LocationDialog({
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-[minmax(0,1fr)_10rem]">
             <Field>
-              <FieldLabel htmlFor="location-name">
+              <FieldLabel htmlFor={`${uid}-location-name`}>
                 {t("Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
                 ref={nameRef}
-                id="location-name"
+                id={`${uid}-location-name`}
                 value={form.name}
                 placeholder={t("e.g. Central Warehouse")}
                 onChange={(e) => {
@@ -183,14 +184,14 @@ export function LocationDialog({
                 maxLength={200}
                 aria-required="true"
                 aria-invalid={nameError ? true : undefined}
-                aria-describedby={nameError ? "location-name-error" : undefined}
+                aria-describedby={nameError ? `${uid}-location-name-error` : undefined}
               />
-              {nameError && <FieldError id="location-name-error">{nameError}</FieldError>}
+              {nameError && <FieldError id={`${uid}-location-name-error`}>{nameError}</FieldError>}
             </Field>
             <Field>
-              <FieldLabel htmlFor="location-code">{t("Code")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-location-code`}>{t("Code")}</FieldLabel>
               <Input
-                id="location-code"
+                id={`${uid}-location-code`}
                 value={form.code}
                 placeholder={t("Auto (e.g. WHS-01)")}
                 onChange={(e) => update("code", e.target.value)}
@@ -199,12 +200,12 @@ export function LocationDialog({
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="location-type">{t("Type")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-location-type`}>{t("Type")}</FieldLabel>
             <Select
               value={form.type}
               onValueChange={(v) => update("type", v as LocationType)}
             >
-              <SelectTrigger id="location-type">
+              <SelectTrigger id={`${uid}-location-type`}>
                 <SelectValue placeholder={t("Select type")} />
               </SelectTrigger>
               <SelectContent>
@@ -218,7 +219,7 @@ export function LocationDialog({
           </Field>
           {/* The default is changed by choosing another location, never unset. */}
           <FieldToggle
-            htmlFor="location-default"
+            htmlFor={`${uid}-location-default`}
             label={t("Default location")}
             description={
               location?.isDefault
@@ -227,7 +228,7 @@ export function LocationDialog({
             }
           >
             <Switch
-              id="location-default"
+              id={`${uid}-location-default`}
               checked={form.isDefault}
               onCheckedChange={(checked) => update("isDefault", checked)}
               disabled={Boolean(location?.isDefault)}
@@ -242,9 +243,9 @@ export function LocationDialog({
             onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
           />
           <Field>
-            <FieldLabel htmlFor="location-phone">{t("Phone")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-location-phone`}>{t("Phone")}</FieldLabel>
             <Input
-              id="location-phone"
+              id={`${uid}-location-phone`}
               value={form.phone}
               placeholder={t("Enter phone number")}
               onChange={(e) => update("phone", e.target.value)}
@@ -255,7 +256,7 @@ export function LocationDialog({
 
         <FieldSection title={t("Notes")}>
           <Textarea
-            id="location-notes"
+            id={`${uid}-location-notes`}
             aria-label={t("Notes")}
             value={form.notes}
             placeholder={t("Add any internal notes about this location")}

@@ -34,7 +34,7 @@ describe("SupplierDialog", () => {
     setBusinessCountry("DE");
     saveInventorySupplierMock.mockResolvedValue({ id: "SUP-DE0001" });
 
-    render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} /></MemoryRouter>);
+    render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onSaved={vi.fn()} /></MemoryRouter>);
     await user.type(screen.getByLabelText(/supplier name/i), "Beispiel Großhandel");
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
 
@@ -47,7 +47,7 @@ describe("SupplierDialog", () => {
     vi.stubGlobal("fetch", fetchMock);
     saveInventorySupplierMock.mockResolvedValue({ id: "SUP-TYPED001" });
 
-    render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onUpdate={vi.fn()} /></MemoryRouter>);
+    render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onSaved={vi.fn()} /></MemoryRouter>);
 
     await user.type(screen.getByLabelText(/supplier name/i), "Example Wholesale");
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Industrial Area, Block 7");
@@ -76,7 +76,7 @@ describe("SupplierDialog", () => {
     const onClose = vi.fn();
     saveInventorySupplierMock.mockResolvedValue({ id: "SUP-NOCUR001" });
 
-    render(<MemoryRouter><SupplierDialog open onClose={onClose} onUpdate={vi.fn()} /></MemoryRouter>);
+    render(<MemoryRouter><SupplierDialog open onClose={onClose} onSaved={vi.fn()} /></MemoryRouter>);
     await user.type(screen.getByLabelText(/supplier name/i), "Beta Oils");
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
 

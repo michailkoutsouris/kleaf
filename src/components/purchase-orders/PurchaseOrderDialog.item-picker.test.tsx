@@ -112,7 +112,6 @@ const renderDialog = (items: InventoryItem[] = greekItems) =>
         onClose={() => {}}
         suppliers={[supplier]}
         inventoryItems={items}
-        onUpdate={() => {}}
       />
     </MemoryRouter>,
   );

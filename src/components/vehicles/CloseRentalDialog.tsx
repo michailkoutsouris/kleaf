@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
@@ -58,6 +58,7 @@ const CloseRentalDialog = ({
   rental,
   onClosed,
 }: CloseRentalDialogProps) => {
+  const uid = useId();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -184,9 +185,9 @@ const CloseRentalDialog = ({
                 placeholder={t("Pick a date")}
               />
               <Field>
-                <FieldLabel htmlFor="close-rental-time">{t("Return Time")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-close-rental-time`}>{t("Return Time")}</FieldLabel>
                 <Select value={returnTime} onValueChange={setReturnTime}>
-                  <SelectTrigger id="close-rental-time">
+                  <SelectTrigger id={`${uid}-close-rental-time`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -199,9 +200,9 @@ const CloseRentalDialog = ({
                 </Select>
               </Field>
               <Field>
-                <FieldLabel htmlFor="close-rental-mileage">{t("Return Mileage")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-close-rental-mileage`}>{t("Return Mileage")}</FieldLabel>
                 <Input
-                  id="close-rental-mileage"
+                  id={`${uid}-close-rental-mileage`}
                   type="number"
                   inputMode="numeric"
                   value={returnMileage}
@@ -210,9 +211,9 @@ const CloseRentalDialog = ({
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="close-rental-damage">{t("Damage Notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-close-rental-damage`}>{t("Damage Notes")}</FieldLabel>
               <Textarea
-                id="close-rental-damage"
+                id={`${uid}-close-rental-damage`}
                 rows={2}
                 value={damageNotes}
                 onChange={(event) => setDamageNotes(event.target.value)}
@@ -224,9 +225,9 @@ const CloseRentalDialog = ({
           <FieldSection title={t("Invoice")}>
             <div className="grid gap-4 grid-cols-3">
               <Field>
-                <FieldLabel htmlFor="close-rental-amount">{t("Total Amount")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-close-rental-amount`}>{t("Total Amount")}</FieldLabel>
                 <MoneyInput
-                  id="close-rental-amount"
+                  id={`${uid}-close-rental-amount`}
                   currencyCode={currencyCode}
                   min="0"
                   step="0.01"
@@ -235,9 +236,9 @@ const CloseRentalDialog = ({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="close-rental-payment">{t("Payment Method")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-close-rental-payment`}>{t("Payment Method")}</FieldLabel>
                 <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
-                  <SelectTrigger id="close-rental-payment">
+                  <SelectTrigger id={`${uid}-close-rental-payment`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -249,9 +250,9 @@ const CloseRentalDialog = ({
                 </Select>
               </Field>
               <Field>
-                <FieldLabel htmlFor="close-rental-language">{t("Invoice language")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-close-rental-language`}>{t("Invoice language")}</FieldLabel>
                 <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-                  <SelectTrigger id="close-rental-language">
+                  <SelectTrigger id={`${uid}-close-rental-language`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -265,9 +266,9 @@ const CloseRentalDialog = ({
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="close-rental-notes">{t("Invoice notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-close-rental-notes`}>{t("Invoice notes")}</FieldLabel>
               <Textarea
-                id="close-rental-notes"
+                id={`${uid}-close-rental-notes`}
                 rows={2}
                 value={invoiceNotes}
                 onChange={(event) => setInvoiceNotes(event.target.value)}

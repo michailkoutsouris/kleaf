@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
@@ -76,6 +76,7 @@ function toNumberOrUndefined(value: string): number | undefined {
 }
 
 const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -285,7 +286,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       id: "customer",
       label: t("New customer"),
       icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => <CustomerDialog open onClose={close} onUpdate={handleCustomerCreated} />,
+      render: ({ close }) => <CustomerDialog open onClose={close} onSaved={handleCustomerCreated} />,
     },
   ];
 
@@ -317,9 +318,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
 
   return (
     <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
-      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          resets a value whose option has not loaded yet (the tax group). The footer's
-          primary button saves; the shell sends Enter to it. */}
       <div>
         <FieldSection title={t("Rental")}>
           <div className="grid gap-4 grid-cols-2">
@@ -365,12 +363,12 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               {fieldError("customerId")}
             </Field>
             <Field>
-              <FieldLabel htmlFor="rental-status">{t("Status")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-status`}>{t("Status")}</FieldLabel>
               <Select
                 value={agreementStatus}
                 onValueChange={(value) => setAgreementStatus(value as RentalAgreementStatus)}
               >
-                <SelectTrigger id="rental-status">
+                <SelectTrigger id={`${uid}-rental-status`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -383,9 +381,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="rental-payment-status">{t("Payment Status")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-payment-status`}>{t("Payment Status")}</FieldLabel>
               <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as RentalPaymentStatus)}>
-                <SelectTrigger id="rental-payment-status">
+                <SelectTrigger id={`${uid}-rental-payment-status`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -440,9 +438,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
             {errors.expectedReturnAt ? <div className="col-span-2">{fieldError("expectedReturnAt")}</div> : null}
           </div>
           <Field className="max-w-[50%]">
-            <FieldLabel htmlFor="rental-pickup-mileage">{t("Pickup Mileage")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup Mileage")}</FieldLabel>
             <Input
-              id="rental-pickup-mileage"
+              id={`${uid}-rental-pickup-mileage`}
               type="number"
               inputMode="numeric"
               value={pickupMileage}
@@ -454,11 +452,11 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
         <FieldSection title={t("Pricing")}>
           <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="rental-daily-rate">
+              <FieldLabel htmlFor={`${uid}-rental-daily-rate`}>
                 {t("Daily Rate")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <MoneyInput
-                id="rental-daily-rate"
+                id={`${uid}-rental-daily-rate`}
                 currencyCode={currencyCode}
                 min="0"
                 step="0.01"
@@ -467,9 +465,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="rental-deposit">{t("Deposit")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-deposit`}>{t("Deposit")}</FieldLabel>
               <MoneyInput
-                id="rental-deposit"
+                id={`${uid}-rental-deposit`}
                 currencyCode={currencyCode}
                 min="0"
                 step="0.01"
@@ -478,9 +476,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="rental-tax-group">{t("Tax group")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-tax-group`}>{t("Tax group")}</FieldLabel>
               <TaxGroupSelect
-                id="rental-tax-group"
+                id={`${uid}-rental-tax-group`}
                 value={taxGroupId}
                 onChange={setTaxGroupId}
                 inheritLabel={`${t("Automatic")}: ${groupLabel(
@@ -494,18 +492,18 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
         <FieldSection title={t("Handover")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="rental-pickup-location">{t("Pickup Location")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-pickup-location`}>{t("Pickup Location")}</FieldLabel>
               <Input
-                id="rental-pickup-location"
+                id={`${uid}-rental-pickup-location`}
                 value={pickupLocation}
                 onChange={(event) => setPickupLocation(event.target.value)}
                 maxLength={255}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="rental-return-location">{t("Return Location")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-return-location`}>{t("Return Location")}</FieldLabel>
               <Input
-                id="rental-return-location"
+                id={`${uid}-rental-return-location`}
                 value={returnLocation}
                 onChange={(event) => setReturnLocation(event.target.value)}
                 maxLength={255}
@@ -513,9 +511,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="rental-damage-notes">{t("Damage Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-rental-damage-notes`}>{t("Damage Notes")}</FieldLabel>
             <Textarea
-              id="rental-damage-notes"
+              id={`${uid}-rental-damage-notes`}
               rows={3}
               value={damageNotes}
               onChange={(event) => setDamageNotes(event.target.value)}

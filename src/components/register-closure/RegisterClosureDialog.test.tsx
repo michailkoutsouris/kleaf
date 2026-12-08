@@ -81,7 +81,8 @@ const closureFixture: RegisterClosureRecord = {
 };
 
 const moneyInput = (id: string): HTMLInputElement => {
-  const input = document.getElementById(id);
+  // Field ids carry a useId prefix; match the stable suffix.
+  const input = document.querySelector(`[id$="-${id}"]`);
   if (!(input instanceof HTMLInputElement)) {
     throw new Error(`missing input #${id}`);
   }
@@ -201,7 +202,7 @@ describe("RegisterClosureDialog", () => {
     });
     expect(saveRegisterClosureSpy).not.toHaveBeenCalled();
 
-    fireEvent.change(document.getElementById("register-closure-notes")!, {
+    fireEvent.change(document.querySelector('[id$="-register-closure-notes"]')!, {
       target: { value: "Cash drop to the safe at noon" },
     });
     fireEvent.click(

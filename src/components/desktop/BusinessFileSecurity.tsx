@@ -5,7 +5,7 @@
 // rewraps only one slot of the key envelope, so each takes effect at once.
 // On Linux with a real desktop keyring, "Remember on this computer" adds or
 // removes the keyring slot.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -209,6 +209,7 @@ function PassphraseField({
 }
 
 function ChangePassphraseDialog({ api, onClose }: DialogProps) {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [useRecoveryKey, setUseRecoveryKey] = useState(false);
@@ -259,12 +260,12 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
     >
       <div className="space-y-4">
         <Field>
-          <FieldLabel htmlFor="current-secret">
+          <FieldLabel htmlFor={`${uid}-current-secret`}>
             {useRecoveryKey ? t("Recovery key") : t("Current passphrase")}
           </FieldLabel>
           {useRecoveryKey ? (
             <Input
-              id="current-secret"
+              id={`${uid}-current-secret`}
               autoComplete="off"
               className="font-mono"
               value={current}
@@ -272,7 +273,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
             />
           ) : (
             <PasswordInput
-              id="current-secret"
+              id={`${uid}-current-secret`}
               autoComplete="off"
               value={current}
               onChange={(event) => setCurrent(event.target.value)}
@@ -322,6 +323,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
 }
 
 function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
+  const uid = useId();
   const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
@@ -370,7 +372,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
         description={t("Once you confirm the new key, the old recovery key no longer opens your business file.")}
         size="md"
       >
-        <PassphraseField id="recovery-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+        <PassphraseField id={`${uid}-recovery-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
           <Button type="submit" onClick={() => void issue()} disabled={!passphrase} loading={busy}>
@@ -401,6 +403,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
 }
 
 function RevealKeyDialog({ api, onClose }: DialogProps) {
+  const uid = useId();
   const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   // Held only in this dialog's state: never stored, never sent anywhere.
@@ -436,7 +439,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
       <FormDialogShell open onClose={onClose} title={t("Reveal database key")} size="md">
         <div className="space-y-4">
           {warning}
-          <PassphraseField id="reveal-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+          <PassphraseField id={`${uid}-reveal-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         </div>
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
@@ -472,6 +475,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
 }
 
 function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRemembered: () => void }) {
+  const uid = useId();
   const { toast } = useToast();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
@@ -507,7 +511,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
             "kleaf uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.",
           )}
         </p>
-        <PassphraseField id="remember-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+        <PassphraseField id={`${uid}-remember-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
       </div>
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}

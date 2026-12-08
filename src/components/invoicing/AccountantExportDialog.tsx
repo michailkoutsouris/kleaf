@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
@@ -41,6 +41,7 @@ export function AccountantExportDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const uid = useId();
   const { toast } = useToast();
   const [range] = useState(previousMonthRange);
   const [from, setFrom] = useState(range.from);
@@ -82,7 +83,7 @@ export function AccountantExportDialog({
         <FieldSection title={t("Period")}>
           <div className="grid gap-4 grid-cols-2">
             <DatePickerField
-              id="acc-from"
+              id={`${uid}-acc-from`}
               label={t("From")}
               required
               valueType="string"
@@ -92,7 +93,7 @@ export function AccountantExportDialog({
             />
             <Field>
               <DatePickerField
-                id="acc-to"
+                id={`${uid}-acc-to`}
                 label={t("To")}
                 required
                 valueType="string"

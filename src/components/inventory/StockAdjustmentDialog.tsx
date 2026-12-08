@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -34,7 +34,7 @@ interface StockAdjustmentDialogProps {
   open: boolean;
   onClose: () => void;
   item: InventoryItem | null;
-  onUpdate: () => void;
+  onSaved?: () => void;
 }
 
 type FormShape = {
@@ -58,8 +58,9 @@ const StockAdjustmentDialog = ({
   open,
   onClose,
   item,
-  onUpdate,
+  onSaved,
 }: StockAdjustmentDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -185,7 +186,7 @@ const StockAdjustmentDialog = ({
         actions: [toastLinks.inventory()],
       });
 
-      onUpdate();
+      onSaved?.();
       handleOpenChange(false);
     } catch (error) {
       toast({
@@ -279,7 +280,7 @@ const StockAdjustmentDialog = ({
             />
 
             <Field>
-              <FieldLabel id="adjustment-type-label">{t("Adjustment Type")}</FieldLabel>
+              <FieldLabel id={`${uid}-adjustment-type-label`}>{t("Adjustment Type")}</FieldLabel>
               <SegmentedControl
                 ariaLabel={t("Adjustment Type")}
                 fill
@@ -314,13 +315,13 @@ const StockAdjustmentDialog = ({
                     }}
                     aria-required="true"
                     aria-invalid={quantityError ? true : undefined}
-                    aria-describedby={quantityError ? "quantity-error" : undefined}
+                    aria-describedby={quantityError ? `${uid}-quantity-error` : undefined}
                   />
                   <span className="shrink-0 text-sm text-muted-foreground">
                     {formatUnitLabel(item.unit)}
                   </span>
                 </div>
-                {quantityError ? <FieldError id="quantity-error">{quantityError}</FieldError> : null}
+                {quantityError ? <FieldError id={`${uid}-quantity-error`}>{quantityError}</FieldError> : null}
               </Field>
 
               {/* Reason (only for add/remove) */}
@@ -366,11 +367,11 @@ const StockAdjustmentDialog = ({
             {/* Unit tracking (strict): serial/lot detail must match the quantity */}
             {trackingMode === "serial" ? (
               <Field>
-                <FieldLabel htmlFor="adj-serials">
+                <FieldLabel htmlFor={`${uid}-adj-serials`}>
                   {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Textarea
-                  id="adj-serials"
+                  id={`${uid}-adj-serials`}
                   value={serialsText}
                   onChange={(e) => setSerialsText(e.target.value)}
                   placeholder={t("One serial per line, matching the quantity")}
@@ -379,8 +380,8 @@ const StockAdjustmentDialog = ({
               </Field>
             ) : null}
             {trackingMode === "lot" ? (
-              <div className="space-y-2" role="group" aria-labelledby="adj-lots-label">
-                <FieldLabel className="mx-[var(--radius-md)]" id="adj-lots-label">
+              <div className="space-y-2" role="group" aria-labelledby={`${uid}-adj-lots-label`}>
+                <FieldLabel className="mx-[var(--radius-md)]" id={`${uid}-adj-lots-label`}>
                   {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 {lotRows.map((row, index) => (

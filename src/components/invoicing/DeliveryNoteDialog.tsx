@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -57,6 +57,7 @@ export function DeliveryNoteDialog({
   saleId,
   saleSummary,
 }: DeliveryNoteDialogProps) {
+  const uid = useId();
   const { toast } = useToast();
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [purpose, setPurpose] = useState<DeliveryPurpose>("sale");
@@ -120,9 +121,9 @@ export function DeliveryNoteDialog({
               onChange={setDispatchDate}
             />
             <Field>
-              <FieldLabel htmlFor="da-purpose">{t("Movement purpose")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-da-purpose`}>{t("Movement purpose")}</FieldLabel>
               <Select value={purpose} onValueChange={(v) => setPurpose(v as DeliveryPurpose)}>
-                <SelectTrigger id="da-purpose">
+                <SelectTrigger id={`${uid}-da-purpose`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -135,9 +136,9 @@ export function DeliveryNoteDialog({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="da-plate">{t("Vehicle plate")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-da-plate`}>{t("Vehicle plate")}</FieldLabel>
               <Input
-                id="da-plate"
+                id={`${uid}-da-plate`}
                 value={vehiclePlate}
                 placeholder={t("e.g. ΑΒΧ-1234")}
                 onChange={(e) => setVehiclePlate(e.target.value)}
@@ -150,9 +151,9 @@ export function DeliveryNoteDialog({
         {/* Left empty, each address is the one on file: the placeholder says which. */}
         <FieldSection title={t("Addresses")}>
           <Field>
-            <FieldLabel htmlFor="da-loading">{t("Loading address")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-da-loading`}>{t("Loading address")}</FieldLabel>
             <Input
-              id="da-loading"
+              id={`${uid}-da-loading`}
               value={loadingAddress}
               placeholder={t("Defaults to the organization address")}
               onChange={(e) => setLoadingAddress(e.target.value)}
@@ -160,9 +161,9 @@ export function DeliveryNoteDialog({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="da-unloading">{t("Unloading address")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-da-unloading`}>{t("Unloading address")}</FieldLabel>
             <Input
-              id="da-unloading"
+              id={`${uid}-da-unloading`}
               value={unloadingAddress}
               placeholder={t("Defaults to the customer address")}
               onChange={(e) => setUnloadingAddress(e.target.value)}
@@ -173,9 +174,9 @@ export function DeliveryNoteDialog({
 
         <FieldSection title={t("Notes")}>
           <Field>
-            <FieldLabel htmlFor="da-notes" className="sr-only">{t("Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-da-notes`} className="sr-only">{t("Notes")}</FieldLabel>
             <Textarea
-              id="da-notes"
+              id={`${uid}-da-notes`}
               value={notes}
               placeholder={t("Optional")}
               onChange={(e) => setNotes(e.target.value)}

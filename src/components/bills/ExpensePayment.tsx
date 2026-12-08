@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type FormEvent, type ReactElement } from "react";
+import { useEffect, useState, type ComponentType, type FormEvent, type ReactElement, useId } from "react";
 
 import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
 import { Badge } from "@/components/ui/badge";
@@ -202,6 +202,7 @@ interface PartPaymentDialogProps {
 
 /** The amount paid so far on an expense, out of its full price. */
 function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDialogProps) {
+  const uid = useId();
   const { currencyCode } = useOrganizationCurrency();
   const [amount, setAmount] = useState("0");
 
@@ -240,9 +241,9 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
             aria-label={t("Amount paid")}
           />
           <Field>
-            <FieldLabel htmlFor="part-payment-amount">{t("Amount paid")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-part-payment-amount`}>{t("Amount paid")}</FieldLabel>
             <MoneyInput
-              id="part-payment-amount"
+              id={`${uid}-part-payment-amount`}
               currencyCode={currencyCode}
               min="0"
               max={String(max)}

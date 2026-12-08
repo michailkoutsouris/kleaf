@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ interface ProductBundleManagerProps {
 export default function ProductBundleManager({
   product,
 }: ProductBundleManagerProps) {
+  const uid = useId();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [components, setComponents] = useState<ProductBundleComponent[]>([]);
@@ -147,16 +148,15 @@ export default function ProductBundleManager({
   }
 
   return (
-    // Enter adds the bundle item here; it must not reach the dialog's Save.
+    // Enter adds the bundle item here; a handled Enter tells the dialog's keys to leave Save alone.
     <div
       className="space-y-4"
       onKeyDown={(event) => {
-        if (event.key !== "Enter") return;
-        event.stopPropagation();
+        if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+        event.preventDefault();
         // The picker's search box is portaled but bubbles here through React: its Enter picks, it does not add.
         const ownField = event.currentTarget.contains(event.target as Node);
-        if (ownField && event.target instanceof HTMLInputElement && childProductId && !isSaving) {
-          event.preventDefault();
+        if (ownField && childProductId && !isSaving) {
           void handleAdd();
         }
       }}
@@ -178,9 +178,9 @@ export default function ProductBundleManager({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="bundle-quantity">{t("Quantity required")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-bundle-quantity`}>{t("Quantity required")}</FieldLabel>
           <Input
-            id="bundle-quantity"
+            id={`${uid}-bundle-quantity`}
             inputMode="decimal"
             value={quantityRequired}
             onChange={(e) => setQuantityRequired(e.target.value)}
@@ -189,8 +189,8 @@ export default function ProductBundleManager({
       </div>
       <div className="flex items-end gap-2">
         <Field>
-          <FieldLabel htmlFor="bundle-notes">{t("Notes")}</FieldLabel>
-          <Input id="bundle-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <FieldLabel htmlFor={`${uid}-bundle-notes`}>{t("Notes")}</FieldLabel>
+          <Input id={`${uid}-bundle-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         <Button
           type="button"

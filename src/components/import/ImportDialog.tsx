@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldHint, FieldLabel, useFieldRegistry } from "@/components/ui/field";
@@ -233,6 +233,7 @@ const STEP_NAMES = ["Choose the file", "Match the columns", "Review and import"]
  * their problems and import every row or none. Nothing is written before Import.
  */
 export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: boolean; onClose: () => void }) {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -365,22 +366,22 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
 
         {step === 1 ? (
           <Field name="import-file">
-            <FieldLabel htmlFor="import-file">{t("File")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-import-file`}>{t("File")}</FieldLabel>
             <Input
-              id="import-file"
+              id={`${uid}-import-file`}
               type="file"
               accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(event) => void chooseFile(event.target.files?.[0])}
               aria-invalid={checked && !file ? true : undefined}
-              aria-describedby={checked && !file ? "import-file-error import-file-hint" : "import-file-hint"}
+              aria-describedby={checked && !file ? "import-file-error import-file-hint" : `${uid}-import-file-hint`}
             />
-            {checked && !file ? <FieldError id="import-file-error">{t("Choose a file to continue.")}</FieldError> : null}
+            {checked && !file ? <FieldError id={`${uid}-import-file-error`}>{t("Choose a file to continue.")}</FieldError> : null}
             {file ? (
               <p className="text-control text-foreground">
                 {t("Chosen: {{name}}. Choose another file to replace it.").replace("{{name}}", file.name)}
               </p>
             ) : null}
-            <FieldHint id="import-file-hint">
+            <FieldHint id={`${uid}-import-file-hint`}>
               {t(
                 "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",
               )
@@ -438,7 +439,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                       id="import-type-choice"
                       aria-required="true"
                       aria-invalid={checked && missingType ? true : undefined}
-                      aria-describedby={checked && missingType ? "import-type-choice-error" : undefined}
+                      aria-describedby={checked && missingType ? `${uid}-import-type-choice-error` : undefined}
                     >
                       <SelectValue placeholder={t("Choose product or service")} />
                     </SelectTrigger>
@@ -451,7 +452,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                     </SelectContent>
                   </Select>
                   {checked && missingType ? (
-                    <FieldError id="import-type-choice-error">{t("Choose product or service")}</FieldError>
+                    <FieldError id={`${uid}-import-type-choice-error`}>{t("Choose product or service")}</FieldError>
                   ) : null}
                 </Field>
               ) : null}

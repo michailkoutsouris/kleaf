@@ -212,7 +212,6 @@ const CustomerService = () => {
         open={dialogOpen}
         onClose={handleCloseDialog}
         customer={editingCustomer}
-        onUpdate={() => {}}
       />
     </>
   );

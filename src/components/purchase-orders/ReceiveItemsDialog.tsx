@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useMemo } from "react";
+import { Fragment, useState, useEffect, useMemo, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,7 +35,7 @@ interface ReceiveItemsDialogProps {
   open: boolean;
   onClose: () => void;
   order: PurchaseOrder | null;
-  onUpdate: () => void;
+  onSaved?: () => void;
 }
 
 interface ReceiveLineItem {
@@ -58,8 +58,9 @@ const ReceiveItemsDialog = ({
   open,
   onClose,
   order,
-  onUpdate,
+  onSaved,
 }: ReceiveItemsDialogProps) => {
+  const uid = useId();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   // "loading" until this order's lines are in; it starts there so no frame shows another order's lines.
@@ -268,7 +269,7 @@ const ReceiveItemsDialog = ({
             actions: [toastLinks.inventory()],
       });
 
-      onUpdate();
+      onSaved?.();
       onClose();
     } catch (error) {
       console.error("Error receiving items:", error);
@@ -407,17 +408,17 @@ const ReceiveItemsDialog = ({
           </Table>
 
           <FieldToggle
-            htmlFor="receive-line-notes"
+            htmlFor={`${uid}-receive-line-notes`}
             label={t("Notes per item")}
             description={t("Add a note to single lines of this receipt.")}
           >
-            <Switch id="receive-line-notes" checked={notesOpen} onCheckedChange={setNotesOpen} />
+            <Switch id={`${uid}-receive-line-notes`} checked={notesOpen} onCheckedChange={setNotesOpen} />
           </FieldToggle>
 
           <Field>
-            <FieldLabel htmlFor="receiptNotes">{t("Receipt Notes")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-receiptNotes`}>{t("Receipt Notes")}</FieldLabel>
             <Textarea
-              id="receiptNotes"
+              id={`${uid}-receiptNotes`}
               value={receiptNotes}
               onChange={(e) => setReceiptNotes(e.target.value)}
               placeholder={t("Notes about this receipt (optional)")}

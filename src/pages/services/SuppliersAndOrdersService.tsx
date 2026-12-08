@@ -521,7 +521,6 @@ const SuppliersAndOrdersService = () => {
         open={supplierDialogOpen}
         onClose={handleCloseSupplierDialog}
         supplier={editingSupplier}
-        onUpdate={() => {}}
       />
 
       <PurchaseOrderDialog
@@ -531,14 +530,12 @@ const SuppliersAndOrdersService = () => {
         suppliers={suppliers}
         inventoryItems={inventoryItems}
         categories={inventoryCategories}
-        onUpdate={() => {}}
       />
 
       <ReceiveItemsDialog
         open={receiveDialogOpen}
         onClose={handleCloseReceiveDialog}
         order={receivingOrder}
-        onUpdate={() => {}}
       />
     </>
   );

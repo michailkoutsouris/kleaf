@@ -420,11 +420,7 @@ const SuppliersTable = ({
 
       <SupplierOrderHistoryDialog
         open={Boolean(historySupplier)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setHistorySupplier(null);
-          }
-        }}
+        onClose={() => setHistorySupplier(null)}
         orders={historyOrders}
         supplier={historySupplier}
       />

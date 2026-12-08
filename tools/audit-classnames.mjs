@@ -109,8 +109,18 @@ for (const f of files) {
 
   // 2. Raw Radix dialog parts outside ui/ — dialogs go through FormDialogShell.
   if (!isUi(f) && !RAW_DIALOG_ALLOWED.has(rel)) {
-    for (const m of text.matchAll(/<(DialogContent|DialogHeader|DialogFooter)\b/g)) {
+    for (const m of text.matchAll(/<(Dialog|DialogContent|DialogHeader|DialogSidecarHost|AlertDialog)\b/g)) {
       findings.push(`${rel}:${lineOf(m.index)}  raw <${m[1]}> — use FormDialogShell / FormDialogFooter`);
+    }
+  }
+
+  // 2b. A <form> in a dialog: dialog bodies are plain elements and the
+  //     footer's type="submit" button saves on click (inside a form, a Radix
+  //     Select mirrors itself in a native select and drops a value whose
+  //     option has not loaded yet).
+  if (!isUi(f) && /<(FormDialogShell|ConfirmDialog)\b/.test(text)) {
+    for (const m of text.matchAll(/<form\b/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  <form> in a dialog — use a div; the footer's type="submit" button saves`);
     }
   }
 

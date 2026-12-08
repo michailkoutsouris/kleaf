@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ interface StockTransferDialogProps {
   open: boolean;
   onClose: () => void;
   item: InventoryItem | null;
-  onUpdate: () => void;
+  onSaved?: () => void;
 }
 
 /**
@@ -34,8 +34,9 @@ const StockTransferDialog = ({
   open,
   onClose,
   item,
-  onUpdate,
+  onSaved,
 }: StockTransferDialogProps) => {
+  const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [toLocationId, setToLocationId] = useState("");
@@ -108,7 +109,7 @@ const StockTransferDialog = ({
         description: `${qty} ${formatUnitLabel(item.unit)} · ${t("New stock")}: ${result.sourceStock}`,
         actions: [toastLinks.inventory()],
       });
-      onUpdate();
+      onSaved?.();
       onClose();
     } catch (error) {
       toast({
@@ -130,8 +131,6 @@ const StockTransferDialog = ({
       description={`${item.name} (${item.sku})`}
       
     >
-      {/* Not a <form>: the destination's options load after the dialog opens,
-          and a Select inside a form drops a value it has no option for yet. */}
       <div className="space-y-4">
         <StockFigures
           items={[
@@ -177,22 +176,22 @@ const StockTransferDialog = ({
               onChange={(e) => setQuantity(e.target.value)}
               aria-required="true"
               aria-invalid={quantityError ? true : undefined}
-              aria-describedby={quantityError ? "transfer-qty-error" : undefined}
+              aria-describedby={quantityError ? `${uid}-transfer-qty-error` : undefined}
             />
             <span className="shrink-0 text-sm text-muted-foreground">
               {formatUnitLabel(item.unit)}
             </span>
           </div>
-          {quantityError ? <FieldError id="transfer-qty-error">{quantityError}</FieldError> : null}
+          {quantityError ? <FieldError id={`${uid}-transfer-qty-error`}>{quantityError}</FieldError> : null}
         </Field>
 
         {item.trackingMode === "serial" ? (
           <Field>
-            <FieldLabel htmlFor="transfer-serials">
+            <FieldLabel htmlFor={`${uid}-transfer-serials`}>
               {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Textarea
-              id="transfer-serials"
+              id={`${uid}-transfer-serials`}
               value={serialsText}
               onChange={(e) => setSerialsText(e.target.value)}
               placeholder={t("One serial per line, matching the quantity")}
@@ -202,11 +201,11 @@ const StockTransferDialog = ({
         ) : null}
         {item.trackingMode === "lot" ? (
           <Field>
-            <FieldLabel htmlFor="transfer-lots">
+            <FieldLabel htmlFor={`${uid}-transfer-lots`}>
               {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Textarea
-              id="transfer-lots"
+              id={`${uid}-transfer-lots`}
               value={lotsText}
               onChange={(e) => setLotsText(e.target.value)}
               placeholder={t("One per line: lot number x quantity")}
@@ -216,9 +215,9 @@ const StockTransferDialog = ({
         ) : null}
 
         <Field>
-          <FieldLabel htmlFor="transfer-notes">{t("Notes")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-transfer-notes`}>{t("Notes")}</FieldLabel>
           <Textarea
-            id="transfer-notes"
+            id={`${uid}-transfer-notes`}
             value={notes}
             placeholder={t("Optional")}
             onChange={(e) => setNotes(e.target.value)}

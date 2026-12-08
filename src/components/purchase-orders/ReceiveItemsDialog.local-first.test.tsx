@@ -60,7 +60,7 @@ describe("ReceiveItemsDialog local-first behavior", () => {
   it("closes after the local receive promise resolves", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const onUpdate = vi.fn();
+    const onSaved = vi.fn();
 
     getPurchaseOrderById.mockResolvedValue(purchaseOrderFixture);
     receivePurchaseOrder.mockResolvedValue({
@@ -73,7 +73,7 @@ describe("ReceiveItemsDialog local-first behavior", () => {
         open
         order={purchaseOrderFixture}
         onClose={onClose}
-        onUpdate={onUpdate}
+        onSaved={onSaved}
       />,
     );
 
@@ -92,7 +92,7 @@ describe("ReceiveItemsDialog local-first behavior", () => {
         ],
         undefined,
       );
-      expect(onUpdate).toHaveBeenCalled();
+      expect(onSaved).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
     });
   });
