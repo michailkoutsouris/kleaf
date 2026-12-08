@@ -176,7 +176,8 @@ describe("the sample business file", () => {
   });
 
   it("holds the same records, public ids included, for the same seed on any day, and others for another seed (SPE-29)", async () => {
-    // The moments things were written differ (a receipt is dated the day it is recorded); everything else is the seed's.
+    // The moments things were written differ (a receipt is dated the day it is recorded, a customer
+    // with no customer-since date reads the day it was added); everything else is the seed's.
     const comparable = async (path: string) => {
       const service = await opened(path, { passphrase: SAMPLE_PASSPHRASE });
       const rows = await moduleRows(service);
@@ -187,7 +188,7 @@ describe("the sample business file", () => {
           : value && typeof value === "object"
             ? Object.fromEntries(
                 Object.entries(value)
-                  .filter(([key]) => !/(At|Time|Url|Key)$|^(version|createdBy|updatedBy|receivedDate|receiptDate)$/.test(key) || /^(scheduled|pickup|expectedReturn|actualReturn|startAt|endAt|nextFollowUpAt)/.test(key))
+                  .filter(([key]) => !/(At|Time|Url|Key)$|^(version|createdBy|updatedBy|receivedDate|receiptDate|customerSince)$/.test(key) || /^(scheduled|pickup|expectedReturn|actualReturn|startAt|endAt|nextFollowUpAt)/.test(key))
                   .map(([key, v]) => [key, strip(v)]),
               )
             : typeof value === "string"

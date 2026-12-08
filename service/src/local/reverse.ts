@@ -21,11 +21,6 @@ import { assertStaffSlotFree } from "./staffSlots";
 
 type Row = Record<string, any>;
 
-// A value that can never equal a real publicId or uuid — used as the second
-// bind when an entity has no internal uuid to match against. Computed (not a
-// bare string literal) to stay clear of editor control-byte hazards.
-export const NEVER_MATCH = ["__activity", "no", "match__"].join("/");
-
 // Snapshot/meta columns never restored field-by-field on an update reversal.
 export const META_COLS = new Set([
   "id",
@@ -190,7 +185,7 @@ function loadEntity(db: LocalDb, desc: EntityDescriptor, publicId: string | null
  * Live rows that still reference the entity, by blocker label. A table not in
  * the business file yet (its module is not ported) has no rows, so it counts 0.
  */
-function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string, uuid: string | null): ReverseBlocker[] {
+function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string): ReverseBlocker[] {
   const groups = new Map<string, { table: string; label: string; columns: string[]; where?: string }>();
   for (const ref of desc.blockRefs) {
     const label = ref.label ?? ref.table;
@@ -205,7 +200,7 @@ function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string, 
     const usable = group.columns.filter((c) => columns.has(c));
     if (usable.length === 0) continue;
     const refers = sql.join(
-      usable.map((c) => sql`(${identifier(c)} = ${publicId} OR ${identifier(c)} = ${uuid ?? NEVER_MATCH})`),
+      usable.map((c) => sql`${identifier(c)} = ${publicId}`),
       sql.raw(" OR "),
     );
     const live = columns.has("deleted_at") ? sql` AND "deleted_at" IS NULL` : sql``;
@@ -221,8 +216,7 @@ function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string, 
 function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRow, current: Row | null) {
   let blockers: ReverseBlocker[] = [];
   if (entry.action === "create" && entry.entity_public_id) {
-    const uuid = (current?.id as string) ?? (entry.after?.id as string) ?? null;
-    blockers = collectBlockers(db, desc, entry.entity_public_id, uuid);
+    blockers = collectBlockers(db, desc, entry.entity_public_id);
   }
   const self = selfBlockerFor(desc, entry, current);
   return self ? [...blockers, self] : blockers;
@@ -302,8 +296,7 @@ function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: numbe
     if (!columns.has(ref.column) || !columns.has("deleted_at")) continue;
     db.run(sql`
       UPDATE ${identifier(ref.table)} SET "deleted_at" = ${now}
-      WHERE (${identifier(ref.column)} = ${entity.public_id} OR ${identifier(ref.column)} = ${entity.id ?? NEVER_MATCH})
-        AND "deleted_at" IS NULL`);
+      WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" IS NULL`);
   }
   const columns = columnsOf(db, desc.table);
   const sets = [sql`"deleted_at" = ${now}`];
@@ -395,8 +388,7 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
       const sets = [sql`"deleted_at" = NULL`, ...touched(childColumns, now)];
       db.run(sql`
         UPDATE ${identifier(ref.table)} SET ${list(sets)}
-        WHERE (${identifier(ref.column)} = ${entity.public_id ?? NEVER_MATCH} OR ${identifier(ref.column)} = ${entity.id})
-          AND "deleted_at" = ${entity.deleted_at}`);
+        WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" = ${entity.deleted_at}`);
     }
     const sets = [sql`"deleted_at" = NULL`];
     if (columns.has("is_active")) sets.push(sql`"is_active" = 1`);
@@ -419,12 +411,13 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
  * change was not one such movement of `quantity` (a transfer, say).
  */
 function recordedDetail(tx: LocalDb, entry: ActivityEntryRow, item: Row, quantity: number) {
+  if (!entry.client_mutation_id) return null;
   const movement = tx.get<{ quantity: number; tracking_detail: string | null }>(sql`
     SELECT m.quantity, m.tracking_detail FROM mutation_receipts r
     JOIN inventory_stock_movements m
       ON m.public_id = json_extract(r.result, '$.id')
     WHERE r.operation_name = 'inventory.createStockMovement'
-      AND r.client_mutation_id = ${entry.client_mutation_id ?? NEVER_MATCH}
+      AND r.client_mutation_id = ${entry.client_mutation_id}
       AND m.inventory_item_id = ${item.public_id} AND m.deleted_at IS NULL`);
   if (!movement?.tracking_detail || roundTo(movement.quantity, 3) !== roundTo(quantity, 3)) return null;
   return JSON.parse(movement.tracking_detail) as TrackingDetail;
