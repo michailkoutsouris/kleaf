@@ -1,16 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { WarningIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { WarningIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 import { t } from "@/lib/i18n";
@@ -34,7 +25,8 @@ interface DeleteAnalysis {
 interface DeleteConfirmDialogProps {
   open: boolean;
   title: string;
-  description: string;
+  /** Deletes are reversible from History, which is what it says unless told otherwise. */
+  description?: string;
   itemName?: ReactNode;
   /** `cascade` is true only when the user confirms removing operational
    *  dependents alongside the entity. Plain (non-guarded) callers get false. */
@@ -55,7 +47,7 @@ const sumCount = (rows: DeleteBlocker[]) =>
 const DeleteConfirmDialog = ({
   open,
   title,
-  description,
+  description = t("You can undo this from History."),
   itemName,
   onConfirm,
   onCancel,
@@ -113,74 +105,55 @@ const DeleteConfirmDialog = ({
     : holdLabel ?? t("Hold to delete");
 
   return (
-    <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
-      <AlertDialogContent className="max-w-lg">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>
+    <ConfirmDialog
+      open={open}
+      onClose={onCancel}
+      title={title}
+      description={hasManual ? t("This record is still referenced by other records.") : description}
+      destructive
+      confirmLabel={actionLabel}
+      confirmIcon={<TrashIcon />}
+      onConfirm={hasManual ? undefined : () => onConfirm({ cascade: hasCascade })}
+      loading={busy}
+      cancelDisabled={isLoading}
+      loadingLabel={analyzing ? t("Loading…") : loadingButtonText ?? t("Deleting")}
+      cancelLabel={hasManual ? t("Close") : t("Cancel")}
+    >
+      {itemName ? (
+        <div className="text-sm font-medium text-foreground">{itemName}</div>
+      ) : null}
+
+      {hasManual ? (
+        <Alert tone="warning" role="note">
+          <WarningIcon />
+          <AlertTitle>{t("Resolve these first — they can't be removed automatically")}</AlertTitle>
+          <ul className="space-y-0.5 text-foreground">
+            {manual.map((b) => (
+              <li key={b.key} className="list-disc">
+                {b.count} × {t(b.label)}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      ) : null}
+
+      {hasCascade ? (
+        <div className="space-y-1.5 text-sm">
+          <div className="font-medium text-foreground">
             {hasManual
-              ? t("This record is still referenced by other records.")
-              : description}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        {itemName ? (
-          <div className="text-sm font-medium text-foreground">{itemName}</div>
-        ) : null}
-
-        {hasManual ? (
-          <Alert tone="warning" role="note">
-            <WarningIcon />
-            <AlertTitle>{t("Resolve these first — they can't be removed automatically")}</AlertTitle>
-            <ul className="space-y-0.5 text-foreground">
-              {manual.map((b) => (
-                <li key={b.key} className="list-disc">
-                  {b.count} × {t(b.label)}
-                </li>
-              ))}
-            </ul>
-          </Alert>
-        ) : null}
-
-        {hasCascade ? (
-          <div className="space-y-1.5 text-sm">
-            <div className="font-medium text-foreground">
-              {hasManual
-                ? t("These would also be removed:")
-                : t("Deleting this will also remove:")}
-            </div>
-            <ul className="space-y-0.5 pl-5 text-foreground">
-              {cascadeable.map((b) => (
-                <li key={b.key} className="list-disc">
-                  {b.count} × {t(b.label)}
-                </li>
-              ))}
-            </ul>
+              ? t("These would also be removed:")
+              : t("Deleting this will also remove:")}
           </div>
-        ) : null}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>
-            <XIcon />
-            {hasManual ? t("Close") : t("Cancel")}
-          </AlertDialogCancel>
-          {hasManual ? null : (
-            <AlertDialogAction
-              variant="destructive"
-              holdLabel={actionLabel}
-              loading={busy}
-              loadingLabel={analyzing ? t("Loading…") : loadingButtonText ?? t("Deleting")}
-              onClick={(event) => {
-                event.preventDefault();
-                onConfirm({ cascade: hasCascade });
-              }}
-            >
-              <TrashIcon />
-            </AlertDialogAction>
-          )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          <ul className="space-y-0.5 pl-5 text-foreground">
+            {cascadeable.map((b) => (
+              <li key={b.key} className="list-disc">
+                {b.count} × {t(b.label)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </ConfirmDialog>
   );
 };
 

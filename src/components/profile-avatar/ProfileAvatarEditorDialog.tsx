@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ImageBrokenIcon, ImageSquareIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
 
-import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -258,135 +257,133 @@ export function ProfileAvatarEditorDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <FormDialogShell contentClassName="max-w-xl" title={title}>
-        <div className="space-y-4">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={handleFileChange}
-          />
+    <FormDialogShell open={open} onClose={() => onOpenChange(false)} size="xl" title={title}>
+      <div className="space-y-4">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={handleFileChange}
+        />
 
-          {/* The stage: the picture under its round crop, or the invitation to choose one. */}
-          <div className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border-hairline border-border bg-fill-sunken p-6 min-h-[20rem]">
-            {!source ? (
-              <EmptyState
-                density="compact"
-                icon={<ImageBrokenIcon aria-hidden="true" />}
-                title={t("No image uploaded yet")}
-                description={t("PNG, JPEG or WebP. You place the round crop after choosing it.")}
-                action={uploadButton}
-              />
-            ) : (
-              <div
-                ref={previewRef}
-                className="relative max-w-full touch-none cursor-grab overflow-hidden rounded-lg border border-border-strong bg-background active:cursor-grabbing"
+        {/* The stage: the picture under its round crop, or the invitation to choose one. */}
+        <div className="relative flex w-full items-center justify-center overflow-hidden rounded-lg border-hairline border-border bg-fill-sunken p-6 min-h-[20rem]">
+          {!source ? (
+            <EmptyState
+              density="compact"
+              icon={<ImageBrokenIcon aria-hidden="true" />}
+              title={t("No image uploaded yet")}
+              description={t("PNG, JPEG or WebP. You place the round crop after choosing it.")}
+              action={uploadButton}
+            />
+          ) : (
+            <div
+              ref={previewRef}
+              className="relative max-w-full touch-none cursor-grab overflow-hidden rounded-lg border border-border-strong bg-background active:cursor-grabbing"
+              style={{
+                width: plannedPreviewSize
+                  ? `${plannedPreviewSize.width}px`
+                  : `${AVATAR_PREVIEW_SIZE}px`,
+                aspectRatio: `${source.width} / ${source.height}`,
+              }}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              onWheel={handleWheel}
+            >
+              <img
+                src={source.objectUrl}
+                alt=""
+                className="h-full w-full select-none"
+                draggable={false}
                 style={{
-                  width: plannedPreviewSize
-                    ? `${plannedPreviewSize.width}px`
-                    : `${AVATAR_PREVIEW_SIZE}px`,
-                  aspectRatio: `${source.width} / ${source.height}`,
+                  transform: `translate(${crop.offsetX}px, ${crop.offsetY}px) scale(${crop.zoom})`,
                 }}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                onWheel={handleWheel}
-              >
-                <img
-                  src={source.objectUrl}
-                  alt=""
-                  className="h-full w-full select-none"
-                  draggable={false}
-                  style={{
-                    transform: `translate(${crop.offsetX}px, ${crop.offsetY}px) scale(${crop.zoom})`,
-                  }}
-                  referrerPolicy="no-referrer"
-                />
-                {/* What falls outside the circle is veiled; the circle is what is saved. */}
-                <span
-                  className="pointer-events-none absolute left-1/2 top-1/2 block rounded-full shadow-[0_0_0_999px_hsl(var(--background)_/_0.55)] border border-foreground/80"
-                  style={{
-                    width: `${previewGeometry.cropSize}px`,
-                    height: `${previewGeometry.cropSize}px`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                />
-              </div>
-            )}
-          </div>
-
-          {source ? (
-            <>
-              <Field>
-                <FieldLabel htmlFor="avatar-zoom">{t("Zoom")}</FieldLabel>
-                <div className="flex h-[var(--control-h)] items-center gap-3">
-                  <Slider
-                    id="avatar-zoom"
-                    min={MIN_ZOOM}
-                    max={MAX_ZOOM}
-                    step={0.01}
-                    value={[crop.zoom]}
-                    onValueChange={([value]) =>
-                      setCrop((current) =>
-                        clampAvatarCropToPreview(
-                          {
-                            ...current,
-                            zoom: clampZoom(value ?? current.zoom),
-                          },
-                          previewGeometry,
-                        ),
-                      )
-                    }
-                    aria-label={t("Zoom")}
-                    disabled={isSaving}
-                  />
-                  <span className="w-11 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
-                    {Math.round(crop.zoom * 100)}%
-                  </span>
-                </div>
-                <FieldHint>{t("Drag the picture to place it; scroll or use the slider to zoom.")}</FieldHint>
-              </Field>
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <FieldHint className="min-w-0 truncate">
-                  <span className="font-mono text-foreground">
-                    {source.width} x {source.height}
-                  </span>
-                  {source.name ? <> · {source.name}</> : null}
-                </FieldHint>
-                {uploadButton}
-              </div>
-            </>
-          ) : null}
+                referrerPolicy="no-referrer"
+              />
+              {/* What falls outside the circle is veiled; the circle is what is saved. */}
+              <span
+                className="pointer-events-none absolute left-1/2 top-1/2 block rounded-full shadow-[0_0_0_999px_hsl(var(--background)_/_0.55)] border border-foreground/80"
+                style={{
+                  width: `${previewGeometry.cropSize}px`,
+                  height: `${previewGeometry.cropSize}px`,
+                  transform: "translate(-50%, -50%)",
+                }}
+              />
+            </div>
+          )}
         </div>
 
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isSaving}
-          >
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            loading={isSaving} loadingLabel={t("Saving…")}
-            disabled={!source || isLoadingSource}
-          >
-            <ImageSquareIcon />
-            {t("Save photo")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+        {source ? (
+          <>
+            <Field>
+              <FieldLabel htmlFor="avatar-zoom">{t("Zoom")}</FieldLabel>
+              <div className="flex h-[var(--control-h)] items-center gap-3">
+                <Slider
+                  id="avatar-zoom"
+                  min={MIN_ZOOM}
+                  max={MAX_ZOOM}
+                  step={0.01}
+                  value={[crop.zoom]}
+                  onValueChange={([value]) =>
+                    setCrop((current) =>
+                      clampAvatarCropToPreview(
+                        {
+                          ...current,
+                          zoom: clampZoom(value ?? current.zoom),
+                        },
+                        previewGeometry,
+                      ),
+                    )
+                  }
+                  aria-label={t("Zoom")}
+                  disabled={isSaving}
+                />
+                <span className="w-11 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
+                  {Math.round(crop.zoom * 100)}%
+                </span>
+              </div>
+              <FieldHint>{t("Drag the picture to place it; scroll or use the slider to zoom.")}</FieldHint>
+            </Field>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <FieldHint className="min-w-0 truncate">
+                <span className="font-mono text-foreground">
+                  {source.width} x {source.height}
+                </span>
+                {source.name ? <> · {source.name}</> : null}
+              </FieldHint>
+              {uploadButton}
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      <FormDialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+          disabled={isSaving}
+        >
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        <Button
+          type="submit"
+          onClick={handleSave}
+          loading={isSaving} loadingLabel={t("Saving…")}
+          disabled={!source || isLoadingSource}
+        >
+          <ImageSquareIcon />
+          {t("Save photo")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }
 

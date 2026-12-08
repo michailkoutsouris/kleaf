@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
@@ -146,148 +145,146 @@ const InvoiceDraftDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
-      <FormDialogShell sensitive
-        title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
-        description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-        contentClassName={createdInvoice ? "max-w-4xl" : "max-w-3xl"}
-        bodyClassName={createdInvoice ? "gap-4" : undefined}
-        confirmation={!createdInvoice}
-        scrollBody={!createdInvoice}
-      >
-        {createdInvoice ? (
-          <>
-            <InvoicePreview invoice={createdInvoice} scale="compact" />
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                <XIcon />
-                {t("Close")}
-              </Button>
-              <Button type="button" onClick={handleViewInvoice}>
-                <CheckIcon />
-                {t("View invoice")}
-              </Button>
-            </FormDialogFooter>
-          </>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate>
-            {sourceDetails.length ? (
-              <FieldSection title={t("Source")}>
-                <dl className="grid gap-x-6 gap-y-2 text-control grid-cols-2">
-                  {sourceDetails.map((detail) => (
-                    <div key={detail.label} className="flex min-w-0 items-baseline justify-between gap-3">
-                      <dt className="shrink-0 text-muted-foreground">{detail.label}</dt>
-                      <dd className="truncate font-medium">{detail.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </FieldSection>
-            ) : null}
+    <FormDialogShell open={open} onClose={onClose} sensitive
+      title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
+      description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
+      size={createdInvoice ? "4xl" : "3xl"}
+      bodyClassName={createdInvoice ? "gap-4" : undefined}
+      confirmation={!createdInvoice}
+      scrollBody={!createdInvoice}
+    >
+      {createdInvoice ? (
+        <>
+          <InvoicePreview invoice={createdInvoice} scale="compact" />
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              <XIcon />
+              {t("Close")}
+            </Button>
+            <Button type="submit" onClick={handleViewInvoice}>
+              <CheckIcon />
+              {t("View invoice")}
+            </Button>
+          </FormDialogFooter>
+        </>
+      ) : (
+        <div>
+          {sourceDetails.length ? (
+            <FieldSection title={t("Source")}>
+              <dl className="grid gap-x-6 gap-y-2 text-control grid-cols-2">
+                {sourceDetails.map((detail) => (
+                  <div key={detail.label} className="flex min-w-0 items-baseline justify-between gap-3">
+                    <dt className="shrink-0 text-muted-foreground">{detail.label}</dt>
+                    <dd className="truncate font-medium">{detail.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </FieldSection>
+          ) : null}
 
-            <FieldSection title={t("Document")}>
-              <div className="grid gap-4 grid-cols-2">
-                {kind ? (
-                  <Field>
-                    <FieldLabel>{t("Document")}</FieldLabel>
-                    <Select value={kind} onValueChange={(value) => setKind(value as "invoice" | "receipt")}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="invoice">{t("Invoice")}</SelectItem>
-                        <SelectItem value="receipt">{t("Receipt")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                ) : null}
+          <FieldSection title={t("Document")}>
+            <div className="grid gap-4 grid-cols-2">
+              {kind ? (
                 <Field>
-                  <FieldLabel>{t("Invoice language")}</FieldLabel>
-                  <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
+                  <FieldLabel>{t("Document")}</FieldLabel>
+                  <Select value={kind} onValueChange={(value) => setKind(value as "invoice" | "receipt")}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="invoice">{t("Invoice")}</SelectItem>
+                      <SelectItem value="receipt">{t("Receipt")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
-                <DatePickerField
-                  valueType="string"
-                  label={t("Issue date")}
-                  value={issueDate}
-                  onChange={setIssueDate}
-                  required
-                  placeholder={t("Pick a date")}
-                />
-                <DatePickerField
-                  valueType="string"
-                  label={t("Due date")}
-                  value={dueDate}
-                  onChange={setDueDate}
-                  placeholder={t("Pick a date")}
-                />
-                {requirePaymentMethod ? (
-                  <Field>
-                    <FieldLabel>{t("Payment Method")}</FieldLabel>
-                    <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as InvoicePaymentMethod)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="cash">{t("Cash")}</SelectItem>
-                        <SelectItem value="card">{t("Card")}</SelectItem>
-                        <SelectItem value="transfer">{t("Transfer")}</SelectItem>
-                        <SelectItem value="other">{t("Other")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                ) : null}
-              </div>
-            </FieldSection>
-
-            <FieldSection title={t("Notes")}>
-              <Field>
-                <FieldLabel htmlFor="invoice-draft-notes" className="sr-only">{t("Notes")}</FieldLabel>
-                <Textarea
-                  id="invoice-draft-notes"
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  rows={2}
-                  maxLength={2000}
-                />
-              </Field>
-            </FieldSection>
-
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={submitting !== null}>
-                <XIcon />
-                {t("Cancel")}
-              </Button>
-              {allowDraft ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  loading={submitting === "draft"} loadingLabel={t("Saving…")}
-                  disabled={submitting !== null}
-                  onClick={() => void submit(true)}
-                >
-                  <FloppyDiskIcon />
-                  {t("Save draft")}
-                </Button>
               ) : null}
-              <Button type="submit" holdToConfirm holdLabel={allowDraft ? t("Hold to issue") : t("Hold to create invoice")}
-                loading={submitting === "issue"} disabled={submitting !== null}>
-                <CheckIcon />
+              <Field>
+                <FieldLabel>{t("Invoice language")}</FieldLabel>
+                <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <DatePickerField
+                valueType="string"
+                label={t("Issue date")}
+                value={issueDate}
+                onChange={setIssueDate}
+                required
+                placeholder={t("Pick a date")}
+              />
+              <DatePickerField
+                valueType="string"
+                label={t("Due date")}
+                value={dueDate}
+                onChange={setDueDate}
+                placeholder={t("Pick a date")}
+              />
+              {requirePaymentMethod ? (
+                <Field>
+                  <FieldLabel>{t("Payment Method")}</FieldLabel>
+                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as InvoicePaymentMethod)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cash">{t("Cash")}</SelectItem>
+                      <SelectItem value="card">{t("Card")}</SelectItem>
+                      <SelectItem value="transfer">{t("Transfer")}</SelectItem>
+                      <SelectItem value="other">{t("Other")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : null}
+            </div>
+          </FieldSection>
+
+          <FieldSection title={t("Notes")}>
+            <Field>
+              <FieldLabel htmlFor="invoice-draft-notes" className="sr-only">{t("Notes")}</FieldLabel>
+              <Textarea
+                id="invoice-draft-notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                rows={2}
+                maxLength={2000}
+              />
+            </Field>
+          </FieldSection>
+
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={submitting !== null}>
+              <XIcon />
+              {t("Cancel")}
+            </Button>
+            {allowDraft ? (
+              <Button
+                type="button"
+                variant="outline"
+                loading={submitting === "draft"} loadingLabel={t("Saving…")}
+                disabled={submitting !== null}
+                onClick={() => void submit(true)}
+              >
+                <FloppyDiskIcon />
+                {t("Save draft")}
               </Button>
-            </FormDialogFooter>
-          </form>
-        )}
-      </FormDialogShell>
-    </Dialog>
+            ) : null}
+            <Button onClick={handleSubmit} type="submit" holdToConfirm holdLabel={allowDraft ? t("Hold to issue") : t("Hold to create invoice")}
+              loading={submitting === "issue"} disabled={submitting !== null}>
+              <CheckIcon />
+            </Button>
+          </FormDialogFooter>
+        </div>
+      )}
+    </FormDialogShell>
   );
 };
 

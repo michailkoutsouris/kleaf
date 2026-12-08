@@ -2,20 +2,20 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
-import { DialogSidecarHost } from "@/components/ui/dialog-sidecar";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 
 function renderHost() {
   render(
-    <DialogSidecarHost
+    <FormDialogShell
       open
-      onOpenChange={() => {}}
-      actions={[
+      onClose={() => {}}
+      title="Host pane"
+      quickAdd={[
         {
           id: "supplier",
           label: "New supplier",
           render: ({ close }) => (
-            <FormDialogShell title="Supplier pane">
+            <FormDialogShell open onClose={close} title="Supplier pane">
               <FormDialogFooter>
                 <Button variant="outline" onClick={close}>Cancel</Button>
               </FormDialogFooter>
@@ -24,14 +24,12 @@ function renderHost() {
         },
       ]}
     >
-      <FormDialogShell title="Host pane">
-        <div>Host body</div>
-      </FormDialogShell>
-    </DialogSidecarHost>,
+      <div>Host body</div>
+    </FormDialogShell>,
   );
 }
 
-describe("DialogSidecarHost related pane", () => {
+describe("FormDialogShell quick-add pane", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("unmounts at once when nothing can play the exit", () => {
@@ -72,17 +70,18 @@ describe("DialogSidecarHost related pane", () => {
   });
 });
 
-describe("DialogSidecarHost menu action", () => {
+describe("FormDialogShell quick-add menu action", () => {
   it("opens the record's actions as a menu, and a pick that needs input opens the pane", async () => {
     const { default: userEvent } = await import("@testing-library/user-event");
     const { CheckIcon: Check, WalletIcon: Wallet } = await import("@/components/ui/phosphor-icons");
     const user = userEvent.setup();
     const ran: string[] = [];
     render(
-      <DialogSidecarHost
+      <FormDialogShell
         open
-        onOpenChange={() => {}}
-        actions={[
+        onClose={() => {}}
+        title="Host pane"
+        quickAdd={[
           {
             id: "payment",
             label: "Manage payment",
@@ -101,14 +100,12 @@ describe("DialogSidecarHost menu action", () => {
                 if (key === "partial") openPane();
               },
             },
-            render: () => <FormDialogShell title="Amount pane"><div /></FormDialogShell>,
+            render: ({ close }) => <FormDialogShell open onClose={close} title="Amount pane"><div /></FormDialogShell>,
           },
         ]}
       >
-        <FormDialogShell title="Host pane">
-          <div>Host body</div>
-        </FormDialogShell>
-      </DialogSidecarHost>,
+        <div>Host body</div>
+      </FormDialogShell>,
     );
 
     await user.click(screen.getByRole("button", { name: "Manage payment" }));

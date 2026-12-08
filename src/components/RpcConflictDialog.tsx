@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { t } from "@/lib/i18n";
@@ -75,42 +66,31 @@ export function RpcConflictDialog() {
   };
 
   return (
-    <AlertDialog open={Boolean(conflict)} onOpenChange={(open) => !open && setConflict(null)}>
-      {/* xl: the Greek footer labels ("Επαναφόρτωση τρεχουσών τιμών") need the
-          extra column width to sit comfortably. */}
-      <AlertDialogContent className="max-w-xl">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("Sync conflict")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {details.tombstone
-              ? t("This record was deleted elsewhere. Your unsaved changes were kept for review.")
-              : t("This record changed elsewhere. Your unsaved changes were kept for review.")}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {typeof currentVersion === "number" ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            {t("Current server version")}: {currentVersion}
-          </p>
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => void reload()} disabled={reapplying}>
-            <ArrowClockwiseIcon />
-            {t("Reload current values")}
-          </AlertDialogCancel>
-          {typeof currentVersion === "number" && !details.tombstone ? (
-            <AlertDialogAction
-              holdLabel={t("Hold to reapply changes")}
-              loading={reapplying}
-              onClick={(event) => {
-                event.preventDefault();
-                void reapply();
-              }}
-            >
-              <CheckIcon />
-            </AlertDialogAction>
-          ) : null}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={Boolean(conflict)}
+      onClose={() => setConflict(null)}
+      // xl: the Greek footer labels ("Επαναφόρτωση τρεχουσών τιμών") need the
+      // extra column width to sit comfortably.
+      size="xl"
+      title={t("Sync conflict")}
+      description={
+        details.tombstone
+          ? t("This record was deleted elsewhere. Your unsaved changes were kept for review.")
+          : t("This record changed elsewhere. Your unsaved changes were kept for review.")
+      }
+      confirmLabel={t("Hold to reapply changes")}
+      confirmIcon={<CheckIcon />}
+      onConfirm={typeof currentVersion === "number" && !details.tombstone ? () => void reapply() : undefined}
+      loading={reapplying}
+      cancelLabel={t("Reload current values")}
+      cancelIcon={<ArrowClockwiseIcon />}
+      onCancel={() => void reload()}
+    >
+      {typeof currentVersion === "number" ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("Current server version")}: {currentVersion}
+        </p>
+      ) : null}
+    </ConfirmDialog>
   );
 }

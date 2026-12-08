@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -53,48 +52,48 @@ export function SaveReportDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <FormDialogShell
-        title={isEditing ? t("Update report") : t("Save report")}
-        contentClassName="max-w-lg"
-      >
-        <form onSubmit={submit} noValidate>
-          <div className="grid gap-5">
-          <Field>
-            <FieldLabel htmlFor="report-name">
-              {t("Report name")} <span className="kleaf-dialog-required">*</span>
-            </FieldLabel>
-            <Input
-              ref={input}
-              id="report-name"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (error) setError(undefined);
-              }}
-              placeholder={t("Name your report")}
-              autoFocus
-              aria-required="true"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "report-name-error" : undefined}
-            />
-            {error && <FieldError id="report-name-error">{error}</FieldError>}
-          </Field>
-          {/* What the saved report will hold. */}
-          <FactList items={summary} />
-          </div>
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" loading={saving} loadingLabel={t("Saving…")}>
-              <FloppyDiskIcon />
-              {isEditing ? t("Update report") : t("Save report")}
-            </Button>
-          </FormDialogFooter>
-        </form>
-      </FormDialogShell>
-    </Dialog>
+    <FormDialogShell
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={isEditing ? t("Update report") : t("Save report")}
+      
+    >
+      <div>
+        <div className="grid gap-5">
+        <Field>
+          <FieldLabel htmlFor="report-name">
+            {t("Report name")} <span className="kleaf-dialog-required">*</span>
+          </FieldLabel>
+          <Input
+            ref={input}
+            id="report-name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (error) setError(undefined);
+            }}
+            placeholder={t("Name your report")}
+            autoFocus
+            aria-required="true"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "report-name-error" : undefined}
+          />
+          {error && <FieldError id="report-name-error">{error}</FieldError>}
+        </Field>
+        {/* What the saved report will hold. */}
+        <FactList items={summary} />
+        </div>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button onClick={submit} type="submit" loading={saving} loadingLabel={t("Saving…")}>
+            <FloppyDiskIcon />
+            {isEditing ? t("Update report") : t("Save report")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 }

@@ -21,7 +21,6 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import "@/components/ui/data-table/types";
-import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -57,39 +56,39 @@ function SupplierOrderHistoryDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        allowDismiss
-        title={t("Purchase Orders")}
-        description={supplier?.name}
-      >
-        <div className="grid gap-4">
-          {orders.length > 0 ? (
-            <DetailFacts
-              items={[
-                { label: t("Orders"), value: <span className="font-mono tabular-nums">{orders.length}</span> },
-                {
-                  label: t("Purchase volume"),
-                  value: (
-                    <span className="font-mono tabular-nums">
-                      {formatSupplierCurrency(totalOrderValue, supplier?.currency)}
-                    </span>
-                  ),
-                },
-              ]}
-            />
-          ) : null}
-          <SupplierOrdersTable orders={orders} supplierCurrency={supplier?.currency} />
-        </div>
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <XIcon />
-            {t("Close")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+    <FormDialogShell
+      open={open}
+      onClose={() => onOpenChange(false)}
+      size="3xl"
+      allowDismiss
+      title={t("Purchase Orders")}
+      description={supplier?.name}
+    >
+      <div className="grid gap-4">
+        {orders.length > 0 ? (
+          <DetailFacts
+            items={[
+              { label: t("Orders"), value: <span className="font-mono tabular-nums">{orders.length}</span> },
+              {
+                label: t("Purchase volume"),
+                value: (
+                  <span className="font-mono tabular-nums">
+                    {formatSupplierCurrency(totalOrderValue, supplier?.currency)}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        ) : null}
+        <SupplierOrdersTable orders={orders} supplierCurrency={supplier?.currency} />
+      </div>
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <XIcon />
+          {t("Close")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }
 

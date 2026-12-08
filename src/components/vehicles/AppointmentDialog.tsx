@@ -7,10 +7,9 @@ import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -83,6 +82,7 @@ const AppointmentDialog = ({
   customers,
   onSaved,
 }: AppointmentDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [startError, setStartError] = useState(false);
@@ -204,7 +204,7 @@ const AppointmentDialog = ({
   const onSubmit = async () => {
     if (!startAt) {
       setStartError(true);
-      document.getElementById("appointment-start")?.focus();
+      fields.focus("appointment-start");
       return;
     }
     const scheduledStart = startAt ? toLocalDateTimeString(startAt) : "";
@@ -330,153 +330,145 @@ const AppointmentDialog = ({
   ];
 
   return (
-    <DialogSidecarHost
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      actions={sidecarActions}
-    >
-      <FormDialogShell contentClassName="max-w-3xl" title={isEdit ? t("Edit Appointment") : t("Add Appointment")}>
-        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-            resets a value whose option has not loaded yet (the location). The footer's primary
-            button saves; the shell sends Enter to it. */}
-        <div>
-          <FieldSection title={t("Appointment")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="appointment-vehicle">{t("Vehicle")}</FieldLabel>
-                <EntityPicker
-                  id="appointment-vehicle"
-                  options={vehicleOptions}
-                  value={vehicleId || undefined}
-                  onChange={(next) => setVehicleId(next ?? "")}
-                  placeholder={t("Link a vehicle if relevant")}
-                  searchPlaceholder={t("Search vehicles")}
-                  emptyLabel={t("No vehicles found")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="appointment-customer">{t("Customer")}</FieldLabel>
-                <EntityPicker
-                  id="appointment-customer"
-                  options={customerOptions}
-                  value={customerId || undefined}
-                  onChange={(next) => setCustomerId(next ?? "")}
-                  placeholder={t("Pick a customer")}
-                  searchPlaceholder={t("Search customers")}
-                  emptyLabel={t("No customers found")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="appointment-type">{t("Type")}</FieldLabel>
-                <Select value={appointmentType} onValueChange={(value) => setAppointmentType(value as ServiceAppointmentType)}>
-                  <SelectTrigger id="appointment-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SERVICE_APPOINTMENT_TYPE_VALUES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(APPOINTMENT_TYPE_LABELS[value])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="appointment-status">{t("Status")}</FieldLabel>
-                <Select value={status} onValueChange={(value) => setStatus(value as ServiceAppointmentStatus)}>
-                  <SelectTrigger id="appointment-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(APPOINTMENT_STATUS_LABELS[value])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-          </FieldSection>
+    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Appointment") : t("Add Appointment")}>
+      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+          resets a value whose option has not loaded yet (the location). The footer's primary
+          button saves; the shell sends Enter to it. */}
+      <div>
+        <FieldSection title={t("Appointment")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="appointment-vehicle">{t("Vehicle")}</FieldLabel>
+              <EntityPicker
+                id="appointment-vehicle"
+                options={vehicleOptions}
+                value={vehicleId || undefined}
+                onChange={(next) => setVehicleId(next ?? "")}
+                placeholder={t("Link a vehicle if relevant")}
+                searchPlaceholder={t("Search vehicles")}
+                emptyLabel={t("No vehicles found")}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="appointment-customer">{t("Customer")}</FieldLabel>
+              <EntityPicker
+                id="appointment-customer"
+                options={customerOptions}
+                value={customerId || undefined}
+                onChange={(next) => setCustomerId(next ?? "")}
+                placeholder={t("Pick a customer")}
+                searchPlaceholder={t("Search customers")}
+                emptyLabel={t("No customers found")}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="appointment-type">{t("Type")}</FieldLabel>
+              <Select value={appointmentType} onValueChange={(value) => setAppointmentType(value as ServiceAppointmentType)}>
+                <SelectTrigger id="appointment-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SERVICE_APPOINTMENT_TYPE_VALUES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(APPOINTMENT_TYPE_LABELS[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="appointment-status">{t("Status")}</FieldLabel>
+              <Select value={status} onValueChange={(value) => setStatus(value as ServiceAppointmentStatus)}>
+                <SelectTrigger id="appointment-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(APPOINTMENT_STATUS_LABELS[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </FieldSection>
 
-          <FieldSection title={t("When")}>
-            <div className="grid gap-4 grid-cols-2">
-              <div className="grid gap-1.5">
-                <DateTimePickerField
-                  id="appointment-start"
-                  invalid={startError}
-                  describedBy={startError ? "appointment-start-error" : undefined}
-                  label={t("Start Time")}
-                  required
-                  value={startAt}
-                  onChange={(next) => {
-                    setStartAt(next);
-                    setStartError(false);
-                  }}
-                  placeholder={t("Pick date & time")}
-                />
-                {startError ? <FieldError id="appointment-start-error">{t("Pick when the appointment starts.")}</FieldError> : null}
-              </div>
+        <FieldSection title={t("When")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="appointment-start">
               <DateTimePickerField
-                label={t("End Time")}
-                value={endAt}
-                onChange={setEndAt}
+                id="appointment-start"
+                invalid={startError}
+                describedBy={startError ? "appointment-start-error" : undefined}
+                label={t("Start Time")}
+                required
+                value={startAt}
+                onChange={(next) => {
+                  setStartAt(next);
+                  setStartError(false);
+                }}
                 placeholder={t("Pick date & time")}
               />
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Workshop")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="appointment-bay">{t("Bay / Lift")}</FieldLabel>
-                <Input
-                  id="appointment-bay"
-                  value={bayLabel}
-                  onChange={(event) => setBayLabel(event.target.value)}
-                  maxLength={60}
-                  placeholder={t("Optional bay or lift")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="appointment-technician">{t("Technician")}</FieldLabel>
-                <Input
-                  id="appointment-technician"
-                  value={technicianName}
-                  onChange={(event) => setTechnicianName(event.target.value)}
-                  maxLength={200}
-                  placeholder={t("Technician name")}
-                />
-              </Field>
-            </div>
-            <LocationSelect value={locationId} onChange={setLocationId} id="appointment-location" showQuickAdd={false} />
-          </FieldSection>
-
-          <FieldSection title={t("Notes")}>
-            <Textarea
-              aria-label={t("Notes")}
-              rows={2}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              maxLength={2000}
+              {startError ? <FieldError id="appointment-start-error">{t("Pick when the appointment starts.")}</FieldError> : null}
+            </Field>
+            <DateTimePickerField
+              label={t("End Time")}
+              value={endAt}
+              onChange={setEndAt}
+              placeholder={t("Pick date & time")}
             />
-          </FieldSection>
+          </div>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
-              {isEdit ? t("Update Appointment") : t("Add Appointment")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+        <FieldSection title={t("Workshop")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="appointment-bay">{t("Bay / Lift")}</FieldLabel>
+              <Input
+                id="appointment-bay"
+                value={bayLabel}
+                onChange={(event) => setBayLabel(event.target.value)}
+                maxLength={60}
+                placeholder={t("Optional bay or lift")}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="appointment-technician">{t("Technician")}</FieldLabel>
+              <Input
+                id="appointment-technician"
+                value={technicianName}
+                onChange={(event) => setTechnicianName(event.target.value)}
+                maxLength={200}
+                placeholder={t("Technician name")}
+              />
+            </Field>
+          </div>
+          <LocationSelect value={locationId} onChange={setLocationId} id="appointment-location" showQuickAdd={false} />
+        </FieldSection>
+
+        <FieldSection title={t("Notes")}>
+          <Textarea
+            aria-label={t("Notes")}
+            rows={2}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            maxLength={2000}
+          />
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEdit ? t("Update Appointment") : t("Add Appointment")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

@@ -357,9 +357,10 @@ const Layout = ({ children }: LayoutProps) => {
         return;
       }
 
-      const openDialog = document.querySelector<HTMLElement>(
-        '[data-kleaf-dialog-content="true"][data-state="open"]',
-      );
+      // The front dialog pane is the last surface in the DOM.
+      const openDialog = Array.from(
+        document.querySelectorAll<HTMLElement>(".kleaf-dialog-surface"),
+      ).pop();
 
       const searchInputs = Array.from(
         (openDialog ?? document).querySelectorAll<HTMLInputElement>(

@@ -315,7 +315,6 @@ const RentalAgreementsTable = ({
         open={Boolean(remove.pending)}
         onCancel={remove.cancel}
         title={t("Delete Rental")}
-        description={t("This action cannot be undone.")}
         itemName={remove.pending?.publicId}
         onConfirm={remove.confirm}
         isLoading={remove.deleting}

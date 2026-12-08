@@ -194,7 +194,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
 
         <div className="border-t border-border px-5">
           <FieldSection title={t("Add closure")}>
-            <Field data-field-invalid={errors.staff ? "true" : undefined}>
+            <Field invalid={Boolean(errors.staff)}>
               <FieldLabel>
                 {t("Staff members")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
@@ -219,7 +219,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
               {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
             </Field>
             <div className="grid gap-4 grid-cols-2">
-              <Field data-field-invalid={errors.range ? "true" : undefined}>
+              <Field invalid={Boolean(errors.range)}>
                 <FieldLabel>
                   {t("Date range")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>

@@ -2,7 +2,6 @@ import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "r
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -195,14 +194,14 @@ function SwitchField({
   );
 }
 
-function DialogButtons({ busy, isNew, addLabel, onClose }: { busy: boolean; isNew: boolean; addLabel: string; onClose: () => void }) {
+function DialogButtons({ busy, isNew, addLabel, onClose, onSubmit }: { busy: boolean; isNew: boolean; addLabel: string; onClose: () => void; onSubmit: (event: FormEvent) => void }) {
   return (
     <FormDialogFooter>
       <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
         <XIcon />
         {t("Cancel")}
       </Button>
-      <Button type="submit" loading={busy}>
+      <Button type="submit" onClick={onSubmit} loading={busy}>
         {isNew ? <PlusIcon /> : <FloppyDiskIcon />}
         {isNew ? addLabel : t("Save changes")}
       </Button>
@@ -245,75 +244,73 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
   };
 
   return (
-    <Dialog open={editing !== null} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell title={record ? t("Edit tax code") : t("New tax code")} contentClassName="max-w-lg">
-        <form className="space-y-4" onSubmit={submit}>
-          <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
-            <Field>
-              <FieldLabel htmlFor="tax-code-name">
-                {t("Name")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <Input
-                id="tax-code-name"
-                value={form.name}
-                onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
-                required
-                maxLength={200}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="tax-code-rate">
-                {t("Rate (%)")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <Input
-                id="tax-code-rate"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                max="100"
-                step="0.0001"
-                value={form.rate}
-                onChange={(e) => setForm((form) => ({ ...form, rate: e.target.value }))}
-                required
-              />
-            </Field>
-          </div>
+    <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax code") : t("New tax code")}>
+      <div className="space-y-4">
+        <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
           <Field>
-            <FieldLabel htmlFor="tax-code-kind">{t("Kind")}</FieldLabel>
-            <Select value={form.kind} onValueChange={(kind) => setForm((form) => ({ ...form, kind: kind as TaxKind }))}>
-              <SelectTrigger id="tax-code-kind">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(TAX_KIND_LABELS) as TaxKind[]).map((kind) => (
-                  <SelectItem key={kind} value={kind}>
-                    {t(TAX_KIND_LABELS[kind])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="tax-code-note">{t("Note printed on documents")}</FieldLabel>
-            <Textarea
-              id="tax-code-note"
-              value={form.note}
-              onChange={(e) => setForm((form) => ({ ...form, note: e.target.value }))}
-              placeholder={t("The legal wording for an exempt or reverse-charge line")}
-              maxLength={2000}
-              rows={2}
+            <FieldLabel htmlFor="tax-code-name">
+              {t("Name")} <span className="kleaf-dialog-required">*</span>
+            </FieldLabel>
+            <Input
+              id="tax-code-name"
+              value={form.name}
+              onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
+              required
+              maxLength={200}
             />
           </Field>
-          <SwitchField
-            id="tax-code-on-top"
-            label={t("Apply on top of earlier taxes")}
-            checked={form.applyOnTop}
-            onCheckedChange={(applyOnTop) => setForm((form) => ({ ...form, applyOnTop }))}
+          <Field>
+            <FieldLabel htmlFor="tax-code-rate">
+              {t("Rate (%)")} <span className="kleaf-dialog-required">*</span>
+            </FieldLabel>
+            <Input
+              id="tax-code-rate"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="100"
+              step="0.0001"
+              value={form.rate}
+              onChange={(e) => setForm((form) => ({ ...form, rate: e.target.value }))}
+              required
+            />
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="tax-code-kind">{t("Kind")}</FieldLabel>
+          <Select value={form.kind} onValueChange={(kind) => setForm((form) => ({ ...form, kind: kind as TaxKind }))}>
+            <SelectTrigger id="tax-code-kind">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(TAX_KIND_LABELS) as TaxKind[]).map((kind) => (
+                <SelectItem key={kind} value={kind}>
+                  {t(TAX_KIND_LABELS[kind])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="tax-code-note">{t("Note printed on documents")}</FieldLabel>
+          <Textarea
+            id="tax-code-note"
+            value={form.note}
+            onChange={(e) => setForm((form) => ({ ...form, note: e.target.value }))}
+            placeholder={t("The legal wording for an exempt or reverse-charge line")}
+            maxLength={2000}
+            rows={2}
           />
-          <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax code")} onClose={onClose} />
-        </form>
-      </FormDialogShell>
-    </Dialog>
+        </Field>
+        <SwitchField
+          id="tax-code-on-top"
+          label={t("Apply on top of earlier taxes")}
+          checked={form.applyOnTop}
+          onCheckedChange={(applyOnTop) => setForm((form) => ({ ...form, applyOnTop }))}
+        />
+      </div>
+      <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax code")} onClose={onClose} onSubmit={submit} />
+    </FormDialogShell>
   );
 }
 
@@ -358,46 +355,44 @@ function TaxGroupDialog({
   };
 
   return (
-    <Dialog open={editing !== null} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell title={record ? t("Edit tax group") : t("New tax group")} contentClassName="max-w-lg">
-        <form className="space-y-4" onSubmit={submit}>
-          <Field>
-            <FieldLabel htmlFor="tax-group-name">
-              {t("Name")} <span className="kleaf-dialog-required">*</span>
-            </FieldLabel>
-            <Input
-              id="tax-group-name"
-              value={form.name}
-              onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
-              required
-              maxLength={200}
-            />
-          </Field>
-          <Field>
-            <FieldLabel>{t("Tax codes")}</FieldLabel>
-            <div className="grid gap-2 grid-cols-2">
-              {codes.map((code) => (
-                <label key={code.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
-                  <Checkbox
-                    checked={form.codes.includes(code.id)}
-                    onCheckedChange={(checked) => toggle(code.id, checked === true)}
-                  />
-                  <span className="truncate">{wording(code.label) || code.id}</span>
-                </label>
-              ))}
-            </div>
-          </Field>
-          {/* The default is changed by making another group the default, never unset. */}
-          <SwitchField
-            id="tax-group-default"
-            label={t("Business default")}
-            checked={form.isDefault}
-            disabled={wasDefault}
-            onCheckedChange={(isDefault) => setForm((form) => ({ ...form, isDefault }))}
+    <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax group") : t("New tax group")}>
+      <div className="space-y-4">
+        <Field>
+          <FieldLabel htmlFor="tax-group-name">
+            {t("Name")} <span className="kleaf-dialog-required">*</span>
+          </FieldLabel>
+          <Input
+            id="tax-group-name"
+            value={form.name}
+            onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
+            required
+            maxLength={200}
           />
-          <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax group")} onClose={onClose} />
-        </form>
-      </FormDialogShell>
-    </Dialog>
+        </Field>
+        <Field>
+          <FieldLabel>{t("Tax codes")}</FieldLabel>
+          <div className="grid gap-2 grid-cols-2">
+            {codes.map((code) => (
+              <label key={code.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
+                <Checkbox
+                  checked={form.codes.includes(code.id)}
+                  onCheckedChange={(checked) => toggle(code.id, checked === true)}
+                />
+                <span className="truncate">{wording(code.label) || code.id}</span>
+              </label>
+            ))}
+          </div>
+        </Field>
+        {/* The default is changed by making another group the default, never unset. */}
+        <SwitchField
+          id="tax-group-default"
+          label={t("Business default")}
+          checked={form.isDefault}
+          disabled={wasDefault}
+          onCheckedChange={(isDefault) => setForm((form) => ({ ...form, isDefault }))}
+        />
+      </div>
+      <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax group")} onClose={onClose} onSubmit={submit} />
+    </FormDialogShell>
   );
 }

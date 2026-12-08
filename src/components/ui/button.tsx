@@ -81,11 +81,9 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, holdToConfirm, holdLabel, loading = false, loadingLabel, tooltip, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    const isHoldAction = !asChild && (holdToConfirm ?? variant === "destructive");
+    const isHoldAction = !asChild && Boolean(holdToConfirm);
     const hold = useHoldButton(isHoldAction && !loading, disabled);
-    const label = isHoldAction
-      ? holdLabel ?? (variant === "destructive" ? t("Hold to delete") : t("Hold to confirm"))
-      : undefined;
+    const label = isHoldAction ? holdLabel ?? t("Hold to confirm") : undefined;
     // The caller's own words for the running action, if any; otherwise the button keeps its label.
     const busyLabel = loading ? loadingLabel : undefined;
     const iconOnly = size === "icon" || size === "icon-sm";

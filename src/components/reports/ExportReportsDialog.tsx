@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
 import { FieldSection } from "@/components/ui/field";
 import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -141,55 +140,53 @@ export function ExportReportsDialog({
   const noneSaved = saved.length === 0;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <FormDialogShell sensitive
-        title={t("Export reports")}
-        description={t("Only saved reports can be exported")}
-        contentClassName="max-w-lg"
-      >
-        {noneSaved ? (
-          <EmptyState density="compact" icon={<DownloadIcon />} title={t("Save a report first to export it.")} />
-        ) : (
-          <div>
-            <FieldSection title={t("Format")} stacked>
-              <div role="radiogroup" aria-label={t("Format")} className="grid gap-2 grid-cols-2">
-                {FORMATS.map((f) => (
-                  <RadioOptionCard
-                    key={f.value}
-                    selected={format === f.value}
-                    icon={f.icon}
-                    title={t(f.title)}
-                    description={t(f.subtitle)}
-                    onSelect={() => setFormat(f.value)}
-                  />
-                ))}
-              </div>
-            </FieldSection>
+    <FormDialogShell open={open} onClose={() => onOpenChange(false)} sensitive
+      title={t("Export reports")}
+      description={t("Only saved reports can be exported")}
+      
+    >
+      {noneSaved ? (
+        <EmptyState density="compact" icon={<DownloadIcon />} title={t("Save a report first to export it.")} />
+      ) : (
+        <div>
+          <FieldSection title={t("Format")} stacked>
+            <div role="radiogroup" aria-label={t("Format")} className="grid gap-2 grid-cols-2">
+              {FORMATS.map((f) => (
+                <RadioOptionCard
+                  key={f.value}
+                  selected={format === f.value}
+                  icon={f.icon}
+                  title={t(f.title)}
+                  description={t(f.subtitle)}
+                  onSelect={() => setFormat(f.value)}
+                />
+              ))}
+            </div>
+          </FieldSection>
 
-            <FieldSection title={t("Select reports to export")} stacked>
-              <div className="kleaf-inset-list">
-                {saved.map((r) => (
-                  <label key={r.publicId} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-fill-hover">
-                    <Checkbox checked={selected.has(r.publicId)} onCheckedChange={() => toggle(r.publicId)} />
-                    <span className="truncate">{r.name}</span>
-                  </label>
-                ))}
-              </div>
-            </FieldSection>
-          </div>
-        )}
+          <FieldSection title={t("Select reports to export")} stacked>
+            <div className="kleaf-inset-list">
+              {saved.map((r) => (
+                <label key={r.publicId} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-fill-hover">
+                  <Checkbox checked={selected.has(r.publicId)} onCheckedChange={() => toggle(r.publicId)} />
+                  <span className="truncate">{r.name}</span>
+                </label>
+              ))}
+            </div>
+          </FieldSection>
+        </div>
+      )}
 
-        <FormDialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button onClick={runExport} loading={busy} disabled={noneSaved || chosen.length === 0}>
-            <DownloadIcon />
-            {t("Export")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+      <FormDialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        <Button type="submit" onClick={runExport} loading={busy} disabled={noneSaved || chosen.length === 0}>
+          <DownloadIcon />
+          {t("Export")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }

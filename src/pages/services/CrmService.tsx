@@ -26,10 +26,9 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { DialogScrollBody } from "@/components/ui/dialog";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -214,11 +213,12 @@ function NewLeadActivityDialog({
 
   return (
     <FormDialogShell
+      open
+      onClose={onClose}
       title={t("New activity")}
-      contentClassName="max-w-xl"
+      size="xl"
     >
-      {/* noValidate: the fields report their own errors, in the interface language. */}
-      <form onSubmit={submit} noValidate>
+      <div>
         <div className="grid gap-4">
           <Field>
             <FieldLabel htmlFor="act-kind">{t("Type")}</FieldLabel>
@@ -283,12 +283,12 @@ function NewLeadActivityDialog({
             <XIcon />
             {t("Cancel")}
           </Button>
-          <Button type="submit" loading={busy} disabled={!happenedAt}>
+          <Button onClick={submit} type="submit" loading={busy} disabled={!happenedAt}>
             <PlusIcon />
             {t("Log activity")}
           </Button>
         </FormDialogFooter>
-      </form>
+      </div>
     </FormDialogShell>
   );
 }
@@ -325,6 +325,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
 }
 
 export default function CrmService() {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
 
@@ -354,8 +355,7 @@ export default function CrmService() {
   const [stageOverrides, setStageOverrides] = useState<Record<string, LeadStage>>({});
   // Shown under the title once a save is refused for it, and cleared as it is typed.
   const [titleError, setTitleError] = useState<string>();
-  const leadFormRef = useRef<HTMLFormElement>(null);
-
+  
   const customers = useMemo(
     () => [
       ...serverCustomers,
@@ -512,7 +512,7 @@ export default function CrmService() {
     if (!form) return;
     if (!form.title.trim()) {
       setTitleError(t("Title is required"));
-      leadFormRef.current?.querySelector<HTMLElement>("#lead-title")?.focus();
+      fields.focus("lead-title");
       return;
     }
     setBusy(true);
@@ -1042,22 +1042,17 @@ export default function CrmService() {
         )}
       </ServicePageShell>
 
-      <DialogSidecarHost
-        open={form !== null}
-        onOpenChange={(open) => {
-          if (!open) setForm(null);
-        }}
-        actions={sidecarActions}
-      >
         {form ? (
-          <FormDialogShell
+          <FormDialogShell fields={fields}
+            open
+            onClose={() => setForm(null)}
+            quickAdd={sidecarActions}
             title={form.id ? t("Edit lead") : t("New lead")}
-            contentClassName="max-w-3xl"
+            size="3xl"
           >
-            {/* noValidate: the fields report their own errors, in the interface language. */}
-            <form ref={leadFormRef} onSubmit={onSave} noValidate>
+            <div>
               <FieldSection title={t("Lead")}>
-                <Field>
+                <Field name="lead-title">
                   <FieldLabel htmlFor="lead-title">
                     {t("Title")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
@@ -1242,15 +1237,14 @@ export default function CrmService() {
                   <XIcon />
                   {t("Cancel")}
                 </Button>
-                <Button type="submit" loading={busy}>
+                <Button onClick={onSave} type="submit" loading={busy}>
                   {form.id ? <FloppyDiskIcon /> : <PlusIcon />}
                   {form.id ? t("Update lead") : t("Create lead")}
                 </Button>
               </FormDialogFooter>
-            </form>
+            </div>
           </FormDialogShell>
         ) : null}
-      </DialogSidecarHost>
 
       <DeleteConfirmDialog
         open={pendingDelete !== null}
@@ -1266,49 +1260,32 @@ export default function CrmService() {
         isLoading={isDeleting}
       />
 
-      <DialogSidecarHost
-        open={activityLead !== null}
-        onOpenChange={(open) => {
-          if (!open) setActivityLead(null);
-        }}
-        actions={[]}
-      >
-        {activityLead ? (
-          <NewLeadActivityDialog
-            lead={activityLead}
-            onClose={() => setActivityLead(null)}
-          />
-        ) : null}
-      </DialogSidecarHost>
+      {activityLead ? (
+        <NewLeadActivityDialog
+          lead={activityLead}
+          onClose={() => setActivityLead(null)}
+        />
+      ) : null}
 
-      <DialogSidecarHost
-        open={timelineLead !== null}
-        onOpenChange={(open) => {
-          if (!open) setTimelineLead(null);
-        }}
-        actions={
-          timelineLead
-            ? [
-                {
-                  id: "activity",
-                  label: t("New activity"),
-                  icon: PlusIcon,
-                  render: ({ close }) => (
-                    <NewLeadActivityDialog lead={timelineLead} onClose={close} />
-                  ),
-                },
-              ]
-            : []
-        }
-      >
         {timelineLead ? (
           <FormDialogShell
+            open
+            onClose={() => setTimelineLead(null)}
+            quickAdd={[
+              {
+                id: "activity",
+                label: t("New activity"),
+                icon: PlusIcon,
+                render: ({ close }) => (
+                  <NewLeadActivityDialog lead={timelineLead} onClose={close} />
+                ),
+              },
+            ]}
             title={timelineLead.title}
             description={`${t("Activity log")} · ${t(
               PIPELINE.find((item) => item.stage === timelineLead.stage)?.label ??
                 timelineLead.stage,
             )}`}
-            contentClassName="max-w-lg"
             scrollBody={false}
             allowDismiss
           >
@@ -1321,7 +1298,6 @@ export default function CrmService() {
             </FormDialogFooter>
           </FormDialogShell>
         ) : null}
-      </DialogSidecarHost>
     </>
   );
 }

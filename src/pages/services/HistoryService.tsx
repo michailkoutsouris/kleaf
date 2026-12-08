@@ -13,7 +13,6 @@ import {
   type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -552,58 +551,58 @@ const HistoryService = () => {
         )}
       </div>
 
-      <Dialog open={target != null} onOpenChange={(open) => !open && setTarget(null)}>
-        <FormDialogShell
-          title={t("Reverse action?")}
-          description={
-            target
-              ? `${t(ACTION_META[target.action]?.label ?? "Updated")} · ${entityTypeLabel(target.entityType)}${target.entityLabel ? ` — ${target.entityLabel}` : ""}`
-              : undefined
-          }
-          contentClassName="max-w-md"
-          allowDismiss
-        >
-          {analyzing ? (
-            // The dependency check is running: the consequence's place, not a "checking" line.
-            <SkeletonRegion className="space-y-2 py-1">
-              <Skeleton className="h-3.5 w-full" />
-              <Skeleton className="h-3.5 w-2/3" />
-            </SkeletonRegion>
-          ) : blocked ? (
-            <Alert tone="warning" role="note">
-              <WarningIcon />
-              <AlertTitle>{t("Can't reverse — other records depend on it")}</AlertTitle>
-              <ul className="space-y-0.5 text-foreground">
-                {analysis?.blockers.map((b) => (
-                  <li key={b.label} className="list-disc">
-                    {b.count} × {t(b.label)}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {t("Remove or reverse those first, then try again.")}
-              </p>
-            </Alert>
-          ) : (
-            <p className="py-1 text-sm text-foreground">
-              {target ? reverseExplanation(target.action, target.entityType) : ""}
+      <FormDialogShell
+        open={target != null}
+        onClose={() => setTarget(null)}
+        title={t("Reverse action?")}
+        description={
+          target
+            ? `${t(ACTION_META[target.action]?.label ?? "Updated")} · ${entityTypeLabel(target.entityType)}${target.entityLabel ? ` — ${target.entityLabel}` : ""}`
+            : undefined
+        }
+        size="md"
+        allowDismiss
+      >
+        {analyzing ? (
+          // The dependency check is running: the consequence's place, not a "checking" line.
+          <SkeletonRegion className="space-y-2 py-1">
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-2/3" />
+          </SkeletonRegion>
+        ) : blocked ? (
+          <Alert tone="warning" role="note">
+            <WarningIcon />
+            <AlertTitle>{t("Can't reverse — other records depend on it")}</AlertTitle>
+            <ul className="space-y-0.5 text-foreground">
+              {analysis?.blockers.map((b) => (
+                <li key={b.label} className="list-disc">
+                  {b.count} × {t(b.label)}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t("Remove or reverse those first, then try again.")}
             </p>
-          )}
+          </Alert>
+        ) : (
+          <p className="py-1 text-sm text-foreground">
+            {target ? reverseExplanation(target.action, target.entityType) : ""}
+          </p>
+        )}
 
-          <FormDialogFooter>
-            <Button variant="outline" onClick={() => setTarget(null)} disabled={reversing}>
-              <XIcon />
-              {blocked ? t("Close") : t("Cancel")}
+        <FormDialogFooter>
+          <Button variant="outline" onClick={() => setTarget(null)} disabled={reversing}>
+            <XIcon />
+            {blocked ? t("Close") : t("Cancel")}
+          </Button>
+          {!blocked ? (
+            <Button onClick={() => void confirmReverse()} disabled={analyzing} loading={reversing}>
+              <ArrowCounterClockwiseIcon />
+              {t("Reverse")}
             </Button>
-            {!blocked ? (
-              <Button onClick={() => void confirmReverse()} disabled={analyzing} loading={reversing}>
-                <ArrowCounterClockwiseIcon />
-                {t("Reverse")}
-              </Button>
-            ) : null}
-          </FormDialogFooter>
-        </FormDialogShell>
-      </Dialog>
+          ) : null}
+        </FormDialogFooter>
+      </FormDialogShell>
     </ServicePageShell>
   );
 };

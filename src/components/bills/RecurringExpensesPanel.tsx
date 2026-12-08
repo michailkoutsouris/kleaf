@@ -11,8 +11,7 @@ import { Card } from "@/components/ui/card";
 import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -68,6 +67,7 @@ interface RecurringExpensesPanelProps {
 export default function RecurringExpensesPanel({
   suppliers = [],
 }: RecurringExpensesPanelProps) {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
@@ -96,7 +96,6 @@ export default function RecurringExpensesPanel({
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ name?: string; date?: string }>({});
-  const formRef = useRef<HTMLDivElement>(null);
   const [deleting, setDeleting] = useState<RecurringExpenseRecord | null>(null);
 
   const openCreate = () => {
@@ -127,7 +126,7 @@ export default function RecurringExpensesPanel({
     };
     setErrors(refused);
     if (refused.name || refused.date) {
-      formRef.current?.querySelector<HTMLElement>(refused.name ? "#recurring-name" : "#recurring-due button")?.focus();
+      fields.focus(refused.name ? "recurring-name" : "recurring-due");
       return;
     }
     setSaving(true);
@@ -378,99 +377,99 @@ export default function RecurringExpensesPanel({
         }}
       />
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <FormDialogShell
-          contentClassName="max-w-xl"
-          title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
-        >
-          {/* Not a <form>: the supplier options can load after the dialog opens. */}
-          <div ref={formRef} className="grid gap-4 grid-cols-2">
-            <Field className="col-span-2">
-              <FieldLabel htmlFor="recurring-name">
-                {t("Name")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <Input
-                id="recurring-name"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
-                }}
-                placeholder={t("e.g. Office rent")}
-                aria-required="true"
-                aria-invalid={errors.name ? true : undefined}
-                aria-describedby={errors.name ? "recurring-name-error" : undefined}
-              />
-              {errors.name && <FieldError id="recurring-name-error">{errors.name}</FieldError>}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="recurring-amount">{t("Amount")}</FieldLabel>
-              <MoneyInput
-                id="recurring-amount"
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="recurring-cadence">{t("Cadence")}</FieldLabel>
-              <Select value={cadence} onValueChange={(v) => setCadence(v as Cadence)}>
-                <SelectTrigger id="recurring-cadence">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CADENCES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {cadenceLabel(c)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <div id="recurring-due">
-              <DatePickerField
-                label={t("Next due date")}
-                valueType="string"
-                value={nextDueDate}
-                onChange={(value) => {
-                  setNextDueDate(value);
-                  if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
-                }}
-                required
-              />
-              {errors.date && <FieldError className="mt-1.5">{errors.date}</FieldError>}
-            </div>
-            <Field>
-              <FieldLabel htmlFor="recurring-supplier">{t("Supplier")}</FieldLabel>
-              <Select value={supplierId} onValueChange={setSupplierId}>
-                <SelectTrigger id="recurring-supplier">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_SUPPLIER}>{t("No supplier")}</SelectItem>
-                  {suppliers.map((supplier) => (
-                    <SelectItem key={supplier.id} value={String(supplier.id)}>
-                      {supplier.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
-              {editing ? <FloppyDiskIcon /> : <PlusIcon />}
-              {editing ? t("Update recurring expense") : t("Add recurring expense")}
-            </Button>
-          </FormDialogFooter>
-        </FormDialogShell>
-      </Dialog>
+      <FormDialogShell fields={fields}
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        size="xl"
+        title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
+      >
+        {/* Not a <form>: the supplier options can load after the dialog opens. */}
+        <div className="grid gap-4 grid-cols-2">
+          <Field name="recurring-name" className="col-span-2">
+            <FieldLabel htmlFor="recurring-name">
+              {t("Name")} <span className="kleaf-dialog-required">*</span>
+            </FieldLabel>
+            <Input
+              id="recurring-name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+              }}
+              placeholder={t("e.g. Office rent")}
+              aria-required="true"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? "recurring-name-error" : undefined}
+            />
+            {errors.name && <FieldError id="recurring-name-error">{errors.name}</FieldError>}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recurring-amount">{t("Amount")}</FieldLabel>
+            <MoneyInput
+              id="recurring-amount"
+              currencyCode={currencyCode}
+              min="0"
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recurring-cadence">{t("Cadence")}</FieldLabel>
+            <Select value={cadence} onValueChange={(v) => setCadence(v as Cadence)}>
+              <SelectTrigger id="recurring-cadence">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CADENCES.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {cadenceLabel(c)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field name="recurring-due">
+            <DatePickerField
+              label={t("Next due date")}
+              valueType="string"
+              value={nextDueDate}
+              onChange={(value) => {
+                setNextDueDate(value);
+                if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+              }}
+              required
+            />
+            {errors.date && <FieldError className="mt-1.5">{errors.date}</FieldError>}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recurring-supplier">{t("Supplier")}</FieldLabel>
+            <Select value={supplierId} onValueChange={setSupplierId}>
+              <SelectTrigger id="recurring-supplier">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_SUPPLIER}>{t("No supplier")}</SelectItem>
+                {suppliers.map((supplier) => (
+                  <SelectItem key={supplier.id} value={String(supplier.id)}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
+            {editing ? <FloppyDiskIcon /> : <PlusIcon />}
+            {editing ? t("Update recurring expense") : t("Add recurring expense")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
     </>
   );
 }

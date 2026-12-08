@@ -18,7 +18,6 @@ import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -527,25 +526,25 @@ const CustomerDetailPage = () => {
         />
       ) : null}
 
-      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <FormDialogShell
-          contentClassName="max-w-3xl"
-          title={t("Purchase History")}
-          description={customer?.full_name}
-        >
-          {customer ? <PurchaseHistory customerId={customer.id} /> : null}
-          <FormDialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setHistoryOpen(false)}
-            >
-              <XIcon />
-              {t("Close")}
-            </Button>
-          </FormDialogFooter>
-        </FormDialogShell>
-      </Dialog>
+      <FormDialogShell
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        size="3xl"
+        title={t("Purchase History")}
+        description={customer?.full_name}
+      >
+        {customer ? <PurchaseHistory customerId={customer.id} /> : null}
+        <FormDialogFooter className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setHistoryOpen(false)}
+          >
+            <XIcon />
+            {t("Close")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
     </>
   );
 };

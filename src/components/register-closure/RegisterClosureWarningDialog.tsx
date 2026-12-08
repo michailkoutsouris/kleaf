@@ -1,4 +1,3 @@
-import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogShell,
   FormDialogFooter,
@@ -74,58 +73,28 @@ const RegisterClosureWarningDialog = ({
   const warnings = closure.warnings;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <FormDialogShell
-        title={t("Reconciliation Warnings")}
-        description={formatDateDisplay(closure.date)}
-        contentClassName="max-w-md"
-        allowDismiss
-      >
-        <div>
-          {warnings.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">
-              {t("No warnings")}
-            </p>
-          ) : (
-            warnings.map((warning) => {
-              if (warning.type === "sales_total_mismatch") {
-                return (
-                  <WarningBlock
-                    key="sales_total"
-                    title={t("Sales Total Mismatch")}
-                    description={t(
-                      "The declared total sales do not match the recorded customer sales for this date.",
-                    )}
-                    declared={warning.declared}
-                    expected={warning.expected}
-                    variance={warning.variance}
-                    currencyCode={currencyCode}
-                  />
-                );
-              }
-
-              if (warning.type === "card_sales_mismatch") {
-                return (
-                  <WarningBlock
-                    key="card_sales"
-                    title={t("Card/Bank Sales Mismatch")}
-                    description={t(
-                      "The declared card/bank sales do not match the recorded card/bank customer sales for this date.",
-                    )}
-                    declared={warning.declared}
-                    expected={warning.expected}
-                    variance={warning.variance}
-                    currencyCode={currencyCode}
-                  />
-                );
-              }
-
+    <FormDialogShell
+      open={open}
+      onClose={onClose}
+      title={t("Reconciliation Warnings")}
+      description={formatDateDisplay(closure.date)}
+      size="md"
+      allowDismiss
+    >
+      <div>
+        {warnings.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted-foreground">
+            {t("No warnings")}
+          </p>
+        ) : (
+          warnings.map((warning) => {
+            if (warning.type === "sales_total_mismatch") {
               return (
                 <WarningBlock
-                  key="cash_total"
-                  title={t("Cash Total Mismatch")}
+                  key="sales_total"
+                  title={t("Sales Total Mismatch")}
                   description={t(
-                    "The closing cash does not match the expected amount (opening cash + cash sales).",
+                    "The declared total sales do not match the recorded customer sales for this date.",
                   )}
                   declared={warning.declared}
                   expected={warning.expected}
@@ -133,37 +102,67 @@ const RegisterClosureWarningDialog = ({
                   currencyCode={currencyCode}
                 />
               );
-            })
-          )}
+            }
 
-          {closure.notes ? (
-            <div className="space-y-1 border-t border-border py-4">
-              <h3 className="text-control font-medium leading-5 text-foreground">{t("Notes")}</h3>
-              <p className="whitespace-pre-wrap text-sm text-muted-foreground">{closure.notes}</p>
-            </div>
-          ) : null}
-        </div>
+            if (warning.type === "card_sales_mismatch") {
+              return (
+                <WarningBlock
+                  key="card_sales"
+                  title={t("Card/Bank Sales Mismatch")}
+                  description={t(
+                    "The declared card/bank sales do not match the recorded card/bank customer sales for this date.",
+                  )}
+                  declared={warning.declared}
+                  expected={warning.expected}
+                  variance={warning.variance}
+                  currencyCode={currencyCode}
+                />
+              );
+            }
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <XIcon />
-            {t("Close")}
+            return (
+              <WarningBlock
+                key="cash_total"
+                title={t("Cash Total Mismatch")}
+                description={t(
+                  "The closing cash does not match the expected amount (opening cash + cash sales).",
+                )}
+                declared={warning.declared}
+                expected={warning.expected}
+                variance={warning.variance}
+                currencyCode={currencyCode}
+              />
+            );
+          })
+        )}
+
+        {closure.notes ? (
+          <div className="space-y-1 border-t border-border py-4">
+            <h3 className="text-control font-medium leading-5 text-foreground">{t("Notes")}</h3>
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{closure.notes}</p>
+          </div>
+        ) : null}
+      </div>
+
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          <XIcon />
+          {t("Close")}
+        </Button>
+        {onEdit ? (
+          <Button
+            type="button"
+            onClick={() => {
+              onClose();
+              onEdit(closure);
+            }}
+          >
+            <PencilIcon />
+            {t("Edit Closure")}
           </Button>
-          {onEdit ? (
-            <Button
-              type="button"
-              onClick={() => {
-                onClose();
-                onEdit(closure);
-              }}
-            >
-              <PencilIcon />
-              {t("Edit Closure")}
-            </Button>
-          ) : null}
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+        ) : null}
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 };
 

@@ -5,10 +5,9 @@ import { paymentSidecarAction, usePaymentActions } from "@/components/bills/Expe
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -63,7 +62,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ supplier?: string; amount?: string; date?: string }>({});
-  const formRef = useRef<HTMLDivElement>(null);
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
 
@@ -98,8 +97,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     };
     setErrors(refused);
     if (refused.supplier || refused.amount || refused.date) {
-      const first = refused.supplier ? "#supplier" : refused.amount ? "#amount" : "#bill-date button";
-      formRef.current?.querySelector<HTMLElement>(first)?.focus();
+      fields.focusFirstInvalid(refused);
       return;
     }
 
@@ -196,128 +194,121 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   ];
 
   return (
-    <DialogSidecarHost
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) {
-          onClose();
-        }
-      }}
-      actions={sidecarActions}
+      onClose={onClose}
+      quickAdd={sidecarActions}
+      size="2xl"
+      title={bill ? t("Edit Bill") : t("Add Bill")}
     >
-      <FormDialogShell
-        contentClassName="max-w-2xl"
-        title={bill ? t("Edit Bill") : t("Add Bill")}
-      >
-        {/* Not a <form>: the supplier options can load after the dialog opens, and a
-            form's native mirror of the select would reset the saved supplier. */}
-        <div ref={formRef}>
-          <FieldSection title={t("Details")}>
-            <Field>
-              <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="kleaf-dialog-required">*</span></FieldLabel>
-              <Select
-                value={supplierId}
-                onValueChange={(value) => {
-                  setSupplierId(value);
-                  if (errors.supplier) setErrors((current) => ({ ...current, supplier: undefined }));
-                }}
-              >
-                <SelectTrigger
-                  id="supplier"
-                  aria-required="true"
-                  aria-invalid={errors.supplier ? true : undefined}
-                  aria-describedby={errors.supplier ? "supplier-error" : undefined}
-                >
-                  <SelectValue placeholder={t("Select supplier")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {allSuppliers.map((supplier) => (
-                    <SelectItem
-                      key={supplier.id}
-                      value={String(supplier.id)}
-                    >
-                      {supplier.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.supplier && <FieldError id="supplier-error">{errors.supplier}</FieldError>}
-            </Field>
-            {bill?.hasItemLines ? null : (
-              <Field>
-                <FieldLabel htmlFor="bill-name">{t("Name")}</FieldLabel>
-                <Input
-                  id="bill-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t("e.g. Office rent")}
-                />
-              </Field>
-            )}
-          </FieldSection>
-
-          <FieldSection title={t("Amount")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="amount">{t("Amount")} <span className="kleaf-dialog-required">*</span></FieldLabel>
-                <MoneyInput
-                  id="amount"
-                  currencyCode={organizationCurrency}
-                  value={amount}
-                  onChange={(event) => {
-                    setAmount(event.target.value);
-                    if (errors.amount) setErrors((current) => ({ ...current, amount: undefined }));
-                  }}
-                  min="0"
-                  step="0.01"
-                  disabled={Boolean(bill?.hasItemLines)}
-                  aria-required="true"
-                  aria-invalid={errors.amount ? true : undefined}
-                  aria-describedby={errors.amount ? "amount-error" : bill?.hasItemLines ? "amount-help" : undefined}
-                />
-                {errors.amount && <FieldError id="amount-error">{errors.amount}</FieldError>}
-              </Field>
-
-              <div id="bill-date">
-                <DatePickerField
-                  label={t("Bill Date")}
-                  valueType="string"
-                  value={billDate}
-                  onChange={(value) => {
-                    setBillDate(value);
-                    if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
-                  }}
-                  disabledDates={(date) => date > new Date()}
-                  required
-                />
-                {errors.date && <FieldError className="mt-1.5">{errors.date}</FieldError>}
-              </div>
-            </div>
-            {bill?.hasItemLines ? (
-              <FieldHint id="amount-help">
-                {t("Amount is managed from Suppliers & Orders for item-based orders.")}
-              </FieldHint>
-            ) : null}
-          </FieldSection>
-
-          <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={saving}
+      {/* Not a <form>: the supplier options can load after the dialog opens, and a
+          form's native mirror of the select would reset the saved supplier. */}
+      <div>
+        <FieldSection title={t("Details")}>
+          <Field name="supplier">
+            <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+            <Select
+              value={supplierId}
+              onValueChange={(value) => {
+                setSupplierId(value);
+                if (errors.supplier) setErrors((current) => ({ ...current, supplier: undefined }));
+              }}
             >
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void handleSaveBill()} loading={saving} loadingLabel={t("Saving…")}>
-              {bill ? <FloppyDiskIcon /> : <PlusIcon />}
-              {bill ? t("Update Bill") : t("Add Bill")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+              <SelectTrigger
+                id="supplier"
+                aria-required="true"
+                aria-invalid={errors.supplier ? true : undefined}
+                aria-describedby={errors.supplier ? "supplier-error" : undefined}
+              >
+                <SelectValue placeholder={t("Select supplier")} />
+              </SelectTrigger>
+              <SelectContent>
+                {allSuppliers.map((supplier) => (
+                  <SelectItem
+                    key={supplier.id}
+                    value={String(supplier.id)}
+                  >
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.supplier && <FieldError id="supplier-error">{errors.supplier}</FieldError>}
+          </Field>
+          {bill?.hasItemLines ? null : (
+            <Field>
+              <FieldLabel htmlFor="bill-name">{t("Name")}</FieldLabel>
+              <Input
+                id="bill-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("e.g. Office rent")}
+              />
+            </Field>
+          )}
+        </FieldSection>
+
+        <FieldSection title={t("Amount")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="amount">
+              <FieldLabel htmlFor="amount">{t("Amount")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+              <MoneyInput
+                id="amount"
+                currencyCode={organizationCurrency}
+                value={amount}
+                onChange={(event) => {
+                  setAmount(event.target.value);
+                  if (errors.amount) setErrors((current) => ({ ...current, amount: undefined }));
+                }}
+                min="0"
+                step="0.01"
+                disabled={Boolean(bill?.hasItemLines)}
+                aria-required="true"
+                aria-invalid={errors.amount ? true : undefined}
+                aria-describedby={errors.amount ? "amount-error" : bill?.hasItemLines ? "amount-help" : undefined}
+              />
+              {errors.amount && <FieldError id="amount-error">{errors.amount}</FieldError>}
+            </Field>
+
+            <Field name="date">
+              <DatePickerField
+                label={t("Bill Date")}
+                valueType="string"
+                value={billDate}
+                onChange={(value) => {
+                  setBillDate(value);
+                  if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+                }}
+                disabledDates={(date) => date > new Date()}
+                required
+              />
+              {errors.date && <FieldError>{errors.date}</FieldError>}
+            </Field>
+          </div>
+          {bill?.hasItemLines ? (
+            <FieldHint id="amount-help">
+              {t("Amount is managed from Suppliers & Orders for item-based orders.")}
+            </FieldHint>
+          ) : null}
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={saving}
+          >
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void handleSaveBill()} loading={saving} loadingLabel={t("Saving…")}>
+            {bill ? <FloppyDiskIcon /> : <PlusIcon />}
+            {bill ? t("Update Bill") : t("Add Bill")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

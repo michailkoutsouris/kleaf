@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,6 +60,7 @@ const StockAdjustmentDialog = ({
   item,
   onUpdate,
 }: StockAdjustmentDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Unit tracking (strict): serial/lot detail for tracked items.
@@ -203,7 +203,7 @@ const StockAdjustmentDialog = ({
   // A wrong quantity is said under its field; anything else the schema refuses is a toast.
   const onInvalid = (errors: { quantity?: unknown }) => {
     if (errors.quantity) {
-      document.getElementById("quantity")?.focus();
+      fields.focus("quantity");
       return;
     }
     toast({
@@ -239,251 +239,251 @@ const StockAdjustmentDialog = ({
       : undefined;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <FormDialogShell
-        contentClassName="max-w-xl"
-        title={t("Adjust Stock")}
-        description={
-          item
-            ? `${item.name} (${item.sku})`
-            : t("Update inventory stock levels")
-        }
-      >
-        {item ? (
-          <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate>
-            <div className="space-y-4">
-              {/* Where the stock stands and where this adjustment leaves it. */}
-              <StockFigures
+    <FormDialogShell fields={fields}
+      open={open}
+      onClose={() => handleOpenChange(false)}
+      size="xl"
+      title={t("Adjust Stock")}
+      description={
+        item
+          ? `${item.name} (${item.sku})`
+          : t("Update inventory stock levels")
+      }
+    >
+      {item ? (
+        <div>
+          <div className="space-y-4">
+            {/* Where the stock stands and where this adjustment leaves it. */}
+            <StockFigures
+              items={[
+                {
+                  label: t("Current Stock"),
+                  value: (
+                    <>
+                      {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
+                      {(item.reservedStock ?? 0) > 0 ? (
+                        <span className="font-body text-xs font-normal text-muted-foreground">
+                          {" "}
+                          ({formatNumber(item.reservedStock)} {t("reserved")})
+                        </span>
+                      ) : null}
+                    </>
+                  ),
+                },
+                {
+                  label: t("New Stock"),
+                  value: `${formatNumber(newStock)} ${formatUnitLabel(item.unit)}`,
+                  tone: isNegative ? "danger" : undefined,
+                },
+              ]}
+            />
+
+            <Field>
+              <FieldLabel id="adjustment-type-label">{t("Adjustment Type")}</FieldLabel>
+              <SegmentedControl
+                ariaLabel={t("Adjustment Type")}
+                fill
+                value={adjustmentType}
+                onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
                 items={[
-                  {
-                    label: t("Current Stock"),
-                    value: (
-                      <>
-                        {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
-                        {(item.reservedStock ?? 0) > 0 ? (
-                          <span className="font-body text-xs font-normal text-muted-foreground">
-                            {" "}
-                            ({formatNumber(item.reservedStock)} {t("reserved")})
-                          </span>
-                        ) : null}
-                      </>
-                    ),
-                  },
-                  {
-                    label: t("New Stock"),
-                    value: `${formatNumber(newStock)} ${formatUnitLabel(item.unit)}`,
-                    tone: isNegative ? "danger" : undefined,
-                  },
+                  { value: "add", label: t("Add"), content: <><PlusIcon />{t("Add")}</> },
+                  { value: "remove", label: t("Remove"), content: <><MinusIcon />{t("Remove")}</> },
+                  { value: "set", label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> },
                 ]}
               />
+            </Field>
 
-              <Field>
-                <FieldLabel id="adjustment-type-label">{t("Adjustment Type")}</FieldLabel>
-                <SegmentedControl
-                  ariaLabel={t("Adjustment Type")}
-                  fill
-                  value={adjustmentType}
-                  onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
-                  items={[
-                    { value: "add", label: t("Add"), content: <><PlusIcon />{t("Add")}</> },
-                    { value: "remove", label: t("Remove"), content: <><MinusIcon />{t("Remove")}</> },
-                    { value: "set", label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> },
-                  ]}
-                />
-              </Field>
-
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="quantity">
-                    {adjustmentType === "set"
-                      ? t("New Stock Level")
-                      : t("Quantity")}{" "}
-                    <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id="quantity"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={quantity}
-                      onChange={(e) => {
-                        setValue("quantity", e.target.value, { shouldValidate: false });
-                        clearErrors("quantity");
-                      }}
-                      aria-required="true"
-                      aria-invalid={quantityError ? true : undefined}
-                      aria-describedby={quantityError ? "quantity-error" : undefined}
-                    />
-                    <span className="shrink-0 text-sm text-muted-foreground">
-                      {formatUnitLabel(item.unit)}
-                    </span>
-                  </div>
-                  {quantityError ? <FieldError id="quantity-error">{quantityError}</FieldError> : null}
-                </Field>
-
-                {/* Reason (only for add/remove) */}
-                {adjustmentType !== "set" && (
-                  <Field>
-                    <FieldLabel>{t("Reason")}</FieldLabel>
-                    <Select
-                      value={movementType}
-                      onValueChange={(v) =>
-                        setValue("movementType", v as FormShape["movementType"], {
-                          shouldValidate: false,
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {adjustmentType === "add" ? (
-                          <>
-                            <SelectItem value="in">{t("Stock In")}</SelectItem>
-                            <SelectItem value="return">{t("Return")}</SelectItem>
-                            <SelectItem value="adjustment">
-                              {t("Adjustment")}
-                            </SelectItem>
-                          </>
-                        ) : (
-                          <>
-                            <SelectItem value="out">{t("Stock Out")}</SelectItem>
-                            <SelectItem value="damaged">{t("Damaged")}</SelectItem>
-                            <SelectItem value="expired">{t("Expired")}</SelectItem>
-                            <SelectItem value="adjustment">
-                              {t("Adjustment")}
-                            </SelectItem>
-                          </>
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
-              </div>
-
-              {/* Unit tracking (strict): serial/lot detail must match the quantity */}
-              {trackingMode === "serial" ? (
-                <Field>
-                  <FieldLabel htmlFor="adj-serials">
-                    {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <Textarea
-                    id="adj-serials"
-                    value={serialsText}
-                    onChange={(e) => setSerialsText(e.target.value)}
-                    placeholder={t("One serial per line, matching the quantity")}
-                    rows={3}
+            <div className="grid gap-4 grid-cols-2">
+              <Field name="quantity">
+                <FieldLabel htmlFor="quantity">
+                  {adjustmentType === "set"
+                    ? t("New Stock Level")
+                    : t("Quantity")}{" "}
+                  <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="quantity"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={quantity}
+                    onChange={(e) => {
+                      setValue("quantity", e.target.value, { shouldValidate: false });
+                      clearErrors("quantity");
+                    }}
+                    aria-required="true"
+                    aria-invalid={quantityError ? true : undefined}
+                    aria-describedby={quantityError ? "quantity-error" : undefined}
                   />
-                </Field>
-              ) : null}
-              {trackingMode === "lot" ? (
-                <div className="space-y-2" role="group" aria-labelledby="adj-lots-label">
-                  <FieldLabel className="mx-[var(--radius-md)]" id="adj-lots-label">
-                    {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  {lotRows.map((row, index) => (
-                    <div key={index} className="grid grid-cols-[1fr_88px_160px_auto] items-center gap-2">
-                      <Input
-                        value={row.lotNumber}
-                        onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, lotNumber: e.target.value } : r)))}
-                        placeholder={t("Lot number")}
-                        aria-label={t("Lot number")}
-                      />
-                      <Input
-                        type="number"
-                        min={0}
-                        step="any"
-                        value={row.quantity}
-                        onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, quantity: e.target.value } : r)))}
-                        placeholder={t("Qty")}
-                        aria-label={t("Quantity")}
-                      />
-                      <DatePickerField
-                        valueType="string"
-                        value={row.expiryDate}
-                        onChange={(expiryDate) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, expiryDate } : r)))}
-                        aria-label={t("Expiry date")}
-                        placeholder={t("Expiry date")}
-                        displayFormat={{ dateStyle: "medium" }}
-                        // A lot can keep for decades; the shared picker's range stops five years out.
-                        calendarProps={{ endMonth: new Date(new Date().getFullYear() + 30, 11) }}
-                        clearable
-                      />
-                      <DataTableIconActionButton
-                        type="button"
-                        tone="danger"
-                        onClick={() => setLotRows((cur) => cur.filter((_, i) => i !== index))}
-                        aria-label={t("Remove line")}
-                      >
-                        <TrashIcon />
-                      </DataTableIconActionButton>
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setLotRows((cur) => [...cur, { lotNumber: "", quantity: "", expiryDate: "" }])}
-                  >
-                    <PlusIcon />
-                    {t("Add lot")}
-                  </Button>
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    {formatUnitLabel(item.unit)}
+                  </span>
                 </div>
-              ) : null}
-
-              {/* What is rarely filled in comes last. */}
-              <Field>
-                <FieldLabel htmlFor="notes">
-                  {t("Notes")}
-                </FieldLabel>
-                <Textarea
-                  id="notes"
-                  value={notes}
-                  onChange={(e) =>
-                    setValue("notes", e.target.value, { shouldValidate: false })
-                  }
-                  placeholder={t("Reason for adjustment...")}
-                  rows={2}
-                />
+                {quantityError ? <FieldError id="quantity-error">{quantityError}</FieldError> : null}
               </Field>
 
-              <Field>
-                <FieldLabel htmlFor="batchNumber">
-                  {t("Batch/Lot Number")}
-                </FieldLabel>
-                <Input
-                  id="batchNumber"
-                  value={batchNumber}
-                  onChange={(e) =>
-                    setValue("batchNumber", e.target.value, {
-                      shouldValidate: false,
-                    })
-                  }
-                  placeholder={t("Optional")}
-                />
-              </Field>
+              {/* Reason (only for add/remove) */}
+              {adjustmentType !== "set" && (
+                <Field>
+                  <FieldLabel>{t("Reason")}</FieldLabel>
+                  <Select
+                    value={movementType}
+                    onValueChange={(v) =>
+                      setValue("movementType", v as FormShape["movementType"], {
+                        shouldValidate: false,
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {adjustmentType === "add" ? (
+                        <>
+                          <SelectItem value="in">{t("Stock In")}</SelectItem>
+                          <SelectItem value="return">{t("Return")}</SelectItem>
+                          <SelectItem value="adjustment">
+                            {t("Adjustment")}
+                          </SelectItem>
+                        </>
+                      ) : (
+                        <>
+                          <SelectItem value="out">{t("Stock Out")}</SelectItem>
+                          <SelectItem value="damaged">{t("Damaged")}</SelectItem>
+                          <SelectItem value="expired">{t("Expired")}</SelectItem>
+                          <SelectItem value="adjustment">
+                            {t("Adjustment")}
+                          </SelectItem>
+                        </>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
             </div>
 
-            <FormDialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleOpenChange(false)}
-                disabled={isSubmitting}
-              >
-                <XIcon />
-                {t("Cancel")}
-              </Button>
-              <Button type="submit" loading={isSubmitting} disabled={refusedNegative}>
-                <CheckIcon />
-                {t("Adjust Stock")}
-              </Button>
-            </FormDialogFooter>
-          </form>
-        ) : null}
-      </FormDialogShell>
-    </Dialog>
+            {/* Unit tracking (strict): serial/lot detail must match the quantity */}
+            {trackingMode === "serial" ? (
+              <Field>
+                <FieldLabel htmlFor="adj-serials">
+                  {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                <Textarea
+                  id="adj-serials"
+                  value={serialsText}
+                  onChange={(e) => setSerialsText(e.target.value)}
+                  placeholder={t("One serial per line, matching the quantity")}
+                  rows={3}
+                />
+              </Field>
+            ) : null}
+            {trackingMode === "lot" ? (
+              <div className="space-y-2" role="group" aria-labelledby="adj-lots-label">
+                <FieldLabel className="mx-[var(--radius-md)]" id="adj-lots-label">
+                  {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                {lotRows.map((row, index) => (
+                  <div key={index} className="grid grid-cols-[1fr_88px_160px_auto] items-center gap-2">
+                    <Input
+                      value={row.lotNumber}
+                      onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, lotNumber: e.target.value } : r)))}
+                      placeholder={t("Lot number")}
+                      aria-label={t("Lot number")}
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={row.quantity}
+                      onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, quantity: e.target.value } : r)))}
+                      placeholder={t("Qty")}
+                      aria-label={t("Quantity")}
+                    />
+                    <DatePickerField
+                      valueType="string"
+                      value={row.expiryDate}
+                      onChange={(expiryDate) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, expiryDate } : r)))}
+                      aria-label={t("Expiry date")}
+                      placeholder={t("Expiry date")}
+                      displayFormat={{ dateStyle: "medium" }}
+                      // A lot can keep for decades; the shared picker's range stops five years out.
+                      calendarProps={{ endMonth: new Date(new Date().getFullYear() + 30, 11) }}
+                      clearable
+                    />
+                    <DataTableIconActionButton
+                      type="button"
+                      tone="danger"
+                      onClick={() => setLotRows((cur) => cur.filter((_, i) => i !== index))}
+                      aria-label={t("Remove line")}
+                    >
+                      <TrashIcon />
+                    </DataTableIconActionButton>
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLotRows((cur) => [...cur, { lotNumber: "", quantity: "", expiryDate: "" }])}
+                >
+                  <PlusIcon />
+                  {t("Add lot")}
+                </Button>
+              </div>
+            ) : null}
+
+            {/* What is rarely filled in comes last. */}
+            <Field>
+              <FieldLabel htmlFor="notes">
+                {t("Notes")}
+              </FieldLabel>
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(e) =>
+                  setValue("notes", e.target.value, { shouldValidate: false })
+                }
+                placeholder={t("Reason for adjustment...")}
+                rows={2}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="batchNumber">
+                {t("Batch/Lot Number")}
+              </FieldLabel>
+              <Input
+                id="batchNumber"
+                value={batchNumber}
+                onChange={(e) =>
+                  setValue("batchNumber", e.target.value, {
+                    shouldValidate: false,
+                  })
+                }
+                placeholder={t("Optional")}
+              />
+            </Field>
+          </div>
+
+          <FormDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={isSubmitting}
+            >
+              <XIcon />
+              {t("Cancel")}
+            </Button>
+            <Button onClick={handleSubmit(onSubmit, onInvalid)} type="submit" loading={isSubmitting} disabled={refusedNegative}>
+              <CheckIcon />
+              {t("Adjust Stock")}
+            </Button>
+          </FormDialogFooter>
+        </div>
+      ) : null}
+    </FormDialogShell>
   );
 };
 

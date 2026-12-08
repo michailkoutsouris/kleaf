@@ -5,8 +5,8 @@ import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import CustomerDialog from "@/components/customers/CustomerDialog";
-import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -62,6 +62,7 @@ const MarkSoldDialog = ({
   customers,
   onSold,
 }: MarkSoldDialogProps) => {
+  const fields = useFieldRegistry();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
@@ -124,7 +125,7 @@ const MarkSoldDialog = ({
     if (!listing) return;
     if (!customerId) {
       setCustomerError(true);
-      document.getElementById("mark-sold-customer")?.focus();
+      fields.focus("mark-sold-customer");
       return;
     }
     const validation = validateInput(vehicleSalesListingMarkSoldSchema, {
@@ -199,152 +200,149 @@ const MarkSoldDialog = ({
   ];
 
   return (
-    <DialogSidecarHost
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={(next) => (next ? null : onClose())}
-      actions={createdInvoice ? [] : sidecarActions}
+      onClose={onClose}
+      quickAdd={createdInvoice ? [] : sidecarActions}
+      title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
+      description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
+      size={createdInvoice ? "4xl" : "3xl"}
+      bodyClassName={createdInvoice ? "gap-4" : undefined}
+      scrollBody={!createdInvoice}
     >
-      <FormDialogShell
-        title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
-        description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-        contentClassName={createdInvoice ? "max-w-4xl" : "max-w-3xl"}
-        bodyClassName={createdInvoice ? "gap-4" : undefined}
-        scrollBody={!createdInvoice}
-      >
-        {createdInvoice ? (
-          <>
-            <InvoicePreview invoice={createdInvoice} scale="compact" />
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                <XIcon />
-                {t("Close")}
-              </Button>
-              <Button type="button" onClick={handleViewInvoice}>
-                <EyeIcon />
-                {t("View invoice")}
-              </Button>
-            </FormDialogFooter>
-          </>
-        ) : (
-          // Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          // resets a value whose option has not loaded yet (the listing's tax group).
-          <div>
-            <FieldSection title={t("Sale")}>
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="mark-sold-customer">
-                    {t("Sold To")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <EntityPicker
-                    id="mark-sold-customer"
-                    invalid={customerError}
-                    describedBy={customerError ? "mark-sold-customer-error" : undefined}
-                    options={customerOptions}
-                    value={customerId || undefined}
-                    onChange={(next) => {
-                      setCustomerId(next ?? "");
-                      setCustomerError(false);
-                    }}
-                    placeholder={t("Pick a customer")}
-                    searchPlaceholder={t("Search customers")}
-                    emptyLabel={t("No customers found")}
-                    allowClear={false}
-                  />
-                  {customerError ? <FieldError id="mark-sold-customer-error">{t("Customer is required")}</FieldError> : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="mark-sold-price">
-                    {t("Sold Price")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <MoneyInput
-                    id="mark-sold-price"
-                    currencyCode={currencyCode}
-                    min="0"
-                    step="0.01"
-                    value={soldPrice}
-                    onChange={(event) => setSoldPrice(event.target.value)}
-                  />
-                </Field>
-                <DatePickerField
-                  valueType="string"
-                  label={t("Sold On")}
-                  value={soldAt}
-                  onChange={setSoldAt}
-                  required
-                  placeholder={t("Pick a date")}
+      {createdInvoice ? (
+        <>
+          <InvoicePreview invoice={createdInvoice} scale="compact" />
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              <XIcon />
+              {t("Close")}
+            </Button>
+            <Button type="submit" onClick={handleViewInvoice}>
+              <EyeIcon />
+              {t("View invoice")}
+            </Button>
+          </FormDialogFooter>
+        </>
+      ) : (
+        // Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+        // resets a value whose option has not loaded yet (the listing's tax group).
+        <div>
+          <FieldSection title={t("Sale")}>
+            <div className="grid gap-4 grid-cols-2">
+              <Field name="mark-sold-customer">
+                <FieldLabel htmlFor="mark-sold-customer">
+                  {t("Sold To")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                <EntityPicker
+                  id="mark-sold-customer"
+                  invalid={customerError}
+                  describedBy={customerError ? "mark-sold-customer-error" : undefined}
+                  options={customerOptions}
+                  value={customerId || undefined}
+                  onChange={(next) => {
+                    setCustomerId(next ?? "");
+                    setCustomerError(false);
+                  }}
+                  placeholder={t("Pick a customer")}
+                  searchPlaceholder={t("Search customers")}
+                  emptyLabel={t("No customers found")}
+                  allowClear={false}
                 />
-              </div>
-            </FieldSection>
-
-            <FieldSection title={t("Invoice")}>
-              <div className="grid gap-4 grid-cols-3">
-                <Field>
-                  <FieldLabel htmlFor="mark-sold-payment">{t("Payment Method")}</FieldLabel>
-                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
-                    <SelectTrigger id="mark-sold-payment">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cash">{t("Cash")}</SelectItem>
-                      <SelectItem value="card">{t("Card")}</SelectItem>
-                      <SelectItem value="transfer">{t("Transfer")}</SelectItem>
-                      <SelectItem value="other">{t("Other")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="mark-sold-language">{t("Invoice language")}</FieldLabel>
-                  <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-                    <SelectTrigger id="mark-sold-language">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="mark-sold-tax-group">{t("Tax group")}</FieldLabel>
-                  <TaxGroupSelect
-                    id="mark-sold-tax-group"
-                    value={taxGroupId}
-                    onChange={setTaxGroupId}
-                    inheritLabel={`${t("Automatic")}: ${groupLabel(
-                      allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
-                    )}`}
-                  />
-                </Field>
-              </div>
+                {customerError ? <FieldError id="mark-sold-customer-error">{t("Customer is required")}</FieldError> : null}
+              </Field>
               <Field>
-                <FieldLabel htmlFor="mark-sold-notes">{t("Invoice notes")}</FieldLabel>
-                <Textarea
-                  id="mark-sold-notes"
-                  rows={2}
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  maxLength={2000}
+                <FieldLabel htmlFor="mark-sold-price">
+                  {t("Sold Price")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                <MoneyInput
+                  id="mark-sold-price"
+                  currencyCode={currencyCode}
+                  min="0"
+                  step="0.01"
+                  value={soldPrice}
+                  onChange={(event) => setSoldPrice(event.target.value)}
                 />
               </Field>
-            </FieldSection>
+              <DatePickerField
+                valueType="string"
+                label={t("Sold On")}
+                value={soldAt}
+                onChange={setSoldAt}
+                required
+                placeholder={t("Pick a date")}
+              />
+            </div>
+          </FieldSection>
 
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                <XIcon />
-                {t("Cancel")}
-              </Button>
-              <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-                <CheckIcon />
-                {t("Create Invoice")}
-              </Button>
-            </FormDialogFooter>
-          </div>
-        )}
-      </FormDialogShell>
-    </DialogSidecarHost>
+          <FieldSection title={t("Invoice")}>
+            <div className="grid gap-4 grid-cols-3">
+              <Field>
+                <FieldLabel htmlFor="mark-sold-payment">{t("Payment Method")}</FieldLabel>
+                <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
+                  <SelectTrigger id="mark-sold-payment">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">{t("Cash")}</SelectItem>
+                    <SelectItem value="card">{t("Card")}</SelectItem>
+                    <SelectItem value="transfer">{t("Transfer")}</SelectItem>
+                    <SelectItem value="other">{t("Other")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="mark-sold-language">{t("Invoice language")}</FieldLabel>
+                <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
+                  <SelectTrigger id="mark-sold-language">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="mark-sold-tax-group">{t("Tax group")}</FieldLabel>
+                <TaxGroupSelect
+                  id="mark-sold-tax-group"
+                  value={taxGroupId}
+                  onChange={setTaxGroupId}
+                  inheritLabel={`${t("Automatic")}: ${groupLabel(
+                    allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                  )}`}
+                />
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="mark-sold-notes">{t("Invoice notes")}</FieldLabel>
+              <Textarea
+                id="mark-sold-notes"
+                rows={2}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                maxLength={2000}
+              />
+            </Field>
+          </FieldSection>
+
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+              <XIcon />
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+              <CheckIcon />
+              {t("Create Invoice")}
+            </Button>
+          </FormDialogFooter>
+        </div>
+      )}
+    </FormDialogShell>
   );
 };
 

@@ -12,16 +12,7 @@ import {
 } from "@tanstack/react-table";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InvoiceActionsMenu } from "@/components/invoicing/InvoiceActionsMenu";
@@ -53,7 +44,6 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { Dialog } from "@/components/ui/dialog";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
@@ -763,17 +753,14 @@ const InvoicingService = () => {
         />
       ) : null}
 
-      <Dialog
-        open={Boolean(previewInvoice)}
-        onOpenChange={(open) => {
-          if (!open) setPreviewInvoice(null);
-        }}
-      >
         {previewInvoice ? (
-          <FormDialogShell sensitive
+          <FormDialogShell
+            open
+            onClose={() => setPreviewInvoice(null)}
+            sensitive
             title={t("Invoice preview")}
             description={invoiceDisplayNumber(previewInvoice)}
-            contentClassName="max-w-[900px]"
+            size="4xl"
             bodyClassName="gap-4"
             scrollBody
             allowDismiss
@@ -813,7 +800,7 @@ const InvoicingService = () => {
                 {t("Close")}
               </Button>
               <Button
-                type="button"
+                type="submit"
                 onClick={() => handleDownload(previewInvoice)}
                 loading={downloadingId === previewInvoice.publicId}
               >
@@ -823,7 +810,6 @@ const InvoicingService = () => {
             </FormDialogFooter>
           </FormDialogShell>
         ) : null}
-      </Dialog>
 
       <DeleteConfirmDialog
         open={Boolean(pendingDelete)}
@@ -846,44 +832,25 @@ const InvoicingService = () => {
           )
         : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(pendingCredit)}
-        onOpenChange={(next) => {
-          if (!next) setPendingCredit(null);
-        }}
+        onClose={() => setPendingCredit(null)}
+        size="xl"
+        title={t("Issue credit note?")}
+        description={t(
+          "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.",
+        )}
+        confirmLabel={t("Hold to issue credit note")}
+        confirmIcon={<ReceiptIcon />}
+        onConfirm={() => void handleCreditNote()}
+        loading={crediting}
       >
-        <AlertDialogContent className="max-w-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("Issue credit note?")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.",
-              )}
-              {pendingCredit ? (
-                <span className="mt-2 block font-medium text-foreground">
-                  {pendingCredit.documentNumber ?? pendingCredit.publicId}
-                </span>
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={crediting}>
-              <XIcon />
-              {t("Cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              holdLabel={t("Hold to issue credit note")}
-              loading={crediting}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleCreditNote();
-              }}
-            >
-              <ReceiptIcon />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {pendingCredit ? (
+          <p className="text-sm font-medium text-foreground">
+            {pendingCredit.documentNumber ?? pendingCredit.publicId}
+          </p>
+        ) : null}
+      </ConfirmDialog>
     </>
   );
 };

@@ -5,7 +5,6 @@ import { purchaseOrderActions } from "@/components/purchase-orders/PurchaseOrder
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { Button } from "@/components/ui/button";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { FieldSection } from "@/components/ui/field";
@@ -167,120 +166,117 @@ export function PurchaseOrderDetailDialog({
   ];
 
   return (
-    <DialogSidecarHost
+    <FormDialogShell
       open={open}
-      onOpenChange={(o) => (!o ? onClose() : undefined)}
-      actions={actions}
+      onClose={onClose}
+      quickAdd={actions}
+      size="2xl"
+      allowDismiss
+      title={
+        <span className="inline-flex items-center gap-2">
+          <span className="font-mono tabular-nums">{view.id}</span>
+          <PurchaseOrderStatusBadge status={view.status} />
+        </span>
+      }
+      description={view.supplierName ?? t("Unknown supplier")}
     >
-      <FormDialogShell
-        contentClassName="max-w-2xl"
-        allowDismiss
-        title={
-          <span className="inline-flex items-center gap-2">
-            <span className="font-mono tabular-nums">{view.id}</span>
-            <PurchaseOrderStatusBadge status={view.status} />
-          </span>
-        }
-        description={view.supplierName ?? t("Unknown supplier")}
-      >
-        <FactList
-          items={[
-            ...(view.supplierEmail ? [{ label: t("Email"), value: view.supplierEmail }] : []),
-            ...(view.supplierPhone ? [{ label: t("Phone"), value: view.supplierPhone }] : []),
-            { label: t("Order date"), value: view.orderDate ? formatDate(view.orderDate) : "—" },
-            ...(view.expectedDate ? [{ label: t("Expected date"), value: formatDate(view.expectedDate) }] : []),
-          ]}
-        />
+      <FactList
+        items={[
+          ...(view.supplierEmail ? [{ label: t("Email"), value: view.supplierEmail }] : []),
+          ...(view.supplierPhone ? [{ label: t("Phone"), value: view.supplierPhone }] : []),
+          { label: t("Order date"), value: view.orderDate ? formatDate(view.orderDate) : "—" },
+          ...(view.expectedDate ? [{ label: t("Expected date"), value: formatDate(view.expectedDate) }] : []),
+        ]}
+      />
 
-        {/* One column: the lines need the dialog's whole width. */}
-        <FieldSection title={t("Items")} stacked className="mt-5 border-t">
-          {full === undefined ? (
-            <div aria-busy="true" className="space-y-2">
-              <Skeleton className="h-3 w-64" />
-              <Skeleton className="h-3 w-48" />
-            </div>
-          ) : items.length === 0 ? (
-            <p className="text-control text-muted-foreground">{t("No items on this order.")}</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("Item")}</TableHead>
-                  <TableHead className="text-right">{t("Ordered")}</TableHead>
-                  <TableHead className="text-right">{t("Received")}</TableHead>
-                  <TableHead className="text-right">{t("Unit cost")}</TableHead>
-                  <TableHead className="text-right">{t("Line total")}</TableHead>
+      {/* One column: the lines need the dialog's whole width. */}
+      <FieldSection title={t("Items")} stacked className="mt-5 border-t">
+        {full === undefined ? (
+          <div aria-busy="true" className="space-y-2">
+            <Skeleton className="h-3 w-64" />
+            <Skeleton className="h-3 w-48" />
+          </div>
+        ) : items.length === 0 ? (
+          <p className="text-control text-muted-foreground">{t("No items on this order.")}</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Item")}</TableHead>
+                <TableHead className="text-right">{t("Ordered")}</TableHead>
+                <TableHead className="text-right">{t("Received")}</TableHead>
+                <TableHead className="text-right">{t("Unit cost")}</TableHead>
+                <TableHead className="text-right">{t("Line total")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item, index) => (
+                <TableRow key={item.id ?? index}>
+                  <TableCell className="font-medium">
+                    {item.itemName || item.description || t("Item")}
+                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{item.quantityReceived ?? 0}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
+                    {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item, index) => (
-                  <TableRow key={item.id ?? index}>
-                    <TableCell className="font-medium">
-                      {item.itemName || item.description || t("Item")}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{item.quantityReceived ?? 0}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
-                      {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-          <LineItemTotals>
-            <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
-            <LineItemTotalRow label={t("Tax")} value={money(view.taxAmount)} />
-            {view.shippingCost ? <LineItemTotalRow label={t("Shipping")} value={money(view.shippingCost)} /> : null}
-            {view.discountAmount ? (
-              <LineItemTotalRow label={t("Discount")} value={`-${money(view.discountAmount)}`} />
-            ) : null}
-            <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
-          </LineItemTotals>
-        </FieldSection>
-
-        {view.notes ? (
-          <FieldSection title={t("Notes")} stacked>
-            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
-          </FieldSection>
-        ) : null}
-
-        {/* From creation onward. */}
-        {statusEvents.length > 0 ? (
-          <FieldSection title={t("Status history")} stacked>
-            <FactList
-              items={statusEvents.map((ev) => ({
-                label: (
-                  <span className="inline-flex items-center gap-2">
-                    <PurchaseOrderStatusBadge status={ev.status} />
-                    {ev.isCreate ? t("Created") : null}
-                  </span>
-                ),
-                value: (
-                  <span className="whitespace-nowrap font-normal text-muted-foreground">
-                    {formatDateTime(ev.at)}
-                    {ev.actor ? ` · ${ev.actor}` : ""}
-                  </span>
-                ),
-              }))}
-            />
-          </FieldSection>
-        ) : null}
-
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <XIcon />
-            {t("Close")}
-          </Button>
-          {canReceive ? (
-            <Button type="button" onClick={() => onReceive(view)}>
-              <PackageIcon />
-              {t("Receive items")}
-            </Button>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        <LineItemTotals>
+          <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
+          <LineItemTotalRow label={t("Tax")} value={money(view.taxAmount)} />
+          {view.shippingCost ? <LineItemTotalRow label={t("Shipping")} value={money(view.shippingCost)} /> : null}
+          {view.discountAmount ? (
+            <LineItemTotalRow label={t("Discount")} value={`-${money(view.discountAmount)}`} />
           ) : null}
-        </FormDialogFooter>
-      </FormDialogShell>
-    </DialogSidecarHost>
+          <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
+        </LineItemTotals>
+      </FieldSection>
+
+      {view.notes ? (
+        <FieldSection title={t("Notes")} stacked>
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
+        </FieldSection>
+      ) : null}
+
+      {/* From creation onward. */}
+      {statusEvents.length > 0 ? (
+        <FieldSection title={t("Status history")} stacked>
+          <FactList
+            items={statusEvents.map((ev) => ({
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <PurchaseOrderStatusBadge status={ev.status} />
+                  {ev.isCreate ? t("Created") : null}
+                </span>
+              ),
+              value: (
+                <span className="whitespace-nowrap font-normal text-muted-foreground">
+                  {formatDateTime(ev.at)}
+                  {ev.actor ? ` · ${ev.actor}` : ""}
+                </span>
+              ),
+            }))}
+          />
+        </FieldSection>
+      ) : null}
+
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          <XIcon />
+          {t("Close")}
+        </Button>
+        {canReceive ? (
+          <Button type="button" onClick={() => onReceive(view)}>
+            <PackageIcon />
+            {t("Receive items")}
+          </Button>
+        ) : null}
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }

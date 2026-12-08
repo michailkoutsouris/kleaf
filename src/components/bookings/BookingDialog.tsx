@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Dialog,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -61,6 +58,7 @@ const BookingDialog = ({
   booking,
   onUpdate,
 }: BookingDialogProps) => {
+  const fields = useFieldRegistry();
   const [propertyName, setPropertyName] = useState("");
   const [platformBookingId, setPlatformBookingId] = useState("");
   const [platform, setPlatform] = useState("airbnb");
@@ -88,7 +86,6 @@ const BookingDialog = ({
 
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<Partial<Record<"guestName" | "checkIn" | "checkOut", string>>>({});
-  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Filled while rendering, keyed on the record: with every section on one
   // page each field mounts at once, and the phone field writes a calling code
@@ -170,7 +167,7 @@ const BookingDialog = ({
     setErrors(refused);
     const firstRefused = (["guestName", "checkIn", "checkOut"] as const).find((key) => refused[key]);
     if (firstRefused || !checkInDate || !checkOutDate) {
-      bodyRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"] :is(input, button)`)?.focus();
+      fields.focus(firstRefused);
       return;
     }
 
@@ -263,311 +260,308 @@ const BookingDialog = ({
   };
 
   return (
-    <Dialog
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={onClose}
+      onClose={onClose}
+      size="3xl"
+      title={booking ? t("Edit Booking") : t("Add Booking")}
     >
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        title={booking ? t("Edit Booking") : t("Add Booking")}
-      >
 
-        <div ref={bodyRef}>
-          <FieldSection title={t("Guest")}>
-              <div className="grid gap-4 grid-cols-2">
-                <Field data-field="guestName">
-                  <FieldLabel htmlFor="guestName">
-                    {t("Guest Name")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <Input
-                    id="guestName"
-                    value={guestName}
-                    onChange={(e) => {
-                      setGuestName(e.target.value);
-                      if (errors.guestName) setErrors((current) => ({ ...current, guestName: undefined }));
-                    }}
-                    placeholder={t("Enter guest name")}
-                    maxLength={200}
-                    aria-required="true"
-                    aria-invalid={errors.guestName ? true : undefined}
-                    aria-describedby={errors.guestName ? "guestName-error" : undefined}
-                  />
-                  {errors.guestName ? <FieldError id="guestName-error">{errors.guestName}</FieldError> : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="guestEmail">{t("Guest Email")}</FieldLabel>
-                  <Input
-                    id="guestEmail"
-                    type="email"
-                    value={guestEmail}
-                    onChange={(e) => setGuestEmail(e.target.value)}
-                    placeholder={t("Enter guest email")}
-                    maxLength={255}
-                  />
-                </Field>
-              </div>
-
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="guestPhone">{t("Guest Phone")}</FieldLabel>
-                  <PhoneInput
-                    id="guestPhone"
-                    value={guestPhone}
-                    onChange={(e) => setGuestPhone(e.target.value)}
-                    placeholder={t("Enter guest phone")}
-                    defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                      country: guestCountry,
-                      rawInput: guestPhone,
-                    })}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="guestCountry">{t("Guest Country")}</FieldLabel>
-                  <CountryDropdown
-                    id="guestCountry"
-                    defaultValue={guestCountry}
-                    onChange={(selectedCountry) =>
-                      setGuestCountry(selectedCountry?.alpha3 || "")
-                    }
-                    placeholder={t("Select a country")}
-                    allowClear
-                  />
-                </Field>
-              </div>
-
-              <Field>
-                <FieldLabel htmlFor="guestTaxId">{t("Guest Tax ID")}</FieldLabel>
+      <div>
+        <FieldSection title={t("Guest")}>
+            <div className="grid gap-4 grid-cols-2">
+              <Field name="guestName">
+                <FieldLabel htmlFor="guestName">
+                  {t("Guest Name")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
                 <Input
-                  id="guestTaxId"
-                  value={guestTaxId}
-                  onChange={(e) => setGuestTaxId(e.target.value)}
-                  placeholder={t("Enter guest tax ID (default: 000000000)")}
-                  maxLength={30}
+                  id="guestName"
+                  value={guestName}
+                  onChange={(e) => {
+                    setGuestName(e.target.value);
+                    if (errors.guestName) setErrors((current) => ({ ...current, guestName: undefined }));
+                  }}
+                  placeholder={t("Enter guest name")}
+                  maxLength={200}
+                  aria-required="true"
+                  aria-invalid={errors.guestName ? true : undefined}
+                  aria-describedby={errors.guestName ? "guestName-error" : undefined}
+                />
+                {errors.guestName ? <FieldError id="guestName-error">{errors.guestName}</FieldError> : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="guestEmail">{t("Guest Email")}</FieldLabel>
+                <Input
+                  id="guestEmail"
+                  type="email"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  placeholder={t("Enter guest email")}
+                  maxLength={255}
                 />
               </Field>
-          </FieldSection>
+            </div>
 
-          <FieldSection title={t("Reservation")}>
-              <div className="grid gap-4 grid-cols-2">
-                <div data-field="checkIn" data-field-invalid={errors.checkIn ? "true" : undefined} className="grid gap-1.5">
-                  <DatePickerField
-                    label={t("Check-in")}
-                    required
-                    value={checkInDate}
-                    onChange={(date) => {
-                      setCheckInDate(date);
-                      setErrors((current) => ({ ...current, checkIn: undefined }));
-                    }}
-                    displayFormat={NUMERIC_DATE}
-                  />
-                  {errors.checkIn ? <FieldError>{errors.checkIn}</FieldError> : null}
-                </div>
+            <div className="grid gap-4 grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="guestPhone">{t("Guest Phone")}</FieldLabel>
+                <PhoneInput
+                  id="guestPhone"
+                  value={guestPhone}
+                  onChange={(e) => setGuestPhone(e.target.value)}
+                  placeholder={t("Enter guest phone")}
+                  defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                    country: guestCountry,
+                    rawInput: guestPhone,
+                  })}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="guestCountry">{t("Guest Country")}</FieldLabel>
+                <CountryDropdown
+                  id="guestCountry"
+                  defaultValue={guestCountry}
+                  onChange={(selectedCountry) =>
+                    setGuestCountry(selectedCountry?.alpha3 || "")
+                  }
+                  placeholder={t("Select a country")}
+                  allowClear
+                />
+              </Field>
+            </div>
 
-                <div data-field="checkOut" data-field-invalid={errors.checkOut ? "true" : undefined} className="grid gap-1.5">
-                  <DatePickerField
-                    label={t("Check-out")}
-                    required
-                    value={checkOutDate}
-                    onChange={(date) => {
-                      setCheckOutDate(date);
-                      setErrors((current) => ({ ...current, checkOut: undefined }));
-                    }}
-                    displayFormat={NUMERIC_DATE}
-                  />
-                  {errors.checkOut ? <FieldError>{errors.checkOut}</FieldError> : null}
-                </div>
+            <Field>
+              <FieldLabel htmlFor="guestTaxId">{t("Guest Tax ID")}</FieldLabel>
+              <Input
+                id="guestTaxId"
+                value={guestTaxId}
+                onChange={(e) => setGuestTaxId(e.target.value)}
+                placeholder={t("Enter guest tax ID (default: 000000000)")}
+                maxLength={30}
+              />
+            </Field>
+        </FieldSection>
 
-              </div>
+        <FieldSection title={t("Reservation")}>
+            <div className="grid gap-4 grid-cols-2">
+              <Field name="checkIn" invalid={Boolean(errors.checkIn)}>
+                <DatePickerField
+                  label={t("Check-in")}
+                  required
+                  value={checkInDate}
+                  onChange={(date) => {
+                    setCheckInDate(date);
+                    setErrors((current) => ({ ...current, checkIn: undefined }));
+                  }}
+                  displayFormat={NUMERIC_DATE}
+                />
+                {errors.checkIn ? <FieldError>{errors.checkIn}</FieldError> : null}
+              </Field>
 
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="numNights">{t("Nights")}</FieldLabel>
-                  <Input
-                    id="numNights"
-                    type="number"
-                    min="1"
-                    max="3650"
-                    step="1"
-                    value={numNights}
-                    onChange={(e) => setNumNights(e.target.value)}
-                    placeholder={t("Enter number of nights")}
-                  />
-                </Field>
+              <Field name="checkOut" invalid={Boolean(errors.checkOut)}>
+                <DatePickerField
+                  label={t("Check-out")}
+                  required
+                  value={checkOutDate}
+                  onChange={(date) => {
+                    setCheckOutDate(date);
+                    setErrors((current) => ({ ...current, checkOut: undefined }));
+                  }}
+                  displayFormat={NUMERIC_DATE}
+                />
+                {errors.checkOut ? <FieldError>{errors.checkOut}</FieldError> : null}
+              </Field>
 
-                <Field>
-                  <FieldLabel htmlFor="numGuests">{t("Number of Guests")}</FieldLabel>
-                  <Input
-                    id="numGuests"
-                    type="number"
-                    min="1"
-                    max="100"
-                    step="1"
-                    value={numGuests}
-                    onChange={(e) => setNumGuests(e.target.value)}
-                    placeholder={t("Enter number of guests")}
-                  />
-                </Field>
-              </div>
-          </FieldSection>
+            </div>
 
-          <FieldSection title={t("Payment")}>
-              <div className="grid gap-4 grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="numNights">{t("Nights")}</FieldLabel>
+                <Input
+                  id="numNights"
+                  type="number"
+                  min="1"
+                  max="3650"
+                  step="1"
+                  value={numNights}
+                  onChange={(e) => setNumNights(e.target.value)}
+                  placeholder={t("Enter number of nights")}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="numGuests">{t("Number of Guests")}</FieldLabel>
+                <Input
+                  id="numGuests"
+                  type="number"
+                  min="1"
+                  max="100"
+                  step="1"
+                  value={numGuests}
+                  onChange={(e) => setNumGuests(e.target.value)}
+                  placeholder={t("Enter number of guests")}
+                />
+              </Field>
+            </div>
+        </FieldSection>
+
+        <FieldSection title={t("Payment")}>
+            <div className="grid gap-4 grid-cols-2">
 <Field>
-                  <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
-                  <CurrencySelect
-                    value={currency ?? undefined}
-                    onValueChange={setCurrency}
-                    id="currency"
-                  />
-                </Field>
-              </div>
-
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="totalPrice">{t("Total Paid by Guest")}</FieldLabel>
-                  <MoneyInput
-                    id="totalPrice"
-                    currencyCode={currency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={totalPrice}
-                    onChange={(e) => setTotalPrice(e.target.value)}
-                    placeholder={t("Enter total amount")}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="touristTax">{touristTaxLabel}</FieldLabel>
-                  <MoneyInput
-                    id="touristTax"
-                    currencyCode={currency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={touristTax}
-                    onChange={(e) => setTouristTax(e.target.value)}
-                    placeholder={t("Enter the tax for this stay")}
-                  />
-                </Field>
-              </div>
-
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="guestServiceFee">
-                    {t("Guest Service Fee")}
-                  </FieldLabel>
-                  <MoneyInput
-                    id="guestServiceFee"
-                    currencyCode={currency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={guestServiceFee}
-                    onChange={(e) => setGuestServiceFee(e.target.value)}
-                    placeholder={t("Enter guest service fee")}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="hostServiceFee">{t("Host Service Fee")}</FieldLabel>
-                  <MoneyInput
-                    id="hostServiceFee"
-                    currencyCode={currency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={hostServiceFee}
-                    onChange={(e) => setHostServiceFee(e.target.value)}
-                    placeholder={t("Enter host service fee")}
-                  />
-                </Field>
-              </div>
-
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="grossRevenue">{t("Gross Revenue")}</FieldLabel>
-                  <MoneyInput
-                    id="grossRevenue"
-                    currencyCode={currency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={grossRevenue}
-                    onChange={(e) => setGrossRevenue(e.target.value)}
-                    placeholder={t("Enter gross revenue")}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="netAmount">{t("Host Earnings")}</FieldLabel>
-                  <MoneyInput
-                    id="netAmount"
-                    currencyCode={currency}
-                    min="0"
-                    max="99999999.99"
-                    step="0.01"
-                    value={netAmount}
-                    onChange={(e) => setNetAmount(e.target.value)}
-                    placeholder={t("Enter net amount")}
-                  />
-                </Field>
-              </div>
-          </FieldSection>
-
-          <FieldSection title={t("Listing")}>
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="propertyName">{t("Listing Name")}</FieldLabel>
-                  <Input
-                    id="propertyName"
-                    value={propertyName}
-                    onChange={(e) => setPropertyName(e.target.value)}
-                    placeholder={t("Enter listing name")}
-                    maxLength={200}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="platform">{t("Platform")}</FieldLabel>
-                  <Select
-                    value={platform}
-                    onValueChange={setPlatform}
-                  >
-                    <SelectTrigger id="platform">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="airbnb">{t("Airbnb")}</SelectItem>
-                      <SelectItem value="booking">{t("Booking.com")}</SelectItem>
-                      <SelectItem value="vrbo">{t("VRBO")}</SelectItem>
-                      <SelectItem value="other">{t("Other")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-
-              <Field>
-                <FieldLabel htmlFor="bookingId">{t("Booking ID")}</FieldLabel>
-                <Input
-                  id="bookingId"
-                  value={platformBookingId}
-                  onChange={(e) => setPlatformBookingId(e.target.value)}
-                  placeholder={t("Enter booking ID")}
-                  maxLength={100}
+                <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
+                <CurrencySelect
+                  value={currency ?? undefined}
+                  onValueChange={setCurrency}
+                  id="currency"
                 />
               </Field>
-          </FieldSection>
+            </div>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void handleSave()} loading={saving} loadingLabel={t("Saving…")}>
-              {booking ? <FloppyDiskIcon /> : <PlusIcon />}
-              {booking ? t("Update Booking") : t("Add Booking")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </Dialog>
+            <div className="grid gap-4 grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="totalPrice">{t("Total Paid by Guest")}</FieldLabel>
+                <MoneyInput
+                  id="totalPrice"
+                  currencyCode={currency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={totalPrice}
+                  onChange={(e) => setTotalPrice(e.target.value)}
+                  placeholder={t("Enter total amount")}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="touristTax">{touristTaxLabel}</FieldLabel>
+                <MoneyInput
+                  id="touristTax"
+                  currencyCode={currency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={touristTax}
+                  onChange={(e) => setTouristTax(e.target.value)}
+                  placeholder={t("Enter the tax for this stay")}
+                />
+              </Field>
+            </div>
+
+            <div className="grid gap-4 grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="guestServiceFee">
+                  {t("Guest Service Fee")}
+                </FieldLabel>
+                <MoneyInput
+                  id="guestServiceFee"
+                  currencyCode={currency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={guestServiceFee}
+                  onChange={(e) => setGuestServiceFee(e.target.value)}
+                  placeholder={t("Enter guest service fee")}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="hostServiceFee">{t("Host Service Fee")}</FieldLabel>
+                <MoneyInput
+                  id="hostServiceFee"
+                  currencyCode={currency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={hostServiceFee}
+                  onChange={(e) => setHostServiceFee(e.target.value)}
+                  placeholder={t("Enter host service fee")}
+                />
+              </Field>
+            </div>
+
+            <div className="grid gap-4 grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="grossRevenue">{t("Gross Revenue")}</FieldLabel>
+                <MoneyInput
+                  id="grossRevenue"
+                  currencyCode={currency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={grossRevenue}
+                  onChange={(e) => setGrossRevenue(e.target.value)}
+                  placeholder={t("Enter gross revenue")}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="netAmount">{t("Host Earnings")}</FieldLabel>
+                <MoneyInput
+                  id="netAmount"
+                  currencyCode={currency}
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={netAmount}
+                  onChange={(e) => setNetAmount(e.target.value)}
+                  placeholder={t("Enter net amount")}
+                />
+              </Field>
+            </div>
+        </FieldSection>
+
+        <FieldSection title={t("Listing")}>
+            <div className="grid gap-4 grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="propertyName">{t("Listing Name")}</FieldLabel>
+                <Input
+                  id="propertyName"
+                  value={propertyName}
+                  onChange={(e) => setPropertyName(e.target.value)}
+                  placeholder={t("Enter listing name")}
+                  maxLength={200}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="platform">{t("Platform")}</FieldLabel>
+                <Select
+                  value={platform}
+                  onValueChange={setPlatform}
+                >
+                  <SelectTrigger id="platform">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="airbnb">{t("Airbnb")}</SelectItem>
+                    <SelectItem value="booking">{t("Booking.com")}</SelectItem>
+                    <SelectItem value="vrbo">{t("VRBO")}</SelectItem>
+                    <SelectItem value="other">{t("Other")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="bookingId">{t("Booking ID")}</FieldLabel>
+              <Input
+                id="bookingId"
+                value={platformBookingId}
+                onChange={(e) => setPlatformBookingId(e.target.value)}
+                placeholder={t("Enter booking ID")}
+                maxLength={100}
+              />
+            </Field>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void handleSave()} loading={saving} loadingLabel={t("Saving…")}>
+            {booking ? <FloppyDiskIcon /> : <PlusIcon />}
+            {booking ? t("Update Booking") : t("Add Booking")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

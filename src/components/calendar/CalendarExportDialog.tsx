@@ -4,7 +4,7 @@ import { sourceTitle } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogClose } from "@/components/ui/dialog";
+import { DialogClose } from "@/components/ui/dialog";
 import { FieldSection, FieldToggle } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -82,70 +82,68 @@ export function CalendarExportDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <FormDialogShell title={t("Export Calendar")} contentClassName="max-w-2xl">
-        <div>
-          <FieldSection title={t("Calendars")} description={t("Choose calendars to export.")}>
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setExportIds(allSelected ? [] : calendars.map((calendar) => calendar.id))}
-              >
-                {allSelected ? t("Clear") : t("Select All")}
-              </Button>
-            </div>
-            <ul className="kleaf-inset-list overflow-hidden">
-              {calendars.map((calendar) => {
-                const count = events.filter((event) => event.calendarId === calendar.id).length;
-                return (
-                  <li key={calendar.id}>
-                    <label className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-3 px-3 py-1.5 text-control hover:bg-fill-hover">
-                      <Checkbox
-                        checked={exportIdSet.has(calendar.id)}
-                        onCheckedChange={() => toggleExportId(calendar.id)}
-                        aria-label={sourceTitle(calendar)}
-                      />
-                      <ColorDot color={calendar.color} />
-                      <span className="min-w-0 flex-1 truncate font-medium">{sourceTitle(calendar)}</span>
-                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                        {formatNumber(count)}
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </FieldSection>
-          <FieldSection title={t("Files")}>
-            <FieldToggle
-              label={t("Separate files")}
-              description={t("One calendar file per calendar.")}
-              htmlFor="calendar-export-separate"
+    <FormDialogShell open={open} onClose={onClose} title={t("Export Calendar")} size="2xl">
+      <div>
+        <FieldSection title={t("Calendars")} description={t("Choose calendars to export.")}>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setExportIds(allSelected ? [] : calendars.map((calendar) => calendar.id))}
             >
-              <Switch
-                id="calendar-export-separate"
-                checked={separateFiles}
-                onCheckedChange={setSeparateFiles}
-              />
-            </FieldToggle>
-          </FieldSection>
-        </div>
-
-        <FormDialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              <XIcon />
-              {t("Cancel")}
+              {allSelected ? t("Clear") : t("Select All")}
             </Button>
-          </DialogClose>
-          <Button type="button" onClick={handleExport}>
-            <DownloadIcon />
-            {t("Export")}
+          </div>
+          <ul className="kleaf-inset-list overflow-hidden">
+            {calendars.map((calendar) => {
+              const count = events.filter((event) => event.calendarId === calendar.id).length;
+              return (
+                <li key={calendar.id}>
+                  <label className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-3 px-3 py-1.5 text-control hover:bg-fill-hover">
+                    <Checkbox
+                      checked={exportIdSet.has(calendar.id)}
+                      onCheckedChange={() => toggleExportId(calendar.id)}
+                      aria-label={sourceTitle(calendar)}
+                    />
+                    <ColorDot color={calendar.color} />
+                    <span className="min-w-0 flex-1 truncate font-medium">{sourceTitle(calendar)}</span>
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      {formatNumber(count)}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </FieldSection>
+        <FieldSection title={t("Files")}>
+          <FieldToggle
+            label={t("Separate files")}
+            description={t("One calendar file per calendar.")}
+            htmlFor="calendar-export-separate"
+          >
+            <Switch
+              id="calendar-export-separate"
+              checked={separateFiles}
+              onCheckedChange={setSeparateFiles}
+            />
+          </FieldToggle>
+        </FieldSection>
+      </div>
+
+      <FormDialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            <XIcon />
+            {t("Cancel")}
           </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+        </DialogClose>
+        <Button type="submit" onClick={handleExport}>
+          <DownloadIcon />
+          {t("Export")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }

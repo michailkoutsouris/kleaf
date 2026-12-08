@@ -5,8 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTableActionsGroup, DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -44,6 +43,7 @@ const EMPTY = { channel: "authority_app" as FiscalDocumentChannel, documentNumbe
  * entered by the owner and not verified; nothing is sent anywhere.
  */
 export function FiscalDocumentsDialog({ open, onClose, target, subject }: FiscalDocumentsDialogProps) {
+  const registry = useFieldRegistry();
   const { toast } = useToast();
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState<FiscalDocumentRecord | null>(null);
@@ -53,8 +53,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   // The record whose deletion is being confirmed, and whether it is under way.
   const [pendingDelete, setPendingDelete] = useState<FiscalDocumentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
-  const { data: records } = useRpcQuery<FiscalDocumentRecord[]>(api.fiscalDocuments.listFiscalDocuments, target ?? {}, {
+    const { data: records } = useRpcQuery<FiscalDocumentRecord[]>(api.fiscalDocuments.listFiscalDocuments, target ?? {}, {
     enabled: open && target != null,
   });
 
@@ -87,7 +86,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
     };
     setErrors(refused);
     if (refused.documentNumber || refused.authorityMark) {
-      formRef.current?.querySelector<HTMLElement>(refused.documentNumber ? "#fiscal-number" : "#fiscal-mark")?.focus();
+      registry.focus(refused.documentNumber ? "fiscal-number" : "fiscal-mark");
       return;
     }
     setBusy(true);
@@ -129,159 +128,159 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   const listed = records ?? [];
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell
-        title={t("Recorded fiscal documents")}
-        description={
-          <>
-            {subject ? <span className="block font-medium text-foreground">{subject}</span> : null}
-            {t(
-              "Tax documents you issued outside kleaf, through the tax authority's app, a provider or a fiscal device. kleaf does not send or check them.",
-            )}
-          </>
-        }
-        contentClassName="max-w-3xl"
-      >
-        <form ref={formRef} onSubmit={submit} noValidate>
-          <FieldSection title={t("Recorded")} stacked>
-            {records === undefined ? (
-              <div className="space-y-2" aria-busy="true">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-2/3" />
-              </div>
-            ) : listed.length === 0 ? (
-              <p className="text-control text-muted-foreground">{t("No fiscal documents recorded yet.")}</p>
-            ) : (
-              <div className="kleaf-inset-list overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Channel")}</TableHead>
-                      <TableHead>{t("Document number")}</TableHead>
-                      <TableHead>{t("Authority mark")}</TableHead>
-                      <TableHead />
-                      <TableHead>
-                        <span className="sr-only">{t("Actions")}</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {listed.map((record) => (
-                      <TableRow key={record.id} data-state={editing?.id === record.id ? "selected" : undefined}>
-                        <TableCell>{t(FISCAL_DOCUMENT_CHANNELS[record.channel] ?? record.channel)}</TableCell>
-                        <TableCell>
-                          <DataTableCodeText>{record.documentNumber}</DataTableCodeText>
-                        </TableCell>
-                        <TableCell>
-                          <DataTableCodeText>{record.authorityMark}</DataTableCodeText>
-                        </TableCell>
-                        <TableCell>
-                          <Badge tone="warning" icon={WarningIcon}>
-                            {t("Entered by you, not verified")}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DataTableActionsGroup>
-                            <DataTableIconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
-                              <PencilIcon />
-                            </DataTableIconActionButton>
-                            <DataTableIconActionButton
-                              type="button"
-                              tone="danger"
-                              aria-label={t("Delete fiscal document")}
-                              onClick={() => setPendingDelete(record)}
-                            >
-                              <TrashIcon />
-                            </DataTableIconActionButton>
-                          </DataTableActionsGroup>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </FieldSection>
-
-          <FieldSection title={editing ? t("Edit fiscal document") : t("Record fiscal document")} stacked>
-            <div className="grid gap-4 grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="fiscal-channel">{t("Channel")}</FieldLabel>
-                <Select value={form.channel} onValueChange={(value) => setForm((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>
-                  <SelectTrigger id="fiscal-channel" aria-label={t("Channel")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(FISCAL_DOCUMENT_CHANNELS) as FiscalDocumentChannel[]).map((channel) => (
-                      <SelectItem key={channel} value={channel}>
-                        {t(FISCAL_DOCUMENT_CHANNELS[channel])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="fiscal-number">
-                  {t("Document number")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="fiscal-number"
-                  aria-label={t("Document number")}
-                  value={form.documentNumber}
-                  onChange={(e) => {
-                    setForm((f) => ({ ...f, documentNumber: e.target.value }));
-                    if (errors.documentNumber) setErrors((current) => ({ ...current, documentNumber: undefined }));
-                  }}
-                  maxLength={200}
-                  aria-required="true"
-                  aria-invalid={errors.documentNumber ? true : undefined}
-                  aria-describedby={errors.documentNumber ? "fiscal-number-error" : undefined}
-                />
-                {errors.documentNumber && <FieldError id="fiscal-number-error">{errors.documentNumber}</FieldError>}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="fiscal-mark">
-                  {t("Authority mark")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="fiscal-mark"
-                  aria-label={t("Authority mark")}
-                  value={form.authorityMark}
-                  onChange={(e) => {
-                    setForm((f) => ({ ...f, authorityMark: e.target.value }));
-                    if (errors.authorityMark) setErrors((current) => ({ ...current, authorityMark: undefined }));
-                  }}
-                  maxLength={200}
-                  aria-required="true"
-                  aria-invalid={errors.authorityMark ? true : undefined}
-                  aria-describedby={errors.authorityMark ? "fiscal-mark-error" : undefined}
-                />
-                {errors.authorityMark && <FieldError id="fiscal-mark-error">{errors.authorityMark}</FieldError>}
-              </Field>
+    <FormDialogShell fields={registry}
+      open={open}
+      onClose={onClose}
+      title={t("Recorded fiscal documents")}
+      description={
+        <>
+          {subject ? <span className="block font-medium text-foreground">{subject}</span> : null}
+          {t(
+            "Tax documents you issued outside kleaf, through the tax authority's app, a provider or a fiscal device. kleaf does not send or check them.",
+          )}
+        </>
+      }
+      size="3xl"
+    >
+      <div>
+        <FieldSection title={t("Recorded")} stacked>
+          {records === undefined ? (
+            <div className="space-y-2" aria-busy="true">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
             </div>
-          </FieldSection>
+          ) : listed.length === 0 ? (
+            <p className="text-control text-muted-foreground">{t("No fiscal documents recorded yet.")}</p>
+          ) : (
+            <div className="kleaf-inset-list overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("Channel")}</TableHead>
+                    <TableHead>{t("Document number")}</TableHead>
+                    <TableHead>{t("Authority mark")}</TableHead>
+                    <TableHead />
+                    <TableHead>
+                      <span className="sr-only">{t("Actions")}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {listed.map((record) => (
+                    <TableRow key={record.id} data-state={editing?.id === record.id ? "selected" : undefined}>
+                      <TableCell>{t(FISCAL_DOCUMENT_CHANNELS[record.channel] ?? record.channel)}</TableCell>
+                      <TableCell>
+                        <DataTableCodeText>{record.documentNumber}</DataTableCodeText>
+                      </TableCell>
+                      <TableCell>
+                        <DataTableCodeText>{record.authorityMark}</DataTableCodeText>
+                      </TableCell>
+                      <TableCell>
+                        <Badge tone="warning" icon={WarningIcon}>
+                          {t("Entered by you, not verified")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DataTableActionsGroup>
+                          <DataTableIconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
+                            <PencilIcon />
+                          </DataTableIconActionButton>
+                          <DataTableIconActionButton
+                            type="button"
+                            tone="danger"
+                            aria-label={t("Delete fiscal document")}
+                            onClick={() => setPendingDelete(record)}
+                          >
+                            <TrashIcon />
+                          </DataTableIconActionButton>
+                        </DataTableActionsGroup>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={editing ? stopEdit : onClose} disabled={busy}>
-              <XIcon />
-              {editing ? t("Cancel") : t("Close")}
-            </Button>
-            <Button type="submit" loading={busy}>
-              {editing ? <FloppyDiskIcon /> : <PlusIcon />}
-              {editing ? t("Save changes") : t("Record fiscal document")}
-            </Button>
-          </FormDialogFooter>
-        </form>
-        <DeleteConfirmDialog
-          open={pendingDelete !== null}
-          onCancel={() => setPendingDelete(null)}
-          onConfirm={() => void remove()}
-          isLoading={deleting}
-          title={t("Delete fiscal document")}
-          description={t("This removes the record from this business file. The document you issued is not affected.")}
-          itemName={pendingDelete?.documentNumber}
-        />
-      </FormDialogShell>
-    </Dialog>
+        <FieldSection title={editing ? t("Edit fiscal document") : t("Record fiscal document")} stacked>
+          <div className="grid gap-4 grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor="fiscal-channel">{t("Channel")}</FieldLabel>
+              <Select value={form.channel} onValueChange={(value) => setForm((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>
+                <SelectTrigger id="fiscal-channel" aria-label={t("Channel")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(FISCAL_DOCUMENT_CHANNELS) as FiscalDocumentChannel[]).map((channel) => (
+                    <SelectItem key={channel} value={channel}>
+                      {t(FISCAL_DOCUMENT_CHANNELS[channel])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field name="fiscal-number">
+              <FieldLabel htmlFor="fiscal-number">
+                {t("Document number")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="fiscal-number"
+                aria-label={t("Document number")}
+                value={form.documentNumber}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, documentNumber: e.target.value }));
+                  if (errors.documentNumber) setErrors((current) => ({ ...current, documentNumber: undefined }));
+                }}
+                maxLength={200}
+                aria-required="true"
+                aria-invalid={errors.documentNumber ? true : undefined}
+                aria-describedby={errors.documentNumber ? "fiscal-number-error" : undefined}
+              />
+              {errors.documentNumber && <FieldError id="fiscal-number-error">{errors.documentNumber}</FieldError>}
+            </Field>
+            <Field name="fiscal-mark">
+              <FieldLabel htmlFor="fiscal-mark">
+                {t("Authority mark")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="fiscal-mark"
+                aria-label={t("Authority mark")}
+                value={form.authorityMark}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, authorityMark: e.target.value }));
+                  if (errors.authorityMark) setErrors((current) => ({ ...current, authorityMark: undefined }));
+                }}
+                maxLength={200}
+                aria-required="true"
+                aria-invalid={errors.authorityMark ? true : undefined}
+                aria-describedby={errors.authorityMark ? "fiscal-mark-error" : undefined}
+              />
+              {errors.authorityMark && <FieldError id="fiscal-mark-error">{errors.authorityMark}</FieldError>}
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={editing ? stopEdit : onClose} disabled={busy}>
+            <XIcon />
+            {editing ? t("Cancel") : t("Close")}
+          </Button>
+          <Button onClick={submit} type="submit" loading={busy}>
+            {editing ? <FloppyDiskIcon /> : <PlusIcon />}
+            {editing ? t("Save changes") : t("Record fiscal document")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+      <DeleteConfirmDialog
+        open={pendingDelete !== null}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void remove()}
+        isLoading={deleting}
+        title={t("Delete fiscal document")}
+        description={t("This removes the record from this business file. The document you issued is not affected.")}
+        itemName={pendingDelete?.documentNumber}
+      />
+    </FormDialogShell>
   );
 }

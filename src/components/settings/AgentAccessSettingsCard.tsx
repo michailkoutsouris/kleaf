@@ -13,7 +13,6 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -137,9 +136,7 @@ export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
       />
 
       {/* Mounted only while open, so the token leaves the screen with the dialog. */}
-      <Dialog open={creating} onOpenChange={(open) => !open && setCreating(false)}>
-        {creating ? <CreateGrantDialog api={api} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
-      </Dialog>
+      {creating ? <CreateGrantDialog api={api} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
     </SettingsSection>
   );
 }
@@ -348,14 +345,14 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
 
   if (token) {
     return (
-      <FormDialogShell
+      <FormDialogShell open onClose={onClose}
         title={setup ? t("Connect {{name}}").replace("{{name}}", agentName.trim()) : t("The agent's token")}
         description={
           setup
             ? t("The token is shown only now: connect the agent before you close this.")
             : t("Give the agent this token as KLEAF_GRANT in its MCP settings. It is shown only now.")
         }
-        contentClassName={setup ? "max-w-3xl" : "max-w-2xl"}
+        size={setup ? "3xl" : "2xl"}
       >
         <div>
           <FieldSection title={t("Token")}>
@@ -380,7 +377,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
           ) : null}
         </div>
         <FormDialogFooter>
-          <Button onClick={onClose}>
+          <Button type="submit" onClick={onClose}>
             <CheckIcon />
             {t("Done")}
           </Button>
@@ -390,7 +387,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
   }
 
   return (
-    <FormDialogShell title={setup ? t("Set up MCP") : t("Create agent grant")} contentClassName="max-w-md">
+    <FormDialogShell open onClose={onClose} title={setup ? t("Set up MCP") : t("Create agent grant")} size="md">
       <div className="space-y-4">
         <p className="text-sm font-medium text-destructive">
           {t(
@@ -435,7 +432,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
           <XIcon />
           {t("Cancel")}
         </Button>
-        <Button onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
+        <Button type="submit" onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
           <PlusIcon />
           {t("Create grant")}
         </Button>

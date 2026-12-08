@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { ArrowsLeftRightIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -37,6 +36,7 @@ const StockTransferDialog = ({
   item,
   onUpdate,
 }: StockTransferDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [toLocationId, setToLocationId] = useState("");
   const [quantity, setQuantity] = useState("1");
@@ -75,7 +75,7 @@ const StockTransferDialog = ({
   const submit = async () => {
     if (!toLocationId || invalidQty) {
       setChecked(true);
-      document.getElementById(toLocationId ? "transfer-qty" : "transfer-to-location")?.focus();
+      fields.focus(toLocationId ? "transfer-qty" : "transfer-to-location");
       return;
     }
     setBusy(true);
@@ -123,31 +123,33 @@ const StockTransferDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell
-        title={t("Transfer stock")}
-        description={`${item.name} (${item.sku})`}
-        contentClassName="max-w-lg"
-      >
-        {/* Not a <form>: the destination's options load after the dialog opens,
-            and a Select inside a form drops a value it has no option for yet. */}
-        <div className="space-y-4">
-          <StockFigures
-            items={[
-              {
-                label: t("Available at source"),
-                value: `${formatNumber(available)} ${formatUnitLabel(item.unit)}`,
-              },
-              {
-                label: t("Left at source"),
-                value: `${formatNumber(Number.isFinite(qty) ? available - qty : available)} ${formatUnitLabel(item.unit)}`,
-                tone: qty > available ? "danger" : undefined,
-              },
-            ]}
-          />
+    <FormDialogShell fields={fields}
+      open={open}
+      onClose={onClose}
+      title={t("Transfer stock")}
+      description={`${item.name} (${item.sku})`}
+      
+    >
+      {/* Not a <form>: the destination's options load after the dialog opens,
+          and a Select inside a form drops a value it has no option for yet. */}
+      <div className="space-y-4">
+        <StockFigures
+          items={[
+            {
+              label: t("Available at source"),
+              value: `${formatNumber(available)} ${formatUnitLabel(item.unit)}`,
+            },
+            {
+              label: t("Left at source"),
+              value: `${formatNumber(Number.isFinite(qty) ? available - qty : available)} ${formatUnitLabel(item.unit)}`,
+              tone: qty > available ? "danger" : undefined,
+            },
+          ]}
+        />
 
-          <div className="space-y-1.5">
-            {/* The item's own location is not a destination. */}
+        <div className="space-y-1.5">
+          {/* The item's own location is not a destination. */}
+          <Field name="transfer-to-location">
             <LocationSelect
               value={toLocationId}
               onChange={setToLocationId}
@@ -156,87 +158,87 @@ const StockTransferDialog = ({
               showQuickAdd={false}
               excludeId={item.locationId ?? undefined}
             />
-            {destinationError ? <FieldError>{destinationError}</FieldError> : null}
-          </div>
-
-          <Field>
-            <FieldLabel htmlFor="transfer-qty">
-              {t("Quantity")}{" "}
-              <span className="kleaf-dialog-required">*</span>
-            </FieldLabel>
-            <div className="flex items-center gap-2">
-              <Input
-                id="transfer-qty"
-                type="number"
-                min="0"
-                step="any"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                aria-required="true"
-                aria-invalid={quantityError ? true : undefined}
-                aria-describedby={quantityError ? "transfer-qty-error" : undefined}
-              />
-              <span className="shrink-0 text-sm text-muted-foreground">
-                {formatUnitLabel(item.unit)}
-              </span>
-            </div>
-            {quantityError ? <FieldError id="transfer-qty-error">{quantityError}</FieldError> : null}
           </Field>
-
-          {item.trackingMode === "serial" ? (
-            <Field>
-              <FieldLabel htmlFor="transfer-serials">
-                {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <Textarea
-                id="transfer-serials"
-                value={serialsText}
-                onChange={(e) => setSerialsText(e.target.value)}
-                placeholder={t("One serial per line, matching the quantity")}
-                rows={3}
-              />
-            </Field>
-          ) : null}
-          {item.trackingMode === "lot" ? (
-            <Field>
-              <FieldLabel htmlFor="transfer-lots">
-                {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <Textarea
-                id="transfer-lots"
-                value={lotsText}
-                onChange={(e) => setLotsText(e.target.value)}
-                placeholder={t("One per line: lot number x quantity")}
-                rows={3}
-              />
-            </Field>
-          ) : null}
-
-          <Field>
-            <FieldLabel htmlFor="transfer-notes">{t("Notes")}</FieldLabel>
-            <Textarea
-              id="transfer-notes"
-              value={notes}
-              placeholder={t("Optional")}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={2000}
-              rows={2}
-            />
-          </Field>
+          {destinationError ? <FieldError>{destinationError}</FieldError> : null}
         </div>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button type="button" onClick={() => void submit()} loading={busy} disabled={qty > available}>
-            <ArrowsLeftRightIcon />
-            {t("Transfer stock")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+        <Field name="transfer-qty">
+          <FieldLabel htmlFor="transfer-qty">
+            {t("Quantity")}{" "}
+            <span className="kleaf-dialog-required">*</span>
+          </FieldLabel>
+          <div className="flex items-center gap-2">
+            <Input
+              id="transfer-qty"
+              type="number"
+              min="0"
+              step="any"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              aria-required="true"
+              aria-invalid={quantityError ? true : undefined}
+              aria-describedby={quantityError ? "transfer-qty-error" : undefined}
+            />
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {formatUnitLabel(item.unit)}
+            </span>
+          </div>
+          {quantityError ? <FieldError id="transfer-qty-error">{quantityError}</FieldError> : null}
+        </Field>
+
+        {item.trackingMode === "serial" ? (
+          <Field>
+            <FieldLabel htmlFor="transfer-serials">
+              {t("Serial numbers")} <span className="kleaf-dialog-required">*</span>
+            </FieldLabel>
+            <Textarea
+              id="transfer-serials"
+              value={serialsText}
+              onChange={(e) => setSerialsText(e.target.value)}
+              placeholder={t("One serial per line, matching the quantity")}
+              rows={3}
+            />
+          </Field>
+        ) : null}
+        {item.trackingMode === "lot" ? (
+          <Field>
+            <FieldLabel htmlFor="transfer-lots">
+              {t("Lot allocations")} <span className="kleaf-dialog-required">*</span>
+            </FieldLabel>
+            <Textarea
+              id="transfer-lots"
+              value={lotsText}
+              onChange={(e) => setLotsText(e.target.value)}
+              placeholder={t("One per line: lot number x quantity")}
+              rows={3}
+            />
+          </Field>
+        ) : null}
+
+        <Field>
+          <FieldLabel htmlFor="transfer-notes">{t("Notes")}</FieldLabel>
+          <Textarea
+            id="transfer-notes"
+            value={notes}
+            placeholder={t("Optional")}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={2000}
+            rows={2}
+          />
+        </Field>
+      </div>
+
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        <Button type="submit" onClick={() => void submit()} loading={busy} disabled={qty > available}>
+          <ArrowsLeftRightIcon />
+          {t("Transfer stock")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 };
 

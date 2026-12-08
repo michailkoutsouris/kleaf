@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -43,9 +42,7 @@ export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
       >
         {discreet ? <EyeSlashIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
       </Button>
-      <Dialog open={asking} onOpenChange={(open) => !open && setAsking(false)}>
-        {asking ? <TurnOffDialog api={api} onClose={() => setAsking(false)} /> : null}
-      </Dialog>
+      {asking ? <TurnOffDialog api={api} onClose={() => setAsking(false)} /> : null}
     </>
   );
 }
@@ -74,9 +71,11 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
 
   return (
     <FormDialogShell
+      open
+      onClose={onClose}
       title={t("Turn off discreet mode")}
       description={t("Enter the business file's passphrase to show amounts again.")}
-      contentClassName="max-w-md"
+      size="md"
     >
       <Field>
         <FieldLabel htmlFor="discreet-passphrase">{t("Passphrase")}</FieldLabel>
@@ -93,7 +92,7 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
           <XIcon />
           {t("Cancel")}
         </Button>
-        <Button onClick={() => void turnOff()} disabled={!passphrase} loading={busy}>
+        <Button type="submit" onClick={() => void turnOff()} disabled={!passphrase} loading={busy}>
           <EyeIcon />
           {t("Show amounts")}
         </Button>

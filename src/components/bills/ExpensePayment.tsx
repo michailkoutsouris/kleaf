@@ -4,7 +4,6 @@ import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-me
 import { Badge } from "@/components/ui/badge";
 import type { Tone } from "@/components/ui/tone";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -219,52 +218,52 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell
-        title={t("Mark as partially paid")}
-        description={bill.name || String(bill.id)}
-        contentClassName="max-w-md"
-      >
-        <form onSubmit={submit} noValidate>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">{t("Full price")}</span>
-              <span className="font-medium tabular-nums">{formatMoney(max, currencyCode)}</span>
-            </div>
-            <Slider
-              value={[paid]}
-              onValueChange={([value]) => setAmount(String(value))}
-              min={0}
-              max={max}
-              step={0.01}
-              aria-label={t("Amount paid")}
-            />
-            <Field>
-              <FieldLabel htmlFor="part-payment-amount">{t("Amount paid")}</FieldLabel>
-              <MoneyInput
-                id="part-payment-amount"
-                currencyCode={currencyCode}
-                min="0"
-                max={String(max)}
-                step="0.01"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                disabled={busy}
-              />
-            </Field>
+    <FormDialogShell
+      open={open}
+      onClose={onClose}
+      title={t("Mark as partially paid")}
+      description={bill.name || String(bill.id)}
+      size="md"
+    >
+      <div>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{t("Full price")}</span>
+            <span className="font-medium tabular-nums">{formatMoney(max, currencyCode)}</span>
           </div>
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" loading={busy}>
-              <FloppyDiskIcon />
-              {t("Save changes")}
-            </Button>
-          </FormDialogFooter>
-        </form>
-      </FormDialogShell>
-    </Dialog>
+          <Slider
+            value={[paid]}
+            onValueChange={([value]) => setAmount(String(value))}
+            min={0}
+            max={max}
+            step={0.01}
+            aria-label={t("Amount paid")}
+          />
+          <Field>
+            <FieldLabel htmlFor="part-payment-amount">{t("Amount paid")}</FieldLabel>
+            <MoneyInput
+              id="part-payment-amount"
+              currencyCode={currencyCode}
+              min="0"
+              max={String(max)}
+              step="0.01"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              disabled={busy}
+            />
+          </Field>
+        </div>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button onClick={submit} type="submit" loading={busy}>
+            <FloppyDiskIcon />
+            {t("Save changes")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 }

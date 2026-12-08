@@ -2,7 +2,6 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
 import { XIcon } from "@/components/ui/phosphor-icons";
@@ -19,8 +18,7 @@ function renderDialog(content: React.ReactNode, { sensitive = false }: { sensiti
   render(
     <MemoryRouter>
       <Toaster />
-      <Dialog open onOpenChange={() => {}}>
-        <FormDialogShell title="Test dialog" sensitive={sensitive}>
+      <FormDialogShell open onClose={onCancel} title="Test dialog" sensitive={sensitive}>
           {content}
           <FormDialogFooter>
             <Button variant="outline" onClick={onCancel}>
@@ -29,7 +27,6 @@ function renderDialog(content: React.ReactNode, { sensitive = false }: { sensiti
             </Button>
           </FormDialogFooter>
         </FormDialogShell>
-      </Dialog>
     </MemoryRouter>,
   );
   return onCancel;
@@ -72,8 +69,7 @@ describe("a dialog in discreet mode", () => {
     const onCancel = vi.fn();
     const dialog = (total: string | null) => (
       <MemoryRouter>
-        <Dialog open onOpenChange={() => {}}>
-          <FormDialogShell title="Order">
+        <FormDialogShell open onClose={onCancel} title="Order">
             <p>{total ?? "Loading"}</p>
             <FormDialogFooter>
               <Button variant="outline" onClick={onCancel}>
@@ -82,7 +78,6 @@ describe("a dialog in discreet mode", () => {
               </Button>
             </FormDialogFooter>
           </FormDialogShell>
-        </Dialog>
       </MemoryRouter>
     );
     const { rerender } = render(dialog(null));

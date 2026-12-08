@@ -371,7 +371,6 @@ const AppointmentsTable = ({
         open={Boolean(remove.pending)}
         onCancel={remove.cancel}
         title={t("Delete Appointment")}
-        description={t("This action cannot be undone.")}
         itemName={remove.pending?.publicId}
         onConfirm={remove.confirm}
         isLoading={remove.deleting}

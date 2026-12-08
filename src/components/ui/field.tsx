@@ -16,18 +16,79 @@ const FieldLabelContext = React.createContext<{
   setBare: (bare: boolean) => void;
 } | null>(null);
 
+/**
+ * A form's named fields, so its submit can focus the first refused one without
+ * DOM ids: a Field with a `name` registers itself with the registry its
+ * FormDialogShell was given (`fields`).
+ */
+export interface FieldRegistry {
+  /** Focuses the first field, in the order they appear, whose name has a refusal; true when one was found. */
+  focusFirstInvalid: (refused: Record<string, unknown>) => boolean;
+  /** Focuses the named field's control. */
+  focus: (name: string) => boolean;
+}
+
+interface FieldRegistryImpl extends FieldRegistry {
+  register: (name: string, element: HTMLElement | null) => void;
+}
+
+export const FieldRegistryContext = React.createContext<FieldRegistry | null>(null);
+
+const FOCUSABLE =
+  "input:not([type='hidden']):not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+export function useFieldRegistry(): FieldRegistry {
+  return React.useMemo<FieldRegistryImpl>(() => {
+    const fields = new Map<string, HTMLElement>();
+    return {
+      register: (name, element) => {
+        if (element) fields.set(name, element);
+        else fields.delete(name);
+      },
+      focusFirstInvalid: (refused) => {
+        const first = [...fields]
+          .filter(([name, element]) => refused[name] && element.isConnected)
+          .map(([, element]) => element)
+          .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))[0];
+        if (!first) return false;
+        (first.querySelector<HTMLElement>(FOCUSABLE) ?? first).focus();
+        return true;
+      },
+      focus(name) {
+        return this.focusFirstInvalid({ [name]: true });
+      },
+    };
+  }, []);
+}
+
 function Field({
   className,
+  name,
+  invalid,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & {
+  /** Registers the field with its form's registry, under this name. */
+  name?: string;
+  /** The field was refused: a picker inside takes the red edge an invalid input has. */
+  invalid?: boolean;
+}) {
   const labelId = React.useId();
   const [bare, setBare] = React.useState(false);
   const label = React.useMemo(() => ({ labelId, bare, setBare }), [labelId, bare]);
+  const registry = React.useContext(FieldRegistryContext) as FieldRegistryImpl | null;
+  const register = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      if (name) registry?.register(name, element);
+    },
+    [registry, name],
+  );
   return (
     <FieldLabelContext.Provider value={label}>
       <div
+        ref={register}
         role="group"
         data-slot="field"
+        data-field-invalid={invalid || undefined}
         className={cn("group/field flex w-full flex-col gap-1.5", className)}
         {...props}
       />

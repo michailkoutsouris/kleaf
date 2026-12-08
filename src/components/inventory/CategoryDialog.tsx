@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -38,6 +37,7 @@ const CategoryDialog = ({
   onUpdate,
   externalChange,
 }: CategoryDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -56,7 +56,7 @@ const CategoryDialog = ({
   const handleSave = async () => {
     if (!name.trim()) {
       setNameError(t("Category name is required"));
-      document.getElementById("categoryName")?.focus();
+      fields.focus("categoryName");
       return;
     }
     const validation = validateInput(inventoryCategorySchema, {
@@ -103,71 +103,66 @@ const CategoryDialog = ({
   };
 
   return (
-    <Dialog
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
+      onClose={onClose}
+      size="xl"
+      title={category ? t("Edit Category") : t("New Category")}
     >
-      <FormDialogShell
-        contentClassName="max-w-xl"
-        title={category ? t("Edit Category") : t("New Category")}
-      >
-        {externalChange ? <ExternalChangeBanner /> : null}
+      {externalChange ? <ExternalChangeBanner /> : null}
 
-        <div className="space-y-4">
-          <Field>
-            <FieldLabel htmlFor="categoryName">
-              {t("Category name")} <span className="kleaf-dialog-required">*</span>
-            </FieldLabel>
-            <Input
-              id="categoryName"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (nameError) setNameError(undefined);
-              }}
-              placeholder={t("Category name")}
-              maxLength={255}
-              autoFocus
-              aria-required="true"
-              aria-invalid={nameError ? true : undefined}
-              aria-describedby={nameError ? "categoryName-error" : undefined}
-            />
-            {nameError && <FieldError id="categoryName-error">{nameError}</FieldError>}
-          </Field>
+      <div className="space-y-4">
+        <Field name="categoryName">
+          <FieldLabel htmlFor="categoryName">
+            {t("Category name")} <span className="kleaf-dialog-required">*</span>
+          </FieldLabel>
+          <Input
+            id="categoryName"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (nameError) setNameError(undefined);
+            }}
+            placeholder={t("Category name")}
+            maxLength={255}
+            autoFocus
+            aria-required="true"
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? "categoryName-error" : undefined}
+          />
+          {nameError && <FieldError id="categoryName-error">{nameError}</FieldError>}
+        </Field>
 
-          <Field>
-            <FieldLabel htmlFor="categoryDescription">
-              {t("Description (optional)")}
-            </FieldLabel>
-            <Textarea
-              id="categoryDescription"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t("Description (optional)")}
-              rows={3}
-              maxLength={500}
-            />
-          </Field>
-        </div>
+        <Field>
+          <FieldLabel htmlFor="categoryDescription">
+            {t("Description (optional)")}
+          </FieldLabel>
+          <Textarea
+            id="categoryDescription"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={t("Description (optional)")}
+            rows={3}
+            maxLength={500}
+          />
+        </Field>
+      </div>
 
-        <FormDialogFooter>
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={saving}
-          >
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
-            {category ? <FloppyDiskIcon /> : <PlusIcon />}
-            {category ? t("Update Category") : t("Add Category")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+      <FormDialogFooter>
+        <Button
+          variant="outline"
+          onClick={onClose}
+          disabled={saving}
+        >
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        <Button type="submit" onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
+          {category ? <FloppyDiskIcon /> : <PlusIcon />}
+          {category ? t("Update Category") : t("Add Category")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 };
 

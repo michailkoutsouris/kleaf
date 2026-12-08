@@ -4,8 +4,8 @@ import CustomerDialog from "@/components/customers/CustomerDialog";
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -76,6 +76,7 @@ function toNumberOrUndefined(value: string): number | undefined {
 }
 
 const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const [submitting, setSubmitting] = useState(false);
@@ -201,7 +202,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     setErrors(refused);
     const firstInvalid = (Object.keys(FIELD_IDS) as RentalField[]).find((field) => refused[field]);
     if (firstInvalid) {
-      document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+      fields.focus(firstInvalid);
       return;
     }
     const validation = validateInput(rentalAgreementSchema, {
@@ -315,243 +316,235 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   );
 
   return (
-    <DialogSidecarHost
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      actions={sidecarActions}
-    >
-      <FormDialogShell contentClassName="max-w-3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
-        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-            resets a value whose option has not loaded yet (the tax group). The footer's
-            primary button saves; the shell sends Enter to it. */}
-        <div>
-          <FieldSection title={t("Rental")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor={FIELD_IDS.vehicleId}>
-                  {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <EntityPicker
-                  id={FIELD_IDS.vehicleId}
-                  {...errorProps("vehicleId")}
-                  options={vehicleOptions}
-                  value={vehicleId || undefined}
-                  onChange={(next) => {
-                    setVehicleId(next ?? "");
-                    clearError("vehicleId");
-                  }}
-                  placeholder={t("Pick a vehicle")}
-                  searchPlaceholder={t("Search vehicles")}
-                  emptyLabel={t("No vehicles found")}
-                  allowClear={false}
-                  disabled={isEdit}
-                />
-                {fieldError("vehicleId")}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={FIELD_IDS.customerId}>
-                  {t("Customer")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <EntityPicker
-                  id={FIELD_IDS.customerId}
-                  {...errorProps("customerId")}
-                  options={customerOptions}
-                  value={customerId || undefined}
-                  onChange={(next) => {
-                    setCustomerId(next ?? "");
-                    clearError("customerId");
-                  }}
-                  placeholder={t("Pick a customer")}
-                  searchPlaceholder={t("Search customers")}
-                  emptyLabel={t("No customers found")}
-                  allowClear={false}
-                />
-                {fieldError("customerId")}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="rental-status">{t("Status")}</FieldLabel>
-                <Select
-                  value={agreementStatus}
-                  onValueChange={(value) => setAgreementStatus(value as RentalAgreementStatus)}
-                >
-                  <SelectTrigger id="rental-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {RENTAL_AGREEMENT_STATUS_VALUES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(RENTAL_STATUS_LABELS[value])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="rental-payment-status">{t("Payment Status")}</FieldLabel>
-                <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as RentalPaymentStatus)}>
-                  <SelectTrigger id="rental-payment-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {RENTAL_PAYMENT_STATUS_VALUES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(RENTAL_PAYMENT_STATUS_LABELS[value])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Schedule")}>
-            <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
-              <DatePickerField
-                valueType="string"
-                label={t("Pickup")}
-                value={pickupDate}
-                onChange={setPickupDate}
-                required
-                placeholder={t("Pick a date")}
-              />
-              <Field>
-                <FieldLabel htmlFor="rental-pickup-time">{t("Pickup Time")}</FieldLabel>
-                {timeSelect("rental-pickup-time", pickupTime, setPickupTime)}
-              </Field>
-              <DatePickerField
-                valueType="string"
-                label={t("Expected Return")}
-                value={returnDate}
-                onChange={(value) => {
-                  setReturnDate(value);
-                  clearError("expectedReturnAt");
+    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
+      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+          resets a value whose option has not loaded yet (the tax group). The footer's
+          primary button saves; the shell sends Enter to it. */}
+      <div>
+        <FieldSection title={t("Rental")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="vehicleId">
+              <FieldLabel htmlFor={FIELD_IDS.vehicleId}>
+                {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <EntityPicker
+                id={FIELD_IDS.vehicleId}
+                {...errorProps("vehicleId")}
+                options={vehicleOptions}
+                value={vehicleId || undefined}
+                onChange={(next) => {
+                  setVehicleId(next ?? "");
+                  clearError("vehicleId");
                 }}
-                required
-                placeholder={t("Pick a date")}
+                placeholder={t("Pick a vehicle")}
+                searchPlaceholder={t("Search vehicles")}
+                emptyLabel={t("No vehicles found")}
+                allowClear={false}
+                disabled={isEdit}
               />
-              <Field>
-                <FieldLabel htmlFor={FIELD_IDS.expectedReturnAt}>{t("Return Time")}</FieldLabel>
-                {timeSelect(
-                  FIELD_IDS.expectedReturnAt,
-                  returnTime,
-                  (value) => {
-                    setReturnTime(value);
-                    clearError("expectedReturnAt");
-                  },
-                  errorProps("expectedReturnAt"),
-                )}
-              </Field>
-              {errors.expectedReturnAt ? <div className="col-span-2">{fieldError("expectedReturnAt")}</div> : null}
-            </div>
-            <Field className="max-w-[50%]">
-              <FieldLabel htmlFor="rental-pickup-mileage">{t("Pickup Mileage")}</FieldLabel>
-              <Input
-                id="rental-pickup-mileage"
-                type="number"
-                inputMode="numeric"
-                value={pickupMileage}
-                onChange={(event) => setPickupMileage(event.target.value)}
-              />
+              {fieldError("vehicleId")}
             </Field>
-          </FieldSection>
-
-          <FieldSection title={t("Pricing")}>
-            <div className="grid gap-4 grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="rental-daily-rate">
-                  {t("Daily Rate")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <MoneyInput
-                  id="rental-daily-rate"
-                  currencyCode={currencyCode}
-                  min="0"
-                  step="0.01"
-                  value={dailyRate}
-                  onChange={(event) => setDailyRate(event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="rental-deposit">{t("Deposit")}</FieldLabel>
-                <MoneyInput
-                  id="rental-deposit"
-                  currencyCode={currencyCode}
-                  min="0"
-                  step="0.01"
-                  value={depositAmount}
-                  onChange={(event) => setDepositAmount(event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="rental-tax-group">{t("Tax group")}</FieldLabel>
-                <TaxGroupSelect
-                  id="rental-tax-group"
-                  value={taxGroupId}
-                  onChange={setTaxGroupId}
-                  inheritLabel={`${t("Automatic")}: ${groupLabel(
-                    allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
-                  )}`}
-                />
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Handover")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="rental-pickup-location">{t("Pickup Location")}</FieldLabel>
-                <Input
-                  id="rental-pickup-location"
-                  value={pickupLocation}
-                  onChange={(event) => setPickupLocation(event.target.value)}
-                  maxLength={255}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="rental-return-location">{t("Return Location")}</FieldLabel>
-                <Input
-                  id="rental-return-location"
-                  value={returnLocation}
-                  onChange={(event) => setReturnLocation(event.target.value)}
-                  maxLength={255}
-                />
-              </Field>
-            </div>
+            <Field name="customerId">
+              <FieldLabel htmlFor={FIELD_IDS.customerId}>
+                {t("Customer")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <EntityPicker
+                id={FIELD_IDS.customerId}
+                {...errorProps("customerId")}
+                options={customerOptions}
+                value={customerId || undefined}
+                onChange={(next) => {
+                  setCustomerId(next ?? "");
+                  clearError("customerId");
+                }}
+                placeholder={t("Pick a customer")}
+                searchPlaceholder={t("Search customers")}
+                emptyLabel={t("No customers found")}
+                allowClear={false}
+              />
+              {fieldError("customerId")}
+            </Field>
             <Field>
-              <FieldLabel htmlFor="rental-damage-notes">{t("Damage Notes")}</FieldLabel>
-              <Textarea
-                id="rental-damage-notes"
-                rows={3}
-                value={damageNotes}
-                onChange={(event) => setDamageNotes(event.target.value)}
-                maxLength={2000}
+              <FieldLabel htmlFor="rental-status">{t("Status")}</FieldLabel>
+              <Select
+                value={agreementStatus}
+                onValueChange={(value) => setAgreementStatus(value as RentalAgreementStatus)}
+              >
+                <SelectTrigger id="rental-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {RENTAL_AGREEMENT_STATUS_VALUES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(RENTAL_STATUS_LABELS[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="rental-payment-status">{t("Payment Status")}</FieldLabel>
+              <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as RentalPaymentStatus)}>
+                <SelectTrigger id="rental-payment-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {RENTAL_PAYMENT_STATUS_VALUES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(RENTAL_PAYMENT_STATUS_LABELS[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Schedule")}>
+          <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
+            <DatePickerField
+              valueType="string"
+              label={t("Pickup")}
+              value={pickupDate}
+              onChange={setPickupDate}
+              required
+              placeholder={t("Pick a date")}
+            />
+            <Field>
+              <FieldLabel htmlFor="rental-pickup-time">{t("Pickup Time")}</FieldLabel>
+              {timeSelect("rental-pickup-time", pickupTime, setPickupTime)}
+            </Field>
+            <DatePickerField
+              valueType="string"
+              label={t("Expected Return")}
+              value={returnDate}
+              onChange={(value) => {
+                setReturnDate(value);
+                clearError("expectedReturnAt");
+              }}
+              required
+              placeholder={t("Pick a date")}
+            />
+            <Field name="expectedReturnAt">
+              <FieldLabel htmlFor={FIELD_IDS.expectedReturnAt}>{t("Return Time")}</FieldLabel>
+              {timeSelect(
+                FIELD_IDS.expectedReturnAt,
+                returnTime,
+                (value) => {
+                  setReturnTime(value);
+                  clearError("expectedReturnAt");
+                },
+                errorProps("expectedReturnAt"),
+              )}
+            </Field>
+            {errors.expectedReturnAt ? <div className="col-span-2">{fieldError("expectedReturnAt")}</div> : null}
+          </div>
+          <Field className="max-w-[50%]">
+            <FieldLabel htmlFor="rental-pickup-mileage">{t("Pickup Mileage")}</FieldLabel>
+            <Input
+              id="rental-pickup-mileage"
+              type="number"
+              inputMode="numeric"
+              value={pickupMileage}
+              onChange={(event) => setPickupMileage(event.target.value)}
+            />
+          </Field>
+        </FieldSection>
+
+        <FieldSection title={t("Pricing")}>
+          <div className="grid gap-4 grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor="rental-daily-rate">
+                {t("Daily Rate")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <MoneyInput
+                id="rental-daily-rate"
+                currencyCode={currencyCode}
+                min="0"
+                step="0.01"
+                value={dailyRate}
+                onChange={(event) => setDailyRate(event.target.value)}
               />
             </Field>
-          </FieldSection>
+            <Field>
+              <FieldLabel htmlFor="rental-deposit">{t("Deposit")}</FieldLabel>
+              <MoneyInput
+                id="rental-deposit"
+                currencyCode={currencyCode}
+                min="0"
+                step="0.01"
+                value={depositAmount}
+                onChange={(event) => setDepositAmount(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="rental-tax-group">{t("Tax group")}</FieldLabel>
+              <TaxGroupSelect
+                id="rental-tax-group"
+                value={taxGroupId}
+                onChange={setTaxGroupId}
+                inheritLabel={`${t("Automatic")}: ${groupLabel(
+                  allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                )}`}
+              />
+            </Field>
+          </div>
+        </FieldSection>
 
-          <FieldSection title={t("Notes")}>
+        <FieldSection title={t("Handover")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="rental-pickup-location">{t("Pickup Location")}</FieldLabel>
+              <Input
+                id="rental-pickup-location"
+                value={pickupLocation}
+                onChange={(event) => setPickupLocation(event.target.value)}
+                maxLength={255}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="rental-return-location">{t("Return Location")}</FieldLabel>
+              <Input
+                id="rental-return-location"
+                value={returnLocation}
+                onChange={(event) => setReturnLocation(event.target.value)}
+                maxLength={255}
+              />
+            </Field>
+          </div>
+          <Field>
+            <FieldLabel htmlFor="rental-damage-notes">{t("Damage Notes")}</FieldLabel>
             <Textarea
-              aria-label={t("Notes")}
-              rows={2}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
+              id="rental-damage-notes"
+              rows={3}
+              value={damageNotes}
+              onChange={(event) => setDamageNotes(event.target.value)}
+              maxLength={2000}
             />
-          </FieldSection>
+          </Field>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
-              {isEdit ? t("Update Rental") : t("Add Rental")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+        <FieldSection title={t("Notes")}>
+          <Textarea
+            aria-label={t("Notes")}
+            rows={2}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEdit ? t("Update Rental") : t("Add Rental")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -208,46 +207,41 @@ const BarcodeScannerDialog = ({
   }, [open, onClose, onScan, toast]);
 
   return (
-    <Dialog
+    <FormDialogShell
       open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
+      onClose={onClose}
+      size="md"
+      title={t("Scan barcode")}
+      description={t("Point the camera at the barcode.")}
+      allowDismiss
     >
-      <FormDialogShell
-        contentClassName="max-w-md"
-        title={t("Scan barcode")}
-        description={t("Point the camera at the barcode.")}
-        allowDismiss
-      >
-        <div className="relative overflow-hidden rounded-md border-hairline border-border bg-black">
-          <video
-            ref={videoRef}
-            className="aspect-[4/3] w-full object-cover"
-            muted
-            playsInline
-            autoPlay
+      <div className="relative overflow-hidden rounded-md border-hairline border-border bg-black">
+        <video
+          ref={videoRef}
+          className="aspect-[4/3] w-full object-cover"
+          muted
+          playsInline
+          autoPlay
+        />
+        {!ready ? (
+          <p className="absolute inset-0 flex items-center justify-center text-sm text-white/70">
+            {t("Starting camera…")}
+          </p>
+        ) : (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-8 top-1/2 h-16 -translate-y-1/2 rounded-md border-2 border-white/60"
           />
-          {!ready ? (
-            <p className="absolute inset-0 flex items-center justify-center text-sm text-white/70">
-              {t("Starting camera…")}
-            </p>
-          ) : (
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-8 top-1/2 h-16 -translate-y-1/2 rounded-md border-2 border-white/60"
-            />
-          )}
-        </div>
+        )}
+      </div>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 };
 

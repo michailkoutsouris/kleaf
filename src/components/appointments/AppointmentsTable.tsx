@@ -401,7 +401,6 @@ export default function AppointmentsTable({
             ? "Delete closure?"
             : "Delete Appointment",
         )}
-        description={t("This action cannot be undone.")}
         itemName={pendingDelete?.customerName || pendingDelete?.publicId}
         onConfirm={remove}
         isLoading={deleting}

@@ -1,8 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -234,6 +233,7 @@ const STEP_NAMES = ["Choose the file", "Match the columns", "Review and import"]
  * their problems and import every row or none. Nothing is written before Import.
  */
 export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: boolean; onClose: () => void }) {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [file, setFile] = useState<{ name: string; table: ImportTable } | null>(null);
@@ -294,13 +294,13 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
   const leaveFileStep = () => {
     if (file) return goTo(2);
     setChecked(true);
-    document.getElementById("import-file")?.focus();
+    fields.focus("import-file");
   };
 
   const showPreview = async () => {
     if (missingFields.length > 0 || missingType) {
       setChecked(true);
-      document.getElementById(missingFields.length > 0 ? `import-${missingFields[0].field}` : "import-type-choice")?.focus();
+      fields.focus(missingFields.length > 0 ? `import-${missingFields[0].field}` : "import-type-choice");
       return;
     }
     setBusy(true);
@@ -359,195 +359,193 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
   );
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <FormDialogShell title={t(kind.title)} description={t(STEP_NAMES[step - 1])} contentClassName="max-w-3xl" sensitive>
-        <div className="space-y-4">
-          <StepProgress step={step} total={3} />
+    <FormDialogShell fields={fields} open={open} onClose={close} title={t(kind.title)} description={t(STEP_NAMES[step - 1])} size="3xl" sensitive>
+      <div className="space-y-4">
+        <StepProgress step={step} total={3} />
 
-          {step === 1 ? (
-            <Field>
-              <FieldLabel htmlFor="import-file">{t("File")}</FieldLabel>
-              <Input
-                id="import-file"
-                type="file"
-                accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                onChange={(event) => void chooseFile(event.target.files?.[0])}
-                aria-invalid={checked && !file ? true : undefined}
-                aria-describedby={checked && !file ? "import-file-error import-file-hint" : "import-file-hint"}
-              />
-              {checked && !file ? <FieldError id="import-file-error">{t("Choose a file to continue.")}</FieldError> : null}
-              {file ? (
-                <p className="text-control text-foreground">
-                  {t("Chosen: {{name}}. Choose another file to replace it.").replace("{{name}}", file.name)}
-                </p>
-              ) : null}
-              <FieldHint id="import-file-hint">
-                {t(
-                  "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",
-                )
-                  .replace("{{size}}", formatNumber(IMPORT_LIMITS.bytes / 1024 / 1024))
-                  .replace("{{rows}}", formatNumber(IMPORT_LIMITS.rows))}
-              </FieldHint>
-            </Field>
-          ) : null}
+        {step === 1 ? (
+          <Field name="import-file">
+            <FieldLabel htmlFor="import-file">{t("File")}</FieldLabel>
+            <Input
+              id="import-file"
+              type="file"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={(event) => void chooseFile(event.target.files?.[0])}
+              aria-invalid={checked && !file ? true : undefined}
+              aria-describedby={checked && !file ? "import-file-error import-file-hint" : "import-file-hint"}
+            />
+            {checked && !file ? <FieldError id="import-file-error">{t("Choose a file to continue.")}</FieldError> : null}
+            {file ? (
+              <p className="text-control text-foreground">
+                {t("Chosen: {{name}}. Choose another file to replace it.").replace("{{name}}", file.name)}
+              </p>
+            ) : null}
+            <FieldHint id="import-file-hint">
+              {t(
+                "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",
+              )
+                .replace("{{size}}", formatNumber(IMPORT_LIMITS.bytes / 1024 / 1024))
+                .replace("{{rows}}", formatNumber(IMPORT_LIMITS.rows))}
+            </FieldHint>
+          </Field>
+        ) : null}
 
-          {step === 2 && file ? (
-            <>
-              <p className="text-sm text-muted-foreground">{t(kind.intro)}</p>
-              <div className="grid gap-4 grid-cols-2">
-                {kind.fields.map(({ field, label, required }) => {
-                  const missing = checked && required === true && mapping[field] == null;
-                  return (
-                    <Field key={field}>
-                      <FieldLabel htmlFor={`import-${field}`}>
-                        {t(label)} {required ? <span className="kleaf-dialog-required">*</span> : null}
-                      </FieldLabel>
-                      <Select
-                        value={mapping[field] == null ? NOT_IMPORTED : String(mapping[field])}
-                        onValueChange={(value) =>
-                          setMapping((current) => ({ ...current, [field]: value === NOT_IMPORTED ? undefined : Number(value) }))
-                        }
-                      >
-                        <SelectTrigger
-                          id={`import-${field}`}
-                          aria-required={required ? "true" : undefined}
-                          aria-invalid={missing ? true : undefined}
-                          aria-describedby={missing ? `import-${field}-error` : undefined}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NOT_IMPORTED}>{t("Not imported")}</SelectItem>
-                          {file.table.columns.map((column, index) => (
-                            <SelectItem key={index} value={String(index)}>
-                              {columnLabel(column, index)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {missing ? <FieldError id={`import-${field}-error`}>{t("Choose a column.")}</FieldError> : null}
-                    </Field>
-                  );
-                })}
-                {askType ? (
-                  <Field>
-                    <FieldLabel htmlFor="import-type-choice">
-                      {t("Type of every item")} <span className="kleaf-dialog-required">*</span>
+        {step === 2 && file ? (
+          <>
+            <p className="text-sm text-muted-foreground">{t(kind.intro)}</p>
+            <div className="grid gap-4 grid-cols-2">
+              {kind.fields.map(({ field, label, required }) => {
+                const missing = checked && required === true && mapping[field] == null;
+                return (
+                  <Field key={field} name={`import-${field}`}>
+                    <FieldLabel htmlFor={`import-${field}`}>
+                      {t(label)} {required ? <span className="kleaf-dialog-required">*</span> : null}
                     </FieldLabel>
-                    <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
+                    <Select
+                      value={mapping[field] == null ? NOT_IMPORTED : String(mapping[field])}
+                      onValueChange={(value) =>
+                        setMapping((current) => ({ ...current, [field]: value === NOT_IMPORTED ? undefined : Number(value) }))
+                      }
+                    >
                       <SelectTrigger
-                        id="import-type-choice"
-                        aria-required="true"
-                        aria-invalid={checked && missingType ? true : undefined}
-                        aria-describedby={checked && missingType ? "import-type-choice-error" : undefined}
+                        id={`import-${field}`}
+                        aria-required={required ? "true" : undefined}
+                        aria-invalid={missing ? true : undefined}
+                        aria-describedby={missing ? `import-${field}-error` : undefined}
                       >
-                        <SelectValue placeholder={t("Choose product or service")} />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(ITEM_TYPES).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {t(label)}
+                        <SelectItem value={NOT_IMPORTED}>{t("Not imported")}</SelectItem>
+                        {file.table.columns.map((column, index) => (
+                          <SelectItem key={index} value={String(index)}>
+                            {columnLabel(column, index)}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                    {checked && missingType ? (
-                      <FieldError id="import-type-choice-error">{t("Choose product or service")}</FieldError>
-                    ) : null}
+                    {missing ? <FieldError id={`import-${field}-error`}>{t("Choose a column.")}</FieldError> : null}
                   </Field>
-                ) : null}
-              </div>
-            </>
-          ) : null}
+                );
+              })}
+              {askType ? (
+                <Field name="import-type-choice">
+                  <FieldLabel htmlFor="import-type-choice">
+                    {t("Type of every item")} <span className="kleaf-dialog-required">*</span>
+                  </FieldLabel>
+                  <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
+                    <SelectTrigger
+                      id="import-type-choice"
+                      aria-required="true"
+                      aria-invalid={checked && missingType ? true : undefined}
+                      aria-describedby={checked && missingType ? "import-type-choice-error" : undefined}
+                    >
+                      <SelectValue placeholder={t("Choose product or service")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(ITEM_TYPES).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {t(label)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {checked && missingType ? (
+                    <FieldError id="import-type-choice-error">{t("Choose product or service")}</FieldError>
+                  ) : null}
+                </Field>
+              ) : null}
+            </div>
+          </>
+        ) : null}
 
-          {step === 3 && preview ? (
-            <>
-              <p className="text-sm font-medium text-foreground">{t(kind.toImport).replace("{{count}}", String(preview.records.length))}</p>
-              {preview.errors.length > 0 ? (
-                <div className="space-y-2">
-                  <SectionHeader
-                    className="px-[var(--radius-md)]"
-                    title={t("Rows that can't be imported")}
-                    description={t("Fix these rows in your file and choose it again. Nothing is imported while a row has a problem.")}
-                  />
-                  <div className="kleaf-inset-list max-h-60 overflow-auto">
-                    <Table aria-label={t("Rows that can't be imported")}>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("Row")}</TableHead>
-                          <TableHead>{t("Field")}</TableHead>
-                          <TableHead>{t("Reason")}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {preview.errors.map((error, index) => (
-                          <TableRow key={index}>
-                            <TableCell className="font-mono tabular-nums">{error.row}</TableCell>
-                            <TableCell>{fieldLabel(error.field)}</TableCell>
-                            <TableCell>{t(error.message)}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t("Nothing is saved until you choose Import. You can undo an import from History.")}
-                </p>
-              )}
-              {preview.records.length > 0 ? (
-                <div className="kleaf-inset-list max-h-80 overflow-auto">
-                  <Table>
+        {step === 3 && preview ? (
+          <>
+            <p className="text-sm font-medium text-foreground">{t(kind.toImport).replace("{{count}}", String(preview.records.length))}</p>
+            {preview.errors.length > 0 ? (
+              <div className="space-y-2">
+                <SectionHeader
+                  className="px-[var(--radius-md)]"
+                  title={t("Rows that can't be imported")}
+                  description={t("Fix these rows in your file and choose it again. Nothing is imported while a row has a problem.")}
+                />
+                <div className="kleaf-inset-list max-h-60 overflow-auto">
+                  <Table aria-label={t("Rows that can't be imported")}>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("Row")}</TableHead>
-                        {kind.previewColumns.map(({ key, label }) => (
-                          <TableHead key={key}>{t(label)}</TableHead>
-                        ))}
+                        <TableHead>{t("Field")}</TableHead>
+                        <TableHead>{t("Reason")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {preview.records.map((record) => (
-                        <TableRow key={record.row}>
-                          <TableCell className="font-mono tabular-nums">{record.row}</TableCell>
-                          {kind.previewColumns.map(({ key }) => (
-                            <TableCell key={key}>{cellText(key, record[key])}</TableCell>
-                          ))}
+                      {preview.errors.map((error, index) => (
+                        <TableRow key={index}>
+                          <TableCell className="font-mono tabular-nums">{error.row}</TableCell>
+                          <TableCell>{fieldLabel(error.field)}</TableCell>
+                          <TableCell>{t(error.message)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
                 </div>
-              ) : null}
-            </>
-          ) : null}
-        </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {t("Nothing is saved until you choose Import. You can undo an import from History.")}
+              </p>
+            )}
+            {preview.records.length > 0 ? (
+              <div className="kleaf-inset-list max-h-80 overflow-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("Row")}</TableHead>
+                      {kind.previewColumns.map(({ key, label }) => (
+                        <TableHead key={key}>{t(label)}</TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {preview.records.map((record) => (
+                      <TableRow key={record.row}>
+                        <TableCell className="font-mono tabular-nums">{record.row}</TableCell>
+                        {kind.previewColumns.map(({ key }) => (
+                          <TableCell key={key}>{cellText(key, record[key])}</TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </div>
 
-        <FormDialogFooter>
-          {step > 1 ? back : null}
-          <Button variant="outline" onClick={close} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
+      <FormDialogFooter>
+        {step > 1 ? back : null}
+        <Button variant="outline" onClick={close} disabled={busy}>
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        {step === 1 ? (
+          <Button onClick={leaveFileStep}>
+            <ArrowRightIcon />
+            {t("Continue")}
           </Button>
-          {step === 1 ? (
-            <Button onClick={leaveFileStep}>
-              <ArrowRightIcon />
-              {t("Continue")}
-            </Button>
-          ) : step === 2 ? (
-            <Button onClick={() => void showPreview()} loading={busy}>
-              <EyeIcon />
-              {t("Preview")}
-            </Button>
-          ) : (
-            <Button onClick={() => void runImport()} loading={busy} disabled={!preview || preview.errors.length > 0 || preview.records.length === 0}>
-              <UploadIcon />
-              {t("Import")}
-            </Button>
-          )}
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+        ) : step === 2 ? (
+          <Button onClick={() => void showPreview()} loading={busy}>
+            <EyeIcon />
+            {t("Preview")}
+          </Button>
+        ) : (
+          <Button onClick={() => void runImport()} loading={busy} disabled={!preview || preview.errors.length > 0 || preview.records.length === 0}>
+            <UploadIcon />
+            {t("Import")}
+          </Button>
+        )}
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }

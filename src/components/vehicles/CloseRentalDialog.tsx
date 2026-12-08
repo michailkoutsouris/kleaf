@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
@@ -149,147 +148,147 @@ const CloseRentalDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? null : onClose())}>
-      <FormDialogShell
-        title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
-        description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-        contentClassName={createdInvoice ? "max-w-4xl" : "max-w-3xl"}
-        bodyClassName={createdInvoice ? "gap-4" : undefined}
-        scrollBody={!createdInvoice}
-      >
-        {createdInvoice ? (
-          <>
-            <InvoicePreview invoice={createdInvoice} scale="compact" />
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                <XIcon />
-                {t("Close")}
-              </Button>
-              <Button type="button" onClick={handleViewInvoice}>
-                <EyeIcon />
-                {t("View invoice")}
-              </Button>
-            </FormDialogFooter>
-          </>
-        ) : (
-          <form onSubmit={onSubmit} noValidate>
-            <FieldSection title={t("Return")}>
-              <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
-                <DatePickerField
-                  valueType="string"
-                  label={t("Actual Return")}
-                  value={returnDate}
-                  onChange={setReturnDate}
-                  required
-                  placeholder={t("Pick a date")}
-                />
-                <Field>
-                  <FieldLabel htmlFor="close-rental-time">{t("Return Time")}</FieldLabel>
-                  <Select value={returnTime} onValueChange={setReturnTime}>
-                    <SelectTrigger id="close-rental-time">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TIME_SLOT_OPTIONS.map((slot) => (
-                        <SelectItem key={slot} value={slot}>
-                          {slot}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="close-rental-mileage">{t("Return Mileage")}</FieldLabel>
-                  <Input
-                    id="close-rental-mileage"
-                    type="number"
-                    inputMode="numeric"
-                    value={returnMileage}
-                    onChange={(event) => setReturnMileage(event.target.value)}
-                  />
-                </Field>
-              </div>
+    <FormDialogShell
+      open={open}
+      onClose={onClose}
+      title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
+      description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
+      size={createdInvoice ? "4xl" : "3xl"}
+      bodyClassName={createdInvoice ? "gap-4" : undefined}
+      scrollBody={!createdInvoice}
+    >
+      {createdInvoice ? (
+        <>
+          <InvoicePreview invoice={createdInvoice} scale="compact" />
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              <XIcon />
+              {t("Close")}
+            </Button>
+            <Button type="submit" onClick={handleViewInvoice}>
+              <EyeIcon />
+              {t("View invoice")}
+            </Button>
+          </FormDialogFooter>
+        </>
+      ) : (
+        <div>
+          <FieldSection title={t("Return")}>
+            <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
+              <DatePickerField
+                valueType="string"
+                label={t("Actual Return")}
+                value={returnDate}
+                onChange={setReturnDate}
+                required
+                placeholder={t("Pick a date")}
+              />
               <Field>
-                <FieldLabel htmlFor="close-rental-damage">{t("Damage Notes")}</FieldLabel>
-                <Textarea
-                  id="close-rental-damage"
-                  rows={2}
-                  value={damageNotes}
-                  onChange={(event) => setDamageNotes(event.target.value)}
-                  maxLength={2000}
+                <FieldLabel htmlFor="close-rental-time">{t("Return Time")}</FieldLabel>
+                <Select value={returnTime} onValueChange={setReturnTime}>
+                  <SelectTrigger id="close-rental-time">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIME_SLOT_OPTIONS.map((slot) => (
+                      <SelectItem key={slot} value={slot}>
+                        {slot}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="close-rental-mileage">{t("Return Mileage")}</FieldLabel>
+                <Input
+                  id="close-rental-mileage"
+                  type="number"
+                  inputMode="numeric"
+                  value={returnMileage}
+                  onChange={(event) => setReturnMileage(event.target.value)}
                 />
               </Field>
-            </FieldSection>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="close-rental-damage">{t("Damage Notes")}</FieldLabel>
+              <Textarea
+                id="close-rental-damage"
+                rows={2}
+                value={damageNotes}
+                onChange={(event) => setDamageNotes(event.target.value)}
+                maxLength={2000}
+              />
+            </Field>
+          </FieldSection>
 
-            <FieldSection title={t("Invoice")}>
-              <div className="grid gap-4 grid-cols-3">
-                <Field>
-                  <FieldLabel htmlFor="close-rental-amount">{t("Total Amount")}</FieldLabel>
-                  <MoneyInput
-                    id="close-rental-amount"
-                    currencyCode={currencyCode}
-                    min="0"
-                    step="0.01"
-                    value={finalAmount}
-                    onChange={(event) => setFinalAmount(event.target.value)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="close-rental-payment">{t("Payment Method")}</FieldLabel>
-                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
-                    <SelectTrigger id="close-rental-payment">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cash">{t("Cash")}</SelectItem>
-                      <SelectItem value="card">{t("Card")}</SelectItem>
-                      <SelectItem value="transfer">{t("Transfer")}</SelectItem>
-                      <SelectItem value="other">{t("Other")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="close-rental-language">{t("Invoice language")}</FieldLabel>
-                  <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-                    <SelectTrigger id="close-rental-language">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
+          <FieldSection title={t("Invoice")}>
+            <div className="grid gap-4 grid-cols-3">
               <Field>
-                <FieldLabel htmlFor="close-rental-notes">{t("Invoice notes")}</FieldLabel>
-                <Textarea
-                  id="close-rental-notes"
-                  rows={2}
-                  value={invoiceNotes}
-                  onChange={(event) => setInvoiceNotes(event.target.value)}
-                  maxLength={2000}
+                <FieldLabel htmlFor="close-rental-amount">{t("Total Amount")}</FieldLabel>
+                <MoneyInput
+                  id="close-rental-amount"
+                  currencyCode={currencyCode}
+                  min="0"
+                  step="0.01"
+                  value={finalAmount}
+                  onChange={(event) => setFinalAmount(event.target.value)}
                 />
               </Field>
-            </FieldSection>
+              <Field>
+                <FieldLabel htmlFor="close-rental-payment">{t("Payment Method")}</FieldLabel>
+                <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
+                  <SelectTrigger id="close-rental-payment">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">{t("Cash")}</SelectItem>
+                    <SelectItem value="card">{t("Card")}</SelectItem>
+                    <SelectItem value="transfer">{t("Transfer")}</SelectItem>
+                    <SelectItem value="other">{t("Other")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="close-rental-language">{t("Invoice language")}</FieldLabel>
+                <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
+                  <SelectTrigger id="close-rental-language">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="close-rental-notes">{t("Invoice notes")}</FieldLabel>
+              <Textarea
+                id="close-rental-notes"
+                rows={2}
+                value={invoiceNotes}
+                onChange={(event) => setInvoiceNotes(event.target.value)}
+                maxLength={2000}
+              />
+            </Field>
+          </FieldSection>
 
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                <XIcon />
-                {t("Cancel")}
-              </Button>
-              <Button type="submit" loading={submitting}>
-                <CheckIcon />
-                {t("Create Invoice")}
-              </Button>
-            </FormDialogFooter>
-          </form>
-        )}
-      </FormDialogShell>
-    </Dialog>
+          <FormDialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+              <XIcon />
+              {t("Cancel")}
+            </Button>
+            <Button onClick={onSubmit} type="submit" loading={submitting}>
+              <CheckIcon />
+              {t("Create Invoice")}
+            </Button>
+          </FormDialogFooter>
+        </div>
+      )}
+    </FormDialogShell>
   );
 };
 

@@ -10,9 +10,9 @@ import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSection, FieldToggle, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import {
@@ -140,6 +140,7 @@ const RepairOrderDialog = ({
   inventoryItems,
   onSaved,
 }: RepairOrderDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
@@ -457,7 +458,7 @@ const RepairOrderDialog = ({
   const onSubmit = async () => {
     if (!vehicleId) {
       setVehicleError(true);
-      document.getElementById("repair-order-vehicle")?.focus();
+      fields.focus("repair-order-vehicle");
       return;
     }
     const items = lines
@@ -643,397 +644,389 @@ const RepairOrderDialog = ({
     setLines((prev) => (prev.length === 1 ? [{ ...emptyLine }] : prev.filter((_, i) => i !== index)));
 
   return (
-    <DialogSidecarHost
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      actions={sidecarActions}
-    >
-      <FormDialogShell contentClassName="max-w-4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
-        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-            resets a value whose option has not loaded yet (the technician). The footer's
-            primary button saves; the shell sends Enter to it. */}
-        <div>
-          <FieldSection title={t("Job")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="repair-order-vehicle">
-                  {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <EntityPicker
-                  id="repair-order-vehicle"
-                  invalid={vehicleError}
-                  describedBy={vehicleError ? "repair-order-vehicle-error" : undefined}
-                  options={vehicleOptions}
-                  value={vehicleId || undefined}
-                  onChange={(next) => {
-                    setVehicleId(next ?? "");
-                    setVehicleError(false);
-                  }}
-                  placeholder={t("Pick a vehicle")}
-                  searchPlaceholder={t("Search vehicles")}
-                  emptyLabel={t("No vehicles found")}
-                  allowClear={false}
-                />
-                {vehicleError ? (
-                  <FieldError id="repair-order-vehicle-error">{t("Vehicle is required")}</FieldError>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="repair-order-customer">{t("Customer")}</FieldLabel>
-                <EntityPicker
-                  id="repair-order-customer"
-                  options={customerOptions}
-                  value={customerId || undefined}
-                  onChange={(next) => setCustomerId(next ?? "")}
-                  placeholder={t("Pick a customer")}
-                  searchPlaceholder={t("Search customers")}
-                  emptyLabel={t("No customers found")}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="repair-order-status">
-                  {t("Status")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Select value={status} onValueChange={(value) => setStatus(value as RepairOrderRecord["status"])}>
-                  <SelectTrigger id="repair-order-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {REPAIR_ORDER_STATUS_VALUES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(REPAIR_ORDER_STATUS_LABELS[value])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <DatePickerField
-                valueType="string"
-                label={t("Opened")}
-                value={openedAt}
-                onChange={setOpenedAt}
-                placeholder={t("Pick a date")}
+    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
+      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+          resets a value whose option has not loaded yet (the technician). The footer's
+          primary button saves; the shell sends Enter to it. */}
+      <div>
+        <FieldSection title={t("Job")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="repair-order-vehicle">
+              <FieldLabel htmlFor="repair-order-vehicle">
+                {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <EntityPicker
+                id="repair-order-vehicle"
+                invalid={vehicleError}
+                describedBy={vehicleError ? "repair-order-vehicle-error" : undefined}
+                options={vehicleOptions}
+                value={vehicleId || undefined}
+                onChange={(next) => {
+                  setVehicleId(next ?? "");
+                  setVehicleError(false);
+                }}
+                placeholder={t("Pick a vehicle")}
+                searchPlaceholder={t("Search vehicles")}
+                emptyLabel={t("No vehicles found")}
+                allowClear={false}
               />
-              <Field>
-                <FieldLabel htmlFor="repair-order-mileage">{t("Mileage")}</FieldLabel>
-                <Input
-                  id="repair-order-mileage"
-                  type="number"
-                  inputMode="numeric"
-                  value={mileageAtService}
-                  onChange={(event) => setMileageAtService(event.target.value)}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="repair-order-technician">{t("Technician")}</FieldLabel>
-                <Select
-                  value={technicianName || NO_TECHNICIAN_VALUE}
-                  onValueChange={(value) => setTechnicianName(value === NO_TECHNICIAN_VALUE ? "" : value)}
-                >
-                  <SelectTrigger id="repair-order-technician">
-                    <SelectValue placeholder={t("Select technician")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_TECHNICIAN_VALUE}>{t("Not Set")}</SelectItem>
-                    {technicianOptions.map((name) => (
-                      <SelectItem key={name} value={name}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <LocationSelect
-                value={locationId}
-                onChange={setLocationId}
-                id="repair-order-location"
-                showQuickAdd={false}
-              />
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Work")}>
+              {vehicleError ? (
+                <FieldError id="repair-order-vehicle-error">{t("Vehicle is required")}</FieldError>
+              ) : null}
+            </Field>
             <Field>
-              <FieldLabel htmlFor="repair-order-complaint">{t("Complaint")}</FieldLabel>
+              <FieldLabel htmlFor="repair-order-customer">{t("Customer")}</FieldLabel>
+              <EntityPicker
+                id="repair-order-customer"
+                options={customerOptions}
+                value={customerId || undefined}
+                onChange={(next) => setCustomerId(next ?? "")}
+                placeholder={t("Pick a customer")}
+                searchPlaceholder={t("Search customers")}
+                emptyLabel={t("No customers found")}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor="repair-order-status">
+                {t("Status")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Select value={status} onValueChange={(value) => setStatus(value as RepairOrderRecord["status"])}>
+                <SelectTrigger id="repair-order-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REPAIR_ORDER_STATUS_VALUES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(REPAIR_ORDER_STATUS_LABELS[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <DatePickerField
+              valueType="string"
+              label={t("Opened")}
+              value={openedAt}
+              onChange={setOpenedAt}
+              placeholder={t("Pick a date")}
+            />
+            <Field>
+              <FieldLabel htmlFor="repair-order-mileage">{t("Mileage")}</FieldLabel>
+              <Input
+                id="repair-order-mileage"
+                type="number"
+                inputMode="numeric"
+                value={mileageAtService}
+                onChange={(event) => setMileageAtService(event.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="repair-order-technician">{t("Technician")}</FieldLabel>
+              <Select
+                value={technicianName || NO_TECHNICIAN_VALUE}
+                onValueChange={(value) => setTechnicianName(value === NO_TECHNICIAN_VALUE ? "" : value)}
+              >
+                <SelectTrigger id="repair-order-technician">
+                  <SelectValue placeholder={t("Select technician")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_TECHNICIAN_VALUE}>{t("Not Set")}</SelectItem>
+                  {technicianOptions.map((name) => (
+                    <SelectItem key={name} value={name}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <LocationSelect
+              value={locationId}
+              onChange={setLocationId}
+              id="repair-order-location"
+              showQuickAdd={false}
+            />
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Work")}>
+          <Field>
+            <FieldLabel htmlFor="repair-order-complaint">{t("Complaint")}</FieldLabel>
+            <Textarea
+              id="repair-order-complaint"
+              rows={2}
+              value={complaint}
+              onChange={(event) => setComplaint(event.target.value)}
+              maxLength={2000}
+            />
+          </Field>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="repair-order-diagnosis">{t("Diagnosis")}</FieldLabel>
               <Textarea
-                id="repair-order-complaint"
-                rows={2}
-                value={complaint}
-                onChange={(event) => setComplaint(event.target.value)}
+                id="repair-order-diagnosis"
+                rows={3}
+                value={diagnosis}
+                onChange={(event) => setDiagnosis(event.target.value)}
                 maxLength={2000}
               />
             </Field>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="repair-order-diagnosis">{t("Diagnosis")}</FieldLabel>
-                <Textarea
-                  id="repair-order-diagnosis"
-                  rows={3}
-                  value={diagnosis}
-                  onChange={(event) => setDiagnosis(event.target.value)}
-                  maxLength={2000}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="repair-order-recommendation">{t("Recommendation")}</FieldLabel>
-                <Textarea
-                  id="repair-order-recommendation"
-                  rows={3}
-                  value={recommendation}
-                  onChange={(event) => setRecommendation(event.target.value)}
-                  maxLength={2000}
-                />
-              </Field>
-            </div>
-          </FieldSection>
+            <Field>
+              <FieldLabel htmlFor="repair-order-recommendation">{t("Recommendation")}</FieldLabel>
+              <Textarea
+                id="repair-order-recommendation"
+                rows={3}
+                value={recommendation}
+                onChange={(event) => setRecommendation(event.target.value)}
+                maxLength={2000}
+              />
+            </Field>
+          </div>
+        </FieldSection>
 
-          <FieldSection title={t("Items")} stacked>
-            <LineItemList>
-              {lines.map((line, index) => {
-                const moreId = `repair-line-more-${index}`;
-                return (
-                  <LineItemRow key={index}>
-                    <LineItemFields>
-                      <div className="grid min-w-0 gap-3 grid-cols-[6.5rem_minmax(0,1fr)]">
-                        <Field>
-                          <FieldLabel htmlFor={`repair-line-type-${index}`}>{t("Type")}</FieldLabel>
-                          <Select
-                            value={line.lineType}
-                            onValueChange={(value) =>
-                              updateLine(index, {
-                                lineType: value as RepairOrderLineType,
-                                productServiceId: "",
-                                inventoryItemId: "",
-                              })
-                            }
-                          >
-                            <SelectTrigger id={`repair-line-type-${index}`}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="labor">{t("Labor")}</SelectItem>
-                              <SelectItem value="part">{t("Part")}</SelectItem>
-                              <SelectItem value="misc">{t("Misc")}</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                        {line.lineType === "labor" ? (
-                          <Field>
-                            <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Service")}</FieldLabel>
-                            <ProductPicker
-                              id={`repair-line-item-${index}`}
-                              items={serviceItems}
-                              value={line.productServiceId || undefined}
-                              onChange={(next) => handleProductServicePick(index, next)}
-                              placeholder={t("Pick a service")}
-                              searchPlaceholder={t("Search services")}
-                              emptyLabel={t("No matches")}
-                              clearLabel={t("Free text")}
-                            />
-                          </Field>
-                        ) : line.lineType === "part" ? (
-                          <Field>
-                            <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Part")}</FieldLabel>
-                            <ProductPicker
-                              id={`repair-line-item-${index}`}
-                              items={partItems}
-                              value={line.inventoryItemId || undefined}
-                              onChange={(next) => handleInventoryPick(index, next)}
-                              placeholder={t("Pick a part")}
-                              searchPlaceholder={t("Search parts")}
-                              emptyLabel={t("No matches")}
-                              clearLabel={t("Free text")}
-                            />
-                          </Field>
-                        ) : (
-                          <Field>
-                            <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Description")}</FieldLabel>
-                            <Input
-                              id={`repair-line-item-${index}`}
-                              value={line.description}
-                              onChange={(event) => updateLine(index, { description: event.target.value })}
-                            />
-                          </Field>
-                        )}
-                      </div>
+        <FieldSection title={t("Items")} stacked>
+          <LineItemList>
+            {lines.map((line, index) => {
+              const moreId = `repair-line-more-${index}`;
+              return (
+                <LineItemRow key={index}>
+                  <LineItemFields>
+                    <div className="grid min-w-0 gap-3 grid-cols-[6.5rem_minmax(0,1fr)]">
                       <Field>
-                        <FieldLabel htmlFor={`repair-line-quantity-${index}`}>{t("Quantity")}</FieldLabel>
-                        <Input
-                          id={`repair-line-quantity-${index}`}
-                          type="number"
-                          inputMode="decimal"
-                          min="0"
-                          step="0.01"
-                          value={line.quantity}
-                          onChange={(event) => updateLine(index, { quantity: event.target.value })}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor={`repair-line-price-${index}`}>{t("Unit Price")}</FieldLabel>
-                        <MoneyInput
-                          id={`repair-line-price-${index}`}
-                          currencyCode={currencyCode}
-                          min="0"
-                          step="0.01"
-                          value={line.unitPrice}
-                          onChange={(event) => updateLine(index, { unitPrice: event.target.value })}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor={`repair-line-discount-${index}`}>{t("Discount")}</FieldLabel>
-                        <MoneyInput
-                          id={`repair-line-discount-${index}`}
-                          currencyCode={currencyCode}
-                          min="0"
-                          step="0.01"
-                          value={line.discountAmount}
-                          onChange={(event) => updateLine(index, { discountAmount: event.target.value })}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
-                        <LineItemFigure>
-                          {formatVehicleCurrency(totals.lineGross[index] ?? 0, currencyCode)}
-                        </LineItemFigure>
-                      </Field>
-                      <LineItemActions>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t("More options")}
-                          aria-expanded={Boolean(line.showMore)}
-                          aria-controls={moreId}
-                          data-state={line.showMore ? "on" : "off"}
-                          onClick={() => updateLine(index, { showMore: !line.showMore })}
+                        <FieldLabel htmlFor={`repair-line-type-${index}`}>{t("Type")}</FieldLabel>
+                        <Select
+                          value={line.lineType}
+                          onValueChange={(value) =>
+                            updateLine(index, {
+                              lineType: value as RepairOrderLineType,
+                              productServiceId: "",
+                              inventoryItemId: "",
+                            })
+                          }
                         >
-                          <SlidersHorizontalIcon />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="icon-sm"
-                          onClick={() => removeLine(index)}
-                          aria-label={t("Remove line")}
-                        >
-                          <TrashIcon />
-                        </Button>
-                      </LineItemActions>
-                    </LineItemFields>
-
-                    <CollapsibleRegion open={Boolean(line.showMore)}>
-                      <div id={moreId} className="grid gap-3 grid-cols-2">
-                        {line.lineType !== "misc" ? (
-                          <Field>
-                            <FieldLabel htmlFor={`repair-line-description-${index}`}>{t("Description")}</FieldLabel>
-                            <Input
-                              id={`repair-line-description-${index}`}
-                              value={line.description}
-                              onChange={(event) => updateLine(index, { description: event.target.value })}
-                            />
-                          </Field>
-                        ) : null}
+                          <SelectTrigger id={`repair-line-type-${index}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="labor">{t("Labor")}</SelectItem>
+                            <SelectItem value="part">{t("Part")}</SelectItem>
+                            <SelectItem value="misc">{t("Misc")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      {line.lineType === "labor" ? (
                         <Field>
-                          <FieldLabel htmlFor={`repair-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
-                          <TaxGroupSelect
-                            id={`repair-line-tax-group-${index}`}
-                            value={line.taxGroupId}
-                            onChange={(taxGroupId) => updateLine(index, { taxGroupId })}
-                            inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(line))}`}
+                          <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Service")}</FieldLabel>
+                          <ProductPicker
+                            id={`repair-line-item-${index}`}
+                            items={serviceItems}
+                            value={line.productServiceId || undefined}
+                            onChange={(next) => handleProductServicePick(index, next)}
+                            placeholder={t("Pick a service")}
+                            searchPlaceholder={t("Search services")}
+                            emptyLabel={t("No matches")}
+                            clearLabel={t("Free text")}
                           />
                         </Field>
-                      </div>
-                    </CollapsibleRegion>
-                  </LineItemRow>
-                );
-              })}
-            </LineItemList>
+                      ) : line.lineType === "part" ? (
+                        <Field>
+                          <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Part")}</FieldLabel>
+                          <ProductPicker
+                            id={`repair-line-item-${index}`}
+                            items={partItems}
+                            value={line.inventoryItemId || undefined}
+                            onChange={(next) => handleInventoryPick(index, next)}
+                            placeholder={t("Pick a part")}
+                            searchPlaceholder={t("Search parts")}
+                            emptyLabel={t("No matches")}
+                            clearLabel={t("Free text")}
+                          />
+                        </Field>
+                      ) : (
+                        <Field>
+                          <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Description")}</FieldLabel>
+                          <Input
+                            id={`repair-line-item-${index}`}
+                            value={line.description}
+                            onChange={(event) => updateLine(index, { description: event.target.value })}
+                          />
+                        </Field>
+                      )}
+                    </div>
+                    <Field>
+                      <FieldLabel htmlFor={`repair-line-quantity-${index}`}>{t("Quantity")}</FieldLabel>
+                      <Input
+                        id={`repair-line-quantity-${index}`}
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="0.01"
+                        value={line.quantity}
+                        onChange={(event) => updateLine(index, { quantity: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`repair-line-price-${index}`}>{t("Unit Price")}</FieldLabel>
+                      <MoneyInput
+                        id={`repair-line-price-${index}`}
+                        currencyCode={currencyCode}
+                        min="0"
+                        step="0.01"
+                        value={line.unitPrice}
+                        onChange={(event) => updateLine(index, { unitPrice: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`repair-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                      <MoneyInput
+                        id={`repair-line-discount-${index}`}
+                        currencyCode={currencyCode}
+                        min="0"
+                        step="0.01"
+                        value={line.discountAmount}
+                        onChange={(event) => updateLine(index, { discountAmount: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
+                      <LineItemFigure>
+                        {formatVehicleCurrency(totals.lineGross[index] ?? 0, currencyCode)}
+                      </LineItemFigure>
+                    </Field>
+                    <LineItemActions>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t("More options")}
+                        aria-expanded={Boolean(line.showMore)}
+                        aria-controls={moreId}
+                        data-state={line.showMore ? "on" : "off"}
+                        onClick={() => updateLine(index, { showMore: !line.showMore })}
+                      >
+                        <SlidersHorizontalIcon />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="icon-sm"
+                        onClick={() => removeLine(index)}
+                        aria-label={t("Remove line")}
+                      >
+                        <TrashIcon />
+                      </Button>
+                    </LineItemActions>
+                  </LineItemFields>
 
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex flex-wrap items-end gap-3">
-                <Button type="button" variant="outline" onClick={() => setLines((prev) => [...prev, { ...emptyLine }])}>
-                  <PlusIcon />
-                  {t("Add Line")}
-                </Button>
-                <Field className="w-36">
-                  <FieldLabel htmlFor="repair-order-discount">{t("Order discount")}</FieldLabel>
-                  <MoneyInput
-                    id="repair-order-discount"
-                    currencyCode={currencyCode}
-                    min="0"
-                    step="0.01"
-                    value={discountAmount}
-                    onChange={(event) => setDiscountAmount(event.target.value)}
-                  />
-                </Field>
-              </div>
-              <LineItemTotals>
-                {toNumber(discountAmount) ? (
-                  <LineItemTotalRow
-                    label={t("Discount")}
-                    value={`-${formatVehicleCurrency(toNumber(discountAmount), currencyCode)}`}
-                  />
-                ) : null}
-                <LineItemTotalRow label={t("Subtotal")} value={formatVehicleCurrency(totals.subtotal, currencyCode)} />
-                <LineItemTotalRow label={t("Tax")} value={formatVehicleCurrency(totals.vat, currencyCode)} />
-                <LineItemTotalRow
-                  total
-                  label={t("Total Amount")}
-                  value={formatVehicleCurrency(totals.total, currencyCode)}
+                  <CollapsibleRegion open={Boolean(line.showMore)}>
+                    <div id={moreId} className="grid gap-3 grid-cols-2">
+                      {line.lineType !== "misc" ? (
+                        <Field>
+                          <FieldLabel htmlFor={`repair-line-description-${index}`}>{t("Description")}</FieldLabel>
+                          <Input
+                            id={`repair-line-description-${index}`}
+                            value={line.description}
+                            onChange={(event) => updateLine(index, { description: event.target.value })}
+                          />
+                        </Field>
+                      ) : null}
+                      <Field>
+                        <FieldLabel htmlFor={`repair-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                        <TaxGroupSelect
+                          id={`repair-line-tax-group-${index}`}
+                          value={line.taxGroupId}
+                          onChange={(taxGroupId) => updateLine(index, { taxGroupId })}
+                          inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(line))}`}
+                        />
+                      </Field>
+                    </div>
+                  </CollapsibleRegion>
+                </LineItemRow>
+              );
+            })}
+          </LineItemList>
+
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <Button type="button" variant="outline" onClick={() => setLines((prev) => [...prev, { ...emptyLine }])}>
+                <PlusIcon />
+                {t("Add Line")}
+              </Button>
+              <Field className="w-36">
+                <FieldLabel htmlFor="repair-order-discount">{t("Order discount")}</FieldLabel>
+                <MoneyInput
+                  id="repair-order-discount"
+                  currencyCode={currencyCode}
+                  min="0"
+                  step="0.01"
+                  value={discountAmount}
+                  onChange={(event) => setDiscountAmount(event.target.value)}
                 />
-              </LineItemTotals>
+              </Field>
             </div>
-          </FieldSection>
-
-          <FieldSection title={t("Warranty")}>
-            <Field>
-              <FieldLabel htmlFor="ro-serial">{t("Unit serial number")}</FieldLabel>
-              <Input
-                id="ro-serial"
-                value={serialNumber}
-                onChange={(event) => {
-                  setSerialNumber(event.target.value);
-                  setWarrantyInfo(null);
-                }}
-                onBlur={() => void checkWarranty()}
-                placeholder={t("Optional — checks the serial register")}
+            <LineItemTotals>
+              {toNumber(discountAmount) ? (
+                <LineItemTotalRow
+                  label={t("Discount")}
+                  value={`-${formatVehicleCurrency(toNumber(discountAmount), currencyCode)}`}
+                />
+              ) : null}
+              <LineItemTotalRow label={t("Subtotal")} value={formatVehicleCurrency(totals.subtotal, currencyCode)} />
+              <LineItemTotalRow label={t("Tax")} value={formatVehicleCurrency(totals.vat, currencyCode)} />
+              <LineItemTotalRow
+                total
+                label={t("Total Amount")}
+                value={formatVehicleCurrency(totals.total, currencyCode)}
               />
-              {warrantyInfo ? <FieldHint>{warrantyInfo}</FieldHint> : null}
-            </Field>
-            <FieldToggle label={t("Warranty work")} htmlFor="ro-warranty">
-              <Switch id="ro-warranty" checked={isWarrantyWork} onCheckedChange={setIsWarrantyWork} />
-            </FieldToggle>
-          </FieldSection>
+            </LineItemTotals>
+          </div>
+        </FieldSection>
 
-          <FieldSection title={t("Notes")}>
-            <Textarea
-              aria-label={t("Notes")}
-              rows={2}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              maxLength={2000}
+        <FieldSection title={t("Warranty")}>
+          <Field>
+            <FieldLabel htmlFor="ro-serial">{t("Unit serial number")}</FieldLabel>
+            <Input
+              id="ro-serial"
+              value={serialNumber}
+              onChange={(event) => {
+                setSerialNumber(event.target.value);
+                setWarrantyInfo(null);
+              }}
+              onBlur={() => void checkWarranty()}
+              placeholder={t("Optional — checks the serial register")}
             />
-          </FieldSection>
+            {warrantyInfo ? <FieldHint>{warrantyInfo}</FieldHint> : null}
+          </Field>
+          <FieldToggle label={t("Warranty work")} htmlFor="ro-warranty">
+            <Switch id="ro-warranty" checked={isWarrantyWork} onCheckedChange={setIsWarrantyWork} />
+          </FieldToggle>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
-              {isEdit ? t("Update Repair Order") : t("Add Repair Order")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+        <FieldSection title={t("Notes")}>
+          <Textarea
+            aria-label={t("Notes")}
+            rows={2}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            maxLength={2000}
+          />
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEdit ? t("Update Repair Order") : t("Add Repair Order")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

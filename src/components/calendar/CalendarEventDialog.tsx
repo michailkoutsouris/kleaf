@@ -10,8 +10,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { ColorInput } from "@/components/ui/color-input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -178,8 +177,8 @@ export function CalendarEventDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
-  const formRef = useRef<HTMLDivElement>(null);
   const resolvedDefaultCalendarId =
     event?.calendarId ??
     preset?.calendarId ??
@@ -238,9 +237,7 @@ export function CalendarEventDialog({
       (key) => refused[key],
     );
     if (firstRefused) {
-      formRef.current
-        ?.querySelector<HTMLElement>(`[data-field="${firstRefused}"] :is(input, button)`)
-        ?.focus();
+      fields.focus(firstRefused);
       return;
     }
     const recurrence = buildRecurrenceRule(values);
@@ -310,161 +307,201 @@ export function CalendarEventDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <FormDialogShell
-        title={event ? t("Edit Event") : t("Add Event")}
-        contentClassName="max-w-3xl"
-      >
-        {/* A div, not a form: the calendar select's options arrive with the page's data (AGENTS.md, "Dialogs"). */}
-        <div ref={formRef}>
-          <FieldSection title={t("Event")}>
-            <Field data-field="title">
-              <FieldLabel htmlFor="calendar-event-title">
-                {t("Title")} <span className="kleaf-dialog-required">*</span>
-              </FieldLabel>
-              <Input
-                id="calendar-event-title"
-                value={values.title}
-                onChange={(inputEvent) => updateValue("title", inputEvent.target.value)}
-                placeholder={t("Event title")}
-                aria-required="true"
-                aria-invalid={errors.title ? true : undefined}
-                aria-describedby={errors.title ? "calendar-event-title-error" : undefined}
-              />
-              {errors.title ? (
-                <FieldError id="calendar-event-title-error">{errors.title}</FieldError>
-              ) : null}
-            </Field>
-
-            <div className="grid gap-3 grid-cols-[minmax(0,1fr)_auto] items-end">
-              <Field>
-                <FieldLabel>{t("Calendar")}</FieldLabel>
-                <Select
-                  value={values.calendarId ?? resolvedDefaultCalendarId}
-                  onValueChange={(value) => updateValue("calendarId", value as CalendarSourceId)}
-                  disabled={isCreatingCalendar}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {calendars.map((calendar) => (
-                      <SelectItem key={calendar.id} value={calendar.id}>
-                        {sourceTitle(calendar)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Toggle
-                variant="outline"
-                pressed={isCreatingCalendar}
-                onPressedChange={setIsCreatingCalendar}
-              >
-                <CalendarIcon />
-                {t("New Calendar")}
-              </Toggle>
-            </div>
-
-            {isCreatingCalendar ? (
-              <div className="grid gap-4 grid-cols-2">
-                <Field data-field="newCalendarTitle">
-                  <FieldLabel htmlFor="calendar-event-new-calendar">
-                    {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <Input
-                    id="calendar-event-new-calendar"
-                    value={values.newCalendarTitle ?? ""}
-                    onChange={(inputEvent) => updateValue("newCalendarTitle", inputEvent.target.value)}
-                    placeholder={t("New Calendar")}
-                    aria-required="true"
-                    aria-invalid={errors.newCalendarTitle ? true : undefined}
-                    aria-describedby={errors.newCalendarTitle ? "calendar-event-new-calendar-error" : undefined}
-                  />
-                  {errors.newCalendarTitle ? (
-                    <FieldError id="calendar-event-new-calendar-error">{errors.newCalendarTitle}</FieldError>
-                  ) : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="calendar-event-new-calendar-color">{t("Calendar color")}</FieldLabel>
-                  <ColorInput
-                    id="calendar-event-new-calendar-color"
-                    value={values.newCalendarColor ?? CUSTOM_CALENDAR_COLOR}
-                    onChange={(color) => updateValue("newCalendarColor", color)}
-                  />
-                </Field>
-              </div>
+    <FormDialogShell fields={fields}
+      open={open}
+      onClose={onClose}
+      title={event ? t("Edit Event") : t("Add Event")}
+      size="3xl"
+    >
+      {/* A div, not a form: the calendar select's options arrive with the page's data (AGENTS.md, "Dialogs"). */}
+      <div>
+        <FieldSection title={t("Event")}>
+          <Field name="title">
+            <FieldLabel htmlFor="calendar-event-title">
+              {t("Title")} <span className="kleaf-dialog-required">*</span>
+            </FieldLabel>
+            <Input
+              id="calendar-event-title"
+              value={values.title}
+              onChange={(inputEvent) => updateValue("title", inputEvent.target.value)}
+              placeholder={t("Event title")}
+              aria-required="true"
+              aria-invalid={errors.title ? true : undefined}
+              aria-describedby={errors.title ? "calendar-event-title-error" : undefined}
+            />
+            {errors.title ? (
+              <FieldError id="calendar-event-title-error">{errors.title}</FieldError>
             ) : null}
-          </FieldSection>
+          </Field>
 
-          <FieldSection title={t("When")}>
-            <FieldToggle label={t("All-day event")} htmlFor="calendar-all-day">
-              <Switch id="calendar-all-day" checked={values.allDay} onCheckedChange={setAllDay} />
-            </FieldToggle>
-
-            <div className="grid gap-4 grid-cols-2">
-              <div
-                data-field="startAt"
-                data-field-invalid={errors.startAt ? "true" : undefined}
-                className="grid gap-1.5"
+          <div className="grid gap-3 grid-cols-[minmax(0,1fr)_auto] items-end">
+            <Field>
+              <FieldLabel>{t("Calendar")}</FieldLabel>
+              <Select
+                value={values.calendarId ?? resolvedDefaultCalendarId}
+                onValueChange={(value) => updateValue("calendarId", value as CalendarSourceId)}
+                disabled={isCreatingCalendar}
               >
-                {values.allDay ? (
-                  <DatePickerField
-                    label={t("Start")}
-                    required
-                    valueType="string"
-                    value={values.startAt}
-                    onChange={(date) => updateValue("startAt", date)}
-                  />
-                ) : (
-                  <DateTimePickerField
-                    label={t("Start")}
-                    required
-                    value={toDate(values.startAt)}
-                    onChange={(date) => updateValue("startAt", date ? date.toISOString() : "")}
-                    placeholder={t("Pick date & time")}
-                  />
-                )}
-                {errors.startAt ? <FieldError>{errors.startAt}</FieldError> : null}
-              </div>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {calendars.map((calendar) => (
+                    <SelectItem key={calendar.id} value={calendar.id}>
+                      {sourceTitle(calendar)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Toggle
+              variant="outline"
+              pressed={isCreatingCalendar}
+              onPressedChange={setIsCreatingCalendar}
+            >
+              <CalendarIcon />
+              {t("New Calendar")}
+            </Toggle>
+          </div>
+
+          {isCreatingCalendar ? (
+            <div className="grid gap-4 grid-cols-2">
+              <Field name="newCalendarTitle">
+                <FieldLabel htmlFor="calendar-event-new-calendar">
+                  {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                <Input
+                  id="calendar-event-new-calendar"
+                  value={values.newCalendarTitle ?? ""}
+                  onChange={(inputEvent) => updateValue("newCalendarTitle", inputEvent.target.value)}
+                  placeholder={t("New Calendar")}
+                  aria-required="true"
+                  aria-invalid={errors.newCalendarTitle ? true : undefined}
+                  aria-describedby={errors.newCalendarTitle ? "calendar-event-new-calendar-error" : undefined}
+                />
+                {errors.newCalendarTitle ? (
+                  <FieldError id="calendar-event-new-calendar-error">{errors.newCalendarTitle}</FieldError>
+                ) : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="calendar-event-new-calendar-color">{t("Calendar color")}</FieldLabel>
+                <ColorInput
+                  id="calendar-event-new-calendar-color"
+                  value={values.newCalendarColor ?? CUSTOM_CALENDAR_COLOR}
+                  onChange={(color) => updateValue("newCalendarColor", color)}
+                />
+              </Field>
+            </div>
+          ) : null}
+        </FieldSection>
+
+        <FieldSection title={t("When")}>
+          <FieldToggle label={t("All-day event")} htmlFor="calendar-all-day">
+            <Switch id="calendar-all-day" checked={values.allDay} onCheckedChange={setAllDay} />
+          </FieldToggle>
+
+          <div className="grid gap-4 grid-cols-2">
+            <Field
+              name="startAt"
+              invalid={Boolean(errors.startAt)}
+            >
               {values.allDay ? (
                 <DatePickerField
-                  label={t("End")}
+                  label={t("Start")}
+                  required
                   valueType="string"
-                  value={values.endAt ?? ""}
-                  onChange={(date) => updateValue("endAt", date)}
+                  value={values.startAt}
+                  onChange={(date) => updateValue("startAt", date)}
                 />
               ) : (
                 <DateTimePickerField
-                  label={t("End")}
-                  value={toDate(values.endAt)}
-                  onChange={(date) => updateValue("endAt", date ? date.toISOString() : "")}
+                  label={t("Start")}
+                  required
+                  value={toDate(values.startAt)}
+                  onChange={(date) => updateValue("startAt", date ? date.toISOString() : "")}
                   placeholder={t("Pick date & time")}
                 />
               )}
-            </div>
+              {errors.startAt ? <FieldError>{errors.startAt}</FieldError> : null}
+            </Field>
+            {values.allDay ? (
+              <DatePickerField
+                label={t("End")}
+                valueType="string"
+                value={values.endAt ?? ""}
+                onChange={(date) => updateValue("endAt", date)}
+              />
+            ) : (
+              <DateTimePickerField
+                label={t("End")}
+                value={toDate(values.endAt)}
+                onChange={(date) => updateValue("endAt", date ? date.toISOString() : "")}
+                placeholder={t("Pick date & time")}
+              />
+            )}
+          </div>
 
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel>{t("Repeats")}</FieldLabel>
+              <Select
+                value={values.repeatFrequency ?? "none"}
+                onValueChange={(value) =>
+                  setValues((current) => ({
+                    ...current,
+                    repeatFrequency: value as CalendarRecurrenceFrequency | "none",
+                    repeatInterval: current.repeatInterval ?? 1,
+                    repeatEndMode: current.repeatEndMode ?? "never",
+                    repeatUntil: current.repeatUntil ?? "",
+                    repeatCount: current.repeatCount ?? 10,
+                  }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REPEAT_FREQUENCY_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {t(option.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            {repeats ? (
+              <Field>
+                <FieldLabel htmlFor="calendar-repeat-interval">{t("Repeat every")}</FieldLabel>
+                <Input
+                  id="calendar-repeat-interval"
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={values.repeatInterval ?? 1}
+                  onChange={(inputEvent) =>
+                    updateValue("repeatInterval", Number(inputEvent.target.value) || 1)
+                  }
+                />
+              </Field>
+            ) : null}
+          </div>
+
+          {repeats ? (
             <div className="grid gap-4 grid-cols-2">
               <Field>
-                <FieldLabel>{t("Repeats")}</FieldLabel>
+                <FieldLabel>{t("Ends")}</FieldLabel>
                 <Select
-                  value={values.repeatFrequency ?? "none"}
+                  value={values.repeatEndMode ?? "never"}
                   onValueChange={(value) =>
-                    setValues((current) => ({
-                      ...current,
-                      repeatFrequency: value as CalendarRecurrenceFrequency | "none",
-                      repeatInterval: current.repeatInterval ?? 1,
-                      repeatEndMode: current.repeatEndMode ?? "never",
-                      repeatUntil: current.repeatUntil ?? "",
-                      repeatCount: current.repeatCount ?? 10,
-                    }))
+                    updateValue("repeatEndMode", value as CalendarEventFormValues["repeatEndMode"])
                   }
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {REPEAT_FREQUENCY_OPTIONS.map((option) => (
+                    {REPEAT_END_OPTIONS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {t(option.label)}
                       </SelectItem>
@@ -473,124 +510,82 @@ export function CalendarEventDialog({
                 </Select>
               </Field>
 
-              {repeats ? (
+              {values.repeatEndMode === "on" ? (
+                <Field
+                  name="repeatUntil"
+                  invalid={Boolean(errors.repeatUntil)}
+                >
+                  <DatePickerField
+                    label={t("Repeat until")}
+                    required
+                    valueType="string"
+                    value={values.repeatUntil ?? ""}
+                    onChange={(date) => updateValue("repeatUntil", date)}
+                  />
+                  {errors.repeatUntil ? <FieldError>{errors.repeatUntil}</FieldError> : null}
+                </Field>
+              ) : values.repeatEndMode === "after" ? (
                 <Field>
-                  <FieldLabel htmlFor="calendar-repeat-interval">{t("Repeat every")}</FieldLabel>
+                  <FieldLabel htmlFor="calendar-repeat-count">{t("Occurrences")}</FieldLabel>
                   <Input
-                    id="calendar-repeat-interval"
+                    id="calendar-repeat-count"
                     type="number"
                     min={1}
-                    max={365}
-                    value={values.repeatInterval ?? 1}
+                    max={500}
+                    value={values.repeatCount ?? 10}
                     onChange={(inputEvent) =>
-                      updateValue("repeatInterval", Number(inputEvent.target.value) || 1)
+                      updateValue("repeatCount", Number(inputEvent.target.value) || 1)
                     }
                   />
                 </Field>
               ) : null}
             </div>
+          ) : null}
+        </FieldSection>
 
-            {repeats ? (
-              <div className="grid gap-4 grid-cols-2">
-                <Field>
-                  <FieldLabel>{t("Ends")}</FieldLabel>
-                  <Select
-                    value={values.repeatEndMode ?? "never"}
-                    onValueChange={(value) =>
-                      updateValue("repeatEndMode", value as CalendarEventFormValues["repeatEndMode"])
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {REPEAT_END_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {t(option.label)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                {values.repeatEndMode === "on" ? (
-                  <div
-                    data-field="repeatUntil"
-                    data-field-invalid={errors.repeatUntil ? "true" : undefined}
-                    className="grid gap-1.5"
-                  >
-                    <DatePickerField
-                      label={t("Repeat until")}
-                      required
-                      valueType="string"
-                      value={values.repeatUntil ?? ""}
-                      onChange={(date) => updateValue("repeatUntil", date)}
-                    />
-                    {errors.repeatUntil ? <FieldError>{errors.repeatUntil}</FieldError> : null}
-                  </div>
-                ) : values.repeatEndMode === "after" ? (
-                  <Field>
-                    <FieldLabel htmlFor="calendar-repeat-count">{t("Occurrences")}</FieldLabel>
-                    <Input
-                      id="calendar-repeat-count"
-                      type="number"
-                      min={1}
-                      max={500}
-                      value={values.repeatCount ?? 10}
-                      onChange={(inputEvent) =>
-                        updateValue("repeatCount", Number(inputEvent.target.value) || 1)
-                      }
-                    />
-                  </Field>
-                ) : null}
-              </div>
-            ) : null}
-          </FieldSection>
-
-          <FieldSection title={t("Details")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="calendar-event-location">{t("Location")}</FieldLabel>
-                <Input
-                  id="calendar-event-location"
-                  value={values.location ?? ""}
-                  onChange={(inputEvent) => updateValue("location", inputEvent.target.value)}
-                  placeholder={t("Location")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="calendar-event-color">{t("Color")}</FieldLabel>
-                <ColorInput
-                  id="calendar-event-color"
-                  value={values.color ?? CUSTOM_CALENDAR_COLOR}
-                  onChange={(color) => updateValue("color", color)}
-                />
-              </Field>
-            </div>
+        <FieldSection title={t("Details")}>
+          <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="calendar-event-description">{t("Description")}</FieldLabel>
-              <Textarea
-                id="calendar-event-description"
-                value={values.description ?? ""}
-                onChange={(inputEvent) => updateValue("description", inputEvent.target.value)}
-                rows={3}
-                placeholder={t("Event details")}
+              <FieldLabel htmlFor="calendar-event-location">{t("Location")}</FieldLabel>
+              <Input
+                id="calendar-event-location"
+                value={values.location ?? ""}
+                onChange={(inputEvent) => updateValue("location", inputEvent.target.value)}
+                placeholder={t("Location")}
               />
             </Field>
-          </FieldSection>
+            <Field>
+              <FieldLabel htmlFor="calendar-event-color">{t("Color")}</FieldLabel>
+              <ColorInput
+                id="calendar-event-color"
+                value={values.color ?? CUSTOM_CALENDAR_COLOR}
+                onChange={(color) => updateValue("color", color)}
+              />
+            </Field>
+          </div>
+          <Field>
+            <FieldLabel htmlFor="calendar-event-description">{t("Description")}</FieldLabel>
+            <Textarea
+              id="calendar-event-description"
+              value={values.description ?? ""}
+              onChange={(inputEvent) => updateValue("description", inputEvent.target.value)}
+              rows={3}
+              placeholder={t("Event details")}
+            />
+          </Field>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void handleSubmit()} loading={isSaving} loadingLabel={t("Saving…")}>
-              {event ? <FloppyDiskIcon /> : <PlusIcon />}
-              {event ? t("Update Event") : t("Add Event")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </Dialog>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void handleSubmit()} loading={isSaving} loadingLabel={t("Saving…")}>
+            {event ? <FloppyDiskIcon /> : <PlusIcon />}
+            {event ? t("Update Event") : t("Add Event")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 }

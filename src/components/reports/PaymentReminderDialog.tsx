@@ -64,7 +64,7 @@ export function PaymentReminderDialog({
   };
 
   return (
-    <FormDialogShell sensitive title={t("Payment reminder")} description={customer.name} contentClassName="max-w-lg" allowDismiss>
+    <FormDialogShell open onClose={onClose} sensitive title={t("Payment reminder")} description={customer.name} allowDismiss>
       <div className="space-y-4">
         <Field>
           <FieldLabel>{t("Document language")}</FieldLabel>
@@ -106,7 +106,7 @@ export function PaymentReminderDialog({
           <PrinterIcon />
           {t("Print letter")}
         </Button>
-        <Button onClick={() => void emailDraft()} disabled={!reminder}>
+        <Button type="submit" onClick={() => void emailDraft()} disabled={!reminder}>
           <EnvelopeIcon />
           {t("Email draft")}
         </Button>

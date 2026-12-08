@@ -26,8 +26,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldToggle, useFieldRegistry } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
   FormDialogFooter,
@@ -99,6 +98,7 @@ export function CheckInLogTab({
   checkInOpen: boolean;
   onCheckInOpenChange: (open: boolean) => void;
 }) {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [plate, setPlate] = useState("");
   const [plateError, setPlateError] = useState(false);
@@ -154,7 +154,7 @@ export function CheckInLogTab({
     event.preventDefault();
     if (!plate.trim()) {
       setPlateError(true);
-      document.getElementById("check-in-plate")?.focus();
+      fields.focus("check-in-plate");
       return;
     }
     setBusy(true);
@@ -379,100 +379,95 @@ export function CheckInLogTab({
         </DataTable>
       )}
 
-      <Dialog
+      <FormDialogShell fields={fields}
         open={dialogOpen}
-        onOpenChange={(next) => {
-          if (next) return;
+        onClose={() => {
           setDialogOpen(false);
           setPlateError(false);
         }}
+        title={t("Check in a vehicle")}
+        description={t(
+          "Record a vehicle arriving: a walk-in wash, parking, or an arrival a repair order did not record.",
+        )}
       >
-        <FormDialogShell
-          title={t("Check in a vehicle")}
-          description={t(
-            "Record a vehicle arriving: a walk-in wash, parking, or an arrival a repair order did not record.",
-          )}
-          contentClassName="max-w-lg"
-        >
-          <form noValidate onSubmit={submitManualEntry}>
-            <div className="grid gap-4 pb-1 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="check-in-plate">
-                  {t("Vehicle plate")}{" "}
-                  <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="check-in-plate"
-                  value={plate}
-                  placeholder={t("e.g. ΑΒΧ-1234")}
-                  onChange={(e) => {
-                    setPlate(e.target.value);
-                    setPlateError(false);
-                  }}
-                  maxLength={20}
-                  aria-required="true"
-                  aria-invalid={plateError || undefined}
-                  aria-describedby={plateError ? "check-in-plate-error" : undefined}
-                />
-                {plateError ? (
-                  <FieldError id="check-in-plate-error">{t("Enter the vehicle's plate.")}</FieldError>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="check-in-type">{t("Type")}</FieldLabel>
-                <Select
-                  value={entryType}
-                  onValueChange={(v) =>
-                    setEntryType(v as CheckInEntryType)
-                  }
-                >
-                  <SelectTrigger id="check-in-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(
-                      Object.keys(ENTRY_TYPE_LABELS) as CheckInEntryType[]
-                    ).map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(ENTRY_TYPE_LABELS[value])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-            <Field className="mt-4">
-              <FieldLabel htmlFor="check-in-notes">{t("Notes")}</FieldLabel>
-              <Textarea
-                id="check-in-notes"
-                value={notes}
-                placeholder={t("Optional")}
-                onChange={(e) => setNotes(e.target.value)}
-                maxLength={2000}
-                rows={2}
-              />
-            </Field>
-            <FormDialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setDialogOpen(false);
+        <div>
+          <div className="grid gap-4 pb-1 grid-cols-2">
+            <Field name="check-in-plate">
+              <FieldLabel htmlFor="check-in-plate">
+                {t("Vehicle plate")}{" "}
+                <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="check-in-plate"
+                value={plate}
+                placeholder={t("e.g. ΑΒΧ-1234")}
+                onChange={(e) => {
+                  setPlate(e.target.value);
                   setPlateError(false);
                 }}
-                disabled={busy}
+                maxLength={20}
+                aria-required="true"
+                aria-invalid={plateError || undefined}
+                aria-describedby={plateError ? "check-in-plate-error" : undefined}
+              />
+              {plateError ? (
+                <FieldError id="check-in-plate-error">{t("Enter the vehicle's plate.")}</FieldError>
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="check-in-type">{t("Type")}</FieldLabel>
+              <Select
+                value={entryType}
+                onValueChange={(v) =>
+                  setEntryType(v as CheckInEntryType)
+                }
               >
-                <XIcon />
-                {t("Cancel")}
-              </Button>
-              <Button type="submit" loading={busy}>
-                <PlusIcon />
-                {t("Check in a vehicle")}
-              </Button>
-            </FormDialogFooter>
-          </form>
-        </FormDialogShell>
-      </Dialog>
+                <SelectTrigger id="check-in-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(
+                    Object.keys(ENTRY_TYPE_LABELS) as CheckInEntryType[]
+                  ).map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(ENTRY_TYPE_LABELS[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+          <Field className="mt-4">
+            <FieldLabel htmlFor="check-in-notes">{t("Notes")}</FieldLabel>
+            <Textarea
+              id="check-in-notes"
+              value={notes}
+              placeholder={t("Optional")}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={2000}
+              rows={2}
+            />
+          </Field>
+          <FormDialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setDialogOpen(false);
+                setPlateError(false);
+              }}
+              disabled={busy}
+            >
+              <XIcon />
+              {t("Cancel")}
+            </Button>
+            <Button onClick={submitManualEntry} type="submit" loading={busy}>
+              <PlusIcon />
+              {t("Check in a vehicle")}
+            </Button>
+          </FormDialogFooter>
+        </div>
+      </FormDialogShell>
 
       <DeleteConfirmDialog
         open={Boolean(remove.pending)}

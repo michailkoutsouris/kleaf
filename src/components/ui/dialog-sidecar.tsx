@@ -2,15 +2,9 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import { Button } from "@/components/ui/button";
-import {
-  DIALOG_OVERLAY_CLASS,
-  DialogOpenContext,
-  isInteractionInFloatingLayer,
-  restoreDialogFocus,
-} from "@/components/ui/dialog";
+import { Dialog, DialogOverlay, useModalBehaviour } from "@/components/ui/dialog";
 import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
 import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import { useReturnFocus } from "@/components/ui/return-focus";
 import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -24,8 +18,9 @@ import { cn } from "@/lib/utils";
  *
  * Layout note: the host and the secondary are rendered as PANES inside ONE Radix
  * dialog (one overlay, one focus scope) rather than two competing modals.
- * `FormDialogShell` detects {@link useInSidecarLayout} and renders as a bare card
- * pane instead of a centered modal, so existing dialogs compose unchanged.
+ * `FormDialogShell` renders this host when given `quickAdd`, and renders as a
+ * bare card pane inside it ({@link useInSidecarLayout}). A pane cannot host a
+ * strip of its own, so a dialog opened as a pane shows no quick-add buttons.
  */
 
 export interface SidecarRenderApi {
@@ -51,8 +46,12 @@ export interface SidecarAction {
 }
 
 interface SidecarLayout {
-  /** True while a secondary (related) dialog is open beside the host. */
-  secondaryOpen: boolean;
+  /** The pane is the front one: Enter goes to it, and it takes focus when it becomes front. */
+  front: boolean;
+  /** False while the pane plays its exit; it stops taking keys then. */
+  active: boolean;
+  /** The related pane, opened beside the host: it takes focus as it opens. */
+  secondary: boolean;
 }
 
 const SidecarLayoutContext = React.createContext<SidecarLayout | null>(null);
@@ -63,16 +62,12 @@ export const useInSidecarLayout = () => React.useContext(SidecarLayoutContext);
 
 interface DialogSidecarHostProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Quick-add actions shown as buttons beside the host. Empty → behaves like a normal dialog. */
+  onClose: () => void;
+  /** Quick-add actions shown as buttons beside the host. */
   actions: SidecarAction[];
   children: React.ReactNode;
 }
 
-/**
- * Drop-in replacement for `<Dialog>` around a `FormDialogShell` host. Pass the
- * related quick-add `actions`; the host form stays as `children`.
- */
 /** The pane's position in the overlay, ignoring transforms (an arriving
  *  dialog is mid-scale), or null while it is hidden. */
 function layoutPosition(node: HTMLElement) {
@@ -118,22 +113,18 @@ function useGlideOnMove(ref: React.RefObject<HTMLElement | null>, trigger: unkno
   }, [ref]);
 }
 
+/** The host FormDialogShell renders when it has quick-add actions; the host form is `children`. */
 export function DialogSidecarHost({
   open,
-  onOpenChange,
+  onClose,
   actions,
   children,
 }: DialogSidecarHostProps) {
-  // If this host is itself rendered as a secondary pane inside another sidecar
-  // (e.g. VehicleDialog opened from the Appointment dialog), don't nest a second
-  // dialog/overlay or show sub-actions — just render the form as a pane. The
-  // enclosing sidecar already provides the pane layout context.
-  const nestedInSidecar = useInSidecarLayout() !== null;
   const [activeId, setActiveId] = React.useState<string | null>(null);
   // The related pane plays its exit before it unmounts (index.css,
   // .kleaf-sidecar-pane[data-state="closed"]).
   const [leaving, setLeaving] = React.useState(false);
-  const returnFocus = useReturnFocus();
+  const modal = useModalBehaviour(false);
   const activeAction = actions.find((action) => action.id === activeId) ?? null;
   const secondaryPaneRef = React.useRef<HTMLDivElement | null>(null);
   const hostPaneRef = React.useRef<HTMLDivElement | null>(null);
@@ -176,27 +167,6 @@ export function DialogSidecarHost({
   const overlayElRef = React.useRef<HTMLDivElement | null>(null);
   const contentElRef = React.useRef<HTMLDivElement | null>(null);
   const [edges, setEdges] = React.useState({ left: false, right: false });
-
-  // Pane swaps drop focus: opening the secondary unmounts the quick-add button
-  // that was just clicked, and closing it unmounts the focused pane — either
-  // way focus falls to <body> and the panes' Enter/Escape handling goes dead.
-  // After each swap, move focus onto the front pane (the last one in the DOM
-  // that is not leaving) unless the user already focused something inside it.
-  React.useEffect(() => {
-    if (!open) return;
-    const frame = requestAnimationFrame(() => {
-      const content = contentElRef.current;
-      if (!content) return;
-      const panes = Array.from(
-        content.querySelectorAll<HTMLElement>('[data-kleaf-dialog-content="true"]'),
-      ).filter((pane) => !pane.closest('[data-state="closed"]'));
-      const front = panes[panes.length - 1];
-      if (front && !front.contains(document.activeElement)) {
-        front.focus({ preventScroll: true });
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, secondaryOpen, leaving]);
 
   // Which sides have off-screen content. Horizontal overflow only happens in the
   // two-pane case, so we key purely off scroll geometry.
@@ -268,30 +238,21 @@ export function DialogSidecarHost({
     };
   }, [open, secondaryOpen, updateEdges]);
 
-  if (nestedInSidecar) {
-    return <>{children}</>;
-  }
-
   return (
-    <DialogOpenContext.Provider value={open}>
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogPrimitive.Portal>
         {/* The overlay is the scroll container: the dialog keeps its natural
             size and, when it's taller than the viewport, the whole screen
             scrolls (instead of the card shrinking with an inner scrollbar).
             The flex wrapper centres the card when it fits, and its padding
             gives the card's shadow room so it isn't cropped at the edges. */}
-        <DialogPrimitive.Overlay
+        <DialogOverlay
           ref={overlayRef}
-          data-dialog-overlay=""
-          className={cn(
-            // Scrolls both axes (no visible scrollbar): vertically when a tall
-            // pane overflows; horizontally when the host + a second pane don't
-            // fit side by side — but that overflow is navigated via the edge
-            // arrows below, not a scrollbar. Panes keep their natural size.
-            DIALOG_OVERLAY_CLASS,
-            "kleaf-scrollbar-hidden z-dialog overflow-auto",
-          )}
+          // Scrolls both axes (no visible scrollbar): vertically when a tall
+          // pane overflows; horizontally when the host + a second pane don't
+          // fit side by side — but that overflow is navigated via the edge
+          // arrows below, not a scrollbar. Panes keep their natural size.
+          className="kleaf-scrollbar-hidden overflow-auto"
         >
           {/* `w-max min-w-full`: at least the viewport (so a single dialog that
               fits stays centred) but grows to the panes' combined width so the
@@ -299,58 +260,12 @@ export function DialogSidecarHost({
           <div className="flex min-h-full w-max min-w-full items-center justify-center p-6">
             <DialogPrimitive.Content
               ref={setContentRef}
-              // Add/edit dialogs: the ONLY way out is the Cancel/Close button —
-              // a stray click outside or an Escape must not discard a half-filled
-              // form. (Confirmation/delete use AlertDialog, unaffected.)
-              onInteractOutside={(event) => {
+              {...modal}
+              // Escape closes the front pane: the related one if open, else the dialog.
+              onEscapeKeyDown={(event) => {
                 event.preventDefault();
-                // Portalled floating layers (date-picker calendar, Select
-                // menu…) are DOM-outside the panes but logically inside the
-                // dialog — stealing focus from them dismisses the popover
-                // mid-click and swallows the selection. Keep the dialog open
-                // (preventDefault above) and leave their focus alone.
-                if (isInteractionInFloatingLayer(event.target)) {
-                  return;
-                }
-                // Clicking outside blurs focus off the panes, which kills their
-                // Enter/Escape/Tab handling. Return focus to the active pane —
-                // the last (secondary) pane wins when two are open side by side.
-                const panes = contentElRef.current?.querySelectorAll<HTMLElement>(
-                  '[data-kleaf-dialog-content="true"]',
-                );
-                restoreDialogFocus(
-                  panes && panes.length
-                    ? panes[panes.length - 1]
-                    : contentElRef.current,
-                );
-              }}
-              onEscapeKeyDown={(event) => event.preventDefault()}
-              onOpenAutoFocus={returnFocus.remember}
-              onCloseAutoFocus={returnFocus.restore}
-              // This Content is a click-focusable (tabindex=-1) flex CONTAINER
-              // around the panes — clicking the gap between/around them would
-              // move focus onto it, off the panes. The key fallback keeps
-              // Escape/Enter working regardless; this restores focus to the
-              // front pane so Tab order and typing continue naturally too.
-              onPointerDown={(event) => {
-                const target = event.target as HTMLElement | null;
-                if (target?.closest('[data-kleaf-dialog-content="true"]')) {
-                  return; // clicked inside a pane — leave focus alone
-                }
-                // Portal events bubble through the REACT tree, so a click on
-                // a pane's portalled popper (calendar, Select…) lands here
-                // with a DOM target outside every pane. Leave it alone too.
-                if (isInteractionInFloatingLayer(target)) {
-                  return;
-                }
-                const panes = contentElRef.current?.querySelectorAll<HTMLElement>(
-                  '[data-kleaf-dialog-content="true"]',
-                );
-                restoreDialogFocus(
-                  panes && panes.length
-                    ? panes[panes.length - 1]
-                    : contentElRef.current,
-                );
+                if (activeAction) closeSecondary();
+                else onClose();
               }}
               className={cn(
                 "relative z-dialog flex origin-center outline-none",
@@ -369,7 +284,7 @@ export function DialogSidecarHost({
           {/* Host form pane — wide: first column; narrower: last row, and hidden
               (still mounted, so nothing typed is lost) while a related dialog is open.
               Above the related pane, which slides out from behind it. */}
-          <SidecarLayoutContext.Provider value={{ secondaryOpen }}>
+          <SidecarLayoutContext.Provider value={{ front: !secondaryOpen || leaving, active: true, secondary: false }}>
             <div ref={hostPaneRef} className={cn("relative z-[1] order-3 flex min-h-0 xl:order-1", secondaryOpen && "max-xl:hidden")}>{children}</div>
           </SidecarLayoutContext.Provider>
 
@@ -414,7 +329,7 @@ export function DialogSidecarHost({
 
           {/* Secondary (related add) pane — desktop: right column; mobile: on top. */}
           {activeAction ? (
-            <SidecarLayoutContext.Provider value={{ secondaryOpen: true }}>
+            <SidecarLayoutContext.Provider value={{ front: !leaving, active: !leaving, secondary: true }}>
               <div
                 ref={secondaryPaneRef}
                 data-state={leaving ? "closed" : "open"}
@@ -430,7 +345,7 @@ export function DialogSidecarHost({
             </DialogPrimitive.Content>
           </div>
 
-        </DialogPrimitive.Overlay>
+        </DialogOverlay>
 
         {/* Edge navigation — a SIBLING of the overlay (not a child): the
             overlay's backdrop-filter establishes a containing block, which would
@@ -486,7 +401,6 @@ export function DialogSidecarHost({
           </>
         ) : null}
       </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
-    </DialogOpenContext.Provider>
+    </Dialog>
   );
 }

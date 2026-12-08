@@ -318,7 +318,6 @@ const VehiclesTable = ({
         entityId={remove.pending?.publicId ?? undefined}
         onCancel={remove.cancel}
         title={t("Delete Vehicle")}
-        description={t("This action cannot be undone.")}
         itemName={remove.pending ? formatVehicleHeadline(remove.pending) : undefined}
         onConfirm={remove.confirm}
         isLoading={remove.deleting}

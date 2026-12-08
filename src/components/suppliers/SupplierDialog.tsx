@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { Dialog } from "@/components/ui/dialog";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
@@ -7,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, FieldWarning } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, FieldWarning, useFieldRegistry } from "@/components/ui/field";
 import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,6 +90,7 @@ const SupplierDialog = ({
   supplier,
   onUpdate,
 }: SupplierDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -99,8 +99,7 @@ const SupplierDialog = ({
   const [contactsAttempt, setContactsAttempt] = useState(0);
   // Shown under the name once a save is refused for it, and cleared as it is typed.
   const [nameError, setNameError] = useState<string>();
-  const formRef = useRef<HTMLFormElement>(null);
-
+  
   // Form state - Basic Info
   const [name, setName] = useState("");
   const [legalName, setLegalName] = useState("");
@@ -256,7 +255,7 @@ const SupplierDialog = ({
 
     if (!name.trim()) {
       setNameError(t("Supplier name is required"));
-      formRef.current?.querySelector<HTMLElement>("#name")?.focus();
+      fields.focus("name");
       return;
     }
 
@@ -400,393 +399,389 @@ const SupplierDialog = ({
   };
 
   return (
-    <Dialog
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={onClose}
+      onClose={onClose}
+      size="3xl"
+      title={supplier ? t("Edit Supplier") : t("Add Supplier")}
     >
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        title={supplier ? t("Edit Supplier") : t("Add Supplier")}
-      >
-        {/* noValidate: the fields report their own errors, in the interface language. */}
-        <form ref={formRef} onSubmit={handleSubmit} noValidate>
-          <FieldSection title={t("Basic Info")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="name">
-                  {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (nameError) setNameError(undefined);
-                  }}
-                  placeholder={t("Enter supplier name")}
-                  maxLength={100}
-                  aria-required="true"
-                  aria-invalid={nameError ? true : undefined}
-                  aria-describedby={nameError ? "name-error" : undefined}
-                />
-                {nameError && <FieldError id="name-error">{nameError}</FieldError>}
-              </Field>
-
-              <Field>
-                <FieldLabel>{t("Supplier Type")}</FieldLabel>
-                <Select
-                  value={supplierType}
-                  onValueChange={(value: InventorySupplierType) => setSupplierType(value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="manufacturer">{t("Manufacturer")}</SelectItem>
-                    <SelectItem value="distributor">{t("Distributor")}</SelectItem>
-                    <SelectItem value="wholesaler">{t("Wholesaler")}</SelectItem>
-                    <SelectItem value="retailer">{t("Retailer")}</SelectItem>
-                    <SelectItem value="service_provider">{t("Service Provider")}</SelectItem>
-                    <SelectItem value="other">{t("Other")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
+      <div>
+        <FieldSection title={t("Basic Info")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="name">
+              <FieldLabel htmlFor="name">
+                {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (nameError) setNameError(undefined);
+                }}
+                placeholder={t("Enter supplier name")}
+                maxLength={100}
+                aria-required="true"
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? "name-error" : undefined}
+              />
+              {nameError && <FieldError id="name-error">{nameError}</FieldError>}
+            </Field>
 
             <Field>
-              <FieldLabel htmlFor="legalName">{t("Legal Name")}</FieldLabel>
+              <FieldLabel>{t("Supplier Type")}</FieldLabel>
+              <Select
+                value={supplierType}
+                onValueChange={(value: InventorySupplierType) => setSupplierType(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="manufacturer">{t("Manufacturer")}</SelectItem>
+                  <SelectItem value="distributor">{t("Distributor")}</SelectItem>
+                  <SelectItem value="wholesaler">{t("Wholesaler")}</SelectItem>
+                  <SelectItem value="retailer">{t("Retailer")}</SelectItem>
+                  <SelectItem value="service_provider">{t("Service Provider")}</SelectItem>
+                  <SelectItem value="other">{t("Other")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+
+          <Field>
+            <FieldLabel htmlFor="legalName">{t("Legal Name")}</FieldLabel>
+            <Input
+              id="legalName"
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+              placeholder={t("Enter legal/registered name if different")}
+              maxLength={200}
+            />
+          </Field>
+
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
               <Input
-                id="legalName"
-                value={legalName}
-                onChange={(e) => setLegalName(e.target.value)}
-                placeholder={t("Enter legal/registered name if different")}
+                id="taxId"
+                value={taxId}
+                onChange={(e) => setTaxId(e.target.value)}
+                placeholder={t("Enter tax ID")}
+                maxLength={30}
+                aria-describedby={taxIdHint ? "taxId-warning" : undefined}
+              />
+              {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
+              <Input
+                id="taxOffice"
+                value={taxOffice}
+                onChange={(e) => setTaxOffice(e.target.value)}
+                placeholder={t("Enter tax office")}
+                maxLength={100}
+              />
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Contact Details")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t("Enter email address")}
+                maxLength={255}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="website">{t("Website")}</FieldLabel>
+              <Input
+                id="website"
+                type="url"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder={t("https://example.com")}
+                maxLength={255}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="phone">{t("Phone")}</FieldLabel>
+              <PhoneInput
+                id="phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={t("Enter phone number")}
+                defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                  country,
+                  rawInput: phone,
+                })}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="mobile">{t("Mobile")}</FieldLabel>
+              <PhoneInput
+                id="mobile"
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value)}
+                placeholder={t("Enter mobile number")}
+                defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                  country,
+                  rawInput: mobile,
+                })}
+              />
+            </Field>
+          </div>
+
+          <AddressFields
+            idPrefix="supplier"
+            value={{ address, city, postalCode, country }}
+            onChange={(patch) => {
+              if (patch.address !== undefined) setAddress(patch.address);
+              if (patch.city !== undefined) setCity(patch.city);
+              if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+              if (patch.country !== undefined) setCountry(patch.country);
+            }}
+          />
+        </FieldSection>
+
+        <FieldSection title={t("People")} description={t("Add contact people for this supplier")}>
+          {contactsFailed ? (
+            <DataTableErrorState onRetry={() => setContactsAttempt((attempt) => attempt + 1)} />
+          ) : isLoadingDetails ? (
+            <div aria-busy="true" className="space-y-2">
+              <Skeleton className="h-8" />
+              <Skeleton className="h-8" />
+            </div>
+          ) : (
+            <>
+              {contacts.length > 0 ? (
+                <LineItemList>
+                  {contacts.map((contact, index) => (
+                    <LineItemRow key={index}>
+                      <div className="grid items-start gap-3 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                        <Field>
+                          <FieldLabel htmlFor={`contact-name-${index}`}>{t("Name")}</FieldLabel>
+                          <Input
+                            id={`contact-name-${index}`}
+                            value={contact.name}
+                            onChange={(e) => handleContactChange(index, "name", e.target.value)}
+                            placeholder={t("Contact name")}
+                            maxLength={100}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`contact-role-${index}`}>{t("Role")}</FieldLabel>
+                          <Input
+                            id={`contact-role-${index}`}
+                            value={contact.role || ""}
+                            onChange={(e) => handleContactChange(index, "role", e.target.value)}
+                            placeholder={t("e.g., Sales Manager")}
+                            maxLength={100}
+                          />
+                        </Field>
+                        <LineItemActions>
+                          <Button
+                            type="button"
+                            variant="danger"
+                            size="icon-sm"
+                            onClick={() => handleRemoveContact(index)}
+                            aria-label={t("Remove contact")}
+                          >
+                            <TrashIcon />
+                          </Button>
+                        </LineItemActions>
+                      </div>
+                      <div className="grid gap-3 grid-cols-3">
+                        <Field>
+                          <FieldLabel htmlFor={`contact-email-${index}`}>{t("Email")}</FieldLabel>
+                          <Input
+                            id={`contact-email-${index}`}
+                            type="email"
+                            value={contact.email || ""}
+                            onChange={(e) => handleContactChange(index, "email", e.target.value)}
+                            maxLength={255}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`contact-phone-${index}`}>{t("Phone")}</FieldLabel>
+                          <PhoneInput
+                            id={`contact-phone-${index}`}
+                            value={contact.phone || ""}
+                            onChange={(e) => handleContactChange(index, "phone", e.target.value)}
+                            defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                              country,
+                              rawInput: contact.phone,
+                            })}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`contact-mobile-${index}`}>{t("Mobile")}</FieldLabel>
+                          <PhoneInput
+                            id={`contact-mobile-${index}`}
+                            value={contact.mobile || ""}
+                            onChange={(e) => handleContactChange(index, "mobile", e.target.value)}
+                            defaultCountry={resolveDefaultPhoneCountryAlpha2({
+                              country,
+                              rawInput: contact.mobile,
+                            })}
+                          />
+                        </Field>
+                      </div>
+                      <FieldToggle htmlFor={`primary-${index}`} label={t("Primary Contact")}>
+                        <Switch
+                          id={`primary-${index}`}
+                          checked={contact.isPrimary || false}
+                          onCheckedChange={(checked) => handleContactChange(index, "isPrimary", checked)}
+                        />
+                      </FieldToggle>
+                    </LineItemRow>
+                  ))}
+                </LineItemList>
+              ) : null}
+              <div>
+                <Button type="button" variant="outline" onClick={handleAddContact}>
+                  <PlusIcon />
+                  {t("Add Contact")}
+                </Button>
+              </div>
+            </>
+          )}
+        </FieldSection>
+
+        <FieldSection title={t("Financial")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel>{t("Payment Terms")}</FieldLabel>
+              <Select
+                value={paymentTerms}
+                onValueChange={(value: InventorySupplierPaymentTerms) => setPaymentTerms(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_TERMS.map((term) => (
+                    <SelectItem key={term.value} value={term.value}>
+                      {t(term.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel>{t("Payment Method")}</FieldLabel>
+              <Select
+                value={paymentMethod}
+                onValueChange={(value: InventorySupplierPaymentMethod) => setPaymentMethod(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_METHODS.map((method) => (
+                    <SelectItem key={method.value} value={method.value}>
+                      {t(method.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="creditLimit">{t("Credit Limit")}</FieldLabel>
+              <MoneyInput
+                id="creditLimit"
+                currencyCode={currency}
+                min={0}
+                max="99999999.99"
+                step="0.01"
+                value={creditLimit}
+                onChange={(e) => setCreditLimit(e.target.value)}
+                placeholder={t("Enter credit limit")}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
+              <CurrencySelect
+                id="currency"
+                value={currency ?? undefined}
+                onValueChange={setCurrency}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="bankName">{t("Bank Name")}</FieldLabel>
+              <Input
+                id="bankName"
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                placeholder={t("Enter bank name")}
                 maxLength={200}
               />
             </Field>
 
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
-                <Input
-                  id="taxId"
-                  value={taxId}
-                  onChange={(e) => setTaxId(e.target.value)}
-                  placeholder={t("Enter tax ID")}
-                  maxLength={30}
-                  aria-describedby={taxIdHint ? "taxId-warning" : undefined}
-                />
-                {taxIdHint && <FieldWarning id="taxId-warning">{taxIdHint}</FieldWarning>}
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="taxOffice">{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
-                <Input
-                  id="taxOffice"
-                  value={taxOffice}
-                  onChange={(e) => setTaxOffice(e.target.value)}
-                  placeholder={t("Enter tax office")}
-                  maxLength={100}
-                />
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Contact Details")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("Enter email address")}
-                  maxLength={255}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="website">{t("Website")}</FieldLabel>
-                <Input
-                  id="website"
-                  type="url"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  placeholder={t("https://example.com")}
-                  maxLength={255}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="phone">{t("Phone")}</FieldLabel>
-                <PhoneInput
-                  id="phone"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder={t("Enter phone number")}
-                  defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                    country,
-                    rawInput: phone,
-                  })}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="mobile">{t("Mobile")}</FieldLabel>
-                <PhoneInput
-                  id="mobile"
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
-                  placeholder={t("Enter mobile number")}
-                  defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                    country,
-                    rawInput: mobile,
-                  })}
-                />
-              </Field>
-            </div>
-
-            <AddressFields
-              idPrefix="supplier"
-              value={{ address, city, postalCode, country }}
-              onChange={(patch) => {
-                if (patch.address !== undefined) setAddress(patch.address);
-                if (patch.city !== undefined) setCity(patch.city);
-                if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
-                if (patch.country !== undefined) setCountry(patch.country);
-              }}
-            />
-          </FieldSection>
-
-          <FieldSection title={t("People")} description={t("Add contact people for this supplier")}>
-            {contactsFailed ? (
-              <DataTableErrorState onRetry={() => setContactsAttempt((attempt) => attempt + 1)} />
-            ) : isLoadingDetails ? (
-              <div aria-busy="true" className="space-y-2">
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
-              </div>
-            ) : (
-              <>
-                {contacts.length > 0 ? (
-                  <LineItemList>
-                    {contacts.map((contact, index) => (
-                      <LineItemRow key={index}>
-                        <div className="grid items-start gap-3 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                          <Field>
-                            <FieldLabel htmlFor={`contact-name-${index}`}>{t("Name")}</FieldLabel>
-                            <Input
-                              id={`contact-name-${index}`}
-                              value={contact.name}
-                              onChange={(e) => handleContactChange(index, "name", e.target.value)}
-                              placeholder={t("Contact name")}
-                              maxLength={100}
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel htmlFor={`contact-role-${index}`}>{t("Role")}</FieldLabel>
-                            <Input
-                              id={`contact-role-${index}`}
-                              value={contact.role || ""}
-                              onChange={(e) => handleContactChange(index, "role", e.target.value)}
-                              placeholder={t("e.g., Sales Manager")}
-                              maxLength={100}
-                            />
-                          </Field>
-                          <LineItemActions>
-                            <Button
-                              type="button"
-                              variant="danger"
-                              size="icon-sm"
-                              onClick={() => handleRemoveContact(index)}
-                              aria-label={t("Remove contact")}
-                            >
-                              <TrashIcon />
-                            </Button>
-                          </LineItemActions>
-                        </div>
-                        <div className="grid gap-3 grid-cols-3">
-                          <Field>
-                            <FieldLabel htmlFor={`contact-email-${index}`}>{t("Email")}</FieldLabel>
-                            <Input
-                              id={`contact-email-${index}`}
-                              type="email"
-                              value={contact.email || ""}
-                              onChange={(e) => handleContactChange(index, "email", e.target.value)}
-                              maxLength={255}
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel htmlFor={`contact-phone-${index}`}>{t("Phone")}</FieldLabel>
-                            <PhoneInput
-                              id={`contact-phone-${index}`}
-                              value={contact.phone || ""}
-                              onChange={(e) => handleContactChange(index, "phone", e.target.value)}
-                              defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                                country,
-                                rawInput: contact.phone,
-                              })}
-                            />
-                          </Field>
-                          <Field>
-                            <FieldLabel htmlFor={`contact-mobile-${index}`}>{t("Mobile")}</FieldLabel>
-                            <PhoneInput
-                              id={`contact-mobile-${index}`}
-                              value={contact.mobile || ""}
-                              onChange={(e) => handleContactChange(index, "mobile", e.target.value)}
-                              defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                                country,
-                                rawInput: contact.mobile,
-                              })}
-                            />
-                          </Field>
-                        </div>
-                        <FieldToggle htmlFor={`primary-${index}`} label={t("Primary Contact")}>
-                          <Switch
-                            id={`primary-${index}`}
-                            checked={contact.isPrimary || false}
-                            onCheckedChange={(checked) => handleContactChange(index, "isPrimary", checked)}
-                          />
-                        </FieldToggle>
-                      </LineItemRow>
-                    ))}
-                  </LineItemList>
-                ) : null}
-                <div>
-                  <Button type="button" variant="outline" onClick={handleAddContact}>
-                    <PlusIcon />
-                    {t("Add Contact")}
-                  </Button>
-                </div>
-              </>
-            )}
-          </FieldSection>
-
-          <FieldSection title={t("Financial")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel>{t("Payment Terms")}</FieldLabel>
-                <Select
-                  value={paymentTerms}
-                  onValueChange={(value: InventorySupplierPaymentTerms) => setPaymentTerms(value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PAYMENT_TERMS.map((term) => (
-                      <SelectItem key={term.value} value={term.value}>
-                        {t(term.label)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field>
-                <FieldLabel>{t("Payment Method")}</FieldLabel>
-                <Select
-                  value={paymentMethod}
-                  onValueChange={(value: InventorySupplierPaymentMethod) => setPaymentMethod(value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PAYMENT_METHODS.map((method) => (
-                      <SelectItem key={method.value} value={method.value}>
-                        {t(method.label)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="creditLimit">{t("Credit Limit")}</FieldLabel>
-                <MoneyInput
-                  id="creditLimit"
-                  currencyCode={currency}
-                  min={0}
-                  max="99999999.99"
-                  step="0.01"
-                  value={creditLimit}
-                  onChange={(e) => setCreditLimit(e.target.value)}
-                  placeholder={t("Enter credit limit")}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
-                <CurrencySelect
-                  id="currency"
-                  value={currency ?? undefined}
-                  onValueChange={setCurrency}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="bankName">{t("Bank Name")}</FieldLabel>
-                <Input
-                  id="bankName"
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  placeholder={t("Enter bank name")}
-                  maxLength={200}
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="bankIban">{t("IBAN")}</FieldLabel>
-                <Input
-                  id="bankIban"
-                  value={bankIban}
-                  onChange={(e) => setBankIban(e.target.value.toUpperCase())}
-                  placeholder={t("Enter IBAN")}
-                  maxLength={50}
-                />
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Notes")}>
             <Field>
-              <FieldLabel>{t("Rating")}</FieldLabel>
-              {renderRatingStars()}
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
-              <Textarea
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t("Enter any additional notes")}
-                maxLength={2000}
-                rows={3}
+              <FieldLabel htmlFor="bankIban">{t("IBAN")}</FieldLabel>
+              <Input
+                id="bankIban"
+                value={bankIban}
+                onChange={(e) => setBankIban(e.target.value.toUpperCase())}
+                placeholder={t("Enter IBAN")}
+                maxLength={50}
               />
             </Field>
-          </FieldSection>
+          </div>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            {/* Its contacts are saved with it, so it waits for them to be read. */}
-            <Button type="submit" loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
-              {supplier ? <FloppyDiskIcon /> : <PlusIcon />}
-              {supplier ? t("Update Supplier") : t("Add Supplier")}
-            </Button>
-          </FormDialogFooter>
-        </form>
-      </FormDialogShell>
-    </Dialog>
+        <FieldSection title={t("Notes")}>
+          <Field>
+            <FieldLabel>{t("Rating")}</FieldLabel>
+            {renderRatingStars()}
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="notes">{t("Notes")}</FieldLabel>
+            <Textarea
+              id="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={t("Enter any additional notes")}
+              maxLength={2000}
+              rows={3}
+            />
+          </Field>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          {/* Its contacts are saved with it, so it waits for them to be read. */}
+          <Button onClick={handleSubmit} type="submit" loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
+            {supplier ? <FloppyDiskIcon /> : <PlusIcon />}
+            {supplier ? t("Update Supplier") : t("Add Supplier")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

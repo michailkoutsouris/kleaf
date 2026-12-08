@@ -16,17 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { TrashIcon, ArrowClockwiseIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { TrashIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { retryAction } from "@/lib/toast-actions";
@@ -444,37 +435,17 @@ const ProductComponentsManager = ({
       </div>
 
       {/* Delete Confirmation */}
-      <AlertDialog
+      <ConfirmDialog
         open={deleteDialog.open}
-        onOpenChange={(open) =>
-          !open && setDeleteDialog({ open: false, component: null })
-        }
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("Remove Component?")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                "This will remove the component from this product. This action cannot be undone."
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isSaving}>
-              <XIcon />
-              {t("Cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleRemoveComponent}
-              variant="destructive"
-              holdLabel={t("Hold to remove")}
-              loading={isSaving}
-            >
-              <TrashIcon />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onClose={() => setDeleteDialog({ open: false, component: null })}
+        title={t("Remove Component?")}
+        description={t("This will remove the component from this product. This action cannot be undone.")}
+        destructive
+        confirmLabel={t("Hold to remove")}
+        confirmIcon={<TrashIcon />}
+        onConfirm={handleRemoveComponent}
+        loading={isSaving}
+      />
     </div>
   );
 };

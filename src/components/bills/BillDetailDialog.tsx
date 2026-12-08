@@ -3,7 +3,6 @@ import { useMemo, useRef } from "react";
 import { BillStatusBadge, paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
 import { Button } from "@/components/ui/button";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { FieldSection } from "@/components/ui/field";
@@ -140,103 +139,97 @@ export function BillDetailDialog({
   const code = String(view.id);
 
   return (
-    <DialogSidecarHost
-      open={open}
-      onOpenChange={(o) => (!o ? onClose() : undefined)}
-      actions={sidecarActions}
+    <FormDialogShell open={open} onClose={onClose} quickAdd={sidecarActions} sensitive
+      size="2xl"
+      allowDismiss
+      title={
+        <span className="inline-flex items-center gap-2">
+          {view.name || code}
+          <BillStatusBadge status={view.status} />
+        </span>
+      }
+      description={supplierName}
     >
-      <FormDialogShell sensitive
-        contentClassName="max-w-2xl"
-        allowDismiss
-        title={
-          <span className="inline-flex items-center gap-2">
-            {view.name || code}
-            <BillStatusBadge status={view.status} />
-          </span>
-        }
-        description={supplierName}
-      >
-        <FactList
-          items={[
-            { label: t("Reference"), value: <span className="font-mono tabular-nums">{code}</span> },
-            { label: t("Date"), value: view.date ? formatDate(view.date) : "—" },
-            ...(full?.supplierEmail ? [{ label: t("Email"), value: full.supplierEmail }] : []),
-            ...(full?.supplierPhone ? [{ label: t("Phone"), value: full.supplierPhone }] : []),
-          ]}
-        />
+      <FactList
+        items={[
+          { label: t("Reference"), value: <span className="font-mono tabular-nums">{code}</span> },
+          { label: t("Date"), value: view.date ? formatDate(view.date) : "—" },
+          ...(full?.supplierEmail ? [{ label: t("Email"), value: full.supplierEmail }] : []),
+          ...(full?.supplierPhone ? [{ label: t("Phone"), value: full.supplierPhone }] : []),
+        ]}
+      />
 
-        {/* One column: the figures need the dialog's whole width. */}
-        <FieldSection title={t("Amount")} stacked className="mt-5 border-t">
-          {/* Lines only on an expense that came from an order with items. */}
-          {items.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("Item")}</TableHead>
-                  <TableHead className="text-right">{t("Ordered")}</TableHead>
-                  <TableHead className="text-right">{t("Unit cost")}</TableHead>
-                  <TableHead className="text-right">{t("Line total")}</TableHead>
+      {/* One column: the figures need the dialog's whole width. */}
+      <FieldSection title={t("Amount")} stacked className="mt-5 border-t">
+        {/* Lines only on an expense that came from an order with items. */}
+        {items.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Item")}</TableHead>
+                <TableHead className="text-right">{t("Ordered")}</TableHead>
+                <TableHead className="text-right">{t("Unit cost")}</TableHead>
+                <TableHead className="text-right">{t("Line total")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item, index) => (
+                <TableRow key={item.id ?? index}>
+                  <TableCell className="font-medium">{item.itemName || item.description || t("Item")}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
+                    {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item, index) => (
-                  <TableRow key={item.id ?? index}>
-                    <TableCell className="font-medium">{item.itemName || item.description || t("Item")}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
-                      {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : null}
-          <LineItemTotals>
-            <LineItemTotalRow label={t("Paid")} value={money(view.paidAmount)} />
-            <LineItemTotalRow label={t("Remaining")} value={money(remaining)} />
-            <LineItemTotalRow total label={t("Total")} value={money(view.amount)} />
-          </LineItemTotals>
+              ))}
+            </TableBody>
+          </Table>
+        ) : null}
+        <LineItemTotals>
+          <LineItemTotalRow label={t("Paid")} value={money(view.paidAmount)} />
+          <LineItemTotalRow label={t("Remaining")} value={money(remaining)} />
+          <LineItemTotalRow total label={t("Total")} value={money(view.amount)} />
+        </LineItemTotals>
+      </FieldSection>
+
+      {full?.notes && full.notes !== view.name ? (
+        <FieldSection title={t("Notes")} stacked>
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{full.notes}</p>
         </FieldSection>
+      ) : null}
 
-        {full?.notes && full.notes !== view.name ? (
-          <FieldSection title={t("Notes")} stacked>
-            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{full.notes}</p>
-          </FieldSection>
-        ) : null}
+      {/* From creation onward; each entry carries what had been paid by then. */}
+      {paymentEvents.length > 0 ? (
+        <FieldSection title={t("Payment history")} stacked>
+          <FactList
+            items={paymentEvents.map((ev) => ({
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <BillStatusBadge status={BILL_STATUS_OF[ev.status] ?? "unpaid"} />
+                  {ev.status !== "unpaid" ? (
+                    <span className="font-mono tabular-nums">{money(ev.paidAmount)}</span>
+                  ) : null}
+                  {ev.isCreate ? t("Created") : null}
+                </span>
+              ),
+              value: (
+                <span className="whitespace-nowrap font-normal text-muted-foreground">
+                  {formatDateTime(ev.at)}
+                  {ev.actor ? ` · ${ev.actor}` : ""}
+                </span>
+              ),
+            }))}
+          />
+        </FieldSection>
+      ) : null}
 
-        {/* From creation onward; each entry carries what had been paid by then. */}
-        {paymentEvents.length > 0 ? (
-          <FieldSection title={t("Payment history")} stacked>
-            <FactList
-              items={paymentEvents.map((ev) => ({
-                label: (
-                  <span className="inline-flex items-center gap-2">
-                    <BillStatusBadge status={BILL_STATUS_OF[ev.status] ?? "unpaid"} />
-                    {ev.status !== "unpaid" ? (
-                      <span className="font-mono tabular-nums">{money(ev.paidAmount)}</span>
-                    ) : null}
-                    {ev.isCreate ? t("Created") : null}
-                  </span>
-                ),
-                value: (
-                  <span className="whitespace-nowrap font-normal text-muted-foreground">
-                    {formatDateTime(ev.at)}
-                    {ev.actor ? ` · ${ev.actor}` : ""}
-                  </span>
-                ),
-              }))}
-            />
-          </FieldSection>
-        ) : null}
-
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <XIcon />
-            {t("Close")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </DialogSidecarHost>
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          <XIcon />
+          {t("Close")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }

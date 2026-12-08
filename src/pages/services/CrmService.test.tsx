@@ -347,7 +347,7 @@ describe("/operations/crm", () => {
     expect(screen.getByText("Date & time")).toBeInTheDocument();
     expect(screen.queryByText("Activity log · New")).not.toBeInTheDocument();
     expect(
-      screen.getByText("New activity").closest("[data-kleaf-dialog-content]"),
+      screen.getByText("New activity").closest(".kleaf-dialog-surface"),
     ).toHaveClass("max-w-xl");
   });
 
@@ -365,15 +365,15 @@ describe("/operations/crm", () => {
     await user.click(sidecarTrigger!);
 
     expect(screen.getByText("Date & time")).toBeInTheDocument();
-    const activityPanes = document.querySelectorAll("[data-kleaf-dialog-content]");
+    const activityPanes = document.querySelectorAll(".kleaf-dialog-surface");
     expect(activityPanes).toHaveLength(2);
     expect(
       screen
         .getByText("Activity log · New")
-        .closest("[data-kleaf-dialog-content]"),
+        .closest(".kleaf-dialog-surface"),
     ).toHaveClass("max-w-lg");
     expect(
-      screen.getByText("New activity").closest("[data-kleaf-dialog-content]"),
+      screen.getByText("New activity").closest(".kleaf-dialog-surface"),
     ).toHaveClass("max-w-xl");
     await user.click(screen.getByRole("button", { name: "Now" }));
     await user.type(screen.getByLabelText(/What happened\?/), "Discussed pricing");
@@ -412,7 +412,7 @@ describe("/operations/crm", () => {
     expect(
       screen
         .getByText("Νέα δραστηριότητα")
-        .closest("[data-kleaf-dialog-content]"),
+        .closest(".kleaf-dialog-surface"),
     ).toHaveClass("max-w-xl");
   });
 

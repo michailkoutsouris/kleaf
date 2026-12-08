@@ -6,7 +6,6 @@ import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/
 import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -255,15 +254,15 @@ export function ShiftsSection({
         )}
       </SettingsPanel>
 
-      <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
-        {dialog ? (
+      {dialog ? (
           <FormDialogShell
+            open
+            onClose={() => setDialog(null)}
             title={dialog.id ? t("Edit shift") : t("Add shift")}
-            contentClassName="max-w-lg"
           >
             <div className="grid gap-4">
               <div className="grid gap-4 grid-cols-2">
-                <Field data-field-invalid={errors.person ? "true" : undefined}>
+                <Field invalid={Boolean(errors.person)}>
                   <FieldLabel htmlFor="shift-person">
                     {t("Person")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
@@ -353,14 +352,13 @@ export function ShiftsSection({
                 <XIcon />
                 {t("Cancel")}
               </Button>
-              <Button type="button" onClick={() => void onSave()} loading={busy}>
+              <Button type="submit" onClick={() => void onSave()} loading={busy}>
                 {dialog.id ? <FloppyDiskIcon /> : <PlusIcon />}
                 {dialog.id ? t("Update shift") : t("Add shift")}
               </Button>
             </FormDialogFooter>
           </FormDialogShell>
         ) : null}
-      </Dialog>
 
       <DeleteConfirmDialog
         open={deleting !== null}

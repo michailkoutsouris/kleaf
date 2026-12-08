@@ -2,40 +2,27 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 import { HOLD_TIME } from "@/components/ui/hold-button";
-
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { TrashIcon } from "@/components/ui/phosphor-icons";
 
 const renderConfirm = ({ withAction = true } = {}) => {
   const onConfirm = vi.fn();
   render(
-    <AlertDialog open onOpenChange={() => {}}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete item?</AlertDialogTitle>
-          <AlertDialogDescription>Cannot be undone.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          {withAction ? (
-            <AlertDialogAction variant="destructive" onClick={onConfirm} />
-          ) : null}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>,
+    <ConfirmDialog
+      open
+      onClose={() => {}}
+      title="Delete item?"
+      description="It moves to History."
+      destructive
+      confirmLabel="Hold to delete"
+      confirmIcon={<TrashIcon />}
+      onConfirm={withAction ? onConfirm : undefined}
+    />,
   );
   return { onConfirm };
 };
 
-describe("AlertDialogContent default focus", () => {
+describe("ConfirmDialog default focus", () => {
   it("focuses the action button on open so it can be held from the keyboard", async () => {
     renderConfirm();
     const action = screen.getByRole("button", { name: "Hold to delete" });
@@ -44,29 +31,26 @@ describe("AlertDialogContent default focus", () => {
 
   it("falls back to default focus when there is no action button", async () => {
     renderConfirm({ withAction: false });
-    // Without an action (e.g. a blocked delete), focus must not throw and the
-    // cancel button (Radix default: least destructive) receives focus.
+    // Without an action (a blocked delete), Cancel receives focus.
     const cancel = screen.getByRole("button", { name: "Cancel" });
     await waitFor(() => expect(cancel).toHaveFocus());
   });
 });
 
-describe("AlertDialog Enter routing", () => {
+describe("ConfirmDialog Enter routing", () => {
   it("ignores Enter when focus moved to the content itself (padding click)", async () => {
     const { onConfirm } = renderConfirm();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Hold to delete" })).toHaveFocus(),
     );
 
-    // Clicking the alert's own padding focuses the content element (Radix
+    // Clicking the dialog's own padding focuses the content element (Radix
     // gives it tabindex=-1) — the auto-focused action loses focus.
-    const content = document.querySelector<HTMLElement>(
-      '[data-kleaf-dialog-content="true"]',
-    );
-    content!.focus();
+    const content = screen.getByRole("alertdialog");
+    content.focus();
     expect(content).toHaveFocus();
 
-    fireEvent.keyDown(content!, { key: "Enter" });
+    fireEvent.keyDown(content, { key: "Enter" });
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
@@ -87,7 +71,7 @@ describe("AlertDialog Enter routing", () => {
     cancel.focus();
 
     fireEvent.keyDown(cancel, { key: "Enter" });
-    // The routed submit must NOT fire — a focused button keeps native Enter.
+    // A focused button keeps native Enter; the hold action does not run.
     expect(onConfirm).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
@@ -36,6 +36,7 @@ function AppearanceExample({ palette, sharp = false }: { palette?: "light" | "da
 const PICTURE_SEGMENT = "h-auto flex-col gap-2 p-2";
 
 export function PreferencesPopup() {
+  const [open, setOpen] = useState(false);
   const {
     theme, language, borderRadius, pendingFields,
     setThemePreference, setLanguagePreference, setBorderRadiusPreference,
@@ -57,16 +58,16 @@ export function PreferencesPopup() {
   }
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button type="button" variant="quiet" size="icon" className="shrink-0" aria-label={t("Preferences")}>
-          <SlidersHorizontalIcon aria-hidden="true" />
-        </Button>
-      </DialogTrigger>
+    <>
+      <Button type="button" variant="quiet" size="icon" className="shrink-0" aria-label={t("Preferences")} onClick={() => setOpen(true)}>
+        <SlidersHorizontalIcon aria-hidden="true" />
+      </Button>
       <FormDialogShell
+        open={open}
+        onClose={() => setOpen(false)}
         title={t("Preferences")}
         description={t("Personalize kleaf on this computer.")}
-        contentClassName="max-w-xl"
+        size="xl"
         allowDismiss
       >
         <div>
@@ -141,6 +142,6 @@ export function PreferencesPopup() {
           </SettingsRow>
         </div>
       </FormDialogShell>
-    </Dialog>
+    </>
   );
 }

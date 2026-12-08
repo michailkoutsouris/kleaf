@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -158,125 +157,125 @@ export function LocationDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell
-        title={location ? t("Edit location") : t("New location")}
-        contentClassName="max-w-3xl"
-      >
-        {/* noValidate: the name reports its own error, in the interface language. */}
-        <form onSubmit={submit} noValidate>
-          <FieldSection title={t("Details")}>
-            <div className="grid gap-4 grid-cols-[minmax(0,1fr)_10rem]">
-              <Field>
-                <FieldLabel htmlFor="location-name">
-                  {t("Name")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  ref={nameRef}
-                  id="location-name"
-                  value={form.name}
-                  placeholder={t("e.g. Central Warehouse")}
-                  onChange={(e) => {
-                    update("name", e.target.value);
-                    if (nameError) setNameError(undefined);
-                  }}
-                  maxLength={200}
-                  aria-required="true"
-                  aria-invalid={nameError ? true : undefined}
-                  aria-describedby={nameError ? "location-name-error" : undefined}
-                />
-                {nameError && <FieldError id="location-name-error">{nameError}</FieldError>}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="location-code">{t("Code")}</FieldLabel>
-                <Input
-                  id="location-code"
-                  value={form.code}
-                  placeholder={t("Auto (e.g. WHS-01)")}
-                  onChange={(e) => update("code", e.target.value)}
-                  maxLength={40}
-                />
-              </Field>
-            </div>
+    <FormDialogShell
+      open={open}
+      onClose={onClose}
+      title={location ? t("Edit location") : t("New location")}
+      size="3xl"
+    >
+      {/* noValidate: the name reports its own error, in the interface language. */}
+      <div>
+        <FieldSection title={t("Details")}>
+          <div className="grid gap-4 grid-cols-[minmax(0,1fr)_10rem]">
             <Field>
-              <FieldLabel htmlFor="location-type">{t("Type")}</FieldLabel>
-              <Select
-                value={form.type}
-                onValueChange={(v) => update("type", v as LocationType)}
-              >
-                <SelectTrigger id="location-type">
-                  <SelectValue placeholder={t("Select type")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {LOCATION_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {t(LOCATION_TYPE_LABELS[type])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            {/* The default is changed by choosing another location, never unset. */}
-            <FieldToggle
-              htmlFor="location-default"
-              label={t("Default location")}
-              description={
-                location?.isDefault
-                  ? t("To change the default, make another location the default.")
-                  : t("New records start at this location.")
-              }
-            >
-              <Switch
-                id="location-default"
-                checked={form.isDefault}
-                onCheckedChange={(checked) => update("isDefault", checked)}
-                disabled={Boolean(location?.isDefault)}
-              />
-            </FieldToggle>
-          </FieldSection>
-
-          <FieldSection title={t("Address")}>
-            <AddressFields
-              idPrefix="location"
-              value={form}
-              onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
-            />
-            <Field>
-              <FieldLabel htmlFor="location-phone">{t("Phone")}</FieldLabel>
+              <FieldLabel htmlFor="location-name">
+                {t("Name")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
               <Input
-                id="location-phone"
-                value={form.phone}
-                placeholder={t("Enter phone number")}
-                onChange={(e) => update("phone", e.target.value)}
+                ref={nameRef}
+                id="location-name"
+                value={form.name}
+                placeholder={t("e.g. Central Warehouse")}
+                onChange={(e) => {
+                  update("name", e.target.value);
+                  if (nameError) setNameError(undefined);
+                }}
+                maxLength={200}
+                aria-required="true"
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? "location-name-error" : undefined}
+              />
+              {nameError && <FieldError id="location-name-error">{nameError}</FieldError>}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="location-code">{t("Code")}</FieldLabel>
+              <Input
+                id="location-code"
+                value={form.code}
+                placeholder={t("Auto (e.g. WHS-01)")}
+                onChange={(e) => update("code", e.target.value)}
                 maxLength={40}
               />
             </Field>
-          </FieldSection>
-
-          <FieldSection title={t("Notes")}>
-            <Textarea
-              id="location-notes"
-              aria-label={t("Notes")}
-              value={form.notes}
-              placeholder={t("Add any internal notes about this location")}
-              onChange={(e) => update("notes", e.target.value)}
-              maxLength={2000}
-              rows={3}
+          </div>
+          <Field>
+            <FieldLabel htmlFor="location-type">{t("Type")}</FieldLabel>
+            <Select
+              value={form.type}
+              onValueChange={(v) => update("type", v as LocationType)}
+            >
+              <SelectTrigger id="location-type">
+                <SelectValue placeholder={t("Select type")} />
+              </SelectTrigger>
+              <SelectContent>
+                {LOCATION_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {t(LOCATION_TYPE_LABELS[type])}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          {/* The default is changed by choosing another location, never unset. */}
+          <FieldToggle
+            htmlFor="location-default"
+            label={t("Default location")}
+            description={
+              location?.isDefault
+                ? t("To change the default, make another location the default.")
+                : t("New records start at this location.")
+            }
+          >
+            <Switch
+              id="location-default"
+              checked={form.isDefault}
+              onCheckedChange={(checked) => update("isDefault", checked)}
+              disabled={Boolean(location?.isDefault)}
             />
-          </FieldSection>
+          </FieldToggle>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" loading={busy}>
-              {location ? <FloppyDiskIcon /> : <PlusIcon />}
-              {location ? t("Save changes") : t("Create location")}
-            </Button>
-          </FormDialogFooter>
-        </form>
-      </FormDialogShell>
-    </Dialog>
+        <FieldSection title={t("Address")}>
+          <AddressFields
+            idPrefix="location"
+            value={form}
+            onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+          />
+          <Field>
+            <FieldLabel htmlFor="location-phone">{t("Phone")}</FieldLabel>
+            <Input
+              id="location-phone"
+              value={form.phone}
+              placeholder={t("Enter phone number")}
+              onChange={(e) => update("phone", e.target.value)}
+              maxLength={40}
+            />
+          </Field>
+        </FieldSection>
+
+        <FieldSection title={t("Notes")}>
+          <Textarea
+            id="location-notes"
+            aria-label={t("Notes")}
+            value={form.notes}
+            placeholder={t("Add any internal notes about this location")}
+            onChange={(e) => update("notes", e.target.value)}
+            maxLength={2000}
+            rows={3}
+          />
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button onClick={submit} type="submit" loading={busy}>
+            {location ? <FloppyDiskIcon /> : <PlusIcon />}
+            {location ? t("Save changes") : t("Create location")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 }

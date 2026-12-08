@@ -313,7 +313,6 @@ const VehicleSalesListingsTable = ({
         open={Boolean(remove.pending)}
         onCancel={remove.cancel}
         title={t("Delete Listing")}
-        description={t("This action cannot be undone.")}
         itemName={remove.pending?.publicId}
         onConfirm={remove.confirm}
         isLoading={remove.deleting}

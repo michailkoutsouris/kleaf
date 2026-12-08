@@ -1,5 +1,4 @@
 import { Fragment, useState, useEffect, useMemo } from "react";
-import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -287,167 +286,167 @@ const ReceiveItemsDialog = ({
     mode === "serial" ? t("Serials (comma-separated)") : t("Lots: number x qty, comma-separated");
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        title={t("Receive Items")}
-        description={order ? [order.id, order.supplierName].filter(Boolean).join(" · ") : undefined}
-      >
-        {isFetchingOrder ? (
-          <SkeletonRegion className="space-y-3 py-2">
-            <Skeleton aria-hidden="true" className="h-8" />
-            <Skeleton aria-hidden="true" className="h-8" />
-            <Skeleton aria-hidden="true" className="h-8" />
-          </SkeletonRegion>
-        ) : loadState === "failed" ? (
-          <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
-        ) : allItemsFullyReceived ? (
-          <EmptyState
-            density="compact"
-            icon={<CheckCircleIcon />}
-            title={t("All items in this order have been fully received.")}
-          />
-        ) : (
-          <div className="grid gap-4">
-            {/* Every line starts at what is still outstanding, so the common
-                receipt (everything arrived) is one press of the primary button. */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-control text-muted-foreground" aria-live="polite">
-                {t("{{units}} to receive now, on {{lines}} of {{total}} lines")
-                  .replace("{{units}}", String(totalToReceive))
-                  .replace("{{lines}}", String(itemsWithQuantity.length))
-                  .replace("{{total}}", String(items.length))}
-              </p>
-              <div className="flex gap-1">
-                <Button type="button" variant="ghost" size="sm" onClick={handleClearAll} disabled={totalToReceive === 0}>
-                  {t("Clear All")}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={handleReceiveAll}>
-                  {t("Receive All Remaining")}
-                </Button>
-              </div>
+    <FormDialogShell
+      open={open}
+      onClose={onClose}
+      size="3xl"
+      title={t("Receive Items")}
+      description={order ? [order.id, order.supplierName].filter(Boolean).join(" · ") : undefined}
+    >
+      {isFetchingOrder ? (
+        <SkeletonRegion className="space-y-3 py-2">
+          <Skeleton aria-hidden="true" className="h-8" />
+          <Skeleton aria-hidden="true" className="h-8" />
+          <Skeleton aria-hidden="true" className="h-8" />
+        </SkeletonRegion>
+      ) : loadState === "failed" ? (
+        <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
+      ) : allItemsFullyReceived ? (
+        <EmptyState
+          density="compact"
+          icon={<CheckCircleIcon />}
+          title={t("All items in this order have been fully received.")}
+        />
+      ) : (
+        <div className="grid gap-4">
+          {/* Every line starts at what is still outstanding, so the common
+              receipt (everything arrived) is one press of the primary button. */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-control text-muted-foreground" aria-live="polite">
+              {t("{{units}} to receive now, on {{lines}} of {{total}} lines")
+                .replace("{{units}}", String(totalToReceive))
+                .replace("{{lines}}", String(itemsWithQuantity.length))
+                .replace("{{total}}", String(items.length))}
+            </p>
+            <div className="flex gap-1">
+              <Button type="button" variant="ghost" size="sm" onClick={handleClearAll} disabled={totalToReceive === 0}>
+                {t("Clear All")}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={handleReceiveAll}>
+                {t("Receive All Remaining")}
+              </Button>
             </div>
+          </div>
 
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("Item")}</TableHead>
-                  <TableHead className="w-20 text-right">{t("Ordered")}</TableHead>
-                  <TableHead className="w-20 text-right">{t("Received")}</TableHead>
-                  <TableHead className="w-20 text-right">{t("Remaining")}</TableHead>
-                  <TableHead className="w-28">{t("To Receive")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => {
-                  const detailOpen = Boolean(item.trackingMode) || notesOpen;
-                  return (
-                    <Fragment key={item.itemId}>
-                      <TableRow className={detailOpen ? "[&>td]:border-b-0" : undefined}>
-                        <TableCell>
-                          <span className="flex min-w-0 items-baseline gap-2">
-                            <span className="truncate font-medium">{item.itemName}</span>
-                            {item.sku ? (
-                              <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.sku}</span>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Item")}</TableHead>
+                <TableHead className="w-20 text-right">{t("Ordered")}</TableHead>
+                <TableHead className="w-20 text-right">{t("Received")}</TableHead>
+                <TableHead className="w-20 text-right">{t("Remaining")}</TableHead>
+                <TableHead className="w-28">{t("To Receive")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item) => {
+                const detailOpen = Boolean(item.trackingMode) || notesOpen;
+                return (
+                  <Fragment key={item.itemId}>
+                    <TableRow className={detailOpen ? "[&>td]:border-b-0" : undefined}>
+                      <TableCell>
+                        <span className="flex min-w-0 items-baseline gap-2">
+                          <span className="truncate font-medium">{item.itemName}</span>
+                          {item.sku ? (
+                            <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.sku}</span>
+                          ) : null}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{item.quantityReceived}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{item.remaining}</TableCell>
+                      <TableCell>
+                        <Input
+                          type="number"
+                          min="0"
+                          max={item.remaining}
+                          value={item.quantityToReceive}
+                          onChange={(e) => handleQuantityChange(item.itemId, Number(e.target.value))}
+                          aria-label={`${t("To Receive")}: ${item.itemName}`}
+                          disabled={item.remaining === 0}
+                        />
+                      </TableCell>
+                    </TableRow>
+                    {detailOpen ? (
+                      // A tracked item needs its serials or lots with the receipt; a line's note is asked for.
+                      <TableRow>
+                        <TableCell colSpan={5} className="pt-0">
+                          <div className="grid gap-2 grid-cols-2">
+                            {item.trackingMode ? (
+                              <Input
+                                aria-label={`${trackingLabel(item.trackingMode)}: ${item.itemName}`}
+                                placeholder={trackingLabel(item.trackingMode)}
+                                value={item.trackingText}
+                                onChange={(e) =>
+                                  setItems((cur) =>
+                                    cur.map((line) =>
+                                      line.itemId === item.itemId ? { ...line, trackingText: e.target.value } : line,
+                                    ),
+                                  )
+                                }
+                              />
                             ) : null}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">{item.quantityReceived}</TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">{item.remaining}</TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min="0"
-                            max={item.remaining}
-                            value={item.quantityToReceive}
-                            onChange={(e) => handleQuantityChange(item.itemId, Number(e.target.value))}
-                            aria-label={`${t("To Receive")}: ${item.itemName}`}
-                            disabled={item.remaining === 0}
-                          />
+                            {notesOpen ? (
+                              <Input
+                                aria-label={`${t("Notes")}: ${item.itemName}`}
+                                placeholder={t("Notes")}
+                                value={item.notes}
+                                onChange={(e) => handleNotesChange(item.itemId, e.target.value)}
+                                maxLength={500}
+                                disabled={item.remaining === 0}
+                              />
+                            ) : null}
+                          </div>
                         </TableCell>
                       </TableRow>
-                      {detailOpen ? (
-                        // A tracked item needs its serials or lots with the receipt; a line's note is asked for.
-                        <TableRow>
-                          <TableCell colSpan={5} className="pt-0">
-                            <div className="grid gap-2 grid-cols-2">
-                              {item.trackingMode ? (
-                                <Input
-                                  aria-label={`${trackingLabel(item.trackingMode)}: ${item.itemName}`}
-                                  placeholder={trackingLabel(item.trackingMode)}
-                                  value={item.trackingText}
-                                  onChange={(e) =>
-                                    setItems((cur) =>
-                                      cur.map((line) =>
-                                        line.itemId === item.itemId ? { ...line, trackingText: e.target.value } : line,
-                                      ),
-                                    )
-                                  }
-                                />
-                              ) : null}
-                              {notesOpen ? (
-                                <Input
-                                  aria-label={`${t("Notes")}: ${item.itemName}`}
-                                  placeholder={t("Notes")}
-                                  value={item.notes}
-                                  onChange={(e) => handleNotesChange(item.itemId, e.target.value)}
-                                  maxLength={500}
-                                  disabled={item.remaining === 0}
-                                />
-                              ) : null}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </TableBody>
+          </Table>
 
-            <FieldToggle
-              htmlFor="receive-line-notes"
-              label={t("Notes per item")}
-              description={t("Add a note to single lines of this receipt.")}
-            >
-              <Switch id="receive-line-notes" checked={notesOpen} onCheckedChange={setNotesOpen} />
-            </FieldToggle>
+          <FieldToggle
+            htmlFor="receive-line-notes"
+            label={t("Notes per item")}
+            description={t("Add a note to single lines of this receipt.")}
+          >
+            <Switch id="receive-line-notes" checked={notesOpen} onCheckedChange={setNotesOpen} />
+          </FieldToggle>
 
-            <Field>
-              <FieldLabel htmlFor="receiptNotes">{t("Receipt Notes")}</FieldLabel>
-              <Textarea
-                id="receiptNotes"
-                value={receiptNotes}
-                onChange={(e) => setReceiptNotes(e.target.value)}
-                placeholder={t("Notes about this receipt (optional)")}
-                maxLength={2000}
-                rows={2}
-              />
-            </Field>
-          </div>
-        )}
+          <Field>
+            <FieldLabel htmlFor="receiptNotes">{t("Receipt Notes")}</FieldLabel>
+            <Textarea
+              id="receiptNotes"
+              value={receiptNotes}
+              onChange={(e) => setReceiptNotes(e.target.value)}
+              placeholder={t("Notes about this receipt (optional)")}
+              maxLength={2000}
+              rows={2}
+            />
+          </Field>
+        </div>
+      )}
 
-        <FormDialogFooter>
-          {/* What the order becomes with this receipt, beside the action that makes it so. */}
-          {loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
-            <Badge className="mr-auto" tone={willCompleteOrder ? "success" : "neutral"} icon={willCompleteOrder ? CheckCircleIcon : null}>
-              {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
-            </Badge>
-          ) : null}
-          <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-            <XIcon />
-            {allItemsFullyReceived ? t("Close") : t("Cancel")}
+      <FormDialogFooter>
+        {/* What the order becomes with this receipt, beside the action that makes it so. */}
+        {loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
+          <Badge className="mr-auto" tone={willCompleteOrder ? "success" : "neutral"} icon={willCompleteOrder ? CheckCircleIcon : null}>
+            {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
+          </Badge>
+        ) : null}
+        <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+          <XIcon />
+          {allItemsFullyReceived ? t("Close") : t("Cancel")}
+        </Button>
+        {!allItemsFullyReceived && (
+          <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
+            <CheckIcon />
+            {t("Receive Items")}
           </Button>
-          {!allItemsFullyReceived && (
-            <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
-              <CheckIcon />
-              {t("Receive Items")}
-            </Button>
-          )}
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+        )}
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 };
 

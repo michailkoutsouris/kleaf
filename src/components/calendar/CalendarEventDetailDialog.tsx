@@ -6,7 +6,7 @@ import { sourceTitle } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose } from "@/components/ui/dialog";
+import { DialogClose } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { PencilSimpleLineIcon, LinkIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -100,61 +100,59 @@ export function CalendarEventDetailDialog({
 
   return (
     <>
-      <Dialog open={Boolean(event) && !confirming} onOpenChange={(next) => !next && onClose()}>
-        <FormDialogShell title={event?.title} contentClassName="max-w-xl" allowDismiss>
-          {event ? (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {event.status ? <Badge tone="neutral" icon={null}>{event.status}</Badge> : null}
-                <Badge tone="neutral" icon={null}>
-                  {event.allDay ? t("All-day") : t("Timed")}
-                </Badge>
-                {event.recurrence ? <Badge tone="neutral" icon={null}>{t("Repeating")}</Badge> : null}
-              </div>
-              <FactList items={facts} />
-              {event.description ? (
-                <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-                  {event.description}
-                </p>
-              ) : null}
+      <FormDialogShell open={Boolean(event) && !confirming} onClose={onClose} title={event?.title} size="xl" allowDismiss>
+        {event ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {event.status ? <Badge tone="neutral" icon={null}>{event.status}</Badge> : null}
+              <Badge tone="neutral" icon={null}>
+                {event.allDay ? t("All-day") : t("Timed")}
+              </Badge>
+              {event.recurrence ? <Badge tone="neutral" icon={null}>{t("Repeating")}</Badge> : null}
             </div>
-          ) : null}
+            <FactList items={facts} />
+            {event.description ? (
+              <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                {event.description}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
-          <FormDialogFooter>
-            {canModifyCustomEvent ? (
-              <Button
-                type="button"
-                variant="danger"
-                className="mr-auto"
-                onClick={() => setConfirming(true)}
-              >
-                <TrashIcon />
-                {t("Delete")}
-              </Button>
-            ) : null}
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                <XIcon />
-                {t("Close")}
-              </Button>
-            </DialogClose>
-            {event?.sourceRoute ? (
-              <Button asChild variant={canModifyCustomEvent ? "outline" : "default"}>
-                <Link to={event.sourceRoute}>
-                  <LinkIcon />
-                  {t("Open Source")}
-                </Link>
-              </Button>
-            ) : null}
-            {canModifyCustomEvent && event ? (
-              <Button type="button" onClick={() => onEdit(event)}>
-                <PencilSimpleLineIcon />
-                {t("Edit")}
-              </Button>
-            ) : null}
-          </FormDialogFooter>
-        </FormDialogShell>
-      </Dialog>
+        <FormDialogFooter>
+          {canModifyCustomEvent ? (
+            <Button
+              type="button"
+              variant="danger"
+              className="mr-auto"
+              onClick={() => setConfirming(true)}
+            >
+              <TrashIcon />
+              {t("Delete")}
+            </Button>
+          ) : null}
+          <DialogClose asChild>
+            <Button type="button" variant="outline">
+              <XIcon />
+              {t("Close")}
+            </Button>
+          </DialogClose>
+          {event?.sourceRoute ? (
+            <Button asChild variant={canModifyCustomEvent ? "outline" : "default"}>
+              <Link to={event.sourceRoute}>
+                <LinkIcon />
+                {t("Open Source")}
+              </Link>
+            </Button>
+          ) : null}
+          {canModifyCustomEvent && event ? (
+            <Button type="button" onClick={() => onEdit(event)}>
+              <PencilSimpleLineIcon />
+              {t("Edit")}
+            </Button>
+          ) : null}
+        </FormDialogFooter>
+      </FormDialogShell>
 
       <DeleteConfirmDialog
         open={confirming}

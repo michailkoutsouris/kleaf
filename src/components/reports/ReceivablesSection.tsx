@@ -16,7 +16,6 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/ui/data-table/data-table-pagination";
 import "@/components/ui/data-table/types";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
-import { Dialog } from "@/components/ui/dialog";
 import {
   DataTableAmountText,
   DataTableNumericText,
@@ -235,9 +234,7 @@ export function ReceivablesSection({
           onRetry={onRetry}
         />
       )}
-      <Dialog open={reminding !== null} onOpenChange={(open) => !open && setReminding(null)}>
-        {reminding ? <PaymentReminderDialog customer={reminding} onClose={() => setReminding(null)} /> : null}
-      </Dialog>
+      {reminding ? <PaymentReminderDialog customer={reminding} onClose={() => setReminding(null)} /> : null}
     </>
   );
 }

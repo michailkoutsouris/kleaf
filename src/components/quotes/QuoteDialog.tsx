@@ -4,11 +4,10 @@ import CustomerDialog from "@/components/customers/CustomerDialog";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
@@ -105,7 +104,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   const [busy, setBusy] = useState(false);
   // Why nothing could be saved, under the first line's fields; cleared as they are filled.
   const [errors, setErrors] = useState<{ catalogItemId?: string; quantity?: string; unitPrice?: string }>({});
-  const formRef = useRef<HTMLDivElement>(null);
+  const fields = useFieldRegistry();
 
   // Editing: listQuotes omits line items, so fetch the full quote to load its
   // lines (without this, editing an existing quote showed an empty line grid).
@@ -256,10 +255,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
         unitPrice: Number(first?.unitPrice) > 0 ? undefined : t("Unit price must be valid"),
       };
       setErrors(refused);
-      const field = refused.catalogItemId ? "catalogItemId" : refused.quantity ? "quantity" : "unitPrice";
-      const target = formRef.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
-      // A picker's field holds its trigger: focus that.
-      (target?.querySelector<HTMLElement>("button, input, textarea") ?? target)?.focus();
+      fields.focusFirstInvalid(refused);
       return;
     }
     setErrors({});
@@ -360,273 +356,267 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   ];
 
   return (
-    <DialogSidecarHost
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
-      }}
-      actions={sidecarActions}
+      onClose={onClose}
+      quickAdd={sidecarActions}
+      size="3xl"
+      title={quote ? t("Edit quote") : t("New quote")}
     >
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        title={quote ? t("Edit quote") : t("New quote")}
-      >
-        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-          resets a value whose option has not loaded yet (the customer, the catalog item).
-          The footer's primary button saves; the shell sends Enter to it. */}
-        <div ref={formRef}>
-          <FieldSection title={t("Details")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="quote-customer">{t("Customer")}</FieldLabel>
-                <Select value={customerId || undefined} onValueChange={setCustomerId}>
-                  <SelectTrigger id="quote-customer">
-                    <SelectValue placeholder={t("Select customer")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {customers.map((c) => (
-                      <SelectItem key={c.publicId} value={c.publicId}>
-                        {customerLabel(c)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <DatePickerField
-                valueType="string"
-                label={t("Valid until")}
-                placeholder={t("Pick a date")}
-                displayFormat={NUMERIC_DATE}
-                value={validUntil}
-                onChange={setValidUntil}
-              />
-              <Field>
-                <FieldLabel htmlFor="quote-language">{t("Document language")}</FieldLabel>
-                <Select value={language} onValueChange={(value) => setLanguage(value as DocumentLanguage)}>
-                  <SelectTrigger id="quote-language">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Items")} stacked>
-            {!hasCatalog ? (
-              <p className="text-control text-muted-foreground">
-                {t("No catalog entries yet. Create them under Products & Services before preparing a quote.")}
-              </p>
-            ) : (
-              <LineItemList>
-                {rows.map((row, index) => {
-                  const cat = row.catalogItemId ? catalogById.get(row.catalogItemId) : undefined;
-                  const moreId = `quote-line-more-${index}`;
-                  // Only the first line reports: a quote needs one complete line, and that is where it starts.
-                  const wrong = (field: keyof typeof errors) => (index === 0 ? errors[field] : undefined);
-                  const invalid = (field: keyof typeof errors) => ({
-                    "data-field": index === 0 ? field : undefined,
-                    "aria-invalid": wrong(field) ? (true as const) : undefined,
-                    "aria-describedby": wrong(field) ? `quote-error-${field}` : undefined,
-                  });
-                  const reason = (field: keyof typeof errors) =>
-                    wrong(field) ? <FieldError id={`quote-error-${field}`}>{wrong(field)}</FieldError> : null;
-                  const clear = (field: keyof typeof errors) => {
-                    if (wrong(field)) setErrors((current) => ({ ...current, [field]: undefined }));
-                  };
-                  return (
-                    <LineItemRow key={index}>
-                      <LineItemFields>
-                        <Field data-field={index === 0 ? "catalogItemId" : undefined}>
-                          <FieldLabel>
-                            {t("Catalog item")} <span className="kleaf-dialog-required">*</span>
-                          </FieldLabel>
-                          <ProductPicker
-                            items={productItems}
-                            value={row.catalogItemId || undefined}
-                            onChange={(v) => {
-                              if (!v) return;
-                              onPickCatalog(index, v);
-                              clear("catalogItemId");
-                              // The item's price comes with it.
-                              if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
-                            }}
-                            allowClear={false}
-                            placeholder={t("Select a catalog item")}
-                            searchPlaceholder={t("Search catalog items...")}
-                            invalid={Boolean(wrong("catalogItemId"))}
-                            describedBy={invalid("catalogItemId")["aria-describedby"]}
-                          />
-                        </Field>
-                        <Field>
-                          <FieldLabel htmlFor={`quote-line-quantity-${index}`}>
-                            {t("Quantity")} <span className="kleaf-dialog-required">*</span>
-                          </FieldLabel>
-                          <Input
-                            id={`quote-line-quantity-${index}`}
-                            type="number"
-                            min="0"
-                            step="any"
-                            value={row.quantity}
-                            onChange={(e) => {
-                              updateRow(index, { quantity: e.target.value });
-                              clear("quantity");
-                            }}
-                            onBlur={(e) => resolveRowPrice(index, row.catalogItemId, Number(e.target.value))}
-                            aria-required="true"
-                            {...invalid("quantity")}
-                          />
-                        </Field>
-                        <Field>
-                          <FieldLabel htmlFor={`quote-line-price-${index}`}>
-                            {t("Unit price")} <span className="kleaf-dialog-required">*</span>
-                          </FieldLabel>
-                          <MoneyInput
-                            id={`quote-line-price-${index}`}
-                            currencyCode={currencyCode}
-                            min="0"
-                            step="any"
-                            value={row.unitPrice}
-                            onChange={(e) => {
-                              updateRow(index, { unitPrice: e.target.value });
-                              clear("unitPrice");
-                            }}
-                            aria-required="true"
-                            {...invalid("unitPrice")}
-                          />
-                        </Field>
-                        <Field>
-                          <FieldLabel htmlFor={`quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
-                          <MoneyInput
-                            id={`quote-line-discount-${index}`}
-                            currencyCode={currencyCode}
-                            min="0"
-                            step="any"
-                            value={row.discountAmount}
-                            onChange={(e) => updateRow(index, { discountAmount: e.target.value })}
-                          />
-                        </Field>
-                        <Field>
-                          <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
-                          <LineItemFigure>{money(lineTotals[index].gross)}</LineItemFigure>
-                        </Field>
-                        <LineItemActions>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={t("Tax group")}
-                            aria-expanded={row.showMore}
-                            aria-controls={moreId}
-                            data-state={row.showMore ? "on" : "off"}
-                            onClick={() => updateRow(index, { showMore: !row.showMore })}
-                          >
-                            <SlidersHorizontalIcon />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="danger"
-                            size="icon-sm"
-                            onClick={() => handleRemoveItem(index)}
-                            aria-label={t("Remove line")}
-                          >
-                            <TrashIcon />
-                          </Button>
-                        </LineItemActions>
-                      </LineItemFields>
-
-                      {/* The line's reasons, together: a column 88px wide cannot hold one. */}
-                      {wrong("catalogItemId") || wrong("quantity") || wrong("unitPrice") ? (
-                        <div className="grid gap-0.5">
-                          {reason("catalogItemId")}
-                          {reason("quantity")}
-                          {reason("unitPrice")}
-                        </div>
-                      ) : null}
-
-                      {/* What the line is taxed with shows without opening it. */}
-                      {cat ? (
-                        <p className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
-                          <span>
-                            {cat.costPrice != null
-                              ? `${t("Purchase cost")}: ${money(cat.costPrice)}`
-                              : t("No purchase cost recorded")}
-                          </span>
-                          <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))}</span>
-                        </p>
-                      ) : null}
-
-                      <CollapsibleRegion open={row.showMore}>
-                        <div id={moreId} className="grid gap-3 grid-cols-2">
-                          <Field>
-                            <FieldLabel htmlFor={`quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
-                            <TaxGroupSelect
-                              id={`quote-line-tax-group-${index}`}
-                              value={row.taxGroupId}
-                              onChange={(taxGroupId) => updateRow(index, { taxGroupId })}
-                              inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}
-                            />
-                          </Field>
-                        </div>
-                      </CollapsibleRegion>
-                    </LineItemRow>
-                  );
-                })}
-              </LineItemList>
-            )}
-
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!hasCatalog}
-                onClick={() => setRows((cur) => [...cur, { ...emptyLine }])}
-              >
-                <PlusIcon />
-                {t("Add line")}
-              </Button>
-              {hasCatalog ? (
-                <LineItemTotals>
-                  <LineItemTotalRow label={t("Subtotal")} value={money(subtotal)} />
-                  <LineItemTotalRow label={t("Tax")} value={money(vatTotal)} />
-                  <LineItemTotalRow total label={t("Total")} value={money(total)} />
-                </LineItemTotals>
-              ) : null}
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Notes")}>
+      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+        resets a value whose option has not loaded yet (the customer, the catalog item).
+        The footer's primary button saves; the shell sends Enter to it. */}
+      <div>
+        <FieldSection title={t("Details")}>
+          <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="quote-notes" className="sr-only">{t("Notes")}</FieldLabel>
-              <Textarea
-                id="quote-notes"
-                value={notes}
-                placeholder={t("Optional")}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={2}
-                maxLength={2000}
-              />
+              <FieldLabel htmlFor="quote-customer">{t("Customer")}</FieldLabel>
+              <Select value={customerId || undefined} onValueChange={setCustomerId}>
+                <SelectTrigger id="quote-customer">
+                  <SelectValue placeholder={t("Select customer")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {customers.map((c) => (
+                    <SelectItem key={c.publicId} value={c.publicId}>
+                      {customerLabel(c)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
-          </FieldSection>
+            <DatePickerField
+              valueType="string"
+              label={t("Valid until")}
+              placeholder={t("Pick a date")}
+              displayFormat={NUMERIC_DATE}
+              value={validUntil}
+              onChange={setValidUntil}
+            />
+            <Field>
+              <FieldLabel htmlFor="quote-language">{t("Document language")}</FieldLabel>
+              <Select value={language} onValueChange={(value) => setLanguage(value as DocumentLanguage)}>
+                <SelectTrigger id="quote-language">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              <XIcon />
-              {t("Cancel")}
+        <FieldSection title={t("Items")} stacked>
+          {!hasCatalog ? (
+            <p className="text-control text-muted-foreground">
+              {t("No catalog entries yet. Create them under Products & Services before preparing a quote.")}
+            </p>
+          ) : (
+            <LineItemList>
+              {rows.map((row, index) => {
+                const cat = row.catalogItemId ? catalogById.get(row.catalogItemId) : undefined;
+                const moreId = `quote-line-more-${index}`;
+                // Only the first line reports: a quote needs one complete line, and that is where it starts.
+                const wrong = (field: keyof typeof errors) => (index === 0 ? errors[field] : undefined);
+                const invalid = (field: keyof typeof errors) => ({
+                  "aria-invalid": wrong(field) ? (true as const) : undefined,
+                  "aria-describedby": wrong(field) ? `quote-error-${field}` : undefined,
+                });
+                const reason = (field: keyof typeof errors) =>
+                  wrong(field) ? <FieldError id={`quote-error-${field}`}>{wrong(field)}</FieldError> : null;
+                const clear = (field: keyof typeof errors) => {
+                  if (wrong(field)) setErrors((current) => ({ ...current, [field]: undefined }));
+                };
+                return (
+                  <LineItemRow key={index}>
+                    <LineItemFields>
+                      <Field name={index === 0 ? "catalogItemId" : undefined}>
+                        <FieldLabel>
+                          {t("Catalog item")} <span className="kleaf-dialog-required">*</span>
+                        </FieldLabel>
+                        <ProductPicker
+                          items={productItems}
+                          value={row.catalogItemId || undefined}
+                          onChange={(v) => {
+                            if (!v) return;
+                            onPickCatalog(index, v);
+                            clear("catalogItemId");
+                            // The item's price comes with it.
+                            if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
+                          }}
+                          allowClear={false}
+                          placeholder={t("Select a catalog item")}
+                          searchPlaceholder={t("Search catalog items...")}
+                          invalid={Boolean(wrong("catalogItemId"))}
+                          describedBy={invalid("catalogItemId")["aria-describedby"]}
+                        />
+                      </Field>
+                      <Field name={index === 0 ? "quantity" : undefined}>
+                        <FieldLabel htmlFor={`quote-line-quantity-${index}`}>
+                          {t("Quantity")} <span className="kleaf-dialog-required">*</span>
+                        </FieldLabel>
+                        <Input
+                          id={`quote-line-quantity-${index}`}
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={row.quantity}
+                          onChange={(e) => {
+                            updateRow(index, { quantity: e.target.value });
+                            clear("quantity");
+                          }}
+                          onBlur={(e) => resolveRowPrice(index, row.catalogItemId, Number(e.target.value))}
+                          aria-required="true"
+                          {...invalid("quantity")}
+                        />
+                      </Field>
+                      <Field name={index === 0 ? "unitPrice" : undefined}>
+                        <FieldLabel htmlFor={`quote-line-price-${index}`}>
+                          {t("Unit price")} <span className="kleaf-dialog-required">*</span>
+                        </FieldLabel>
+                        <MoneyInput
+                          id={`quote-line-price-${index}`}
+                          currencyCode={currencyCode}
+                          min="0"
+                          step="any"
+                          value={row.unitPrice}
+                          onChange={(e) => {
+                            updateRow(index, { unitPrice: e.target.value });
+                            clear("unitPrice");
+                          }}
+                          aria-required="true"
+                          {...invalid("unitPrice")}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={`quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                        <MoneyInput
+                          id={`quote-line-discount-${index}`}
+                          currencyCode={currencyCode}
+                          min="0"
+                          step="any"
+                          value={row.discountAmount}
+                          onChange={(e) => updateRow(index, { discountAmount: e.target.value })}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
+                        <LineItemFigure>{money(lineTotals[index].gross)}</LineItemFigure>
+                      </Field>
+                      <LineItemActions>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t("Tax group")}
+                          aria-expanded={row.showMore}
+                          aria-controls={moreId}
+                          data-state={row.showMore ? "on" : "off"}
+                          onClick={() => updateRow(index, { showMore: !row.showMore })}
+                        >
+                          <SlidersHorizontalIcon />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="icon-sm"
+                          onClick={() => handleRemoveItem(index)}
+                          aria-label={t("Remove line")}
+                        >
+                          <TrashIcon />
+                        </Button>
+                      </LineItemActions>
+                    </LineItemFields>
+
+                    {/* The line's reasons, together: a column 88px wide cannot hold one. */}
+                    {wrong("catalogItemId") || wrong("quantity") || wrong("unitPrice") ? (
+                      <div className="grid gap-0.5">
+                        {reason("catalogItemId")}
+                        {reason("quantity")}
+                        {reason("unitPrice")}
+                      </div>
+                    ) : null}
+
+                    {/* What the line is taxed with shows without opening it. */}
+                    {cat ? (
+                      <p className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
+                        <span>
+                          {cat.costPrice != null
+                            ? `${t("Purchase cost")}: ${money(cat.costPrice)}`
+                            : t("No purchase cost recorded")}
+                        </span>
+                        <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))}</span>
+                      </p>
+                    ) : null}
+
+                    <CollapsibleRegion open={row.showMore}>
+                      <div id={moreId} className="grid gap-3 grid-cols-2">
+                        <Field>
+                          <FieldLabel htmlFor={`quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                          <TaxGroupSelect
+                            id={`quote-line-tax-group-${index}`}
+                            value={row.taxGroupId}
+                            onChange={(taxGroupId) => updateRow(index, { taxGroupId })}
+                            inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}
+                          />
+                        </Field>
+                      </div>
+                    </CollapsibleRegion>
+                  </LineItemRow>
+                );
+              })}
+            </LineItemList>
+          )}
+
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!hasCatalog}
+              onClick={() => setRows((cur) => [...cur, { ...emptyLine }])}
+            >
+              <PlusIcon />
+              {t("Add line")}
             </Button>
-            <Button type="button" onClick={() => void submit()} loading={busy}>
-              {quote ? <FloppyDiskIcon /> : <PlusIcon />}
-              {quote ? t("Save changes") : t("Create quote")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+            {hasCatalog ? (
+              <LineItemTotals>
+                <LineItemTotalRow label={t("Subtotal")} value={money(subtotal)} />
+                <LineItemTotalRow label={t("Tax")} value={money(vatTotal)} />
+                <LineItemTotalRow total label={t("Total")} value={money(total)} />
+              </LineItemTotals>
+            ) : null}
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Notes")}>
+          <Field>
+            <FieldLabel htmlFor="quote-notes" className="sr-only">{t("Notes")}</FieldLabel>
+            <Textarea
+              id="quote-notes"
+              value={notes}
+              placeholder={t("Optional")}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              maxLength={2000}
+            />
+          </Field>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void submit()} loading={busy}>
+            {quote ? <FloppyDiskIcon /> : <PlusIcon />}
+            {quote ? t("Save changes") : t("Create quote")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 }

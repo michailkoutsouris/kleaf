@@ -399,7 +399,7 @@
 
   /* A dialog's footer is pinned to the bottom of its scroller: a control
      scrolled into view stops above it, ring and all. */
-  :is([data-kleaf-dialog-content], [data-dialog-scroll]):has([data-dialog-footer]) {
+  :is(.kleaf-dialog-surface, .kleaf-dialog-surface [data-vertical-scroll-viewport]):has([data-dialog-footer]) {
     scroll-padding-bottom: calc(var(--control-h) + 1.75rem + 2px + var(--focus-room));
   }
 
@@ -961,13 +961,6 @@
     }
   }
 
-  [data-kleaf-dialog-content="true"] {
-    border-color: hsl(var(--border-strong));
-    background: hsl(var(--card));
-    color: hsl(var(--foreground));
-    box-shadow: var(--shadow-soft-xl);
-  }
-
   /* A key shown beside what it triggers (Kbd): the "/" on a search, the command palette's footer. */
   .kleaf-key-hint {
     display: inline-flex;
@@ -1003,10 +996,10 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Every modal's card: Dialog, AlertDialog, the force-action dialog and a
-     sidecar pane look the same. */
+  /* Every modal's card: a dialog, a confirmation and a sidecar pane look the same. */
   .kleaf-dialog-surface {
-    @apply rounded-xl border-hairline border-border-strong bg-card text-foreground shadow-xl;
+    @apply rounded-xl border-hairline border-border-strong bg-card text-foreground;
+    box-shadow: var(--shadow-soft-xl);
   }
 
   /* The one floating surface: popover, menu, context menu, select list,
@@ -1269,7 +1262,17 @@
   }
 }
 
-/* The dim behind every modal surface. */
+/* The dim behind every modal surface: a dim and a light blur, so the page
+   reads as set back but stays legible; deeper in the dark theme. */
+.kleaf-overlay {
+  background-color: hsl(var(--overlay) / 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.dark .kleaf-overlay {
+  background-color: hsl(var(--overlay) / 0.7);
+}
+
 .kleaf-overlay[data-state="open"] {
   animation: kleaf-page-fade var(--dur-med) var(--ease-out);
 }
@@ -1562,17 +1565,8 @@ a:hover .kleaf-animated-plus-mark {
   right: 0.875rem;
 }
 
-[data-kleaf-dialog-content]:has(> .kleaf-dialog-dismiss) > :is([data-dialog-header], h2) {
+.kleaf-dialog-surface:has(> .kleaf-dialog-dismiss) > [data-dialog-header] {
   padding-inline-end: calc(var(--control-h) + 0.5rem);
-}
-
-[data-kleaf-dialog-content] [cmdk-input-wrapper] {
-  padding-inline-end: calc(var(--control-h) + 1.25rem);
-}
-
-[data-kleaf-dialog-content]:has(> [cmdk-root]) > .kleaf-dialog-dismiss {
-  top: 0.375rem;
-  right: 0.375rem;
 }
 
 .kleaf-command-glide > [cmdk-list-sizer] {

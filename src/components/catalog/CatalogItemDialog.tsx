@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Input } from "@/components/ui/input";
@@ -13,8 +12,7 @@ import {
   FieldHint,
   FieldLabel,
   FieldSection,
-  FieldToggle,
-} from "@/components/ui/field";
+  FieldToggle, useFieldRegistry } from "@/components/ui/field";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -115,6 +113,7 @@ const CatalogItemDialog = ({
   onClose,
   onSubmit,
 }: CatalogItemDialogProps) => {
+  const fields = useFieldRegistry();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings } = useTaxSettings();
   const { toast } = useToast();
@@ -128,7 +127,6 @@ const CatalogItemDialog = ({
   const [locationId, setLocationId] = useState("");
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ customName?: string; defaultPrice?: string }>({});
-  const bodyRef = useRef<HTMLDivElement>(null);
   // The owner decides the item type; a template or classification code only suggests it.
   const [itemType, setItemType] = useState<ProductServiceItemType>("product");
   const isManagedFromInventory = Boolean(item?.managedFromInventory);
@@ -249,9 +247,7 @@ const CatalogItemDialog = ({
     };
     setErrors(refused);
     if (refused.customName || refused.defaultPrice) {
-      bodyRef.current
-        ?.querySelector<HTMLElement>(refused.customName ? "#customName" : "#defaultPrice")
-        ?.focus();
+      fields.focus(refused.customName ? "customName" : "defaultPrice");
       return;
     }
 
@@ -380,230 +376,223 @@ const CatalogItemDialog = ({
   ];
 
   return (
-    <DialogSidecarHost
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) {
-          onClose();
-        }
-      }}
-      actions={sidecarActions}
+      onClose={onClose}
+      quickAdd={sidecarActions}
+      size="3xl"
+      title={headerTitle}
     >
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        title={headerTitle}
-      >
-        {/* Not a <form>: the sections below hold their own buttons and fields
-            that save on their own; the shell wires Enter to the footer. */}
-        <div ref={bodyRef}>
-          <FieldSection title={t("Details")}>
-            {isManagedFromInventory ? (
-              <p className="text-sm text-muted-foreground">
-                {t("Managed from Inventory")}. {t("Edit name, price, unit, and active state from the linked inventory item instead.")}
-              </p>
-            ) : null}
-
-            <Field>
-              <FieldLabel htmlFor="customName">{t("Display name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
-              <Input
-                id="customName"
-                value={formState.customName}
-                onChange={(event) =>
-                  handleInputChange("customName", event.target.value)
-                }
-                placeholder={t("How this item appears in your catalog")}
-                maxLength={255}
-                disabled={isManagedFromInventory}
-                aria-required="true"
-                aria-invalid={errors.customName ? true : undefined}
-                aria-describedby={errors.customName ? "customName-error" : undefined}
-              />
-              {errors.customName && <FieldError id="customName-error">{errors.customName}</FieldError>}
-            </Field>
-
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="itemType">{t("Item type")}</FieldLabel>
-                <Select
-                  value={itemType}
-                  onValueChange={(value: ProductServiceItemType) => setItemType(value)}
-                  disabled={isManagedFromInventory}
-                >
-                  <SelectTrigger id="itemType">
-                    <SelectValue placeholder={t("Select item type")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="product">{t("Product")}</SelectItem>
-                    <SelectItem value="service">{t("Service")}</SelectItem>
-                    <SelectItem value="bundle">{t("Bundle")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="unitLabel">{t("Unit label")}</FieldLabel>
-                <Select
-                  value={formState.unitLabel}
-                  onValueChange={(value) => handleInputChange("unitLabel", value)}
-                  disabled={isManagedFromInventory}
-                >
-                  <SelectTrigger id="unitLabel">
-                    <SelectValue placeholder={t("Select unit")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {unitOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.labelKey === option.value
-                          ? option.labelKey
-                          : t(option.labelKey)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="defaultPrice">{t("Default price")}</FieldLabel>
-                <MoneyInput
-                  id="defaultPrice"
-                  currencyCode={organizationCurrency}
-                  min="0"
-                  step="0.01"
-                  value={formState.defaultPrice}
-                  onChange={(event) =>
-                    handleInputChange("defaultPrice", event.target.value)
-                  }
-                  disabled={isManagedFromInventory}
-                  aria-invalid={errors.defaultPrice ? true : undefined}
-                  aria-describedby={errors.defaultPrice ? "defaultPrice-error" : undefined}
-                />
-                {errors.defaultPrice && <FieldError id="defaultPrice-error">{errors.defaultPrice}</FieldError>}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
-                <TaxGroupSelect
-                  id="taxGroupId"
-                  value={formState.taxGroupId || taxSettings.defaultTaxGroup || ""}
-                  onChange={(value) => handleInputChange("taxGroupId", value)}
-                  disabled={isManagedFromInventory}
-                />
-              </Field>
-            </div>
-
-            <LocationSelect
-              value={locationId}
-              onChange={setLocationId}
-              id="catalog-item-location"
-              disabled={isManagedFromInventory}
-              showQuickAdd={false}
-            />
-
-            <Field>
-              <FieldLabel htmlFor="notes">{t("Notes / description")}</FieldLabel>
-              <Textarea
-                id="notes"
-                value={formState.notes}
-                onChange={(event) => handleInputChange("notes", event.target.value)}
-                placeholder={t("Optional notes that appear when selecting the item")}
-                maxLength={2000}
-                rows={3}
-                disabled={isManagedFromInventory}
-              />
-            </Field>
-          </FieldSection>
-
-          {isManualCreate ? (
-            <FieldSection
-              title={t("Classification")}
-              description={t("Provide the AADE category information for this manual entry.")}
-            >
-              <CatalogManualTemplateFields
-                state={manualState}
-                onChange={handleManualChange}
-                variant="essential"
-              />
-              <CatalogManualTemplateFields
-                state={manualState}
-                onChange={handleManualChange}
-                variant="advanced"
-              />
-            </FieldSection>
-          ) : classificationFacts.length > 0 ? (
-            <FieldSection title={t("Classification")}>
-              <FactList items={classificationFacts} />
-            </FieldSection>
+      {/* Not a <form>: the sections below hold their own buttons and fields
+          that save on their own; the shell wires Enter to the footer. */}
+      <div>
+        <FieldSection title={t("Details")}>
+          {isManagedFromInventory ? (
+            <p className="text-sm text-muted-foreground">
+              {t("Managed from Inventory")}. {t("Edit name, price, unit, and active state from the linked inventory item instead.")}
+            </p>
           ) : null}
 
-          {showProduction ? (
-            <FieldSection title={t("Production")}>
-              <FieldToggle
-                htmlFor="isMadeInHouse"
-                label={t("Made in house")}
-                description={t("Enable this if sales should consume inventory components instead of finished stock.")}
-              >
-                <Switch
-                  id="isMadeInHouse"
-                  checked={isMadeInHouse}
-                  onCheckedChange={setIsMadeInHouse}
-                />
-              </FieldToggle>
-              {!isMadeInHouse ? null : mode === "create" ? (
-                <FieldHint>
-                  {t("Save this catalog item first, then return here to link the inventory components it consumes.")}
-                </FieldHint>
-              ) : item ? (
-                <ProductComponentsManager key={listsVersion} product={item} />
-              ) : null}
-            </FieldSection>
-          ) : null}
-
-          {showBundleItems && item ? (
-            <FieldSection
-              title={t("Bundle items")}
-              description={t("Changes here are saved right away.")}
-            >
-              <ProductBundleManager product={item} />
-            </FieldSection>
-          ) : null}
-
-          {showSuppliers && item ? (
-            <FieldSection
-              title={t("Suppliers")}
-              description={t("Changes here are saved right away.")}
-            >
-              <ProductSuppliersManager key={listsVersion} product={item} />
-            </FieldSection>
-          ) : null}
-
-          <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button
-              type="button"
-              onClick={handleSubmit}
-              loading={isSubmitting}
-              disabled={
-                isManagedFromInventory ||
-                (mode === "create" && !template && !manualMode)
+          <Field name="customName">
+            <FieldLabel htmlFor="customName">{t("Display name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+            <Input
+              id="customName"
+              value={formState.customName}
+              onChange={(event) =>
+                handleInputChange("customName", event.target.value)
               }
+              placeholder={t("How this item appears in your catalog")}
+              maxLength={255}
+              disabled={isManagedFromInventory}
+              aria-required="true"
+              aria-invalid={errors.customName ? true : undefined}
+              aria-describedby={errors.customName ? "customName-error" : undefined}
+            />
+            {errors.customName && <FieldError id="customName-error">{errors.customName}</FieldError>}
+          </Field>
+
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="itemType">{t("Item type")}</FieldLabel>
+              <Select
+                value={itemType}
+                onValueChange={(value: ProductServiceItemType) => setItemType(value)}
+                disabled={isManagedFromInventory}
+              >
+                <SelectTrigger id="itemType">
+                  <SelectValue placeholder={t("Select item type")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="product">{t("Product")}</SelectItem>
+                  <SelectItem value="service">{t("Service")}</SelectItem>
+                  <SelectItem value="bundle">{t("Bundle")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="unitLabel">{t("Unit label")}</FieldLabel>
+              <Select
+                value={formState.unitLabel}
+                onValueChange={(value) => handleInputChange("unitLabel", value)}
+                disabled={isManagedFromInventory}
+              >
+                <SelectTrigger id="unitLabel">
+                  <SelectValue placeholder={t("Select unit")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {unitOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.labelKey === option.value
+                        ? option.labelKey
+                        : t(option.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="defaultPrice">
+              <FieldLabel htmlFor="defaultPrice">{t("Default price")}</FieldLabel>
+              <MoneyInput
+                id="defaultPrice"
+                currencyCode={organizationCurrency}
+                min="0"
+                step="0.01"
+                value={formState.defaultPrice}
+                onChange={(event) =>
+                  handleInputChange("defaultPrice", event.target.value)
+                }
+                disabled={isManagedFromInventory}
+                aria-invalid={errors.defaultPrice ? true : undefined}
+                aria-describedby={errors.defaultPrice ? "defaultPrice-error" : undefined}
+              />
+              {errors.defaultPrice && <FieldError id="defaultPrice-error">{errors.defaultPrice}</FieldError>}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
+              <TaxGroupSelect
+                id="taxGroupId"
+                value={formState.taxGroupId || taxSettings.defaultTaxGroup || ""}
+                onChange={(value) => handleInputChange("taxGroupId", value)}
+                disabled={isManagedFromInventory}
+              />
+            </Field>
+          </div>
+
+          <LocationSelect
+            value={locationId}
+            onChange={setLocationId}
+            id="catalog-item-location"
+            disabled={isManagedFromInventory}
+            showQuickAdd={false}
+          />
+
+          <Field>
+            <FieldLabel htmlFor="notes">{t("Notes / description")}</FieldLabel>
+            <Textarea
+              id="notes"
+              value={formState.notes}
+              onChange={(event) => handleInputChange("notes", event.target.value)}
+              placeholder={t("Optional notes that appear when selecting the item")}
+              maxLength={2000}
+              rows={3}
+              disabled={isManagedFromInventory}
+            />
+          </Field>
+        </FieldSection>
+
+        {isManualCreate ? (
+          <FieldSection
+            title={t("Classification")}
+            description={t("Provide the AADE category information for this manual entry.")}
+          >
+            <CatalogManualTemplateFields
+              state={manualState}
+              onChange={handleManualChange}
+              variant="essential"
+            />
+            <CatalogManualTemplateFields
+              state={manualState}
+              onChange={handleManualChange}
+              variant="advanced"
+            />
+          </FieldSection>
+        ) : classificationFacts.length > 0 ? (
+          <FieldSection title={t("Classification")}>
+            <FactList items={classificationFacts} />
+          </FieldSection>
+        ) : null}
+
+        {showProduction ? (
+          <FieldSection title={t("Production")}>
+            <FieldToggle
+              htmlFor="isMadeInHouse"
+              label={t("Made in house")}
+              description={t("Enable this if sales should consume inventory components instead of finished stock.")}
             >
-              {mode === "create" ? <PlusIcon /> : <FloppyDiskIcon />}
-              {mode === "create"
-                ? t("Add Catalog Item")
-                : t("Update Catalog Item")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+              <Switch
+                id="isMadeInHouse"
+                checked={isMadeInHouse}
+                onCheckedChange={setIsMadeInHouse}
+              />
+            </FieldToggle>
+            {!isMadeInHouse ? null : mode === "create" ? (
+              <FieldHint>
+                {t("Save this catalog item first, then return here to link the inventory components it consumes.")}
+              </FieldHint>
+            ) : item ? (
+              <ProductComponentsManager key={listsVersion} product={item} />
+            ) : null}
+          </FieldSection>
+        ) : null}
+
+        {showBundleItems && item ? (
+          <FieldSection
+            title={t("Bundle items")}
+            description={t("Changes here are saved right away.")}
+          >
+            <ProductBundleManager product={item} />
+          </FieldSection>
+        ) : null}
+
+        {showSuppliers && item ? (
+          <FieldSection
+            title={t("Suppliers")}
+            description={t("Changes here are saved right away.")}
+          >
+            <ProductSuppliersManager key={listsVersion} product={item} />
+          </FieldSection>
+        ) : null}
+
+        <FormDialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button
+            type="submit"
+            onClick={handleSubmit}
+            loading={isSubmitting}
+            disabled={
+              isManagedFromInventory ||
+              (mode === "create" && !template && !manualMode)
+            }
+          >
+            {mode === "create" ? <PlusIcon /> : <FloppyDiskIcon />}
+            {mode === "create"
+              ? t("Add Catalog Item")
+              : t("Update Catalog Item")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

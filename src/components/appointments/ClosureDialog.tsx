@@ -6,12 +6,12 @@ import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { DialogSidecarHost, type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { LocationDialog } from "@/components/locations/LocationDialog";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -62,6 +62,7 @@ export default function ClosureDialog({
   initialPersonnelId,
   initialLocationId,
 }: Props) {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const [personnelId, setPersonnelId] = useState("");
   const [locationId, setLocationId] = useState("");
@@ -78,7 +79,6 @@ export default function ClosureDialog({
   const [deleteOpen, setDeleteOpen] = useState(false);
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<Partial<Record<"staff" | "location" | "start" | "end", string>>>({});
-  const bodyRef = useRef<HTMLDivElement>(null);
   const clearError = (key: keyof typeof errors) =>
     setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
@@ -145,7 +145,7 @@ export default function ClosureDialog({
     setErrors(refused);
     const firstRefused = (["staff", "location", "start", "end"] as const).find((key) => refused[key]);
     if (firstRefused || !startAt || !endAt) {
-      bodyRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"] button`)?.focus();
+      fields.focus(firstRefused);
       return;
     }
 
@@ -255,116 +255,116 @@ export default function ClosureDialog({
 
   return (
     <>
-      <DialogSidecarHost open={open && !deleteOpen} onOpenChange={(next) => !next && onClose()} actions={sidecarActions}>
-        <FormDialogShell
-          title={closure ? t("Edit closure") : t("Add closure")}
-          contentClassName="max-w-3xl"
-        >
-          {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
-          <div ref={bodyRef}>
-            <FieldSection title={t("Closure")}>
-              <div className="grid gap-4 grid-cols-2">
-                <Field data-field="staff" data-field-invalid={errors.staff ? "true" : undefined}>
-                  <FieldLabel>
-                    {t("Staff member")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <EntityPicker
-                    options={personnelOptions}
-                    value={personnelId || undefined}
-                    onChange={changePersonnel}
-                    placeholder={t("Pick a staff member")}
-                    searchPlaceholder={t("Search personnel")}
-                    emptyLabel={t("No personnel found")}
-                    allowClear={false}
-                  />
-                  {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
-                </Field>
-                <div data-field="location" data-field-invalid={errors.location ? "true" : undefined} className="grid gap-1.5">
-                  <LocationSelect
-                    value={locationId}
-                    onChange={(value) => {
-                      setLocationId(value);
-                      clearError("location");
-                    }}
-                    showQuickAdd
-                  />
-                  {errors.location ? <FieldError>{errors.location}</FieldError> : null}
-                </div>
-              </div>
-            </FieldSection>
-
-            <FieldSection title={t("When")}>
-              <div className="grid gap-4 grid-cols-2">
-                <div data-field="start" data-field-invalid={errors.start ? "true" : undefined} className="grid gap-1.5">
-                  <DateTimePickerField
-                    label={t("Start Time")}
-                    required
-                    value={startAt}
-                    onChange={(value) => {
-                      setStartAt(value);
-                      clearError("start");
-                    }}
-                    placeholder={t("Pick date & time")}
-                  />
-                  {errors.start ? <FieldError>{errors.start}</FieldError> : null}
-                </div>
-                <div data-field="end" data-field-invalid={errors.end ? "true" : undefined} className="grid gap-1.5">
-                  <DateTimePickerField
-                    label={t("End Time")}
-                    required
-                    value={endAt}
-                    onChange={(value) => {
-                      setEndAt(value);
-                      clearError("end");
-                    }}
-                    placeholder={t("Pick date & time")}
-                  />
-                  {errors.end ? <FieldError>{errors.end}</FieldError> : null}
-                </div>
-              </div>
-              <Field>
-                <FieldLabel htmlFor="appointment-closure-notes">{t("Notes")}</FieldLabel>
-                <Textarea
-                  id="appointment-closure-notes"
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  rows={3}
-                  maxLength={2000}
-                  placeholder={t("Optional closure notes")}
+      <FormDialogShell fields={fields}
+        open={open && !deleteOpen}
+        onClose={onClose}
+        quickAdd={sidecarActions}
+        title={closure ? t("Edit closure") : t("Add closure")}
+        size="3xl"
+      >
+        {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
+        <div>
+          <FieldSection title={t("Closure")}>
+            <div className="grid gap-4 grid-cols-2">
+              <Field name="staff" invalid={Boolean(errors.staff)}>
+                <FieldLabel>
+                  {t("Staff member")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                <EntityPicker
+                  options={personnelOptions}
+                  value={personnelId || undefined}
+                  onChange={changePersonnel}
+                  placeholder={t("Pick a staff member")}
+                  searchPlaceholder={t("Search personnel")}
+                  emptyLabel={t("No personnel found")}
+                  allowClear={false}
                 />
+                {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
               </Field>
-            </FieldSection>
+              <Field name="location" invalid={Boolean(errors.location)}>
+                <LocationSelect
+                  value={locationId}
+                  onChange={(value) => {
+                    setLocationId(value);
+                    clearError("location");
+                  }}
+                  showQuickAdd
+                />
+                {errors.location ? <FieldError>{errors.location}</FieldError> : null}
+              </Field>
+            </div>
+          </FieldSection>
 
-            <FormDialogFooter>
-              {closure ? (
-                <Button
-                  type="button"
-                  variant="danger"
-                  className="mr-auto"
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <TrashIcon />
-                  {t("Delete")}
-                </Button>
-              ) : null}
-              <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                <XIcon />
-                {t("Cancel")}
+          <FieldSection title={t("When")}>
+            <div className="grid gap-4 grid-cols-2">
+              <Field name="start" invalid={Boolean(errors.start)}>
+                <DateTimePickerField
+                  label={t("Start Time")}
+                  required
+                  value={startAt}
+                  onChange={(value) => {
+                    setStartAt(value);
+                    clearError("start");
+                  }}
+                  placeholder={t("Pick date & time")}
+                />
+                {errors.start ? <FieldError>{errors.start}</FieldError> : null}
+              </Field>
+              <Field name="end" invalid={Boolean(errors.end)}>
+                <DateTimePickerField
+                  label={t("End Time")}
+                  required
+                  value={endAt}
+                  onChange={(value) => {
+                    setEndAt(value);
+                    clearError("end");
+                  }}
+                  placeholder={t("Pick date & time")}
+                />
+                {errors.end ? <FieldError>{errors.end}</FieldError> : null}
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="appointment-closure-notes">{t("Notes")}</FieldLabel>
+              <Textarea
+                id="appointment-closure-notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                rows={3}
+                maxLength={2000}
+                placeholder={t("Optional closure notes")}
+              />
+            </Field>
+          </FieldSection>
+
+          <FormDialogFooter>
+            {closure ? (
+              <Button
+                type="button"
+                variant="danger"
+                className="mr-auto"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <TrashIcon />
+                {t("Delete")}
               </Button>
-              <Button type="button" onClick={() => void submit()} loading={submitting}>
-                <FloppyDiskIcon />
-                {t("Save")}
-              </Button>
-            </FormDialogFooter>
-          </div>
-        </FormDialogShell>
-      </DialogSidecarHost>
+            ) : null}
+            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+              <XIcon />
+              {t("Cancel")}
+            </Button>
+            <Button type="submit" onClick={() => void submit()} loading={submitting}>
+              <FloppyDiskIcon />
+              {t("Save")}
+            </Button>
+          </FormDialogFooter>
+        </div>
+      </FormDialogShell>
 
       <DeleteConfirmDialog
         open={deleteOpen}
         onCancel={() => setDeleteOpen(false)}
         title={t("Delete closure?")}
-        description={t("This action cannot be undone.")}
         itemName={notes || t("Closure")}
         onConfirm={() => void remove()}
         isLoading={deleting}

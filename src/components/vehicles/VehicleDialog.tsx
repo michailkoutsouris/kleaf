@@ -6,10 +6,9 @@ import { LocationDialog } from "@/components/locations/LocationDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -99,6 +98,7 @@ const VehicleDialog = ({
   onSaved,
   defaultOwnership,
 }: VehicleDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const isEdit = Boolean(vehicle);
   const [submitting, setSubmitting] = useState(false);
@@ -263,7 +263,7 @@ const VehicleDialog = ({
     setErrors(refused);
     const firstInvalid = (Object.keys(FIELD_IDS) as VehicleField[]).find((field) => refused[field]);
     if (firstInvalid) {
-      document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+      fields.focus(firstInvalid);
       return;
     }
     const validation = validateInput(vehicleSchema, {
@@ -390,323 +390,315 @@ const VehicleDialog = ({
   );
 
   return (
-    <DialogSidecarHost
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      actions={sidecarActions}
-    >
-      <FormDialogShell contentClassName="max-w-3xl" title={isEdit ? t("Edit Vehicle") : t("Add Vehicle")}>
-        {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
-            resets a value whose option has not loaded yet (the location). The footer's primary
-            button saves; the shell sends Enter to it. */}
-        <div>
-          <FieldSection title={t("Vehicle")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor={FIELD_IDS.make}>
-                  {t("Make")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <EntityPicker
-                  id={FIELD_IDS.make}
-                  {...errorProps("make")}
-                  options={makeOptions}
-                  value={make || undefined}
-                  onChange={(next) => {
-                    setMake(next ?? "");
-                    clearError("make");
-                    // The model chosen for another make may not exist for this one.
-                    if (next !== make) setModel("");
+    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Vehicle") : t("Add Vehicle")}>
+      {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
+          resets a value whose option has not loaded yet (the location). The footer's primary
+          button saves; the shell sends Enter to it. */}
+      <div>
+        <FieldSection title={t("Vehicle")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="make">
+              <FieldLabel htmlFor={FIELD_IDS.make}>
+                {t("Make")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <EntityPicker
+                id={FIELD_IDS.make}
+                {...errorProps("make")}
+                options={makeOptions}
+                value={make || undefined}
+                onChange={(next) => {
+                  setMake(next ?? "");
+                  clearError("make");
+                  // The model chosen for another make may not exist for this one.
+                  if (next !== make) setModel("");
+                }}
+                placeholder={t("Pick a make")}
+                searchPlaceholder={t("Search makes")}
+                emptyLabel={t("No matches")}
+                allowClear={false}
+              />
+              {fieldError("make")}
+            </Field>
+            <Field name="model">
+              <FieldLabel htmlFor={FIELD_IDS.model}>
+                {t("Model")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              {isOtherMake ? (
+                <Input
+                  id={FIELD_IDS.model}
+                  value={model}
+                  onChange={(event) => {
+                    setModel(event.target.value);
+                    clearError("model");
                   }}
-                  placeholder={t("Pick a make")}
-                  searchPlaceholder={t("Search makes")}
+                  placeholder={t("Model")}
+                  maxLength={100}
+                  aria-required="true"
+                  aria-invalid={errors.model ? true : undefined}
+                  aria-describedby={errors.model ? `${FIELD_IDS.model}-error` : undefined}
+                />
+              ) : (
+                <EntityPicker
+                  id={FIELD_IDS.model}
+                  {...errorProps("model")}
+                  options={modelOptions}
+                  value={model || undefined}
+                  onChange={(next) => {
+                    setModel(next ?? "");
+                    clearError("model");
+                  }}
+                  placeholder={!make ? t("Pick a make first") : t("Pick a model")}
+                  searchPlaceholder={t("Search models")}
                   emptyLabel={t("No matches")}
+                  disabled={!make}
                   allowClear={false}
                 />
-                {fieldError("make")}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={FIELD_IDS.model}>
-                  {t("Model")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                {isOtherMake ? (
-                  <Input
-                    id={FIELD_IDS.model}
-                    value={model}
-                    onChange={(event) => {
-                      setModel(event.target.value);
-                      clearError("model");
-                    }}
-                    placeholder={t("Model")}
-                    maxLength={100}
-                    aria-required="true"
-                    aria-invalid={errors.model ? true : undefined}
-                    aria-describedby={errors.model ? `${FIELD_IDS.model}-error` : undefined}
-                  />
-                ) : (
-                  <EntityPicker
-                    id={FIELD_IDS.model}
-                    {...errorProps("model")}
-                    options={modelOptions}
-                    value={model || undefined}
-                    onChange={(next) => {
-                      setModel(next ?? "");
-                      clearError("model");
-                    }}
-                    placeholder={!make ? t("Pick a make first") : t("Pick a model")}
-                    searchPlaceholder={t("Search models")}
-                    emptyLabel={t("No matches")}
-                    disabled={!make}
-                    allowClear={false}
-                  />
-                )}
-                {fieldError("model")}
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="vehicle-plate">{t("License Plate")}</FieldLabel>
-                <Input
-                  id="vehicle-plate"
-                  value={licensePlate}
-                  onChange={(event) => setLicensePlate(event.target.value.toUpperCase())}
-                  placeholder={t("ABC-1234")}
-                  maxLength={15}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-year">{t("Year")}</FieldLabel>
-                {optionalSelect(
-                  "vehicle-year",
-                  year,
-                  setYear,
-                  VEHICLE_YEAR_OPTIONS.map((option) => ({ value: String(option), label: String(option) })),
-                )}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-color">{t("Color")}</FieldLabel>
-                <EntityPicker
-                  id="vehicle-color"
-                  options={colorOptions}
-                  value={color || undefined}
-                  onChange={(next) => setColor(next ?? "")}
-                  placeholder={t("Select")}
-                  searchPlaceholder={t("Search...")}
-                  emptyLabel={t("No matches")}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <Field>
-                <FieldLabel htmlFor="vehicle-vin">{t("VIN")}</FieldLabel>
-                <Input
-                  id="vehicle-vin"
-                  value={vin}
-                  onChange={(event) => setVin(event.target.value.toUpperCase())}
-                  placeholder={t("17 characters")}
-                  maxLength={17}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-mileage">{t("Mileage")}</FieldLabel>
-                <Input
-                  id="vehicle-mileage"
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
-                  value={mileage}
-                  onChange={(event) => setMileage(event.target.value)}
-                />
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Owner")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="vehicle-ownership">{t("Ownership")}</FieldLabel>
-                <Select
-                  value={ownership}
-                  onValueChange={(value) => {
-                    setOwnership(value as VehicleOwnership);
-                    clearError("customerId");
-                  }}
-                >
-                  <SelectTrigger id="vehicle-ownership">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {VEHICLE_OWNERSHIP_VALUES.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(VEHICLE_OWNERSHIP_LABELS[value])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              {ownership === "customer" ? (
-                <Field>
-                  <FieldLabel htmlFor={FIELD_IDS.customerId}>
-                    {t("Customer")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <EntityPicker
-                    id={FIELD_IDS.customerId}
-                    {...errorProps("customerId")}
-                    options={customerOptions}
-                    value={customerId || undefined}
-                    onChange={(next) => {
-                      setCustomerId(next ?? "");
-                      clearError("customerId");
-                    }}
-                    placeholder={t("Pick a customer")}
-                    searchPlaceholder={t("Search customers")}
-                    emptyLabel={t("No customers found")}
-                  />
-                  {fieldError("customerId")}
-                </Field>
-              ) : null}
-            </div>
-            <LocationSelect value={locationId} onChange={setLocationId} id="vehicle-location" showQuickAdd={false} />
-          </FieldSection>
-
-          <FieldSection title={t("Specifications")}>
-            <div className="grid gap-4 grid-cols-3">
-              <Field>
-                <FieldLabel htmlFor="vehicle-fuel">{t("Fuel Type")}</FieldLabel>
-                {optionalSelect(
-                  "vehicle-fuel",
-                  fuelType,
-                  (value) => setFuelType(value as VehicleFuelType | ""),
-                  VEHICLE_FUEL_TYPE_VALUES.map((value) => ({ value, label: t(VEHICLE_FUEL_LABELS[value]) })),
-                )}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-transmission">{t("Transmission")}</FieldLabel>
-                {optionalSelect(
-                  "vehicle-transmission",
-                  transmission,
-                  (value) => setTransmission(value as VehicleTransmission | ""),
-                  VEHICLE_TRANSMISSION_VALUES.map((value) => ({ value, label: t(VEHICLE_TRANSMISSION_LABELS[value]) })),
-                )}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-body">{t("Body Type")}</FieldLabel>
-                {optionalSelect(
-                  "vehicle-body",
-                  bodyType,
-                  setBodyType,
-                  VEHICLE_BODY_TYPES.map((value) => ({ value, label: t(VEHICLE_BODY_TYPE_LABELS[value]) })),
-                )}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-engine-cc">{t("Engine Size (cc)")}</FieldLabel>
-                <Input
-                  id="vehicle-engine-cc"
-                  type="number"
-                  inputMode="numeric"
-                  value={engineSizeCc}
-                  onChange={(event) => setEngineSizeCc(event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-engine-kw">{t("Engine Power (kW)")}</FieldLabel>
-                <Input
-                  id="vehicle-engine-kw"
-                  type="number"
-                  inputMode="numeric"
-                  value={enginePowerKw}
-                  onChange={(event) => setEnginePowerKw(event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="vehicle-drive">{t("Drive Type")}</FieldLabel>
-                {optionalSelect(
-                  "vehicle-drive",
-                  driveType,
-                  setDriveType,
-                  VEHICLE_DRIVE_TYPES.map((value) => ({ value, label: t(VEHICLE_DRIVE_TYPE_LABELS[value]) })),
-                )}
-              </Field>
-            </div>
+              )}
+              {fieldError("model")}
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="vehicle-trim">{t("Trim")}</FieldLabel>
+              <FieldLabel htmlFor="vehicle-plate">{t("License Plate")}</FieldLabel>
               <Input
-                id="vehicle-trim"
-                value={trim}
-                onChange={(event) => setTrim(event.target.value)}
-                placeholder="GT-Line, RS, …"
-                maxLength={100}
+                id="vehicle-plate"
+                value={licensePlate}
+                onChange={(event) => setLicensePlate(event.target.value.toUpperCase())}
+                placeholder={t("ABC-1234")}
+                maxLength={15}
               />
             </Field>
-          </FieldSection>
-
-          <FieldSection title={t("Service Intervals")}>
-            <div className="grid gap-4 grid-cols-2">
-              <DatePickerField
-                valueType="string"
-                label={t("Next Service Due")}
-                value={nextServiceDueDate}
-                onChange={setNextServiceDueDate}
-                placeholder={t("Pick a date")}
+            <Field>
+              <FieldLabel htmlFor="vehicle-year">{t("Year")}</FieldLabel>
+              {optionalSelect(
+                "vehicle-year",
+                year,
+                setYear,
+                VEHICLE_YEAR_OPTIONS.map((option) => ({ value: String(option), label: String(option) })),
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="vehicle-color">{t("Color")}</FieldLabel>
+              <EntityPicker
+                id="vehicle-color"
+                options={colorOptions}
+                value={color || undefined}
+                onChange={(next) => setColor(next ?? "")}
+                placeholder={t("Select")}
+                searchPlaceholder={t("Search...")}
+                emptyLabel={t("No matches")}
               />
-              <Field>
-                <FieldLabel htmlFor="vehicle-next-service-mileage">{t("Next Service Mileage")}</FieldLabel>
-                <Input
-                  id="vehicle-next-service-mileage"
-                  type="number"
-                  inputMode="numeric"
-                  value={nextServiceDueMileage}
-                  onChange={(event) => setNextServiceDueMileage(event.target.value)}
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Field>
+              <FieldLabel htmlFor="vehicle-vin">{t("VIN")}</FieldLabel>
+              <Input
+                id="vehicle-vin"
+                value={vin}
+                onChange={(event) => setVin(event.target.value.toUpperCase())}
+                placeholder={t("17 characters")}
+                maxLength={17}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="vehicle-mileage">{t("Mileage")}</FieldLabel>
+              <Input
+                id="vehicle-mileage"
+                type="number"
+                inputMode="numeric"
+                min="0"
+                value={mileage}
+                onChange={(event) => setMileage(event.target.value)}
+              />
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Owner")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="vehicle-ownership">{t("Ownership")}</FieldLabel>
+              <Select
+                value={ownership}
+                onValueChange={(value) => {
+                  setOwnership(value as VehicleOwnership);
+                  clearError("customerId");
+                }}
+              >
+                <SelectTrigger id="vehicle-ownership">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {VEHICLE_OWNERSHIP_VALUES.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(VEHICLE_OWNERSHIP_LABELS[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            {ownership === "customer" ? (
+              <Field name="customerId">
+                <FieldLabel htmlFor={FIELD_IDS.customerId}>
+                  {t("Customer")} <span className="kleaf-dialog-required">*</span>
+                </FieldLabel>
+                <EntityPicker
+                  id={FIELD_IDS.customerId}
+                  {...errorProps("customerId")}
+                  options={customerOptions}
+                  value={customerId || undefined}
+                  onChange={(next) => {
+                    setCustomerId(next ?? "");
+                    clearError("customerId");
+                  }}
+                  placeholder={t("Pick a customer")}
+                  searchPlaceholder={t("Search customers")}
+                  emptyLabel={t("No customers found")}
                 />
+                {fieldError("customerId")}
               </Field>
-              <DatePickerField
-                valueType="string"
-                label={t("MOT / KTEO Due")}
-                value={motDueDate}
-                onChange={setMotDueDate}
-                placeholder={t("Pick a date")}
-              />
-              <DatePickerField
-                valueType="string"
-                label={t("Insurance Expiry")}
-                value={insuranceExpiryDate}
-                onChange={setInsuranceExpiryDate}
-                placeholder={t("Pick a date")}
-              />
-              <DatePickerField
-                valueType="string"
-                label={t("First Registration")}
-                value={firstRegistrationDate}
-                onChange={setFirstRegistrationDate}
-                placeholder={t("Pick a date")}
-              />
-            </div>
-          </FieldSection>
+            ) : null}
+          </div>
+          <LocationSelect value={locationId} onChange={setLocationId} id="vehicle-location" showQuickAdd={false} />
+        </FieldSection>
 
-          <FieldSection title={t("Notes")}>
-            <Textarea
-              aria-label={t("Notes")}
-              rows={3}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              maxLength={2000}
+        <FieldSection title={t("Specifications")}>
+          <div className="grid gap-4 grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor="vehicle-fuel">{t("Fuel Type")}</FieldLabel>
+              {optionalSelect(
+                "vehicle-fuel",
+                fuelType,
+                (value) => setFuelType(value as VehicleFuelType | ""),
+                VEHICLE_FUEL_TYPE_VALUES.map((value) => ({ value, label: t(VEHICLE_FUEL_LABELS[value]) })),
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="vehicle-transmission">{t("Transmission")}</FieldLabel>
+              {optionalSelect(
+                "vehicle-transmission",
+                transmission,
+                (value) => setTransmission(value as VehicleTransmission | ""),
+                VEHICLE_TRANSMISSION_VALUES.map((value) => ({ value, label: t(VEHICLE_TRANSMISSION_LABELS[value]) })),
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="vehicle-body">{t("Body Type")}</FieldLabel>
+              {optionalSelect(
+                "vehicle-body",
+                bodyType,
+                setBodyType,
+                VEHICLE_BODY_TYPES.map((value) => ({ value, label: t(VEHICLE_BODY_TYPE_LABELS[value]) })),
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="vehicle-engine-cc">{t("Engine Size (cc)")}</FieldLabel>
+              <Input
+                id="vehicle-engine-cc"
+                type="number"
+                inputMode="numeric"
+                value={engineSizeCc}
+                onChange={(event) => setEngineSizeCc(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="vehicle-engine-kw">{t("Engine Power (kW)")}</FieldLabel>
+              <Input
+                id="vehicle-engine-kw"
+                type="number"
+                inputMode="numeric"
+                value={enginePowerKw}
+                onChange={(event) => setEnginePowerKw(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="vehicle-drive">{t("Drive Type")}</FieldLabel>
+              {optionalSelect(
+                "vehicle-drive",
+                driveType,
+                setDriveType,
+                VEHICLE_DRIVE_TYPES.map((value) => ({ value, label: t(VEHICLE_DRIVE_TYPE_LABELS[value]) })),
+              )}
+            </Field>
+          </div>
+          <Field>
+            <FieldLabel htmlFor="vehicle-trim">{t("Trim")}</FieldLabel>
+            <Input
+              id="vehicle-trim"
+              value={trim}
+              onChange={(event) => setTrim(event.target.value)}
+              placeholder="GT-Line, RS, …"
+              maxLength={100}
             />
-          </FieldSection>
+          </Field>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void onSubmit()} loading={submitting}>
-              {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
-              {isEdit ? t("Update Vehicle") : t("Add Vehicle")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+        <FieldSection title={t("Service Intervals")}>
+          <div className="grid gap-4 grid-cols-2">
+            <DatePickerField
+              valueType="string"
+              label={t("Next Service Due")}
+              value={nextServiceDueDate}
+              onChange={setNextServiceDueDate}
+              placeholder={t("Pick a date")}
+            />
+            <Field>
+              <FieldLabel htmlFor="vehicle-next-service-mileage">{t("Next Service Mileage")}</FieldLabel>
+              <Input
+                id="vehicle-next-service-mileage"
+                type="number"
+                inputMode="numeric"
+                value={nextServiceDueMileage}
+                onChange={(event) => setNextServiceDueMileage(event.target.value)}
+              />
+            </Field>
+            <DatePickerField
+              valueType="string"
+              label={t("MOT / KTEO Due")}
+              value={motDueDate}
+              onChange={setMotDueDate}
+              placeholder={t("Pick a date")}
+            />
+            <DatePickerField
+              valueType="string"
+              label={t("Insurance Expiry")}
+              value={insuranceExpiryDate}
+              onChange={setInsuranceExpiryDate}
+              placeholder={t("Pick a date")}
+            />
+            <DatePickerField
+              valueType="string"
+              label={t("First Registration")}
+              value={firstRegistrationDate}
+              onChange={setFirstRegistrationDate}
+              placeholder={t("Pick a date")}
+            />
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Notes")}>
+          <Textarea
+            aria-label={t("Notes")}
+            rows={3}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            maxLength={2000}
+          />
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEdit ? t("Update Vehicle") : t("Add Vehicle")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 

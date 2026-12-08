@@ -50,9 +50,6 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import {
-  Dialog,
-} from "@/components/ui/dialog";
-import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
@@ -422,32 +419,27 @@ const CustomersTable = ({
         entityId={deleteDialog.customerId ?? undefined}
       />
 
-      <Dialog
+      <FormDialogShell
         open={historyCustomer !== null}
-        onOpenChange={(open) => {
-          if (!open) setHistoryCustomer(null);
-        }}
+        onClose={() => setHistoryCustomer(null)}
+        size="3xl"
+        title={t("Purchase History")}
+        description={historyCustomer?.full_name}
       >
-        <FormDialogShell
-          contentClassName="max-w-3xl"
-          title={t("Purchase History")}
-          description={historyCustomer?.full_name}
-        >
-          {historyCustomer ? (
-            <PurchaseHistory customerId={historyCustomer.id} />
-          ) : null}
-          <FormDialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setHistoryCustomer(null)}
-            >
-              <XIcon />
-              {t("Close")}
-            </Button>
-          </FormDialogFooter>
-        </FormDialogShell>
-      </Dialog>
+        {historyCustomer ? (
+          <PurchaseHistory customerId={historyCustomer.id} />
+        ) : null}
+        <FormDialogFooter className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setHistoryCustomer(null)}
+          >
+            <XIcon />
+            {t("Close")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
     </>
   );
 };

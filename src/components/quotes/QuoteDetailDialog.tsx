@@ -7,7 +7,6 @@ import { noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import {
@@ -93,25 +92,19 @@ export function QuoteDetailDialog({
 
   if (!quote || !view) {
     return (
-      <DialogSidecarHost
-        open={open}
-        onOpenChange={(o) => (!o ? onClose() : undefined)}
-        actions={[]}
-      >
-        <FormDialogShell sensitive contentClassName="max-w-3xl" allowDismiss>
-          <div className="space-y-3" aria-busy="true">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-2/3" />
-          </div>
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              <XIcon />
-              {t("Close")}
-            </Button>
-          </FormDialogFooter>
-        </FormDialogShell>
-      </DialogSidecarHost>
+      <FormDialogShell open={open} onClose={onClose} sensitive size="3xl" allowDismiss>
+        <div className="space-y-3" aria-busy="true">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-2/3" />
+        </div>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            <XIcon />
+            {t("Close")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
     );
   }
 
@@ -130,117 +123,111 @@ export function QuoteDetailDialog({
   ];
 
   return (
-    <DialogSidecarHost
-      open={open}
-      onOpenChange={(o) => (!o ? onClose() : undefined)}
-      actions={actions}
+    <FormDialogShell open={open} onClose={onClose} quickAdd={actions} sensitive
+      size="3xl"
+      allowDismiss
+      title={
+        <span className="inline-flex items-center gap-2">
+          {view.id}
+          <Badge tone={QUOTE_STATUS_VARIANT[status]}>
+            {t(QUOTE_STATUS_LABELS[status])}
+          </Badge>
+        </span>
+      }
+      description={view.customerName ?? t("No customer")}
     >
-      <FormDialogShell sensitive
-        contentClassName="max-w-3xl"
-        allowDismiss
-        title={
-          <span className="inline-flex items-center gap-2">
-            {view.id}
-            <Badge tone={QUOTE_STATUS_VARIANT[status]}>
-              {t(QUOTE_STATUS_LABELS[status])}
-            </Badge>
-          </span>
-        }
-        description={view.customerName ?? t("No customer")}
-      >
-        <div>
-          {/* The validity notice it was issued with, as its PDF and printout carry it. */}
-          {view.notice ? (
-            <p className="mb-4 rounded-md border-hairline border-border bg-fill-sunken px-3 py-2 text-center text-control font-medium">
-              {noticeText(view.notice, language)}
-            </p>
-          ) : null}
+      <div>
+        {/* The validity notice it was issued with, as its PDF and printout carry it. */}
+        {view.notice ? (
+          <p className="mb-4 rounded-md border-hairline border-border bg-fill-sunken px-3 py-2 text-center text-control font-medium">
+            {noticeText(view.notice, language)}
+          </p>
+        ) : null}
 
-          <FieldSection title={t("Details")}>
-            <FactList
-              items={[
-                { label: t("Customer"), value: view.customerName ?? t("No customer") },
-                ...(customerEmail ? [{ label: t("Email"), value: customerEmail }] : []),
-                ...(view.issueDate ? [{ label: t("Issue date"), value: formatDate(view.issueDate) }] : []),
-                { label: t("Valid until"), value: view.validUntil ? formatDate(view.validUntil) : "—" },
-                ...(view.acceptedSalePublicId
-                  ? [{ label: t("Converted to sale"), value: <span className="font-mono">{view.acceptedSalePublicId}</span> }]
-                  : []),
-              ]}
-            />
+        <FieldSection title={t("Details")}>
+          <FactList
+            items={[
+              { label: t("Customer"), value: view.customerName ?? t("No customer") },
+              ...(customerEmail ? [{ label: t("Email"), value: customerEmail }] : []),
+              ...(view.issueDate ? [{ label: t("Issue date"), value: formatDate(view.issueDate) }] : []),
+              { label: t("Valid until"), value: view.validUntil ? formatDate(view.validUntil) : "—" },
+              ...(view.acceptedSalePublicId
+                ? [{ label: t("Converted to sale"), value: <span className="font-mono">{view.acceptedSalePublicId}</span> }]
+                : []),
+            ]}
+          />
+        </FieldSection>
+
+        <FieldSection title={t("Items")} stacked>
+          {items.length > 0 ? (
+            <div className="kleaf-inset-list overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("Product")}</TableHead>
+                    <TableHead className="text-right">{t("Quantity")}</TableHead>
+                    <TableHead className="text-right">{t("Unit price")}</TableHead>
+                    <TableHead className="text-right">{t("Discount")}</TableHead>
+                    <TableHead className="text-right">{t("Line total")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items.map((item, index) => {
+                    const taxes = printedTaxes(item.taxes, language).label;
+                    return (
+                      <TableRow key={item.id ?? index}>
+                        <TableCell>
+                          <span className="font-medium">{item.name}</span>
+                          {taxes ? <span className="text-muted-foreground"> · {taxes}</span> : null}
+                        </TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">{item.quantity}</TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">
+                          {item.discountAmount ? `−${money(item.discountAmount)}` : "—"}
+                        </TableCell>
+                        <TableCell className="text-right font-mono font-medium tabular-nums">{money(item.lineTotal)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          ) : full === undefined ? (
+            <div className="space-y-2" aria-busy="true">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+            </div>
+          ) : (
+            <p className="text-control text-muted-foreground">{t("No items on this quote.")}</p>
+          )}
+
+          <LineItemTotals>
+            <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
+            {view.discountAmount ? <LineItemTotalRow label={t("Discount")} value={`−${money(view.discountAmount)}`} /> : null}
+            <LineItemTotalRow label={t("VAT")} value={money(view.vatAmount)} />
+            <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
+          </LineItemTotals>
+        </FieldSection>
+
+        {view.notes ? (
+          <FieldSection title={t("Notes")}>
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
           </FieldSection>
+        ) : null}
 
-          <FieldSection title={t("Items")} stacked>
-            {items.length > 0 ? (
-              <div className="kleaf-inset-list overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Product")}</TableHead>
-                      <TableHead className="text-right">{t("Quantity")}</TableHead>
-                      <TableHead className="text-right">{t("Unit price")}</TableHead>
-                      <TableHead className="text-right">{t("Discount")}</TableHead>
-                      <TableHead className="text-right">{t("Line total")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {items.map((item, index) => {
-                      const taxes = printedTaxes(item.taxes, language).label;
-                      return (
-                        <TableRow key={item.id ?? index}>
-                          <TableCell>
-                            <span className="font-medium">{item.name}</span>
-                            {taxes ? <span className="text-muted-foreground"> · {taxes}</span> : null}
-                          </TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">{item.quantity}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">
-                            {item.discountAmount ? `−${money(item.discountAmount)}` : "—"}
-                          </TableCell>
-                          <TableCell className="text-right font-mono font-medium tabular-nums">{money(item.lineTotal)}</TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : full === undefined ? (
-              <div className="space-y-2" aria-busy="true">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-3/4" />
-              </div>
-            ) : (
-              <p className="text-control text-muted-foreground">{t("No items on this quote.")}</p>
-            )}
-
-            <LineItemTotals>
-              <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
-              {view.discountAmount ? <LineItemTotalRow label={t("Discount")} value={`−${money(view.discountAmount)}`} /> : null}
-              <LineItemTotalRow label={t("VAT")} value={money(view.vatAmount)} />
-              <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
-            </LineItemTotals>
+        {full ? (
+          <FieldSection title={t("For the customer")}>
+            <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} titles={settings?.documentTitles} />
           </FieldSection>
+        ) : null}
+      </div>
 
-          {view.notes ? (
-            <FieldSection title={t("Notes")}>
-              <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
-            </FieldSection>
-          ) : null}
-
-          {full ? (
-            <FieldSection title={t("For the customer")}>
-              <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} titles={settings?.documentTitles} />
-            </FieldSection>
-          ) : null}
-        </div>
-
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <XIcon />
-            {t("Close")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
-    </DialogSidecarHost>
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          <XIcon />
+          {t("Close")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }

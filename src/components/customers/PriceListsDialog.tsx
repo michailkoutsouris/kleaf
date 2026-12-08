@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -164,192 +163,192 @@ export function PriceListsDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { setEditor(null); onClose(); } }}>
-      <FormDialogShell
-        title={editor ? (editor.id ? t("Edit price list") : t("New price list")) : t("Price lists")}
-        description={t("Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.")}
-        contentClassName="max-w-2xl"
-      >
-        {editor ? (
-          <div className="space-y-4">
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="pls-name">
-                  {t("Name")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="pls-name"
-                  value={editor.name}
-                  onChange={(e) => patch({ name: e.target.value })}
-                  placeholder={t("e.g. Wholesale")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="pls-adjust">{t("Adjustment %")}</FieldLabel>
-                <Input
-                  id="pls-adjust"
-                  type="number"
-                  min={-100}
-                  max={1000}
-                  step="0.1"
-                  value={editor.adjustmentPercent}
-                  onChange={(e) => patch({ adjustmentPercent: e.target.value })}
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t("Applied to items without a tier below. −10 means 10% discount.")}
-                </p>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="pls-tax-included">{t("Prices include tax")}</FieldLabel>
-                <Switch
-                  id="pls-tax-included"
-                  checked={editor.pricesIncludeTax}
-                  onCheckedChange={(checked) => patch({ pricesIncludeTax: checked })}
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t("Turn off for a list whose prices are before tax, such as a wholesale list.")}
-                </p>
-              </Field>
-            </div>
-
-            <div className="space-y-2">
-              <FieldLabel className="mx-[var(--radius-md)]">{t("Item price tiers")}</FieldLabel>
-              {editor.tiers.map((row, index) => (
-                <div key={index} className="grid grid-cols-[1fr_92px_120px_auto] items-end gap-2">
-                  <ProductPicker
-                    aria-label={t("Catalog item")}
-                    items={productItems}
-                    value={row.catalogItemId || undefined}
-                    onChange={(v) => v && patchTier(index, { catalogItemId: v })}
-                    allowClear={false}
-                    placeholder={t("Select a catalog item")}
-                    searchPlaceholder={t("Search catalog items...")}
-                  />
-                  <Input
-                    type="number"
-                    min={1}
-                    step="1"
-                    value={row.minQuantity}
-                    onChange={(e) => patchTier(index, { minQuantity: e.target.value })}
-                    aria-label={t("From quantity")}
-                    placeholder={t("Qty ≥")}
-                  />
-                  <MoneyInput
-                    value={row.unitPrice}
-                    onChange={(e) => patchTier(index, { unitPrice: e.target.value })}
-                    aria-label={t("Unit price")}
-                  />
-                  <DataTableIconActionButton
-                    type="button"
-                    tone="danger"
-                    onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
-                    aria-label={t("Remove line")}
-                  >
-                    <TrashIcon />
-                  </DataTableIconActionButton>
-                </div>
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  patch({
-                    tiers: [
-                      ...editor.tiers,
-                      { catalogItemId: "", minQuantity: "1", unitPrice: "" },
-                    ],
-                  })
-                }
-              >
-                <PlusIcon className="mr-1" />
-                {t("Add tier")}
-              </Button>
-            </div>
-
+    <FormDialogShell
+      open={open}
+      onClose={() => { setEditor(null); onClose(); }}
+      title={editor ? (editor.id ? t("Edit price list") : t("New price list")) : t("Price lists")}
+      description={t("Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.")}
+      size="2xl"
+    >
+      {editor ? (
+        <div className="space-y-4">
+          <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="pls-notes">{t("Notes")}</FieldLabel>
-              <Textarea
-                id="pls-notes"
-                rows={2}
-                value={editor.notes}
-                onChange={(e) => patch({ notes: e.target.value })}
+              <FieldLabel htmlFor="pls-name">
+                {t("Name")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="pls-name"
+                value={editor.name}
+                onChange={(e) => patch({ name: e.target.value })}
+                placeholder={t("e.g. Wholesale")}
               />
             </Field>
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {lists.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">
-                {t("No price lists yet. Create one and assign it to customers.")}
+            <Field>
+              <FieldLabel htmlFor="pls-adjust">{t("Adjustment %")}</FieldLabel>
+              <Input
+                id="pls-adjust"
+                type="number"
+                min={-100}
+                max={1000}
+                step="0.1"
+                value={editor.adjustmentPercent}
+                onChange={(e) => patch({ adjustmentPercent: e.target.value })}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("Applied to items without a tier below. −10 means 10% discount.")}
               </p>
-            ) : (
-              <ul className="divide-y">
-                {lists.map((list) => (
-                  <li key={list.id} className="flex items-center gap-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{list.name}</p>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {list.adjustmentPercent ? `${list.adjustmentPercent > 0 ? "+" : ""}${list.adjustmentPercent}%` : t("No adjustment")}
-                        {" · "}
-                        {list.pricesIncludeTax ? t("Tax included") : t("Tax excluded")}
-                        {" · "}
-                        {list.items.length} {t("tiers")}
-                        {list.items.length > 0
-                          ? ` (${[...new Set(list.items.map((i) => catalogName(i.catalogItemId)))].slice(0, 3).join(", ")})`
-                          : ""}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <DataTableIconActionButton
-                        type="button"
-                        onClick={() => openEditor(list)}
-                        aria-label={t("Edit price list")}
-                        title={t("Edit price list")}
-                      >
-                        <PencilIcon />
-                      </DataTableIconActionButton>
-                      <DataTableIconActionButton
-                        type="button"
-                        tone="danger"
-                        onClick={() => onDelete(list)}
-                        aria-label={t("Delete price list")}
-                        title={t("Delete price list")}
-                      >
-                        <TrashIcon />
-                      </DataTableIconActionButton>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="pls-tax-included">{t("Prices include tax")}</FieldLabel>
+              <Switch
+                id="pls-tax-included"
+                checked={editor.pricesIncludeTax}
+                onCheckedChange={(checked) => patch({ pricesIncludeTax: checked })}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("Turn off for a list whose prices are before tax, such as a wholesale list.")}
+              </p>
+            </Field>
           </div>
-        )}
-        <FormDialogFooter>
-          {editor ? (
-            <>
-              <Button variant="outline" onClick={() => setEditor(null)} disabled={busy}>
-                <ArrowLeftIcon />
-                {t("Back")}
-              </Button>
-              <Button onClick={onSave} disabled={busy || !editorValid}>
-                {editor.id ? <FloppyDiskIcon /> : <PlusIcon />}
-                {editor.id ? t("Update price list") : t("Create price list")}
-              </Button>
-            </>
+
+          <div className="space-y-2">
+            <FieldLabel className="mx-[var(--radius-md)]">{t("Item price tiers")}</FieldLabel>
+            {editor.tiers.map((row, index) => (
+              <div key={index} className="grid grid-cols-[1fr_92px_120px_auto] items-end gap-2">
+                <ProductPicker
+                  aria-label={t("Catalog item")}
+                  items={productItems}
+                  value={row.catalogItemId || undefined}
+                  onChange={(v) => v && patchTier(index, { catalogItemId: v })}
+                  allowClear={false}
+                  placeholder={t("Select a catalog item")}
+                  searchPlaceholder={t("Search catalog items...")}
+                />
+                <Input
+                  type="number"
+                  min={1}
+                  step="1"
+                  value={row.minQuantity}
+                  onChange={(e) => patchTier(index, { minQuantity: e.target.value })}
+                  aria-label={t("From quantity")}
+                  placeholder={t("Qty ≥")}
+                />
+                <MoneyInput
+                  value={row.unitPrice}
+                  onChange={(e) => patchTier(index, { unitPrice: e.target.value })}
+                  aria-label={t("Unit price")}
+                />
+                <DataTableIconActionButton
+                  type="button"
+                  tone="danger"
+                  onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
+                  aria-label={t("Remove line")}
+                >
+                  <TrashIcon />
+                </DataTableIconActionButton>
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                patch({
+                  tiers: [
+                    ...editor.tiers,
+                    { catalogItemId: "", minQuantity: "1", unitPrice: "" },
+                  ],
+                })
+              }
+            >
+              <PlusIcon className="mr-1" />
+              {t("Add tier")}
+            </Button>
+          </div>
+
+          <Field>
+            <FieldLabel htmlFor="pls-notes">{t("Notes")}</FieldLabel>
+            <Textarea
+              id="pls-notes"
+              rows={2}
+              value={editor.notes}
+              onChange={(e) => patch({ notes: e.target.value })}
+            />
+          </Field>
+        </div>
+      ) : (
+        <div className="space-y-1">
+          {lists.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">
+              {t("No price lists yet. Create one and assign it to customers.")}
+            </p>
           ) : (
-            <>
-              <Button variant="outline" onClick={onClose}>
-                <XIcon />
-                {t("Close")}
-              </Button>
-              <Button onClick={() => openEditor()}>
-                <PlusIcon className="mr-1" />
-                {t("New price list")}
-              </Button>
-            </>
+            <ul className="divide-y">
+              {lists.map((list) => (
+                <li key={list.id} className="flex items-center gap-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{list.name}</p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {list.adjustmentPercent ? `${list.adjustmentPercent > 0 ? "+" : ""}${list.adjustmentPercent}%` : t("No adjustment")}
+                      {" · "}
+                      {list.pricesIncludeTax ? t("Tax included") : t("Tax excluded")}
+                      {" · "}
+                      {list.items.length} {t("tiers")}
+                      {list.items.length > 0
+                        ? ` (${[...new Set(list.items.map((i) => catalogName(i.catalogItemId)))].slice(0, 3).join(", ")})`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <DataTableIconActionButton
+                      type="button"
+                      onClick={() => openEditor(list)}
+                      aria-label={t("Edit price list")}
+                      title={t("Edit price list")}
+                    >
+                      <PencilIcon />
+                    </DataTableIconActionButton>
+                    <DataTableIconActionButton
+                      type="button"
+                      tone="danger"
+                      onClick={() => onDelete(list)}
+                      aria-label={t("Delete price list")}
+                      title={t("Delete price list")}
+                    >
+                      <TrashIcon />
+                    </DataTableIconActionButton>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
-        </FormDialogFooter>
-      </FormDialogShell>
-    </Dialog>
+        </div>
+      )}
+      <FormDialogFooter>
+        {editor ? (
+          <>
+            <Button variant="outline" onClick={() => setEditor(null)} disabled={busy}>
+              <ArrowLeftIcon />
+              {t("Back")}
+            </Button>
+            <Button onClick={onSave} disabled={busy || !editorValid}>
+              {editor.id ? <FloppyDiskIcon /> : <PlusIcon />}
+              {editor.id ? t("Update price list") : t("Create price list")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="outline" onClick={onClose}>
+              <XIcon />
+              {t("Close")}
+            </Button>
+            <Button onClick={() => openEditor()}>
+              <PlusIcon className="mr-1" />
+              {t("New price list")}
+            </Button>
+          </>
+        )}
+      </FormDialogFooter>
+    </FormDialogShell>
   );
 }

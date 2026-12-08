@@ -6,10 +6,9 @@ import { OfficialJobTitlePicker } from "@/components/personnel/OfficialJobTitleP
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
-  DialogSidecarHost,
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -82,6 +81,7 @@ const PersonnelDialog = ({
   initialTitle,
   onSaved,
 }: PersonnelDialogProps) => {
+  const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,7 +112,6 @@ const PersonnelDialog = ({
 
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<Partial<Record<"firstName" | "lastName" | "email", string>>>({});
-  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Filled while rendering, keyed on the record: with every section on one
   // page each field mounts at once, and the phone fields write a calling code
@@ -172,7 +171,7 @@ const PersonnelDialog = ({
     setErrors(refused);
     const firstRefused = (["firstName", "lastName", "email"] as const).find((key) => refused[key]);
     if (firstRefused) {
-      bodyRef.current?.querySelector<HTMLElement>(`[data-field="${firstRefused}"] input`)?.focus();
+      fields.focus(firstRefused);
       return;
     }
 
@@ -281,314 +280,309 @@ const PersonnelDialog = ({
   ];
 
   return (
-    <DialogSidecarHost
+    <FormDialogShell fields={fields}
       open={open}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
-      }}
-      actions={sidecarActions}
+      onClose={onClose}
+      quickAdd={sidecarActions}
+      size="3xl"
+      title={personnel ? t("Edit Personnel") : t("Add Personnel")}
     >
-      <FormDialogShell
-        contentClassName="max-w-3xl"
-        title={personnel ? t("Edit Personnel") : t("Add Personnel")}
-      >
-        {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
-        <div ref={bodyRef}>
-          <FieldSection title={t("Profile")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field data-field="firstName">
-                <FieldLabel htmlFor="personnel-first-name">
-                  {t("First Name")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="personnel-first-name"
-                  value={firstName}
-                  onChange={(event) => {
-                    setFirstName(event.target.value);
-                    if (errors.firstName) setErrors((current) => ({ ...current, firstName: undefined }));
-                  }}
-                  maxLength={120}
-                  aria-required="true"
-                  aria-invalid={errors.firstName ? true : undefined}
-                  aria-describedby={errors.firstName ? "personnel-first-name-error" : undefined}
-                />
-                {errors.firstName ? <FieldError id="personnel-first-name-error">{errors.firstName}</FieldError> : null}
-              </Field>
-              <Field data-field="lastName">
-                <FieldLabel htmlFor="personnel-last-name">
-                  {t("Last Name")} <span className="kleaf-dialog-required">*</span>
-                </FieldLabel>
-                <Input
-                  id="personnel-last-name"
-                  value={lastName}
-                  onChange={(event) => {
-                    setLastName(event.target.value);
-                    if (errors.lastName) setErrors((current) => ({ ...current, lastName: undefined }));
-                  }}
-                  maxLength={120}
-                  aria-required="true"
-                  aria-invalid={errors.lastName ? true : undefined}
-                  aria-describedby={errors.lastName ? "personnel-last-name-error" : undefined}
-                />
-                {errors.lastName ? <FieldError id="personnel-last-name-error">{errors.lastName}</FieldError> : null}
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="personnel-preferred-name">{t("Preferred Name")}</FieldLabel>
-                <Input
-                  id="personnel-preferred-name"
-                  value={preferredName}
-                  onChange={(event) => setPreferredName(event.target.value)}
-                  maxLength={120}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>{t("Official Title")}</FieldLabel>
-                <OfficialJobTitlePicker
-                  value={selectedTitle?.uri}
-                  onChange={setSelectedTitle}
-                  disabled={isSubmitting}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-2">
-              <Field data-field="email">
-                <FieldLabel htmlFor="personnel-email">{t("Email")}</FieldLabel>
-                <Input
-                  id="personnel-email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
-                  }}
-                  maxLength={255}
-                  aria-invalid={errors.email ? true : undefined}
-                  aria-describedby={errors.email ? "personnel-email-error" : undefined}
-                />
-                {errors.email ? <FieldError id="personnel-email-error">{errors.email}</FieldError> : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="personnel-phone">{t("Phone")}</FieldLabel>
-                <PhoneInput
-                  id="personnel-phone"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  defaultCountry={businessCountryAlpha2()}
-                />
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Employment")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel>{t("Employment Type")}</FieldLabel>
-                <Select
-                  value={employmentType}
-                  onValueChange={(value: PersonnelEmploymentType) => setEmploymentType(value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {employmentTypes.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(value)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel>{t("Personnel Status")}</FieldLabel>
-                <Select
-                  value={employmentStatus}
-                  onValueChange={(value: PersonnelStatus) => setEmploymentStatus(value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {employmentStatuses.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(value)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-            <LocationSelect
-              value={locationId}
-              onChange={setLocationId}
-              id="personnel-location"
-              showQuickAdd={false}
-            />
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="personnel-department">{t("Department")}</FieldLabel>
-                <Input
-                  id="personnel-department"
-                  value={department}
-                  onChange={(event) => setDepartment(event.target.value)}
-                  maxLength={120}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="personnel-work-location">{t("Work Location")}</FieldLabel>
-                <Input
-                  id="personnel-work-location"
-                  value={workLocation}
-                  onChange={(event) => setWorkLocation(event.target.value)}
-                  maxLength={160}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-3">
-              <DatePickerField
-                valueType="string"
-                label={t("Start Date")}
-                value={startDate}
-                onChange={setStartDate}
-                placeholder={t("Pick a date")}
+      {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
+      <div>
+        <FieldSection title={t("Profile")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="firstName">
+              <FieldLabel htmlFor="personnel-first-name">
+                {t("First Name")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="personnel-first-name"
+                value={firstName}
+                onChange={(event) => {
+                  setFirstName(event.target.value);
+                  if (errors.firstName) setErrors((current) => ({ ...current, firstName: undefined }));
+                }}
+                maxLength={120}
+                aria-required="true"
+                aria-invalid={errors.firstName ? true : undefined}
+                aria-describedby={errors.firstName ? "personnel-first-name-error" : undefined}
               />
-              <DatePickerField
-                valueType="string"
-                label={t("End Date")}
-                value={endDate}
-                onChange={setEndDate}
-                placeholder={t("Pick a date")}
+              {errors.firstName ? <FieldError id="personnel-first-name-error">{errors.firstName}</FieldError> : null}
+            </Field>
+            <Field name="lastName">
+              <FieldLabel htmlFor="personnel-last-name">
+                {t("Last Name")} <span className="kleaf-dialog-required">*</span>
+              </FieldLabel>
+              <Input
+                id="personnel-last-name"
+                value={lastName}
+                onChange={(event) => {
+                  setLastName(event.target.value);
+                  if (errors.lastName) setErrors((current) => ({ ...current, lastName: undefined }));
+                }}
+                maxLength={120}
+                aria-required="true"
+                aria-invalid={errors.lastName ? true : undefined}
+                aria-describedby={errors.lastName ? "personnel-last-name-error" : undefined}
               />
-              <Field>
-                <FieldLabel htmlFor="personnel-weekly-hours">{t("Weekly Hours")}</FieldLabel>
-                <Input
-                  id="personnel-weekly-hours"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  max="168"
-                  step="0.25"
-                  value={weeklyHours}
-                  onChange={(event) => setWeeklyHours(event.target.value)}
-                />
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Pay")}>
-            <div className="grid gap-4 grid-cols-3">
-              <Field>
-                <FieldLabel>{t("Pay Type")}</FieldLabel>
-                <Select
-                  value={payType}
-                  onValueChange={(value: PersonnelPayType | "none") => setPayType(value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t("Not Set")}</SelectItem>
-                    {payTypes.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(value)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="personnel-salary">{t("Salary Amount")}</FieldLabel>
-                <MoneyInput
-                  id="personnel-salary"
-                  currencyCode={currencyCode}
-                  min="0"
-                  step="0.01"
-                  value={salaryAmount}
-                  onChange={(event) => setSalaryAmount(event.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="personnel-hourly-rate">{t("Hourly Rate")}</FieldLabel>
-                <MoneyInput
-                  id="personnel-hourly-rate"
-                  currencyCode={currencyCode}
-                  min="0"
-                  step="0.01"
-                  value={hourlyRate}
-                  onChange={(event) => setHourlyRate(event.target.value)}
-                />
-              </Field>
-            </div>
-          </FieldSection>
-
-          <FieldSection title={t("Compliance")}>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="personnel-tax-id">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
-                <Input
-                  id="personnel-tax-id"
-                  value={taxId}
-                  onChange={(event) => setTaxId(event.target.value)}
-                  maxLength={32}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="personnel-social-insurance">{t("Social Insurance Number")}</FieldLabel>
-                <Input
-                  id="personnel-social-insurance"
-                  value={socialInsuranceNumber}
-                  onChange={(event) => setSocialInsuranceNumber(event.target.value)}
-                  maxLength={64}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="personnel-emergency-name">{t("Emergency Contact")}</FieldLabel>
-                <Input
-                  id="personnel-emergency-name"
-                  value={emergencyContactName}
-                  onChange={(event) => setEmergencyContactName(event.target.value)}
-                  maxLength={160}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="personnel-emergency-phone">{t("Emergency Phone")}</FieldLabel>
-                <PhoneInput
-                  id="personnel-emergency-phone"
-                  value={emergencyContactPhone}
-                  onChange={(event) => setEmergencyContactPhone(event.target.value)}
-                  defaultCountry={businessCountryAlpha2()}
-                />
-              </Field>
-            </div>
+              {errors.lastName ? <FieldError id="personnel-last-name-error">{errors.lastName}</FieldError> : null}
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="personnel-notes">{t("Notes")}</FieldLabel>
-              <Textarea
-                id="personnel-notes"
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                maxLength={2000}
-                rows={3}
+              <FieldLabel htmlFor="personnel-preferred-name">{t("Preferred Name")}</FieldLabel>
+              <Input
+                id="personnel-preferred-name"
+                value={preferredName}
+                onChange={(event) => setPreferredName(event.target.value)}
+                maxLength={120}
               />
             </Field>
-          </FieldSection>
+            <Field>
+              <FieldLabel>{t("Official Title")}</FieldLabel>
+              <OfficialJobTitlePicker
+                value={selectedTitle?.uri}
+                onChange={setSelectedTitle}
+                disabled={isSubmitting}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-2">
+            <Field name="email">
+              <FieldLabel htmlFor="personnel-email">{t("Email")}</FieldLabel>
+              <Input
+                id="personnel-email"
+                type="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+                }}
+                maxLength={255}
+                aria-invalid={errors.email ? true : undefined}
+                aria-describedby={errors.email ? "personnel-email-error" : undefined}
+              />
+              {errors.email ? <FieldError id="personnel-email-error">{errors.email}</FieldError> : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="personnel-phone">{t("Phone")}</FieldLabel>
+              <PhoneInput
+                id="personnel-phone"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                defaultCountry={businessCountryAlpha2()}
+              />
+            </Field>
+          </div>
+        </FieldSection>
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="button" onClick={() => void handleSubmit()} loading={isSubmitting}>
-              {personnel ? <FloppyDiskIcon /> : <PlusIcon />}
-              {personnel ? t("Update Personnel") : t("Add Personnel")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      </FormDialogShell>
-    </DialogSidecarHost>
+        <FieldSection title={t("Employment")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel>{t("Employment Type")}</FieldLabel>
+              <Select
+                value={employmentType}
+                onValueChange={(value: PersonnelEmploymentType) => setEmploymentType(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {employmentTypes.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(value)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel>{t("Personnel Status")}</FieldLabel>
+              <Select
+                value={employmentStatus}
+                onValueChange={(value: PersonnelStatus) => setEmploymentStatus(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {employmentStatuses.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(value)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+          <LocationSelect
+            value={locationId}
+            onChange={setLocationId}
+            id="personnel-location"
+            showQuickAdd={false}
+          />
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="personnel-department">{t("Department")}</FieldLabel>
+              <Input
+                id="personnel-department"
+                value={department}
+                onChange={(event) => setDepartment(event.target.value)}
+                maxLength={120}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="personnel-work-location">{t("Work Location")}</FieldLabel>
+              <Input
+                id="personnel-work-location"
+                value={workLocation}
+                onChange={(event) => setWorkLocation(event.target.value)}
+                maxLength={160}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-3">
+            <DatePickerField
+              valueType="string"
+              label={t("Start Date")}
+              value={startDate}
+              onChange={setStartDate}
+              placeholder={t("Pick a date")}
+            />
+            <DatePickerField
+              valueType="string"
+              label={t("End Date")}
+              value={endDate}
+              onChange={setEndDate}
+              placeholder={t("Pick a date")}
+            />
+            <Field>
+              <FieldLabel htmlFor="personnel-weekly-hours">{t("Weekly Hours")}</FieldLabel>
+              <Input
+                id="personnel-weekly-hours"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="168"
+                step="0.25"
+                value={weeklyHours}
+                onChange={(event) => setWeeklyHours(event.target.value)}
+              />
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Pay")}>
+          <div className="grid gap-4 grid-cols-3">
+            <Field>
+              <FieldLabel>{t("Pay Type")}</FieldLabel>
+              <Select
+                value={payType}
+                onValueChange={(value: PersonnelPayType | "none") => setPayType(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t("Not Set")}</SelectItem>
+                  {payTypes.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(value)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="personnel-salary">{t("Salary Amount")}</FieldLabel>
+              <MoneyInput
+                id="personnel-salary"
+                currencyCode={currencyCode}
+                min="0"
+                step="0.01"
+                value={salaryAmount}
+                onChange={(event) => setSalaryAmount(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="personnel-hourly-rate">{t("Hourly Rate")}</FieldLabel>
+              <MoneyInput
+                id="personnel-hourly-rate"
+                currencyCode={currencyCode}
+                min="0"
+                step="0.01"
+                value={hourlyRate}
+                onChange={(event) => setHourlyRate(event.target.value)}
+              />
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Compliance")}>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="personnel-tax-id">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
+              <Input
+                id="personnel-tax-id"
+                value={taxId}
+                onChange={(event) => setTaxId(event.target.value)}
+                maxLength={32}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="personnel-social-insurance">{t("Social Insurance Number")}</FieldLabel>
+              <Input
+                id="personnel-social-insurance"
+                value={socialInsuranceNumber}
+                onChange={(event) => setSocialInsuranceNumber(event.target.value)}
+                maxLength={64}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="personnel-emergency-name">{t("Emergency Contact")}</FieldLabel>
+              <Input
+                id="personnel-emergency-name"
+                value={emergencyContactName}
+                onChange={(event) => setEmergencyContactName(event.target.value)}
+                maxLength={160}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="personnel-emergency-phone">{t("Emergency Phone")}</FieldLabel>
+              <PhoneInput
+                id="personnel-emergency-phone"
+                value={emergencyContactPhone}
+                onChange={(event) => setEmergencyContactPhone(event.target.value)}
+                defaultCountry={businessCountryAlpha2()}
+              />
+            </Field>
+          </div>
+          <Field>
+            <FieldLabel htmlFor="personnel-notes">{t("Notes")}</FieldLabel>
+            <Textarea
+              id="personnel-notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              maxLength={2000}
+              rows={3}
+            />
+          </Field>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void handleSubmit()} loading={isSubmitting}>
+            {personnel ? <FloppyDiskIcon /> : <PlusIcon />}
+            {personnel ? t("Update Personnel") : t("Add Personnel")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
   );
 };
 
