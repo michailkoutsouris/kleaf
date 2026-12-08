@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { dayCount } from "../../src/routes/rentalAgreements";
-import type { CountrySetup } from "../../src/routes/settings";
+import type { CountrySetup } from "../../src/local/business-settings";
 import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
 import { freshBusinessFile, inspect } from "./helpers";

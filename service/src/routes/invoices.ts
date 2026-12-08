@@ -40,7 +40,7 @@ import { HttpError } from "../session";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { dayCount, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
-import { readBusinessCurrency } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { sellListing, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
@@ -222,7 +222,7 @@ async function loadBusinessProfile(db: Db): Promise<IssuerDetails> {
  * record was made in), else the business currency, so one must be chosen first.
  */
 async function loadCurrency(db: Db, recorded?: string | null) {
-  const currency = recorded ?? (await readBusinessCurrency(db));
+  const currency = recorded ?? ((await readSettings(db)).currency);
   if (!currency) throw new HttpError(400, "Choose the business currency in Settings before issuing documents");
   return currency;
 }

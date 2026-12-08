@@ -1,6 +1,6 @@
 // The business file the business document suites start from.
 import type { LocalService } from "../../src/local/service";
-import type { CountrySetup } from "../../src/routes/settings";
+import type { CountrySetup } from "../../src/local/business-settings";
 import { freshBusinessFile } from "./helpers";
 
 export const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>

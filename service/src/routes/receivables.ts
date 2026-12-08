@@ -8,12 +8,12 @@ import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 import { safeNormalizePublicId } from "../lib/publicIds";
 
-import type { LocalDb as Db } from "../local/database";
-import { customers, customerSales, roundTo, settings } from "../local/schema";
+import { customers, customerSales, roundTo } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
 import { daysOpen, saleBalance } from "../local/balances";
+import { readSettings } from "../local/business-settings";
 
 const round = (v: number) => roundTo(v, 2);
 
@@ -93,11 +93,6 @@ const getAging = defineHandler(async ({ db, session }) => {
   return agingOf(sales, customerRows, session.today);
 });
 
-async function businessCurrency(db: Db) {
-  const [row] = await db.select({ currency: settings.currency }).from(settings).limit(1);
-  return row?.currency ?? null;
-}
-
 /**
  * Prepares one customer's payment reminder in the document language: the
  * address on file (or none, for a letter), a subject and a body naming the
@@ -123,7 +118,7 @@ const getReminder = defineHandler(async ({ db, session, args }) => {
 
   const language = args.language as DocumentLanguage;
   const wording = documentWording(language).reminder;
-  const currency = await businessCurrency(db);
+  const currency = (await readSettings(db)).currency;
   // As formatMoney (src/shared/currency.ts) formats a document amount, which the
   // worker can't import (it reads the UI's locale): the currency's own decimals, two without one.
   const amount = new Intl.NumberFormat(

@@ -17,7 +17,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
 import { HttpError } from "../session";
-import { readBusinessCountry } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
@@ -343,7 +343,7 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
           companyName: lead.companyName,
           phone: lead.phone,
           email: lead.email,
-          country: await readBusinessCountry(tx),
+          country: (await readSettings(tx)).countryCode,
           customerSegment: "new",
           preferredContactMethod: "phone",
           marketingConsent: false,

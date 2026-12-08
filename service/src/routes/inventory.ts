@@ -30,7 +30,7 @@ import {
 import { HttpError } from "../session";
 import { openingStockCells } from "../validation/inventory";
 import { importLocationMatcher, optionalLocation, requireLocation, resolveLocation } from "./locations";
-import { requireTaxGroup } from "./settings";
+import { requireTaxGroup } from "../local/business-settings";
 import {
   applyTrackedDecrease,
   applyTrackedIncrease,

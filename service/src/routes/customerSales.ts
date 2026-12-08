@@ -39,7 +39,7 @@ import {
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
-import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
+import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
@@ -119,7 +119,7 @@ async function prepareSaleItems(
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new HttpError(400, "At least one product/service item is required");
   }
-  const taxSettings = await readTaxSettings(db);
+  const taxSettings = (await readSettings(db)).tax;
   const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems);
   const items: PreparedItem[] = [];
   for (const [index, raw] of rawItems.entries()) {
@@ -396,7 +396,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       customerId: fields.customerId,
       saleDate: fields.saleDate,
       amount: fields.amount,
-      currency: await readBusinessCurrency(tx),
+      currency: (await readSettings(tx)).currency,
       paymentMethod: fields.paymentMethod,
       paymentStatus: fields.paymentStatus,
       paidAmount: fields.paidAmount,

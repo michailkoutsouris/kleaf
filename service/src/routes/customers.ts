@@ -21,7 +21,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
-import { requireTaxGroup } from "./settings";
+import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 import { softDelete } from "../local/entity-store";

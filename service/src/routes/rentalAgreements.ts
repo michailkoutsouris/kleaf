@@ -19,7 +19,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, rentalAgreements, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
-import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine, type TaxedLine } from "./settings";
+import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { addSaleToCustomer } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { vehicleHeadline } from "./vehicleSalesListings";
@@ -52,8 +52,10 @@ const safeRental = (record: Rental) => ({ publicId: record.publicId, version: re
  * amount): its own tax group, else the customer's, else the business default,
  * on the business default for whether prices include tax.
  */
-const rentalTaxes = async (db: Db, amount: number, taxGroupId: string | null, customer: Customer) =>
-  taxLine(await readTaxSettings(db), round(amount), await readPricesIncludeTax(db), taxGroupId, customer.taxGroupId);
+const rentalTaxes = async (db: Db, amount: number, taxGroupId: string | null, customer: Customer) => {
+  const { tax, taxIncluded } = await readSettings(db);
+  return taxLine(tax, round(amount), taxIncluded, taxGroupId, customer.taxGroupId);
+};
 
 /** What the rental keeps: its own tax group (null follows the customer), the gross as its total, and the taxes. */
 const rentalTotals = ({ gross, taxGroupId: _used, ...taxed }: TaxedLine, taxGroupId: string | null) => ({ ...taxed, taxGroupId, totalAmount: gross });
@@ -79,7 +81,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   await db.insert(customerSales).values({
     publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerId: customer.publicId,
-    saleDate: returnDate, amount: gross, currency: existing.currency ?? (await readBusinessCurrency(db)),
+    saleDate: returnDate, amount: gross, currency: existing.currency ?? ((await readSettings(db)).currency),
     paymentMethod: a.paymentMethod, notes: `Rental ${existing.publicId} (${vehicleHeadline(vehicle)})`,
   });
   const linePublicId = allocatePublicId(db, "customerSaleItems");
@@ -203,7 +205,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
     } else {
       await tx.insert(rentalAgreements).values({
         publicId,
-        currency: await readBusinessCurrency(tx),
+        currency: (await readSettings(tx)).currency,
         createdAt: now,
         ...buildCreateSyncFields({ now }),
         ...payload,

@@ -11,7 +11,8 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
 import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
-import { readBusinessCurrency, settingsHandlers } from "./settings";
+import { settingsHandlers } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings, type ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
@@ -191,7 +192,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
         const publicId = args.id
           ? normalizePublicId(String(args.id))
           : allocatePublicId(tx, "registerClosures");
-        const currency = await readBusinessCurrency(tx);
+        const currency = (await readSettings(tx)).currency;
         await tx.insert(registerClosures).values({
           publicId,
           createdAt: now,

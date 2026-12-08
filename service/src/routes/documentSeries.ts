@@ -12,13 +12,12 @@ import presetFile from "../../../data/country-presets.json";
 import {
   documentNotice,
   formatDocumentNumber,
-  readDocumentSeries,
   type BusinessDocumentKind,
   type DocumentTitles,
-  type DocumentValidity,
 } from "../../../src/shared/business-documents";
 import type { LocalDb as Db } from "../local/database";
-import { invoiceSequences, settings } from "../local/schema";
+import { invoiceSequences } from "../local/schema";
+import { readSettings } from "../local/business-settings";
 
 /** A business file from before setup asked for a country has no titles: it takes Other's. */
 const FALLBACK_TITLES: DocumentTitles = presetFile.presets.OTHER.documentTitles;
@@ -28,21 +27,14 @@ const FALLBACK_TITLES: DocumentTitles = presetFile.presets.OTHER.documentTitles;
  * document issued now carries, business country and whether it has a tax ID.
  */
 export async function readDocumentSettings(db: Db) {
-  const [row] = await db.select({ data: settings.data }).from(settings).limit(1);
-  const data = (row?.data ?? {}) as {
-    documentSeries?: unknown;
-    documentTitles?: DocumentTitles | null;
-    documentValidity?: DocumentValidity | null;
-    taxId?: unknown;
-    country?: unknown;
-  };
+  const settings = await readSettings(db);
   return {
-    series: readDocumentSeries(data.documentSeries),
-    titles: data.documentTitles ?? FALLBACK_TITLES,
-    notice: documentNotice(data.documentValidity),
-    hasTaxId: data.taxId != null,
+    series: settings.documentSeries,
+    titles: settings.documentTitles ?? FALLBACK_TITLES,
+    notice: documentNotice(settings.documentValidity),
+    hasTaxId: settings.taxId != null,
     // A preset's key is the country's two-letter code; Other has none.
-    country: typeof data.country === "string" && /^[A-Z]{2}$/.test(data.country) ? data.country : undefined,
+    country: typeof settings.country === "string" && /^[A-Z]{2}$/.test(settings.country) ? settings.country : undefined,
   };
 }
 

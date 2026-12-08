@@ -12,7 +12,7 @@ import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { inventorySuppliers, purchaseOrders, recurringExpenses, roundTo } from "../local/schema";
 import { HttpError } from "../session";
-import { readBusinessCurrency } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { resolveLocation } from "./locations";
@@ -118,7 +118,7 @@ const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool 
         subtotal: amount,
         taxAmount: 0,
         totalAmount: amount,
-        currency: await readBusinessCurrency(tx),
+        currency: (await readSettings(tx)).currency,
         notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
         createdAt: now,
         ...buildCreateSyncFields({ now }),

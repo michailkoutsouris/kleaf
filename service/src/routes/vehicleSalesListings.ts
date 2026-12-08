@@ -17,7 +17,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
-import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
+import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { addSaleToCustomer } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
@@ -49,12 +49,13 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const now = Date.now();
   const { listing: existing, vehicle, customer } = a;
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
-  const { gross, ...line } = taxLine(await readTaxSettings(db), a.soldPrice, await readPricesIncludeTax(db), taxGroupId, customer.taxGroupId);
+  const settings = await readSettings(db);
+  const { gross, ...line } = taxLine(settings.tax, a.soldPrice, settings.taxIncluded, taxGroupId, customer.taxGroupId);
   const salePublicId = allocatePublicId(db, "customerSales");
   await db.insert(customerSales).values({
     publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerId: customer.publicId, saleDate: a.soldAt, amount: gross,
-    currency: await readBusinessCurrency(db),
+    currency: settings.currency,
     paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
   });
   const linePublicId = allocatePublicId(db, "customerSaleItems");

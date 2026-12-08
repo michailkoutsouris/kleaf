@@ -31,7 +31,7 @@ import {
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
-import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
+import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import { addSaleToCustomer } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -69,8 +69,7 @@ async function replaceLineItems(db: Db, args: {
   roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
   discountAmount: number;
 }) {
-  const taxSettings = await readTaxSettings(db);
-  const pricesIncludeTax = await readPricesIncludeTax(db);
+  const { tax: taxSettings, taxIncluded: pricesIncludeTax } = await readSettings(db);
   const existing = await db.select().from(repairOrderItems).where(and(
     eq(repairOrderItems.repairOrderId, args.roPublicId),
   ));
@@ -280,7 +279,7 @@ export async function insertRepairOrderSale(db: Db, a: {
     ...buildCreateSyncFields({ now }),
     customerId: a.customerPublicId,
     saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), paymentMethod: a.paymentMethod,
-    currency: a.ro.currency ?? (await readBusinessCurrency(db)),
+    currency: a.ro.currency ?? ((await readSettings(db)).currency),
     notes: `Repair order ${a.ro.publicId}`,
   });
   for (const item of a.items) {
@@ -373,7 +372,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
         });
     } else {
       await tx.insert(repairOrders).values({
-publicId, createdAt: now, currency: await readBusinessCurrency(tx),
+publicId, createdAt: now, currency: (await readSettings(tx)).currency,
         // A new order is worked on where its vehicle is, unless told otherwise.
         locationId: providedLocationId ?? (await resolveLocation(tx, undefined, vehicle.locationId)),
         ...buildCreateSyncFields({ now }), ...header,

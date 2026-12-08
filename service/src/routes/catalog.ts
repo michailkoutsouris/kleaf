@@ -25,7 +25,7 @@ import {
 import { HttpError } from "../session";
 import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
-import { requireTaxGroup } from "./settings";
+import { requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { appointmentMinutes } from "../../../src/shared/schedule";

@@ -10,10 +10,11 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { settings, vehicleCheckIns } from "../local/schema";
+import { vehicleCheckIns } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { findByPublicId, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { readSettings } from "../local/business-settings";
 
 type Entry = typeof vehicleCheckIns.$inferSelect;
 type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
@@ -31,8 +32,7 @@ async function findLiveRelated(db: Db, related: RelatedRecord) {
 
 /** Whether records open check-in entries on their own (off in a business file from before the setting). */
 async function autoEntriesOn(db: Db) {
-  const [row] = await db.select({ data: settings.data }).from(settings).limit(1);
-  return (row?.data as { vehicleCheckInLog?: { autoEntries?: unknown } } | null)?.vehicleCheckInLog?.autoEntries === true;
+  return (await readSettings(db)).vehicleCheckInLog?.autoEntries === true;
 }
 
 async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferInsert, "publicId" | "createdAt"> & { publicId?: string }) {

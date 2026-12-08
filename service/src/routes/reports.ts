@@ -27,7 +27,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";
 import { HttpError } from "../session";
-import { readBusinessCurrency } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, softDelete } from "../local/entity-store";
 
@@ -392,7 +392,7 @@ const getReportData = defineHandler(async ({ db, session, args }) => {
   }
 
   // Money is grouped by currency as well, so amounts in two currencies are never added together.
-  const businessCurrency = metric.money ? await readBusinessCurrency(db) : null;
+  const businessCurrency = metric.money ? (await readSettings(db)).currency : null;
   const currency = !metric.money
     ? sql`NULL`
     : src.currencyColumn

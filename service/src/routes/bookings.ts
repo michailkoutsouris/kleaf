@@ -13,7 +13,7 @@ import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/e
 import { runMutation } from "../local/mutations";
 import { bookings, type Booking } from "../local/schema";
 import { HttpError } from "../session";
-import { readBusinessCurrency } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
@@ -119,7 +119,7 @@ const upsertBooking = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await findForUpsert(tx, bookings, args.id, expectedVersion);
     // A booking that names no currency keeps its own, or takes the business currency.
-    const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx));
+    const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
     let after: Booking;
     if (existing) {
       after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...payload, currency });

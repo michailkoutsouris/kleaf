@@ -24,7 +24,7 @@ import {
   type PriceListItem,
 } from "../local/schema";
 import { HttpError } from "../session";
-import { readPricesIncludeTax } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 import { findByPublicId, softDelete } from "../local/entity-store";
@@ -150,7 +150,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
       const existing = requestedId ? await findByPublicId(tx, priceLists, requestedId) : null;
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Price list not found");
       const pricesIncludeTax: boolean =
-        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? (await readPricesIncludeTax(tx));
+        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? ((await readSettings(tx)).taxIncluded);
       const publicId = existing?.publicId ?? allocatePublicId(tx, "priceLists");
       // History keeps the tiers with the list, so undoing an edit puts them back (local/reverse.ts).
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
@@ -226,7 +226,7 @@ export async function resolveCustomerPrices(
     tiersByItem.set(t.catalogItemPublicId, arr);
   }
 
-  const catalogPricesIncludeTax = await readPricesIncludeTax(db);
+  const catalogPricesIncludeTax = (await readSettings(db)).taxIncluded;
   const prices = lines.map((l) => {
     const catalogItemId = safeNormalizePublicId(l.catalogItemId) ?? "";
     const quantity = Number(l.quantity) || 1;

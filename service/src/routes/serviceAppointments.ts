@@ -16,7 +16,6 @@ import {
   blockingStaffClosure,
   computeDaySlots,
   isoWeekday,
-  readScheduleSettings,
   APPOINTMENT_MINUTES,
   DEFAULT_APPOINTMENT_MINUTES,
   DEFAULT_OPENING_HOURS,
@@ -36,12 +35,12 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
 import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
-import { customers, personnel, productsServices, repairOrders, serviceAppointments, settings, vehicles } from "../local/schema";
+import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { optionalLocation, resolveLocation } from "./locations";
-import { readBusinessCurrency } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
@@ -82,10 +81,7 @@ async function getService(db: Db, pid: string) {
     .where(and(eq(productsServices.publicId, norm))).limit(1);
   return rows[0] && rows[0].deletedAt == null && rows[0].isActive !== false ? rows[0] : null;
 }
-async function readSchedule(db: Db): Promise<ScheduleSettings> {
-  const rows = await db.select({ data: settings.data }).from(settings).limit(1);
-  return readScheduleSettings(rows[0] ?? null);
-}
+const readSchedule = async (db: Db): Promise<ScheduleSettings> => (await readSettings(db)).schedule;
 
 /** A staff member's live appointments (closures included); cancelled, no-show and deleted ones free their time. */
 async function staffAppointments(db: Db, personnelPublicId: string) {
@@ -452,7 +448,7 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
         : allocatePublicId(tx, "repairOrders");
       await tx.insert(repairOrders).values({
         publicId: repairOrderPublicId,
-        currency: await readBusinessCurrency(tx),
+        currency: (await readSettings(tx)).currency,
         createdAt: now,
         ...buildCreateSyncFields({ now }),
         vehicleId: existing.vehicleId,

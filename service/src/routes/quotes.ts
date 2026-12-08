@@ -25,7 +25,7 @@ import { QUOTE_MACHINE, QUOTE_STATUSES } from "../../../src/shared/vocabularies"
 import { createSale } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
-import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
+import { readSettings, taxLine } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
@@ -127,7 +127,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
       .where(eq(quoteItems.id, it.id));
   }
   const lines = Array.isArray(rawItems) ? rawItems : [];
-  const taxSettings = await readTaxSettings(db);
+  const taxSettings = (await readSettings(db)).tax;
   const { prices } = await resolveCustomerPrices(db, customer?.publicId, lines);
   let subtotal = 0;
   let vatAmount = 0;
@@ -220,7 +220,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
         status: existing ? existing.status : "draft",
         issueDate: toOptionalString(args.issueDate) ?? session.today,
         validUntil: toOptionalString(args.validUntil),
-        currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await readBusinessCurrency(tx)),
+        currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? ((await readSettings(tx)).currency),
         language: documentLanguage(args.language ?? existing?.language, "el"),
         notes: toOptionalString(args.notes),
       };

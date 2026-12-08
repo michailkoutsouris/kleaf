@@ -6,7 +6,7 @@
 // native dialog. The local connector (connector.ts) is off until the main
 // process turns it on from the person's setting.
 import { RpcError, toRpcError } from "../lib/rpc-error";
-import type { CountrySetup } from "../routes/settings";
+import type { CountrySetup } from "./business-settings";
 import type { Connector } from "./connector";
 import { handleApiRequest, type ApiResponse } from "./http-adapter";
 import type { KeyringSecret, LocalService, UnlockSecret } from "./service";

@@ -34,7 +34,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { buildCustomerSnapshot, calculateTotals, saleDocumentLines } from "./invoices";
-import { readBusinessCurrency } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { listShiftsInRange } from "./shifts";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
@@ -233,7 +233,7 @@ export async function computeExport(db: Db, from: string, to: string) {
       companyName: inventorySuppliers.companyName,
       taxId: inventorySuppliers.taxId,
     }).from(inventorySuppliers),
-    readBusinessCurrency(db),
+    readSettings(db).then((s) => s.currency),
   ]);
   const supById = new Map(suppliers.map((s) => [s.publicId, s]));
 

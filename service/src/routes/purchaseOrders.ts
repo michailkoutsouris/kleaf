@@ -38,7 +38,7 @@ import {
 import { HttpError } from "../session";
 import { inventoryHandlers } from "./inventory";
 import { optionalLocation, resolveLocation } from "./locations";
-import { readApprovalThreshold, readBusinessCurrency as businessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
+import { readSettings, taxLine } from "../local/business-settings";
 import { supplierHandlers } from "./suppliers";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -209,8 +209,7 @@ async function replaceOrderItems(
       .where(eq(purchaseOrderItems.id, it.id));
   }
 
-  const taxSettings = await readTaxSettings(db);
-  const pricesIncludeTax = await readPricesIncludeTax(db);
+  const { tax: taxSettings, taxIncluded: pricesIncludeTax } = await readSettings(db);
   let subtotal = 0;
   let taxAmount = 0;
   let total = 0;
@@ -314,7 +313,7 @@ export const listExpenses = defineHandler(async ({ db, session }) => {
   const [orders, suppliers, defaultCurrency] = await Promise.all([
     db.select().from(purchaseOrders),
     db.select().from(inventorySuppliers),
-    businessCurrency(db),
+    readSettings(db).then((s) => s.currency),
   ]);
   const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
   const visible = orders.filter((o) => o.deletedAt == null && o.status !== "cancelled");
@@ -414,7 +413,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           shippingAddress: toOptionalString(args.shippingAddress),
           shippingCost: money(args.shippingCost, 0),
           discountAmount: money(args.discountAmount, 0),
-          currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx)),
+          currency: normalizeCurrencyCode(args.currency) ?? ((await readSettings(tx)).currency),
           subtotal: 0,
           taxAmount: 0,
           totalAmount: 0,
@@ -594,7 +593,7 @@ async function assertOrderStatusChange(
   if (
     next !== order?.status &&
     APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(next as PurchaseOrderStatus) &&
-    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, await readApprovalThreshold(tx))
+    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, (await readSettings(tx)).approvalThreshold)
   ) {
     throw new HttpError(409, APPROVAL_REQUIRED);
   }
@@ -711,7 +710,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       if (!initialOrder) throw new HttpError(404, "Purchase order not found");
       const order = await findLive(tx, purchaseOrders, initialOrder.publicId);
       if (!order) throw new HttpError(404, "Purchase order not found");
-      if (orderNeedsApproval(order, await readApprovalThreshold(tx))) {
+      if (orderNeedsApproval(order, (await readSettings(tx)).approvalThreshold)) {
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
 
@@ -1090,7 +1089,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           notes: "Auto-replenishment draft",
           paymentStatus: "unpaid",
           paidAmount: 0,
-          currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx)),
+          currency: normalizeCurrencyCode(args.currency) ?? ((await readSettings(tx)).currency),
           subtotal: 0,
           taxAmount: 0,
           totalAmount: 0,

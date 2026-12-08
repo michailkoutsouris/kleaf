@@ -14,7 +14,7 @@ import { isChangeSource } from "../../../src/shared/agent-access";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
 import { localRpcHandlers } from "../routes/registry";
-import { countrySettings, createSettings, readBusinessTimeZone, type CountrySetup } from "../routes/settings";
+import { type CountrySetup, countrySettings, createSettings, readSettings } from "./business-settings";
 import type { ChangeSource, LocalSession, LoggedChange } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
@@ -622,7 +622,7 @@ export function createLocalService(
     async noteAgentChange(grantId: string) {
       const current = open;
       if (!current) return;
-      const today = dateInTimeZone(await readBusinessTimeZone(current.reader.db), now());
+      const today = dateInTimeZone((await readSettings(current.reader.db)).timeZone, now());
       await agents.noteChange(current.writer.db, grantId, today);
     },
 
@@ -674,7 +674,7 @@ export function createLocalService(
         });
       }
 
-      const timeZone = await readBusinessTimeZone(current.reader.db);
+      const timeZone = (await readSettings(current.reader.db)).timeZone;
       const session: LocalSession = {
         changeSource,
         timeZone,

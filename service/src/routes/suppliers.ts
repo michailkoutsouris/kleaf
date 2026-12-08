@@ -18,7 +18,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier } from "../local/schema";
 import { HttpError } from "../session";
 import { inventorySchemas } from "../validation/inventory";
-import { readBusinessCurrency } from "./settings";
+import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { findLive, softDelete } from "../local/entity-store";
 
@@ -194,7 +194,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
         allocatePublicId(tx, "inventorySuppliers");
       const now = Date.now();
       // A supplier that names no currency keeps its own, or takes the business currency.
-      const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx));
+      const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
       if (existing) {
         const updated = await tx
           .update(inventorySuppliers)
@@ -377,7 +377,7 @@ const importSuppliers = defineHandler(async ({ pool, session, args }) => {
           createdAt: now,
           ...buildCreateSyncFields({ now }),
           ...fields,
-          currency: fields.currency ?? (await readBusinessCurrency(tx)),
+          currency: fields.currency ?? ((await readSettings(tx)).currency),
         });
         const supplier = await findLive(tx, inventorySuppliers, publicId);
         await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "inventory_supplier", after: supplier });

@@ -312,6 +312,13 @@ later browser view are thin adapters over it. Its interface is
   rest while partly paid. A sale is overdue once it leaves the current aging
   bucket (`isOverdue`, over 30 days), and money across documents is summed
   with `totalsByCurrency`, never across currencies.
+- Settings: the service reads the settings row only through `readSettings(db)`
+  (`src/local/business-settings.ts`), typed, once per use: currency, time
+  zone, business country (`countryCode`, alpha-3), tax setup (`tax`,
+  `taxIncluded`), approval threshold, schedule, document settings. The
+  settings handlers in `routes/settings.ts` are the only writers. A document
+  line's tax goes through `taxLine` and a record's tax group through
+  `requireTaxGroup`, both in the same module.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
@@ -414,7 +421,7 @@ rounded to 2 decimals. Each list keeps `pricesIncludeTax` (a new list takes the
 business default, an edit that leaves it out keeps the list's), and each
 resolved price says whether it includes tax: a tier or adjustment price as its
 list says, a plain catalog price as the business default (`pricesIncludeTax`
-in settings; `readPricesIncludeTax`, true in a file from before setup asked).
+in settings; `readSettings(db).taxIncluded`, true in a file from before setup asked).
 The customer sale save takes each line's basis from the same oracle
 (`resolveCustomerPrices`). Tiers refer to their list and catalog item, and
 customers to their list, by public id under foreign keys. A list customers

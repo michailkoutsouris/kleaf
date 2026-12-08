@@ -1,0 +1,190 @@
+// The business file's settings row, read one way: `readSettings` is the only
+// door to it for the rest of the service (the settings handlers write it).
+// The row also holds the country preset's tax setup, so a document's tax line
+// (`taxLine`, `requireTaxGroup`) is worked out here too.
+import presetFile from "../../../data/country-presets.json";
+import { readDocumentSeries, type DocumentTitles, type DocumentValidity } from "../../../src/shared/business-documents";
+import { computerTimeZone, isTimeZone } from "../../../src/shared/business-dates";
+import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
+import type { CountryPreset } from "../../../src/shared/country-presets";
+import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
+import { readScheduleSettings } from "../../../src/shared/schedule";
+import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from "../../../src/shared/tax-engine";
+import { RpcError } from "../lib/rpc-error";
+import { buildCreateSyncFields } from "../lib/sync";
+import { HttpError } from "../session";
+import type { LocalDb as Db } from "./database";
+import { settings, type Settings } from "./schema";
+
+type Row = { data?: unknown } | null;
+
+/** The live settings row (null in a business file without one). */
+export async function findSettingsRow(db: Db): Promise<Settings | null> {
+  const [row] = await db.select().from(settings).limit(1);
+  return row && row.deletedAt == null ? row : null;
+}
+
+export const readTimeZone = (row: Row): string => {
+  const zone = (row?.data as { timeZone?: unknown } | null)?.timeZone;
+  return isTimeZone(zone) ? zone : computerTimeZone(); // a business file from before the setting existed
+};
+
+/** The settings a country preset seeds, as getSettings returns them (null in a business file from before setup asked). */
+export const COUNTRY_SETTINGS = [
+  "country",
+  "pricesIncludeTax",
+  "taxCodes",
+  "taxGroups",
+  "defaultTaxGroup",
+  "taxId",
+  "documentValidity",
+  "documentTitles",
+  // Whether a new repair order opens a vehicle check-in log entry on its own.
+  "vehicleCheckInLog",
+  "touristTax",
+] as const;
+
+type CountrySettings = {
+  country: string | null;
+  pricesIncludeTax: boolean | null;
+  taxCodes: TaxSettings["taxCodes"];
+  taxGroups: TaxSettings["taxGroups"];
+  defaultTaxGroup: string | null;
+  taxId: { label?: string; prefix?: string; format?: string; checksum?: string } | null;
+  documentValidity: DocumentValidity | null;
+  documentTitles: DocumentTitles | null;
+  vehicleCheckInLog: { autoEntries?: boolean } | null;
+  touristTax: unknown;
+};
+
+export const readCountrySettings = (row: Row): CountrySettings => {
+  const data = (row?.data ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key] ?? null])) as CountrySettings;
+};
+
+export const readProcurementSettings = (row: Row): { poApprovalThreshold: number | null } => {
+  const raw = (row?.data as { procurement?: { poApprovalThreshold?: unknown } } | null)?.procurement?.poApprovalThreshold;
+  const value = Number(raw);
+  return { poApprovalThreshold: raw != null && Number.isFinite(value) && value >= 0 ? value : null };
+};
+
+// Payment identifiers (IRIS/SEPA QR on documents) live in settings.data.payment.
+export type PaymentSettings = { iban: string | null; beneficiary: string | null; bic: string | null };
+
+export const readPaymentSettings = (row: Row): PaymentSettings => {
+  const payment = (row?.data as { payment?: Partial<PaymentSettings> } | null)?.payment ?? {};
+  return { iban: payment.iban ?? null, beneficiary: payment.beneficiary ?? null, bic: payment.bic ?? null };
+};
+
+export const readSeries = (row: Row) =>
+  readDocumentSeries((row?.data as { documentSeries?: unknown } | null)?.documentSeries);
+
+/** The settings as `settings.getSettings` returns them: the defaults for anything not saved. */
+export function settingsView(row: Settings | null) {
+  return {
+    baseRegisterAmount: Number(row?.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT),
+    currency: normalizeCurrencyCode(row?.currency),
+    payment: readPaymentSettings(row),
+    procurement: readProcurementSettings(row),
+    schedule: readScheduleSettings(row),
+    timeZone: readTimeZone(row),
+    documentSeries: readSeries(row),
+    ...readCountrySettings(row),
+    version: row?.version ?? 0,
+  };
+}
+
+/**
+ * The business file's settings, typed: what getSettings shows plus what the
+ * service works from, namely the business country as ISO alpha-3, the tax
+ * setup and whether base prices include tax. A business file from before setup
+ * asked keeps prices tax-included, as sales always treated them.
+ */
+export async function readSettings(db: Db) {
+  const view = settingsView(await findSettingsRow(db));
+  return {
+    ...view,
+    countryCode: normalizeCountryToAlpha3(view.country) ?? null,
+    tax: { taxCodes: view.taxCodes ?? [], taxGroups: view.taxGroups ?? [], defaultTaxGroup: view.defaultTaxGroup } as TaxSettings,
+    taxIncluded: view.pricesIncludeTax !== false,
+    approvalThreshold: view.procurement.poApprovalThreshold,
+  };
+}
+export type BusinessSettings = Awaited<ReturnType<typeof readSettings>>;
+
+/**
+ * One business document line through the tax engine: its group is the first
+ * of `groups` that names one (the line's, the customer's, the item's), else
+ * the business default, and a group the business file lacks is a 400. Returns
+ * what the line stores: the group it used, its net, tax, gross and taxes.
+ */
+export function taxLine(settings: TaxSettings, amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) {
+  const groupId = lineTaxGroupId(settings, ...groups);
+  if (groupId && !findTaxGroup(settings, groupId)) throw new HttpError(400, `The tax group does not exist: ${groupId}`);
+  const { taxGroupId, net, tax, gross, taxes } = computeLineTaxes(settings, { amount, pricesIncludeTax, taxGroupId: groupId });
+  return { taxGroupId, netAmount: net, taxAmount: tax, gross, taxes };
+}
+export type TaxedLine = ReturnType<typeof taxLine>;
+
+/** A record's tax group as saved: null for none (blank), else a group the business file has (400 otherwise). */
+export async function requireTaxGroup(db: Db, id: unknown): Promise<string | null> {
+  if (id == null || String(id).trim() === "") return null;
+  const group = findTaxGroup((await readSettings(db)).tax, String(id));
+  if (!group) throw new HttpError(400, `The tax group does not exist: ${String(id)}`);
+  return group.id;
+}
+
+const COUNTRY_PRESETS = presetFile.presets as Record<string, CountryPreset>;
+
+/** Setup's answer: a country preset's key, and the business currency when that preset has none (Other). */
+export type CountrySetup = { country: string; currency?: string | null };
+
+/**
+ * What a new business file's settings start from: a copy of its country
+ * preset, with the picked currency where the preset has none. Refuses an
+ * unknown country or a missing currency, so a caller checks before writing.
+ */
+export function countrySettings({ country, currency }: CountrySetup) {
+  const preset = Object.hasOwn(COUNTRY_PRESETS, country) ? COUNTRY_PRESETS[country] : null;
+  if (!preset) {
+    throw new RpcError({ status: 400, code: "UNKNOWN_BUSINESS_COUNTRY", message: "Choose a business country." });
+  }
+  const businessCurrency = normalizeCurrencyCode(preset.currency ?? currency);
+  if (!businessCurrency) {
+    throw new RpcError({ status: 400, code: "BUSINESS_CURRENCY_REQUIRED", message: "Choose a business currency." });
+  }
+  const { taxId } = preset;
+  const { requiresCertifiedChannel, notice } = preset.documentValidity;
+  return {
+    currency: businessCurrency,
+    data: {
+      country,
+      pricesIncludeTax: preset.pricesIncludeTax,
+      taxCodes: preset.taxCodes,
+      taxGroups: preset.taxGroups,
+      defaultTaxGroup: preset.defaultTaxGroup,
+      taxId: taxId && { label: taxId.label, prefix: taxId.prefix, format: taxId.format, checksum: taxId.checksum },
+      documentValidity: { requiresCertifiedChannel, notice: notice && { ...notice, on: true } },
+      documentTitles: preset.documentTitles,
+      vehicleCheckInLog: { autoEntries: preset.modules.vehicleCheckInLog.autoEntries },
+      // What the per-stay tourist or city tax is called locally (bookings).
+      touristTax: preset.modules.touristTax,
+    },
+  };
+}
+
+/**
+ * A new business file's settings row: the defaults, with the computer's time
+ * zone as the business time zone and, from setup, the country preset's settings.
+ */
+export async function createSettings(db: Db, seeded?: ReturnType<typeof countrySettings>) {
+  const now = Date.now();
+  await db.insert(settings).values({
+    baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
+    currency: seeded?.currency ?? null,
+    data: { timeZone: computerTimeZone(), ...seeded?.data },
+    createdAt: now,
+    ...buildCreateSyncFields({ now }),
+  });
+}
