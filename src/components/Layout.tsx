@@ -24,24 +24,12 @@ import { Kbd } from "@/components/ui/kbd";
 import { DisclosureChevron } from "@/components/ui/collapsible";
 import { BookmarkIcon, LockIcon, SidebarSimpleIcon, MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
-import { useKeyboardMacro, useMacroLabel } from "@/context/KeyboardMacroContext";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import { desktop } from "@/lib/desktop";
 import { blurHiddenAmounts } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import {
-  DASHBOARD_CODE,
-  PEEK_HOLD_MS,
-  SEARCH_CODE,
-  SEARCH_TRIGGER_SELECTOR,
-  TOGGLE_CODE,
-  hasOnlyMasterModifier,
-  isModalOpen,
-  isTextEntryElement,
-  navIndexFromCode,
-  tabIndexFromCode,
-} from "@/lib/keyboard-macros";
+import { installKeyboardLayer, useMacroLabel } from "@/lib/keyboard-macros";
 import {
   DASHBOARD_PATH,
   NAV_GROUPS,
@@ -260,7 +248,6 @@ const Layout = ({ children }: LayoutProps) => {
   const navigate = useNavigate();
   const pageActions = usePageActions();
   const heading = usePageHeading();
-  const { masterKey } = useKeyboardMacro();
   const windowState = useWindowState();
   const trafficLights = hasTrafficLights(desktop, windowState);
   const ownWindowControls = desktop?.windowChrome.controls === "custom";
@@ -306,14 +293,9 @@ const Layout = ({ children }: LayoutProps) => {
   }, []);
 
   // `useNavigate`'s identity changes on every navigation (it closes over the
-  // location), so the engine reads it through a ref to subscribe only once.
+  // location), so the keyboard layer reads it through a ref to subscribe only once.
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
-  // Backspace toggle/peek state — refs, NOT effect-closure locals: a navigation
-  // re-renders Layout, and closure state would be lost if the effect ever
-  // re-subscribed mid-gesture.
-  const peekOriginRef = useRef<string | null>(null);
-  const peekStartedAtRef = useRef(0);
 
   // Two-page history for the toggle/peek gestures: `prev` is the page visited
   // before the current one (updated on every real navigation).
@@ -349,183 +331,21 @@ const Layout = ({ children }: LayoutProps) => {
   }, [notificationsOpen]);
   useAttentionSync();
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setCommandPaletteOpen(true);
-        return;
-      }
-
-      const isPlainSlash =
-        event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey;
-
-      if (!isPlainSlash || commandPaletteOpen) {
-        return;
-      }
-
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          Boolean(target.closest('[contenteditable="true"]')) ||
-          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-      ) {
-        return;
-      }
-
-      // The front dialog pane is the last surface in the DOM.
-      const openDialog = Array.from(
-        document.querySelectorAll<HTMLElement>(".kleaf-dialog-surface"),
-      ).pop();
-
-      const searchInputs = Array.from(
-        (openDialog ?? document).querySelectorAll<HTMLInputElement>(
-          'input[data-kleaf-search="true"]',
-        ),
-      );
-      const focusableSearchInput = searchInputs.find((input) => {
-        if (input.disabled || input.readOnly) return false;
-        const style = window.getComputedStyle(input);
-        return (
-          style.display !== "none" &&
-          style.visibility !== "hidden" &&
-          input.getClientRects().length > 0
-        );
-      });
-
-      // "/" goes to the search that is showing: a search field already open on the page (it
-      // carries its own "/" hint) or in the open dialog. With none showing, on a page, it opens
-      // the top bar's search. (A collapsed table search is opened by master + /, SEARCH_CODE.)
-      if (!focusableSearchInput) {
-        if (!openDialog) {
-          event.preventDefault();
-          setCommandPaletteOpen(true);
-        }
-        return;
-      }
-
-      event.preventDefault();
-      focusableSearchInput.focus();
-      focusableSearchInput.select();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [commandPaletteOpen]);
-
-  // ── Keyboard macro actions ─────────────────────────────────────────────
-  // While the master modifier is held:
-  //   master+1..9,0 → operations pages · master+D → Dashboard
-  //   master+letter row → the current page's tabs (Cmd/Ctrl skip Q/W — the
-  //   browser owns Cmd+Q and Cmd/Ctrl+W and a page cannot cancel them)
-  //   master+Backspace → previous page: tap toggles, hold peeks (release snaps
-  //   back). Mapped keys match on `event.code` (macOS Option remaps event.key).
-  useEffect(() => {
-    // The page-level tab bar on screen (dialogs portal outside the main region,
-    // so only real page tabs carry `data-macro-tabs`). Normally one page is
-    // mounted; if several, prefer a laid-out (visible) one, else the first.
-    const findActiveTabList = () => {
-      const lists = Array.from(
-        document.querySelectorAll<HTMLElement>("[data-macro-tabs]"),
-      );
-      return lists.find((list) => list.offsetParent !== null) ?? lists[0] ?? null;
-    };
-    const switchTab = (index: number) => {
-      const list = findActiveTabList();
-      const trigger = list
-        ? list.querySelectorAll<HTMLElement>(':scope > [role="tab"]')[index]
-        : undefined;
-      if (trigger && !(trigger as HTMLButtonElement).disabled) {
-        // Radix TabsTrigger activates on mousedown (button 0), not a bare click.
-        trigger.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }),
-        );
-        return true;
-      }
-      return false;
-    };
-
-    // Backspace toggle/peek: keydown jumps to the previous page immediately; a
-    // quick release keeps it (toggle), a long hold snaps back on release (peek).
-    const settlePeek = (snapBack: boolean) => {
-      const origin = peekOriginRef.current;
-      peekOriginRef.current = null;
-      if (snapBack && origin) navigateRef.current(origin, { replace: true });
-    };
-
-    const handleMacroKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || !hasOnlyMasterModifier(masterKey, event)) {
-        return;
-      }
-      if (isTextEntryElement(event.target) || isModalOpen()) {
-        return;
-      }
-
-      const navIndex = navIndexFromCode(event.code);
-      if (navIndex !== null) {
-        const path = NAV_MODULES[navIndex]?.path;
-        if (path) {
-          event.preventDefault();
-          navigateRef.current(path);
-        }
-        return;
-      }
-
-      if (event.code === DASHBOARD_CODE) {
-        event.preventDefault();
-        navigateRef.current("/dashboard");
-        return;
-      }
-
-      // master + / opens the current table's search. The field is collapsed
-      // (and unfocusable) until then, so we click its trigger rather than
-      // trying to focus a hidden input; the toolbar focuses it on open.
-      if (event.code === SEARCH_CODE) {
-        const trigger = Array.from(
-          document.querySelectorAll<HTMLElement>(SEARCH_TRIGGER_SELECTOR),
-        ).find((node) => node.getClientRects().length > 0);
-        if (trigger) {
-          event.preventDefault();
-          trigger.click();
-        }
-        return;
-      }
-
-      const tabIndex = tabIndexFromCode(masterKey, event.code);
-      if (tabIndex !== null && switchTab(tabIndex)) {
-        event.preventDefault();
-        return;
-      }
-
-      if (event.code === TOGGLE_CODE && !peekOriginRef.current) {
-        const prev = prevPathRef.current;
-        if (!prev) return;
-        event.preventDefault();
-        peekOriginRef.current = currentPathRef.current;
-        peekStartedAtRef.current = Date.now();
-        navigateRef.current(prev, { replace: true });
-      }
-    };
-
-    const handleMacroKeyUp = (event: KeyboardEvent) => {
-      if (event.code !== TOGGLE_CODE || !peekOriginRef.current) return;
-      // Held long enough = a peek — snap back; a quick tap commits the toggle.
-      settlePeek(Date.now() - peekStartedAtRef.current >= PEEK_HOLD_MS);
-    };
-
-    // Focus loss while peeking: the keyup will never arrive — snap back.
-    const handleBlur = () => settlePeek(true);
-
-    window.addEventListener("keydown", handleMacroKeyDown);
-    window.addEventListener("keyup", handleMacroKeyUp);
-    window.addEventListener("blur", handleBlur);
-    return () => {
-      window.removeEventListener("keydown", handleMacroKeyDown);
-      window.removeEventListener("keyup", handleMacroKeyUp);
-      window.removeEventListener("blur", handleBlur);
-    };
-  }, [masterKey]);
+  // Every global shortcut (the palette, "/", the master-key macros) is the keyboard layer's.
+  const paletteOpenRef = useRef(commandPaletteOpen);
+  paletteOpenRef.current = commandPaletteOpen;
+  useEffect(
+    () =>
+      installKeyboardLayer({
+        pages: () => NAV_MODULES.map((item) => item.path),
+        navigate: (path, options) => navigateRef.current(path, options),
+        currentPath: () => currentPathRef.current,
+        previousPath: () => prevPathRef.current,
+        openPalette: () => setCommandPaletteOpen(true),
+        paletteOpen: () => paletteOpenRef.current,
+      }),
+    [],
+  );
 
   // The panel's head pins once the band above the title has scrolled away.
   const panelRef = useRef<HTMLDivElement>(null);

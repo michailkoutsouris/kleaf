@@ -6,11 +6,10 @@ import { SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsRow } from "@/components/ui/settings-panel";
-import { useKeyboardMacro } from "@/context/KeyboardMacroContext";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
 import { toast } from "@/lib/toast";
-import { desktop } from "@/lib/desktop";
 import { LANGUAGES, t, type Language } from "@/lib/i18n";
+import { MASTER_KEYS, masterKeyLabel, setMasterKey, useMasterKey } from "@/lib/keyboard-macros";
 import { cn } from "@/lib/utils";
 
 function AppearanceExample({ palette, sharp = false }: { palette?: "light" | "dark" | "system"; sharp?: boolean }) {
@@ -41,9 +40,7 @@ export function PreferencesPopup() {
     theme, language, borderRadius, pendingFields,
     setThemePreference, setLanguagePreference, setBorderRadiusPreference,
   } = useUserPreferencesSync();
-  const { masterKey, setMasterKey } = useKeyboardMacro();
-  const platform = desktop?.windowChrome.platform;
-  const mac = platform === "darwin" || (!platform && /Mac/.test(navigator.platform));
+  const masterKey = useMasterKey();
   const pending = pendingFields.theme || pendingFields.language || pendingFields.borderRadius;
 
   function reportFailure(result: { success: boolean; error?: string }) {
@@ -132,11 +129,7 @@ export function PreferencesPopup() {
             description={t("Close Preferences to use navigation shortcuts. Hold the master key and press D for Dashboard, a number for a page, or a top-row letter for a tab.")}
           >
             <SegmentedControl ariaLabel={t("Master key")} value={masterKey} onValueChange={setMasterKey}
-              items={[
-                { value: "control", label: "Ctrl", content: "CTRL" },
-                { value: "alt", label: mac ? "Option" : "Alt", content: mac ? "OPT" : "ALT" },
-                { value: "meta", label: mac ? "Command" : "Super", content: mac ? "CMD" : platform === "win32" ? "WIN" : "SUPER" },
-              ]}
+              items={MASTER_KEYS.map((key) => ({ value: key, label: masterKeyLabel(key).name, content: masterKeyLabel(key).short }))}
             />
           </SettingsRow>
         </div>

@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
+import { registerSearchField } from "@/lib/keyboard-macros";
 import { cn } from "@/lib/utils";
 
 interface SearchFieldProps
   extends Omit<React.ComponentProps<typeof Input>, "type"> {
   rootClassName?: string;
   onClear?: () => void;
-  /** The page's search: "/" focuses it, and its hint shows while it is empty. Off inside the command palette. */
+  /** The page's search: "/" focuses it (the keyboard layer, lib/keyboard-macros.ts), and its hint shows while it is empty. Off inside the command palette. */
   shortcut?: boolean;
 }
 
@@ -29,6 +30,17 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
     ref
   ) => {
     const inputRef = React.useRef<HTMLInputElement | null>(null);
+
+    React.useEffect(() => {
+      if (!shortcut) return;
+      return registerSearchField({
+        element: () => inputRef.current,
+        focus: () => {
+          inputRef.current?.focus();
+          inputRef.current?.select();
+        },
+      });
+    }, [shortcut]);
 
     const hasValue =
       typeof value === "string" || typeof value === "number"
@@ -94,7 +106,6 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
           type="search"
           value={value}
           onKeyDown={handleKeyDown}
-          data-kleaf-search={shortcut ? "true" : undefined}
           className={cn("kleaf-search-input pl-9", className)}
           {...props}
         />

@@ -4,28 +4,44 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { Count } from "@/components/ui/count";
 import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
 import { SlidingIndicator, useActiveBox } from "@/components/ui/sliding-indicator";
+import { registerTabBar } from "@/lib/keyboard-macros";
 import { cn } from "@/lib/utils";
 
 /* Two looks, picked by the root's `orientation`: a horizontal bar of text tabs
    over a sliding underline (a page's sections), or a vertical list of
-   navigation rows beside the panels (Settings). */
-const OrientationContext = React.createContext<"horizontal" | "vertical">("horizontal");
+   navigation rows beside the panels (Settings). `select` picks a tab the way
+   a click does, for the keyboard layer. */
+const TabsContext = React.createContext<{ orientation: "horizontal" | "vertical"; select: (value: string) => void }>({
+  orientation: "horizontal",
+  select: () => {},
+});
 
 const Tabs = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
->(({ orientation = "horizontal", ...props }, ref) => (
-  <OrientationContext.Provider value={orientation}>
-    <TabsPrimitive.Root ref={ref} orientation={orientation} {...props} />
-  </OrientationContext.Provider>
-));
+>(({ orientation = "horizontal", value, defaultValue, onValueChange, ...props }, ref) => {
+  // Holds the value itself when the page does not, so a shortcut can change it too.
+  const [own, setOwn] = React.useState(defaultValue ?? "");
+  const select = React.useCallback(
+    (next: string) => {
+      if (value === undefined) setOwn(next);
+      onValueChange?.(next);
+    },
+    [value, onValueChange],
+  );
+  const context = React.useMemo(() => ({ orientation, select }), [orientation, select]);
+  return (
+    <TabsContext.Provider value={context}>
+      <TabsPrimitive.Root ref={ref} orientation={orientation} value={value ?? own} onValueChange={select} {...props} />
+    </TabsContext.Provider>
+  );
+});
 Tabs.displayName = TabsPrimitive.Root.displayName;
 
 /**
- * Opt-in `macroKeys` marks this list as a page-level tab bar for the keyboard
- * macro suite. The global handler in `Layout` activates the matching tab
- * by clicking its trigger. Dialog/nested tab bars
- * omit the prop and are never targeted (they also portal outside `<main>`).
+ * Opt-in `macroKeys` registers this list as the page's tab bar with the
+ * keyboard layer (lib/keyboard-macros.ts): master + a letter of the top row
+ * picks its tab. Dialog and nested tab bars omit it.
  */
 type TabsListProps = React.ComponentPropsWithoutRef<
   typeof TabsPrimitive.List
@@ -37,7 +53,8 @@ const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
 >(({ className, children, macroKeys, ...props }, ref) => {
-  const vertical = React.useContext(OrientationContext) === "vertical";
+  const { orientation, select } = React.useContext(TabsContext);
+  const vertical = orientation === "vertical";
   const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List>>(null);
   const setListRef = React.useCallback(
     (node: React.ElementRef<typeof TabsPrimitive.List> | null) => {
@@ -54,6 +71,27 @@ const TabsList = React.forwardRef<
     },
     [ref],
   );
+
+  // The tabs as the page wrote them, left to right, for the keyboard layer.
+  const tabs = React.Children.toArray(children).flatMap((child) =>
+    React.isValidElement<{ value?: string; disabled?: boolean }>(child) && typeof child.props.value === "string"
+      ? [{ value: child.props.value, disabled: Boolean(child.props.disabled) }]
+      : [],
+  );
+  const tabsRef = React.useRef(tabs);
+  tabsRef.current = tabs;
+  React.useEffect(() => {
+    if (!macroKeys) return;
+    return registerTabBar({
+      element: () => listRef.current,
+      select: (index) => {
+        const tab = tabsRef.current[index];
+        if (!tab || tab.disabled) return false;
+        select(tab.value);
+        return true;
+      },
+    });
+  }, [macroKeys, select]);
 
   const box = useActiveBox(listRef, {
     active: '[role="tab"][data-state="active"]',
@@ -73,7 +111,6 @@ const TabsList = React.forwardRef<
       <TabsPrimitive.List
         ref={setListRef}
         className={cn("flex flex-col gap-px", className)}
-        data-macro-tabs={macroKeys ? "" : undefined}
         {...props}
       >
         {children}
@@ -90,7 +127,6 @@ const TabsList = React.forwardRef<
         "relative mx-[var(--radius-lg)] flex min-h-[var(--control-h)] flex-wrap items-stretch gap-x-6 rounded-none border-b border-border bg-transparent p-0",
         className,
       )}
-      data-macro-tabs={macroKeys ? "" : undefined}
       {...props}
     >
       {children}
@@ -116,7 +152,7 @@ TabsList.displayName = TabsPrimitive.List.displayName;
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> & { count?: number | string }
->(({ className, children, count, ...props }, ref) => React.useContext(OrientationContext) === "vertical" ? (
+>(({ className, children, count, ...props }, ref) => React.useContext(TabsContext).orientation === "vertical" ? (
   <TabsPrimitive.Trigger ref={ref} className={cn(NAV_ITEM_CLASS, "w-full flex-none", className)} {...props}>
     <span className="truncate">{children}</span>
   </TabsPrimitive.Trigger>
@@ -148,7 +184,7 @@ const TabsContent = React.forwardRef<
     ref={ref}
     forceMount={keepMounted || undefined}
     className={cn(
-      React.useContext(OrientationContext) === "vertical" ? "min-w-0 space-y-8" : "mt-4 space-y-4",
+      React.useContext(TabsContext).orientation === "vertical" ? "min-w-0 space-y-8" : "mt-4 space-y-4",
       keepMounted && "data-[state=inactive]:hidden",
       className,
     )}

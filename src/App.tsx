@@ -27,7 +27,6 @@ import {
   useUserPreferencesSync,
 } from "@/context/UserPreferencesSyncContext";
 import { UniversalLoaderProvider } from "@/context/UniversalLoaderContext";
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
@@ -311,7 +310,7 @@ const PreferenceAwareAppShell = () => {
   useBusinessCountrySync();
 
   return (
-    <KeyboardMacroProvider>
+    <>
       <RpcConflictDialog />
       <AppErrorBoundary>
         <PageActionsProvider>
@@ -319,7 +318,7 @@ const PreferenceAwareAppShell = () => {
           <AppRoutes />
         </PageActionsProvider>
       </AppErrorBoundary>
-    </KeyboardMacroProvider>
+    </>
   );
 };
 

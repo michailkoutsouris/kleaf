@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { AboutSettingsCard } from "@/components/AboutDialog";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
@@ -19,13 +18,11 @@ function renderSettings() {
   return render(
     <MemoryRouter initialEntries={["/dashboard"]}>
       <UserPreferencesSyncProvider>
-        <KeyboardMacroProvider>
-          <SidebarUserPopup />
-          <Routes>
-            <Route path="/dashboard" element={null} />
-            <Route path="/settings/organization" element={<AboutSettingsCard />} />
-          </Routes>
-        </KeyboardMacroProvider>
+        <SidebarUserPopup />
+        <Routes>
+          <Route path="/dashboard" element={null} />
+          <Route path="/settings/organization" element={<AboutSettingsCard />} />
+        </Routes>
       </UserPreferencesSyncProvider>
     </MemoryRouter>,
   );

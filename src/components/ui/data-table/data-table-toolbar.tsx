@@ -23,8 +23,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { PlusCircleIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { useMacroLabel } from "@/context/KeyboardMacroContext";
 import { isDiscreet } from "@/lib/formats";
+import { registerSearchOpener, useMacroLabel } from "@/lib/keyboard-macros";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -287,8 +287,8 @@ export function FilterToolbar({
 
 /* ── Expandable search (shared) ────────────────────────────────────────
    The animated full-width field (rendered above the control row) and its
-   collapsed trigger button, sharing open/query state. The button carries
-   [data-kleaf-search-trigger] so the master + / macro can open it. */
+   collapsed trigger button, sharing open/query state. It registers with the
+   keyboard layer, so master + / opens it. */
 
 interface ExpandableSearchArgs {
   enabled: boolean;
@@ -309,12 +309,24 @@ function useExpandableSearch({
   const macroLabel = useMacroLabel();
   const [searchOpen, setSearchOpen] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
+  const buttonRef = React.useRef<HTMLButtonElement | null>(null);
   // A field holding a query never collapses — the active filter stays visible.
   const open = searchOpen || query.length > 0;
 
   React.useEffect(() => {
     if (searchOpen) inputRef.current?.focus();
   }, [searchOpen]);
+
+  React.useEffect(() => {
+    if (!enabled) return;
+    return registerSearchOpener({
+      element: () => buttonRef.current,
+      open: () => {
+        setSearchOpen(true);
+        inputRef.current?.focus();
+      },
+    });
+  }, [enabled]);
 
   if (!enabled) return { fieldNode: null, buttonNode: null };
 
@@ -355,12 +367,11 @@ function useExpandableSearch({
 
   const buttonNode = (
     <Button
+      ref={buttonRef}
       variant="outline"
       className="gap-2"
       aria-expanded={open}
       aria-label={t("Search")}
-      // master + / opens this when the field is collapsed.
-      data-kleaf-search-trigger="true"
       onClick={toggle}
     >
       {open ? (

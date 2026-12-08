@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-table";
 
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
+import { installKeyboardLayer } from "@/lib/keyboard-macros";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import "@/components/ui/data-table/types";
 
@@ -163,27 +163,32 @@ describe("DataTableToolbar", () => {
     expect(screen.getByPlaceholderText("Search rows...")).toBeInTheDocument();
   });
 
-  it("exposes the trigger the master + / macro clicks", () => {
-    render(<Harness />);
-
-    // Layout's macro engine finds a collapsed search by this attribute and
-    // clicks it, since the hidden input itself cannot take focus.
-    expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute(
-      "data-kleaf-search-trigger",
-      "true",
-    );
-  });
-
-  it("keeps the Search button free of shortcut badges while the master key is held", () => {
-    render(<KeyboardMacroProvider><Harness /></KeyboardMacroProvider>);
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", {
-        key: "Alt", code: "AltLeft", altKey: true,
-      }));
+  it("opens and focuses the collapsed search on master + /, with its chip while the master key is held", async () => {
+    const uninstall = installKeyboardLayer({
+      pages: () => [],
+      navigate: () => {},
+      currentPath: () => "/",
+      previousPath: () => null,
+      openPalette: () => {},
+      paletteOpen: () => false,
     });
-    expect(
-      within(screen.getByRole("button", { name: "Search" })).queryByText("/"),
-    ).not.toBeInTheDocument();
+    try {
+      render(<Harness />);
+      const button = screen.getByRole("button", { name: "Search" });
+      button.getClientRects = () => [{}] as unknown as DOMRectList;
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt", code: "AltLeft", altKey: true }));
+      });
+      expect(within(button).getByText(/^(⌥|Alt\+)\/$/)).toBeInTheDocument();
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", code: "Slash", altKey: true }));
+      });
+      expect(button).toHaveAttribute("aria-expanded", "true");
+      await waitFor(() => expect(screen.getByPlaceholderText("Search rows...")).toHaveFocus());
+    } finally {
+      uninstall();
+    }
   });
 
   it("filters rows through the expanded search field", async () => {

@@ -3,7 +3,6 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Layout from "@/components/Layout";
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 vi.mock("@/components/BrandLogo", () => ({ default: () => <div>Brand</div> }));
@@ -27,21 +26,19 @@ const holdAlt = () => fire("keydown", { key: "Alt", code: "AltLeft", altKey: tru
 
 const renderLayout = (path = "/operations/history", children?: React.ReactNode) =>
   render(
-    <KeyboardMacroProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <>
-                <Layout>{children ?? <div>Page</div>}</Layout>
-                <LocationProbe />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </KeyboardMacroProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route
+          path="*"
+          element={
+            <>
+              <Layout>{children ?? <div>Page</div>}</Layout>
+              <LocationProbe />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
   );
 
 describe("Layout keyboard macro (master modifier)", () => {
