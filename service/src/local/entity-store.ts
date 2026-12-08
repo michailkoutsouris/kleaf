@@ -15,7 +15,6 @@ import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import { descriptorFor } from "../lib/activity";
-import { DELETE_GUARDS } from "../lib/deleteGuard";
 import { RpcError } from "../lib/rpc-error";
 import { safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError } from "../session";
@@ -144,7 +143,7 @@ export type HistoryCtx = { db: LocalDb; session: LocalSession; args: Record<stri
  * Soft-deletes the record with public id `id` and logs it to History as
  * `entityType`: 404 "<what> not found" when it never existed, no change when
  * it is already deleted (`deleted` false), else the entity's delete guard
- * (DELETE_GUARDS; `args.cascade` resolves what can be), a version-checked
+ * (its `deleteBlockers` in ENTITY_REGISTRY; `args.cascade` resolves what can be), a version-checked
  * delete and the delete of the children it owns (cascadeRefs), all at one
  * `deletedAt`, which History undo brings them back by.
  * Returns the record as it was before.
@@ -173,7 +172,7 @@ export async function softDelete<T extends EntityTable>(
   if (row.deletedAt != null) return { row, deleted: false };
   // Cascaded dependents share the record's deletedAt: undoing the delete brings them back by it.
   const now = Date.now();
-  if (entityType && DELETE_GUARDS[entityType]) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
+  if (entityType && descriptorFor(entityType)?.deleteBlockers) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
   await updateVersioned(ctx.db, table, row, expectedVersion, { deletedAt: now } as Partial<T["$inferInsert"]>);
   // Owned children (the History registry's cascadeRefs) go with it.
   for (const child of (entityType && descriptorFor(entityType)?.cascadeRefs) || []) {

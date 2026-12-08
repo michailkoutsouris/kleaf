@@ -342,9 +342,15 @@ later browser view are thin adapters over it. Its interface is
   settings handlers in `routes/settings.ts` are the only writers. A document
   line's tax goes through `taxLine` and a record's tax group through
   `requireTaxGroup`, both in the same module.
-- Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
-  takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
-  `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
+- Deletes and History undo run on the business file. Each entity is declared
+  once, in `ENTITY_REGISTRY` (`lib/activity.ts`): its History label, what
+  blocks undoing its creation (`blockRefs`, `selfBlock`), the owned rows that
+  go and come back with it (`cascadeRefs`, `replacedChildren`,
+  `snapshotLines`) and its delete guard (`deleteBlockers`, run by
+  `src/local/deleteGuard.ts`). Only the undo strategies that move stock or
+  money, or check a slot (a sale, an invoice's number, an item's stock, a
+  register closure's date, an appointment's staff slot), stay as code in
+  `src/local/reverse.ts`. A rule
   naming a table the business file does not have counts no rows. `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children

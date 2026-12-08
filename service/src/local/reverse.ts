@@ -108,43 +108,6 @@ const IMPORTS: Record<string, string> = {
 };
 const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
 
-/**
- * Owned children a save replaces as a set. The entry's snapshots list the live
- * ones under `items` (by public id `id`), so undoing an edit puts them back.
- */
-const REPLACED_CHILDREN: Record<string, { table: string; column: string }> = {
-  price_list: { table: "price_list_items", column: "price_list_public_id" },
-};
-
-/**
- * Lines an edit rewrites in place (a repair order's). The entry's snapshots
- * list them under `items`, in the camelCase of their rows, so undoing the edit
- * puts their content back. Whether a part was taken out of stock is never
- * rolled back: that stays as the stock movements say.
- */
-const SNAPSHOT_LINES: Record<string, { table: string; parentColumn: string; values: (line: Row) => Record<string, unknown> }> = {
-  repair_order: {
-    table: "repair_order_items",
-    parentColumn: "repair_order_id",
-    values: (line) => ({
-      line_type: line.lineType,
-      product_service_id: line.productServiceId ?? null,
-      inventory_item_id: line.inventoryItemId ?? null,
-      description: line.description ?? null,
-      quantity: line.quantity ?? 0,
-      unit_price: line.unitPrice ?? 0,
-      discount_amount: line.discountAmount ?? null,
-      vat_rate: line.vatRate ?? null,
-      line_total: line.lineTotal ?? null,
-      tax_group_id: line.taxGroupId ?? null,
-      net_amount: line.netAmount ?? null,
-      tax_amount: line.taxAmount ?? null,
-      taxes: line.taxes ?? null,
-      notes: line.notes ?? null,
-    }),
-  },
-};
-
 /** Whether History offers an undo for this entity type on a business file. */
 export const isReversible = (entityType: string) =>
   isImport(entityType) || Boolean(descriptorFor(entityType)?.reversible);
@@ -320,7 +283,7 @@ function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, aft
 
 /** Puts back the children listed before an edit, unless the edit left their content as it was. */
 function restoreChildren(db: LocalDb, entityType: string, entity: Row, before: Row, after: Row | null, now: number) {
-  const children = REPLACED_CHILDREN[entityType];
+  const children = descriptorFor(entityType)?.replacedChildren;
   if (!children || !Array.isArray(before.items)) return;
   const content = (items: unknown) =>
     JSON.stringify(Array.isArray(items) ? items.map(({ id: _id, ...rest }: Row) => rest) : null);
@@ -367,7 +330,7 @@ function upsertChildRows(
 
 /** Puts an edited record's lines back as the entry's snapshot lists them: listed ones as they were, the rest removed. */
 function restoreSnapshotLines(db: LocalDb, entityType: string, entity: Row, before: Row, now: number) {
-  const lines = SNAPSHOT_LINES[entityType];
+  const lines = descriptorFor(entityType)?.snapshotLines;
   if (!lines || !Array.isArray(before.items)) return;
   const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((line: Row) => line.publicId))}))`;
   db.run(sql`

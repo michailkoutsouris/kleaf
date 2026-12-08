@@ -12,8 +12,13 @@
 //  - `blockRefs`   — other rows that, while live, must BLOCK reverse-of-create
 //    (they would be orphaned — e.g. a sale that needs its customer).
 //  - `cascadeRefs` — owned child rows soft-deleted together with the entity.
+//
+// It is also the delete guard's allow-list (`deleteBlockers`, run by
+// ../local/deleteGuard.ts) and names the owned rows an undo puts back
+// (`replacedChildren`, `snapshotLines`), so each entity is declared once.
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
+import { APPOINTMENT_UPCOMING, PO_OPEN, RENTAL_OPEN, RO_OPEN, type BlockerRule } from "./deleteGuard";
 
 export type ActivityAction = "create" | "update" | "delete" | "reverse";
 
@@ -39,6 +44,19 @@ export interface EntityDescriptor {
    *  (e.g. a received PO, an invoiced RO). For update entries it only blocks
    *  when the entry itself changed that column into/out of a blocked value. */
   selfBlock?: { column: string; blockedValues: string[]; label: string };
+  /** Dependents that block deleting the entity, cascade or manual (./deleteGuard.ts). */
+  deleteBlockers?: BlockerRule[];
+  /**
+   * Owned children a save replaces as a set. The entry's snapshots list the
+   * live ones under `items` (by public id `id`), so undoing an edit puts them back.
+   */
+  replacedChildren?: { table: string; column: string };
+  /**
+   * Lines an edit rewrites in place. The entry's snapshots list them under
+   * `items`, in the camelCase of their rows, so undoing the edit puts their
+   * content back.
+   */
+  snapshotLines?: { table: string; parentColumn: string; values: (line: Record<string, any>) => Record<string, unknown> };
 }
 
 const str = (v: unknown): string => (v == null ? "" : String(v).trim());
@@ -89,6 +107,38 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "vehicle_check_ins", column: "customer_public_id", label: "check-in entry" },
     ],
     cascadeRefs: [],
+    deleteBlockers: [
+        {
+          key: "appointments",
+          label: "upcoming appointment",
+          kind: "cascade",
+          table: "service_appointments",
+          where: `customer_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
+          cascade: { op: "delete" },
+        },
+        {
+          key: "linked_vehicles",
+          label: "linked vehicle",
+          kind: "cascade",
+          table: "vehicles",
+          where: "customer_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "unlink", columns: ["customer_id"] },
+        },
+        {
+          key: "open_ros",
+          label: "open repair order",
+          kind: "manual",
+          table: "repair_orders",
+          where: `customer_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
+        },
+        {
+          key: "active_rental",
+          label: "active rental agreement",
+          kind: "manual",
+          table: "rental_agreements",
+          where: `customer_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
+        },
+    ],
   },
   vehicle: {
     type: "vehicle",
@@ -103,6 +153,40 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "rental_agreements", column: "vehicle_id", label: "rental" },
     ],
     cascadeRefs: [],
+    deleteBlockers: [
+        {
+          key: "open_ros",
+          label: "open repair order",
+          kind: "cascade",
+          table: "repair_orders",
+          where: `vehicle_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
+          cascade: { op: "delete" },
+        },
+        {
+          key: "appointments",
+          label: "upcoming appointment",
+          kind: "cascade",
+          table: "service_appointments",
+          where: `vehicle_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
+          cascade: { op: "delete" },
+        },
+        {
+          key: "active_rental",
+          label: "active rental agreement",
+          kind: "manual",
+          table: "rental_agreements",
+          where: `vehicle_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
+        },
+        // A sold listing (like a completed rental) is history that can't be
+        // deleted, so it never blocks: the vehicle is then the buyer's.
+        {
+          key: "sales_listing",
+          label: "vehicle sales listing",
+          kind: "manual",
+          table: "vehicle_sales_listings",
+          where: "vehicle_id = $1 AND deleted_at IS NULL AND listing_status <> 'sold'",
+        },
+    ],
   },
   inventory_supplier: {
     type: "inventory_supplier",
@@ -116,6 +200,32 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "product_service_suppliers", column: "supplier_id", label: "product link" },
     ],
     cascadeRefs: [{ table: "inventory_supplier_contacts", column: "supplier_id" }],
+    deleteBlockers: [
+        {
+          key: "items",
+          label: "inventory item",
+          kind: "cascade",
+          table: "inventory_items",
+          where: "primary_supplier_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "unlink", columns: ["primary_supplier_id"] },
+        },
+        {
+          key: "product_links",
+          label: "catalog product link",
+          kind: "cascade",
+          table: "product_service_suppliers",
+          where: "supplier_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
+        {
+          key: "open_pos",
+          label: "open purchase order",
+          kind: "cascade",
+          table: "purchase_orders",
+          where: `supplier_id = $1 AND ${PO_OPEN}`,
+          cascade: { op: "delete" },
+        },
+    ],
   },
   inventory_category: {
     type: "inventory_category",
@@ -124,6 +234,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.name, r.publicId),
     blockRefs: [{ table: "inventory_items", column: "category_id", label: "inventory item" }],
     cascadeRefs: [],
+    deleteBlockers: [
+        {
+          key: "items",
+          label: "inventory item",
+          kind: "cascade",
+          table: "inventory_items",
+          where: "category_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "unlink", columns: ["category_id"] },
+        },
+    ],
   },
   location: {
     type: "location",
@@ -142,6 +262,74 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "register_closures", column: "location_id", label: "register closure" },
     ],
     cascadeRefs: [],
+    // Every reference to a location is MANUAL: locationId is a mandatory field on
+    // its dependents, so auto-unlinking on delete would silently violate that
+    // invariant — the user reassigns dependents to another location first.
+    deleteBlockers: [
+        {
+          key: "items",
+          label: "inventory item",
+          kind: "manual",
+          table: "inventory_items",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "catalog",
+          label: "catalog product/service",
+          kind: "manual",
+          table: "products_services",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "personnel",
+          label: "personnel record",
+          kind: "manual",
+          table: "personnel",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "vehicles",
+          label: "vehicle",
+          kind: "manual",
+          table: "vehicles",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "repair_orders",
+          label: "repair order",
+          kind: "manual",
+          table: "repair_orders",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "appointments",
+          label: "appointment",
+          kind: "manual",
+          table: "service_appointments",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "purchase_orders",
+          label: "purchase order",
+          kind: "manual",
+          table: "purchase_orders",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "stock_counts",
+          label: "stock count",
+          kind: "manual",
+          table: "inventory_stock_counts",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "register_closures",
+          label: "register closure",
+          kind: "manual",
+          table: "register_closures",
+          where: "location_id = $1 AND deleted_at IS NULL",
+        },
+    ],
   },
   quote: {
     type: "quote",
@@ -158,6 +346,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.name, r.publicId),
     blockRefs: [{ table: "customers", column: "price_list_id", label: "customer" }],
     cascadeRefs: [{ table: "price_list_items", column: "price_list_public_id" }],
+    replacedChildren: { table: "price_list_items", column: "price_list_public_id" },
+    deleteBlockers: [
+        {
+          key: "customers",
+          label: "customer",
+          kind: "manual",
+          table: "customers",
+          where: "price_list_id = $1 AND deleted_at IS NULL",
+        },
+    ],
   },
   lead: {
     type: "lead",
@@ -189,6 +387,46 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "product_inventory_components", column: "product_service_id" },
       { table: "product_service_suppliers", column: "product_service_id" },
       { table: "product_service_bundle_components", column: "parent_product_service_id" },
+    ],
+    deleteBlockers: [
+        {
+          key: "sales",
+          label: "sale line",
+          kind: "manual",
+          table: "customer_sale_items",
+          where: "product_service_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "supplier_links",
+          label: "supplier link",
+          kind: "cascade",
+          table: "product_service_suppliers",
+          where: "product_service_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
+        {
+          key: "bundle_links",
+          label: "bundle link",
+          kind: "cascade",
+          table: "product_service_bundle_components",
+          where: "(parent_product_service_id = $1 OR child_product_service_id = $1) AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
+        {
+          key: "stock_impacts",
+          label: "sale stock-impact record",
+          kind: "manual",
+          table: "customer_sale_item_stock_impacts",
+          where: "source_product_service_id = $1 AND deleted_at IS NULL",
+        },
+        {
+          key: "price_list_tiers",
+          label: "price list tier",
+          kind: "cascade",
+          table: "price_list_items",
+          where: "catalog_item_public_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
     ],
   },
   service_appointment: {
@@ -258,6 +496,47 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "inventory_item_suppliers", column: "inventory_item_id" },
       { table: "inventory_stock_movements", column: "inventory_item_id" },
     ],
+    deleteBlockers: [
+        {
+          key: "components",
+          label: "product component link",
+          kind: "cascade",
+          table: "product_inventory_components",
+          where: "inventory_item_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
+        {
+          key: "open_po_items",
+          label: "open purchase order",
+          kind: "cascade",
+          table: "purchase_order_items",
+          where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE ${PO_OPEN})`,
+          cascade: { op: "delete" },
+        },
+        {
+          key: "serials",
+          label: "serial register entry",
+          kind: "cascade",
+          table: "inventory_serials",
+          where: "inventory_item_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
+        {
+          key: "lots",
+          label: "lot register entry",
+          kind: "cascade",
+          table: "inventory_lots",
+          where: "inventory_item_id = $1 AND deleted_at IS NULL",
+          cascade: { op: "delete" },
+        },
+        {
+          key: "stock_impacts",
+          label: "sale stock-impact record",
+          kind: "manual",
+          table: "customer_sale_item_stock_impacts",
+          where: "inventory_item_id = $1 AND deleted_at IS NULL",
+        },
+    ],
   },
   customer_sale: {
     type: "customer_sale",
@@ -321,6 +600,27 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "vehicle_check_ins", column: "related_public_id" },
     ],
     selfBlock: { column: "status", blockedValues: ["completed", "invoiced"], label: "completed or invoiced repair order" },
+    // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
+    snapshotLines: {
+      table: "repair_order_items",
+      parentColumn: "repair_order_id",
+      values: (line) => ({
+        line_type: line.lineType,
+        product_service_id: line.productServiceId ?? null,
+        inventory_item_id: line.inventoryItemId ?? null,
+        description: line.description ?? null,
+        quantity: line.quantity ?? 0,
+        unit_price: line.unitPrice ?? 0,
+        discount_amount: line.discountAmount ?? null,
+        vat_rate: line.vatRate ?? null,
+        line_total: line.lineTotal ?? null,
+        tax_group_id: line.taxGroupId ?? null,
+        net_amount: line.netAmount ?? null,
+        tax_amount: line.taxAmount ?? null,
+        taxes: line.taxes ?? null,
+        notes: line.notes ?? null,
+      }),
+    },
   },
   vehicle_check_in: {
     type: "vehicle_check_in",
@@ -398,6 +698,15 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [{ table: "calendar_events", column: "calendar_id", label: "calendar event" }],
     cascadeRefs: [],
+    deleteBlockers: [
+        {
+          key: "events",
+          label: "calendar event",
+          kind: "manual",
+          table: "calendar_events",
+          where: "calendar_id = $1 AND deleted_at IS NULL",
+        },
+    ],
   },
 
   settings: {

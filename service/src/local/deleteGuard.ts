@@ -1,10 +1,10 @@
 // The delete guard on a business file. It keeps the fixed allow-list in
-// ../lib/deleteGuard.ts (DELETE_GUARDS): every table, column and WHERE fragment
-// comes from it, and only the entity's publicId is bound as a value. With one writer there is nothing to lock.
+// each entity's `deleteBlockers` in ENTITY_REGISTRY (../lib/activity.ts): every
+// table, column and WHERE fragment comes from it, and only the entity's publicId is bound as a value. With one writer there is nothing to lock.
 import { sql } from "drizzle-orm";
 
+import { descriptorFor } from "../lib/activity";
 import {
-  DELETE_GUARDS,
   deleteBlockerMessage,
   guardWhereSql,
   manualBlockerMessage,
@@ -25,9 +25,8 @@ export const hasTable = (db: LocalDb, table: string) =>
 
 /** Which dependents block deleting this entity, classified cascade or manual. No writes. */
 export function analyzeDelete(db: LocalDb, entityType: string, publicId: string): DeleteAnalysis {
-  const guard = DELETE_GUARDS[entityType];
   const blockers: DeleteBlocker[] = [];
-  for (const rule of guard?.blockers ?? []) {
+  for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
     if (!hasTable(db, rule.table)) continue;
     const row = db.get<{ n: number }>(sql`
       SELECT count(*) AS n FROM ${identifier(rule.table)} WHERE ${guardWhereSql(rule.where, publicId)}`);
@@ -70,7 +69,7 @@ export function guardDelete(
   }
   if (analysis.manual.length > 0) throw blocked(manualBlockerMessage(analysis), analysis);
   if (analysis.cascadeable.length === 0) return analysis;
-  for (const rule of DELETE_GUARDS[entityType].blockers) {
+  for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
     if (!rule.cascade || !hasTable(tx, rule.table)) continue;
     const where = guardWhereSql(rule.where, publicId);
     const set =
