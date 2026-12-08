@@ -13,7 +13,7 @@ import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import {
   LineItemActions,
   LineItemFields,
@@ -564,9 +564,8 @@ const RepairOrderDialog = ({
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-repair-order-mileage`}>{t("Mileage")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-repair-order-mileage`}
-                type="number"
                 inputMode="numeric"
                 value={mileageAtService}
                 onChange={(event) => setMileageAtService(event.target.value)}
@@ -688,9 +687,8 @@ const RepairOrderDialog = ({
                     </div>
                     <Field>
                       <FieldLabel htmlFor={`${uid}-repair-line-quantity-${index}`}>{t("Quantity")}</FieldLabel>
-                      <Input
+                      <NumberInput
                         id={`${uid}-repair-line-quantity-${index}`}
-                        type="number"
                         inputMode="decimal"
                         min="0"
                         step="0.01"

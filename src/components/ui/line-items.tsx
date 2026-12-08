@@ -30,17 +30,19 @@ LineItemRow.displayName = "LineItemRow";
 /**
  * A line's main fields on one row from a medium width: what it is, the
  * quantity, two amounts (price, discount), its total and its actions.
+ * Cells align at the bottom, so what has no label (the name, the actions)
+ * sits level with the controls under the labels.
  */
 const LineItemFields = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("grid items-start gap-3 grid-cols-[minmax(0,1fr)_4.5rem_7rem_7rem_6rem_auto]", className)}
+    className={cn("grid items-end gap-3 grid-cols-[minmax(0,1fr)_4.5rem_7rem_7rem_6rem_auto]", className)}
     {...props}
   />
 );
 
-/** The line's icon buttons, level with the controls beside them (under where a label would be). */
+/** The line's icon buttons, a control high, so a bottom-aligned row sets them level with its controls. */
 const LineItemActions = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex items-center gap-0.5 mt-[1.4375rem] h-[var(--control-h)]", className)} {...props} />
+  <div className={cn("flex h-[var(--control-h)] items-center gap-0.5", className)} {...props} />
 );
 
 /** A read-only figure in a line (its total), set like a control so it lines up with the inputs beside it. */

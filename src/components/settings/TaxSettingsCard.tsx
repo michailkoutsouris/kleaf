@@ -3,7 +3,7 @@ import { Fragment, useState, type FormEvent, type ReactNode, useId } from "react
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { PencilIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -181,33 +181,6 @@ function useSaving() {
   return { busy, run };
 }
 
-function SwitchField({
-  id,
-  label,
-  ...props
-}: { id: string; label: string; checked: boolean; disabled?: boolean; onCheckedChange: (checked: boolean) => void }) {
-  return (
-    <FieldToggle htmlFor={id} label={label}>
-      <Switch id={id} {...props} />
-    </FieldToggle>
-  );
-}
-
-function DialogButtons({ busy, isNew, addLabel, onClose, onSubmit }: { busy: boolean; isNew: boolean; addLabel: string; onClose: () => void; onSubmit: (event: FormEvent) => void }) {
-  return (
-    <FormDialogFooter>
-      <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-        <XIcon />
-        {t("Cancel")}
-      </Button>
-      <Button type="submit" onClick={onSubmit} loading={busy}>
-        {isNew ? <PlusIcon /> : <FloppyDiskIcon />}
-        {isNew ? addLabel : t("Save changes")}
-      </Button>
-    </FormDialogFooter>
-  );
-}
-
 function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClose: () => void }) {
   const uid = useId();
   const { language, wording } = useTaxSettings();
@@ -279,9 +252,8 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             <FieldLabel htmlFor={`${uid}-tax-code-rate`} required>
               {t("Rate (%)")}
             </FieldLabel>
-            <Input
+            <NumberInput
               id={`${uid}-tax-code-rate`}
-              type="number"
               inputMode="decimal"
               min="0"
               max="100"
@@ -324,14 +296,24 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
             rows={2}
           />
         </Field>
-        <SwitchField
-          id={`${uid}-tax-code-on-top`}
-          label={t("Apply on top of earlier taxes")}
-          checked={form.applyOnTop}
-          onCheckedChange={(applyOnTop) => setForm((form) => ({ ...form, applyOnTop }))}
-        />
+        <FieldToggle htmlFor={`${uid}-tax-code-on-top`} label={t("Apply on top of earlier taxes")}>
+          <Switch
+            id={`${uid}-tax-code-on-top`}
+            checked={form.applyOnTop}
+            onCheckedChange={(applyOnTop) => setForm((form) => ({ ...form, applyOnTop }))}
+          />
+        </FieldToggle>
       </div>
-      <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax code")} onClose={onClose} onSubmit={submit} />
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        <Button type="submit" onClick={submit} loading={busy}>
+          {record ? <FloppyDiskIcon /> : <PlusIcon />}
+          {record ? t("Save changes") : t("Add tax code")}
+        </Button>
+      </FormDialogFooter>
     </FormDialogShell>
   );
 }
@@ -415,15 +397,25 @@ function TaxGroupDialog({
           </InsetList>
         </Field>
         {/* The default is changed by making another group the default, never unset. */}
-        <SwitchField
-          id={`${uid}-tax-group-default`}
-          label={t("Business default")}
-          checked={form.isDefault}
-          disabled={wasDefault}
-          onCheckedChange={(isDefault) => setForm((form) => ({ ...form, isDefault }))}
-        />
+        <FieldToggle htmlFor={`${uid}-tax-group-default`} label={t("Business default")}>
+          <Switch
+            id={`${uid}-tax-group-default`}
+            checked={form.isDefault}
+            disabled={wasDefault}
+            onCheckedChange={(isDefault) => setForm((form) => ({ ...form, isDefault }))}
+          />
+        </FieldToggle>
       </div>
-      <DialogButtons busy={busy} isNew={!record} addLabel={t("Add tax group")} onClose={onClose} onSubmit={submit} />
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        <Button type="submit" onClick={submit} loading={busy}>
+          {record ? <FloppyDiskIcon /> : <PlusIcon />}
+          {record ? t("Save changes") : t("Add tax group")}
+        </Button>
+      </FormDialogFooter>
     </FormDialogShell>
   );
 }

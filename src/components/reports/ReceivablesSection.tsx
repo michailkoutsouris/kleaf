@@ -4,7 +4,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableAmountText,
   DataTableNumericText,
@@ -130,7 +131,7 @@ export function ReceivablesSection({
     rowActionsColumn<AgingRow>(
       (row) => (
         <>
-          <DataTableIconActionButton
+          <IconActionButton
             aria-label={t("Payment reminder")}
             disabled={!row.customerPublicId}
             onClick={() =>
@@ -139,7 +140,7 @@ export function ReceivablesSection({
             }
           >
             <EnvelopeIcon />
-          </DataTableIconActionButton>
+          </IconActionButton>
         </>
       ),
       { buttons: 1 },

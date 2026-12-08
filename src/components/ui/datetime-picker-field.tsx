@@ -20,7 +20,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Fixed row height (px) — must match the button height below for exact maths. */
+/** Row height (px). Options take it inline, so the scroll maths and the rows agree. */
 const ITEM_H = 32;
 
 /** The hour and minute a picker opens on, and the other column takes, before one is picked. */
@@ -199,6 +199,7 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
                 data-active={active}
                 data-value={value}
                 data-index={i}
+                style={{ height: ITEM_H }}
                 onClick={() => {
                   onSelect(value);
                   centerAbsIndex(i, true);
@@ -206,7 +207,7 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
                 className={cn(
                   // Inset pill (not full column width) so the dividers between
                   // the calendar and the columns stay visible behind it.
-                  "flex h-8 w-full shrink-0 items-center justify-center rounded-md text-sm font-normal transition-colors duration-fast ease-kleaf",
+                  "flex w-full shrink-0 items-center justify-center rounded-md text-sm font-normal transition-colors duration-fast ease-kleaf",
                   active
                     ? "bg-primary text-primary-foreground"
                     : "text-foreground hover:bg-fill-hover",
@@ -271,7 +272,8 @@ function DateTimePickerField({
   const valueId = React.useId();
   // The month shown; undefined until Today moves it, so it opens on the value's month.
   const [month, setMonth] = React.useState<Date | undefined>();
-  const [timeHeight, setTimeHeight] = React.useState(288);
+  // Until the calendar is measured: nine rows, about a six-week month.
+  const [timeHeight, setTimeHeight] = React.useState(ITEM_H * 9);
   const observerRef = React.useRef<ResizeObserver | null>(null);
   const moment = parseDateTimeValue(value);
 

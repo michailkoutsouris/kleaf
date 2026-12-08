@@ -10,7 +10,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -157,9 +157,8 @@ const StockTransferDialog = ({
             {t("Quantity")}
           </FieldLabel>
           <div className="flex items-center gap-2">
-            <Input
+            <NumberInput
               id={`${uid}-transfer-qty`}
-              type="number"
               min="0"
               step="any"
               value={quantity}

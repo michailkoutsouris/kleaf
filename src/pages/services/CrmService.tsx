@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Count } from "@/components/ui/count";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
@@ -918,24 +918,24 @@ export default function CrmService() {
                                   className="justify-between border-t border-border p-1"
                                   onDragStart={(event) => event.stopPropagation()}
                                 >
-                                  <DataTableIconActionButton
+                                  <IconActionButton
                                     type="button"
                                     draggable={false}
                                     onClick={() => setActivityLead(lead)}
                                     aria-label={t("New activity")}
                                   >
                                     <NotePencilIcon />
-                                  </DataTableIconActionButton>
+                                  </IconActionButton>
                                   <div className="flex items-center">
-                                    <DataTableIconActionButton
+                                    <IconActionButton
                                       type="button"
                                       draggable={false}
                                       onClick={() => openLead(lead)}
                                       aria-label={t("Edit lead")}
                                     >
                                       <PencilIcon />
-                                    </DataTableIconActionButton>
-                                    <DataTableIconActionButton
+                                    </IconActionButton>
+                                    <IconActionButton
                                       type="button"
                                       draggable={false}
                                       tone="danger"
@@ -943,7 +943,7 @@ export default function CrmService() {
                                       aria-label={t("Delete lead")}
                                     >
                                       <TrashIcon />
-                                    </DataTableIconActionButton>
+                                    </IconActionButton>
                                   </div>
                                 </CardFooter>
                               </Card>

@@ -5,7 +5,8 @@ import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icon
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
 import { BILL_STATUS, BillStatusBadge, PaymentMenu } from "@/components/purchase-orders/OrderPayment";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -220,17 +221,17 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
             <PaymentMenu
               bill={bill}
               trigger={
-                <DataTableIconActionButton aria-label={t("Manage payment")}>
+                <IconActionButton aria-label={t("Manage payment")}>
                   <WalletIcon />
-                </DataTableIconActionButton>
+                </IconActionButton>
               }
             />
-            <DataTableIconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
+            <IconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton tone="danger" onClick={() => remove.ask(bill)} aria-label={t("Delete Bill")}>
+            </IconActionButton>
+            <IconActionButton tone="danger" onClick={() => remove.ask(bill)} aria-label={t("Delete Bill")}>
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 3 },

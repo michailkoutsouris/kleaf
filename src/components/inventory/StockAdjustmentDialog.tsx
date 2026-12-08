@@ -3,9 +3,9 @@ import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StockFigures } from "@/components/inventory/StockFigures";
@@ -303,9 +303,8 @@ const StockAdjustmentDialog = ({
                     : t("Quantity")}
                 </FieldLabel>
                 <div className="flex items-center gap-2">
-                  <Input
+                  <NumberInput
                     id={`${uid}-quantity`}
-                    type="number"
                     min="0"
                     step="0.01"
                     value={quantity}

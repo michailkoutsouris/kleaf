@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { CalendarDotsIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import {
   SettingsEmptyState,
@@ -96,8 +96,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
                 className="py-2.5"
               >
                 <div className="flex items-center gap-2 text-control text-muted-foreground">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={5}
                     max={1440}
                     step={5}

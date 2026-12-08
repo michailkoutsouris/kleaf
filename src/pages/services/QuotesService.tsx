@@ -12,7 +12,8 @@ import {
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
@@ -287,21 +288,21 @@ const QuotesService = () => {
       rowActionsColumn<QuoteRecord>(
         (quote) => (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               aria-label={t("Edit quote")}
               disabled={!isQuoteOpen(quote.status)}
               onClick={() => setDialog({ open: true, quote })}
             >
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
+            </IconActionButton>
+            <IconActionButton
               tone="danger"
               aria-label={t("Delete quote")}
               disabled={quote.status === "accepted"}
               onClick={() => remove.ask(quote)}
             >
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
             {/* The handlers read only setters and toast, so a cell built earlier still acts right. */}
             <QuoteActionsMenu
               quote={quote}

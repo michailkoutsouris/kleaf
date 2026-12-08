@@ -19,7 +19,8 @@ import { deleteCustomer, type Customer } from "@/lib/storage";
 import {
   formatPhoneDisplayValue,
 } from "@/shared/phone";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
@@ -177,15 +178,15 @@ const CustomersTable = ({
       rowActionsColumn<Customer>(
         (customer) => (
           <>
-            <DataTableIconActionButton onClick={() => setHistoryCustomer(customer)} aria-label={t("Purchase History")}>
+            <IconActionButton onClick={() => setHistoryCustomer(customer)} aria-label={t("Purchase History")}>
               <ShoppingCartIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton onClick={() => onEdit(customer)} aria-label={t("Edit customer")}>
+            </IconActionButton>
+            <IconActionButton onClick={() => onEdit(customer)} aria-label={t("Edit customer")}>
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton tone="danger" onClick={() => remove.ask(customer)} aria-label={t("Delete customer")}>
+            </IconActionButton>
+            <IconActionButton tone="danger" onClick={() => remove.ask(customer)} aria-label={t("Delete customer")}>
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 3 },

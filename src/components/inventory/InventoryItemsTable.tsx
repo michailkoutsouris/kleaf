@@ -20,7 +20,8 @@ import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InventoryItemActionsMenu } from "@/components/inventory/InventoryItemActionsMenu";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -249,12 +250,12 @@ const InventoryItemsTable = ({
         (item) => (
           // The two frequent actions, then the rest behind More actions.
           <>
-            <DataTableIconActionButton onClick={() => onAdjustStock(item)} aria-label={t("Adjust Stock")}>
+            <IconActionButton onClick={() => onAdjustStock(item)} aria-label={t("Adjust Stock")}>
               <ArrowsDownUpIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton onClick={() => onEdit(item)} aria-label={t("Edit item")}>
+            </IconActionButton>
+            <IconActionButton onClick={() => onEdit(item)} aria-label={t("Edit item")}>
               <PencilIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
             <InventoryItemActionsMenu
               item={item}
               onCountStock={onCountStock}

@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableNumericText,
   DataTablePlaceholder,
@@ -82,13 +83,13 @@ const CategoriesManager = ({
         const hasItems = category.itemCount !== undefined && category.itemCount > 0;
         return (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               onClick={() => setCategoryDialog({ open: true, category })}
               aria-label={t("Edit category")}
             >
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
+            </IconActionButton>
+            <IconActionButton
               tone="danger"
               onClick={() => remove.ask(category)}
               disabled={hasItems}
@@ -96,7 +97,7 @@ const CategoriesManager = ({
               aria-label={hasItems ? t("Cannot delete category with items") : t("Delete category")}
             >
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         );
       }),

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
@@ -442,16 +443,16 @@ const PurchaseOrdersTable = ({
       rowActionsColumn<PurchaseOrder>(
         (order) => (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               aria-label={t("Receive items")}
               disabled={!canReceive(order)}
               onClick={() => openReceive(order)}
             >
               <PackageIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton aria-label={t("Edit")} disabled={!canEdit(order)} onClick={() => onEdit(order)}>
+            </IconActionButton>
+            <IconActionButton aria-label={t("Edit")} disabled={!canEdit(order)} onClick={() => onEdit(order)}>
               <PencilIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
             <PurchaseOrderActionsMenu order={order} busy={busyId !== null} {...actionOptionsFor(order)} />
           </>
         ),

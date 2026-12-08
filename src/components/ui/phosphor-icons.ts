@@ -63,6 +63,7 @@ export { ExportIcon } from "@phosphor-icons/react/dist/csr/Export";
 export { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
 export { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
 export { FactoryIcon } from "@phosphor-icons/react/dist/csr/Factory";
+export { FadersHorizontalIcon } from "@phosphor-icons/react/dist/csr/FadersHorizontal";
 export { FileMagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/FileMagnifyingGlass";
 export { FileTextIcon } from "@phosphor-icons/react/dist/csr/FileText";
 export { FloppyDiskIcon } from "@phosphor-icons/react/dist/csr/FloppyDisk";

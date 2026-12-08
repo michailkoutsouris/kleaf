@@ -10,7 +10,8 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -244,21 +245,21 @@ const PersonnelTable = ({
       rowActionsColumn<Personnel>(
         (row) => (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               type="button"
               aria-label={t("Edit Personnel")}
               onClick={() => onEdit(row)}
             >
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
+            </IconActionButton>
+            <IconActionButton
               type="button"
               tone="danger"
               aria-label={t("Delete Personnel")}
               onClick={() => remove.ask(row)}
             >
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 2 },

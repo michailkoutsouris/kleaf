@@ -9,7 +9,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill, NotesSection } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
@@ -529,9 +529,8 @@ const CustomerSaleDialog = ({
                         <FieldLabel htmlFor={`${uid}-sale-line-quantity-${index}`} required>
                           {t("Quantity")}
                         </FieldLabel>
-                        <Input
+                        <NumberInput
                           id={`${uid}-sale-line-quantity-${index}`}
-                          type="number"
                           min="0.0001"
                           max="99999999.99"
                           step="0.01"

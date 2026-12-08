@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { CountryPicker } from "@/components/ui/country-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
@@ -26,7 +26,6 @@ import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { bookingSchema, validateInput } from "@/lib/validation";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
-import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 
 /** The "YYYY-MM-DD" part of a stored date, or "" when there is none. */
 const dateValueOf = (stored: string | undefined) => stored?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
@@ -289,10 +288,7 @@ const BookingDialog = ({
                   value={guestPhone}
                   onChange={setGuestPhone}
                   placeholder={t("Enter guest phone")}
-                  defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                    country: guestCountry,
-                    rawInput: guestPhone,
-                  })}
+                  country={guestCountry}
                 />
               </Field>
               <CountryPicker
@@ -349,9 +345,8 @@ const BookingDialog = ({
             <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-numNights`}>{t("Nights")}</FieldLabel>
-                <Input
+                <NumberInput
                   id={`${uid}-numNights`}
-                  type="number"
                   min="1"
                   max="3650"
                   step="1"
@@ -363,9 +358,8 @@ const BookingDialog = ({
 
               <Field>
                 <FieldLabel htmlFor={`${uid}-numGuests`}>{t("Number of Guests")}</FieldLabel>
-                <Input
+                <NumberInput
                   id={`${uid}-numGuests`}
-                  type="number"
                   min="1"
                   max="100"
                   step="1"

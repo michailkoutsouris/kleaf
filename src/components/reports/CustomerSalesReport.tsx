@@ -14,7 +14,8 @@ import {
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DATA_TABLE_TRUNCATE_CLASS } from "@/components/ui/data-table/data-table-styles";
 import {
   DataTableAmountText,
@@ -312,14 +313,14 @@ const CustomerSalesReport = ({
           (sale) => (
             <>
               {onSendForInvoicing ? (
-                <DataTableIconActionButton onClick={() => onSendForInvoicing(sale)} aria-label={t("Send for invoicing")}>
+                <IconActionButton onClick={() => onSendForInvoicing(sale)} aria-label={t("Send for invoicing")}>
                   <InvoiceIcon />
-                </DataTableIconActionButton>
+                </IconActionButton>
               ) : null}
               {onEditSale ? (
-                <DataTableIconActionButton onClick={() => onEditSale(sale)} aria-label={t("Edit sale")}>
+                <IconActionButton onClick={() => onEditSale(sale)} aria-label={t("Edit sale")}>
                   <PencilIcon />
-                </DataTableIconActionButton>
+                </IconActionButton>
               ) : null}
               {moreActions?.(sale)}
             </>

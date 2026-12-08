@@ -12,7 +12,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -422,9 +422,8 @@ const VehicleDialog = ({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-mileage`}>{t("Mileage")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-vehicle-mileage`}
-                type="number"
                 inputMode="numeric"
                 min="0"
                 value={mileage}
@@ -498,9 +497,8 @@ const VehicleDialog = ({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-engine-cc`}>{t("Engine Size (cc)")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-vehicle-engine-cc`}
-                type="number"
                 inputMode="numeric"
                 value={engineSizeCc}
                 onChange={(event) => setEngineSizeCc(event.target.value)}
@@ -508,9 +506,8 @@ const VehicleDialog = ({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-engine-kw`}>{t("Engine Power (kW)")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-vehicle-engine-kw`}
-                type="number"
                 inputMode="numeric"
                 value={enginePowerKw}
                 onChange={(event) => setEnginePowerKw(event.target.value)}
@@ -548,9 +545,8 @@ const VehicleDialog = ({
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-vehicle-next-service-mileage`}>{t("Next Service Mileage")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-vehicle-next-service-mileage`}
-                type="number"
                 inputMode="numeric"
                 value={nextServiceDueMileage}
                 onChange={(event) => setNextServiceDueMileage(event.target.value)}

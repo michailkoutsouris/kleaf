@@ -1,24 +1,8 @@
 import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { Button, type ButtonProps } from "@/components/ui/button";
-import type { Tone } from "@/components/ui/tone";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-
-interface DataTableIconActionButtonProps
-  extends Omit<ButtonProps, "size" | "variant"> {
-  /** Row actions rest quiet so a table of them does not shout; only a removing action turns red under the pointer. */
-  tone?: Extract<Tone, "neutral" | "danger">;
-}
-
-const DataTableIconActionButton = React.forwardRef<
-  HTMLButtonElement,
-  DataTableIconActionButtonProps
->(({ tone = "neutral", ...props }, ref) => (
-  <Button ref={ref} variant={tone === "danger" ? "quiet-danger" : "quiet"} size="icon-sm" {...props} />
-));
-DataTableIconActionButton.displayName = "DataTableIconActionButton";
 
 /**
  * A row's action buttons, at the cell's trailing edge, close enough that
@@ -58,4 +42,4 @@ function rowActionsColumn<TData>(
   };
 }
 
-export { DataTableIconActionButton, DataTableRowActions, rowActionsColumn };
+export { DataTableRowActions, rowActionsColumn };

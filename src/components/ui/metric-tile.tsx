@@ -3,7 +3,7 @@ import { Link, type To } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DayBars, Sparkline } from "@/components/ui/metric-charts";
+import { CompareBars, DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CaretRightIcon, type PhosphorIcon, MinusIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TONE_TEXT, TONE_TINT, type Tone } from "@/components/ui/tone";
@@ -278,6 +278,33 @@ const PREVIOUS_PERIOD_LABELS: Record<DayPeriod, string> = {
   "30d": "Previous 30 days",
 };
 
+/** "Yesterday 12.00": the line under a day period's figure, naming the span before it. */
+const previousPeriodHint = (period: DayPeriod, previous: string) => `${t(PREVIOUS_PERIOD_LABELS[period])} ${previous}`;
+
+/**
+ * A day period's view of a figure that is not a sum over days (an average
+ * sale): its value, the span before it in the hint, the two side by side.
+ */
+function comparedPeriod(
+  period: DayPeriod,
+  current: number,
+  previous: number,
+  format: (value: number) => string,
+): MetricView {
+  return {
+    value: format(current),
+    hint: previousPeriodHint(period, format(previous)),
+    change: { current, previous },
+    chart: (
+      <CompareBars
+        current={current}
+        previous={previous}
+        labels={[t(PERIOD_LABELS[period]), t(PREVIOUS_PERIOD_LABELS[period])]}
+      />
+    ),
+  };
+}
+
 /**
  * The three day-period views of a figure that is a sum over days (takings,
  * orders placed): the period's total, the same span before it as context, and
@@ -303,7 +330,7 @@ function seriesPeriods(
     views[period] = {
       value: format(current),
       unit: unit?.(current),
-      hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${format(previous)}`,
+      hint: previousPeriodHint(period, format(previous)),
       change: { current, previous },
       chart:
         chart === "line" ? (
@@ -326,4 +353,4 @@ const shareOfTotal = (part: number, total: number) =>
     numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0),
   );
 
-export { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal };
+export { comparedPeriod, MetricTile, ofTotal, seriesPeriods, shareOfTotal };

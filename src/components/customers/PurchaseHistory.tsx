@@ -53,8 +53,6 @@ export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
     }
   };
 
-  const totalPurchaseValue = sales.reduce((sum, sale) => sum + sale.amount, 0);
-
   if (loading) {
     return (
       <TableSkeleton rows={4} columns={4} />
@@ -73,18 +71,6 @@ export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
 
   return (
     <div className="space-y-4">
-      <div className="py-2 text-center">
-        <div className="text-sm text-muted-foreground">
-          {t("Total purchase value")}
-        </div>
-        <div className="text-3xl font-medium tracking-display text-heading">
-          {formatCurrency(totalPurchaseValue)}
-        </div>
-        <div className="mt-1 text-xs text-muted-foreground">
-          {sales.length} {sales.length === 1 ? t("purchase") : t("purchases")}
-        </div>
-      </div>
-
       {/* Tables are open ledger sheets now — no surface chrome left to strip. */}
       <div>
         <Table>

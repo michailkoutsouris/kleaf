@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
@@ -576,16 +576,15 @@ const PurchaseOrderDialog = ({
                   return (
                     <LineItemRow key={lineId}>
                       <LineItemFields>
-                        <div className="min-w-0 pt-[1.4375rem]">
+                        <div className="min-w-0">
                           <p className="truncate text-control font-medium leading-[var(--control-h)]">
                             {item.itemName}
                           </p>
                         </div>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-po-line-qty-${lineId}`}>{t("Qty")}</FieldLabel>
-                          <Input
+                          <NumberInput
                             id={`${uid}-po-line-qty-${lineId}`}
-                            type="number"
                             min="1"
                             max="99999999.99"
                             step="1"
@@ -609,9 +608,8 @@ const PurchaseOrderDialog = ({
                         </Field>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-po-line-discount-${lineId}`}>{t("Discount %")}</FieldLabel>
-                          <Input
+                          <NumberInput
                             id={`${uid}-po-line-discount-${lineId}`}
-                            type="number"
                             min="0"
                             max="100"
                             step="1"

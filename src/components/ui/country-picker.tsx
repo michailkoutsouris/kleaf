@@ -10,7 +10,6 @@ type Country = {
   alpha2: string;
   alpha3: string;
   emoji?: string;
-  ioc: string;
   name: string;
   status: string;
 };
@@ -24,8 +23,7 @@ const COUNTRIES: Country[] = Array.from(
           Boolean(country.alpha3) &&
           Boolean(country.name) &&
           Boolean(country.emoji) &&
-          country.status !== "deleted" &&
-          country.ioc !== "PRK",
+          country.status !== "deleted",
       )
       .map((country: Country) => [country.alpha3, country] as const),
   ).values(),

@@ -30,6 +30,10 @@ const UI_STYLE_SELECTORS = [
       "JSXOpeningElement[name.name='MetricTile'] > JSXAttribute[name.name='value'] JSXAttribute[name.name='className'][value.value=/font-mono|tabular-nums/]",
     message: "MetricTile sets its figure's type; pass the formatted value without a font-mono/tabular-nums wrapper.",
   },
+  {
+    selector: "JSXOpeningElement[name.name='Input'] > JSXAttribute[name.name='type'][value.value='number']",
+    message: "A number field is <NumberInput> (src/components/ui/input.tsx), which brings the steppers; <Input> is the plain text field.",
+  },
 ];
 
 // Tokens apply in the primitives too: no bare stacking layer, no hand-written

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { FieldHint, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 
@@ -54,8 +54,7 @@ export function LotRows({
             placeholder={t("Lot number")}
             aria-label={t("Lot number")}
           />
-          <Input
-            type="number"
+          <NumberInput
             min={0}
             step="any"
             value={row.quantity}
@@ -73,9 +72,9 @@ export function LotRows({
               clearable
             />
           ) : null}
-          <DataTableIconActionButton type="button" tone="danger" onClick={() => onChange(rows.filter((_, i) => i !== index))} aria-label={t("Remove line")}>
+          <IconActionButton type="button" tone="danger" onClick={() => onChange(rows.filter((_, i) => i !== index))} aria-label={t("Remove line")}>
             <TrashIcon />
-          </DataTableIconActionButton>
+          </IconActionButton>
         </div>
       ))}
       <div>

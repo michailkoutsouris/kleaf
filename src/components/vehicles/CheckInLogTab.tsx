@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -247,20 +248,20 @@ export function CheckInLogTab({
     defs.push(
       rowActionsColumn<CheckInEntry>((entry) => (
         <>
-          <DataTableIconActionButton
+          <IconActionButton
             aria-label={t("Check out")}
             disabled={entry.checkedOutAt != null}
             onClick={() => void checkOut(entry)}
           >
             <SignOutIcon />
-          </DataTableIconActionButton>
-          <DataTableIconActionButton
+          </IconActionButton>
+          <IconActionButton
             tone="danger"
             aria-label={t("Delete entry")}
             onClick={() => remove.ask(entry)}
           >
             <TrashIcon />
-          </DataTableIconActionButton>
+          </IconActionButton>
         </>
       )),
     );

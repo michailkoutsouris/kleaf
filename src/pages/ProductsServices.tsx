@@ -18,7 +18,8 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -359,9 +360,9 @@ const ProductsServices = () => {
       rowActionsColumn<ProductServiceTemplate>(
         (row) => (
           <>
-            <DataTableIconActionButton aria-label={t("Add")} onClick={() => openCreateDialog(row)}>
+            <IconActionButton aria-label={t("Add")} onClick={() => openCreateDialog(row)}>
               <PlusIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 1 },
@@ -491,19 +492,19 @@ const ProductsServices = () => {
       rowActionsColumn<StoreCatalogItem>(
         (item) => (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               onClick={() => handleToggleActive(item, !item.isActive)}
               loading={togglingId === item.id}
               aria-label={item.isActive ? t("Deactivate item") : t("Activate item")}
             >
               {item.isActive ? <ProhibitIcon /> : <CheckCircleIcon />}
-            </DataTableIconActionButton>
-            <DataTableIconActionButton onClick={() => openEditDialog(item)} aria-label={t("Edit catalog item")}>
+            </IconActionButton>
+            <IconActionButton onClick={() => openEditDialog(item)} aria-label={t("Edit catalog item")}>
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton tone="danger" onClick={() => remove.ask(item)} aria-label={t("Delete item")}>
+            </IconActionButton>
+            <IconActionButton tone="danger" onClick={() => remove.ask(item)} aria-label={t("Delete item")}>
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 3 },

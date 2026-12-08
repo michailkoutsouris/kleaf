@@ -2,10 +2,10 @@ import { useId } from "react";
 
 import { supplierOption } from "@/components/suppliers/supplier-picker";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
@@ -74,7 +74,7 @@ export function SupplierLinkCard({
             </Badge>
           )}
         </p>
-        <DataTableIconActionButton
+        <IconActionButton
           type="button"
           tone="danger"
           holdToConfirm={holdToConfirm}
@@ -84,7 +84,7 @@ export function SupplierLinkCard({
           disabled={disabled}
         >
           <TrashIcon />
-        </DataTableIconActionButton>
+        </IconActionButton>
       </div>
 
       <FieldRow>
@@ -125,9 +125,8 @@ export function SupplierLinkCard({
         </Field>
         <Field>
           <FieldLabel htmlFor={`${uid}-lead`}>{t("Lead Time (days)")}</FieldLabel>
-          <Input
+          <NumberInput
             id={`${uid}-lead`}
-            type="number"
             min="0"
             max="3650"
             value={link.leadTimeDays || ""}
@@ -138,9 +137,8 @@ export function SupplierLinkCard({
         </Field>
         <Field>
           <FieldLabel htmlFor={`${uid}-moq`}>{t("Min Order Qty")}</FieldLabel>
-          <Input
+          <NumberInput
             id={`${uid}-moq`}
-            type="number"
             min="1"
             max="999999"
             value={link.minimumOrderQty || ""}

@@ -40,7 +40,6 @@ import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
-import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 import { ErrorState } from "@/components/ui/state";
 
 interface SupplierDialogProps {
@@ -442,10 +441,7 @@ const SupplierDialog = ({
                 value={phone}
                 onChange={setPhone}
                 placeholder={t("Enter phone number")}
-                defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                  country,
-                  rawInput: phone,
-                })}
+                country={country}
               />
             </Field>
 
@@ -456,10 +452,7 @@ const SupplierDialog = ({
                 value={mobile}
                 onChange={setMobile}
                 placeholder={t("Enter mobile number")}
-                defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                  country,
-                  rawInput: mobile,
-                })}
+                country={country}
               />
             </Field>
           </FieldRow>
@@ -487,7 +480,7 @@ const SupplierDialog = ({
                 <LineItemList>
                   {contacts.map((contact, index) => (
                     <LineItemRow key={index}>
-                      <div className="grid items-start gap-3 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                      <div className="grid items-end gap-3 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                         <Field>
                           <FieldLabel htmlFor={`${uid}-contact-name-${index}`}>{t("Name")}</FieldLabel>
                           <Input
@@ -537,10 +530,7 @@ const SupplierDialog = ({
                             id={`${uid}-contact-phone-${index}`}
                             value={contact.phone || ""}
                             onChange={(phone) => handleContactChange(index, "phone", phone)}
-                            defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                              country,
-                              rawInput: contact.phone,
-                            })}
+                            country={country}
                           />
                         </Field>
                         <Field>
@@ -549,10 +539,7 @@ const SupplierDialog = ({
                             id={`${uid}-contact-mobile-${index}`}
                             value={contact.mobile || ""}
                             onChange={(mobile) => handleContactChange(index, "mobile", mobile)}
-                            defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                              country,
-                              rawInput: contact.mobile,
-                            })}
+                            country={country}
                           />
                         </Field>
                       </FieldRow>

@@ -4,7 +4,8 @@ import { EmptyLine } from "@/components/ui/state";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTableRowActions, DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DataTableRowActions } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -180,17 +181,17 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                       </TableCell>
                       <TableCell align="right">
                         <DataTableRowActions>
-                          <DataTableIconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
+                          <IconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
                             <PencilIcon />
-                          </DataTableIconActionButton>
-                          <DataTableIconActionButton
+                          </IconActionButton>
+                          <IconActionButton
                             type="button"
                             tone="danger"
                             aria-label={t("Delete fiscal document")}
                             onClick={() => setPendingDelete(record)}
                           >
                             <TrashIcon />
-                          </DataTableIconActionButton>
+                          </IconActionButton>
                         </DataTableRowActions>
                       </TableCell>
                     </TableRow>

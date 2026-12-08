@@ -60,16 +60,7 @@ export const en: Record<string, string> = {
 
   // Authentication
   Email: "Email",
-  "Keyboard shortcuts": "Keyboard shortcuts",
   "Master key": "Master key",
-  "Saved on this device. With Cmd or Ctrl the tab letters start at E — the browser reserves Cmd/Ctrl+Q and W, so they can never be used.":
-    "Saved on this device. With Cmd or Ctrl the tab letters start at E — the browser reserves Cmd/Ctrl+Q and W, so they can never be used.",
-  "While held, number keys open the operations pages (top to bottom) and D opens Dashboard.":
-    "While held, number keys open the operations pages (top to bottom) and D opens Dashboard.",
-  "The letter row switches the current page's tabs, left to right.":
-    "The letter row switches the current page's tabs, left to right.",
-  "Backspace jumps back to the previous page; hold it to peek and release to snap back.":
-    "Backspace jumps back to the previous page; hold it to peek and release to snap back.",
   "Business Profession": "Business Profession",
   "Not Available": "Not Available",
   "No data": "No data",
@@ -566,9 +557,7 @@ export const en: Record<string, string> = {
     "No purchase history found for this customer",
   "Sales will appear here once linked to this customer":
     "Sales will appear here once linked to this customer",
-  "Total purchase value": "Total purchase value",
   purchase: "purchase",
-  purchases: "purchases",
   Customer: "Customer",
   Optional: "Optional",
   "Not recorded": "Not recorded",
@@ -2106,7 +2095,6 @@ export const en: Record<string, string> = {
   Site: "Site",
   "Postal code": "Postal code",
   "Save changes": "Save changes",
-  used: "used",
   left: "left",
   "Issue delivery note": "Issue delivery note",
   "Delivery note issued": "Delivery note issued",
@@ -2910,7 +2898,6 @@ export const en: Record<string, string> = {
   "Schedule settings": "Schedule settings",
   "Save schedule settings": "Save schedule settings",
   "The schedule rules were updated.": "The schedule rules were updated.",
-  "Schedules, today and reporting periods follow the business time zone.": "Schedules, today and reporting periods follow the business time zone.",
   "Appointment confirmation": "Appointment confirmation",
   "Save PDF": "Save PDF",
   "Email draft": "Email draft",

@@ -29,29 +29,20 @@ export function stepValue(text: string, direction: 1 | -1, step: string, min: st
 const setNativeValue = (input: HTMLInputElement, value: string) =>
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
 
+const INPUT_CLASS =
+  "kleaf-field-control flex h-[var(--control-h)] w-full px-[var(--control-px)] py-1.5 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-subtle focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-fill-sunken disabled:opacity-60";
+
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
-  ({ className, type, ...props }, ref) => {
-    const field = (
-      <input
-        type={type}
-        className={cn(
-          "kleaf-field-control flex h-[var(--control-h)] w-full px-[var(--control-px)] py-1.5 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-subtle focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-fill-sunken disabled:opacity-60",
-          type === "number" && "kleaf-number-input tabular-nums",
-          className,
-        )}
-        ref={ref}
-        {...props}
-        onKeyDown={(event) => {
-          props.onKeyDown?.(event);
-          if (type !== "number" || event.defaultPrevented || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
-          event.preventDefault();
-          stepFrom(event, event.key === "ArrowUp" ? 1 : -1);
-        }}
-      />
-    );
+  ({ className, ...props }, ref) => <input className={cn(INPUT_CLASS, className)} ref={ref} {...props} />,
+);
+Input.displayName = "Input";
 
-    if (type !== "number") return field;
-
+/**
+ * A number field: an Input of type number with its own stepper buttons and
+ * arrow keys, which step by the value's last digit (stepValue).
+ */
+const NumberInput = React.forwardRef<HTMLInputElement, Omit<React.ComponentProps<"input">, "type">>(
+  ({ className, ...props }, ref) => {
     function stepFrom(event: React.SyntheticEvent<HTMLElement>, direction: 1 | -1) {
       const input = event.currentTarget.closest(".kleaf-number-field")?.querySelector("input");
       if (!input || input.matches(":disabled") || input.readOnly) return;
@@ -63,7 +54,18 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
 
     return (
       <span className="kleaf-number-field">
-        {field}
+        <input
+          type="number"
+          className={cn(INPUT_CLASS, "kleaf-number-input tabular-nums", className)}
+          ref={ref}
+          {...props}
+          onKeyDown={(event) => {
+            props.onKeyDown?.(event);
+            if (event.defaultPrevented || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+            event.preventDefault();
+            stepFrom(event, event.key === "ArrowUp" ? 1 : -1);
+          }}
+        />
         <span className="kleaf-number-stepper">
           <button
             type="button"
@@ -90,6 +92,6 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
     );
   },
 );
-Input.displayName = "Input";
+NumberInput.displayName = "NumberInput";
 
-export { Input };
+export { Input, NumberInput };

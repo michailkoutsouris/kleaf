@@ -80,7 +80,7 @@ export function SegmentedControl<T extends string>({
             aria-checked={selected}
             tabIndex={tabbable === item ? 0 : -1}
             aria-label={item.label}
-            title={item.label}
+            data-tip={item.label}
             disabled={item.disabled}
             onClick={() => onValueChange(item.value)}
             className={cn(

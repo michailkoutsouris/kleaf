@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useMemo, useId } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
 import {
@@ -343,8 +343,7 @@ const ReceiveItemsDialog = ({
                       <TableCell numeric>{item.quantityReceived}</TableCell>
                       <TableCell numeric>{item.remaining}</TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
+                        <NumberInput
                           min="0"
                           max={item.remaining}
                           value={item.quantityToReceive}

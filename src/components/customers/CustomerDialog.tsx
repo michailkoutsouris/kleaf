@@ -27,7 +27,6 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { customerSchema, validateInput } from "@/lib/validation";
-import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 import { MoneyInput } from "@/components/ui/money-input";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
 import type { PriceListRecord } from "@/lib/price-lists-storage";
@@ -342,10 +341,7 @@ const CustomerDialog = ({
                 value={phone}
                 onChange={setPhone}
                 placeholder={t("Enter phone number")}
-                defaultCountry={resolveDefaultPhoneCountryAlpha2({
-                  country,
-                  rawInput: phone,
-                })}
+                country={country}
               />
             </Field>
           </FieldRow>

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -230,19 +231,19 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       rowActionsColumn<Booking>(
         (row) => (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               onClick={() => onEdit(row)}
               aria-label={t("Edit Booking")}
             >
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
+            </IconActionButton>
+            <IconActionButton
               tone="danger"
               onClick={() => remove.ask(row)}
               aria-label={t("Delete Booking")}
             >
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 2 },

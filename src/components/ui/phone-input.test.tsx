@@ -25,10 +25,10 @@ vi.mock("@/lib/i18n", () => ({
 }));
 
 function ControlledPhoneInput({
-  defaultCountry,
+  country,
   initialValue = "",
 }: {
-  defaultCountry?: string;
+  country?: string;
   initialValue?: string;
 }) {
   const [value, setValue] = React.useState(initialValue);
@@ -37,7 +37,7 @@ function ControlledPhoneInput({
     <>
       <PhoneInput
         value={value}
-        defaultCountry={defaultCountry}
+        country={country}
         onChange={setValue}
       />
       <output data-testid="phone-value">{value}</output>
@@ -51,7 +51,7 @@ describe("PhoneInput", () => {
   });
 
   it("shows the default country's flag and writes nothing on mount", () => {
-    render(<ControlledPhoneInput defaultCountry="GR" />);
+    render(<ControlledPhoneInput country="GR" />);
 
     expect(screen.getByTestId("phone-value")).toHaveTextContent("");
     expect(screen.getByRole("textbox")).toHaveValue("");
@@ -61,7 +61,7 @@ describe("PhoneInput", () => {
   it("preselects legacy values and updates the displayed flag from the number", () => {
     render(
       <ControlledPhoneInput
-        defaultCountry="GR"
+        country="GR"
         initialValue="+4915112345678"
       />,
     );
@@ -73,7 +73,7 @@ describe("PhoneInput", () => {
   it("emits normalized E.164 values as the user types", async () => {
     const user = userEvent.setup();
 
-    render(<ControlledPhoneInput defaultCountry="GR" />);
+    render(<ControlledPhoneInput country="GR" />);
 
     const input = await screen.findByRole("textbox");
     await user.clear(input);

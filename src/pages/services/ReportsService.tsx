@@ -15,8 +15,8 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CompareBars, DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
-import { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, type MetricView } from "@/components/ui/metric-tile";
+import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
+import { comparedPeriod, MetricTile, ofTotal, seriesPeriods, type MetricView } from "@/components/ui/metric-tile";
 import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -271,16 +271,14 @@ const SalesService = () => {
       const revenue = periodFigures(tileSeries.revenue, period);
       const count = periodFigures(tileSeries.count, period);
       const average = (total: number, n: number) => (n > 0 ? total / n : 0);
-      const current = average(revenue.current, count.current);
-      const previous = average(revenue.previous, count.previous);
       return [
         period,
-        {
-          value: formatVatAmount(current),
-          hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${formatVatAmount(previous)}`,
-          change: { current, previous },
-          chart: <CompareBars current={current} previous={previous} labels={[t(PERIOD_LABELS[period]), t(PREVIOUS_PERIOD_LABELS[period])]} />,
-        },
+        comparedPeriod(
+          period,
+          average(revenue.current, count.current),
+          average(revenue.previous, count.previous),
+          formatVatAmount,
+        ),
       ];
     }),
   ) as Record<DayPeriod, MetricView>;

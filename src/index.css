@@ -8,6 +8,7 @@
 @import "./components/ui/metric-tile.css";
 @import "./pages/services/report-builder.css";
 @import "./components/ui/toaster.css";
+@import "./components/ui/settings-panel.css";
 @import "./components/command-palette.css";
 @import "./components/ui/calendar.css";
 @import "./components/calendar/calendar.css";
@@ -160,13 +161,12 @@
     --dur-med: 220ms;
     --dur-slow: 320ms;
     /* Longer than a move: the gate's scene and the theme switch take the
-       whole window, a new row's wash drains away, a skeleton's sheen loops,
-       and a hold to confirm fills (HOLD_TIME in ui/hold-button.ts is the
-       same 2s: the timer that runs the action). */
+       whole window, a new row's wash drains away, a skeleton's sheen loops.
+       A hold to confirm fills over --hold-time, which ui/hold-button.ts sets
+       on the button from the timer that runs the action. */
     --dur-scene: 480ms;
     --dur-highlight: 1200ms;
     --dur-shimmer: 1600ms;
-    --dur-hold: 2000ms;
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-out: var(--ease);
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -1070,11 +1070,6 @@
     height: 0;
   }
 
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum";
-  }
-
 }
 
 @keyframes kleaf-page-fade {
@@ -1585,8 +1580,8 @@ button[data-hold-action]::after {
 
 button[data-hold-phase="holding"]::after {
   transform: translateX(0);
-  transition: transform var(--dur-hold) linear;
-  animation: kleaf-hold-wave calc(var(--dur-hold) * 0.55) linear infinite;
+  transition: transform var(--hold-time) linear;
+  animation: kleaf-hold-wave calc(var(--hold-time) * 0.55) linear infinite;
 }
 
 @keyframes kleaf-hold-wave {
@@ -1602,7 +1597,7 @@ button[data-hold-phase="holding"]::after {
 
   button[data-hold-phase="holding"]::after {
     opacity: 1;
-    transition: opacity var(--dur-hold) linear;
+    transition: opacity var(--hold-time) linear;
     animation: none;
   }
 }
@@ -1625,16 +1620,5 @@ button[data-hold-phase="holding"]::after {
 @container (min-width: 43rem) {
   .kleaf-settings-layout {
     grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
-  }
-}
-
-@container (max-width: 37rem) {
-  .kleaf-settings-layout [data-settings-row] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .kleaf-settings-layout [data-settings-row] > :last-child {
-    min-width: 0;
-    justify-self: stretch;
   }
 }

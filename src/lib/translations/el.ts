@@ -287,16 +287,7 @@ export const el: Record<string, string> = {
 
   // Authentication
   Email: "Ηλεκτρονικό ταχυδρομείο",
-  "Keyboard shortcuts": "Συντομεύσεις πληκτρολογίου",
   "Master key": "Βασικό πλήκτρο",
-  "Saved on this device. With Cmd or Ctrl the tab letters start at E — the browser reserves Cmd/Ctrl+Q and W, so they can never be used.":
-    "Αποθηκεύεται σε αυτή τη συσκευή. Με Cmd ή Ctrl τα γράμματα των καρτελών ξεκινούν από το E — ο περιηγητής δεσμεύει τα Cmd/Ctrl+Q και W και δεν μπορούν ποτέ να χρησιμοποιηθούν.",
-  "While held, number keys open the operations pages (top to bottom) and D opens Dashboard.":
-    "Όσο το κρατάτε, τα αριθμητικά πλήκτρα ανοίγουν τις σελίδες λειτουργιών (από πάνω προς τα κάτω) και το D ανοίγει τον Πίνακα Ελέγχου.",
-  "The letter row switches the current page's tabs, left to right.":
-    "Η σειρά γραμμάτων εναλλάσσει τις καρτέλες της τρέχουσας σελίδας, από αριστερά προς τα δεξιά.",
-  "Backspace jumps back to the previous page; hold it to peek and release to snap back.":
-    "Το Backspace επιστρέφει στην προηγούμενη σελίδα· κρατήστε το για προεπισκόπηση και αφήστε το για να επιστρέψετε.",
   "Business Profession": "Επάγγελμα",
   "Not Available": "Μη Διαθέσιμο",
   "No data": "Χωρίς δεδομένα",
@@ -799,9 +790,7 @@ export const el: Record<string, string> = {
     "Δεν βρέθηκε ιστορικό αγορών για αυτόν τον πελάτη",
   "Sales will appear here once linked to this customer":
     "Οι πωλήσεις θα εμφανιστούν εδώ όταν συνδεθούν με αυτόν τον πελάτη",
-  "Total purchase value": "Συνολική αξία αγορών",
   purchase: "αγορά",
-  purchases: "αγορές",
   Optional: "Προαιρετικό",
   "Not recorded": "Δεν έχει καταγραφεί",
   "Independent account": "Ανεξάρτητος λογαριασμός",
@@ -1062,7 +1051,6 @@ export const el: Record<string, string> = {
   Site: "Εγκατάσταση",
   "Postal code": "Ταχυδρομικός κώδικας",
   "Save changes": "Αποθήκευση αλλαγών",
-  used: "σε χρήση",
   left: "διαθέσιμες",
   "Item reactivated": "Το στοιχείο ενεργοποιήθηκε ξανά",
   "The entry is available for new sales.":
@@ -2972,7 +2960,6 @@ export const el: Record<string, string> = {
   "Schedule settings": "Ρυθμίσεις προγράμματος",
   "Save schedule settings": "Αποθήκευση ρυθμίσεων προγράμματος",
   "The schedule rules were updated.": "Οι κανόνες του προγράμματος ενημερώθηκαν.",
-  "Schedules, today and reporting periods follow the business time zone.": "Τα προγράμματα, η σημερινή ημέρα και οι περίοδοι αναφορών ακολουθούν τη ζώνη ώρας της επιχείρησης.",
   "Appointment confirmation": "Επιβεβαίωση ραντεβού",
   "Save PDF": "Αποθήκευση PDF",
   "Email draft": "Πρόχειρο email",

@@ -1,6 +1,6 @@
 import { Fragment, useRef, type ComponentType, type ReactElement } from "react";
 
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,9 +58,9 @@ export function ActionsMenu({ sections, onAction, label = t("More actions"), dis
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
         {trigger ?? (
-          <DataTableIconActionButton aria-label={label}>
+          <IconActionButton aria-label={label}>
             <DotsThreeIcon />
-          </DataTableIconActionButton>
+          </IconActionButton>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent

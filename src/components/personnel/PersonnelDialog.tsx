@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
@@ -333,7 +333,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-phone`}
                 value={phone}
                 onChange={setPhone}
-                defaultCountry={businessCountryAlpha2()}
+                country={businessCountryAlpha2()}
               />
             </Field>
           </FieldRow>
@@ -406,9 +406,8 @@ const PersonnelDialog = ({
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-personnel-weekly-hours`}>{t("Weekly Hours")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-personnel-weekly-hours`}
-                type="number"
                 inputMode="decimal"
                 min="0"
                 max="168"
@@ -495,7 +494,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-emergency-phone`}
                 value={emergencyContactPhone}
                 onChange={setEmergencyContactPhone}
-                defaultCountry={businessCountryAlpha2()}
+                country={businessCountryAlpha2()}
               />
             </Field>
           </FieldRow>

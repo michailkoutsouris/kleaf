@@ -1,7 +1,7 @@
 import { useState, type FormEvent, useId } from "react";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
@@ -125,9 +125,8 @@ const StockCountDialog = ({
                 {t("Counted Quantity")}
               </FieldLabel>
               <div className="flex items-center gap-2">
-                <Input
+                <NumberInput
                   id={`${uid}-countedQuantity`}
-                  type="number"
                   min="0"
                   step="0.01"
                   value={countedQuantity}

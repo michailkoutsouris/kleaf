@@ -24,7 +24,8 @@ import {
 } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableAmountText, DataTableDateText, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import { Badge } from "@/components/ui/badge";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -228,21 +229,21 @@ export default function RecurringExpensesPanel({
     defs.push(
       rowActionsColumn<RecurringExpenseRecord>((expense) => (
         <>
-          <DataTableIconActionButton
+          <IconActionButton
             aria-label={t("Create bill")}
             loading={busyId === expense.id}
             onClick={() => handleGenerate(expense)}
           >
             <ArrowClockwiseIcon />
-          </DataTableIconActionButton>
-          <DataTableIconActionButton
+          </IconActionButton>
+          <IconActionButton
             tone="danger"
             aria-label={t("Delete")}
             disabled={busyId === expense.id}
             onClick={() => remove.ask(expense)}
           >
             <TrashIcon />
-          </DataTableIconActionButton>
+          </IconActionButton>
         </>
       )),
     );

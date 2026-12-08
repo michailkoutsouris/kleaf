@@ -203,10 +203,13 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                           data-unread={row.readAt ? undefined : ""}
                           className="relative flex gap-2.5 rounded-lg py-2.5 pl-5 pr-2.5 transition-colors duration-fast ease-kleaf hover:bg-fill-hover"
                         >
-                          {row.readAt ? null : (
-                            <span aria-hidden="true" className="absolute left-2 top-[1.0625rem] size-1.5 rounded-full bg-primary" />
-                          )}
-                          <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", kind.className)} />
+                          {/* The icon and the unread dot, out in the row's padding, centred on the title's first line. */}
+                          <span className="relative flex h-5 shrink-0 items-center">
+                            {row.readAt ? null : (
+                              <span aria-hidden="true" className="absolute -left-3 size-1.5 rounded-full bg-primary" />
+                            )}
+                            <Icon aria-hidden="true" className={cn("size-4", kind.className)} />
+                          </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-2">
                               <p className={cn("min-w-0 flex-1 break-words text-control leading-5", row.readAt ? "font-medium" : "font-semibold")}>

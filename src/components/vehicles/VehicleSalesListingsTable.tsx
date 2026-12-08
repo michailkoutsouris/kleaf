@@ -7,7 +7,8 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableAmountText,
   DataTableCodeText,
@@ -160,21 +161,21 @@ const VehicleSalesListingsTable = ({
           return (
             <>
               {!closed ? (
-                <DataTableIconActionButton aria-label={t("Mark as sold")} onClick={() => onMarkSold(listing)}>
+                <IconActionButton aria-label={t("Mark as sold")} onClick={() => onMarkSold(listing)}>
                   <InvoiceIcon />
-                </DataTableIconActionButton>
+                </IconActionButton>
               ) : null}
-              <DataTableIconActionButton aria-label={t("Edit")} onClick={() => onEdit(listing)} disabled={closed}>
+              <IconActionButton aria-label={t("Edit")} onClick={() => onEdit(listing)} disabled={closed}>
                 <PencilIcon />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
+              </IconActionButton>
+              <IconActionButton
                 aria-label={t("Delete")}
                 tone="danger"
                 onClick={() => remove.ask(listing)}
                 disabled={closed}
               >
                 <TrashIcon />
-              </DataTableIconActionButton>
+              </IconActionButton>
             </>
           );
         },

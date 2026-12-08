@@ -22,7 +22,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { SearchField } from "@/components/ui/search-field";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
-import { PlusCircleIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { FadersHorizontalIcon, PlusCircleIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { isDiscreet } from "@/lib/formats";
 import { registerSearchOpener, useMacroLabel } from "@/lib/keyboard-macros";
 import { t } from "@/lib/i18n";
@@ -112,6 +112,47 @@ export function DataTableToolbar<TData>({
   });
 
   return (
+    <ToolbarFrame
+      search={search}
+      className={className}
+      start={
+        <>
+          {leading}
+          {columns.map((column) =>
+            column === textColumn ? null : (
+              <DataTableToolbarFilter key={column.id} column={column} />
+            ),
+          )}
+          {isFiltered ? (
+            <ClearAllButton onClick={() => table.resetColumnFilters()} />
+          ) : null}
+        </>
+      }
+      end={
+        <>
+          {children}
+          <DataTableViewOptions table={table} />
+        </>
+      }
+      {...props}
+    />
+  );
+}
+
+/** Both toolbars' frame: the search field unfolds above one row, the search
+ *  button and filters on the left, everything else on the right. */
+function ToolbarFrame({
+  search,
+  start,
+  end,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"div">, "children"> & {
+  search: ReturnType<typeof useExpandableSearch>;
+  start: React.ReactNode;
+  end: React.ReactNode;
+}) {
+  return (
     <div data-table-toolbar="" className={cn("flex w-full flex-col gap-2 px-[var(--radius-lg)]", className)} {...props}>
       {search.fieldNode}
       {/* items-start: when the controls wrap onto multiple rows, the right
@@ -123,20 +164,9 @@ export function DataTableToolbar<TData>({
       >
         <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
           {search.buttonNode}
-          {leading}
-          {columns.map((column) =>
-            column === textColumn ? null : (
-              <DataTableToolbarFilter key={column.id} column={column} />
-            ),
-          )}
-          {isFiltered ? (
-            <ClearAllButton onClick={() => table.resetColumnFilters()} />
-          ) : null}
+          {start}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {children}
-          <DataTableViewOptions table={table} />
-        </div>
+        <div className="flex shrink-0 items-center gap-2">{end}</div>
       </div>
     </div>
   );
@@ -253,15 +283,11 @@ export function FilterToolbar({
   };
 
   return (
-    <div data-table-toolbar="" className={cn("flex w-full flex-col gap-2 px-[var(--radius-lg)]", className)} {...props}>
-      {search.fieldNode}
-      <div
-        role="toolbar"
-        aria-orientation="horizontal"
-        className="flex w-full flex-wrap items-start justify-between gap-2"
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
-          {search.buttonNode}
+    <ToolbarFrame
+      search={search}
+      className={className}
+      start={
+        <>
           {onFiltersChange ? (
             <FacetedFilters
               filters={filters}
@@ -270,8 +296,10 @@ export function FilterToolbar({
             />
           ) : null}
           {activeCount > 0 ? <ClearAllButton onClick={clearAll} /> : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+        </>
+      }
+      end={
+        <>
           {summary ? (
             <span className="whitespace-nowrap text-xs text-muted-foreground">
               {summary}
@@ -279,9 +307,10 @@ export function FilterToolbar({
           ) : null}
           {children}
           {trailing}
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      {...props}
+    />
   );
 }
 
@@ -423,7 +452,8 @@ export function DataTableDisplayPanel({
   children,
   className,
   label,
-  icon: Icon = SlidersHorizontalIcon,
+  // Its own glyph: Columns, beside it, has the sliders.
+  icon: Icon = FadersHorizontalIcon,
 }: DataTableDisplayPanelProps) {
   const text = label ?? t("Display");
   return (
@@ -530,28 +560,11 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
   return (
     // modal: opening the filter freezes page scroll behind it.
     <Popover open={open} onOpenChange={setOpen} modal>
-      <div className="relative inline-flex">
-        <PopoverTrigger asChild>
-          <Button variant="outline" className="gap-2 border-dashed">
-            {active ? (
-              // Holds the place of the clear button drawn over it (FilterClearButton).
-              <span aria-hidden="true" className="h-4 w-4 shrink-0" />
-            ) : (
-              <PlusCircleIcon />
-            )}
-            {title}
-            {active ? (
-              <>
-                <Separator orientation="vertical" className="mx-0.5 h-4" />
-                <Badge tone="neutral" icon={null}>
-                  {formatValue(value[0])} — {formatValue(value[1])}
-                </Badge>
-              </>
-            ) : null}
-          </Button>
-        </PopoverTrigger>
-        {active ? <FilterClearButton label={`${t("Clear")} ${title}`} onClick={() => clear()} /> : null}
-      </div>
+      <FilterTrigger title={title} active={active} onClear={() => clear()}>
+        <Badge tone="neutral" icon={null}>
+          {formatValue(value[0])} — {formatValue(value[1])}
+        </Badge>
+      </FilterTrigger>
       <PopoverContent
         align="start"
         className="p-3"
@@ -633,46 +646,23 @@ function FacetedFilterControl({
   return (
     // modal: opening the filter freezes page scroll behind it.
     <Popover open={open} onOpenChange={setOpen} modal>
-      <div className="relative inline-flex">
-        <PopoverTrigger asChild>
-          {/* Dashed border marks an "add a filter" affordance, distinct from
-              the solid Search / Columns buttons. */}
-          <Button variant="outline" className="gap-2 border-dashed">
-            {selected.size > 0 ? (
-              // Holds the place of the clear button drawn over it (FilterClearButton).
-              <span aria-hidden="true" className="h-4 w-4 shrink-0" />
-            ) : (
-              <PlusCircleIcon />
-            )}
-            {title}
-            {selected.size > 0 ? (
-              <>
-                <Separator orientation="vertical" className="mx-0.5 h-4" />
-                <div className="flex items-center gap-1">
-                  {selected.size > 2 ? (
-                    <Badge tone="neutral" icon={null}>
-                      {selected.size} {t("selected")}
-                    </Badge>
-                  ) : (
-                    options
-                      .filter((option) => selected.has(option.value))
-                      .map((option) => (
-                        <Badge
-                          key={option.value}
-                          tone="neutral"
-                          icon={null}
-                        >
-                          {option.label}
-                        </Badge>
-                      ))
-                  )}
-                </div>
-              </>
-            ) : null}
-          </Button>
-        </PopoverTrigger>
-        {selected.size > 0 ? <FilterClearButton label={`${t("Clear")} ${title}`} onClick={() => handleReset()} /> : null}
-      </div>
+      <FilterTrigger title={title} active={selected.size > 0} onClear={() => handleReset()}>
+        <div className="flex items-center gap-1">
+          {selected.size > 2 ? (
+            <Badge tone="neutral" icon={null}>
+              {selected.size} {t("selected")}
+            </Badge>
+          ) : (
+            options
+              .filter((option) => selected.has(option.value))
+              .map((option) => (
+                <Badge key={option.value} tone="neutral" icon={null}>
+                  {option.label}
+                </Badge>
+              ))
+          )}
+        </div>
+      </FilterTrigger>
       {/* The pickers' own list, with no search: the rows take the arrow keys. */}
       <PopoverContent align="start" className="w-56 min-w-[10rem] p-0" onOpenAutoFocus={focusPickerList}>
         <PickerList
@@ -695,6 +685,47 @@ function FacetedFilterControl({
         />
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * A filter's trigger, inside its Popover. The dashed edge marks an "add a
+ * filter" button, unlike the solid Search and Columns. While the filter is
+ * on it shows what is picked (`children`) and a clear button over its
+ * leading icon.
+ */
+function FilterTrigger({
+  title,
+  active,
+  onClear,
+  children,
+}: {
+  title: string;
+  active: boolean;
+  onClear: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative inline-flex">
+      <PopoverTrigger asChild>
+        <Button variant="outline" className="gap-2 border-dashed">
+          {active ? (
+            // Holds the place of the clear button drawn over it (FilterClearButton).
+            <span aria-hidden="true" className="h-4 w-4 shrink-0" />
+          ) : (
+            <PlusCircleIcon />
+          )}
+          {title}
+          {active ? (
+            <>
+              <Separator orientation="vertical" className="mx-0.5 h-4" />
+              {children}
+            </>
+          ) : null}
+        </Button>
+      </PopoverTrigger>
+      {active ? <FilterClearButton label={`${t("Clear")} ${title}`} onClick={onClear} /> : null}
+    </div>
   );
 }
 

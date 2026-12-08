@@ -13,7 +13,8 @@ import { formatISO, subDays, subMonths } from "date-fns";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
 import { deleteRegisterClosure, saveRegisterClosure } from "@/lib/storage";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
@@ -352,31 +353,31 @@ const RegisterClosuresTable = ({
           const isAccepting = acceptingDate === suggestion.date;
           return (
             <>
-              <DataTableIconActionButton
+              <IconActionButton
                 aria-label={t("Accept suggestion")}
                 onClick={() => void handleAcceptSuggestion(suggestion)}
                 disabled={isAccepting}
               >
                 <CheckIcon />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton
+              </IconActionButton>
+              <IconActionButton
                 aria-label={t("Dismiss suggestion")}
                 onClick={() => handleDismissSuggestion(suggestion.date)}
                 disabled={isAccepting}
               >
                 <XIcon />
-              </DataTableIconActionButton>
+              </IconActionButton>
             </>
           );
         }
         return (
           <>
-            <DataTableIconActionButton aria-label={t("Edit Closure")} onClick={() => onEdit(row)}>
+            <IconActionButton aria-label={t("Edit Closure")} onClick={() => onEdit(row)}>
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton tone="danger" aria-label={t("Delete")} onClick={() => remove.ask(row)}>
+            </IconActionButton>
+            <IconActionButton tone="danger" aria-label={t("Delete")} onClick={() => remove.ask(row)}>
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         );
       }),

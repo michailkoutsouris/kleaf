@@ -360,52 +360,46 @@ export function DialogSidecarHost({
             host + quick-add buttons); each side hides once you reach it. */}
         {secondaryOpen ? (
           <>
-            {/* Left edge — kept mounted so it fades/scales in & out (rather than
-                popping) as you scroll to/from the edge. */}
-            <div
-              aria-hidden="true"
-              className={cn(
-                "pointer-events-none fixed inset-y-0 left-0 z-dialog-nav w-24 bg-gradient-to-r from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
-                edges.left ? "opacity-100" : "opacity-0",
-              )}
-            />
-            <button
-              type="button"
-              aria-label={t("Scroll to the previous dialog")}
-              onClick={() => scrollToSide("left")}
-              className={cn(
-                "fixed left-3 top-1/2 z-dialog-nav flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
-                edges.left
-                  ? "pointer-events-auto scale-100 opacity-100"
-                  : "pointer-events-none scale-90 opacity-0",
-              )}
-            >
-              <CaretLeftIcon className="h-5 w-5" />
-            </button>
-            {/* Right edge */}
-            <div
-              aria-hidden="true"
-              className={cn(
-                "pointer-events-none fixed inset-y-0 right-0 z-dialog-nav w-24 bg-gradient-to-l from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
-                edges.right ? "opacity-100" : "opacity-0",
-              )}
-            />
-            <button
-              type="button"
-              aria-label={t("Scroll to the next dialog")}
-              onClick={() => scrollToSide("right")}
-              className={cn(
-                "fixed right-3 top-1/2 z-dialog-nav flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
-                edges.right
-                  ? "pointer-events-auto scale-100 opacity-100"
-                  : "pointer-events-none scale-90 opacity-0",
-              )}
-            >
-              <CaretRightIcon className="h-5 w-5" />
-            </button>
+            <EdgeArrow side="left" shown={edges.left} onClick={() => scrollToSide("left")} />
+            <EdgeArrow side="right" shown={edges.right} onClick={() => scrollToSide("right")} />
           </>
         ) : null}
       </DialogPrimitive.Portal>
     </Dialog>
+  );
+}
+
+/**
+ * One side's edge navigation: a shade along the viewport edge and a round
+ * button over it. Kept mounted, so it fades and scales in and out as the
+ * panes scroll to and from that edge rather than popping.
+ */
+function EdgeArrow({ side, shown, onClick }: { side: "left" | "right"; shown: boolean; onClick: () => void }) {
+  const left = side === "left";
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none fixed inset-y-0 z-dialog-nav w-24 from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
+          left ? "left-0 bg-gradient-to-r" : "right-0 bg-gradient-to-l",
+          shown ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={left ? t("Scroll to the previous dialog") : t("Scroll to the next dialog")}
+        onClick={onClick}
+        className={cn(
+          "fixed top-1/2 z-dialog-nav h-10 w-10 -translate-y-1/2 rounded-full border-hairline bg-popover shadow-lg duration-med [&_svg]:size-5",
+          left ? "left-3" : "right-3",
+          shown ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-90 opacity-0",
+        )}
+      >
+        {left ? <CaretLeftIcon /> : <CaretRightIcon />}
+      </Button>
+    </>
   );
 }

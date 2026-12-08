@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { PlusIcon } from "@/components/ui/phosphor-icons";
 
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableCodeText,
   DataTablePrimaryText,
@@ -105,9 +106,9 @@ const OfficialJobTitleLibrary = ({
     defs.push(
       rowActionsColumn<OfficialJobTitle>(
         (row) => (
-          <DataTableIconActionButton aria-label={t("Add Personnel")} onClick={() => onAddWithTitle(row)}>
+          <IconActionButton aria-label={t("Add Personnel")} onClick={() => onAddWithTitle(row)}>
             <PlusIcon />
-          </DataTableIconActionButton>
+          </IconActionButton>
         ),
         { buttons: 1 },
       ),

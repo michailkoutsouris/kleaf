@@ -2,7 +2,8 @@ import { useMemo, useState, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableRowActions } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
@@ -10,7 +11,7 @@ import { Field, FieldHint, FieldLabel, FieldRow } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { isActiveStaff, useStaffPicker } from "@/components/personnel/staff-picker";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
@@ -197,7 +198,7 @@ export function ShiftsSection({
                   </span>
                   <Figure className="w-14 text-right text-figure">{shift.hours}{t("h")}</Figure>
                   <DataTableRowActions>
-                    <DataTableIconActionButton
+                    <IconActionButton
                       type="button"
                       onClick={() => {
                         setErrors({});
@@ -215,15 +216,15 @@ export function ShiftsSection({
                       aria-label={t("Edit shift")}
                     >
                       <PencilIcon />
-                    </DataTableIconActionButton>
-                    <DataTableIconActionButton
+                    </IconActionButton>
+                    <IconActionButton
                       type="button"
                       tone="danger"
                       onClick={() => setDeleting(shift)}
                       aria-label={t("Delete shift")}
                     >
                       <TrashIcon />
-                    </DataTableIconActionButton>
+                    </IconActionButton>
                   </DataTableRowActions>
                 </li>
               ))}
@@ -280,9 +281,8 @@ export function ShiftsSection({
                 />
                 <Field>
                   <FieldLabel htmlFor={`${uid}-shift-break`}>{t("Break (min)")}</FieldLabel>
-                  <Input
+                  <NumberInput
                     id={`${uid}-shift-break`}
-                    type="number"
                     min={0}
                     max={720}
                     value={dialog.breakMinutes}

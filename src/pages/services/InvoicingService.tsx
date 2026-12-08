@@ -18,7 +18,8 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -480,18 +481,18 @@ const InvoicingService = () => {
           const draft = isDraftInvoice(invoice);
           return (
             <>
-              <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
+              <IconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
                 <EyeIcon />
-              </DataTableIconActionButton>
+              </IconActionButton>
               {/* The row's next step: a draft is issued, an issued document is saved as its PDF. */}
               {draft ? (
-                <DataTableIconActionButton holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={isCancelledInvoice(invoice)}>
+                <IconActionButton holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={isCancelledInvoice(invoice)}>
                   <CheckIcon />
-                </DataTableIconActionButton>
+                </IconActionButton>
               ) : (
-                <DataTableIconActionButton aria-label={t("Save PDF")} onClick={() => void documents.savePdf(printed(invoice))} disabled={preparing(invoice)}>
+                <IconActionButton aria-label={t("Save PDF")} onClick={() => void documents.savePdf(printed(invoice))} disabled={preparing(invoice)}>
                   <DownloadIcon />
-                </DataTableIconActionButton>
+                </IconActionButton>
               )}
               <InvoiceActionsMenu
                 invoice={invoice}

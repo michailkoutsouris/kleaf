@@ -1,9 +1,10 @@
-import { createElement, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { createElement, useEffect, type ComponentType, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { Toaster as SileoToaster, sileo, type SileoState } from "sileo";
 
-import { WarningIcon, CheckIcon, InfoIcon, XIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { WarningIcon, CheckIcon, InfoIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { connectToastViewport, type ShownToast, type ToastAction } from "@/lib/toast";
 
@@ -58,13 +59,13 @@ const show = ({ id, kind, title, description, actions, duration }: ShownToast) =
   } as Parameters<typeof sileo.show>[0] & { id: string });
 };
 
-const ICONS: Record<SileoState, PhosphorIcon> = {
+const ICONS: Record<SileoState, ComponentType<{ className?: string }>> = {
   success: CheckIcon,
   error: XIcon,
   warning: WarningIcon,
   info: InfoIcon,
   action: InfoIcon,
-  loading: InfoIcon,
+  loading: LoadingSpinner,
 };
 
 const toastOf = (target: EventTarget | null) =>

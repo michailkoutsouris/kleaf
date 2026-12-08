@@ -13,7 +13,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
@@ -435,9 +435,8 @@ export function CalendarEventDialog({
             {repeats ? (
               <Field>
                 <FieldLabel htmlFor={`${uid}-calendar-repeat-interval`}>{t("Repeat every")}</FieldLabel>
-                <Input
+                <NumberInput
                   id={`${uid}-calendar-repeat-interval`}
-                  type="number"
                   min={1}
                   max={365}
                   value={values.repeatInterval ?? 1}
@@ -484,9 +483,8 @@ export function CalendarEventDialog({
               ) : values.repeatEndMode === "after" ? (
                 <Field>
                   <FieldLabel htmlFor={`${uid}-calendar-repeat-count`}>{t("Occurrences")}</FieldLabel>
-                  <Input
+                  <NumberInput
                     id={`${uid}-calendar-repeat-count`}
-                    type="number"
                     min={1}
                     max={500}
                     value={values.repeatCount ?? 10}

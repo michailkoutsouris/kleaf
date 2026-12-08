@@ -20,7 +20,8 @@ import {
 import {
   formatPhoneDisplayValue,
 } from "@/shared/phone";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
@@ -180,15 +181,15 @@ const SuppliersTable = ({
       rowActionsColumn<InventorySupplier>(
         (supplier) => (
           <>
-            <DataTableIconActionButton onClick={() => setHistorySupplier(supplier)} aria-label={t("Orders")}>
+            <IconActionButton onClick={() => setHistorySupplier(supplier)} aria-label={t("Orders")}>
               <ClipboardTextIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton onClick={() => onEdit(supplier)} aria-label={t("Edit supplier")}>
+            </IconActionButton>
+            <IconActionButton onClick={() => onEdit(supplier)} aria-label={t("Edit supplier")}>
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton tone="danger" onClick={() => remove.ask(supplier)} aria-label={t("Delete supplier")}>
+            </IconActionButton>
+            <IconActionButton tone="danger" onClick={() => remove.ask(supplier)} aria-label={t("Delete supplier")}>
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 3 },

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -274,9 +274,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           </FieldRow>
           <Field className="max-w-[50%]">
             <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup Mileage")}</FieldLabel>
-            <Input
+            <NumberInput
               id={`${uid}-rental-pickup-mileage`}
-              type="number"
               inputMode="numeric"
               value={pickupMileage}
               onChange={(event) => setPickupMileage(event.target.value)}

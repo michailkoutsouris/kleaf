@@ -15,7 +15,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -353,9 +353,8 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         <FieldLabel htmlFor={`${uid}-quote-line-quantity-${index}`} required>
                           {t("Quantity")}
                         </FieldLabel>
-                        <Input
+                        <NumberInput
                           id={`${uid}-quote-line-quantity-${index}`}
-                          type="number"
                           min="0"
                           step="any"
                           value={row.quantity}

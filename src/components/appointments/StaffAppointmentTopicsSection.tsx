@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { EmptyLine } from "@/components/ui/state";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { StaffRows } from "@/components/appointments/StaffRows";
@@ -180,8 +180,7 @@ export function StaffAppointmentTopicsSection({
                           patchOverride(topic.id, "price", event.target.value)
                         }
                       />
-                      <Input
-                        type="number"
+                      <NumberInput
                         min={5}
                         max={1440}
                         step={5}

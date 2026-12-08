@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -71,9 +71,8 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
           <DateTimePickerField label={t("Actual Return")} required value={actualReturnAt} onChange={setActualReturnAt} />
           <Field>
             <FieldLabel htmlFor={`${uid}-mileage`}>{t("Return Mileage")}</FieldLabel>
-            <Input
+            <NumberInput
               id={`${uid}-mileage`}
-              type="number"
               inputMode="numeric"
               value={returnMileage}
               onChange={(event) => setReturnMileage(event.target.value)}

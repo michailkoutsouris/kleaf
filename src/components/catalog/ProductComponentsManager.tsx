@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { FieldHint } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -257,8 +257,7 @@ const ProductComponentsManager = ({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumberInput
                       min="0.001"
                       step="0.001"
                       value={component.quantityRequired}
@@ -273,8 +272,7 @@ const ProductComponentsManager = ({
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
+                    <NumberInput
                       min="0"
                       max="100"
                       step="1"
@@ -293,7 +291,7 @@ const ProductComponentsManager = ({
                     {formatCurrency(componentCost(component))}
                   </TableCell>
                   <TableCell>
-                    <DataTableIconActionButton
+                    <IconActionButton
                       type="button"
                       tone="danger"
                       onClick={() => setDeleteDialog({ open: true, component })}
@@ -301,7 +299,7 @@ const ProductComponentsManager = ({
                       aria-label={t("Remove component")}
                     >
                       <TrashIcon />
-                    </DataTableIconActionButton>
+                    </IconActionButton>
                   </TableCell>
                 </TableRow>
               ))}

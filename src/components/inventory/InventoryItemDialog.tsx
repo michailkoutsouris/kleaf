@@ -5,7 +5,7 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -768,9 +768,8 @@ const InventoryItemDialog = ({
             {!item ? (
               <Field>
                 <FieldLabel htmlFor={`${uid}-currentStock`}>{t("Initial Stock")}</FieldLabel>
-                <Input
+                <NumberInput
                   id={`${uid}-currentStock`}
-                  type="number"
                   min="0"
                   max="99999999.99"
                   step="0.01"
@@ -782,9 +781,8 @@ const InventoryItemDialog = ({
 
             <Field>
               <FieldLabel htmlFor={`${uid}-minimumStock`}>{t("Minimum Stock")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-minimumStock`}
-                type="number"
                 min="0"
                 max="99999999.99"
                 step="0.01"
@@ -795,9 +793,8 @@ const InventoryItemDialog = ({
 
             <Field>
               <FieldLabel htmlFor={`${uid}-reorderPoint`}>{t("Reorder Point")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-reorderPoint`}
-                type="number"
                 min="0"
                 max="99999999.99"
                 step="0.01"
@@ -808,9 +805,8 @@ const InventoryItemDialog = ({
 
             <Field>
               <FieldLabel htmlFor={`${uid}-reorderQuantity`}>{t("Reorder Quantity")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-reorderQuantity`}
-                type="number"
                 min="1"
                 max="99999999.99"
                 step="1"
@@ -861,9 +857,8 @@ const InventoryItemDialog = ({
             {trackingMode === "serial" ? (
               <Field>
                 <FieldLabel htmlFor={`${uid}-warrantyMonths`}>{t("Warranty (months)")}</FieldLabel>
-                <Input
+                <NumberInput
                   id={`${uid}-warrantyMonths`}
-                  type="number"
                   min={0}
                   max={240}
                   value={warrantyMonths}
@@ -1056,9 +1051,8 @@ const InventoryItemDialog = ({
 
             <Field>
               <FieldLabel htmlFor={`${uid}-weight`}>{t("Weight (kg)")}</FieldLabel>
-              <Input
+              <NumberInput
                 id={`${uid}-weight`}
-                type="number"
                 min="0"
                 max="100000"
                 step="0.001"

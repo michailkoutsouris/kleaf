@@ -8,7 +8,8 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -193,19 +194,19 @@ const VehiclesTable = ({
       rowActionsColumn<VehicleRecord>(
         (row) => (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               aria-label={t("Edit")}
               onClick={() => onEdit(row)}
             >
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
+            </IconActionButton>
+            <IconActionButton
               aria-label={t("Delete")}
               tone="danger"
               onClick={() => remove.ask(row)}
             >
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 2 },

@@ -1,7 +1,8 @@
 import { useMemo, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
+import { DataTableRowActions } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { EmptyState } from "@/components/ui/state";
 import { InsetList, ListRow } from "@/components/ui/list";
@@ -10,7 +11,7 @@ import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle } fro
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ArrowLeftIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
@@ -184,9 +185,8 @@ export function PriceListsDialog({
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${uid}-pls-adjust`}>{t("Adjustment %")}</FieldLabel>
-                <Input
+                <NumberInput
                   id={`${uid}-pls-adjust`}
-                  type="number"
                   min={-100}
                   max={1000}
                   step="0.1"
@@ -222,9 +222,8 @@ export function PriceListsDialog({
                         />
                         <Field>
                           <FieldLabel htmlFor={`${uid}-pls-tier-qty-${index}`}>{t("From quantity")}</FieldLabel>
-                          <Input
+                          <NumberInput
                             id={`${uid}-pls-tier-qty-${index}`}
-                            type="number"
                             min={1}
                             step="1"
                             value={row.minQuantity}
@@ -240,14 +239,14 @@ export function PriceListsDialog({
                           />
                         </Field>
                         <LineItemActions>
-                          <DataTableIconActionButton
+                          <IconActionButton
                             type="button"
                             tone="danger"
                             onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
                             aria-label={t("Remove line")}
                           >
                             <TrashIcon />
-                          </DataTableIconActionButton>
+                          </IconActionButton>
                         </LineItemActions>
                       </LineItemFields>
                     </LineItemRow>
@@ -306,17 +305,17 @@ export function PriceListsDialog({
                     }
                     trailing={
                       <DataTableRowActions>
-                        <DataTableIconActionButton type="button" onClick={() => openEditor(list)} aria-label={t("Edit price list")}>
+                        <IconActionButton type="button" onClick={() => openEditor(list)} aria-label={t("Edit price list")}>
                           <PencilIcon />
-                        </DataTableIconActionButton>
-                        <DataTableIconActionButton
+                        </IconActionButton>
+                        <IconActionButton
                           type="button"
                           tone="danger"
                           onClick={() => remove.ask(list)}
                           aria-label={t("Delete price list")}
                         >
                           <TrashIcon />
-                        </DataTableIconActionButton>
+                        </IconActionButton>
                       </DataTableRowActions>
                     }
                   />

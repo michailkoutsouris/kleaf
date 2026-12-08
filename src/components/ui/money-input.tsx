@@ -1,11 +1,11 @@
 import * as React from "react";
 
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { useDiscreet } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { getCurrencyInputSuffix } from "@/shared/currency";
 
-interface MoneyInputProps extends React.ComponentPropsWithoutRef<"input"> {
+interface MoneyInputProps extends Omit<React.ComponentPropsWithoutRef<"input">, "type"> {
   currencyCode?: string | null;
 }
 
@@ -14,7 +14,6 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
     {
       currencyCode,
       className,
-      type = "number",
       ...props
     },
     ref,
@@ -30,16 +29,22 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
         <div
           className="kleaf-money-field relative w-full"
           style={{ "--currency-symbol-width": suffixSpace } as React.CSSProperties}
-          data-number-field={type === "number" && !discreet ? "" : undefined}
+          data-number-field={discreet ? undefined : ""}
           data-money-input=""
         >
-          <Input
-            ref={ref}
-            type={type}
-            className={cn(resolvedSuffix && "kleaf-money-input", className)}
-            {...props}
-            {...(discreet ? { type: "password", readOnly: true, autoComplete: "off", placeholder: undefined } : {})}
-          />
+          {discreet ? (
+            <Input
+              ref={ref}
+              className={cn(resolvedSuffix && "kleaf-money-input", className)}
+              {...props}
+              type="password"
+              readOnly
+              autoComplete="off"
+              placeholder={undefined}
+            />
+          ) : (
+            <NumberInput ref={ref} className={cn(resolvedSuffix && "kleaf-money-input", className)} {...props} />
+          )}
           {resolvedSuffix ? (
             <span className="kleaf-money-suffix pointer-events-none absolute inset-y-0 inline-flex items-center whitespace-nowrap text-sm text-muted-foreground">
               {resolvedSuffix}

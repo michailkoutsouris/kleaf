@@ -16,7 +16,8 @@ interface PhoneInputProps
   /** The number as typed, made E.164 once it resolves; never called on mount. */
   onChange?: (value: string) => void;
   placeholder?: string;
-  defaultCountry?: string;
+  /** The record's country, in any form (alpha-2, alpha-3, a name): a number with no + reads as its. Without it, the number's own prefix, else the default. */
+  country?: string;
   className?: string;
 }
 
@@ -27,7 +28,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       onChange,
       value,
       placeholder,
-      defaultCountry,
+      country,
       autoComplete = "tel",
       name = "phone",
       type = "tel",
@@ -38,11 +39,11 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     const defaultCountryAlpha2 = React.useMemo(
       () =>
         resolveDefaultPhoneCountryAlpha2({
-          defaultCountryAlpha2: defaultCountry,
-          country: defaultCountry,
+          defaultCountryAlpha2: country,
+          country,
           rawInput: value,
         }),
-      [defaultCountry, value],
+      [country, value],
     );
     const resolved = React.useMemo(
       () =>

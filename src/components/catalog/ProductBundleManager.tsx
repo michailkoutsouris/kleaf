@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { TrashIcon } from "@/components/ui/phosphor-icons";
 
-import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import { EmptyState } from "@/components/ui/state";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
+import { Input, NumberInput } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import {
   Table,
@@ -174,8 +174,7 @@ export default function ProductBundleManager({
                 <TableCell className="font-medium">{component.childProductName}</TableCell>
                 <TableCell>{t(component.childProductType)}</TableCell>
                 <TableCell>
-                  <Input
-                    type="number"
+                  <NumberInput
                     min="0.001"
                     step="0.001"
                     value={component.quantityRequired}
@@ -203,7 +202,7 @@ export default function ProductBundleManager({
                   />
                 </TableCell>
                 <TableCell>
-                  <DataTableIconActionButton
+                  <IconActionButton
                     type="button"
                     tone="danger"
                     holdToConfirm
@@ -213,7 +212,7 @@ export default function ProductBundleManager({
                     aria-label={t("Remove bundle item")}
                   >
                     <TrashIcon />
-                  </DataTableIconActionButton>
+                  </IconActionButton>
                 </TableCell>
               </TableRow>
             ))}

@@ -3,7 +3,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableDateText,
   DataTablePlaceholder,
@@ -250,20 +251,20 @@ export default function AppointmentsTable({
             <>
               {/* The one way an appointment becomes a repair order. */}
               {workshop && !closed && appointment.vehiclePublicId && !appointment.repairOrderPublicId ? (
-                <DataTableIconActionButton
+                <IconActionButton
                   aria-label={t("Convert to Repair Order")}
                   onClick={() => convert(appointment)}
                   disabled={actingId === appointment.publicId}
                 >
                   <ArrowCircleRightIcon />
-                </DataTableIconActionButton>
+                </IconActionButton>
               ) : null}
-              <DataTableIconActionButton aria-label={t("Edit")} onClick={() => onEdit(appointment)}>
+              <IconActionButton aria-label={t("Edit")} onClick={() => onEdit(appointment)}>
                 <PencilIcon />
-              </DataTableIconActionButton>
-              <DataTableIconActionButton aria-label={t("Delete")} tone="danger" onClick={() => remove.ask(appointment)}>
+              </IconActionButton>
+              <IconActionButton aria-label={t("Delete")} tone="danger" onClick={() => remove.ask(appointment)}>
                 <TrashIcon />
-              </DataTableIconActionButton>
+              </IconActionButton>
             </>
           );
         },

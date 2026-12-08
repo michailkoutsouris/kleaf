@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
   DataTableCodeText,
   DataTablePlaceholder,
@@ -126,19 +127,19 @@ const LocationsTable = ({
       rowActionsColumn<LocationRecord>(
         (row) => (
           <>
-            <DataTableIconActionButton
+            <IconActionButton
               aria-label={t("Edit location")}
               onClick={() => onEdit(row)}
             >
               <PencilIcon />
-            </DataTableIconActionButton>
-            <DataTableIconActionButton
+            </IconActionButton>
+            <IconActionButton
               tone="danger"
               aria-label={t("Delete location")}
               onClick={() => remove.ask(row)}
             >
               <TrashIcon />
-            </DataTableIconActionButton>
+            </IconActionButton>
           </>
         ),
         { buttons: 2 },

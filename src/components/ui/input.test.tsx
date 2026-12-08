@@ -2,14 +2,13 @@ import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Input, stepValue } from "@/components/ui/input";
+import { NumberInput, stepValue } from "@/components/ui/input";
 
 function Quantity({ step }: { step: string }) {
   const [value, setValue] = useState("0.5");
   return (
-    <Input
+    <NumberInput
       aria-label="Quantity"
-      type="number"
       min={0}
       max={2}
       step={step}
@@ -34,12 +33,12 @@ describe("number input steppers", () => {
   );
 
   it("stays within bounds and disables steppers for read-only values", () => {
-    const { rerender } = render(<Input type="number" defaultValue={2} max={2} />);
+    const { rerender } = render(<NumberInput defaultValue={2} max={2} />);
     const increase = screen.getByRole("button", { name: "Increase value" });
     fireEvent.click(increase);
     expect(screen.getByRole("spinbutton")).toHaveValue(2);
 
-    rerender(<Input type="number" defaultValue={2} max={2} readOnly />);
+    rerender(<NumberInput defaultValue={2} max={2} readOnly />);
     expect(increase).toBeDisabled();
     expect(screen.getByRole("button", { name: "Decrease value" })).toBeDisabled();
   });
