@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, SparkleIcon, XIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, SparkleIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "@/components/customers/CustomerDialog";
-import PurchaseHistory from "@/components/customers/PurchaseHistory";
+import PurchaseHistoryDialog from "@/components/customers/PurchaseHistory";
+import { useCustomer, useCustomerSales } from "@/components/customers/customer-data";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import {
   CustomerSegmentBadge,
@@ -15,10 +16,6 @@ import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
@@ -26,91 +23,11 @@ import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate, formatLocale, formatNumber, formatTimeAgo } from "@/lib/formats";
-import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { updateCustomerAvatar, type Customer, type CustomerSaleRecord } from "@/lib/storage";
-import { api } from "@/lib/rpc-api";
-import { formatPhoneDisplayValue, normalizePhoneToE164 } from "@/shared/phone";
+import { updateCustomerAvatar } from "@/lib/storage";
+import { formatPhoneDisplayValue } from "@/shared/phone";
 import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
-
-type CustomerQueryRecord = {
-  publicId: string;
-  customerType?: Customer["customer_type"];
-  fullName: string;
-  avatarUrl?: string | null;
-  companyName?: string;
-  taxId?: string;
-  taxOffice?: string;
-  email?: string;
-  phone?: string;
-  countryCode?: string;
-  address?: string;
-  city?: string;
-  postalCode?: string;
-  country?: string;
-  customerSince?: string;
-  lastPurchaseDate?: string;
-  totalPurchases?: number;
-  totalVisits?: number;
-  averagePurchaseValue?: number;
-  customerSegment?: Customer["customer_segment"];
-  preferredContactMethod?: Customer["preferred_contact_method"];
-  marketingConsent?: boolean;
-  notes?: string;
-  isActive?: boolean;
-  createdAt: number;
-  updatedAt?: number;
-};
-
-// Safe ISO string — `new Date(bad).toISOString()` throws a RangeError (Firefox:
-// "invalid date", V8: "Invalid time value") when the input is missing/invalid,
-// which previously crashed the whole customer page. Falls back to "now".
-function toIsoOrNow(value: unknown): string {
-  const date = new Date(value as string | number | Date);
-  return Number.isNaN(date.getTime())
-    ? new Date().toISOString()
-    : date.toISOString();
-}
-
-function mapCustomerRecord(row: CustomerQueryRecord): Customer {
-  return {
-    id: row.publicId,
-    store_id: 0,
-    customer_type: row.customerType ?? "individual",
-    full_name: row.fullName ?? row.companyName ?? "",
-    avatar_url: row.avatarUrl ?? null,
-    company_name: row.companyName ?? null,
-    tax_id: row.taxId ?? null,
-    tax_office: row.taxOffice ?? null,
-    email: row.email ?? null,
-    phone:
-      normalizePhoneToE164(row.phone, {
-        country: row.country,
-        countryCode: row.countryCode,
-      }) ||
-      row.phone ||
-      null,
-    address: row.address ?? null,
-    city: row.city ?? null,
-    postal_code: row.postalCode ?? null,
-    country: row.country || businessCountryAlpha3(),
-    customer_since: row.customerSince ?? toIsoOrNow(row.createdAt),
-    last_purchase_date: row.lastPurchaseDate ?? null,
-    total_purchases: Number(row.totalPurchases ?? 0),
-    total_visits: Number(row.totalVisits ?? 0),
-    average_purchase_value: Number(row.averagePurchaseValue ?? 0),
-    customer_segment: row.customerSegment ?? "new",
-    preferred_contact_method: row.preferredContactMethod ?? "email",
-    marketing_consent: Boolean(row.marketingConsent),
-    notes: row.notes ?? null,
-    is_active: row.isActive !== false,
-    created_at: toIsoOrNow(row.createdAt),
-    updated_at: toIsoOrNow(row.updatedAt ?? row.createdAt),
-    created_by: 0,
-  };
-}
 
 const CustomerDetailPage = () => {
   const { formatAmount } = useOrganizationCurrency();
@@ -122,38 +39,17 @@ const CustomerDetailPage = () => {
   const parsedCustomerId = customerId?.trim() ?? "";
   const hasValidCustomerId = parsedCustomerId.length > 0;
 
-  const { data: customerQueryData, isPending: customerInitialLoading } =
-    useRpcQuery(
-      api.customers.getCustomer,
-      { id: parsedCustomerId },
-      { enabled: hasValidCustomerId },
-    );
-  const { data: salesQueryData, isPending: customerSalesInitialLoading } =
-    useRpcQuery(
-      api.customerSales.listCustomerSales,
-      {},
-      { enabled: hasValidCustomerId },
-    );
-
-  const customer = useMemo(
-    () =>
-      customerQueryData
-        ? mapCustomerRecord(customerQueryData as CustomerQueryRecord)
-        : null,
-    [customerQueryData],
-  );
-  const sales = useMemo(
-    () =>
-      ((salesQueryData ?? []) as CustomerSaleRecord[]).filter(
-        (sale) => sale.customerId === parsedCustomerId,
-      ),
-    [parsedCustomerId, salesQueryData],
-  );
+  const { data: customer, isPending: customerInitialLoading } = useCustomer(parsedCustomerId, {
+    enabled: hasValidCustomerId,
+  });
+  const { data: salesData, isPending: customerSalesInitialLoading } = useCustomerSales(parsedCustomerId, {
+    enabled: hasValidCustomerId,
+  });
+  const sales = useMemo(() => salesData ?? [], [salesData]);
   const isLoading =
     hasValidCustomerId &&
     (customerInitialLoading || customerSalesInitialLoading);
-  const hasResolvedCustomerDetail =
-    customerQueryData !== undefined && salesQueryData !== undefined;
+  const hasResolvedCustomerDetail = customer !== undefined && salesData !== undefined;
   const locale = formatLocale(); // memo key: formats changed
 
   useEffect(() => {
@@ -433,25 +329,7 @@ const CustomerDetailPage = () => {
         />
       ) : null}
 
-      <FormDialogShell
-        open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        size="3xl"
-        title={t("Purchase History")}
-        description={customer?.full_name}
-      >
-        {customer ? <PurchaseHistory customerId={customer.id} /> : null}
-        <FormDialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setHistoryOpen(false)}
-          >
-            <XIcon />
-            {t("Close")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
+      <PurchaseHistoryDialog customer={historyOpen ? customer ?? null : null} onClose={() => setHistoryOpen(false)} />
     </>
   );
 };

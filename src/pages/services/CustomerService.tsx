@@ -5,11 +5,8 @@ import type { ColumnFiltersState } from "@tanstack/react-table";
 import { businessDate, businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
-import {
-  type Customer,
-  mapConvexCustomer,
-  type ConvexCustomerRow,
-} from "@/lib/storage";
+import type { Customer } from "@/lib/storage";
+import { useCustomers } from "@/components/customers/customer-data";
 import CustomersTable from "@/components/customers/CustomersTable";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
@@ -22,8 +19,6 @@ import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
 import { CUSTOMER_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
 import { TagIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type CustomerServiceMetrics = {
@@ -44,7 +39,6 @@ const CustomerService = () => {
   const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(
     undefined
   );
-  const customerListArgs = useMemo(() => ({}), []);
 
   useEffect(() => {
     const appName = "kleaf";
@@ -58,14 +52,8 @@ const CustomerService = () => {
     isPending: isLoading,
     error: customerServerError,
     refetch: reloadCustomers,
-  } = useRpcQuery<ConvexCustomerRow[]>(
-    api.customers.listCustomers,
-    customerListArgs,
-  );
-  const customers = useMemo(
-    () => (customerRows ?? []).map(mapConvexCustomer),
-    [customerRows],
-  );
+  } = useCustomers();
+  const customers = useMemo(() => customerRows ?? [], [customerRows]);
   const hasResolvedCustomerPage = customerRows !== undefined;
 
   const businessTimeZone = useBusinessTimeZone();

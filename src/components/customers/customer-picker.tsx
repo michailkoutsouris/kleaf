@@ -4,9 +4,8 @@ import CustomerDialog from "@/components/customers/CustomerDialog";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { mapConvexCustomer, type ConvexCustomerRow, type Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/storage";
+import { useCustomers } from "@/components/customers/customer-data";
 
 interface CustomerPickerArgs {
   value: string;
@@ -18,9 +17,8 @@ interface CustomerPickerArgs {
 
 /** THE customer picker: every dialog that picks a customer lists, searches and quick-adds them alike. */
 export function useCustomerPicker({ value, onChange, records }: CustomerPickerArgs): DomainPicker<Customer> {
-  const { data } = useRpcQuery<ConvexCustomerRow[]>(api.customers.listCustomers, {}, { enabled: records === undefined });
-  const read = useMemo(() => records ?? data?.map(mapConvexCustomer), [records, data]);
-  const [all, add] = useAddedRecords(read, (customer) => customer.id);
+  const { data } = useCustomers({ enabled: records === undefined });
+  const [all, add] = useAddedRecords(records ?? data, (customer) => customer.id);
   const options = useMemo(
     () =>
       all.map((customer) => ({

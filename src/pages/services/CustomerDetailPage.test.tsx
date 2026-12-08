@@ -59,13 +59,15 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 }));
 
 vi.mock("@/components/customers/PurchaseHistory", () => ({
-  default: ({ customerId }: { customerId: string }) => (
-    <div>Purchase history for {customerId}</div>
-  ),
+  default: () => null,
 }));
 
+const customerDialogProps = vi.fn();
 vi.mock("@/components/customers/CustomerDialog", () => ({
-  default: () => <div>Customer dialog</div>,
+  default: (props: unknown) => {
+    customerDialogProps(props);
+    return <div>Customer dialog</div>;
+  },
 }));
 
 import CustomerDetailPage from "@/pages/services/CustomerDetailPage";
@@ -203,5 +205,64 @@ describe("CustomerDetailPage", () => {
     expect(
       screen.getByText("This customer record could not be located."),
     ).toBeInTheDocument();
+  });
+
+  // Regression: the page mapped the customer with its own copy that dropped
+  // these, so saving the edit dialog from here cleared them and skipped the
+  // stale-save check.
+  it("hands the edit dialog the price list, credit limit, tax group and version", async () => {
+    useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
+      if ((args as { id?: string })?.id === "CUS-AAAABBBB") {
+        return {
+          data: { ...CUSTOMER_FIXTURE, priceListId: "PRL-AAAABBBB", creditLimit: 5000, taxGroupId: "TXG-AAAABBBB", version: 7 },
+        };
+      }
+      if (args && Object.keys(args as Record<string, unknown>).length === 0) return { data: SALES_FIXTURES };
+      return { data: undefined };
+    });
+
+    render(
+      <TooltipProvider delayDuration={0}>
+        <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
+          <Routes>
+            <Route path="/operations/customers/customer/:customerId" element={<CustomerDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+
+    await screen.findByRole("heading", { name: /Alice Doe/, level: 1 });
+    const { customer } = customerDialogProps.mock.calls.at(-1)![0] as { customer: Record<string, unknown> };
+    expect(customer).toMatchObject({
+      id: "CUS-AAAABBBB",
+      price_list_id: "PRL-AAAABBBB",
+      credit_limit: 5000,
+      tax_group_id: "TXG-AAAABBBB",
+      version: 7,
+    });
+  });
+
+  it("shows 'not recorded', not today, as customer since for a bad timestamp", async () => {
+    useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
+      if ((args as { id?: string })?.id === "CUS-AAAABBBB") {
+        return { data: { ...CUSTOMER_FIXTURE, customerSince: undefined, createdAt: Number.NaN } };
+      }
+      if (args && Object.keys(args as Record<string, unknown>).length === 0) return { data: [] };
+      return { data: undefined };
+    });
+
+    render(
+      <TooltipProvider delayDuration={0}>
+        <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
+          <Routes>
+            <Route path="/operations/customers/customer/:customerId" element={<CustomerDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+
+    await screen.findByRole("heading", { name: /Alice Doe/, level: 1 });
+    const { customer } = customerDialogProps.mock.calls.at(-1)![0] as { customer: Record<string, unknown> };
+    expect(customer.customer_since).toBe("");
   });
 });

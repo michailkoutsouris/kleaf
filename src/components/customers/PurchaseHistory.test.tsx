@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "@/lib/i18n";
 import type { CustomerSaleRecord } from "@/lib/storage";
 
-const getCustomerSalesMock = vi.fn();
+const useRpcQueryMock = vi.fn();
 
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({
@@ -12,18 +12,11 @@ vi.mock("@/hooks/use-organization-currency", () => ({
   }),
 }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>(
-    "@/lib/storage",
-  );
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
+}));
 
-  return {
-    ...actual,
-    getCustomerSales: (...args: unknown[]) => getCustomerSalesMock(...args),
-  };
-});
-
-import PurchaseHistory from "@/components/customers/PurchaseHistory";
+import { PurchaseHistory } from "@/components/customers/PurchaseHistory";
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
   {
@@ -42,8 +35,8 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
 describe("PurchaseHistory", () => {
   beforeEach(() => {
     setLanguage("en");
-    getCustomerSalesMock.mockReset();
-    getCustomerSalesMock.mockResolvedValue(SALES_FIXTURES);
+    useRpcQueryMock.mockReset();
+    useRpcQueryMock.mockReturnValue({ data: SALES_FIXTURES, isPending: false });
   });
 
   it("shows sale notes as always-visible secondary text in the purchase row", async () => {

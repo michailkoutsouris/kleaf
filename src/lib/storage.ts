@@ -1921,6 +1921,12 @@ export type ConvexCustomerRow = {
   version?: number;
 };
 
+/** An ISO date, or "" for a missing or invalid timestamp ("not recorded", never "today"). */
+const isoOrEmpty = (value: unknown): string => {
+  const date = new Date(value as string | number);
+  return value == null || Number.isNaN(date.getTime()) ? "" : date.toISOString();
+};
+
 export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   id: row.publicId,
   store_id: 0,
@@ -1943,7 +1949,7 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   city: row.city ?? null,
   postal_code: row.postalCode ?? null,
   country: toCanonicalCountry(row.country) || businessCountryAlpha3(),
-  customer_since: row.customerSince ?? new Date(row.createdAt).toISOString(),
+  customer_since: row.customerSince ?? isoOrEmpty(row.createdAt),
   last_purchase_date: row.lastPurchaseDate ?? null,
   total_purchases: Number(row.totalPurchases ?? 0),
   total_visits: Number(row.totalVisits ?? 0),
@@ -1956,8 +1962,8 @@ export const mapConvexCustomer = (row: ConvexCustomerRow): Customer => ({
   credit_limit: row.creditLimit == null ? null : Number(row.creditLimit),
   tax_group_id: row.taxGroupId ?? null,
   is_active: row.isActive !== false,
-  created_at: new Date(row.createdAt).toISOString(),
-  updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
+  created_at: isoOrEmpty(row.createdAt),
+  updated_at: isoOrEmpty(row.updatedAt ?? row.createdAt),
   created_by: 0,
   version: row.version,
 });

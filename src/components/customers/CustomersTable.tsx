@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
-import { PencilIcon, ShoppingCartIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PencilIcon, ShoppingCartIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import PurchaseHistory from "@/components/customers/PurchaseHistory";
+import PurchaseHistoryDialog from "@/components/customers/PurchaseHistory";
 import {
   CustomerSegmentBadge,
   formatCustomerDate,
@@ -19,7 +19,6 @@ import { deleteCustomer, type Customer } from "@/lib/storage";
 import {
   formatPhoneDisplayValue,
 } from "@/shared/phone";
-import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -33,10 +32,6 @@ import {
   DataTableSecondaryText,
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
 import { RecordAvatar } from "@/components/ui/record";
 
 interface CustomersTableProps {
@@ -224,27 +219,7 @@ const CustomersTable = ({
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Customer")} />
 
-      <FormDialogShell
-        open={historyCustomer !== null}
-        onClose={() => setHistoryCustomer(null)}
-        size="3xl"
-        title={t("Purchase History")}
-        description={historyCustomer?.full_name}
-      >
-        {historyCustomer ? (
-          <PurchaseHistory customerId={historyCustomer.id} />
-        ) : null}
-        <FormDialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setHistoryCustomer(null)}
-          >
-            <XIcon />
-            {t("Close")}
-          </Button>
-        </FormDialogFooter>
-      </FormDialogShell>
+      <PurchaseHistoryDialog customer={historyCustomer} onClose={() => setHistoryCustomer(null)} />
     </>
   );
 };

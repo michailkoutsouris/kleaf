@@ -14,10 +14,10 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, HouseIcon, BuildingApartmentIcon, CalendarIcon, CashRegisterIcon, CarIcon, FileTextIcon, GearIcon, UsersIcon, UserIcon, InvoiceIcon, TrendUpIcon, BuildingsIcon, ShoppingCartIcon, PackageIcon, PlusIcon, TagIcon, MapPinIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 import { useNavigate } from "react-router-dom";
+import { useCustomers } from "@/components/customers/customer-data";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type {
-  ConvexCustomerRow,
   InventoryItem,
   InventorySupplier,
   StoreCatalogItem,
@@ -81,11 +81,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const entitySearchEnabled =
     open && trimmedSearch.length >= 2;
 
-  const { data: customerRows } = useRpcQuery<ConvexCustomerRow[]>(
-    api.customers.listCustomers,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
+  const { data: customerRows } = useCustomers({ enabled: entitySearchEnabled });
   const { data: inventoryRows } = useRpcQuery<InventoryItem[]>(
     api.inventory.listInventoryItems,
     EMPTY_ARGS,
@@ -427,19 +423,19 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 
     (customerRows ?? [])
       .filter((row) =>
-        matches(row.fullName, row.companyName, row.publicId, row.phone, row.email),
+        matches(row.full_name, row.company_name, row.id, row.phone, row.email),
       )
       .slice(0, ENTITY_RESULT_LIMIT)
       .forEach((row) => {
         results.push({
-          id: `entity-customer-${row.publicId}`,
-          title: row.fullName || row.companyName || row.publicId,
+          id: `entity-customer-${row.id}`,
+          title: row.full_name || row.company_name || row.id,
           description:
-            [row.phone, row.email].filter(Boolean).join(" · ") || row.publicId,
+            [row.phone, row.email].filter(Boolean).join(" · ") || row.id,
           icon: UserIcon,
           category: t("Customers"),
           keywords: [],
-          action: goTo(`/operations/customers/customer/${row.publicId}`),
+          action: goTo(`/operations/customers/customer/${row.id}`),
         });
       });
 

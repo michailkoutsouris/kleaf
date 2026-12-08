@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
-import { getCustomerSales, type CustomerSaleRecord } from "@/lib/storage";
+import { useCustomerSales } from "@/components/customers/customer-data";
+import { Button } from "@/components/ui/button";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import type { Customer } from "@/lib/storage";
 import { t } from "@/lib/i18n";
 import {
   Table,
@@ -11,7 +13,7 @@ import {
   DataTableDateText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { ShoppingCartIcon } from "@/components/ui/phosphor-icons";
+import { ShoppingCartIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -19,37 +21,25 @@ import { formatMoney } from "@/shared/currency";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
 import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 
-interface PurchaseHistoryProps {
-  customerId: string;
+/** A customer's sales in a dialog, opened from the Customers table and the customer's page. */
+export default function PurchaseHistoryDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
+  return (
+    <FormDialogShell open={customer !== null} onClose={onClose} size="3xl" title={t("Purchase History")} description={customer?.full_name}>
+      {customer ? <PurchaseHistory customerId={customer.id} /> : null}
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          <XIcon />
+          {t("Close")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
 }
 
-const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
+export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
-  const [sales, setSales] = useState<CustomerSaleRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const loadSales = async () => {
-      setLoading(true);
-      try {
-        const allSales = await getCustomerSales();
-        const customerSales = allSales.filter(
-          (sale) => sale.customerId === customerId
-        );
-        // Sort by date descending
-        customerSales.sort(
-          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-        );
-        setSales(customerSales);
-      } catch (error) {
-        console.error("Error loading purchase history:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadSales();
-  }, [customerId]);
+  const { data, isPending: loading } = useCustomerSales(customerId);
+  const sales = data ?? [];
 
   const formatCurrency = (amount: number) => {
     return formatMoney(amount, organizationCurrency);
@@ -127,5 +117,3 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
     </div>
   );
 };
-
-export default PurchaseHistory;
