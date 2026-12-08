@@ -1,12 +1,10 @@
 // The business file's settings: one settings row (general, payment and
 // procurement settings, the business time zone, the internal schedule's
 // rules and what the country preset seeded), created with the business
-// file; a read falls back to the defaults for anything not saved.
+// file; a read gives the defaults for anything not saved.
 
 import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../../../src/shared/schedule";
-import { buildCreateSyncFields } from "../lib/sync";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 import { logEntityActivity } from "../local/activity";
 import {
   COUNTRY_SETTINGS,
@@ -19,18 +17,12 @@ import {
   settingsView,
   type PaymentSettings,
 } from "../local/business-settings";
-import type { LocalDb as Db } from "../local/database";
 import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
 import { updateSingleton } from "../local/entity-store";
 import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
-/** The settings row a write changes, deleted or not. */
-async function findForOrg(db: Db) {
-  const rows = await db.select().from(settings).limit(1);
-  return rows[0] ?? null;
-}
 
 /** IBAN mod-97 check (ISO 13616): move the first 4 chars to the end,
  *  letters → 10..35, big-number mod 97 must equal 1. */
@@ -50,39 +42,27 @@ export const getSettings = defineHandler(async ({ db }) => settingsView(await fi
 
 /**
  * One settings write, run inside runMutation: a version-checked
- * update of the business file's settings row (created on the first save),
- * recorded in History. `change` gives the columns to set from the current row;
+ * update of the business file's settings row, recorded in History. `change` gives the columns to set from the current row;
  * `result` shapes the reply.
  */
 const writeSettings =
   (
     { session, args }: LocalRpcCtx,
-    change: (existing: Settings | null) => Partial<Pick<Settings, "baseRegisterAmount" | "currency" | "data">>,
+    change: (existing: Settings) => Partial<Pick<Settings, "baseRegisterAmount" | "currency" | "data">>,
     result: (after: Settings) => Record<string, unknown>,
   ) =>
   async ({ tx, expectedVersion }: LocalMutationExecutionContext) => {
-    const existing = await findForOrg(tx);
-    const now = Date.now();
-    const values = change(existing);
-    if (existing) {
-      await updateSingleton(tx, settings, existing, expectedVersion, values);
-    } else {
-      await tx.insert(settings).values({
-        baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-        ...values,
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
-      });
-    }
-    const after = (await findForOrg(tx))!;
+    const existing = await findSettingsRow(tx);
+    await updateSingleton(tx, settings, existing, expectedVersion, change(existing));
+    const after = await findSettingsRow(tx);
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
     return {
       result: { ...result(after), version: after.version },
     };
   };
 
-const withData = (existing: Settings | null, key: string, value: unknown) => ({
-  data: { ...((existing?.data as Record<string, unknown>) ?? {}), [key]: value },
+const withData = (existing: Settings, key: string, value: unknown) => ({
+  data: { ...((existing.data as Record<string, unknown>) ?? {}), [key]: value },
 });
 
 const updateSettings = defineHandler(async (ctx) => {
@@ -199,7 +179,7 @@ const updateScheduleSettings = defineHandler(async (ctx) => {
       ctx,
       (existing) => ({
         data: {
-          ...((existing?.data as Record<string, unknown>) ?? {}),
+          ...((existing.data as Record<string, unknown>) ?? {}),
           schedule: next(readScheduleSettings(existing)),
           ...(args.timeZone ? { timeZone: args.timeZone } : {}),
         },
@@ -221,7 +201,7 @@ const updateCountrySettings = defineHandler(async (ctx) => {
     writeSettings(
       ctx,
       (existing) => {
-        const data = { ...((existing?.data as Record<string, unknown>) ?? {}), ...change };
+        const data = { ...((existing.data as Record<string, unknown>) ?? {}), ...change };
         requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);
         return { data };
       },
@@ -237,7 +217,7 @@ const saveDocumentSeries = defineHandler(async (ctx) => {
     writeSettings(
       ctx,
       (existing) => {
-        const saved = ((existing?.data as { documentSeries?: Record<string, unknown> } | null)?.documentSeries) ?? {};
+        const saved = ((existing.data as { documentSeries?: Record<string, unknown> } | null)?.documentSeries) ?? {};
         return withData(existing, "documentSeries", { ...saved, [kind]: { prefix, yearlyReset } });
       },
       (row) => ({ documentSeries: readSeries(row) }),
@@ -265,7 +245,7 @@ const saveTaxCode = defineHandler(async (ctx) => {
     writeSettings(
       ctx,
       (existing) => {
-        const data = (existing?.data as Record<string, unknown>) ?? {};
+        const data = (existing.data as Record<string, unknown>) ?? {};
         return withData(existing, "taxCodes", putById(data.taxCodes, { id, label, rate, kind, note, applyOnTop }));
       },
       readTaxes,
@@ -280,7 +260,7 @@ const saveTaxGroup = defineHandler(async (ctx) => {
     writeSettings(
       ctx,
       (existing) => {
-        const current = (existing?.data as Record<string, unknown>) ?? {};
+        const current = (existing.data as Record<string, unknown>) ?? {};
         const data = {
           ...current,
           taxGroups: putById(current.taxGroups, { id, label, codes }),

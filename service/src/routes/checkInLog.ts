@@ -30,7 +30,7 @@ async function findLiveRelated(db: Db, related: RelatedRecord) {
   return row ?? null;
 }
 
-/** Whether records open check-in entries on their own (off in a business file from before the setting). */
+/** Whether records open check-in entries on their own (off in a business file created without a setup). */
 async function autoEntriesOn(db: Db) {
   return (await readSettings(db)).vehicleCheckInLog?.autoEntries === true;
 }

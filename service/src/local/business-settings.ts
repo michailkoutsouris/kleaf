@@ -4,7 +4,7 @@
 // (`taxLine`, `requireTaxGroup`) is worked out here too.
 import presetFile from "../../../data/country-presets.json";
 import { readDocumentSeries, type DocumentTitles, type DocumentValidity } from "../../../src/shared/business-documents";
-import { computerTimeZone, isTimeZone } from "../../../src/shared/business-dates";
+import { computerTimeZone } from "../../../src/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import type { CountryPreset } from "../../../src/shared/country-presets";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
@@ -17,20 +17,19 @@ import { HttpError } from "../session";
 import type { LocalDb as Db } from "./database";
 import { settings, type Settings } from "./schema";
 
-type Row = { data?: unknown } | null;
+type Row = { data?: unknown };
 
-/** The live settings row (null in a business file without one). */
-export async function findSettingsRow(db: Db): Promise<Settings | null> {
+/** The settings row: `createSettings` writes it with the business file, so every business file has one. */
+export async function findSettingsRow(db: Db): Promise<Settings> {
   const [row] = await db.select().from(settings).limit(1);
-  return row && row.deletedAt == null ? row : null;
+  if (!row) throw new Error("The business file has no settings row");
+  return row;
 }
 
-export const readTimeZone = (row: Row): string => {
-  const zone = (row?.data as { timeZone?: unknown } | null)?.timeZone;
-  return isTimeZone(zone) ? zone : computerTimeZone(); // a business file from before the setting existed
-};
+/** The business time zone: written with the business file, and checked on every change. */
+export const readTimeZone = (row: Settings): string => (row.data as { timeZone: string }).timeZone;
 
-/** The settings a country preset seeds, as getSettings returns them (null in a business file from before setup asked). */
+/** The settings a country preset seeds, as getSettings returns them (null in a business file created without a setup). */
 export const COUNTRY_SETTINGS = [
   "country",
   "pricesIncludeTax",
@@ -59,12 +58,12 @@ type CountrySettings = {
 };
 
 export const readCountrySettings = (row: Row): CountrySettings => {
-  const data = (row?.data ?? {}) as Record<string, unknown>;
+  const data = (row.data ?? {}) as Record<string, unknown>;
   return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key] ?? null])) as CountrySettings;
 };
 
 export const readProcurementSettings = (row: Row): { poApprovalThreshold: number | null } => {
-  const raw = (row?.data as { procurement?: { poApprovalThreshold?: unknown } } | null)?.procurement?.poApprovalThreshold;
+  const raw = (row.data as { procurement?: { poApprovalThreshold?: unknown } } | null)?.procurement?.poApprovalThreshold;
   const value = Number(raw);
   return { poApprovalThreshold: raw != null && Number.isFinite(value) && value >= 0 ? value : null };
 };
@@ -73,33 +72,33 @@ export const readProcurementSettings = (row: Row): { poApprovalThreshold: number
 export type PaymentSettings = { iban: string | null; beneficiary: string | null; bic: string | null };
 
 export const readPaymentSettings = (row: Row): PaymentSettings => {
-  const payment = (row?.data as { payment?: Partial<PaymentSettings> } | null)?.payment ?? {};
+  const payment = (row.data as { payment?: Partial<PaymentSettings> } | null)?.payment ?? {};
   return { iban: payment.iban ?? null, beneficiary: payment.beneficiary ?? null, bic: payment.bic ?? null };
 };
 
 export const readSeries = (row: Row) =>
-  readDocumentSeries((row?.data as { documentSeries?: unknown } | null)?.documentSeries);
+  readDocumentSeries((row.data as { documentSeries?: unknown } | null)?.documentSeries);
 
 /** The settings as `settings.getSettings` returns them: the defaults for anything not saved. */
-export function settingsView(row: Settings | null) {
+export function settingsView(row: Settings) {
   return {
-    baseRegisterAmount: Number(row?.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT),
-    currency: normalizeCurrencyCode(row?.currency),
+    baseRegisterAmount: Number(row.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT),
+    currency: normalizeCurrencyCode(row.currency),
     payment: readPaymentSettings(row),
     procurement: readProcurementSettings(row),
     schedule: readScheduleSettings(row),
     timeZone: readTimeZone(row),
     documentSeries: readSeries(row),
     ...readCountrySettings(row),
-    version: row?.version ?? 0,
+    version: row.version,
   };
 }
 
 /**
  * The business file's settings, typed: what getSettings shows plus what the
  * service works from, namely the business country as ISO alpha-3, the tax
- * setup and whether base prices include tax. A business file from before setup
- * asked keeps prices tax-included, as sales always treated them.
+ * setup and whether base prices include tax. A business file created without
+ * a setup has no country preset; its prices are tax-included.
  */
 export async function readSettings(db: Db) {
   const view = settingsView(await findSettingsRow(db));

@@ -375,7 +375,7 @@ export function createLocalService(
     /**
      * Creates a business file in an empty or new folder and leaves it
      * unlocked. `setup` names its business country, whose preset seeds the
-     * settings (a business file from before setup asked has none).
+     * settings (a business file created without one has none).
      * `sample` is the sample business file's (sample-business.ts): a fixed
      * recovery secret and the source its public ids are drawn from while
      * it stays open.

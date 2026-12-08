@@ -423,8 +423,8 @@ general (base register amount and business currency), payment and
 procurement settings, the business time zone, the internal schedule's
 rules and what the country preset seeded are one `settings` row, created
 with the business file (holding the computer's time zone and the preset's
-settings; `settings.getSettings` returns the defaults for anything not
-saved); undoing a settings change from History restores its previous
+settings; every business file has it, and `settings.getSettings` returns the
+defaults for anything not saved); undoing a settings change from History restores its previous
 values.
 
 The catalog (`routes/catalog.ts`, `routes/productCatalogLinks.ts`) is on the
@@ -450,7 +450,7 @@ rounded to 2 decimals. Each list keeps `pricesIncludeTax` (a new list takes the
 business default, an edit that leaves it out keeps the list's), and each
 resolved price says whether it includes tax: a tier or adjustment price as its
 list says, a plain catalog price as the business default (`pricesIncludeTax`
-in settings; `readSettings(db).taxIncluded`, true in a file from before setup asked).
+in settings; `readSettings(db).taxIncluded`, true in a file created without a setup).
 The customer sale save takes each line's basis from the same oracle
 (`resolveCustomerPrices`). Tiers refer to their list and catalog item, and
 customers to their list, by public id under foreign keys. A list customers
@@ -632,7 +632,7 @@ transaction from `invoice_sequences`, one row per series key (`invoice`, or
 `invoice/2026` while it restarts yearly, the year of the document's business
 date): `INV-00042`, or `INV-2026-00042`. Titles are the business file's
 `documentTitles` (the country preset's, edited with
-`updateCountrySettings`; a file from before setup asked takes Other's) in
+`updateCountrySettings`; a file created without a setup takes Other's) in
 the document's language, else English: no handler or template carries a
 title. Tests: `service/tests/local/document-series.test.ts`,
 `business-documents.test.ts`, `src/components/settings/DocumentSeriesSettingsCard.test.tsx`.

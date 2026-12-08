@@ -82,7 +82,7 @@ export const priceLists = sqliteTable(
     ...syncState(),
     name: text().notNull(),
     adjustmentPercent: rate(),
-    // Whether the list's prices include tax; lists from before the setting were tax-included.
+    // Whether the list's prices include tax.
     pricesIncludeTax: bool().notNull().default(true),
     notes: text(),
     isActive: bool(),

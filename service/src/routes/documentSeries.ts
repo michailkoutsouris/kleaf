@@ -19,7 +19,7 @@ import type { LocalDb as Db } from "../local/database";
 import { invoiceSequences } from "../local/schema";
 import { readSettings } from "../local/business-settings";
 
-/** A business file from before setup asked for a country has no titles: it takes Other's. */
+/** A business file created without a setup has no titles: it takes Other's. */
 const FALLBACK_TITLES: DocumentTitles = presetFile.presets.OTHER.documentTitles;
 
 /**

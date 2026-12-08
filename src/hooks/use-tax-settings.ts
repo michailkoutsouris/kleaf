@@ -19,7 +19,7 @@ export function useTaxSettings() {
   const wording = (text: Wording | null | undefined) => pickWording(text, language);
   return {
     settings,
-    // A business file from before setup asked keeps them tax-included, as the local service does.
+    // A business file created without a setup has them tax-included, as the local service does.
     pricesIncludeTax: data?.pricesIncludeTax !== false,
     loaded: data !== undefined,
     language,
