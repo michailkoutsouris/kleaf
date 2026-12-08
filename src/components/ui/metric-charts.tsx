@@ -4,6 +4,7 @@ import { CheckIcon } from "@/components/ui/phosphor-icons";
 import type { Tone } from "@/components/ui/tone";
 import { numberFormat } from "@/lib/formats";
 import { cn } from "@/lib/utils";
+import { Figure } from "@/components/ui/figure";
 
 /* ── Metric tile charts ────────────────────────────────────────────────
    The pictures of a MetricTile (ui/metric-tile.tsx), one or more per tile
@@ -230,7 +231,7 @@ function Breakdown({
           <li key={segment.key}>
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: TONE_COLOR[segment.tone] }} />
             <span className="truncate text-muted-foreground">{segment.label}</span>
-            <span className="font-mono tabular-nums">{segment.display}</span>
+            <Figure>{segment.display}</Figure>
           </li>
         ))}
       </ul>

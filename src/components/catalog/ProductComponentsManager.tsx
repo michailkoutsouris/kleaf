@@ -32,6 +32,7 @@ import {
   type StoreCatalogItem,
 } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { Figure } from "@/components/ui/figure";
 
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
@@ -321,7 +322,7 @@ const ProductComponentsManager = ({
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
                       {component.sku ? <span className="font-mono">{component.sku} · </span> : null}
-                      {t("Unit Cost")}: <span className="font-mono tabular-nums">{formatCurrency(component.unitCost)}</span>
+                      {t("Unit Cost")}: <Figure>{formatCurrency(component.unitCost)}</Figure>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -383,18 +384,16 @@ const ProductComponentsManager = ({
               items={[
                 {
                   label: t("Component Cost"),
-                  value: <span className="font-mono tabular-nums">{formatCurrency(totalComponentCost)}</span>,
+                  value: <Figure>{formatCurrency(totalComponentCost)}</Figure>,
                 },
                 {
                   label: t("Selling Price"),
-                  value: <span className="font-mono tabular-nums">{formatCurrency(product.defaultPrice)}</span>,
+                  value: <Figure>{formatCurrency(product.defaultPrice)}</Figure>,
                 },
                 {
                   label: t("Gross Profit"),
                   value: (
-                    <span className={grossProfit >= 0 ? "font-mono tabular-nums" : "font-mono tabular-nums text-destructive"}>
-                      {formatCurrency(grossProfit)}
-                    </span>
+                    <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure>
                   ),
                 },
                 {
@@ -404,9 +403,7 @@ const ProductComponentsManager = ({
                       {profitMargin < 20 && profitMargin >= 0 && (
                         <Badge tone="warning">{t("Low margin")}</Badge>
                       )}
-                      <span className={profitMargin >= 0 ? "font-mono tabular-nums" : "font-mono tabular-nums text-destructive"}>
-                        {profitMargin.toFixed(1)}%
-                      </span>
+                      <Figure negative={profitMargin < 0}>{profitMargin.toFixed(1)}%</Figure>
                     </>
                   ),
                 },

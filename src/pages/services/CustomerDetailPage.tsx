@@ -8,10 +8,8 @@ import PurchaseHistory from "@/components/customers/PurchaseHistory";
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
 import {
-  CustomerCountryFigure,
   CustomerSegmentBadge,
   formatCustomerDate,
-  getCustomerAddress,
   CUSTOMER_TYPE,
 } from "@/components/customers/customer-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -36,6 +34,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { updateCustomerAvatar, type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { api } from "@/lib/rpc-api";
 import { formatPhoneDisplayValue, normalizePhoneToE164 } from "@/shared/phone";
+import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
+import { Figure } from "@/components/ui/figure";
 
 type CustomerQueryRecord = {
   publicId: string;
@@ -169,17 +169,6 @@ const CustomerDetailPage = () => {
       : `kleaf - ${t("Customers")}`;
   }, [customer]);
 
-  const CustomerTypeIcon = customer ? CUSTOMER_TYPE.icon(customer.customer_type) ?? CUSTOMER_TYPE.icon("individual") : undefined;
-  const customerInitials = useMemo(() => {
-    if (!customer) return "";
-    return (customer.full_name ?? "")
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase();
-  }, [customer]);
   const displayedAvatarUrl =
     avatarOverrideUrl !== undefined ? avatarOverrideUrl : customer?.avatar_url;
 
@@ -297,7 +286,6 @@ const CustomerDetailPage = () => {
     );
   }
 
-  const notRecorded = <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
   const consentBadge = customer ? (
     <Badge tone={customer.marketing_consent ? "info" : "neutral"} icon={null}>
       {customer.marketing_consent ? t("Granted") : t("Not granted")}
@@ -313,15 +301,7 @@ const CustomerDetailPage = () => {
             <ProfileAvatarButton
               imageUrl={displayedAvatarUrl}
               name={customer.full_name}
-              fallback={
-                displayedAvatarUrl ? (
-                  customerInitials
-                ) : CustomerTypeIcon ? (
-                  <CustomerTypeIcon />
-                ) : (
-                  customerInitials
-                )
-              }
+              fallback={avatarFallback(customer.full_name, customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null)}
               localImage={{ kind: "customer", id: customer.id }}
               onUpdate={() => setAvatarDialogOpen(true)}
               onRemove={handleRemoveAvatar}
@@ -329,21 +309,13 @@ const CustomerDetailPage = () => {
             />
           ) : undefined
         }
-        title={
-          customer ? (
-            <span className="inline-flex flex-wrap items-center gap-2.5">
-              <span>{customer.full_name}</span>
-              <CustomerSegmentBadge segment={customer.customer_segment} />
-            </span>
-          ) : (
-            t("Customers")
-          )
-        }
+        title={customer ? customer.full_name : t("Customers")}
+        badge={customer ? <CustomerSegmentBadge segment={customer.customer_segment} /> : undefined}
         description={
           customer ? (
             <DetailFacts
               items={[
-                { label: t("Code"), value: <span className="font-mono tabular-nums">{customer.id}</span> },
+                { label: t("Code"), value: <Figure>{customer.id}</Figure> },
                 ...(customer ? [{ label: t("Type"), value: CUSTOMER_TYPE.label(customer.customer_type) }] : []),
                 ...(customer.notes ? [{ label: t("Notes"), value: customer.notes }] : []),
               ]}
@@ -443,8 +415,8 @@ const CustomerDetailPage = () => {
                   <FactList
                     items={[
                       { label: t("Company"), value: customer.company_name || t("Independent account") },
-                      { label: t("Tax ID"), value: customer.tax_id || notRecorded },
-                      { label: t("Tax Office"), value: customer.tax_office || notRecorded },
+                      { label: t("Tax ID"), value: customer.tax_id || <NotRecorded /> },
+                      { label: t("Tax Office"), value: customer.tax_office || <NotRecorded /> },
                     ]}
                   />
                 </CardContent>
@@ -462,7 +434,7 @@ const CustomerDetailPage = () => {
                         label: t("Email"),
                         value: (
                           <>
-                            <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email || notRecorded}</span>
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email || <NotRecorded />}</span>
                             {customer.preferred_contact_method === "email" ? consentBadge : null}
                           </>
                         ),
@@ -471,7 +443,7 @@ const CustomerDetailPage = () => {
                         label: t("Phone"),
                         value: (
                           <>
-                            <span>{customer.phone ? formatPhoneDisplayValue(customer.phone) || customer.phone : notRecorded}</span>
+                            <span>{customer.phone ? formatPhoneDisplayValue(customer.phone) || customer.phone : <NotRecorded />}</span>
                             {customer.preferred_contact_method === "phone" ? consentBadge : null}
                           </>
                         ),
@@ -487,12 +459,8 @@ const CustomerDetailPage = () => {
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col">
-                  <CustomerCountryFigure
-                    fullAddress={getCustomerAddress(customer)}
-                    country={customer.country}
-                    className="flex-1"
-                  />
+                <CardContent>
+                  <AddressFacts address={customer.address} city={customer.city} postalCode={customer.postal_code} country={customer.country} />
                 </CardContent>
               </Card>
             </section>

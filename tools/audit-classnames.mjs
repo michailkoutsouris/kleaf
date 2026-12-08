@@ -182,6 +182,13 @@ for (const f of files) {
     }
   }
 
+  // 4e. A figure span: <Figure>.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/<span className="font-mono tabular-nums"/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-typed figure — use <Figure>`);
+    }
+  }
+
   // 4c. A hand-drawn error or warning box or line: notices are <Alert tone>,
   //     a field's refusal <FieldError>.
   if (!isUi(f)) {

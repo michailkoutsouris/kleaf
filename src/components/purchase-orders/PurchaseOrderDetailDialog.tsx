@@ -33,6 +33,7 @@ import type {
   PurchaseOrderStatus,
 } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
+import { Figure } from "@/components/ui/figure";
 
 type ActivityEntry = {
   id: string;
@@ -174,7 +175,7 @@ export function PurchaseOrderDetailDialog({
       allowDismiss
       title={
         <span className="inline-flex items-center gap-2">
-          <span className="font-mono tabular-nums">{view.id}</span>
+          <Figure>{view.id}</Figure>
           <PurchaseOrderStatusBadge status={view.status} />
         </span>
       }

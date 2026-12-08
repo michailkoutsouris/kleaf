@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { Figure } from "@/components/ui/figure";
 
 /* The lines of a document being edited in a dialog (a sale, a quote): one
    bordered list with a hairline between lines, and the totals under it at the
@@ -75,7 +76,9 @@ const LineItemTotalRow = ({
     )}
   >
     <dt className={total ? undefined : "text-muted-foreground"}>{label}</dt>
-    <dd className="font-mono tabular-nums">{value}</dd>
+    <dd>
+      <Figure>{value}</Figure>
+    </dd>
   </div>
 );
 

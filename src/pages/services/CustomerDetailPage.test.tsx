@@ -164,7 +164,7 @@ describe("CustomerDetailPage", () => {
 
     // The address card shows the address and the country as text: no map, no outside request.
     expect(screen.getByRole("heading", { name: "Address details", level: 3 })).toBeInTheDocument();
-    const addressFigure = screen.getByText("42 Ermou Street, 10563 Athens").parentElement!;
+    const addressFigure = screen.getByText("42 Ermou Street, 10563 Athens").closest("dl")!;
     expect(addressFigure).toHaveTextContent("Greece");
     expect(document.querySelector("iframe, canvas, .leaflet-container")).toBeNull();
     for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\//);

@@ -36,6 +36,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
 import { type Bill, type DailySale, type Supplier } from "@/lib/storage";
+import { Figure } from "@/components/ui/figure";
 
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
 
@@ -529,7 +530,7 @@ const Dashboard = () => {
                       {hasRevenueData ? (
                         <CardDescription>
                           {`${t("Average")}: `}
-                          <span className="font-mono tabular-nums text-foreground">{formatMoney(revenueAverage)}</span>
+                          <Figure className="text-foreground">{formatMoney(revenueAverage)}</Figure>
                         </CardDescription>
                       ) : null}
                     </div>

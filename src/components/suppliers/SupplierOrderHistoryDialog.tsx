@@ -27,6 +27,7 @@ import {
 import { t } from "@/lib/i18n";
 import type { InventorySupplier, PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
+import { Figure } from "@/components/ui/figure";
 
 interface SupplierOrderHistoryDialogProps {
   open: boolean;
@@ -60,13 +61,13 @@ function SupplierOrderHistoryDialog({
         {orders.length > 0 ? (
           <DetailFacts
             items={[
-              { label: t("Orders"), value: <span className="font-mono tabular-nums">{orders.length}</span> },
+              { label: t("Orders"), value: <Figure>{orders.length}</Figure> },
               {
                 label: t("Purchase volume"),
                 value: (
-                  <span className="font-mono tabular-nums">
+                  <Figure>
                     {formatSupplierCurrency(totalOrderValue, supplier?.currency)}
-                  </span>
+                  </Figure>
                 ),
               },
             ]}

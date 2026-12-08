@@ -29,9 +29,11 @@ interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "ti
   breadcrumbs?: React.ReactNode;
   /** What stands for the record beside its heading: an avatar or an icon tile. */
   media?: React.ReactNode;
+  /** A detail page's one status badge, after its heading. */
+  badge?: React.ReactNode;
 }
 
-const PageHeader = ({ title, description, actions, breadcrumbs, media, className, ...props }: PageHeaderProps) => {
+const PageHeader = ({ title, description, actions, breadcrumbs, media, badge, className, ...props }: PageHeaderProps) => {
   const inShell = useSetPageHeading(title, breadcrumbs);
   const ownHeading = !inShell || Boolean(breadcrumbs);
   if (!ownHeading && !actions) return null;
@@ -43,7 +45,14 @@ const PageHeader = ({ title, description, actions, breadcrumbs, media, className
           {media ? <div className="shrink-0">{media}</div> : null}
           <div className="min-w-0 space-y-1">
             {!inShell && breadcrumbs ? <div className="text-sm text-muted-foreground">{breadcrumbs}</div> : null}
-            <h1 className="kleaf-header-title">{title}</h1>
+            {badge ? (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="kleaf-header-title">{title}</h1>
+                {badge}
+              </div>
+            ) : (
+              <h1 className="kleaf-header-title">{title}</h1>
+            )}
             {description ? <div className="text-sm text-muted-foreground">{description}</div> : null}
           </div>
         </div>

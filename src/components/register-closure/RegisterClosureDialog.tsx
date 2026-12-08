@@ -32,6 +32,7 @@ import {
   registerClosureSchema,
   type RegisterClosureInput,
 } from "@/lib/validation";
+import { Figure } from "@/components/ui/figure";
 
 export interface RegisterClosureRecord {
   id: string;
@@ -543,9 +544,9 @@ const RegisterClosureDialog = ({
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
                     {t("To bank")}:{" "}
-                    <span className="font-mono tabular-nums">
+                    <Figure>
                       {formatAmount(toBank)}
-                    </span>
+                    </Figure>
                   </span>
                   <VarianceStatusBadge variance={drawerVariance ?? 0} />
                 </div>

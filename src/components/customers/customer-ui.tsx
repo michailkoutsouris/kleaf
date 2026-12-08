@@ -6,8 +6,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
-import { formatAddressDisplay } from "@/shared/address";
 import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
@@ -15,7 +13,7 @@ import {
 import { formatDate } from "@/lib/formats";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { type Customer } from "@/lib/storage";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
 
@@ -74,29 +72,6 @@ function formatCustomerDate(dateString: string | null | undefined) {
   }
 }
 
-function getCustomerInitials(customer: Customer) {
-  const parts = (customer.full_name ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2);
-  if (parts.length === 0) return "CU";
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
-}
-
-function getCustomerAddress(customer: Customer) {
-  return (
-    formatAddressDisplay(
-      {
-        address: customer.address,
-        city: customer.city,
-        postalCode: customer.postal_code,
-        country: customer.country,
-      },
-    ) || t("Not recorded")
-  );
-}
-
 function CustomerSegmentBadge({
   segment,
   className,
@@ -138,9 +113,6 @@ function CustomerSegmentBadge({
 }
 
 export {
-  CustomerCountryFigure,
   CustomerSegmentBadge,
   formatCustomerDate,
-  getCustomerAddress,
-  getCustomerInitials,
 };

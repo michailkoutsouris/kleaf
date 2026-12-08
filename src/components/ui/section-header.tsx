@@ -8,12 +8,14 @@ import { cn } from "@/lib/utils";
 // its header is then only the line of help and the actions.
 type SectionHeaderProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title"> & {
   title?: React.ReactNode;
+  /** A status badge after the title (a bank account's "Active"). */
+  badge?: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
 };
 
 const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps>(
-  ({ title, description, actions, className, ...props }, ref) => (
+  ({ title, badge, description, actions, className, ...props }, ref) => (
     <div
       ref={ref}
       data-section-header=""
@@ -26,9 +28,12 @@ const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps>(
       {title || description ? (
         <div className="min-w-0 flex-[1_1_12rem] space-y-1">
           {title ? (
-            <Text as="h2" variant="sectionTitle">
-              {title}
-            </Text>
+            <div className="flex flex-wrap items-center gap-2">
+              <Text as="h2" variant="sectionTitle">
+                {title}
+              </Text>
+              {badge}
+            </div>
           ) : null}
           {description ? <Text variant="muted">{description}</Text> : null}
         </div>
@@ -46,6 +51,7 @@ SectionHeader.displayName = "SectionHeader";
 
 type PageSectionProps = Omit<React.HTMLAttributes<HTMLElement>, "title"> & {
   title: React.ReactNode;
+  badge?: React.ReactNode;
   description?: React.ReactNode;
   /** Section-level actions (Add, Save), right-aligned in the header. */
   actions?: React.ReactNode;
@@ -57,9 +63,9 @@ type PageSectionProps = Omit<React.HTMLAttributes<HTMLElement>, "title"> & {
  * pages use it as `SettingsSection`.
  */
 const PageSection = React.forwardRef<HTMLElement, PageSectionProps>(
-  ({ title, description, actions, className, children, ...props }, ref) => (
+  ({ title, badge, description, actions, className, children, ...props }, ref) => (
     <section ref={ref} className={cn("space-y-3", className)} {...props}>
-      <SectionHeader title={title} description={description} actions={actions} />
+      <SectionHeader title={title} badge={badge} description={description} actions={actions} />
       {children}
     </section>
   ),

@@ -4,11 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { ClipboardTextIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { LocalAvatarImage } from "@/components/profile-avatar/LocalAvatarImage";
 import { SupplierOrderHistoryDialog } from "@/components/suppliers/SupplierOrderHistoryDialog";
 import {
   SupplierRating,
-  getSupplierInitials,
   getSupplierLocation,
   SUPPLIER_TYPE,
 } from "@/components/suppliers/supplier-ui";
@@ -22,7 +20,6 @@ import {
 import {
   formatPhoneDisplayValue,
 } from "@/shared/phone";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -36,6 +33,7 @@ import {
   DataTableSecondaryText,
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
+import { RecordAvatar } from "@/components/ui/record";
 
 interface SuppliersTableProps {
   suppliers: InventorySupplier[];
@@ -91,23 +89,7 @@ const SuppliersTable = ({
             supplier.legalName && supplier.legalName !== supplier.name ? supplier.legalName : null;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar className="kleaf-icon-tile h-6 w-6 rounded-sm">
-                <LocalAvatarImage
-                  kind="supplier"
-                  id={supplier.id}
-                  src={supplier.avatarUrl}
-                  alt={supplier.name}
-                  className="object-cover"
-                />
-                {/* The kind of supplier at a glance, until it has a photo. */}
-                <AvatarFallback className="rounded-sm bg-transparent text-micro font-medium">
-                  {supplier.avatarUrl ? (
-                    getSupplierInitials(supplier)
-                  ) : (
-                    <TypeIcon className="h-3.5 w-3.5" />
-                  )}
-                </AvatarFallback>
-              </Avatar>
+              <RecordAvatar kind="supplier" id={supplier.id} src={supplier.avatarUrl} name={supplier.name} icon={TypeIcon} />
               <DataTableTextStack>
                 <DataTablePrimaryText>{supplier.name}</DataTablePrimaryText>
                 {legalName ? <DataTableSecondaryText>{legalName}</DataTableSecondaryText> : null}

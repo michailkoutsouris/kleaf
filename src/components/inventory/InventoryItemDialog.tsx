@@ -64,6 +64,7 @@ import { supplierOption, supplierQuickAdd } from "@/components/suppliers/supplie
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { Figure } from "@/components/ui/figure";
 
 interface InventoryItemDialogProps {
   open: boolean;
@@ -737,12 +738,12 @@ const InventoryItemDialog = ({
                 <FieldError id={`${uid}-sellingPrice-error`}>{errors.sellingPrice}</FieldError>
               ) : margin !== null ? (
                 <FieldHint id={`${uid}-sellingPrice-margin`}>
-                  {t("Profit Margin")}: <span className="font-mono tabular-nums">{margin.toFixed(1)}%</span>
+                  {t("Profit Margin")}: <Figure>{margin.toFixed(1)}%</Figure>
                   {" · "}
                   {t("Profit per unit")}:{" "}
-                  <span className="font-mono tabular-nums">
+                  <Figure>
                     {formatMoney(parseFloat(sellingPrice) - parseFloat(costPrice), organizationCurrency)}
-                  </span>
+                  </Figure>
                 </FieldHint>
               ) : null}
             </Field>

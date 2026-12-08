@@ -33,6 +33,8 @@ interface ServicePageShellProps {
   breadcrumbs?: ReactNode;
   /** A detail page's avatar or icon tile, beside its heading. */
   media?: ReactNode;
+  /** A detail page's one status badge, after its heading. */
+  badge?: ReactNode;
   metrics?: ReactNode;
   /** The first load is running, or it failed: shown instead of the metrics and the content. */
   state?: "ready" | "loading" | "error";
@@ -51,6 +53,7 @@ const ServicePageShell = ({
   actions,
   breadcrumbs,
   media,
+  badge,
   metrics,
   state = "ready",
   skeleton,
@@ -60,7 +63,7 @@ const ServicePageShell = ({
   children,
 }: ServicePageShellProps) => (
   <div className={cn("kleaf-page kleaf-page-in w-full", className)} data-width={width}>
-    <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} media={media} />
+    <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} media={media} badge={badge} />
     {state === "loading" ? (skeleton ?? (breadcrumbs ? <DetailSkeleton /> : <PageSkeleton />)) : null}
     {state === "error" ? (
       <Card>

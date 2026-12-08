@@ -9,12 +9,10 @@ import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAv
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import { SupplierOrdersTable } from "@/components/suppliers/SupplierOrderHistoryDialog";
 import {
-  SupplierCountryFigure,
   SupplierRating,
   SupplierTypeBadge,
   formatSupplierCurrency,
   formatSupplierDate,
-  getSupplierAddress,
   SUPPLIER_PAYMENT_METHOD,
   SUPPLIER_PAYMENT_TERMS,
   SUPPLIER_TYPE,
@@ -50,6 +48,8 @@ import {
 } from "@/lib/storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { api } from "@/lib/rpc-api";
+import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
+import { Figure } from "@/components/ui/figure";
 
 type SupplierQueryRecord = InventorySupplier;
 
@@ -121,17 +121,6 @@ const SupplierDetailPage = () => {
       : `kleaf - ${t("Suppliers")}`;
   }, [supplier]);
 
-  const supplierInitials = useMemo(() => {
-    if (!supplier) return "";
-    return supplier.name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase();
-  }, [supplier]);
-  const SupplierTypeIcon = supplier ? SUPPLIER_TYPE.icon(supplier.supplierType) ?? SUPPLIER_TYPE.icon("other") : undefined;
 
   const primaryContact = useMemo<InventorySupplierContact | null>(() => {
     if (!contacts.length) return null;
@@ -281,7 +270,6 @@ const SupplierDetailPage = () => {
     );
   }
 
-  const notRecorded = <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
   const phoneText = (phone: string | null | undefined) => (phone ? formatPhoneDisplayValue(phone) || phone : null);
 
   return (
@@ -293,15 +281,7 @@ const SupplierDetailPage = () => {
             <ProfileAvatarButton
               imageUrl={displayedAvatarUrl}
               name={supplier.name}
-              fallback={
-                displayedAvatarUrl ? (
-                  supplierInitials
-                ) : SupplierTypeIcon ? (
-                  <SupplierTypeIcon />
-                ) : (
-                  supplierInitials
-                )
-              }
+              fallback={avatarFallback(supplier.name, SUPPLIER_TYPE.icon(supplier.supplierType))}
               localImage={{ kind: "supplier", id: supplier.id }}
               onUpdate={() => setAvatarDialogOpen(true)}
               onRemove={handleRemoveAvatar}
@@ -309,21 +289,13 @@ const SupplierDetailPage = () => {
             />
           ) : undefined
         }
-        title={
-          supplier ? (
-            <span className="inline-flex flex-wrap items-center gap-2.5">
-              <span>{supplier.name}</span>
-              <SupplierTypeBadge type={supplier.supplierType} />
-            </span>
-          ) : (
-            t("Suppliers")
-          )
-        }
+        title={supplier ? supplier.name : t("Suppliers")}
+        badge={supplier ? <SupplierTypeBadge type={supplier.supplierType} /> : undefined}
         description={
           supplier ? (
             <DetailFacts
               items={[
-                { label: t("Code"), value: <span className="font-mono tabular-nums">{supplier.id}</span> },
+                { label: t("Code"), value: <Figure>{supplier.id}</Figure> },
                 { label: t("Rating"), value: <SupplierRating rating={supplier.rating} emptyLabel={t("Unrated")} /> },
                 ...(supplier.notes ? [{ label: t("Notes"), value: supplier.notes }] : []),
               ]}
@@ -408,8 +380,8 @@ const SupplierDetailPage = () => {
                   <FactList
                     items={[
                       { label: t("Legal Name"), value: supplier.legalName || supplier.name },
-                      { label: t("Tax ID"), value: supplier.taxId || notRecorded },
-                      { label: t("Tax Office"), value: supplier.taxOffice || notRecorded },
+                      { label: t("Tax ID"), value: supplier.taxId || <NotRecorded /> },
+                      { label: t("Tax Office"), value: supplier.taxOffice || <NotRecorded /> },
                     ]}
                   />
                 </CardContent>
@@ -422,14 +394,14 @@ const SupplierDetailPage = () => {
                 <CardContent>
                   <FactList
                     items={[
-                      { label: t("Email"), value: supplier.email ? <span className="min-w-0 truncate">{supplier.email}</span> : notRecorded },
-                      { label: t("Phone"), value: phoneText(supplier.phone) ?? notRecorded },
+                      { label: t("Email"), value: supplier.email ? <span className="min-w-0 truncate">{supplier.email}</span> : <NotRecorded /> },
+                      { label: t("Phone"), value: phoneText(supplier.phone) ?? <NotRecorded /> },
                       {
                         label: t("Website"),
                         value: supplier.website ? (
                           <span className="min-w-0 truncate">{supplier.website.replace(/^https?:\/\//, "")}</span>
                         ) : (
-                          notRecorded
+                          <NotRecorded />
                         ),
                       },
                     ]}
@@ -441,12 +413,8 @@ const SupplierDetailPage = () => {
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col">
-                  <SupplierCountryFigure
-                    fullAddress={getSupplierAddress(supplier)}
-                    country={supplier.country}
-                    className="flex-1"
-                  />
+                <CardContent>
+                  <AddressFacts address={supplier.address} city={supplier.city} postalCode={supplier.postalCode} country={supplier.country} />
                 </CardContent>
               </Card>
             </section>
@@ -461,20 +429,20 @@ const SupplierDetailPage = () => {
                     items={[
                       { label: t("Payment Terms"), value: SUPPLIER_PAYMENT_TERMS.label(supplier.paymentTerms) || t("Not recorded") },
                       { label: t("Payment Method"), value: SUPPLIER_PAYMENT_METHOD.label(supplier.paymentMethod) || t("Not recorded") },
-                      { label: t("Currency"), value: supplier.currency || notRecorded },
+                      { label: t("Currency"), value: supplier.currency || <NotRecorded /> },
                       {
                         label: t("Credit Limit"),
                         value: supplier.creditLimit ? (
-                          <span className="font-mono tabular-nums">
+                          <Figure>
                             {formatSupplierCurrency(supplier.creditLimit, supplier.currency)}
-                          </span>
+                          </Figure>
                         ) : (
-                          notRecorded
+                          <NotRecorded />
                         ),
                       },
-                      { label: t("Bank Name"), value: supplier.bankName || notRecorded },
+                      { label: t("Bank Name"), value: supplier.bankName || <NotRecorded /> },
                       ...(supplier.bankIban
-                        ? [{ label: t("IBAN"), value: <span className="font-mono tabular-nums">{supplier.bankIban}</span> }]
+                        ? [{ label: t("IBAN"), value: <Figure>{supplier.bankIban}</Figure> }]
                         : []),
                     ]}
                   />

@@ -54,6 +54,7 @@ import { customerSaleSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
+import { Figure } from "@/components/ui/figure";
 
 type DraftSaleItem = {
   id?: string;
@@ -673,7 +674,7 @@ const CustomerSaleDialog = ({
                         {/* What the line is taxed with shows without opening it. */}
                         <span>{taxGroupLabel(row.taxGroupId || automaticTaxGroup(row))} ·</span>
                         <span>{t("Tax")}</span>
-                        <span className="font-mono tabular-nums">{formatMoney(lineTax, organizationCurrency)}</span>
+                        <Figure>{formatMoney(lineTax, organizationCurrency)}</Figure>
                       </span>
                     </div>
 

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/chart";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Figure } from "@/components/ui/figure";
 
 interface ValueLineBarChartProps {
   data: Array<{ label: string; value: number }>;
@@ -60,7 +61,7 @@ export function ValueLineBarChart({
           {averageLabel ? (
             <CardDescription>
               {`${t("Average")}: `}
-              <span className="font-mono tabular-nums text-foreground">{averageLabel}</span>
+              <Figure className="text-foreground">{averageLabel}</Figure>
             </CardDescription>
           ) : null}
         </div>

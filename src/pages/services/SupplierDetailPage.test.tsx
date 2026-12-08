@@ -100,7 +100,7 @@ describe("SupplierDetailPage", () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Address details", level: 3 })).toBeInTheDocument();
-    const addressFigure = screen.getByText("Industrial Area, Block 7, 570 22 Thessaloniki").parentElement!;
+    const addressFigure = screen.getByText("Industrial Area, Block 7, 570 22 Thessaloniki").closest("dl")!;
     expect(addressFigure).toHaveTextContent("Greece");
     expect(document.querySelector("iframe, canvas, .leaflet-container")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();

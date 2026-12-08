@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
-import { BuildingsIcon, PencilIcon, ShoppingCartIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PencilIcon, ShoppingCartIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import PurchaseHistory from "@/components/customers/PurchaseHistory";
-import { LocalAvatarImage } from "@/components/profile-avatar/LocalAvatarImage";
 import {
   CustomerSegmentBadge,
   formatCustomerDate,
-  getCustomerInitials,
   CUSTOMER_SEGMENT,
   CUSTOMER_TYPE,
 } from "@/components/customers/customer-ui";
@@ -22,7 +20,6 @@ import {
   formatPhoneDisplayValue,
 } from "@/shared/phone";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -40,6 +37,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
+import { RecordAvatar } from "@/components/ui/record";
 
 interface CustomersTableProps {
   customers: Customer[];
@@ -84,23 +82,13 @@ const CustomersTable = ({
             customer.company_name && customer.company_name !== customer.full_name ? customer.company_name : null;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar className="kleaf-icon-tile h-6 w-6 rounded-sm">
-                <LocalAvatarImage
-                  kind="customer"
-                  id={customer.id}
-                  src={customer.avatar_url}
-                  alt={customer.full_name}
-                  className="object-cover"
-                />
-                {/* A person shows their initials, a business the building glyph: the type at a glance. */}
-                <AvatarFallback className="rounded-sm bg-transparent text-micro font-medium">
-                  {customer.customer_type === "business" ? (
-                    <BuildingsIcon className="h-3.5 w-3.5" />
-                  ) : (
-                    getCustomerInitials(customer)
-                  )}
-                </AvatarFallback>
-              </Avatar>
+              <RecordAvatar
+                kind="customer"
+                id={customer.id}
+                src={customer.avatar_url}
+                name={customer.full_name}
+                icon={customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null}
+              />
               <DataTableTextStack>
                 <DataTablePrimaryText>{customer.full_name}</DataTablePrimaryText>
                 {company ? <DataTableSecondaryText>{company}</DataTableSecondaryText> : null}

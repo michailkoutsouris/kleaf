@@ -72,20 +72,8 @@ export function PaymentSettingsCard() {
 
   return (
     <SettingsSection
-      title={
-        <span className="flex items-center gap-2">
-          {t("Bank account")}
-          {configured ? (
-            <Badge tone="neutral">
-              {t("Active")}
-            </Badge>
-          ) : (
-            <Badge tone="neutral">
-              {t("Not configured")}
-            </Badge>
-          )}
-        </span>
-      }
+      title={t("Bank account")}
+      badge={<Badge tone="neutral">{configured ? t("Active") : t("Not configured")}</Badge>}
       description={t(
         "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.",
       )}

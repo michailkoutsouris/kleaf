@@ -57,6 +57,7 @@ import { purchaseOrderSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
 import { businessToday } from "@/lib/formats";
 import { ErrorState } from "@/components/ui/state";
+import { Figure } from "@/components/ui/figure";
 
 
 interface PurchaseOrderDialogProps {
@@ -665,7 +666,7 @@ const PurchaseOrderDialog = ({
                         <span className="flex shrink-0 items-baseline gap-1.5">
                           <span>{groupLabel(item.taxGroupId || itemTaxGroup(item.itemId) || taxSettings.defaultTaxGroup || null)} ·</span>
                           <span>{t("Tax")}</span>
-                          <span className="font-mono tabular-nums">{formatCurrency(taxedLines[index].tax)}</span>
+                          <Figure>{formatCurrency(taxedLines[index].tax)}</Figure>
                         </span>
                       </div>
 

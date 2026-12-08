@@ -1,8 +1,6 @@
 import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
-import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
-import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
 import { formatMoney } from "@/shared/currency";
 import { formatDate } from "@/lib/formats";
@@ -73,29 +71,6 @@ function getSupplierLocation(supplier: InventorySupplier) {
   return [supplier.city, getCountryLabel(supplier.country)].filter(Boolean).join(", ");
 }
 
-function getSupplierAddress(supplier: InventorySupplier) {
-  return (
-    formatAddressDisplay(
-      {
-        address: supplier.address,
-        city: supplier.city,
-        postalCode: supplier.postalCode,
-        country: supplier.country,
-      },
-    ) || t("Not recorded")
-  );
-}
-
-function getSupplierInitials(supplier: InventorySupplier) {
-  const parts = supplier.name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2);
-  if (parts.length === 0) return "SP";
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
-}
-
 interface SupplierTypeBadgeProps {
   type: InventorySupplierType;
   className?: string;
@@ -156,12 +131,9 @@ function SupplierRating({
 }
 
 export {
-  CustomerCountryFigure as SupplierCountryFigure,
   SupplierRating,
   SupplierTypeBadge,
   formatSupplierCurrency,
   formatSupplierDate,
-  getSupplierAddress,
-  getSupplierInitials,
   getSupplierLocation,
 };

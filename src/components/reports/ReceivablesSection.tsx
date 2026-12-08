@@ -16,6 +16,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { t } from "@/lib/i18n";
 import { formatMoney } from "@/shared/currency";
 import { ZeroState } from "@/components/ui/state";
+import { Figure } from "@/components/ui/figure";
 
 export type AgingRow = {
   customerPublicId: string | null;
@@ -170,7 +171,7 @@ export function ReceivablesSection({
                 <>
                   {" · "}
                   <span className="text-destructive">
-                    <span className="font-mono tabular-nums">{money(totals.d90 + totals.d90plus)}</span> {t("over 90 days")}
+                    <Figure>{money(totals.d90 + totals.d90plus)}</Figure> {t("over 90 days")}
                   </span>
                 </>
               ) : null}

@@ -27,6 +27,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Bill, PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
+import { Figure } from "@/components/ui/figure";
 
 // The activity log stores the local service's payment status ("unpaid" | "partial" | "paid").
 const BILL_STATUS_OF: Record<string, Bill["status"]> = {
@@ -152,7 +153,7 @@ export function BillDetailDialog({
     >
       <FactList
         items={[
-          { label: t("Reference"), value: <span className="font-mono tabular-nums">{code}</span> },
+          { label: t("Reference"), value: <Figure>{code}</Figure> },
           { label: t("Date"), value: view.date ? formatDate(view.date) : "—" },
           ...(full?.supplierEmail ? [{ label: t("Email"), value: full.supplierEmail }] : []),
           ...(full?.supplierPhone ? [{ label: t("Phone"), value: full.supplierPhone }] : []),
@@ -208,7 +209,7 @@ export function BillDetailDialog({
                 <span className="inline-flex items-center gap-2">
                   <BillStatusBadge status={BILL_STATUS_OF[ev.status] ?? "unpaid"} />
                   {ev.status !== "unpaid" ? (
-                    <span className="font-mono tabular-nums">{money(ev.paidAmount)}</span>
+                    <Figure>{money(ev.paidAmount)}</Figure>
                   ) : null}
                   {ev.isCreate ? t("Created") : null}
                 </span>

@@ -44,6 +44,8 @@ import {
 } from "@/components/vehicles/vehicle-ui";
 import { api } from "@/lib/rpc-api";
 import { ZeroState } from "@/components/ui/state";
+import { NotRecorded } from "@/components/ui/record";
+import { Figure } from "@/components/ui/figure";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -78,7 +80,7 @@ const VehicleDetailPage = () => {
     document.title = `kleaf - ${t("Vehicle")}`;
   }, []);
 
-  const { data: pageData, isPending, error, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, {});
+  const { data: pageData, isPending, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, {});
   const data = pageData as VehiclesPageData | undefined;
 
   const vehicle = useMemo(() => data?.vehicles.find((candidate) => candidate.publicId === vehicleId), [data, vehicleId]);
@@ -168,8 +170,7 @@ const VehicleDetailPage = () => {
     );
   }
 
-  const notRecorded = <span className="font-normal text-muted-foreground">{t("Not recorded")}</span>;
-  const date = (value?: string | null) => (value ? formatVehicleDate(value) : notRecorded);
+  const date = (value?: string | null) => (value ? formatVehicleDate(value) : <NotRecorded />);
   const sold = vehicle.ownership === "dealer_stock";
   const rented = vehicle.ownership === "rental_fleet";
 
@@ -182,18 +183,16 @@ const VehicleDetailPage = () => {
             <CarIcon className="h-6 w-6" />
           </div>
         }
-        title={
-          <span className="inline-flex flex-wrap items-center gap-2.5">
-            <span>{headline}</span>
-            <Badge tone="neutral" icon={null}>
+        title={headline}
+        badge={
+          <Badge tone="neutral" icon={null}>
               {VEHICLE_OWNERSHIP.label(vehicle.ownership)}
             </Badge>
-          </span>
         }
         description={
           <DetailFacts
             items={[
-              { label: t("Code"), value: <span className="font-mono tabular-nums">{vehicle.publicId}</span> },
+              { label: t("Code"), value: <Figure>{vehicle.publicId}</Figure> },
               ...(vehicle.licensePlate
                 ? [{ label: t("License Plate"), value: <span className="font-mono">{vehicle.licensePlate}</span> }]
                 : []),
@@ -320,9 +319,9 @@ const VehicleDetailPage = () => {
               <CardContent>
                 <FactList
                   items={[
-                    { label: t("Make"), value: vehicle.make || notRecorded },
-                    { label: t("Model"), value: vehicle.model || notRecorded },
-                    { label: t("Year"), value: vehicle.year ?? notRecorded },
+                    { label: t("Make"), value: vehicle.make || <NotRecorded /> },
+                    { label: t("Model"), value: vehicle.model || <NotRecorded /> },
+                    { label: t("Year"), value: vehicle.year ?? <NotRecorded /> },
                     {
                       label: t("Color"),
                       value: vehicle.color ? (
@@ -331,7 +330,7 @@ const VehicleDetailPage = () => {
                           {t(vehicle.color)}
                         </span>
                       ) : (
-                        notRecorded
+                        <NotRecorded />
                       ),
                     },
                   ]}
@@ -348,16 +347,16 @@ const VehicleDetailPage = () => {
                   items={[
                     {
                       label: t("Fuel Type"),
-                      value: vehicle.fuelType ? VEHICLE_FUEL.label(vehicle.fuelType) : notRecorded,
+                      value: vehicle.fuelType ? VEHICLE_FUEL.label(vehicle.fuelType) : <NotRecorded />,
                     },
                     {
                       label: t("Transmission"),
                       value: vehicle.transmission
                         ? VEHICLE_TRANSMISSION.label(vehicle.transmission)
-                        : notRecorded,
+                        : <NotRecorded />,
                     },
-                    { label: t("Engine Size (cc)"), value: vehicle.engineSizeCc ?? notRecorded },
-                    { label: t("Engine Power (kW)"), value: vehicle.enginePowerKw ?? notRecorded },
+                    { label: t("Engine Size (cc)"), value: vehicle.engineSizeCc ?? <NotRecorded /> },
+                    { label: t("Engine Power (kW)"), value: vehicle.enginePowerKw ?? <NotRecorded /> },
                   ]}
                 />
               </CardContent>

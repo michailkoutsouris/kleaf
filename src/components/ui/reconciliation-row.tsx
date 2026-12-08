@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { Figure } from "@/components/ui/figure";
 
 /* ── Reconciliation primitives ─────────────────────────────────────────
    THE declared / expected / variance vocabulary. Anything that compares a
@@ -90,9 +91,9 @@ export function ReconciliationHint({
     >
       <span>
         {t("Expected")}{" "}
-        <span className="font-mono tabular-nums">
+        <Figure>
           {formatAmount(expected, currencyCode)}
-        </span>
+        </Figure>
       </span>
       {variance != null ? (
         <VarianceText
