@@ -1,5 +1,6 @@
 // Domain data access. Business reads/writes go through the Worker RPC transport
-// (`rpcQuery`/`rpcMutation`); TanStack Query caches and invalidates them.
+// (`rpcQuery`/`rpcMutation`); TanStack Query caches the reads and the one
+// refresh rule (query-client.ts) refreshes them after every commit.
 import { businessDate, businessToday } from "@/lib/formats";
 import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { saveSettingsChange } from "@/lib/settings-storage";

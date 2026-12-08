@@ -1,6 +1,7 @@
 // Client data layer for customer price lists (tiered pricing). Reads go
 // through useRpcQuery(api.priceLists.listPriceLists / getResolvedPrices);
-// writes are awaited RPC mutations (fresh clientMutationId + invalidate).
+// writes are awaited RPC mutations with a fresh clientMutationId; the one
+// refresh rule (query-client.ts) refreshes the reads.
 import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 

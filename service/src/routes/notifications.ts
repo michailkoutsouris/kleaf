@@ -138,17 +138,18 @@ const markRead = defineHandler(async (ctx) => {
 });
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
-const hide = (one: boolean): RpcHandler => async (ctx) => {
-  const { args } = ctx;
-  return await runMutation(ctx, async ({ tx }) => {
-    const hidden = await tx
-      .update(notifications)
-      .set({ dismissedAt: Date.now() })
-      .where(and(shown(), ...(one ? [eq(notifications.id, String(args.id))] : [])))
-      .returning({ id: notifications.id });
-    return { result: { dismissed: hidden.length } };
+const hide = (one: boolean) =>
+  defineHandler(async (ctx) => {
+    const { args } = ctx;
+    return await runMutation(ctx, async ({ tx }) => {
+      const hidden = await tx
+        .update(notifications)
+        .set({ dismissedAt: Date.now() })
+        .where(and(shown(), ...(one ? [eq(notifications.id, String(args.id))] : [])))
+        .returning({ id: notifications.id });
+      return { result: { dismissed: hidden.length } };
+    });
   });
-};
 
 // What makes a Needs attention item new: the same record in a new condition (low, then out of stock) or on a new date.
 const CONDITION: Record<Reminder["category"], (r: Reminder) => string> = {

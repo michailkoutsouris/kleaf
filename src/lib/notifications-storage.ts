@@ -40,8 +40,8 @@ export interface NotificationRecord {
 }
 
 
-const write = <T>(name: RpcName, args: Record<string, unknown> = {}) =>
-  rpcMutation<T>(name, { ...args, clientMutationId: createClientMutationId() });
+const write = <N extends RpcName>(name: N, args: Record<string, unknown> = {}) =>
+  rpcMutation(name, { ...args, clientMutationId: createClientMutationId() });
 
 /** Records a toast or the update alert (once per `dedupeKey`); returns its id. */
 export const recordNotification = (input: {
@@ -51,15 +51,15 @@ export const recordNotification = (input: {
   body?: string | null;
   actions?: NotificationAction[];
   dedupeKey?: string | null;
-}) => write<{ id: string }>(api.notifications.record, input);
+}) => write(api.notifications.record, input);
 
 /** Marks one notification read, or every unread one when `id` is left out. */
 export const markNotificationsRead = (id?: string) =>
-  write<{ updated: number }>(api.notifications.markRead, id ? { id } : {});
+  write(api.notifications.markRead, id ? { id } : {});
 
-export const dismissNotification = (id: string) => write<{ dismissed: number }>(api.notifications.dismiss, { id });
+export const dismissNotification = (id: string) => write(api.notifications.dismiss, { id });
 
-export const clearNotifications = () => write<{ dismissed: number }>(api.notifications.clear);
+export const clearNotifications = () => write(api.notifications.clear);
 
 /** Records each Needs attention item not recorded yet; returns how many were new. */
-export const syncAttentionNotifications = () => write<{ recorded: number }>(api.notifications.syncAttention);
+export const syncAttentionNotifications = () => write(api.notifications.syncAttention);

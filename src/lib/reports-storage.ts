@@ -1,7 +1,7 @@
 // Client data layer for the report builder. Reads (catalog, aggregation,
 // filter options, saved list) go through useRpcQuery in the page; writes (save/
-// delete a saved report) are the awaited RPC mutations below, following the
-// server-authoritative pattern (fresh clientMutationId per submit + invalidate).
+// delete a saved report) are the awaited RPC mutations below, with a fresh
+// clientMutationId per submit; the one refresh rule (query-client.ts) refreshes the reads.
 import { formatMoney, formatNumber } from "@/lib/formats";
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
