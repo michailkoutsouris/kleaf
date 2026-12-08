@@ -29,7 +29,7 @@ interface StockMovementsTableProps {
   itemId?: string;
   /** The items by id, so a log of every item's movements can say which item each one moved. */
   itemNames?: ReadonlyMap<string, string>;
-  /** Increment to force a refetch (e.g. after a realtime inventory event). */
+  /** Increment to force a refetch (the page bumps it after a stock change it saved). */
   refreshNonce?: number;
 }
 
@@ -76,8 +76,7 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
 };
 
 const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovementsTableProps) => {
-  // refreshNonce participates in the query key so external inventory events
-  // (item edits, PO receives) force a refetch.
+  // refreshNonce is part of the query key, so bumping it refetches.
   const {
     data: movementsData,
     isPending: isLoading,

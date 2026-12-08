@@ -29,7 +29,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
-import { type Bill, type DailySale, type Supplier } from "@/lib/storage";
+import { type Bill, type DailySale } from "@/lib/storage";
 
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
 
@@ -211,7 +211,6 @@ const Dashboard = () => {
     error,
     refetch,
   } = useRpcQuery<{
-    suppliers?: Supplier[];
     bills?: Bill[];
     sales?: DailySale[];
     settings?: { baseRegisterAmount?: number; currency?: string };

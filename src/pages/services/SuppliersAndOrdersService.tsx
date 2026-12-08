@@ -14,7 +14,6 @@ import {
   type PurchaseOrder,
   type InventoryItem,
   type InventoryCategory,
-  type Supplier as CoreSupplierRow,
 } from "@/lib/storage";
 import SuppliersTable from "@/components/suppliers/SuppliersTable";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
@@ -69,20 +68,20 @@ const SuppliersAndOrdersService = () => {
   }, [requestedTab]);
 
   const {
-    data: coreData,
-    isPending: coreDataPending,
-    error: coreDataError,
-    refetch: reloadCoreData,
+    data: expensesData,
+    isPending: expensesPending,
+    error: expensesError,
+    refetch: reloadExpenses,
   } = useRpcQuery<{
-    suppliers?: CoreSupplierRow[];
+    suppliers?: InventorySupplier[];
     bills?: Bill[];
   }>(api.pageData.getExpensesPageData, {}, {
     enabled: activeTab === "bills",
   });
-  const coreBills = useMemo(() => coreData?.bills ?? [], [coreData?.bills]);
-  const coreSuppliers = useMemo(
-    () => coreData?.suppliers ?? [],
-    [coreData?.suppliers],
+  const bills = useMemo(() => expensesData?.bills ?? [], [expensesData?.bills]);
+  const billSuppliers = useMemo(
+    () => expensesData?.suppliers ?? [],
+    [expensesData?.suppliers],
   );
 
   const [isBillDialogOpen, setIsBillDialogOpen] = useState(false);
@@ -464,11 +463,10 @@ const SuppliersAndOrdersService = () => {
             )}
           </TabsContent>
 
-          {/* Expenses: header-only supplier bills (formerly the /core Bills
-              tab). Rows are canonical purchase orders with no line items. */}
+          {/* Expenses: every live purchase order as a bill; a header-only one is named by its title. */}
           <TabsContent value="bills">
-            <RecurringExpensesPanel suppliers={coreSuppliers} />
-            {coreData !== undefined && coreBills.length === 0 ? (
+            <RecurringExpensesPanel suppliers={billSuppliers} />
+            {expensesData !== undefined && bills.length === 0 ? (
               <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
                 title={t("No expenses yet")}
@@ -482,11 +480,11 @@ const SuppliersAndOrdersService = () => {
               />
             ) : (
               <BillsTable
-                bills={coreBills}
-                suppliers={coreSuppliers}
-                isLoading={coreDataPending}
-                error={coreDataError && coreData === undefined ? t("Couldn't load data") : undefined}
-                onRetry={() => void reloadCoreData()}
+                bills={bills}
+                suppliers={billSuppliers}
+                isLoading={expensesPending}
+                error={expensesError && expensesData === undefined ? t("Couldn't load data") : undefined}
+                onRetry={() => void reloadExpenses()}
                 onEdit={(bill) => {
                   setEditingBill(bill);
                   setIsBillDialogOpen(true);
@@ -502,7 +500,7 @@ const SuppliersAndOrdersService = () => {
         open={isBillDialogOpen}
         onClose={() => setIsBillDialogOpen(false)}
         bill={editingBill}
-        suppliers={coreSuppliers}
+        suppliers={billSuppliers}
       />
 
       <ImportDialog kind={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />

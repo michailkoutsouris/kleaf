@@ -2489,14 +2489,12 @@ export const en: Record<string, string> = {
   "Point the camera at the barcode.": "Point the camera at the barcode.",
   "Starting camera…": "Starting camera…",
   "Camera access denied": "Camera access denied",
-  "Allow camera access in your browser settings and try again.":
-    "Allow camera access in your browser settings and try again.",
+  "Allow kleaf to use the camera in your computer's privacy settings and try again.": "Allow kleaf to use the camera in your computer's privacy settings and try again.",
   "No camera found": "No camera found",
   "No usable camera was found on this device.":
     "No usable camera was found on this device.",
   "Couldn't start the camera": "Couldn't start the camera",
-  "Camera is not supported in this browser.":
-    "Camera is not supported in this browser.",
+  "Camera is not supported on this computer.": "Camera is not supported on this computer.",
   new: "new",
   paid: "paid",
   unpaid: "unpaid",

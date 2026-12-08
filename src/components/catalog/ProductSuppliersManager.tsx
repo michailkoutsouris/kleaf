@@ -51,7 +51,7 @@ const toEditableLink = (
 });
 
 const isPersistedLink = (link: EditableProductSupplierLink) =>
-  Boolean(link.id) && !link.id.startsWith("tmp-");
+  Boolean(link.id);
 
 export default function ProductSuppliersManager({
   product,

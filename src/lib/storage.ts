@@ -94,20 +94,10 @@ function toCompatiblePhone(
   return trimmed;
 }
 
-export interface Supplier {
-  id: number | string;
-  name: string;
-  taxId: string;
-  phone?: string;
-  email?: string;
-   createdAt?: string;
-   updatedAt?: string;
-   version?: number;
-}
-
+/** A supplier bill as the Expenses tab lists it: a purchase order seen as an expense (service listExpenses). */
 export interface Bill {
-  id: number | string;
-  supplierId: number | string;
+  id: string;
+  supplierId: string;
   /** A header-only expense's own title (the PO notes); none for an order with lines. */
   name?: string | null;
   amount: number;
@@ -116,15 +106,16 @@ export interface Bill {
   status: PurchaseOrderPaymentStatus;
   paidAmount: number;
   date: string;
-  createdAt?: string;
-   updatedAt?: string;
-   version?: number;
-   hasItemLines?: boolean;
-   orderStatus?: string;
+  createdAt?: number;
+  updatedAt?: number;
+  version?: number;
+  hasItemLines?: boolean;
+  orderStatus?: string;
 }
 
+/** A day's takings on the dashboard: one register closure (service dashboard.ts mapSale). */
 export interface DailySale {
-  id: number | string;
+  id: string;
   date: string;
   posAmount: number;
   totalAmount: number;
@@ -132,7 +123,6 @@ export interface DailySale {
   openingCash?: number;
   createdAt?: string;
   updatedAt?: string;
-  version?: number;
 }
 
 export interface CustomerSaleRecord {
@@ -583,157 +573,40 @@ export interface ProductInventoryComponent {
 
 type ApiRow = Record<string, unknown>;
 
-const isNumericId = (value: string | number) => /^\d+$/.test(String(value));
-
-const isTemporaryId = (value: string | number | undefined | null): value is string =>
-  typeof value === "string" && value.startsWith("tmp-");
-
-const hasPersistedId = (value: string | number | undefined | null) =>
-  value !== undefined &&
-  value !== null &&
-  value !== "" &&
-  // Numeric 0 is the long-standing sentinel for "no id yet" across dialogs
-  // (BillDialog, the supplier picker, etc). Auto-increment SQL ids start at 1,
-  // and public ids are strings — there is no real record with id === 0.
-  value !== 0 &&
-  !isTemporaryId(value);
-
-// ============ SUPPLIERS ============
-
-const mapInventorySupplierToCoreSupplier = (
-  supplier: Pick<
-    InventorySupplier,
-    "id" | "name" | "taxId" | "phone" | "email" | "createdAt" | "updatedAt"
-  >,
-): Supplier => ({
-  id: supplier.id,
-  name: supplier.name,
-  taxId: supplier.taxId ?? "",
-  phone: toCompatiblePhone(supplier.phone, { defaultCountryAlpha2: businessCountryAlpha2() }),
-  email: supplier.email || undefined,
-  createdAt: supplier.createdAt,
-  updatedAt: supplier.updatedAt,
-  version: 1,
-});
-
-// Core page mutations are server-authoritative: direct RPC, then invalidate
-// the TanStack queries that display the affected rows.
-const CORE_SUPPLIER_RPC_QUERIES = [
-  "pageData.getExpensesPageData",
-  "pageData.getDashboardPageData",
-  "pageData.getProcurementPageData",
-  "inventory.listInventorySuppliers",
-] as const;
-
-const CORE_BILL_RPC_QUERIES = [
-  "pageData.getExpensesPageData",
-  "pageData.getDashboardPageData",
-  "pageData.getProcurementPageData",
-  "purchaseOrders.listPurchaseOrders",
-] as const;
-
-export const saveSupplier = async (supplier: Supplier): Promise<Supplier> => {
-  // A persisted supplier id is a public-id STRING ("SUP-…"); string ids count
-  // as updates (hasPersistedId), matching the bill path.
-  const isUpdate = hasPersistedId(supplier.id);
-  const saved = await rpcMutation<
-    Pick<
-      InventorySupplier,
-      "id" | "name" | "taxId" | "phone" | "email" | "createdAt" | "updatedAt"
-    >
-  >(rpcApi.inventory.upsertInventorySupplier, {
-    ...(isUpdate ? { id: String(supplier.id) } : {}),
-    name: supplier.name,
-    taxId: supplier.taxId || undefined,
-    phone:
-      toOptionalCanonicalPhone(supplier.phone, {
-        defaultCountryAlpha2: businessCountryAlpha2(),
-      }) || undefined,
-    email: supplier.email || undefined,
-    clientMutationId: createClientMutationId(),
-  });
-  const mapped = mapInventorySupplierToCoreSupplier(saved);
-  // Write-through: show the confirmed row immediately; the invalidation
-  // refetch reconciles ordering/metrics in the background.
-  upsertRpcPageRow("pageData.getExpensesPageData", "suppliers", mapped);
-  upsertRpcPageRow("pageData.getDashboardPageData", "suppliers", mapped);
-  invalidateRpc(CORE_SUPPLIER_RPC_QUERIES);
-  return mapped;
-};
-
-
 // ============ BILLS ============
-
-type SavedCorePurchaseOrder = {
-  id: string;
-  supplierId: string;
-  status: string;
-  orderDate: string;
-  total: number;
-  paidAmount?: number;
-  paymentStatus?: PurchaseOrderPaymentStatus;
-  createdAt?: string;
-  updatedAt?: string;
-  itemCount?: number;
-};
 
 /** What the bill form edits: the header. Payment is saved on its own (savePayment). */
 export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
   Partial<Pick<Bill, "id" | "name" | "hasItemLines" | "orderStatus">>;
 
-export const saveBill = async (bill: BillHeader): Promise<Bill> => {
-  const isUpdate = hasPersistedId(bill.id);
+/** A bill is a purchase order: a header-only one carries its amount as the subtotal. */
+export const saveBill = async (bill: BillHeader): Promise<void> => {
   // No payment fields: the server keeps the payment it has (a new bill is unpaid).
-  const saved = await rpcMutation<SavedCorePurchaseOrder>(
-    rpcApi.purchaseOrders.upsertPurchaseOrder,
-    {
-      ...(isUpdate ? { id: String(bill.id) } : {}),
-      supplierId: String(bill.supplierId),
-      orderDate: bill.date,
-      status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? "draft",
-      shippingCost: 0,
-      discountAmount: 0,
-      // Header-only Core bill: route the flat invoice total to the canonical
-      // purchase order via subtotal. Item-bearing POs are created from the
-      // Operations dialog and supply items[] instead.
-      subtotal: Number(bill.amount) || 0,
-      // The expense title is stored in the PO notes — but only for header-only
-      // expenses, so we never overwrite an item-based order's notes.
-      ...(bill.hasItemLines
-        ? {}
-        : { notes: bill.name?.trim() || undefined }),
-      items: [],
-      clientMutationId: createClientMutationId(),
-    },
-  );
-  const mappedBill: Bill = {
-    id: saved.id,
-    supplierId: saved.supplierId,
-    name: (saved.itemCount ?? 0) > 0 ? null : bill.name?.trim() || null,
-    amount: saved.total,
-    paidAmount: saved.paidAmount ?? 0,
-    status: saved.paymentStatus ?? "unpaid",
-    date: saved.orderDate,
-    createdAt: saved.createdAt,
-    updatedAt: saved.updatedAt,
-    hasItemLines: (saved.itemCount ?? 0) > 0,
-    orderStatus: saved.status,
-    version: 1,
-  };
-  upsertRpcPageRow("pageData.getExpensesPageData", "bills", mappedBill);
-  upsertRpcPageRow("pageData.getDashboardPageData", "bills", mappedBill);
-  invalidateRpc(CORE_BILL_RPC_QUERIES);
-  return mappedBill;
+  await rpcMutation(rpcApi.purchaseOrders.upsertPurchaseOrder, {
+    ...(bill.id ? { id: bill.id } : {}),
+    supplierId: bill.supplierId,
+    orderDate: bill.date,
+    status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? "draft",
+    shippingCost: 0,
+    discountAmount: 0,
+    // The server ignores the subtotal of an order with lines (their sum is its amount).
+    subtotal: Number(bill.amount) || 0,
+    // The title lives in the notes of a header-only bill; an order with lines keeps its own notes.
+    ...(bill.hasItemLines ? {} : { notes: bill.name?.trim() || undefined }),
+    items: [],
+    clientMutationId: createClientMutationId(),
+  });
+  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
 };
 
-export const deleteBill = async (id: string | number): Promise<void> => {
+export const deleteBill = async (id: string): Promise<void> => {
   await rpcMutation(rpcApi.purchaseOrders.deletePurchaseOrder, {
-    id: String(id),
+    id,
     clientMutationId: createClientMutationId(),
   });
   removeRpcPageRow("pageData.getExpensesPageData", "bills", id);
   removeRpcPageRow("pageData.getDashboardPageData", "bills", id);
-  invalidateRpc(CORE_BILL_RPC_QUERIES);
+  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
 };
 
 // Payment-only update for a purchase order / bill. Sends ONLY the payment
@@ -742,12 +615,12 @@ export const deleteBill = async (id: string | number): Promise<void> => {
 // bills and item-based orders — used by "Manage payment" on both tabs. The
 // server clamps a partial amount and derives paid/unpaid.
 export const savePayment = async (
-  id: string | number,
+  id: string,
   status: Bill["status"],
   paidAmount: number,
 ): Promise<void> => {
   await rpcMutation(rpcApi.purchaseOrders.upsertPurchaseOrder, {
-    id: String(id),
+    id,
     paymentStatus: status,
     paidAmount,
     clientMutationId: createClientMutationId(),
@@ -1016,7 +889,7 @@ export const saveCustomerSale = async (
   const itemIds = payload.items.map(
     (item, index) =>
       options.itemIds?.[index] ??
-      (isTemporaryId(item.id) ? undefined : item.id) ??
+      item.id ??
       createClientPublicId("SLI"),
   );
   await rpcMutation(rpcApi.customerSales.upsertCustomerSale, {
@@ -1056,7 +929,7 @@ export const updateCustomerSale = async (
   const itemIds = payload.items.map(
     (item, index) =>
       options.itemIds?.[index] ??
-      (isTemporaryId(item.id) ? undefined : item.id) ??
+      item.id ??
       createClientPublicId("SLI"),
   );
   await rpcMutation(rpcApi.customerSales.upsertCustomerSale, {
@@ -1173,9 +1046,7 @@ function buildLocalCatalogItem(
 function buildCatalogMutationArgs(item: StoreCatalogItem) {
   return {
     id: item.id,
-    templateId: item.templateId && !isTemporaryId(item.templateId)
-      ? item.templateId
-      : undefined,
+    templateId: item.templateId || undefined,
     customName: item.customName,
     defaultPrice: item.defaultPrice,
     vatRate: item.vatRate,
@@ -1481,7 +1352,7 @@ export const saveBooking = async (
   bookingData: Partial<Booking>
 ): Promise<void> => {
   try {
-      const bookingId = hasPersistedId(bookingData.id)
+      const bookingId = bookingData.id
         ? String(bookingData.id)
         : createClientPublicId("BKG");
       const saved = await rpcMutation<BookingRow>(rpcApi.bookings.upsertBooking, {
@@ -2425,7 +2296,7 @@ export const saveInventorySupplier = async (
       rating: supplier.rating,
       notes: supplier.notes,
       contacts: supplier.contacts?.map((contact) => ({
-        id: hasPersistedId(contact.id) ? String(contact.id) : undefined,
+        id: contact.id ? String(contact.id) : undefined,
         name: contact.name,
         role: contact.role,
         email: contact.email,
@@ -2835,7 +2706,7 @@ export const approvePurchaseOrder = async (id: string): Promise<PurchaseOrder> =
 export const savePurchaseOrder = async (
   order: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] },
 ): Promise<PurchaseOrder> => {
-  const isUpdate = hasPersistedId(order.id);
+  const isUpdate = Boolean(order.id);
   const orderId = isUpdate ? String(order.id) : createClientPublicId("POR");
   const hasItems = Boolean(order.items && order.items.length > 0);
   const clientMutationId = createClientMutationId();
@@ -2853,7 +2724,7 @@ export const savePurchaseOrder = async (
 
   const normalizedItems = (order.items ?? []).map((item) => ({
     ...item,
-    id: hasPersistedId(item.id) ? String(item.id) : createClientPublicId("POI"),
+    id: item.id ? String(item.id) : createClientPublicId("POI"),
   }));
   const isHeaderOnlyBill =
     !isUpdate && normalizedItems.length === 0 && Number(order.subtotal ?? 0) > 0;
@@ -3004,12 +2875,12 @@ const saveProductComponents = async (
     const existing = await getProductComponents(productId);
     const nextIds = new Set(
       components
-        .map((component) => (hasPersistedId(component.id) ? String(component.id) : null))
+        .map((component) => (component.id ? String(component.id) : null))
         .filter((id): id is string => id !== null),
     );
     for (const existingComponent of existing.components) {
       if (
-        hasPersistedId(existingComponent.id) &&
+        Boolean(existingComponent.id) &&
         !nextIds.has(existingComponent.id)
       ) {
         await removeProductComponent(productId, existingComponent.id);
@@ -3029,7 +2900,7 @@ export const addProductComponent = async (
   productId: string,
   component: Partial<ProductInventoryComponent>,
 ): Promise<ProductInventoryComponent> => {
-  const componentId = hasPersistedId(component.id)
+  const componentId = component.id
     ? String(component.id)
     : createClientPublicId("CMP");
   const saved = await rpcMutation<ProductInventoryComponent>(
@@ -3079,7 +2950,7 @@ export const saveProductSupplier = async (
     id?: string;
   },
 ): Promise<ProductSupplierLink> => {
-  const linkId = hasPersistedId(payload.id)
+  const linkId = payload.id
     ? String(payload.id)
     : createClientPublicId("PSS");
   const saved = await rpcMutation<ProductSupplierLink>(
@@ -3126,7 +2997,7 @@ export const saveBundleComponent = async (
     id?: string;
   },
 ): Promise<ProductBundleComponent> => {
-  const componentId = hasPersistedId(payload.id)
+  const componentId = payload.id
     ? String(payload.id)
     : createClientPublicId("PBC");
   const saved = await rpcMutation<ProductBundleComponent>(

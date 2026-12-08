@@ -74,7 +74,6 @@ const BarcodeScannerDialog = ({
       if (cancelled || !value) return;
       cancelled = true;
       cleanup();
-      navigator.vibrate?.(60);
       onScan(value);
     };
 
@@ -87,7 +86,7 @@ const BarcodeScannerDialog = ({
         toast({
           title: t("Camera access denied"),
           description: t(
-            "Allow camera access in your browser settings and try again.",
+            "Allow kleaf to use the camera in your computer's privacy settings and try again.",
           ),
           variant: "destructive",
         });
@@ -160,7 +159,7 @@ const BarcodeScannerDialog = ({
 
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        cameraFailed(new Error(t("Camera is not supported in this browser.")));
+        cameraFailed(new Error(t("Camera is not supported on this computer.")));
         return;
       }
       try {
@@ -251,8 +250,8 @@ interface BarcodeScanButtonProps {
 }
 
 /** Icon button that opens a camera dialog and decodes the first barcode seen.
- *  Uses the native BarcodeDetector where available, ZXing (lazy chunk)
- *  elsewhere (iOS Safari, Firefox). */
+ *  Uses the native BarcodeDetector where the system offers one (macOS), ZXing
+ *  (lazy chunk) elsewhere. */
 const BarcodeScanButton = ({ onScan, disabled }: BarcodeScanButtonProps) => {
   const [open, setOpen] = useState(false);
 

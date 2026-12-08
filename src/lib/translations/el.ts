@@ -2403,14 +2403,12 @@ export const el: Record<string, string> = {
   "Point the camera at the barcode.": "Στρέψτε την κάμερα στο barcode.",
   "Starting camera…": "Εκκίνηση κάμερας…",
   "Camera access denied": "Η πρόσβαση στην κάμερα απορρίφθηκε",
-  "Allow camera access in your browser settings and try again.":
-    "Επιτρέψτε την πρόσβαση στην κάμερα από τις ρυθμίσεις του προγράμματος περιήγησης και δοκιμάστε ξανά.",
+  "Allow kleaf to use the camera in your computer's privacy settings and try again.": "Επιτρέψτε στο kleaf να χρησιμοποιεί την κάμερα από τις ρυθμίσεις απορρήτου του υπολογιστή και δοκιμάστε ξανά.",
   "No camera found": "Δεν βρέθηκε κάμερα",
   "No usable camera was found on this device.":
     "Δεν βρέθηκε διαθέσιμη κάμερα σε αυτή τη συσκευή.",
   "Couldn't start the camera": "Δεν ήταν δυνατή η εκκίνηση της κάμερας",
-  "Camera is not supported in this browser.":
-    "Η κάμερα δεν υποστηρίζεται σε αυτό το πρόγραμμα περιήγησης.",
+  "Camera is not supported on this computer.": "Η κάμερα δεν υποστηρίζεται σε αυτόν τον υπολογιστή.",
   new: "νέος",
   paid: "εξοφλημένο",
   unpaid: "ανεξόφλητο",

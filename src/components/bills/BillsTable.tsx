@@ -23,11 +23,11 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate, formatLocale, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { deleteBill, type Bill, type Supplier } from "@/lib/storage";
+import { deleteBill, type Bill, type InventorySupplier } from "@/lib/storage";
 
 interface BillsTableProps {
   bills: Bill[];
-  suppliers: Supplier[];
+  suppliers: InventorySupplier[];
   isLoading?: boolean;
   /** The ledger could not be loaded: the reason, shown in the table with Try again. */
   error?: ReactNode;
@@ -51,18 +51,16 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
   const remove = useRowDelete<Bill>(
     bills,
     (bill) => deleteBill(bill.id),
-    { rowId: (bill) => String(bill.id), name: (bill) => bill.name || String(bill.id) },
+    { rowId: (bill) => bill.id, name: (bill) => bill.name || bill.id },
   );
-  const [detailBillId, setDetailBillId] = useState<string | number | null>(
-    null,
-  );
+  const [detailBillId, setDetailBillId] = useState<string | null>(null);
 
   // The detail dialog reads the freshest row by id, so it re-evaluates in place
   // after a payment change (no stale snapshot).
   const detailBill = useMemo(
     () =>
       detailBillId != null
-        ? bills.find((b) => String(b.id) === String(detailBillId)) ?? null
+        ? bills.find((b) => b.id === detailBillId) ?? null
         : null,
     [detailBillId, bills],
   );
@@ -78,8 +76,8 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
   );
 
   const getSupplierName = useCallback(
-    (supplierId: string | number) => {
-      const match = suppliers.find((supplier) => String(supplier.id) === String(supplierId));
+    (supplierId: string) => {
+      const match = suppliers.find((supplier) => supplier.id === supplierId);
       return match?.name || t("Unknown");
     },
     [suppliers]
@@ -102,10 +100,10 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     () => [
       {
         id: "name",
-        accessorFn: (bill) => bill.name || String(bill.id),
+        accessorFn: (bill) => bill.name || bill.id,
         cell: ({ row }) => {
           const bill = row.original;
-          const code = String(bill.id);
+          const code = bill.id;
           const title = bill.hasItemLines ? t("From orders") : bill.name || null;
           // One line: the bill's title, then its code; a bill with no title is listed by its code.
           return (
@@ -120,7 +118,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
           variant: "text",
           placeholder: t("Search bills (date, supplier, amount, status, etc.)"),
           search: (bill) => [
-            bill.name || String(bill.id),
+            bill.name || bill.id,
             getSupplierName(bill.supplierId),
             bill.status,
             BILL_STATUS.label(bill.status),
@@ -141,7 +139,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       },
       {
         id: "supplier",
-        accessorFn: (bill) => String(bill.supplierId),
+        accessorFn: (bill) => bill.supplierId,
         cell: ({ row }) => getSupplierName(row.original.supplierId),
         sortingFn: (a, b) =>
           getSupplierName(a.original.supplierId).localeCompare(
@@ -154,7 +152,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
           tooltip: (bill) => getSupplierName(bill.supplierId),
           variant: "multiSelect",
           options: suppliers.map((supplier) => ({
-            value: String(supplier.id),
+            value: supplier.id,
             label: supplier.name,
           })),
         },
@@ -249,7 +247,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
   const table = useDataTable({
     data: bills,
     columns,
-    getRowId: (row) => String(row.id),
+    getRowId: (row) => row.id,
     initialState: {
       // Amount, balance and status tell a bill's payment; what was paid is one click away in Columns.
       columnVisibility: { type: false, paidAmount: false },

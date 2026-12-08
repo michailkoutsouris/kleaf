@@ -78,7 +78,6 @@ describe("BarcodeScanButton", () => {
     vi.stubGlobal("navigator", {
       ...navigator,
       mediaDevices: { getUserMedia },
-      vibrate: vi.fn(),
     });
     // Videos in jsdom never buffer; report "have current data" so the poll runs.
     Object.defineProperty(HTMLMediaElement.prototype, "readyState", {

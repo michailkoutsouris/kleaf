@@ -41,7 +41,7 @@ import {
   generateRecurringExpenseBill,
   saveRecurringExpense,
   type RecurringExpenseRecord,
-  type Supplier as CoreSupplier,
+  type InventorySupplier,
 } from "@/lib/storage";
 import { businessToday, formatDate } from "@/lib/formats";
 
@@ -57,7 +57,7 @@ const cadenceLabel = (c: Cadence) =>
   })[c];
 
 interface RecurringExpensesPanelProps {
-  suppliers?: CoreSupplier[];
+  suppliers?: InventorySupplier[];
 }
 
 export default function RecurringExpensesPanel({

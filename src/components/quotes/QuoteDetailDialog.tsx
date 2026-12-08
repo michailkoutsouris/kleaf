@@ -39,7 +39,7 @@ interface QuoteDetailDialogProps {
   /** The list-row summary — paints the header instantly while the full quote
    *  (with line items) loads. */
   quote: QuoteRecord | null;
-  /** When true (editor), the Actions dialog is offered as a sidecar button. */
+  /** While a lifecycle action runs, the actions menu is disabled. */
   busy: boolean;
   onSend: (quote: QuoteRecord) => void;
   onAccept: (quote: QuoteRecord) => void;

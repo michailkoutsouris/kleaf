@@ -1,5 +1,5 @@
 /**
- * UI regression test for the 2026-05-15 Core /core "Add Bill" hardening.
+ * UI regression test for the 2026-05-15 "Add Bill" hardening.
  *
  * Coverage:
  *  - Amount typed into MoneyInput transfers correctly into the controlled
@@ -7,9 +7,8 @@
  *  - Repeated create/edit flows do not accumulate stale form state — the
  *    second open re-resets to the bill being edited (or to defaults when
  *    creating a new bill).
- *  - The submitted Bill payload omits `id` for new bills (the prior `id: 0`
- *    sentinel that caused the "Invalid public ID at normalizePublicId"
- *    server error is gone) and preserves the canonical string supplier id.
+ *  - The submitted Bill payload omits `id` for new bills and preserves the
+ *    canonical string supplier id.
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,7 +39,7 @@ beforeAll(() => {
 
 import BillDialog from "@/components/bills/BillDialog";
 import { setBusinessTimeZone } from "@/lib/formats";
-import type { Bill, Supplier } from "@/lib/storage";
+import type { Bill, InventorySupplier } from "@/lib/storage";
 
 const { toast, saveBill } = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -66,21 +65,21 @@ vi.mock("@/lib/storage", async () => {
   };
 });
 
-const suppliers: Supplier[] = [
+const suppliers: InventorySupplier[] = [
   {
     id: "SUP-MIKE12345",
     name: "mike",
     taxId: "453445353535",
     phone: "",
     email: "",
-  } as unknown as Supplier,
+  } as unknown as InventorySupplier,
   {
     id: "SUP-LFST-AAA",
     name: "LFST Test Supplier",
     taxId: "LFST00000000",
     phone: "",
     email: "",
-  } as unknown as Supplier,
+  } as unknown as InventorySupplier,
 ];
 
 const baseBill: Bill = {
@@ -90,7 +89,7 @@ const baseBill: Bill = {
   status: "unpaid",
   paidAmount: 0,
   date: "2026-05-15",
-  createdAt: "2026-05-15T00:00:00.000Z",
+  createdAt: Date.parse("2026-05-15T00:00:00.000Z"),
 };
 
 describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => {

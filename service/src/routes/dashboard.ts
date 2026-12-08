@@ -25,7 +25,6 @@ function mapSale(c: ClosureView) {
     openingCash: c.openingCash,
     createdAt: new Date(c.createdAt).toISOString(),
     updatedAt: new Date(c.updatedAt ?? c.createdAt).toISOString(),
-    version: 1,
   };
 }
 

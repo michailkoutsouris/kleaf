@@ -79,8 +79,6 @@ const QuotesService = () => {
     () => (detailId ? quotes.find((q) => q.id === detailId) ?? null : null),
     [detailId, quotes],
   );
-  // Actions dialog reads the freshest row too, so its enabled/disabled options
-  // re-evaluate in place after a lifecycle action.
 
   /** A quote's total in the currency it was made in. */
   const quoteTotal = (quote: QuoteRecord) => ({ amount: quote.total, currency: quote.currency || currencyCode });

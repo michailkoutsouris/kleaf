@@ -52,7 +52,7 @@ const purchaseOrderFixture: PurchaseOrder = {
   ],
 };
 
-describe("ReceiveItemsDialog local-first behavior", () => {
+describe("ReceiveItemsDialog", () => {
   it("closes after the local receive promise resolves", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

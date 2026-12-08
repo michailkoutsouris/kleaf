@@ -18,7 +18,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { sanitizeNumber } from "@/lib/sanitize";
-import { saveBill, type Bill, type Supplier } from "@/lib/storage";
+import { saveBill, type Bill, type InventorySupplier } from "@/lib/storage";
 import { billSchema, validateInput } from "@/lib/validation";
 import { businessToday } from "@/lib/formats";
 
@@ -35,7 +35,7 @@ interface BillDialogProps {
   open: boolean;
   onClose: () => void;
   bill?: Bill;
-  suppliers: Supplier[];
+  suppliers: InventorySupplier[];
 }
 
 const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
