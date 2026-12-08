@@ -54,8 +54,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { roundMoney } from "@/shared/tax-engine";
 import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderSchema, validateInput } from "@/lib/validation";
-import { formatMoney } from "@/shared/currency";
-import { businessToday } from "@/lib/formats";
+import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 

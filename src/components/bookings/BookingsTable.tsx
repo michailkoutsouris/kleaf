@@ -15,11 +15,10 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { formatMoney } from "@/shared/currency";
 import { Badge } from "@/components/ui/badge";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { businessDate, formatDate } from "@/lib/formats";
+import { businessDate, formatDate, formatMoney } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";

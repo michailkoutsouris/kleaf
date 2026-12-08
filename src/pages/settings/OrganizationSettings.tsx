@@ -41,7 +41,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 
 const EMPTY_PROFILE: BusinessProfile = {
   companyName: "",

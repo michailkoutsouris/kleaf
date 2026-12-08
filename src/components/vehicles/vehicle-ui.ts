@@ -2,9 +2,8 @@
 // operation page. Kept tiny and pure so tables/dialogs/detail pages can
 // reuse the same labels without duplicating switch statements.
 
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { formatMoney } from "@/shared/currency";
 import type {
   RentalAgreementStatus,
   RentalPaymentStatus,

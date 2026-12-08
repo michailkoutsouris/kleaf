@@ -23,7 +23,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { generatePublicIdCandidate, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
-import { addMonths, businessToday } from "../lib/zonedDateTime";
+import { addMonths, businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runOrgMutation } from "../local/mutations";

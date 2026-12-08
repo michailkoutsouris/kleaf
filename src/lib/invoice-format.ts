@@ -1,5 +1,4 @@
-import { formatDate, formatNumber, NUMERIC_DATE, numberFormat } from "@/lib/formats";
-import { formatMoney } from "@/shared/currency";
+import { formatDate, formatMoney, formatNumber, numberFormat, NUMERIC_DATE } from "@/lib/formats";
 import type { DeliveryPurpose, InvoiceDocumentKind, InvoiceLanguage } from "@/lib/invoices-storage";
 import { LANGUAGES } from "@/lib/i18n";
 import type { BusinessDocumentKind } from "@/shared/business-documents";

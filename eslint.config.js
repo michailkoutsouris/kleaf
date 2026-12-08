@@ -183,8 +183,10 @@ export default tseslint.config(
     rules: { "no-restricted-imports": "off" },
   },
   {
+    // src/shared works out date keys and names in a zone or language it is given (the service runs it too);
+    // what the screen shows still goes through lib/formats.ts.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/formats.ts", "src/**/*.test.{ts,tsx}"],
+    ignores: ["src/lib/formats.ts", "src/shared/**", "src/**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...TOKEN_SELECTORS, ...FORMATS_SELECTORS],
     },
@@ -194,6 +196,24 @@ export default tseslint.config(
     files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
     ignores: ["src/**/*.test.{ts,tsx}"],
     rules: { "no-restricted-syntax": ["error", ...TOKEN_SELECTORS, ...FORMATS_SELECTORS] },
+  },
+  {
+    // src/shared is the code the window and the local service share: plain TypeScript, no window code.
+    files: ["src/shared/**/*.ts"],
+    ignores: ["src/shared/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/*", "react", "react-dom", "react/*"],
+              message: "src/shared runs in the local service too: import other src/shared modules by relative path, never window code.",
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: [

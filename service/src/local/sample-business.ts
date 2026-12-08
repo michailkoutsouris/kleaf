@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import presetFile from "../../../data/country-presets.json";
 import { drawPublicIdsFrom } from "../lib/publicIds";
-import { addDays } from "../lib/zonedDateTime";
+import { addDays } from "../../../src/shared/business-dates";
 import { newRecoverySlot, parseEnvelope, unwrapWithPassphrase } from "./envelope";
 import { BUSINESS_FILE, writeEnvelope, type LocalService } from "./service";
 

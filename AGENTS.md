@@ -1530,8 +1530,10 @@ The Sales page's component file is confusingly named `ReportsService.tsx`.
 
 ## Country / phone normalization
 
-Use `service/src/lib/geo.ts` (dependency-free, generated from i18n-iso-countries +
-libphonenumber-js → `geo-data.ts`).
+`src/shared/country.ts` and `src/shared/phone.ts` (i18n-iso-countries and
+libphonenumber-js), the same code in the window and the local service. Country
+names on screen come from the platform in the interface language
+(`countryName` in `lib/formats.ts`).
 
 ## Country presets
 

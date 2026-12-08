@@ -98,7 +98,7 @@ describe("country names", () => {
 describe("amounts", () => {
   it("use the format locale with the business currency", async () => {
     await formatsOn("de-DE");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
 
     expect(formatMoney(1234.5, "EUR")).toBe("1.234,50\u00a0€");
     expect(formatMoney(1234.5, "USD")).toBe("1.234,50\u00a0$");
@@ -130,7 +130,7 @@ describe("the locales Settings offers", () => {
 describe("discreet mode", () => {
   it("hides every amount in its currency's place, and leaves plain numbers, percentages and dates", async () => {
     const formats = await formatsOn("en-US");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
     const changed = vi.fn();
     formats.subscribeFormats(changed);
     expect(formatMoney(1234.5, "EUR")).toBe("€1,234.50");
@@ -157,7 +157,7 @@ describe("discreet mode", () => {
     formats.setDiscreet(true);
 
     const restarted = await formatsOn("de-DE");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
     expect(restarted.isDiscreet()).toBe(true);
     expect(formatMoney(1234.5, "EUR")).toBe(`${restarted.HIDDEN_MARK}•••••\u00a0€`);
     restarted.setDiscreet(false);

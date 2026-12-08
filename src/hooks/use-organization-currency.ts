@@ -1,6 +1,7 @@
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { formatMoney, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
+import { getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
 
 /**
  * The business currency, from the business file's settings. It is null until

@@ -33,7 +33,7 @@ import {
 } from "@/components/purchase-orders/purchase-order-ui";
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -48,7 +48,6 @@ import {
   type PurchaseOrderStatus,
   type InventorySupplier,
 } from "@/lib/storage";
-import { formatMoney } from "@/shared/currency";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];

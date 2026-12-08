@@ -200,15 +200,12 @@ ${fence(readFileSync(join(ROOT, "public/fonts/OFL.txt"), "utf8").trim())}
   https://creativecommons.org/licenses/by/4.0/. Changed: reduced to
   identifiers, codes and the Greek and English preferred labels.
 - **NACE Rev. 2.1** (\`data/greek-starter-catalog.json\`, the Greek starter
-  catalog, and the section titles in \`src/lib/naceSectors.ts\` and
-  \`service/src/lib/naceSectors.ts\`): class codes and Greek titles from
+  catalog, the section names in \`src/shared/nace.ts\` and their Greek
+  titles in \`src/lib/translations/el.ts\`): class codes and Greek titles from
   Commission Delegated Regulation (EU) 2023/137, © European Union, reused under
   Decision 2011/833/EU and licensed under CC BY 4.0,
   https://creativecommons.org/licenses/by/4.0/. Changed: the item type and unit
   columns are kleaf's own.
-- **Country data** (\`service/src/lib/geo-data.ts\`): generated from the
-  i18n-iso-countries and libphonenumber-js packages, whose MIT notices are
-  under Packages below.
 
 ## Copied source code
 

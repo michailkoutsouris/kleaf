@@ -50,7 +50,7 @@ import {
   inventoryItemSchema,
   validateInput,
 } from "@/lib/validation";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 import {
   getInventoryUnitOptions,
   getUnitSelectOptions,

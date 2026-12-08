@@ -4,7 +4,7 @@
 import { and, eq, isNull, or } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { toOptionalPhone, toOptionalString } from "../lib/normalize";
+import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
@@ -110,11 +110,11 @@ function buildPayload(args: Record<string, any>) {
     salaryAmount: args.salaryAmount ?? null,
     hourlyRate: args.hourlyRate ?? null,
     email: toOptionalString(args.email),
-    phone: toOptionalPhone(args.phone),
+    phone: toOptionalString(args.phone),
     taxId: toOptionalString(args.taxId),
     socialInsuranceNumber: toOptionalString(args.socialInsuranceNumber),
     emergencyContactName: toOptionalString(args.emergencyContactName),
-    emergencyContactPhone: toOptionalPhone(args.emergencyContactPhone),
+    emergencyContactPhone: toOptionalString(args.emergencyContactPhone),
     notes: toOptionalString(args.notes),
     isActive: true as const,
   };

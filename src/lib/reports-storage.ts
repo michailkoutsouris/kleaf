@@ -2,10 +2,9 @@
 // filter options, saved list) go through useRpcQuery in the page; writes (save/
 // delete a saved report) are the awaited RPC mutations below, following the
 // server-authoritative pattern (fresh clientMutationId per submit + invalidate).
-import { formatNumber } from "@/lib/formats";
+import { formatMoney, formatNumber } from "@/lib/formats";
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
-import { formatMoney } from "@/shared/currency";
 
 export type ReportAgg = "sum" | "avg" | "min" | "max" | "count";
 export type ReportChartType = "bar" | "line" | "area" | "pie" | "table";

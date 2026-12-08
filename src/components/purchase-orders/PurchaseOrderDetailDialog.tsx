@@ -15,11 +15,10 @@ import { FactList } from "@/components/ui/page-header";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { FlowArrowIcon, PackageIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
 import type { PurchaseOrder } from "@/lib/storage";
-import { formatMoney } from "@/shared/currency";
 import { Figure } from "@/components/ui/figure";
 
 // The field whose changes make the status history.

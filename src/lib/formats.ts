@@ -3,8 +3,13 @@
 // never the interface language. ESLint keeps every other formatter out of src/.
 import { useSyncExternalStore } from "react";
 
+import presetFile from "../../data/country-presets.json";
+
 import { desktop } from "@/lib/desktop";
 import { getLanguage } from "@/lib/i18n";
+import { dateInTimeZone } from "@/shared/business-dates";
+import { regionName } from "@/shared/country";
+import { getCurrencyData, normalizeCurrencyCode } from "@/shared/currency";
 
 /**
  * A BCP 47 tag for what the shell reports, or undefined. macOS reports its
@@ -36,11 +41,14 @@ let override: string | null = (() => {
 })();
 
 /** The locales Settings offers: every country preset's (data/country-presets.json) and US English. */
-export const FORMAT_LOCALES = [
-  "bg-BG", "cs-CZ", "da-DK", "de-AT", "de-DE", "el-CY", "el-GR", "en-GB", "en-IE", "en-MT",
-  "en-US", "es-ES", "et-EE", "fi-FI", "fr-FR", "fr-LU", "hr-HR", "hu-HU", "it-IT", "lt-LT",
-  "lv-LV", "nl-BE", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "sk-SK", "sl-SI", "sv-SE",
-] as const;
+export const FORMAT_LOCALES: readonly string[] = [
+  ...new Set([
+    ...Object.values(presetFile.presets)
+      .map((preset) => preset.locale.locale)
+      .filter((locale) => locale.includes("-")),
+    "en-US",
+  ]),
+].sort();
 
 /** A locale's name in the interface language, e.g. "German (Austria)". */
 export const localeName = (locale: string): string =>
@@ -154,13 +162,7 @@ export function weekStartsOn(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
 }
 
 /** A country's name (ISO alpha-2 code) from the platform, in the interface language. */
-export function countryName(alpha2: string): string | undefined {
-  try {
-    return new Intl.DisplayNames([getLanguage()], { type: "region", fallback: "none" }).of(alpha2.toUpperCase());
-  } catch {
-    return undefined;
-  }
-}
+export const countryName = (alpha2: string): string | undefined => regionName(alpha2, getLanguage());
 
 const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
 
@@ -178,7 +180,7 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
 
 /**
  * A number, percentage (`style: "percent"`) or amount (`style: "currency"`; see
- * formatMoney in shared/currency) in the format locale. `locale` is only for a
+ * formatMoney below) in the format locale. `locale` is only for a
  * business document, which formats in the document's language.
  */
 export function formatNumber(
@@ -239,12 +241,6 @@ export function formatTimeAgo(value: Date | string | number, now = Date.now(), s
   return new Intl.RelativeTimeFormat(formatLocale(), { numeric: count === 0 ? "auto" : "always", style }).format(count, unit);
 }
 
-/** The calendar date ("YYYY-MM-DD") it is now in `timeZone`. */
-export function dateKeyInTimeZone(timeZone: string, date = new Date()): string {
-  // en-CA writes dates as YYYY-MM-DD in Latin digits; this is a key, not a display format.
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
 // ── The business time zone ──────────────────────────────────────────────────
 // The business file's own zone (Settings > Business time zone, read by
 // useBusinessTimeZoneSync) decides what today, this month and a business date
@@ -270,7 +266,7 @@ export const useBusinessTimeZone = (): string => useSyncExternalStore(subscribeF
 export function businessDate(value: Date | string | number = Date.now()): string {
   const date = toDate(value);
   if (!date || Number.isNaN(date.getTime())) return "";
-  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateKeyInTimeZone(getBusinessTimeZone(), date);
+  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateInTimeZone(getBusinessTimeZone(), date);
 }
 
 /** Today in the business time zone, "YYYY-MM-DD": the default for every business date. */
@@ -310,3 +306,55 @@ export const dateTimeValueOf = (stored: string | null | undefined): string => {
 
 /** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
 export const businessTodayDate = (): Date => new Date(`${businessToday()}T00:00:00`);
+
+// ── Amounts ─────────────────────────────────────────────────────────────────
+
+/**
+ * An amount in its currency, in the format locale. Every amount on screen takes
+ * the business currency (useOrganizationCurrency) or its record's own; with
+ * none, the amount shows without a currency, never in a made-up one.
+ */
+export function formatMoney(
+  amount: number | string | null | undefined,
+  currencyCode: string | null | undefined,
+  options: {
+    minimumFractionDigits?: number;
+    maximumFractionDigits?: number;
+    /** Only for a business document, which formats in the document's language. */
+    locale?: string;
+  } = {},
+) {
+  const currency = getCurrencyData(currencyCode);
+  const value = Number(amount ?? 0);
+  const fallbackDigits = currency?.decimals ?? 2;
+  // With a currency, the number formatter hides the amount itself (lib/formats.ts).
+  if (!currency && isDiscreet()) return hiddenAmount();
+
+  return formatNumber(
+    value,
+    {
+      ...(currency ? { style: "currency", currency: currency.code } : {}),
+      minimumFractionDigits: options.minimumFractionDigits ?? fallbackDigits,
+      maximumFractionDigits: options.maximumFractionDigits ?? fallbackDigits,
+    },
+    options.locale,
+  );
+}
+
+/**
+ * Amounts totalled once per currency and joined, "£120.00 · US$50.25": amounts
+ * in different currencies are never added together. With no rows, a zero in
+ * `emptyCurrency` (the business currency).
+ */
+export function formatTotalsByCurrency(
+  rows: Array<{ amount: number | string | null | undefined; currency?: string | null }>,
+  emptyCurrency: string | null,
+) {
+  const totals = new Map<string | null, number>();
+  for (const { amount, currency } of rows) {
+    const code = normalizeCurrencyCode(currency) ?? null;
+    totals.set(code, (totals.get(code) ?? 0) + Number(amount ?? 0));
+  }
+  if (totals.size === 0) return formatMoney(0, emptyCurrency);
+  return [...totals].map(([code, total]) => formatMoney(total, code)).join(" · ");
+}

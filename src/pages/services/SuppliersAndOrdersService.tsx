@@ -4,9 +4,8 @@ import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { formatNumber, formatTotalsByCurrency, useBusinessTimeZone } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
-import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import {

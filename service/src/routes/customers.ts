@@ -8,7 +8,8 @@ import {
 import {
   buildCreateSyncFields,
 } from "../lib/sync";
-import { isPhonePrefixOnly, normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
+import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
+import { isPhonePrefixOnly, normalizePhoneToE164 } from "../../../src/shared/phone";
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { guardDelete } from "../local/deleteGuard";
@@ -19,7 +20,7 @@ import {
   runOrgMutation,
 } from "../local/mutations";
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { businessToday, dateInTimeZone } from "../lib/zonedDateTime";
+import { businessToday, dateInTimeZone } from "../../../src/shared/business-dates";
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "./settings";

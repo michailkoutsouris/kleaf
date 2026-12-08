@@ -5,6 +5,7 @@
 // business is in, not the computer's.
 
 import { businessDate, businessToday } from "@/lib/formats";
+import { addDays } from "@/shared/business-dates";
 
 /** The periods a tile's switch cycles through, in order. "all" is for a figure that has always been all-time. */
 export type MetricPeriod = "all" | "today" | "7d" | "30d";
@@ -21,22 +22,12 @@ export const PERIOD_DAYS: Record<DayPeriod, number> = { today: 1, "7d": 7, "30d"
 /** How many days a series holds: the longest period and the one before it. */
 export const SERIES_DAYS = 60;
 
-const DAY_MS = 86_400_000;
-
 /** The last `days` business dates ("YYYY-MM-DD"), oldest first, ending on `today`. */
 export function lastDayKeys(days: number, today = businessToday()): string[] {
   return Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)));
 }
 
 type DateLike = string | number | Date | null | undefined;
-
-/** The business date `days` after (or before, negative) a "YYYY-MM-DD" key. */
-export function addDays(key: string, days: number): string {
-  // Arithmetic on the key itself (read as UTC, where no day is 23 or 25 hours), not on a moment.
-  const day = new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
-}
 
 /**
  * One total per business day over the last `days` days, oldest first: each

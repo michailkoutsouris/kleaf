@@ -96,7 +96,7 @@ describe("the Greek starter catalog", () => {
       categoryLabel: "Δραστηριότητες κομμωτηρίων και κουρείων",
       templateName: "Δραστηριότητες κομμωτηρίων και κουρείων",
       sectorCode: "S",
-      sectorLabel: "ΤΟΜΕΑΣ Σ — ΑΛΛΕΣ ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ ΠΑΡΟΧΗΣ ΥΠΗΡΕΣΙΩΝ",
+      sectorLabel: "Section S — Other service activities",
       itemType: "service",
       vatRate: 24,
       unitLabel: "service",

@@ -2,7 +2,7 @@
 // Expenses tab's suppliers and expenses, the register closures as the days'
 // takings, and the settings, with today's, this month's and all-time totals.
 // The Needs attention list beside it is reminders.listReminders.
-import { addDays, addMonths, businessToday } from "../lib/zonedDateTime";
+import { addDays, addMonths, businessToday } from "../../../src/shared/business-dates";
 import { listCoreSupplierOrders } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { getSettings } from "./settings";

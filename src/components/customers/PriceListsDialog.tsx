@@ -22,7 +22,7 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 import {
   deletePriceList,
   savePriceList,

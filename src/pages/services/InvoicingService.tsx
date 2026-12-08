@@ -39,7 +39,7 @@ import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
-import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber, formatTotalsByCurrency, useBusinessTimeZone } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -48,7 +48,6 @@ import { toastLinks } from "@/lib/toast-actions";
 import { DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
-import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
 import type {
   InvoiceLanguage,

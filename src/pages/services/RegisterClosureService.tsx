@@ -21,8 +21,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { formatMoney } from "@/shared/currency";
-import { businessToday, formatDate, formatLocale, useBusinessTimeZone } from "@/lib/formats";
+import { businessToday, formatDate, formatLocale, formatMoney, useBusinessTimeZone } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 
 interface RegisterClosureMetricProjection {

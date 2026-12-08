@@ -12,7 +12,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
-import { dateInTimeZone } from "../lib/zonedDateTime";
+import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { agentTokenHash } from "../routes/agentGrants";
 import { AGENT_CALLS_PER_MINUTE } from "./agent-tools";
 import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";

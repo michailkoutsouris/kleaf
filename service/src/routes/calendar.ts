@@ -8,6 +8,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
@@ -17,7 +18,7 @@ import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from ".
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
-import { dateInTimeZone } from "../lib/zonedDateTime";
+import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
@@ -52,10 +53,6 @@ const CALENDAR_SOURCES: CalendarSource[] = [
 ];
 const BUILT_IN_CALENDAR_SOURCE_IDS = new Set<string>(CALENDAR_SOURCES.map((s) => s.id));
 
-function toOptionalString(value: unknown) {
-  const next = typeof value === "string" ? value.trim() : "";
-  return next ? next : undefined;
-}
 function normalizeDateInput(value: string, fieldLabel: string) {
   const next = value.trim();
   if (!next || Number.isNaN(new Date(next).getTime())) throw new HttpError(400, `${fieldLabel} is invalid`);

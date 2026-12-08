@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setBusinessTimeZone } from "@/lib/formats";
 import {
-  addDays,
   cumulativeSeries,
   dailySeries,
   lastDayKeys,
@@ -10,6 +9,7 @@ import {
   monthToDate,
   periodFigures,
 } from "@/lib/metric-series";
+import { addDays } from "@/shared/business-dates";
 
 afterEach(() => {
   vi.useRealTimers();

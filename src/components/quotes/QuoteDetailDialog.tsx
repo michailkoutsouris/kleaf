@@ -21,7 +21,7 @@ import { FactList } from "@/components/ui/page-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlowArrowIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -30,7 +30,6 @@ import {
   type QuoteRecord,
   type QuoteStatus,
 } from "@/lib/quotes-storage";
-import { formatMoney } from "@/shared/currency";
 import { printedTaxes } from "@/shared/tax-engine";
 
 

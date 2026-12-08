@@ -22,7 +22,7 @@ import { customerDisplayName } from "../../../src/shared/customer-name";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
-import { addDays, sessionTimeZone, startOfDayInTimeZone } from "../lib/zonedDateTime";
+import { addDays, sessionTimeZone, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";

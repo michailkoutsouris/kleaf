@@ -3,9 +3,10 @@
 // accommodation page's read.
 import { and, eq, isNull } from "drizzle-orm";
 
-import { isPhonePrefixOnly, normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
+import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
+import { isPhonePrefixOnly, normalizePhoneToE164 } from "../../../src/shared/phone";
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { normalizeCurrencyCode } from "../lib/normalize";
+import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";

@@ -1,13 +1,12 @@
 // A quote as the document the owner hands the customer (see
 // printed-document.ts): the business profile, customer, lines, totals and
 // validity, in the quote's language and currency.
-import { formatDate, formatNumber } from "@/lib/formats";
+import { formatDate, formatMoney, formatNumber } from "@/lib/formats";
 import { getLanguage } from "@/lib/i18n";
 import { joined, pdfFileName, presentRows, type SheetDocument } from "@/lib/printed-document";
 import type { QuoteRecord } from "@/lib/quotes-storage";
 import { documentTitle, noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { documentLanguage, documentWording } from "@/shared/document-wording";
-import { formatMoney } from "@/shared/currency";
 import { printedTaxes } from "@/shared/tax-engine";
 
 /** The business profile's issuer details (businessProfile.getBusinessProfile); any may be blank. */

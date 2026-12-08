@@ -23,7 +23,7 @@ import {
 } from "../local/customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runOrgMutation } from "../local/mutations";
-import { businessToday } from "../lib/zonedDateTime";
+import { businessToday } from "../../../src/shared/business-dates";
 import {
   customers,
   customerSaleItems,

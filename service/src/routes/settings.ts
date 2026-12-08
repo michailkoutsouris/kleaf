@@ -7,13 +7,14 @@ import { and, eq } from "drizzle-orm";
 import presetFile from "../../../data/country-presets.json";
 import { readDocumentSeries } from "../../../src/shared/business-documents";
 import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from "../../../src/shared/tax-engine";
-import { normalizeCountryToAlpha3 } from "../lib/geo";
-import { normalizeCurrencyCode } from "../lib/normalize";
+import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
+import type { CountryPreset } from "../../../src/shared/country-presets";
+import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
 import { RpcError } from "../lib/rpc-error";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
-import { computerTimeZone, isTimeZone } from "../lib/zonedDateTime";
+import { computerTimeZone, isTimeZone } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import {
@@ -50,20 +51,7 @@ export const readBusinessCountry = async (db: Db, organizationId: string): Promi
 export const readBusinessCurrency = async (db: Db, organizationId: string): Promise<string | null> =>
   normalizeCurrencyCode((await findForOrg(db, organizationId))?.currency);
 
-type Wording = Record<string, string>;
-/** The part of a country preset (data/country-presets.json) that setup copies into a business file. */
-type CountryPreset = {
-  currency: string | null;
-  pricesIncludeTax: boolean;
-  taxCodes: unknown[];
-  taxGroups: unknown[];
-  defaultTaxGroup: string;
-  taxId: { label: Wording; prefix: string; format: string; checksum: unknown } | null;
-  documentValidity: { requiresCertifiedChannel: boolean | null; notice: { text: Wording; canTurnOff: boolean } | null };
-  documentTitles: Record<string, Wording>;
-  modules: { vehicleCheckInLog: { autoEntries: boolean }; touristTax: { label: Wording } };
-};
-const COUNTRY_PRESETS: Record<string, CountryPreset> = presetFile.presets;
+const COUNTRY_PRESETS = presetFile.presets as Record<string, CountryPreset>;
 
 /** The settings a country preset seeds, as getSettings returns them (null in a business file from before setup asked). */
 const COUNTRY_SETTINGS = [

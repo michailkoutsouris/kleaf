@@ -8,7 +8,7 @@ import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 
 import { RpcError } from "../lib/rpc-error";
-import { dateInTimeZone } from "../lib/zonedDateTime";
+import { dateInTimeZone } from "../../../src/shared/business-dates";
 import * as schema from "./schema";
 import { businessFileDamaged } from "./upgrade";
 

@@ -30,7 +30,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
-import { businessToday } from "@/lib/formats";
+import { businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
   getCatalogItems,
@@ -46,7 +46,6 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useLinePricing } from "@/hooks/use-line-pricing";
 import { sanitizeText } from "@/lib/sanitize";
 import { customerSaleSchema, validateInput } from "@/lib/validation";
-import { formatMoney } from "@/shared/currency";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";

@@ -9,7 +9,7 @@ import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 
 // The business currency is pounds sterling, so no amount may come out in euros.
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));

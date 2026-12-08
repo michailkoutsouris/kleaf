@@ -2,8 +2,6 @@ import * as countries from "i18n-iso-countries";
 import elLocale from "i18n-iso-countries/langs/el.json";
 import enLocale from "i18n-iso-countries/langs/en.json";
 
-import { countryName } from "@/lib/formats";
-
 countries.registerLocale(enLocale);
 countries.registerLocale(elLocale);
 
@@ -60,6 +58,15 @@ function normalizeIsoNumericCode(value: string) {
   }
 
   return value.padStart(3, "0");
+}
+
+/** A region's name (ISO alpha-2) from the platform, in `language`; undefined when it has none. */
+export function regionName(alpha2: string, language: string): string | undefined {
+  try {
+    return new Intl.DisplayNames([language], { type: "region", fallback: "none" }).of(alpha2.toUpperCase());
+  } catch {
+    return undefined;
+  }
 }
 
 export function normalizeCountrySearchToken(value: string) {
@@ -239,12 +246,12 @@ export function normalizeCountryToAlpha3(
 }
 
 /**
- * A country's name from the platform's display names, in the interface language;
- * input it cannot resolve is shown as typed.
+ * A country's name from the platform's display names in `language` (the
+ * interface language on screen); input it cannot resolve is shown as typed.
  */
-export function formatCountryDisplayName(rawInput: string | number | null | undefined) {
+export function formatCountryDisplayName(rawInput: string | number | null | undefined, language: string) {
   const resolved = resolveCountryInput(rawInput);
-  if (resolved.status === "resolved") return countryName(resolved.alpha2) || resolved.name;
+  if (resolved.status === "resolved") return regionName(resolved.alpha2, language) || resolved.name;
 
   const fallback = rawInput === null || rawInput === undefined ? "" : String(rawInput).trim();
   return fallback || undefined;

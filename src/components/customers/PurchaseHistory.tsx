@@ -18,8 +18,7 @@ import { ShoppingCartIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { formatMoney } from "@/shared/currency";
-import { formatDate as formatLocaleDate } from "@/lib/formats";
+import { formatDate as formatLocaleDate, formatMoney } from "@/lib/formats";
 import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 
 /** A customer's sales in a dialog, opened from the Customers table and the customer's page. */

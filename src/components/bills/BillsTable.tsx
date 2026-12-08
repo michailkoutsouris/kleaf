@@ -21,10 +21,9 @@ import {
 } from "@/components/ui/data-table-content";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { formatDate, formatLocale } from "@/lib/formats";
+import { formatDate, formatLocale, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { deleteBill, type Bill, type Supplier } from "@/lib/storage";
-import { formatMoney } from "@/shared/currency";
 
 interface BillsTableProps {
   bills: Bill[];

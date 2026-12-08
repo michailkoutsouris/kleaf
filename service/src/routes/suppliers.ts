@@ -2,9 +2,11 @@
 // their contacts, notes, hand-typed addresses and avatars (attachment rows).
 import { and, eq, isNull, sql } from "drizzle-orm";
 
-import { normalizeCountryToAlpha3, normalizePhoneToE164 } from "../lib/geo";
+import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
+import { normalizePhoneToE164 } from "../../../src/shared/phone";
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
+import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";

@@ -6,7 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import starterCatalog from "../../../data/greek-starter-catalog.json";
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { getSectorByCategoryCode, normalizeSectorCode } from "../lib/naceSectors";
+import { NACE_SECTIONS, naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -62,14 +62,14 @@ const money = (v: unknown, f = 0) => {
 // Each NACE class has one template, so its id comes from the class code.
 const STARTER_TEMPLATES: Template[] = starterCatalog
   .map((row) => {
-    const sector = getSectorByCategoryCode(row.categoryCode);
+    const sector = naceSectionOf(row.categoryCode);
     return {
       publicId: `TPL-NACE${row.categoryCode}`,
       categoryCode: row.categoryCode,
       categoryLabel: row.categoryLabel,
       templateName: row.templateName,
-      sectorCode: sector?.code ?? null,
-      sectorLabel: sector?.label ?? null,
+      sectorCode: sector,
+      sectorLabel: sector && NACE_SECTIONS[sector].label,
       itemType: row.itemType,
       vatRate: 24,
       unitLabel: row.unitLabel,
@@ -224,7 +224,7 @@ async function createManualTemplate(db: Db, orgId: string, mt: Record<string, an
   const existing = await findManualTemplate(db, orgId, categoryCode, templateName);
   if (existing) return existing;
 
-  const sector = getSectorByCategoryCode(categoryCode ?? undefined);
+  const sector = naceSectionOf(categoryCode);
   const publicId = await allocatePublicId("productServiceTemplates", (c) => templateExists(db, c));
   const now = Date.now();
   const [saved] = await db.insert(productServiceTemplates).values({
@@ -233,8 +233,8 @@ async function createManualTemplate(db: Db, orgId: string, mt: Record<string, an
     categoryCode,
     categoryLabel: toOptionalString(mt.categoryLabel) ?? null,
     templateName,
-    sectorCode: sector?.code ?? null,
-    sectorLabel: sector?.label ?? null,
+    sectorCode: sector,
+    sectorLabel: sector && NACE_SECTIONS[sector].label,
     itemType: itemTypeOf(mt.itemType),
     vatRate: money(mt.vatRate, 24),
     unitLabel: toOptionalString(mt.unitLabel) ?? DEFAULT_UNIT,
@@ -276,7 +276,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 
 const listTemplates: RpcHandler = async ({ args }) => {
   const q = String(args.query ?? "").trim().toLowerCase();
-  const sector = normalizeSectorCode(args.sector) ?? undefined;
+  const sector = normalizeNaceSection(args.sector as string | undefined);
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 2000);
   return STARTER_TEMPLATES.filter(
     (t) =>

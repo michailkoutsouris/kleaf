@@ -11,11 +11,10 @@ import {
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
 import { XIcon } from "@/components/ui/phosphor-icons";
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Bill } from "@/lib/storage";
 import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
-import { formatMoney } from "@/shared/currency";
 import { Figure } from "@/components/ui/figure";
 
 // The activity log stores the local service's payment status ("unpaid" | "partial" | "paid").

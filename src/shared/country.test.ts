@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { setLanguage } from "@/lib/i18n";
-
 import {
   formatCountryDisplayName,
   getCountrySearchAliases,
   normalizeCountryToAlpha3,
   resolveCountryInput,
-} from "@/lib/geo/country";
+} from "./country";
 
 describe("resolveCountryInput", () => {
   it("normalizes alpha-2 input", () => {
@@ -92,15 +90,11 @@ describe("resolveCountryInput", () => {
     expect(normalizeCountryToAlpha3("Atlantis")).toBeUndefined();
   });
 
-  it("names countries in the interface language", () => {
-    setLanguage("en");
-    expect(formatCountryDisplayName("GRC")).toBe("Greece");
-    expect(formatCountryDisplayName("Ελλάδα")).toBe("Greece");
-    setLanguage("el");
-    expect(formatCountryDisplayName("GRC")).toBe("Ελλάδα");
-    setLanguage("es");
-    expect(formatCountryDisplayName("DEU")).toBe("Alemania");
-    setLanguage("en");
+  it("names countries in the language asked for", () => {
+    expect(formatCountryDisplayName("GRC", "en")).toBe("Greece");
+    expect(formatCountryDisplayName("Ελλάδα", "en")).toBe("Greece");
+    expect(formatCountryDisplayName("GRC", "el")).toBe("Ελλάδα");
+    expect(formatCountryDisplayName("DEU", "es")).toBe("Alemania");
   });
 
   it("returns search aliases for both locales and ISO codes", () => {

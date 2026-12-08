@@ -42,7 +42,7 @@ export function CountryPicker({ value, placeholder, ...props }: CountryPickerPro
     () =>
       COUNTRIES.map((country) => ({
         value: country.alpha3,
-        label: formatCountryDisplayName(country.alpha3) || country.name,
+        label: formatCountryDisplayName(country.alpha3, language) || country.name,
         keywords: [country.alpha2, ...getCountrySearchAliases(country.alpha2)],
         leftAdornment: <CountryFlag code={country.alpha2} />,
       })),

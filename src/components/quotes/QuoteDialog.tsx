@@ -29,14 +29,13 @@ import { useLinePricing } from "@/hooks/use-line-pricing";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { NUMERIC_DATE } from "@/lib/formats";
+import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { formatMoney } from "@/shared/currency";
 import { documentLanguage, type DocumentLanguage } from "@/shared/document-wording";
 
 type CatalogOption = {

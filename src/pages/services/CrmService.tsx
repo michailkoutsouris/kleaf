@@ -58,7 +58,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatDate, formatNumber, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
+import { businessToday, formatDate, formatMoney, formatNumber, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import {
   addLeadActivity,
   convertLead,
@@ -77,7 +77,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { formatMoney } from "@/shared/currency";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
 

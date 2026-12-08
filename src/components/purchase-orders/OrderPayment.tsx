@@ -15,7 +15,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { savePayment, type Bill, type PurchaseOrder } from "@/lib/storage";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 
 type BillStatus = Bill["status"];
 

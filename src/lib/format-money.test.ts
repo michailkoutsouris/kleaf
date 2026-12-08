@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { setFormatOverride } from "@/lib/formats";
-import { formatMoney, formatTotalsByCurrency } from "@/shared/currency";
+import { formatMoney, formatTotalsByCurrency, setFormatOverride } from "@/lib/formats";
 
 afterEach(() => setFormatOverride(null));
 

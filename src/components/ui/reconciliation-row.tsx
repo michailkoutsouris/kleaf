@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";

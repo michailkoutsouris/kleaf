@@ -3,7 +3,7 @@
 // by settings.updateScheduleSettings; slot times are wall-clock times in the
 // business time zone. Working hours belong to each staff member; the
 // business's weekly hours, special hours and closures are their fallback.
-import { zonedDateTimeToUtc } from "./zonedDateTime";
+import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 
 export interface DayHours {
   open: boolean;

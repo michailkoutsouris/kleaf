@@ -26,7 +26,7 @@ import {
 } from "@/components/suppliers/supplier-ui";
 import { t } from "@/lib/i18n";
 import type { InventorySupplier, PurchaseOrder } from "@/lib/storage";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 import { Figure } from "@/components/ui/figure";
 
 interface SupplierOrderHistoryDialogProps {

@@ -2,15 +2,14 @@ import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon,
 
 import { Badge } from "@/components/ui/badge";
 import { formatCountryDisplayName } from "@/shared/country";
-import { formatMoney } from "@/shared/currency";
-import { formatDate } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import {
   type InventorySupplier,
   type InventorySupplierPaymentMethod,
   type InventorySupplierPaymentTerms,
   type InventorySupplierType,
 } from "@/lib/storage";
-import { t } from "@/lib/i18n";
+import { getLanguage, t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 
@@ -61,14 +60,9 @@ function formatSupplierCurrency(
   return formatMoney(amount, currency);
 }
 
-function getCountryLabel(country: InventorySupplier["country"]) {
-  return formatCountryDisplayName(
-    country);
-}
-
 /** "City, Country", or nothing when neither is recorded. */
 function getSupplierLocation(supplier: InventorySupplier) {
-  return [supplier.city, getCountryLabel(supplier.country)].filter(Boolean).join(", ");
+  return [supplier.city, formatCountryDisplayName(supplier.country, getLanguage())].filter(Boolean).join(", ");
 }
 
 interface SupplierTypeBadgeProps {

@@ -2,8 +2,8 @@
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
 // "must be a positive number" check and currency normalization.
 import { DOCUMENT_KINDS } from "../../../src/shared/business-documents";
-import { normalizeCurrencyCode } from "../lib/normalize";
-import { isTimeZone } from "../lib/zonedDateTime";
+import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { isTimeZone } from "../../../src/shared/business-dates";
 import { calendarDate, clockTime, idArg, money, mutationBase, noArgs, z } from "./common";
 
 // The settings a country preset seeds (data/country-presets.json), in its shapes.

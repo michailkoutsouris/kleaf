@@ -26,7 +26,7 @@ import {
   type ExistingAppointment,
   type ScheduleSettings,
 } from "../lib/schedule";
-import { addDays, appointmentUtcRange, businessToday } from "../lib/zonedDateTime";
+import { addDays, appointmentUtcRange, businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";

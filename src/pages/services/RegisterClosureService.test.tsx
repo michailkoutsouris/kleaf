@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setLanguage } from "@/lib/i18n";
-import { formatMoney } from "@/shared/currency";
+import { formatMoney } from "@/lib/formats";
 import type { RegisterClosureRecord } from "@/components/register-closure/RegisterClosureDialog";
 
 const useRpcQueryMock = vi.fn();

@@ -8,7 +8,7 @@ import {
   normalizePhoneToE164,
   resolveDefaultPhoneCountryAlpha2,
   resolvePhoneInput,
-} from "@/lib/geo/phone";
+} from "./phone";
 
 describe("phone helpers", () => {
   it("normalizes complete phone numbers to E.164", () => {
