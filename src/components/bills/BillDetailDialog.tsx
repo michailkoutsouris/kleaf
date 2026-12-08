@@ -1,6 +1,4 @@
-import { useMemo, useRef } from "react";
-
-import { BillStatusBadge, paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
+import { BillStatusBadge, paymentSidecarAction, usePaymentActions } from "@/components/purchase-orders/OrderPayment";
 import { Button } from "@/components/ui/button";
 import {
   type SidecarAction,
@@ -12,20 +10,11 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { Bill, PurchaseOrder } from "@/lib/storage";
+import type { Bill } from "@/lib/storage";
+import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
 import { formatMoney } from "@/shared/currency";
 import { Figure } from "@/components/ui/figure";
 
@@ -36,16 +25,8 @@ const BILL_STATUS_OF: Record<string, Bill["status"]> = {
   paid: "paid",
 };
 
-type ActivityEntry = {
-  id: string;
-  createdAt: number;
-  actorName?: string | null;
-  action: string;
-  entityType?: string;
-  entityPublicId?: string;
-  before?: Record<string, unknown> | null;
-  after?: Record<string, unknown> | null;
-};
+// The fields whose changes make the payment history.
+const PAYMENT_FIELDS = ["paymentStatus", "paidAmount"];
 
 interface BillDetailDialogProps {
   open: boolean;
@@ -65,74 +46,13 @@ export function BillDetailDialog({
   supplierName,
   onSaved,
 }: BillDetailDialogProps) {
-  // The bill last shown stays while the dialog closes, so it leaves with its content.
-  const shown = useRef(bill);
-  if (bill) shown.current = bill;
-  const view = bill ?? shown.current;
+  const { view, full, changes } = useOrderDetail(bill, open, PAYMENT_FIELDS);
 
   // Payment is a menu on the sidecar button beside the read-only view.
   const payment = usePaymentActions(bill, onSaved);
   const sidecarActions: SidecarAction[] = bill ? [paymentSidecarAction(bill, payment)] : [];
-
-  const { data: full } = useRpcQuery<PurchaseOrder | null>(
-    api.purchaseOrders.getPurchaseOrder,
-    { id: bill?.id },
-    { enabled: open && Boolean(bill?.id) },
-  );
-
-  // Full activity for this order — used to build the payment-status timeline.
-  const { data: activity } = useRpcQuery<{ entries: ActivityEntry[] }>(
-    api.activity.list,
-    { entityPublicId: bill ? String(bill.id) : "", limit: 300 },
-    { enabled: open && Boolean(bill?.id) },
-  );
-
-  const items = useMemo(() => full?.items ?? [], [full]);
-  const money = (value: number) =>
-    formatMoney(value, full?.currency);
-
-  // Oldest-first list of payment-status / paid-amount changes, from creation
-  // onward. Each event carries the cumulative amount paid at that point.
-  const paymentEvents = useMemo(() => {
-    const events: Array<{
-      id: string;
-      status: string;
-      paidAmount: number;
-      at: number;
-      actor?: string;
-      isCreate: boolean;
-    }> = [];
-    for (const e of activity?.entries ?? []) {
-      if (e.entityType !== "purchase_order") continue;
-      const afterPs = e.after?.paymentStatus as string | undefined;
-      if (!afterPs) continue;
-      const beforePs = e.before?.paymentStatus as string | undefined;
-      const beforePaid = Number(e.before?.paidAmount ?? 0);
-      const afterPaid = Number(e.after?.paidAmount ?? 0);
-      const isCreate = !e.before || e.action === "create";
-      if (isCreate || beforePs !== afterPs || beforePaid !== afterPaid) {
-        events.push({
-          id: e.id,
-          status: afterPs,
-          paidAmount: afterPaid,
-          at: e.createdAt,
-          actor: e.actorName ?? undefined,
-          isCreate,
-        });
-      }
-    }
-    // activity.list is newest-first — reverse to read from creation onward.
-    return events.reverse();
-  }, [activity]);
-
-  const formatDateTime = (ms: number) =>
-    formatDate(ms, {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const items = full?.items ?? [];
+  const money = (value: number) => formatMoney(value, full?.currency);
 
   if (!view) return null;
 
@@ -164,28 +84,7 @@ export function BillDetailDialog({
       <FieldSection title={t("Amount")} stacked className="mt-5 border-t">
         {/* Lines only on an expense that came from an order with items. */}
         {items.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Item")}</TableHead>
-                <TableHead align="right">{t("Ordered")}</TableHead>
-                <TableHead align="right">{t("Unit cost")}</TableHead>
-                <TableHead align="right">{t("Line total")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item, index) => (
-                <TableRow key={item.id ?? index}>
-                  <TableCell className="font-medium">{item.itemName || item.description || t("Item")}</TableCell>
-                  <TableCell numeric>{item.quantityOrdered}</TableCell>
-                  <TableCell numeric>{money(item.unitPrice)}</TableCell>
-                  <TableCell numeric>
-                    {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <OrderLines items={items} money={money} />
         ) : null}
         <LineItemTotals>
           <LineItemTotalRow label={t("Paid")} value={money(view.paidAmount)} />
@@ -201,29 +100,19 @@ export function BillDetailDialog({
       ) : null}
 
       {/* From creation onward; each entry carries what had been paid by then. */}
-      {paymentEvents.length > 0 ? (
-        <FieldSection title={t("Payment history")} stacked>
-          <FactList
-            items={paymentEvents.map((ev) => ({
-              label: (
-                <span className="inline-flex items-center gap-2">
-                  <BillStatusBadge status={BILL_STATUS_OF[ev.status] ?? "unpaid"} />
-                  {ev.status !== "unpaid" ? (
-                    <Figure>{money(ev.paidAmount)}</Figure>
-                  ) : null}
-                  {ev.isCreate ? t("Created") : null}
-                </span>
-              ),
-              value: (
-                <span className="whitespace-nowrap font-normal text-muted-foreground">
-                  {formatDateTime(ev.at)}
-                  {ev.actor ? ` · ${ev.actor}` : ""}
-                </span>
-              ),
-            }))}
-          />
-        </FieldSection>
-      ) : null}
+      <OrderHistory
+        title={t("Payment history")}
+        changes={changes}
+        label={(change) => {
+          const status = String(change.after.paymentStatus);
+          return (
+            <>
+              <BillStatusBadge status={BILL_STATUS_OF[status] ?? "unpaid"} />
+              {status !== "unpaid" ? <Figure>{money(Number(change.after.paidAmount ?? 0))}</Figure> : null}
+            </>
+          );
+        }}
+      />
 
       <FormDialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>

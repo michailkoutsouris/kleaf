@@ -127,11 +127,10 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     // Regression: a new bill must NOT carry id: 0. The 2026-05-15 BillDialog
     // fix omits `id` entirely for create.
     expect("id" in payload).toBe(false);
-    expect(payload.status).toBe("unpaid");
-    expect(payload.paidAmount).toBe(0);
     // This dialog never writes payment: a new bill is unpaid and payment is
     // changed only under "Manage payment".
-    expect(saveBill.mock.calls[0][1]).toEqual({ skipPayment: true });
+    expect(payload).not.toHaveProperty("status");
+    expect(payload).not.toHaveProperty("paidAmount");
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
@@ -159,7 +158,6 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     expect(payload.id).toBe("POR-EXISTING");
     expect(payload.supplierId).toBe("SUP-MIKE12345");
     expect(payload.amount).toBe(100);
-    expect(payload.createdAt).toBe(baseBill.createdAt);
   });
 
   it("does not leak previous amount state across repeated create opens", async () => {
@@ -236,7 +234,8 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     await user.click(screen.getByRole("button", { name: /^update bill$/i }));
 
     await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
-    expect(saveBill.mock.calls[0][1]).toEqual({ skipPayment: true });
+    expect(saveBill.mock.calls[0][0]).not.toHaveProperty("paidAmount");
+    expect(saveBill.mock.calls[0][0]).not.toHaveProperty("status");
   });
 });
 

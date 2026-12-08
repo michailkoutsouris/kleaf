@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { PurchaseOrderActionsMenu } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
+import { PurchaseOrderActionsMenu, type PurchaseOrderActionOptions } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
 import {
   PO_STATUS,
@@ -318,18 +318,26 @@ const PurchaseOrdersTable = ({
 
   // Valid status transitions surfaced in the Actions dialog — `cancelled` is
   // excluded because cancelling is the dialog's own, confirmed, last option.
-  const availableStatusesFor = (
-    order: PurchaseOrder | null,
-  ): PurchaseOrderStatus[] =>
-    order
-      ? STATUS_TRANSITIONS[order.status].filter((s) => s !== "cancelled")
-      : [];
+  const availableStatusesFor = (order: PurchaseOrder): PurchaseOrderStatus[] =>
+    STATUS_TRANSITIONS[order.status].filter((s) => s !== "cancelled");
 
   // Opening the receive flow closes our dialogs first so it isn't stacked.
   const openReceive = (order: PurchaseOrder) => {
     setDetailId(null);
     onReceive(order);
   };
+
+  // What an order's row menu and its detail dialog's Actions offer.
+  const actionOptionsFor = (order: PurchaseOrder): PurchaseOrderActionOptions => ({
+    availableStatuses: availableStatusesFor(order),
+    canApprove: needsApproval(order),
+    canReceive: canReceive(order),
+    canDelete: canDelete(order),
+    onStatusChange: (target, status) => void handleStatusChange(target, status),
+    onApprove: (target) => void handleApprove(target),
+    onReceive: openReceive,
+    onDelete: handleDeleteClick,
+  });
 
   const columns = useMemo<ColumnDef<PurchaseOrder>[]>(
     () => [
@@ -445,18 +453,7 @@ const PurchaseOrdersTable = ({
             <DataTableIconActionButton aria-label={t("Edit")} disabled={!canEdit(order)} onClick={() => onEdit(order)}>
               <PencilIcon />
             </DataTableIconActionButton>
-            <PurchaseOrderActionsMenu
-              order={order}
-              busy={busyId !== null}
-              availableStatuses={availableStatusesFor(order)}
-              canApprove={needsApproval(order)}
-              canReceive={canReceive(order)}
-              canDelete={canDelete(order)}
-              onStatusChange={(target, status) => void handleStatusChange(target, status)}
-              onApprove={(target) => void handleApprove(target)}
-              onReceive={openReceive}
-              onDelete={handleDeleteClick}
-            />
+            <PurchaseOrderActionsMenu order={order} busy={busyId !== null} {...actionOptionsFor(order)} />
           </>
         ),
         { buttons: 3 },
@@ -503,14 +500,7 @@ const PurchaseOrdersTable = ({
         onClose={() => setDetailId(null)}
         order={detailOrder}
         busy={busyId !== null}
-        availableStatuses={availableStatusesFor(detailOrder)}
-        canApprove={detailOrder ? needsApproval(detailOrder) : false}
-        canReceive={detailOrder ? canReceive(detailOrder) : false}
-        canDelete={detailOrder ? canDelete(detailOrder) : false}
-        onStatusChange={handleStatusChange}
-        onApprove={handleApprove}
-        onReceive={openReceive}
-        onDelete={handleDeleteClick}
+        actions={detailOrder ? actionOptionsFor(detailOrder) : null}
       />
 
       <DeleteConfirmDialog

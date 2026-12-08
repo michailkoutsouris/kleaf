@@ -54,14 +54,11 @@ describe("expense writes", () => {
       supplierId: "SUP-1",
       name: " Electricity, October ",
       amount: 120.4,
-      status: "unpaid" as const,
-      paidAmount: 0,
       date: "2026-11-02",
-      createdAt: "2026-11-02T10:00:00.000Z",
     };
 
-    await saveBill(expense as never, { skipPayment: true });
-    await saveBill({ ...expense, id: "POR-1", amount: 131.75 }, { skipPayment: true });
+    await saveBill(expense);
+    await saveBill({ ...expense, id: "POR-1", amount: 131.75 });
 
     expect(calls()).toEqual([
       {

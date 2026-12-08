@@ -139,9 +139,8 @@ export interface Supplier {
 export interface Bill {
   id: number | string;
   supplierId: number | string;
-  /** Expense title. Order-based expenses use the PO id; header-only expenses
-   *  use their free-text title (stored in the PO notes), else the id. */
-  name?: string;
+  /** A header-only expense's own title (the PO notes); none for an order with lines. */
+  name?: string | null;
   amount: number;
   /** The bill's own currency (ISO 4217); null means the business currency. */
   currency?: string | null;
@@ -793,11 +792,13 @@ type SavedCorePurchaseOrder = {
   itemCount?: number;
 };
 
-export const saveBill = async (
-  bill: Bill,
-  opts?: { skipPayment?: boolean },
-): Promise<Bill> => {
+/** What the bill form edits: the header. Payment is saved on its own (savePayment). */
+export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
+  Partial<Pick<Bill, "id" | "name" | "hasItemLines" | "orderStatus">>;
+
+export const saveBill = async (bill: BillHeader): Promise<Bill> => {
   const isUpdate = hasPersistedId(bill.id);
+  // No payment fields: the server keeps the payment it has (a new bill is unpaid).
   const saved = await rpcMutation<SavedCorePurchaseOrder>(
     rpcApi.purchaseOrders.upsertPurchaseOrder,
     {
@@ -805,20 +806,6 @@ export const saveBill = async (
       supplierId: String(bill.supplierId),
       orderDate: bill.date,
       status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? "draft",
-      // Omitting payment fields leaves the server's payment status untouched
-      // (sparse update) — used by the edit dialog, where payment is managed
-      // separately via "Manage payment".
-      ...(opts?.skipPayment
-        ? {}
-        : {
-            paymentStatus:
-              bill.status === "paid"
-                ? "paid"
-                : bill.status === "partially_paid"
-                  ? "partial"
-                  : "unpaid",
-            paidAmount: bill.paidAmount,
-          }),
       shippingCost: 0,
       discountAmount: 0,
       // Header-only Core bill: route the flat invoice total to the canonical
@@ -837,10 +824,7 @@ export const saveBill = async (
   const mappedBill: Bill = {
     id: saved.id,
     supplierId: saved.supplierId,
-    name:
-      (saved.itemCount ?? 0) > 0
-        ? String(saved.id)
-        : bill.name?.trim() || String(saved.id),
+    name: (saved.itemCount ?? 0) > 0 ? null : bill.name?.trim() || null,
     amount: saved.total,
     paidAmount: saved.paidAmount ?? 0,
     status:

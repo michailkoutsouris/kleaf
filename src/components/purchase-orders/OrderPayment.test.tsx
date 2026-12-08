@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PaymentMenu } from "@/components/bills/ExpensePayment";
+import { PaymentMenu } from "@/components/purchase-orders/OrderPayment";
 import type { Bill } from "@/lib/storage";
 
 const savePayment = vi.fn();

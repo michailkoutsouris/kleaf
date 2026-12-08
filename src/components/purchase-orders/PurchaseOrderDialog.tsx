@@ -5,7 +5,7 @@ import {
   paymentSidecarAction,
   usePaymentActions,
   billFromOrder,
-} from "@/components/bills/ExpensePayment";
+} from "@/components/purchase-orders/OrderPayment";
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {

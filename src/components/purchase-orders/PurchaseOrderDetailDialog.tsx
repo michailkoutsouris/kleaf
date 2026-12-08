@@ -1,8 +1,6 @@
-import { useMemo, useRef } from "react";
-
 import { EmptyLine } from "@/components/ui/state";
-import { billFromOrder, paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
-import { purchaseOrderActions } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
+import { billFromOrder, paymentSidecarAction, usePaymentActions } from "@/components/purchase-orders/OrderPayment";
+import { purchaseOrderActions, type PurchaseOrderActionOptions } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,35 +14,16 @@ import {
 import { FactList } from "@/components/ui/page-header";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { FlowArrowIcon, PackageIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import type {
-  PurchaseOrder,
-  PurchaseOrderStatus,
-} from "@/lib/storage";
+import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
+import type { PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 import { Figure } from "@/components/ui/figure";
 
-type ActivityEntry = {
-  id: string;
-  createdAt: number;
-  actorName?: string | null;
-  action: string;
-  entityType?: string;
-  before?: Record<string, unknown> | null;
-  after?: Record<string, unknown> | null;
-};
+// The field whose changes make the status history.
+const STATUS_FIELDS = ["status"];
 
 interface PurchaseOrderDetailDialogProps {
   open: boolean;
@@ -52,14 +31,8 @@ interface PurchaseOrderDetailDialogProps {
   /** The list-row summary — paints instantly while the full order loads. */
   order: PurchaseOrder | null;
   busy: boolean;
-  availableStatuses: PurchaseOrderStatus[];
-  canApprove: boolean;
-  canReceive: boolean;
-  canDelete: boolean;
-  onStatusChange: (order: PurchaseOrder, status: PurchaseOrderStatus) => void;
-  onApprove: (order: PurchaseOrder) => void;
-  onReceive: (order: PurchaseOrder) => void;
-  onDelete: (order: PurchaseOrder) => void;
+  /** The order's actions, as its row's menu has them. */
+  actions: PurchaseOrderActionOptions | null;
 }
 
 // A record view of a purchase order: facts, lines, totals and its status
@@ -70,76 +43,13 @@ export function PurchaseOrderDetailDialog({
   onClose,
   order,
   busy,
-  availableStatuses,
-  canApprove,
-  canReceive,
-  canDelete,
-  onStatusChange,
-  onApprove,
-  onReceive,
-  onDelete,
+  actions: actionOptions,
 }: PurchaseOrderDetailDialogProps) {
-  // The order last shown stays while the dialog closes, so it leaves with its content.
-  const shown = useRef(order);
-  if (order) shown.current = order;
-  const view = order ?? shown.current;
+  // The live list row drives status, payment and totals; the full order (not
+  // refreshed by status or payment changes) only its lines.
+  const { view, full, changes } = useOrderDetail(order, open, STATUS_FIELDS);
   const payment = usePaymentActions(view ? billFromOrder(view) : null);
-
-  // getPurchaseOrder returns line items (the list omits them). It's not
-  // invalidated by status/payment mutations, so it drives only items — the live
-  // list row drives status/payment/totals.
-  const { data: full } = useRpcQuery<PurchaseOrder | null>(
-    api.purchaseOrders.getPurchaseOrder,
-    { id: view?.id },
-    { enabled: open && Boolean(view?.id) },
-  );
-
-  // Full activity for this order — drives the order status timeline.
-  const { data: activity } = useRpcQuery<{ entries: ActivityEntry[] }>(
-    api.activity.list,
-    { entityPublicId: view ? String(view.id) : "", limit: 300 },
-    { enabled: open && Boolean(view?.id) },
-  );
-
-  const items = useMemo(() => full?.items ?? [], [full]);
-
-  // Oldest-first list of order-status changes, from creation onward.
-  const statusEvents = useMemo(() => {
-    const events: Array<{
-      id: string;
-      status: string;
-      at: number;
-      actor?: string;
-      isCreate: boolean;
-    }> = [];
-    for (const e of activity?.entries ?? []) {
-      if (e.entityType !== "purchase_order") continue;
-      const afterStatus = e.after?.status as string | undefined;
-      if (!afterStatus) continue;
-      const beforeStatus = e.before?.status as string | undefined;
-      const isCreate = !e.before || e.action === "create";
-      if (isCreate || beforeStatus !== afterStatus) {
-        events.push({
-          id: e.id,
-          status: afterStatus,
-          at: e.createdAt,
-          actor: e.actorName ?? undefined,
-          isCreate,
-        });
-      }
-    }
-    // activity.list is newest-first — reverse to read from creation onward.
-    return events.reverse();
-  }, [activity]);
-
-  const formatDateTime = (ms: number) =>
-    formatDate(ms, {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const items = full?.items ?? [];
 
   const money = (value: number) =>
     formatMoney(value, view?.currency);
@@ -147,23 +57,18 @@ export function PurchaseOrderDetailDialog({
   if (!view) return null;
 
   // Both sidecar buttons open menus: the order's actions (its row's More actions) and its payment.
-  const orderActions = purchaseOrderActions(view, {
-    availableStatuses,
-    canApprove,
-    canReceive,
-    canDelete,
-    onStatusChange,
-    onApprove,
-    onReceive,
-    onDelete,
-  });
+  const orderActions = actionOptions ? purchaseOrderActions(view, actionOptions) : null;
   const actions: SidecarAction[] = [
-    {
-      id: "actions",
-      label: t("Actions"),
-      icon: FlowArrowIcon,
-      menu: { sections: orderActions.sections, onAction: orderActions.run, disabled: busy },
-    },
+    ...(orderActions
+      ? [
+          {
+            id: "actions",
+            label: t("Actions"),
+            icon: FlowArrowIcon,
+            menu: { sections: orderActions.sections, onAction: orderActions.run, disabled: busy },
+          },
+        ]
+      : []),
     paymentSidecarAction(billFromOrder(view), payment),
   ];
 
@@ -198,32 +103,7 @@ export function PurchaseOrderDetailDialog({
         ) : items.length === 0 ? (
           <EmptyLine>{t("No items on this order.")}</EmptyLine>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Item")}</TableHead>
-                <TableHead align="right">{t("Ordered")}</TableHead>
-                <TableHead align="right">{t("Received")}</TableHead>
-                <TableHead align="right">{t("Unit cost")}</TableHead>
-                <TableHead align="right">{t("Line total")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item, index) => (
-                <TableRow key={item.id ?? index}>
-                  <TableCell className="font-medium">
-                    {item.itemName || item.description || t("Item")}
-                  </TableCell>
-                  <TableCell numeric>{item.quantityOrdered}</TableCell>
-                  <TableCell numeric>{item.quantityReceived ?? 0}</TableCell>
-                  <TableCell numeric>{money(item.unitPrice)}</TableCell>
-                  <TableCell numeric>
-                    {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <OrderLines items={items} money={money} received />
         )}
         <LineItemTotals>
           <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
@@ -243,34 +123,19 @@ export function PurchaseOrderDetailDialog({
       ) : null}
 
       {/* From creation onward. */}
-      {statusEvents.length > 0 ? (
-        <FieldSection title={t("Status history")} stacked>
-          <FactList
-            items={statusEvents.map((ev) => ({
-              label: (
-                <span className="inline-flex items-center gap-2">
-                  <PurchaseOrderStatusBadge status={ev.status} />
-                  {ev.isCreate ? t("Created") : null}
-                </span>
-              ),
-              value: (
-                <span className="whitespace-nowrap font-normal text-muted-foreground">
-                  {formatDateTime(ev.at)}
-                  {ev.actor ? ` · ${ev.actor}` : ""}
-                </span>
-              ),
-            }))}
-          />
-        </FieldSection>
-      ) : null}
+      <OrderHistory
+        title={t("Status history")}
+        changes={changes}
+        label={(change) => <PurchaseOrderStatusBadge status={String(change.after.status)} />}
+      />
 
       <FormDialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
           <XIcon />
           {t("Close")}
         </Button>
-        {canReceive ? (
-          <Button type="button" onClick={() => onReceive(view)}>
+        {actionOptions?.canReceive ? (
+          <Button type="button" onClick={() => actionOptions.onReceive(view)}>
             <PackageIcon />
             {t("Receive items")}
           </Button>

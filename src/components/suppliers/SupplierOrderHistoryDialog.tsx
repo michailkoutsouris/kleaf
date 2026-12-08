@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { BillStatusBadge } from "@/components/bills/ExpensePayment";
+import { BillStatusBadge } from "@/components/purchase-orders/OrderPayment";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "@/components/ui/phosphor-icons";

@@ -3,7 +3,7 @@ import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
-import { BILL_STATUS, BillStatusBadge, PaymentMenu } from "@/components/bills/ExpensePayment";
+import { BILL_STATUS, BillStatusBadge, PaymentMenu } from "@/components/purchase-orders/OrderPayment";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -51,7 +51,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
   const remove = useRowDelete<Bill>(
     bills,
     (bill) => deleteBill(bill.id),
-    { rowId: (bill) => String(bill.id), name: (bill) => bill.name ?? String(bill.id) },
+    { rowId: (bill) => String(bill.id), name: (bill) => bill.name || String(bill.id) },
   );
   const [detailBillId, setDetailBillId] = useState<string | number | null>(
     null,
@@ -102,11 +102,11 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     () => [
       {
         id: "name",
-        accessorFn: (bill) => bill.name ?? String(bill.id),
+        accessorFn: (bill) => bill.name || String(bill.id),
         cell: ({ row }) => {
           const bill = row.original;
           const code = String(bill.id);
-          const title = bill.hasItemLines ? t("From orders") : bill.name && bill.name !== code ? bill.name : null;
+          const title = bill.hasItemLines ? t("From orders") : bill.name || null;
           // One line: the bill's title, then its code; a bill with no title is listed by its code.
           return (
             <DataTableTextStack>
@@ -120,7 +120,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
           variant: "text",
           placeholder: t("Search bills (date, supplier, amount, status, etc.)"),
           search: (bill) => [
-            bill.name ?? String(bill.id),
+            bill.name || String(bill.id),
             getSupplierName(bill.supplierId),
             bill.status,
             BILL_STATUS.label(bill.status),

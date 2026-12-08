@@ -111,7 +111,6 @@ describe("Core page server-authoritative routing", () => {
             supplierId: "SUP-7",
             subtotal: 150,
             items: [],
-            paymentStatus: "partial",
             clientMutationId: "cmid-test",
           }),
         );
@@ -142,8 +141,6 @@ describe("Core page server-authoritative routing", () => {
         id: "POR-11",
         supplierId: "SUP-7",
         amount: 150,
-        paidAmount: 50,
-        status: "partially_paid",
         date: "2026-03-15",
       }),
     ).resolves.toEqual(
@@ -183,8 +180,6 @@ describe("Core page server-authoritative routing", () => {
       id: 0,
       supplierId: "SUP-7",
       amount: 80,
-      paidAmount: 0,
-      status: "unpaid",
       date: "2026-03-15",
     });
     const [, args] = rpcMutationMock.mock.calls[0];

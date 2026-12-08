@@ -2,7 +2,7 @@ import { useRef, useState, useId } from "react";
 
 import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
+import { paymentSidecarAction, usePaymentActions } from "@/components/purchase-orders/OrderPayment";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
@@ -64,9 +64,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
 
     if (bill) {
       setSupplierId(String(bill.supplierId));
-      // The wire `name` falls back to the id when there's no title — treat that
-      // as an empty title in the input.
-      setName(bill.name && bill.name !== String(bill.id) ? bill.name : "");
+      setName(bill.name ?? "");
       setAmount(bill.amount.toString());
       setBillDate(parseDateString(bill.date) || "");
       return;
@@ -91,19 +89,14 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       return;
     }
 
-    // Payment is managed only via "Manage payment" (sidecar) — this dialog never
-    // writes payment. Validate the invoice fields with a schema-consistent unpaid
-    // stand-in, then save with { skipPayment } so the server's payment stays
-    // authoritative (a brand-new bill defaults to unpaid).
-    const validation = validateInput(billSchema, {
+    // The header only: payment is saved from its own sidecar.
+    const validation = validateInput(billSchema.innerType().pick({ supplierId: true, date: true, amount: true }), {
       supplierId,
       date: billDate,
       amount: amt,
-      paidAmount: 0,
-      status: "unpaid",
     });
 
-    if (!validation.success) {
+    if (!validation.success || !validation.data) {
       toast({
         title: t("Validation error"),
         description: validation.error,
@@ -114,35 +107,15 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
 
     setSaving(true);
     try {
-      // For NEW bills we leave `id` out entirely so `hasPersistedId` treats
-      // this as a create. The canonical purchase-order mutation then allocates
-      // a stable public id server-side; the prior `id: bill?.id || 0` produced
-      // `id: "0"` on submit, which hit `Invalid public ID at normalizePublicId`.
-      // status/paidAmount here are only to satisfy the `Bill` type — skipPayment
-      // keeps them off the wire.
-      const billData: Bill = bill
-        ? {
-            id: bill.id,
-            supplierId,
-            name: name.trim() || undefined,
-            amount: validation.data.amount,
-            status: bill.status,
-            paidAmount: bill.paidAmount,
-            date: validation.data.date,
-            createdAt: bill.createdAt ?? new Date().toISOString(),
-            hasItemLines: bill.hasItemLines,
-          }
-        : ({
-            supplierId,
-            name: name.trim() || undefined,
-            amount: validation.data.amount,
-            status: "unpaid",
-            paidAmount: 0,
-            date: validation.data.date,
-            createdAt: new Date().toISOString(),
-          } as Bill);
-
-      await saveBill(billData, { skipPayment: true });
+      await saveBill({
+        ...(bill ? { id: bill.id } : {}),
+        supplierId,
+        name: name.trim() || undefined,
+        amount: validation.data.amount,
+        date: validation.data.date,
+        hasItemLines: bill?.hasItemLines,
+        orderStatus: bill?.orderStatus,
+      });
       toast({
         title: bill ? t("Bill updated") : t("Bill created"),
         description: t("The bill has been saved successfully."),

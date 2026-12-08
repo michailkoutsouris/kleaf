@@ -390,8 +390,8 @@ export const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
         return {
           id: o.publicId,
           supplierId: supById.get(o.supplierId ?? "")?.publicId ?? "",
-          // An order with lines is named by its id; an expense by its title (the notes).
-          name: itemCount > 0 ? o.publicId : o.notes || o.publicId,
+          // A header-only expense's title (the notes); an order with lines has none.
+          name: itemCount > 0 ? null : o.notes || null,
           amount,
           // An expense that names no currency is in the business currency (as in the accountant export).
           currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
