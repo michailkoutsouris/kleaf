@@ -5,6 +5,7 @@
 // local owner and their raw SQL runs on the business file.
 import { describe, expect, it } from "vitest";
 
+import { dayCount } from "../../src/routes/rentalAgreements";
 import type { CountrySetup } from "../../src/routes/settings";
 import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
@@ -168,6 +169,16 @@ describe("rental agreements on the business file", () => {
       mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "completed" }),
     ).rejects.toMatchObject({ status: 409, message: "A rental becomes completed only through its return action" });
     expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("active");
+  });
+});
+
+describe("a rental's day count", () => {
+  // Regression: the count read the times in the computer's zone, so a night the clocks went back made 25 hours and an extra day.
+  it("counts calendar days whatever the computer's daylight-saving changes", () => {
+    expect(dayCount("2026-10-24T10:00", "2026-10-26T10:00")).toBe(2);
+    expect(dayCount("2026-03-28T10:00", "2026-03-30T10:00")).toBe(2);
+    expect(dayCount("2026-06-01", "2026-06-04")).toBe(3);
+    expect(dayCount("2026-06-01T10:00", "2026-06-01T09:00")).toBe(1);
   });
 });
 

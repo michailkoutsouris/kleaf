@@ -1,9 +1,9 @@
-// The internal appointment schedule's rules and slot engine (pure). The rules
-// live in the business file's settings (settings.data.schedule) and are saved
-// by settings.updateScheduleSettings; slot times are wall-clock times in the
-// business time zone. Working hours belong to each staff member; the
+// The internal appointment schedule's rules and slot engine, for the window
+// and the local service alike. The rules live in the business file's settings
+// (settings.data.schedule) and are saved by settings.updateScheduleSettings;
+// slot times are wall-clock times in the business time zone. Working hours belong to each staff member; the
 // business's weekly hours, special hours and closures are their fallback.
-import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { zonedDateTimeToUtc } from "./business-dates";
 
 export interface DayHours {
   open: boolean;
@@ -49,6 +49,22 @@ export const DEFAULT_OPENING_HOURS: Record<string, DayHours> = {
   "7": { open: false, from: "09:00", to: "14:00" },
 };
 
+/** A new business's slot interval, and an appointment's length when nothing else gives one. */
+export const DEFAULT_SLOT_MINUTES = 30;
+export const DEFAULT_APPOINTMENT_MINUTES = 30;
+/** An appointment lasts 5 minutes to a day. */
+export const APPOINTMENT_MINUTES = { min: 5, max: 1440 } as const;
+
+/** A duration in whole minutes within APPOINTMENT_MINUTES; undefined for anything under the minimum or not a number. */
+export const appointmentMinutes = (value: unknown): number | undefined =>
+  Number(value) >= APPOINTMENT_MINUTES.min ? Math.min(APPOINTMENT_MINUTES.max, Math.trunc(Number(value))) : undefined;
+
+/** The slot interval: a multiple of 5 minutes, 5 to 240. */
+export function normalizeSlotMinutes(value: number): number {
+  const finite = Number.isFinite(value) ? value : DEFAULT_SLOT_MINUTES;
+  return Math.min(240, Math.max(5, Math.ceil(finite / 5) * 5));
+}
+
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -56,7 +72,7 @@ export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function readScheduleSettings(row: { data?: unknown } | null): ScheduleSettings {
   const s = ((row?.data ?? {}) as { schedule?: Partial<ScheduleSettings> }).schedule ?? {};
   return {
-    slotMinutes: Number(s.slotMinutes) >= 5 ? Number(s.slotMinutes) : 30,
+    slotMinutes: Number(s.slotMinutes) >= 5 ? Number(s.slotMinutes) : DEFAULT_SLOT_MINUTES,
     bufferMinutes: Number(s.bufferMinutes) >= 0 ? Math.min(120, Math.trunc(Number(s.bufferMinutes))) : 0,
     backToBack: ["off", "on", "only"].includes(String(s.backToBack)) ? (s.backToBack as ScheduleSettings["backToBack"]) : "on",
     durationMode: s.durationMode === "round" ? "round" : "exact",
@@ -183,7 +199,10 @@ export function staffDayHours(raw: unknown, fallback: DayHours): DayHours {
 }
 
 /** A service's duration, rounded up to the slot interval when the schedule says so. */
-export function roundedServiceDuration(duration: number, schedule: ScheduleSettings): number {
+export function roundedServiceDuration(
+  duration: number,
+  schedule: Pick<ScheduleSettings, "slotMinutes" | "durationMode">,
+): number {
   const safe = Math.max(5, Math.trunc(duration || schedule.slotMinutes));
   return schedule.durationMode === "round" ? Math.ceil(safe / schedule.slotMinutes) * schedule.slotMinutes : safe;
 }
@@ -194,8 +213,7 @@ export function staffServiceDuration(
   durationMinutes: number,
   overrides: Record<string, { durationMinutes?: number | null }> | undefined,
 ): number {
-  const override = Number(overrides?.[serviceId]?.durationMinutes);
-  return override >= 5 ? Math.min(1440, Math.trunc(override)) : durationMinutes;
+  return appointmentMinutes(overrides?.[serviceId]?.durationMinutes) ?? durationMinutes;
 }
 
 export function staffClosureApplies(rule: StaffClosureRule, date: string, staffId: string): boolean {

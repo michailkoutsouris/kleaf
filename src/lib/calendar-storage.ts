@@ -9,28 +9,13 @@ import type {
   CalendarEventRecord,
   CalendarSourceRecord,
 } from "@/lib/calendar-events";
+import { publicIdWith } from "@/shared/public-ids";
 
 function randomId(prefix: string) {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return `${prefix}-${crypto.randomUUID()}`;
   }
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-const PUBLIC_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-function createClientCalendarPublicId(prefix: string) {
-  const bytes = new Uint8Array(8);
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
-  }
-  return `${prefix}-${Array.from(bytes)
-    .map((byte) => PUBLIC_ID_ALPHABET[byte % PUBLIC_ID_ALPHABET.length])
-    .join("")}`;
 }
 
 const CALENDAR_RPC_QUERIES = ["calendar.listCalendarPageData", "activity.list"];
@@ -44,7 +29,7 @@ export async function saveCalendarEvent(values: CalendarEventFormValues) {
     repeatCount: _repeatCount,
     ...eventValues
   } = values;
-  const eventId = values.id ?? createClientCalendarPublicId("CAL");
+  const eventId = values.id ?? publicIdWith("CAL");
   const saved = await rpcMutation<CalendarEventRecord>(
     rpcApi.calendar.upsertCalendarEvent,
     {

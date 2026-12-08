@@ -58,6 +58,7 @@ import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 import { CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { MONEY_MAX } from "@/shared/currency";
 
 
 interface PurchaseOrderDialogProps {
@@ -586,7 +587,7 @@ const PurchaseOrderDialog = ({
                           <NumberInput
                             id={`${uid}-po-line-qty-${lineId}`}
                             min="1"
-                            max="99999999.99"
+                            max={MONEY_MAX}
                             step="1"
                             value={item.quantityOrdered}
                             onChange={(e) => handleItemChange(lineId, "quantityOrdered", Number(e.target.value))}
@@ -599,8 +600,6 @@ const PurchaseOrderDialog = ({
                             id={`${uid}-po-line-price-${lineId}`}
                             currencyCode={currency}
                             min="0"
-                            max="99999999.99"
-                            step="0.01"
                             value={item.unitPrice}
                             onChange={(e) => handleItemChange(lineId, "unitPrice", e.target.value)}
                             disabled={isReadOnly}
@@ -702,8 +701,6 @@ const PurchaseOrderDialog = ({
                   id={`${uid}-shippingCost`}
                   currencyCode={currency}
                   min="0"
-                  max="99999999.99"
-                  step="0.01"
                   value={shippingCost}
                   onChange={(e) => setShippingCost(e.target.value)}
                   disabled={isReadOnly}
@@ -716,8 +713,6 @@ const PurchaseOrderDialog = ({
                   id={`${uid}-discountAmount`}
                   currencyCode={currency}
                   min="0"
-                  max="99999999.99"
-                  step="0.01"
                   value={discountAmount}
                   onChange={(e) => setDiscountAmount(e.target.value)}
                   disabled={isReadOnly}

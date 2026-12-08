@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/data-table-content";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { roundMoney as roundAmount } from "@/shared/tax-engine";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -61,7 +62,6 @@ interface RegisterClosuresTableProps {
 /* ── Helpers ───────────────────────────────────────────────────────── */
 
 
-const roundAmount = (value: number) => Math.round(value * 100) / 100;
 
 const getExpectedCardBankSales = (
   totalSales: number,
@@ -184,8 +184,7 @@ const RegisterClosuresTable = ({
   const handleAcceptSuggestion = async (suggestion: ClosureSuggestion) => {
     setAcceptingDate(suggestion.date);
     try {
-      const closingCash =
-        Math.round((baseRegisterAmount + suggestion.cashSales) * 100) / 100;
+      const closingCash = roundAmount(baseRegisterAmount + suggestion.cashSales);
       await saveRegisterClosure({
         date: suggestion.date,
         openingCash: baseRegisterAmount,

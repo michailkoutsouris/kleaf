@@ -13,6 +13,7 @@ import {
   z,
 } from "./common";
 import { APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
+import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 
 const upsertServiceAppointment = z
   .object({
@@ -26,7 +27,7 @@ const upsertServiceAppointment = z
     customerName: shortText.optional().nullable(),
     customerPhone: z.string().max(64).optional().nullable(),
     customerEmail: z.string().max(320).optional().nullable(),
-    durationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
+    durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     totalPrice: z.number().finite().min(0).max(1_000_000_000).optional().nullable(),
     source: z.string().max(50).optional().nullable(),
     scheduledStart: dateString.min(1),
@@ -51,7 +52,7 @@ export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       staffId: idArg,
       serviceId: optionalIdArg,
-      durationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
+      durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
       from: calendarDate.optional().nullable(),
       to: calendarDate.optional().nullable(),
       excludeAppointmentId: optionalIdArg,

@@ -1,4 +1,5 @@
 import type { EventInput } from "@fullcalendar/core";
+import { DEFAULT_CALENDAR_COLOR } from "@/shared/calendar";
 
 export const CALENDAR_SOURCE_IDS = [
   "accommodation",
@@ -93,7 +94,7 @@ export type CalendarEventFormValues = {
 };
 
 // A hex value, not a token: it is stored on the calendar or event and fills a colour input.
-export const CUSTOM_CALENDAR_COLOR = "#64748b";
+export const CUSTOM_CALENDAR_COLOR = DEFAULT_CALENDAR_COLOR;
 
 export function getDefaultVisibleCalendarIds(calendars: CalendarSourceRecord[]) {
   return new Set(

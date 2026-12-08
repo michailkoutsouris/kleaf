@@ -26,8 +26,9 @@ import {
 import { HttpError } from "../session";
 import { readPricesIncludeTax } from "./settings";
 import type { LocalRpcHandler } from "./types";
+import { roundMoney } from "../../../src/shared/tax-engine";
 
-const money = (v: unknown): number => Math.round(Number(v) * 100) / 100;
+const money = (v: unknown): number => roundMoney(Number(v));
 
 // ── pure price resolution (exported for tests) ──────────────────────────────
 

@@ -602,8 +602,6 @@ const SupplierDialog = ({
                 id={`${uid}-creditLimit`}
                 currencyCode={currency}
                 min={0}
-                max="99999999.99"
-                step="0.01"
                 value={creditLimit}
                 onChange={(e) => setCreditLimit(e.target.value)}
                 placeholder={t("Enter credit limit")}

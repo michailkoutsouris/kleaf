@@ -1,3 +1,20 @@
+import {
+  APPOINTMENT_MINUTES,
+  DEFAULT_OPENING_HOURS,
+  TIME_RE,
+  normalizeSlotMinutes,
+  blockingStaffClosure,
+  roundedServiceDuration,
+  toMin,
+  type ScheduleSettings as SharedScheduleSettings,
+  type StaffClosureRule,
+} from "@/shared/schedule";
+
+// The window's side of the schedule: staff working hours and the schedule
+// view's helpers. The rules themselves (closures, durations, slots) are
+// src/shared/schedule.ts, the same code the local service runs.
+export { normalizeSlotMinutes };
+
 export type StaffWorkingDay = {
   enabled: boolean;
   start: string;
@@ -8,25 +25,13 @@ export type StaffWorkingDay = {
 
 export type StaffWorkingHours = Record<string, StaffWorkingDay>;
 
-export type BackToBackPolicy = "off" | "on" | "only";
-export type BookingDurationMode = "exact" | "round";
-export type BookingAnchorMode = "clock" | "open";
+export type BackToBackPolicy = SharedScheduleSettings["backToBack"];
+export type BookingDurationMode = SharedScheduleSettings["durationMode"];
+export type BookingAnchorMode = SharedScheduleSettings["anchorMode"];
 export type ScheduleInteractionMode = "locked" | "appointment" | "closure";
 
-export type StaffClosureRecurrence = "none" | "weekly" | "monthly";
-
-export type StaffClosureRule = {
-  id: string;
-  staffIds: string[];
-  dateFrom: string;
-  dateTo: string;
-  allDay: boolean;
-  start: string;
-  end: string;
-  recurrence: StaffClosureRecurrence;
-  weekdays?: number[];
-  label?: string;
-};
+export type StaffClosureRecurrence = StaffClosureRule["recurrence"];
+export type { StaffClosureRule };
 
 export type AppointmentTopicOverride = {
   durationMinutes?: number | null;
@@ -44,28 +49,11 @@ export function resolveAppointmentTopicForStaff<
     ...topic,
     durationMinutes:
       override?.durationMinutes != null
-        ? Math.max(5, Math.min(1440, Math.trunc(override.durationMinutes)))
+        ? Math.max(APPOINTMENT_MINUTES.min, Math.min(APPOINTMENT_MINUTES.max, Math.trunc(override.durationMinutes)))
         : topic.durationMinutes,
     price:
       override?.price != null ? Math.max(0, Number(override.price)) : topic.price,
   };
-}
-
-export function staffClosureMatchesDate(
-  rule: StaffClosureRule,
-  staffId: string,
-  date: string,
-): boolean {
-  if (!rule.staffIds.includes(staffId)) return false;
-  if (date < rule.dateFrom || date > rule.dateTo) return false;
-  if (rule.recurrence === "weekly") {
-    const weekday = new Date(`${date}T12:00:00`).getDay() || 7;
-    return (rule.weekdays ?? []).includes(weekday);
-  }
-  if (rule.recurrence === "monthly") {
-    return date.slice(8) === rule.dateFrom.slice(8);
-  }
-  return true;
 }
 
 /** Whether one of the staff member's closure rules keeps them off between two minutes of a date. */
@@ -76,12 +64,7 @@ export function staffClosureBlocks(
   startMinute: number,
   endMinute: number,
 ): boolean {
-  return (rules ?? []).some(
-    (rule) =>
-      staffClosureMatchesDate(rule, staffId, date) &&
-      (rule.allDay ||
-        (timeToMinutes(rule.start) < endMinute && timeToMinutes(rule.end) > startMinute)),
-  );
+  return blockingStaffClosure(rules ?? [], staffId, date, startMinute, endMinute) !== undefined;
 }
 
 export function isScheduleClosure(source?: string | null): boolean {
@@ -99,31 +82,20 @@ export function canMoveScheduleItem(
 }
 
 /** The internal schedule's rules (settings.getSettings → schedule). */
-export type ScheduleSettings = {
-  slotMinutes: number;
-  backToBack: BackToBackPolicy;
-  bufferMinutes: number;
-  durationMode: BookingDurationMode;
-  anchorMode: BookingAnchorMode;
-  staffClosures: StaffClosureRule[];
-};
+export type ScheduleSettings = Pick<
+  SharedScheduleSettings,
+  "slotMinutes" | "backToBack" | "bufferMinutes" | "durationMode" | "anchorMode" | "staffClosures"
+>;
 
-export const DEFAULT_STAFF_WORKING_HOURS: StaffWorkingHours = {
-  "1": { enabled: true, start: "09:00", end: "17:00" },
-  "2": { enabled: true, start: "09:00", end: "17:00" },
-  "3": { enabled: true, start: "09:00", end: "17:00" },
-  "4": { enabled: true, start: "09:00", end: "17:00" },
-  "5": { enabled: true, start: "09:00", end: "17:00" },
-  "6": { enabled: false, start: "09:00", end: "14:00" },
-  "7": { enabled: false, start: "09:00", end: "14:00" },
-};
+/** A new staff member's week: the business's default opening hours. */
+export const DEFAULT_STAFF_WORKING_HOURS: StaffWorkingHours = Object.fromEntries(
+  Object.entries(DEFAULT_OPENING_HOURS).map(([day, hours]) => [day, { enabled: hours.open, start: hours.from, end: hours.to }]),
+);
 
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** Minutes since midnight of an HH:MM time; 0 for a time that isn't one. */
 export function timeToMinutes(value: string): number {
-  if (!TIME_PATTERN.test(value)) return 0;
-  const [hours, minutes] = value.split(":").map(Number);
-  return hours * 60 + minutes;
+  return TIME_RE.test(value) ? toMin(value) : 0;
 }
 
 export function normalizeStaffWorkingHours(
@@ -132,16 +104,16 @@ export function normalizeStaffWorkingHours(
   const weekly = Object.fromEntries(
     Object.entries(DEFAULT_STAFF_WORKING_HOURS).map(([day, fallback]) => {
       const candidate = value?.[day];
-      const start = TIME_PATTERN.test(candidate?.start ?? "")
+      const start = TIME_RE.test(candidate?.start ?? "")
         ? candidate!.start
         : fallback.start;
-      const end = TIME_PATTERN.test(candidate?.end ?? "")
+      const end = TIME_RE.test(candidate?.end ?? "")
         ? candidate!.end
         : fallback.end;
-      const breakStart = TIME_PATTERN.test(candidate?.breakStart ?? "")
+      const breakStart = TIME_RE.test(candidate?.breakStart ?? "")
         ? candidate!.breakStart
         : null;
-      const breakEnd = TIME_PATTERN.test(candidate?.breakEnd ?? "")
+      const breakEnd = TIME_RE.test(candidate?.breakEnd ?? "")
         ? candidate!.breakEnd
         : null;
 
@@ -162,8 +134,8 @@ export function normalizeStaffWorkingHours(
       ([key, day]) =>
         /^date:\d{4}-\d{2}-\d{2}$/.test(key) &&
         Boolean(day) &&
-        TIME_PATTERN.test(day?.start ?? "") &&
-        TIME_PATTERN.test(day?.end ?? ""),
+        TIME_RE.test(day?.start ?? "") &&
+        TIME_RE.test(day?.end ?? ""),
     ),
   );
   return { ...weekly, ...overrides };
@@ -188,18 +160,10 @@ export function weeklyWorkingMinutes(hours: StaffWorkingHours): number {
   );
 }
 
-export function normalizeSlotMinutes(value: number): number {
-  const finite = Number.isFinite(value) ? value : 30;
-  return Math.min(240, Math.max(5, Math.ceil(finite / 5) * 5));
-}
-
 export function roundedDurationMinutes(
   duration: number,
   slotMinutes: number,
   mode: BookingDurationMode,
 ): number {
-  const safeDuration = Math.max(5, Math.trunc(duration || slotMinutes));
-  if (mode === "exact") return safeDuration;
-  const interval = normalizeSlotMinutes(slotMinutes);
-  return Math.ceil(safeDuration / interval) * interval;
+  return roundedServiceDuration(duration, { slotMinutes: normalizeSlotMinutes(slotMinutes), durationMode: mode });
 }

@@ -8,12 +8,12 @@ import { listRegisterClosures } from "./registerClosures";
 import { getSettings } from "./settings";
 import { listCoreSuppliers } from "./suppliers";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 
 type Expense = { amount: number; currency: string | null; paidAmount: number; status: string };
 type ClosureView = { id: string; date: string; cardSales: number; totalSales: number; closingCash: number; openingCash: number; createdAt: number; updatedAt: number | null };
 type DaySale = ReturnType<typeof mapSale>;
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** A register closure as the dashboard's day of takings. */
 function mapSale(c: ClosureView) {

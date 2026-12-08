@@ -29,6 +29,8 @@ import { importLocationMatcher, requireLocation, resolveRequiredLocation } from 
 import { requireTaxGroup } from "./settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
 import type { LocalRpcHandler as RpcHandler } from "./types";
+import { appointmentMinutes } from "../../../src/shared/schedule";
+import { roundMoney } from "../../../src/shared/tax-engine";
 
 type Product = typeof productsServices.$inferSelect;
 /** What a catalog item takes from its template: a starter template or one of the owner's own. */
@@ -54,7 +56,7 @@ const DEFAULT_UNIT = "pcs";
 const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : f;
+  return Number.isFinite(n) ? roundMoney(n) : f;
 };
 
 // shortcut: every business file offers the Greek starter catalog; once setup
@@ -260,9 +262,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
     isActive: args.isActive === undefined ? true : Boolean(args.isActive),
     isPotentialSale: args.isPotentialSale === undefined ? true : Boolean(args.isPotentialSale),
     appointmentDurationMinutes:
-      itemType === "service" && Number(args.appointmentDurationMinutes) >= 5
-        ? Math.min(1440, Math.trunc(Number(args.appointmentDurationMinutes)))
-        : null,
+      itemType === "service" ? (appointmentMinutes(args.appointmentDurationMinutes) ?? null) : null,
     bookableOnline: itemType === "service" && args.bookableOnline === true,
     isMadeInHouse: Boolean(args.isMadeInHouse),
     notes: toOptionalString(args.notes),

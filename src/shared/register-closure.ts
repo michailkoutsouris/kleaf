@@ -1,18 +1,18 @@
-// Pure client-side mirror of the register-closure warning arithmetic so the
-// dialog can predict, live, exactly which warnings a save will raise.
-//
-// KEEP IN SYNC with `buildRegisterClosureViews` in
-// `service/src/routes/registerClosures.ts` (the server is authoritative; the
-// worker does not import client modules — same pattern as geo.ts /
-// naceSectors.ts). The branch semantics matter:
+// A register closure's warnings: what the service lists with each closure and
+// what the closure dialog predicts live while the owner types. The branch
+// semantics matter:
 // - a date with a SINGLE closure keeps the per-closure checks (declared vs
 //   expected totals, drawer vs opening + EXPECTED cash sales);
 // - a date with MULTIPLE closures reconciles the DAY (aggregate declared
 //   totals vs the day's expected sales) while each drawer is checked against
-//   its OWN arithmetic (closing vs opening + its DECLARED cash) — sales carry
-//   no location, so org-wide expected cash would flag every register.
+//   its OWN arithmetic (closing vs opening + its DECLARED cash), as sales
+//   carry no location and org-wide expected cash would flag every register.
+import { roundMoney as r2 } from "./tax-engine";
 
 export const RECONCILIATION_EPSILON = 0.01;
+
+/** The cash a drawer opens with when the business has not set its own. */
+export const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
 export type ClosureWarningType =
   | "sales_total_mismatch"
@@ -40,8 +40,6 @@ export interface DeclaredClosure {
   totalSales: number;
   closingCash: number;
 }
-
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function computeClosureWarnings(
   declared: DeclaredClosure,

@@ -23,8 +23,8 @@ import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
-
-const DEFAULT_BASE_REGISTER_AMOUNT = 100;
+import { DEFAULT_BASE_REGISTER_AMOUNT } from "@/shared/register-closure";
+import { publicIdWith, type PublicIdPrefix } from "@/shared/public-ids";
 
 function createClientSyncId(prefix: string) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -33,21 +33,8 @@ function createClientSyncId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const PUBLIC_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-export function createClientPublicId(prefix: string) {
-  const bytes = new Uint8Array(8);
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
-  }
-  return `${prefix}-${Array.from(bytes)
-    .map((byte) => PUBLIC_ID_ALPHABET[byte % PUBLIC_ID_ALPHABET.length])
-    .join("")}`;
-}
+/** A new id for a record the window is about to save; the service treats it as an idempotency hint. */
+export const createClientPublicId = (prefix: PublicIdPrefix) => publicIdWith(prefix);
 
 const ORGANIZATION_SETTINGS_RECORD_ID = "organization";
 

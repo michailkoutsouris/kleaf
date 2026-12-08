@@ -3,8 +3,9 @@ import * as z from "zod";
 import { businessCountryAlpha2 } from "./business-countries";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
-import { normalizeCurrencyCode } from "../shared/currency";
+import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
 import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
+import { APPOINTMENT_MINUTES } from "../shared/schedule";
 import {
   isPhonePrefixOnly,
   normalizePhoneToE164,
@@ -292,11 +293,11 @@ export const billSchema = z
     amount: z
       .number()
       .min(0.01, "Amount must be greater than 0")
-      .max(999999.99, "Amount too large"),
+      .max(MONEY_MAX, "Amount too large"),
     paidAmount: z
       .number()
       .min(0, "Paid amount cannot be negative")
-      .max(999999.99, "Paid amount too large"),
+      .max(MONEY_MAX, "Paid amount too large"),
     status: billStatusSchema,
   })
   .refine(
@@ -427,13 +428,13 @@ const bookingObjectSchema = z.object({
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
   num_nights: z.number().int().min(1).max(3650),
   num_guests: z.number().int().min(1).max(100),
-  total_price: z.number().min(0).max(99999999.99),
+  total_price: z.number().min(0).max(MONEY_MAX),
   currency: currencyCodeSchema,
-  tourist_tax: z.number().min(0).max(99999999.99),
-  guest_service_fee: z.number().min(0).max(99999999.99).optional(),
-  host_service_fee: z.number().min(0).max(99999999.99).optional(),
-  gross_revenue: z.number().min(0).max(99999999.99).optional(),
-  net_amount: z.number().min(0).max(99999999.99).optional(),
+  tourist_tax: z.number().min(0).max(MONEY_MAX),
+  guest_service_fee: z.number().min(0).max(MONEY_MAX).optional(),
+  host_service_fee: z.number().min(0).max(MONEY_MAX).optional(),
+  gross_revenue: z.number().min(0).max(MONEY_MAX).optional(),
+  net_amount: z.number().min(0).max(MONEY_MAX).optional(),
 });
 
 function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
@@ -499,7 +500,7 @@ type InventoryItemSupplierInput = {
 const inventoryItemSupplierSchema = z.object({
   supplierId: z.string().min(1),
   supplierSku: z.string().max(100).trim().optional(),
-  costPrice: z.number().min(0).max(99999999.99).optional(),
+  costPrice: z.number().min(0).max(MONEY_MAX).optional(),
   leadTimeDays: z.number().int().min(0).max(3650).optional(),
   minimumOrderQty: z.number().int().min(1).max(999999).optional(),
   isPreferred: z.boolean().optional(),
@@ -516,13 +517,13 @@ export const inventoryItemSchema = z.object({
   location: z.string().max(255).trim().optional(),
   weightKg: z.number().min(0).max(100000).optional(),
   notes: z.string().max(2000).trim().optional(),
-  costPrice: z.number().min(0).max(99999999.99),
-  sellingPrice: z.number().min(0).max(99999999.99).optional(),
-  wholesalePrice: z.number().min(0).max(99999999.99).optional(),
-  currentStock: z.number().min(0).max(99999999.99),
-  minimumStock: z.number().min(0).max(99999999.99),
-  reorderPoint: z.number().min(0).max(99999999.99),
-  reorderQuantity: z.number().min(1).max(99999999.99),
+  costPrice: z.number().min(0).max(MONEY_MAX),
+  sellingPrice: z.number().min(0).max(MONEY_MAX).optional(),
+  wholesalePrice: z.number().min(0).max(MONEY_MAX).optional(),
+  currentStock: z.number().min(0).max(MONEY_MAX),
+  minimumStock: z.number().min(0).max(MONEY_MAX),
+  reorderPoint: z.number().min(0).max(MONEY_MAX),
+  reorderQuantity: z.number().min(1).max(MONEY_MAX),
   trackStock: z.boolean(),
   allowNegativeStock: z.boolean(),
   primarySupplierId: z.string().min(1).optional(),
@@ -550,8 +551,8 @@ export const purchaseOrderSchema = z.object({
     .string()
     .optional()
     .refine((val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  shippingCost: z.number().min(0).max(99999999.99),
-  discountAmount: z.number().min(0).max(99999999.99),
+  shippingCost: z.number().min(0).max(MONEY_MAX),
+  discountAmount: z.number().min(0).max(MONEY_MAX),
   currency: currencyCodeSchema,
   paymentMethod: z.string().max(50).trim().optional(),
   paymentStatus: purchaseOrderPaymentStatusSchema,
@@ -563,8 +564,8 @@ export const purchaseOrderSchema = z.object({
       z.object({
         itemId: z.string().min(1),
         description: z.string().max(500).trim().optional(),
-        quantityOrdered: z.number().min(0.0001).max(99999999.99),
-        unitPrice: z.number().min(0).max(99999999.99),
+        quantityOrdered: z.number().min(0.0001).max(MONEY_MAX),
+        unitPrice: z.number().min(0).max(MONEY_MAX),
         discountPercent: z.number().min(0).max(100),
         taxGroupId: z.string().max(64).optional(),
         notes: z.string().max(500).trim().optional(),
@@ -590,7 +591,7 @@ export const purchaseOrderReceiptSchema = z.object({
     .array(
       z.object({
         orderItemId: z.string().min(1),
-        quantityReceived: z.number().min(0.0001).max(99999999.99),
+        quantityReceived: z.number().min(0.0001).max(MONEY_MAX),
         notes: z.string().max(500).trim().optional(),
       })
     )
@@ -654,7 +655,7 @@ export const inventorySupplierProfileSchema = z.object({
   country: optionalCountrySchema,
   paymentTerms: inventorySupplierPaymentTermsSchema,
   paymentMethod: inventorySupplierPaymentMethodSchema,
-  creditLimit: z.number().min(0).max(99999999.99).optional(),
+  creditLimit: z.number().min(0).max(MONEY_MAX).optional(),
   // None named: the supplier takes the business currency, if the file has one yet.
   currency: currencyCodeSchema.optional(),
   bankName: z.string().max(200).trim().optional(),
@@ -731,9 +732,9 @@ export const customerSaleSchema = z.object({
       z
         .object({
           catalogItemId: z.string().min(1),
-          quantity: z.number().min(0.0001).max(99999999.99),
-          unitPrice: z.number().min(0.0001).max(99999999.99),
-          discountAmount: z.number().min(0).max(99999999.99),
+          quantity: z.number().min(0.0001).max(MONEY_MAX),
+          unitPrice: z.number().min(0.0001).max(MONEY_MAX),
+          discountAmount: z.number().min(0).max(MONEY_MAX),
           taxGroupId: z.string().max(64).optional(),
           notes: z.string().max(500).trim().optional(),
         })
@@ -757,7 +758,7 @@ export const catalogItemSchema = z.object({
   defaultPrice: z
     .number()
     .min(0, "Default price cannot be negative")
-    .max(999999.99, "Default price too large"),
+    .max(MONEY_MAX, "Default price too large"),
   vatRate: z
     .number()
     .min(0, "VAT rate cannot be negative")
@@ -919,7 +920,7 @@ const requiredMoneyString = (options?: { min?: number; max?: number }) =>
     z
       .number({ invalid_type_error: "Amount is required" })
       .min(options?.min ?? 0, "Amount cannot be negative")
-      .max(options?.max ?? 99999999.99, "Amount too large"),
+      .max(options?.max ?? MONEY_MAX, "Amount too large"),
   );
 
 const optionalMoneyString = (options?: { min?: number; max?: number }) =>
@@ -938,7 +939,7 @@ const optionalMoneyString = (options?: { min?: number; max?: number }) =>
     z
       .number()
       .min(options?.min ?? 0, "Amount cannot be negative")
-      .max(options?.max ?? 99999999.99, "Amount too large")
+      .max(options?.max ?? MONEY_MAX, "Amount too large")
       .optional(),
   );
 
@@ -1007,7 +1008,7 @@ export const stockAdjustmentSchema = z.object({
     z
       .number({ invalid_type_error: "Please enter a valid quantity" })
       .positive("Please enter a valid quantity")
-      .max(99999999.99, "Quantity too large"),
+      .max(MONEY_MAX, "Quantity too large"),
   ),
   movementType: z.enum([
     "in",
@@ -1199,15 +1200,15 @@ const repairOrderItemSchema = z
     quantity: z
       .number({ invalid_type_error: "Quantity is required" })
       .min(0.0001, "Quantity must be greater than 0")
-      .max(99999999.99, "Quantity is too large"),
+      .max(MONEY_MAX, "Quantity is too large"),
     unitPrice: z
       .number({ invalid_type_error: "Unit price is required" })
       .min(0, "Unit price cannot be negative")
-      .max(99999999.99, "Unit price is too large"),
+      .max(MONEY_MAX, "Unit price is too large"),
     discountAmount: z
       .number()
       .min(0, "Discount cannot be negative")
-      .max(99999999.99, "Discount is too large")
+      .max(MONEY_MAX, "Discount is too large")
       .optional(),
     taxGroupId: z.string().max(64).optional(),
     notes: z.string().max(500).trim().optional(),
@@ -1265,7 +1266,7 @@ export const repairOrderSchema = z.object({
   discountAmount: z
     .number()
     .min(0, "Discount cannot be negative")
-    .max(99999999.99, "Discount is too large")
+    .max(MONEY_MAX, "Discount is too large")
     .optional(),
   notes: z.string().max(2000).trim().optional(),
   items: z.array(repairOrderItemSchema).max(200).optional(),
@@ -1282,8 +1283,8 @@ export const serviceAppointmentSchema = z
     customerEmail: z.string().email().max(320).trim().optional().or(z.literal("")),
     personnelId: z.string().min(1).optional().nullable(),
     serviceId: z.string().min(1).optional().nullable(),
-    durationMinutes: z.number().int().min(5).max(1440).optional(),
-    totalPrice: z.number().min(0).max(99999999.99).optional(),
+    durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional(),
+    totalPrice: z.number().min(0).max(MONEY_MAX).optional(),
     scheduledStart: z
       .string()
       .min(1, "Start time is required")
@@ -1326,7 +1327,7 @@ export const vehicleSalesListingSchema = z.object({
   acquisitionCost: z
     .number()
     .min(0, "Cost cannot be negative")
-    .max(99999999.99, "Cost is too large")
+    .max(MONEY_MAX, "Cost is too large")
     .optional(),
   acquisitionDate: z
     .string()
@@ -1343,12 +1344,12 @@ export const vehicleSalesListingSchema = z.object({
   askingPrice: z
     .number()
     .min(0, "Price cannot be negative")
-    .max(99999999.99, "Price is too large")
+    .max(MONEY_MAX, "Price is too large")
     .optional(),
   minimumPrice: z
     .number()
     .min(0, "Price cannot be negative")
-    .max(99999999.99, "Price is too large")
+    .max(MONEY_MAX, "Price is too large")
     .optional(),
   listingStatus: z.enum(LISTING_STATUSES.values, {
     errorMap: () => ({ message: "Invalid listing status" }),
@@ -1365,7 +1366,7 @@ export const vehicleSalesListingMarkSoldSchema = z.object({
   soldPrice: z
     .number({ invalid_type_error: "Sold price is required" })
     .min(0, "Sold price cannot be negative")
-    .max(99999999.99, "Sold price is too large"),
+    .max(MONEY_MAX, "Sold price is too large"),
   soldAt: z
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
@@ -1402,11 +1403,11 @@ export const rentalAgreementSchema = z
     dailyRate: z
       .number({ invalid_type_error: "Daily rate is required" })
       .min(0, "Daily rate cannot be negative")
-      .max(99999999.99, "Daily rate is too large"),
+      .max(MONEY_MAX, "Daily rate is too large"),
     depositAmount: z
       .number()
       .min(0, "Deposit cannot be negative")
-      .max(99999999.99, "Deposit is too large")
+      .max(MONEY_MAX, "Deposit is too large")
       .optional(),
     paymentStatus: z.enum(RENTAL_PAYMENT_STATUSES.values, {
       errorMap: () => ({ message: "Invalid payment status" }),
@@ -1449,7 +1450,7 @@ export const rentalAgreementCloseSchema = z
     finalAmount: z
       .number()
       .min(0, "Amount cannot be negative")
-      .max(99999999.99, "Amount is too large")
+      .max(MONEY_MAX, "Amount is too large")
       .optional(),
     damageNotes: z.string().max(2000).trim().optional(),
   });
@@ -1499,7 +1500,7 @@ export const personnelSchema = z
       ),
     weeklyHours: z.number().min(0).max(168).optional(),
     payType: z.enum(PERSONNEL_PAY_TYPES.values).optional(),
-    salaryAmount: z.number().min(0).max(99999999.99).optional(),
+    salaryAmount: z.number().min(0).max(MONEY_MAX).optional(),
     hourlyRate: z.number().min(0).max(999999.99).optional(),
     email: z.string().email("Invalid email").max(255).trim().optional(),
     phone: z.string().max(40).trim().optional(),

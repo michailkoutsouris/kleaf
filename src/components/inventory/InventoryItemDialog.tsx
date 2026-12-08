@@ -66,6 +66,8 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { Figure } from "@/components/ui/figure";
+import { MONEY_MAX } from "@/shared/currency";
+import { profitMargin } from "@/shared/margin";
 
 interface InventoryItemDialogProps {
   open: boolean;
@@ -551,10 +553,7 @@ const InventoryItemDialog = ({
     locationPicker.quickAdd,
   ];
 
-  const margin =
-    costPrice && sellingPrice && parseFloat(costPrice) > 0
-      ? ((parseFloat(sellingPrice) - parseFloat(costPrice)) / parseFloat(costPrice)) * 100
-      : null;
+  const margin = profitMargin(parseFloat(sellingPrice), parseFloat(costPrice));
 
   return (
     <FormDialogShell showsMoney fields={fields}
@@ -670,8 +669,6 @@ const InventoryItemDialog = ({
                 id={`${uid}-costPrice`}
                 currencyCode={organizationCurrency}
                 min="0"
-                max="99999999.99"
-                step="0.01"
                 value={costPrice}
                 onChange={(e) => {
                   setCostPrice(e.target.value);
@@ -692,8 +689,6 @@ const InventoryItemDialog = ({
                 id={`${uid}-sellingPrice`}
                 currencyCode={organizationCurrency}
                 min="0"
-                max="99999999.99"
-                step="0.01"
                 value={sellingPrice}
                 onChange={(e) => {
                   setSellingPrice(e.target.value);
@@ -725,8 +720,6 @@ const InventoryItemDialog = ({
                 id={`${uid}-wholesalePrice`}
                 currencyCode={organizationCurrency}
                 min="0"
-                max="99999999.99"
-                step="0.01"
                 value={wholesalePrice}
                 onChange={(e) => setWholesalePrice(e.target.value)}
               />
@@ -771,7 +764,7 @@ const InventoryItemDialog = ({
                 <NumberInput
                   id={`${uid}-currentStock`}
                   min="0"
-                  max="99999999.99"
+                  max={MONEY_MAX}
                   step="0.01"
                   value={currentStock}
                   onChange={(e) => setCurrentStock(e.target.value)}
@@ -784,7 +777,7 @@ const InventoryItemDialog = ({
               <NumberInput
                 id={`${uid}-minimumStock`}
                 min="0"
-                max="99999999.99"
+                max={MONEY_MAX}
                 step="0.01"
                 value={minimumStock}
                 onChange={(e) => setMinimumStock(e.target.value)}
@@ -796,7 +789,7 @@ const InventoryItemDialog = ({
               <NumberInput
                 id={`${uid}-reorderPoint`}
                 min="0"
-                max="99999999.99"
+                max={MONEY_MAX}
                 step="0.01"
                 value={reorderPoint}
                 onChange={(e) => setReorderPoint(e.target.value)}
@@ -808,7 +801,7 @@ const InventoryItemDialog = ({
               <NumberInput
                 id={`${uid}-reorderQuantity`}
                 min="1"
-                max="99999999.99"
+                max={MONEY_MAX}
                 step="1"
                 value={reorderQuantity}
                 onChange={(e) => setReorderQuantity(e.target.value)}

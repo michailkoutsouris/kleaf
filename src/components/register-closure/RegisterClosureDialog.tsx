@@ -26,13 +26,14 @@ import { saveRegisterClosure } from "@/lib/storage";
 import {
   computeClosureWarnings,
   type ExpectedDaySales,
-} from "@/lib/register-closure-reconciliation";
+} from "@/shared/register-closure";
 import {
   getFirstErrorMessage,
   registerClosureSchema,
   type RegisterClosureInput,
 } from "@/lib/validation";
 import { Figure } from "@/components/ui/figure";
+import { roundMoney as r2 } from "@/shared/tax-engine";
 
 export interface RegisterClosureRecord {
   id: string;
@@ -113,8 +114,6 @@ const NO_EXPECTED: ExpectedDaySales = {
   cashSales: 0,
   cardSales: 0,
 };
-
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 const RegisterClosureDialog = ({
   open,

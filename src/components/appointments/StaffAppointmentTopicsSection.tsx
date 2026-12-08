@@ -18,6 +18,7 @@ import {
 } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CheckboxRow, toggleId } from "@/components/ui/list";
+import { APPOINTMENT_MINUTES } from "@/shared/schedule";
 
 type Props = {
   personnel: Personnel[];
@@ -88,7 +89,7 @@ export function StaffAppointmentTopicsSection({
             durationMinutes:
               value.durationMinutes == null
                 ? null
-                : Math.max(5, Math.min(1440, Math.trunc(value.durationMinutes))),
+                : Math.max(APPOINTMENT_MINUTES.min, Math.min(APPOINTMENT_MINUTES.max, Math.trunc(value.durationMinutes))),
             price:
               value.price == null ? null : Math.max(0, Number(value.price)),
           },
@@ -181,8 +182,8 @@ export function StaffAppointmentTopicsSection({
                         }
                       />
                       <NumberInput
-                        min={5}
-                        max={1440}
+                        min={APPOINTMENT_MINUTES.min}
+                        max={APPOINTMENT_MINUTES.max}
                         step={5}
                         disabled={!selected}
                         value={override.durationMinutes ?? ""}

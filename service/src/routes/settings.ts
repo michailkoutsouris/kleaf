@@ -10,7 +10,7 @@ import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import type { CountryPreset } from "../../../src/shared/country-presets";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { DEFAULT_OPENING_HOURS, TIME_RE, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../lib/schedule";
+import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../../../src/shared/schedule";
 import { RpcError } from "../lib/rpc-error";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -26,8 +26,7 @@ import {
 import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
-
-const DEFAULT_BASE_REGISTER_AMOUNT = 100;
+import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 
 async function findForOrg(db: Db, organizationId: string) {
   const rows = await db.select().from(settings).where(eq(settings.organizationId, organizationId)).limit(1);
@@ -392,7 +391,7 @@ const updateScheduleSettings: RpcHandler = async (ctx) => {
       };
     }
     return {
-      slotMinutes: args.slotMinutes ? Math.min(240, Math.max(5, Math.ceil(Number(args.slotMinutes) / 5) * 5)) : current.slotMinutes,
+      slotMinutes: args.slotMinutes ? normalizeSlotMinutes(Number(args.slotMinutes)) : current.slotMinutes,
       bufferMinutes: args.bufferMinutes == null ? current.bufferMinutes : Math.min(120, Math.max(0, Math.trunc(Number(args.bufferMinutes)))),
       backToBack: args.backToBack ?? current.backToBack,
       durationMode: args.durationMode ?? current.durationMode,

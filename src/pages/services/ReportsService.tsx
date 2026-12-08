@@ -47,6 +47,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { roundMoney } from "@/shared/tax-engine";
 
 type ReportsPageMetrics = {
   customersWithSales: number;
@@ -157,7 +158,7 @@ const SalesService = () => {
       .map(([date, total]) => ({
         date,
         label: date.slice(8, 10) + "/" + date.slice(5, 7),
-        total: Math.round(total * 100) / 100,
+        total: roundMoney(total),
       }));
   }, [sales, vatQuarter, vatYear]);
 

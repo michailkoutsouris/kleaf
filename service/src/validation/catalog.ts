@@ -15,6 +15,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
+import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 
 const itemType = z.enum(["product", "service", "bundle"]);
 
@@ -47,7 +48,7 @@ const upsertCatalogItem = z
     unitLabel: shortText.optional().nullable(),
     isActive: z.boolean().optional().nullable(),
     isPotentialSale: z.boolean().optional().nullable(),
-    appointmentDurationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
+    appointmentDurationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     bookableOnline: z.boolean().optional().nullable(),
     isMadeInHouse: z.boolean().optional().nullable(),
     notes: mediumText.optional().nullable(),

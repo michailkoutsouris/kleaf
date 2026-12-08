@@ -33,6 +33,7 @@ import {
 } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { Figure } from "@/components/ui/figure";
+import { isLowMargin, profitMargin } from "@/shared/margin";
 
 /** A component's cost with its waste, as the local service computes it (productCatalogLinks.ts). */
 export const componentCost = (component: Pick<ProductInventoryComponent, "quantityRequired" | "unitCost" | "wastePercent">) =>
@@ -175,13 +176,7 @@ const ProductComponentsManager = ({
     }
   };
 
-  // Calculate profit margin
-  const profitMargin = useMemo(() => {
-    if (totalComponentCost <= 0 || product.defaultPrice <= 0) return 0;
-    return (
-      ((product.defaultPrice - totalComponentCost) / product.defaultPrice) * 100
-    );
-  }, [product.defaultPrice, totalComponentCost]);
+  const margin = profitMargin(product.defaultPrice, totalComponentCost) ?? 0;
 
   if (isLoading) {
     return (
@@ -328,10 +323,10 @@ const ProductComponentsManager = ({
                   label: t("Profit Margin"),
                   value: (
                     <>
-                      {profitMargin < 20 && profitMargin >= 0 && (
+                      {isLowMargin(margin) && (
                         <Badge tone="warning">{t("Low margin")}</Badge>
                       )}
-                      <Figure negative={profitMargin < 0}>{profitMargin.toFixed(1)}%</Figure>
+                      <Figure negative={margin < 0}>{margin.toFixed(1)}%</Figure>
                     </>
                   ),
                 },

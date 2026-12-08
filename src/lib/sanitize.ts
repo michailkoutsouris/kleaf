@@ -1,3 +1,5 @@
+import { roundMoney } from "@/shared/tax-engine";
+
 /**
  * Input sanitization utilities to prevent injection attacks and data corruption
  */
@@ -35,7 +37,7 @@ export const sanitizeText = (
 export const sanitizeNumber = (input: string | number): number => {
   const num = Number(input);
   if (isNaN(num)) return 0;
-  return Math.round(num * 100) / 100; // Round to 2 decimal places
+  return Number.isFinite(num) ? roundMoney(num) : num;
 };
 
 /**

@@ -1,13 +1,12 @@
-// Mirrors the fixtures in service/tests/local/register-closures.test.ts so this
-// client-side port of `buildRegisterClosureViews` cannot drift from the
-// server's warning semantics.
+// The warning rules on their own; service/tests/local/register-closures.test.ts
+// covers them through the service's closure list.
 import { describe, expect, it } from "vitest";
 
 import {
   computeClosureWarnings,
   type DeclaredClosure,
   type ExpectedDaySales,
-} from "./register-closure-reconciliation";
+} from "./register-closure";
 
 const day: ExpectedDaySales = {
   totalSales: 100,

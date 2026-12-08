@@ -1,61 +1,17 @@
-// Port of convex/lib/publicIds.ts — stable client-facing IDs (CUS-XXXXXXXX, …).
-const PUBLIC_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-const PUBLIC_ID_SUFFIX_LENGTH = 8;
+// The service's side of public ids: drawing a collision-free one for a table,
+// and seeding the draw for the sample business file. The shape, the prefixes
+// and the normalizers are src/shared/public-ids.ts, which the window uses too.
+import { PUBLIC_ID_PREFIXES, publicIdWith, type PublicIdTableName } from "../../../src/shared/public-ids";
+
+export {
+  PUBLIC_ID_PATTERN,
+  PUBLIC_ID_PREFIXES,
+  normalizePublicId,
+  safeNormalizePublicId,
+  type PublicIdTableName,
+} from "../../../src/shared/public-ids";
+
 const MAX_PUBLIC_ID_ATTEMPTS = 32;
-
-export const PUBLIC_ID_PATTERN = /^[A-Z]{3}-[A-Z0-9]{8}$/;
-
-export const PUBLIC_ID_PREFIXES = {
-  productServiceTemplates: "TPL",
-  productsServices: "PSV",
-  productInventoryComponents: "CMP",
-  productServiceSuppliers: "PSS",
-  productServiceBundleComponents: "PBC",
-  customers: "CUS",
-  personnel: "PER",
-  customerSales: "SAL",
-  customerSaleItems: "SLI",
-  customerSaleItemStockImpacts: "SSI",
-  invoices: "INV",
-  fiscalDocuments: "FDC",
-  inventorySuppliers: "SUP",
-  inventorySupplierContacts: "SPC",
-  inventoryCategories: "CTG",
-  inventoryItems: "ITM",
-  inventoryItemSuppliers: "IAS",
-  inventoryStockMovements: "MOV",
-  purchaseOrders: "POR",
-  recurringExpenses: "REX",
-  purchaseOrderItems: "POI",
-  purchaseOrderReceipts: "RCT",
-  purchaseOrderReceiptItems: "RCI",
-  bookings: "BKG",
-  registerClosures: "RCL",
-  platformCredentials: "PLC",
-  vehicles: "VEH",
-  repairOrders: "ROR",
-  repairOrderItems: "ROI",
-  serviceAppointments: "APT",
-  vehicleSalesListings: "VSL",
-  rentalAgreements: "RNT",
-  calendarSources: "CLS",
-  calendarEvents: "CAL",
-  savedReports: "RPT",
-  locations: "LOC",
-  vehicleCheckIns: "VCI",
-  quotes: "QUO",
-  quoteItems: "QUI",
-  priceLists: "PLS",
-  priceListItems: "PLI",
-  inventorySerials: "SER",
-  inventoryLots: "LTN",
-  workShifts: "WSH",
-  leads: "LED",
-  leadActivities: "LDA",
-  agentGrants: "AGT",
-} as const;
-
-export type PublicIdTableName = keyof typeof PUBLIC_ID_PREFIXES;
 
 let fillRandom = (bytes: Uint8Array) => crypto.getRandomValues(bytes);
 
@@ -70,33 +26,8 @@ export function drawPublicIdsFrom(next: () => number) {
   return () => void (fillRandom = previous);
 }
 
-function randomSuffix() {
-  const bytes = fillRandom(new Uint8Array(PUBLIC_ID_SUFFIX_LENGTH));
-  let suffix = "";
-  for (const byte of bytes) {
-    suffix += PUBLIC_ID_ALPHABET[byte % PUBLIC_ID_ALPHABET.length];
-  }
-  return suffix;
-}
-
-export function normalizePublicId(value: string) {
-  const normalized = value.trim().toUpperCase();
-  if (!PUBLIC_ID_PATTERN.test(normalized)) {
-    throw new Error("Invalid public ID");
-  }
-  return normalized;
-}
-
-// Non-throwing variant: returns null for missing/malformed ids so lookups can
-// resolve to "not found" (404) instead of crashing with a 500.
-export function safeNormalizePublicId(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().toUpperCase();
-  return PUBLIC_ID_PATTERN.test(normalized) ? normalized : null;
-}
-
 export function generatePublicIdCandidate(tableName: PublicIdTableName) {
-  return `${PUBLIC_ID_PREFIXES[tableName]}-${randomSuffix()}`;
+  return publicIdWith(PUBLIC_ID_PREFIXES[tableName], (bytes) => fillRandom(bytes));
 }
 
 /**

@@ -23,12 +23,13 @@ import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTax
 import { addSaleToCustomer } from "./customerSales";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 import { getActive, vehicleHeadline } from "./vehicleSalesListings";
+import { roundMoney as round } from "../../../src/shared/tax-engine";
+import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 
 export type Rental = typeof rentalAgreements.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-const round = (v: number) => Math.round(v * 100) / 100;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table).where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
@@ -36,10 +37,14 @@ const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
 const alloc = (db: Db, table: any, name: any, orgId: string) => allocatePublicId(name, (c) => existsPublicId(db, table, orgId, c));
 const buildResponse = (r: Rental) => ({ ...r, id: r.publicId });
 
+/** A wall-clock date or date-time as if it were UTC, so a day is always 24 hours (no daylight-saving change in between). */
+const wallClockMs = (value: string) =>
+  zonedDateTimeToUtc(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00` : value, "UTC")?.getTime() ?? Number.NaN;
+
 /** Days between pickup and return, rounded up; at least 1. */
 export function dayCount(pickup: string, expectedReturn: string) {
-  const start = new Date(pickup).getTime();
-  const end = new Date(expectedReturn).getTime();
+  const start = wallClockMs(pickup);
+  const end = wallClockMs(expectedReturn);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 1;
   return Math.max(1, Math.ceil((end - start) / (24 * 60 * 60 * 1000)));
 }

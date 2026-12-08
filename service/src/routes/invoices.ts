@@ -39,6 +39,7 @@ import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrde
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
 import { getActive, getListing, sellListing, vehicleHeadline } from "./vehicleSalesListings";
+import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 
 export type Language = DocumentLanguage;
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
@@ -67,7 +68,7 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
   };
 }
 
-export const roundMoney = (v: number) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 0);
+const roundMoney = (v: number) => (Number.isFinite(v) ? roundCents(v) : 0);
 export const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
 export const normalizeDate = (v: string | undefined, today: string) => { const n = opt(v); return n ? n.split("T")[0] || n : today; };

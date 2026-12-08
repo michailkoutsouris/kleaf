@@ -820,7 +820,7 @@ through the native save dialog. Tests: `service/tests/local/calendar.test.ts`,
 `crm.test.ts`, `desktop/e2e/calendar-crm.spec.ts`.
 
 **Appointments on the internal schedule** (`routes/serviceAppointments.ts`,
-`lib/schedule.ts`). There is no public booking page: the owner books customers
+`src/shared/schedule.ts`, which the schedule view uses too). There is no public booking page: the owner books customers
 (APT-) into staff members' free slots. `serviceAppointments.getAvailableSlots`
 (`{ staffId, serviceId?, durationMinutes?, from?, to? }`, business dates)
 runs the slot engine: the staff member's working hours (the schedule's opening
@@ -1532,11 +1532,16 @@ The Sales page's component file is confusingly named `ReportsService.tsx`.
 
 `src/shared` is the code the window and the local service both run: dates in
 the business time zone, countries and phones, NACE sections, tax, currencies,
-document wording and the enum definitions and status machines. It is pure: it
-imports nothing from the window (`@/…`), React or the service (ESLint enforces
-it), so the service imports it by relative path and esbuild bundles it. A rule
-both sides need lives here once; never a service copy plus a window copy kept
-in step by a parity test.
+document wording, the enum definitions and status machines, the schedule
+rules, register-closure warnings, public ids (`public-ids.ts`: alphabet,
+prefixes, normalizers), money rounding (`roundMoney` in `tax-engine.ts`, the
+one two-decimal rounder) and the shared limits (`MONEY_MAX` in `currency.ts`,
+which `MoneyInput` applies by default; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
+`LOW_MARGIN_PERCENT` and `profitMargin` in `margin.ts`, a percent of the
+price). It is pure: it imports nothing from the window (`@/…`), React or the
+service (ESLint enforces it), so the service imports it by relative path and
+esbuild bundles it. A rule both sides need lives here once; never a service
+copy plus a window copy kept in step by a parity test.
 
 ## Country / phone normalization
 

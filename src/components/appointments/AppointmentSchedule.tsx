@@ -38,6 +38,7 @@ import {
   type ServiceAppointmentRecord,
 } from "@/lib/appointments-storage";
 import { cn } from "@/lib/utils";
+import { readScheduleSettings } from "@/shared/schedule";
 
 type ScheduleView = "day" | "week" | "list";
 
@@ -126,11 +127,13 @@ const COMPACT_EVENT_HEIGHT = 40;
 const DRAG_THRESHOLD_PX = 5;
 const DEFAULT_START = 8 * 60;
 const DEFAULT_END = 18 * 60;
+// Until the settings load, the service's own defaults (back-to-back on, 30-minute slots).
+const SERVICE_DEFAULTS = readScheduleSettings(null);
 const DEFAULT_BOOKING_POLICY: SchedulePolicy = {
-  slotMinutes: 30,
-  backToBack: "off",
-  bufferMinutes: 0,
-  anchorMode: "clock",
+  slotMinutes: SERVICE_DEFAULTS.slotMinutes,
+  backToBack: SERVICE_DEFAULTS.backToBack,
+  bufferMinutes: SERVICE_DEFAULTS.bufferMinutes,
+  anchorMode: SERVICE_DEFAULTS.anchorMode,
   staffClosures: [],
 };
 

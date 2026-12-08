@@ -115,8 +115,6 @@ export function SupplierLinkCard({
             id={`${uid}-cost`}
             currencyCode={currencyCode}
             min="0"
-            max="99999999.99"
-            step="0.01"
             value={link.costPrice || ""}
             onChange={(event) => onChange({ costPrice: numberOrUndefined(event.target.value, parseFloat) })}
             onBlur={commit}

@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
+import { RECONCILIATION_EPSILON } from "@/shared/register-closure";
 
 /* ── Reconciliation primitives ─────────────────────────────────────────
    THE declared / expected / variance vocabulary. Anything that compares a
@@ -14,7 +15,6 @@ import { Figure } from "@/components/ui/figure";
    place. Consumers: RegisterClosureDialog (inline hints under inputs)
    and RegisterClosureWarningDialog (read-only triples). */
 
-const EPSILON = 0.005;
 
 const formatAmount = (value: number, currencyCode?: string | null) =>
   formatMoney(value, currencyCode, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -32,7 +32,7 @@ function VarianceText({
   currencyCode?: string | null;
   className?: string;
 }) {
-  const balanced = Math.abs(variance) < EPSILON;
+  const balanced = Math.abs(variance) < RECONCILIATION_EPSILON;
   return (
     <span
       className={cn(
@@ -56,7 +56,7 @@ function VarianceText({
 /* ------------------------------------------------------------------ */
 
 export function VarianceStatusBadge({ variance }: { variance: number }) {
-  if (Math.abs(variance) < EPSILON) {
+  if (Math.abs(variance) < RECONCILIATION_EPSILON) {
     return <Badge tone="success">{t("Balanced")}</Badge>;
   }
   return (

@@ -10,13 +10,13 @@ import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "./csv-export";
 import { FISCAL_DOCUMENT_CHANNELS } from "./fiscal-documents-storage";
 import { getLanguage, t } from "./i18n";
+import { roundMoney as r2 } from "@/shared/tax-engine";
 
 export interface CsvFile {
   filename: string;
   content: string;
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const joined = (values: string[]) => values.join(" | ");
 
 /**

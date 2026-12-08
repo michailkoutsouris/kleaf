@@ -14,10 +14,11 @@ import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency, settingsHandlers } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import { computeClosureWarnings, type ClosureWarning } from "../../../src/shared/register-closure";
+import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 
 // The money columns round to the cent on save; a missing amount is 0.
 const amount = (v: unknown) => (v == null ? 0 : Number(v));
-const r2 = (n: number) => Math.round(n * 100) / 100;
 
 async function getClosureByPublicId(db: Db, orgId: string, pid: string): Promise<Closure | null> {
   const norm = safeNormalizePublicId(pid);
@@ -54,7 +55,6 @@ const insertMappingDuplicate = async <T>(run: () => Promise<T>): Promise<T> => {
   }
 };
 
-type ClosureWarning = { type: string; declared: number; expected: number; variance: number };
 /** The closure fields the views read. */
 type ClosureLike = Pick<
   Closure,
@@ -68,20 +68,11 @@ type SaleLike = {
 };
 
 /**
- * Build the reconciled closure views + suggestions from raw rows. Shared by
- * the list handler and pageData.getRegisterClosurePageData so the warning
- * semantics can never fork.
- *
- * Sales carry no location, so expected values are ORG-WIDE per day. With one
- * closure per location per day that means:
- * - a date with a SINGLE closure keeps the original per-closure checks
- *   (declared vs expected totals, drawer vs opening + expected cash);
- * - a date with MULTIPLE closures reconciles the DAY: the aggregate declared
- *   totals are compared against the day's expected sales (the mismatch is
- *   attached to every closure of that date, flagging the whole day), while
- *   each drawer is checked against its own arithmetic (closing vs opening +
- *   its declared cash) — comparing one location's drawer against org-wide
- *   expected cash would flag every register in a multi-store org.
+ * The reconciled closure views and suggestions from raw rows, for the list
+ * handler and pageData.getRegisterClosurePageData alike. Sales carry no
+ * location, so expected values are org-wide per day; the warnings are
+ * computeClosureWarnings (src/shared/register-closure.ts), the same rules the
+ * closure dialog predicts with.
  */
 export function buildRegisterClosureViews(
   closures: ClosureLike[],
@@ -108,16 +99,6 @@ export function buildRegisterClosureViews(
     .map(([date, s]) => ({ date, cashSales: r2(s.cashSales), cardSales: r2(s.cardSales), totalSales: r2(s.totalSales) }))
     .sort((a, b) => b.date.localeCompare(a.date));
 
-  const closuresPerDate = new Map<string, number>();
-  const declaredByDate = new Map<string, { totalSales: number; cardSales: number }>();
-  for (const c of active) {
-    closuresPerDate.set(c.date, (closuresPerDate.get(c.date) ?? 0) + 1);
-    const agg = declaredByDate.get(c.date) ?? { totalSales: 0, cardSales: 0 };
-    agg.totalSales += Number(c.totalSales ?? 0);
-    agg.cardSales += Number(c.cardSales ?? 0);
-    declaredByDate.set(c.date, agg);
-  }
-
   const items = [...active].sort((a, b) => b.date.localeCompare(a.date)).map((closure) => {
     const recorded = salesByDate.get(closure.date) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
     const expectedTotalSales = r2(recorded.totalSales);
@@ -128,36 +109,10 @@ export function buildRegisterClosureViews(
     const cardSales = Number(closure.cardSales ?? 0);
     const openingCash = Number(closure.openingCash ?? 0);
     const closingCash = Number(closure.closingCash ?? 0);
-    const multi = (closuresPerDate.get(closure.date) ?? 1) > 1;
-    const warnings: ClosureWarning[] = [];
-
-    if (multi) {
-      const agg = declaredByDate.get(closure.date) ?? { totalSales: 0, cardSales: 0 };
-      const aggTotal = r2(agg.totalSales);
-      const aggCard = r2(agg.cardSales);
-      if (Math.abs(aggTotal - expectedTotalSales) >= 0.01) {
-        warnings.push({ type: "sales_total_mismatch", declared: aggTotal, expected: expectedTotalSales, variance: r2(aggTotal - expectedTotalSales) });
-      }
-      if (Math.abs(aggCard - expectedCardSales) >= 0.01) {
-        warnings.push({ type: "card_sales_mismatch", declared: aggCard, expected: expectedCardSales, variance: r2(aggCard - expectedCardSales) });
-      }
-      // Drawer arithmetic against the register's OWN declared cash.
-      const expectedClosingCash = r2(openingCash + cashSales);
-      if (Math.abs(closingCash - expectedClosingCash) >= 0.01) {
-        warnings.push({ type: "cash_total_mismatch", declared: closingCash, expected: expectedClosingCash, variance: r2(closingCash - expectedClosingCash) });
-      }
-    } else {
-      const expectedClosingCash = r2(openingCash + expectedCashSales);
-      if (Math.abs(totalSales - expectedTotalSales) >= 0.01) {
-        warnings.push({ type: "sales_total_mismatch", declared: totalSales, expected: expectedTotalSales, variance: r2(totalSales - expectedTotalSales) });
-      }
-      if (Math.abs(cardSales - expectedCardSales) >= 0.01) {
-        warnings.push({ type: "card_sales_mismatch", declared: cardSales, expected: expectedCardSales, variance: r2(cardSales - expectedCardSales) });
-      }
-      if (Math.abs(closingCash - expectedClosingCash) >= 0.01) {
-        warnings.push({ type: "cash_total_mismatch", declared: closingCash, expected: expectedClosingCash, variance: r2(closingCash - expectedClosingCash) });
-      }
-    }
+    const others = active
+      .filter((other) => other.date === closure.date && other !== closure)
+      .map((other) => ({ totalSales: Number(other.totalSales ?? 0), cardSales: Number(other.cardSales ?? 0) }));
+    const warnings = computeClosureWarnings({ openingCash, cashSales, cardSales, totalSales, closingCash }, recorded, others);
 
     return {
       id: closure.publicId,

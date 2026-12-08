@@ -12,6 +12,7 @@ import {
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
+import { APPOINTMENT_MINUTES, DEFAULT_APPOINTMENT_MINUTES } from "@/shared/schedule";
 
 type Props = { services: StoreCatalogItem[] };
 
@@ -46,8 +47,8 @@ export function AppointmentDurationsSettings({ services }: Props) {
         eligible.map((service) =>
           updateCatalogItem(service.id, {
             appointmentDurationMinutes: Math.max(
-              5,
-              Math.min(1440, draft[service.id]?.duration ?? 30),
+              APPOINTMENT_MINUTES.min,
+              Math.min(APPOINTMENT_MINUTES.max, draft[service.id]?.duration ?? DEFAULT_APPOINTMENT_MINUTES),
             ),
           }),
         ),
@@ -97,8 +98,8 @@ export function AppointmentDurationsSettings({ services }: Props) {
               >
                 <div className="flex items-center gap-2 text-control text-muted-foreground">
                   <NumberInput
-                    min={5}
-                    max={1440}
+                    min={APPOINTMENT_MINUTES.min}
+                    max={APPOINTMENT_MINUTES.max}
                     step={5}
                     value={value.duration}
                     className="w-24 text-right tabular-nums"

@@ -37,8 +37,8 @@ import { buildCustomerSnapshot, calculateTotals, saleDocumentLines } from "./inv
 import { readBusinessCurrency } from "./settings";
 import { listShiftsInRange } from "./shifts";
 import type { LocalRpcHandler as RpcHandler } from "./types";
+import { roundMoney as round } from "../../../src/shared/tax-engine";
 
-const round = (v: number) => Math.round(v * 100) / 100;
 
 interface LineItem {
   vatRate?: number;

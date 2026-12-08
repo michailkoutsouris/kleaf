@@ -14,6 +14,7 @@ import {
   shortText,
   z,
 } from "./common";
+import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 
 const upsertPersonnel = z
   .object({
@@ -59,7 +60,7 @@ const upsertPersonnel = z
       .record(
         idArg,
         z.object({
-          durationMinutes: z.number().int().min(5).max(1440).optional().nullable(),
+          durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
           price: money.optional().nullable(),
         }),
       )

@@ -60,6 +60,7 @@ import {
   getUnitSelectOptions,
   normalizeCatalogUnitValue,
 } from "@/lib/unit-options";
+import { roundMoney } from "@/shared/tax-engine";
 
 type CatalogDialogSubmitPayload = CatalogItemFormValues & {
   manualTemplate?: ManualTemplatePayload;
@@ -239,8 +240,8 @@ const CatalogItemDialog = ({
 
     const baseValidation = validateInput(catalogItemSchema, {
       customName: sanitizeText(formState.customName, 255),
-      defaultPrice: Math.round(numericPrice * 100) / 100,
-      vatRate: Math.round(numericVat * 100) / 100,
+      defaultPrice: roundMoney(numericPrice),
+      vatRate: roundMoney(numericVat),
       unitLabel:
         sanitizeText(formState.unitLabel, 50) ||
         template?.unitLabel ||

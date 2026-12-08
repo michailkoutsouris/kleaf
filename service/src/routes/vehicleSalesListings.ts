@@ -20,12 +20,13 @@ import { HttpError } from "../session";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
 import { addSaleToCustomer } from "./customerSales";
 import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import { roundMoney } from "../../../src/shared/tax-engine";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-const money = (v: unknown, f = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : Math.round(f * 100) / 100; };
+const money = (v: unknown, f = 0) => roundMoney(Number.isFinite(Number(v)) ? Number(v) : f);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
   db.select({ id: table.id }).from(table).where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);

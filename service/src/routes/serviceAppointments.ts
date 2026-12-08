@@ -17,6 +17,10 @@ import {
   computeDaySlots,
   isoWeekday,
   readScheduleSettings,
+  APPOINTMENT_MINUTES,
+  DEFAULT_APPOINTMENT_MINUTES,
+  DEFAULT_OPENING_HOURS,
+  appointmentMinutes,
   roundedServiceDuration,
   staffServiceDuration,
   staffClosureApplies,
@@ -25,7 +29,7 @@ import {
   TIME_RE,
   type ExistingAppointment,
   type ScheduleSettings,
-} from "../lib/schedule";
+} from "../../../src/shared/schedule";
 import { addDays, appointmentUtcRange, businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -194,7 +198,7 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
   const schedule = await readSchedule(db, orgId);
   const staff = await getPersonnel(db, orgId, String(args.staffId));
   if (!staff) throw new HttpError(404, "Staff member not found");
-  let duration = Number(args.durationMinutes) >= 5 ? Math.min(1440, Math.trunc(Number(args.durationMinutes))) : undefined;
+  let duration = appointmentMinutes(args.durationMinutes);
   if (args.serviceId) {
     const topic = await getService(db, orgId, String(args.serviceId));
     if (!topic) throw new HttpError(404, "Appointment topic not found");
@@ -207,7 +211,7 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
     }
     duration ??= staffServiceDuration(
       topic.publicId,
-      Math.max(5, topic.appointmentDurationMinutes ?? 30),
+      Math.max(APPOINTMENT_MINUTES.min, topic.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES),
       staff.bookableServiceOverrides ?? undefined,
     );
   }
@@ -234,7 +238,7 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
       continue;
     }
     const dayKey = String(isoWeekday(date));
-    const fallback = schedule.specialHours[date] ?? schedule.hours[dayKey] ?? { open: false, from: "09:00", to: "17:00" };
+    const fallback = schedule.specialHours[date] ?? schedule.hours[dayKey] ?? DEFAULT_OPENING_HOURS[dayKey];
     const rawDay = staffHours[`date:${date}`] ?? staffHours[dayKey];
     const busy: ExistingAppointment[] = [...existing];
     for (const closure of closures) {
@@ -307,9 +311,10 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
       const scheduledStart = String(args.scheduledStart ?? "").trim();
       if (!scheduledStart) throw new HttpError(400, "Scheduled start is required");
       const durationMinutes =
-        Number(args.durationMinutes) >= 5
-          ? Math.min(1440, Math.trunc(Number(args.durationMinutes)))
-          : service?.appointmentDurationMinutes ?? existing?.durationMinutes ?? 30;
+        appointmentMinutes(args.durationMinutes) ??
+        service?.appointmentDurationMinutes ??
+        existing?.durationMinutes ??
+        DEFAULT_APPOINTMENT_MINUTES;
       // Appointment times are wall-clock times in the one business time zone.
       const utcRange = appointmentUtcRange({
         scheduledStart,

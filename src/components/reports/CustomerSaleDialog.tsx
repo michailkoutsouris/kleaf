@@ -49,6 +49,7 @@ import { customerSaleSchema, validateInput } from "@/lib/validation";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
+import { MONEY_MAX } from "@/shared/currency";
 
 type DraftSaleItem = {
   /** Stable for the life of the draft: errors and React keys follow the line, not its position. */
@@ -531,7 +532,7 @@ const CustomerSaleDialog = ({
                         <NumberInput
                           id={`${uid}-sale-line-quantity-${index}`}
                           min="0.0001"
-                          max="99999999.99"
+                          max={MONEY_MAX}
                           step="0.01"
                           value={row.quantity}
                           onChange={(e) => {
@@ -553,8 +554,6 @@ const CustomerSaleDialog = ({
                           id={`${uid}-sale-line-price-${index}`}
                           currencyCode={organizationCurrency}
                           min="0.0001"
-                          max="99999999.99"
-                          step="0.01"
                           value={row.unitPrice}
                           onChange={(e) => {
                             updateItemRow(index, { unitPrice: e.target.value });
@@ -570,8 +569,6 @@ const CustomerSaleDialog = ({
                           id={`${uid}-sale-line-discount-${index}`}
                           currencyCode={organizationCurrency}
                           min="0"
-                          max="99999999.99"
-                          step="0.01"
                           value={row.discountAmount}
                           onChange={(e) => {
                             updateItemRow(index, { discountAmount: e.target.value });
@@ -745,7 +742,6 @@ const CustomerSaleDialog = ({
                   currencyCode={organizationCurrency}
                   inputMode="decimal"
                   min="0"
-                  step="0.01"
                   value={paidAmountInput}
                   onChange={(e) => setPaidAmountInput(e.target.value)}
                 />

@@ -1,5 +1,8 @@
 import { currencies } from "country-data-list";
 
+/** The largest amount a money field takes (the window's inputs and validation). */
+export const MONEY_MAX = 99_999_999.99;
+
 export type CurrencyData = {
   code: string;
   decimals: number;

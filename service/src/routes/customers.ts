@@ -25,6 +25,7 @@ import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
+import { roundMoney } from "../../../src/shared/tax-engine";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
@@ -542,11 +543,11 @@ const getCreditStatus: RpcHandler = async ({ db, session, args }) => {
     const paid = status === "partial" ? Number(s.paidAmount ?? 0) : 0;
     outstanding += Math.max(0, Number(s.amount ?? 0) - paid);
   }
-  outstanding = Math.round(outstanding * 100) / 100;
+  outstanding = roundMoney(outstanding);
   return {
     creditLimit: cust.creditLimit == null ? null : Number(cust.creditLimit),
     outstanding,
-    available: cust.creditLimit == null ? null : Math.round((Number(cust.creditLimit) - outstanding) * 100) / 100,
+    available: cust.creditLimit == null ? null : roundMoney(Number(cust.creditLimit) - outstanding),
   };
 };
 

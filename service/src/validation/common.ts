@@ -8,7 +8,8 @@
 // fields and never spread raw args into the DB, so extra keys are inert).
 import { z } from "zod";
 
-import { DATE_RE, TIME_RE } from "../lib/schedule";
+import { DATE_RE, TIME_RE } from "../../../src/shared/schedule";
+import { IMPORT_LIMITS } from "../../../src/shared/import-limits";
 
 /** A publicId-style identifier ("CUS-…"). Also tolerates numbers because a few
  *  legacy callers send numeric ids that handlers String() themselves. */
@@ -67,13 +68,13 @@ export const noArgs = z.object({}).passthrough();
 
 // A file the import wizard read: its rows (the header row left out) as text
 // cells, and the column each field takes. The wizard refuses files over the
-// same row and column limits (src/lib/import-file.ts) before sending.
-export const importColumn = z.number().int().min(0).max(99);
+// same row and column limits (src/shared/import-limits.ts) before sending.
+export const importColumn = z.number().int().min(0).max(IMPORT_LIMITS.columns - 1);
 
 /** An import kind's preview (a read) and import (a mutation), given the column each field may take. */
 export function importSchemas(mapping: z.ZodRawShape, extra: z.ZodRawShape = {}) {
   const request = {
-    rows: z.array(z.array(z.string().max(5_000)).max(100)).min(1).max(5_000),
+    rows: z.array(z.array(z.string().max(5_000)).max(IMPORT_LIMITS.columns)).min(1).max(IMPORT_LIMITS.rows),
     mapping: z.object(mapping),
     fileName: z.string().max(255).optional(),
     ...extra,

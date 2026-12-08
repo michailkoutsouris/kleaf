@@ -20,6 +20,7 @@ import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
+import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -49,7 +50,7 @@ const CALENDAR_SOURCES: CalendarSource[] = [
   { id: "suppliers-orders", title: "Suppliers & Orders", color: "#f97316", defaultVisible: true, route: "/operations/suppliers-orders" },
   { id: "register-closure", title: "Register Closure", color: "#22c55e", defaultVisible: true, route: "/operations/register-closure" },
   { id: "vehicles", title: "Vehicles", color: "#6366f1", defaultVisible: true, route: "/operations/vehicles" },
-  { id: "custom", title: "Custom Events", color: "#64748b", defaultVisible: true },
+  { id: "custom", title: "Custom Events", color: DEFAULT_CALENDAR_COLOR, defaultVisible: true },
 ];
 const BUILT_IN_CALENDAR_SOURCE_IDS = new Set<string>(CALENDAR_SOURCES.map((s) => s.id));
 
@@ -134,7 +135,7 @@ function eventOverlapsRange(event: CalendarEventProjection, from?: string, to?: 
   return true;
 }
 function sourceColor(calendarId: string, sources = CALENDAR_SOURCES) {
-  return sources.find((source) => source.id === calendarId)?.color ?? "#64748b";
+  return sources.find((source) => source.id === calendarId)?.color ?? DEFAULT_CALENDAR_COLOR;
 }
 function pushEvent(events: CalendarEventProjection[], event: Omit<CalendarEventProjection, "color"> & { color?: string }, calendars = CALENDAR_SOURCES) {
   if (!event.start || Number.isNaN(new Date(event.start).getTime())) return;
@@ -316,7 +317,7 @@ const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
       const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, orgId, candidate)) !== null);
       createdCalendar = (await tx.insert(calendarSources).values({
         organizationId: orgId, publicId, title: normalizeCalendarTitle(newCalendarTitle),
-        color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? "#64748b",
+        color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR,
         defaultVisible: true, isActive: true, createdByUserId: userId, createdAt: now,
         ...buildCreateSyncFields({ now, userId, syncId: args.syncId ? `${args.syncId}:calendar-source` : undefined }),
       }).returning())[0]!;
@@ -410,7 +411,7 @@ const deleteCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
 const upsertCalendar: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const title = normalizeCalendarTitle(args.title);
-  const color = normalizeColor(args.color) ?? "#64748b";
+  const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runOrgMutation({
     pool, organizationId: orgId, operationName: "calendar.upsertCalendar",
     clientMutationId: String(args.clientMutationId ?? ""), request: args,

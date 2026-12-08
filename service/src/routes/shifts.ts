@@ -5,7 +5,7 @@
 import { and, eq, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { DATE_RE, TIME_RE } from "../lib/schedule";
+import { DATE_RE, TIME_RE, toMin } from "../../../src/shared/schedule";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
@@ -15,12 +15,9 @@ import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
 
-
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {
-  const [sh, sm] = startTime.split(":").map(Number);
-  const [eh, em] = endTime.split(":").map(Number);
-  let minutes = eh * 60 + em - (sh * 60 + sm);
+  let minutes = toMin(endTime) - toMin(startTime);
   if (minutes <= 0) minutes += 24 * 60; // overnight
   minutes -= Math.max(0, breakMinutes);
   if (minutes <= 0) throw new HttpError(400, "The break can't cover the whole shift");

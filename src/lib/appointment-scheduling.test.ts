@@ -8,9 +8,9 @@ import {
   resolveAppointmentTopicForStaff,
   roundedDurationMinutes,
   staffClosureBlocks,
-  staffClosureMatchesDate,
   weeklyWorkingMinutes,
 } from "@/lib/appointment-scheduling";
+import { staffClosureApplies } from "@/shared/schedule";
 
 describe("appointment scheduling helpers", () => {
   it("normalizes slot intervals to ORARIO's five-minute policy", () => {
@@ -68,9 +68,9 @@ describe("appointment scheduling helpers", () => {
       recurrence: "weekly" as const,
       weekdays: [3],
     };
-    expect(staffClosureMatchesDate(weekly, "PER-2", "2026-07-15")).toBe(true);
-    expect(staffClosureMatchesDate(weekly, "PER-3", "2026-07-15")).toBe(false);
-    expect(staffClosureMatchesDate(weekly, "PER-2", "2026-08-05")).toBe(false);
+    expect(staffClosureApplies(weekly, "2026-07-15", "PER-2")).toBe(true);
+    expect(staffClosureApplies(weekly, "2026-07-15", "PER-3")).toBe(false);
+    expect(staffClosureApplies(weekly, "2026-08-05", "PER-2")).toBe(false);
   });
 
   it("keeps the schedule off a staff member's closure rule, all day or by hours", () => {
