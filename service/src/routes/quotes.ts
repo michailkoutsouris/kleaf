@@ -37,17 +37,6 @@ const qty = (v: unknown, f = 1) => {
   return Math.max(0, roundTo(Number.isFinite(n) ? n : f, 3));
 };
 
-const alloc = (db: Db, table: typeof quotes | typeof quoteItems, name: "quotes" | "quoteItems") =>
-  allocatePublicId(name, async (candidate) =>
-    (
-      await db
-        .select({ id: table.id })
-        .from(table)
-        .where(and(eq(table.publicId, candidate)))
-        .limit(1)
-    ).length > 0,
-  );
-
 async function getQuote(db: Db, id: string): Promise<Quote | null> {
   const norm = safeNormalizePublicId(id);
   if (!norm) return null;
@@ -169,7 +158,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
     vatAmount += taxed.taxAmount;
     total += gross;
     discountTotal += discountAmount;
-    const publicId = await alloc(db, quoteItems, "quoteItems");
+    const publicId = allocatePublicId(db, "quoteItems");
     await db.insert(quoteItems).values({
       publicId,
       createdAt: now,
@@ -232,7 +221,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
       if (existing?.deletedAt != null) throw new HttpError(404, "Quote not found");
       if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
-      const publicId = existing?.publicId ?? requestedId ?? (await alloc(tx, quotes, "quotes"));
+      const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "quotes");
       const header = {
         customerPublicId,
         status: existing ? existing.status : "draft",

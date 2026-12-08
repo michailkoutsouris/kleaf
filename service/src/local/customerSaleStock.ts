@@ -80,17 +80,6 @@ async function getProduct(db: Db, publicId: string) {
   return row && row.deletedAt == null ? row : null;
 }
 
-const publicIdTaken =
-  (db: Db, table: typeof inventoryStockMovements | typeof customerSaleItemStockImpacts) =>
-  async (candidate: string) =>
-    (
-      await db
-        .select({ id: table.id })
-        .from(table)
-        .where(and(eq(table.publicId, candidate)))
-        .limit(1)
-    ).length > 0;
-
 function deriveEffectId(baseId: string | undefined, index: number, total: number) {
   if (!baseId) return undefined;
   return total <= 1 ? baseId : `${baseId}-${index + 1}`;
@@ -257,7 +246,7 @@ export async function applyCustomerSaleStockImpacts(
     }
     const movementPublicId =
       (args.reverse ? total.stockReversalMovementId : total.stockMovementId) ??
-      (await allocatePublicId("inventoryStockMovements", publicIdTaken(db, inventoryStockMovements)));
+      allocatePublicId(db, "inventoryStockMovements");
     const [existing] = await db
       .select({ deletedAt: inventoryStockMovements.deletedAt })
       .from(inventoryStockMovements)
@@ -324,7 +313,7 @@ export async function persistCustomerSaleStockImpacts(
   for (const impact of args.impacts) {
     const publicId =
       impact.stockImpactId ??
-      (await allocatePublicId("customerSaleItemStockImpacts", publicIdTaken(db, customerSaleItemStockImpacts)));
+      allocatePublicId(db, "customerSaleItemStockImpacts");
     const [existing] = await db
       .select()
       .from(customerSaleItemStockImpacts)

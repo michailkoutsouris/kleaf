@@ -27,11 +27,6 @@ import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 
 type Vehicle = typeof vehicles.$inferSelect;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, c: string) =>
-  db.select({ id: table.id }).from(table)
-    .where(and(eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
-
 function buildVehicleResponse(v: Vehicle) {
   return { ...v, id: v.publicId };
 }
@@ -134,7 +129,7 @@ const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
         safeCurrent: (row) => ({ id: row.publicId, make: row.make, model: row.model, mileage: row.mileage, version: row.version, deletedAt: row.deletedAt }),
       });
     } else {
-      const publicId = args.id ? normalizePublicId(String(args.id)) : await allocatePublicId("vehicles", (candidate) => existsPublicId(tx, vehicles, candidate));
+      const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "vehicles");
       saved = (await tx.insert(vehicles).values({
 publicId, createdAt: now,
         locationId: providedLocationId ?? await resolveRequiredLocation(tx, undefined),

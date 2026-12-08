@@ -1,7 +1,11 @@
-// The service's side of public ids: drawing a collision-free one for a table,
-// and seeding the draw for the sample business file. The shape, the prefixes
-// and the normalizers are src/shared/public-ids.ts, which the window uses too.
+// The service's side of public ids: drawing a collision-free one for a table.
+// The shape, the prefixes and the normalizers are src/shared/public-ids.ts,
+// which the window uses too.
+import { eq } from "drizzle-orm";
+
 import { PUBLIC_ID_PREFIXES, publicIdWith, type PublicIdTableName } from "../../../src/shared/public-ids";
+import type { LocalDb } from "../local/database";
+import * as schema from "../local/schema";
 
 export {
   PUBLIC_ID_PATTERN,
@@ -11,39 +15,37 @@ export {
   type PublicIdTableName,
 } from "../../../src/shared/public-ids";
 
+/** Fills `bytes` with random values; the system's source unless a business file was opened with its own. */
+export type RandomBytes = (bytes: Uint8Array) => Uint8Array;
+
+/** A table that keeps its rows by public id (tax codes and groups are settings lists, not tables). */
+export type PublicIdTable = Exclude<PublicIdTableName, "taxCodes" | "taxGroups">;
+
 const MAX_PUBLIC_ID_ATTEMPTS = 32;
 
-let fillRandom = (bytes: Uint8Array) => crypto.getRandomValues(bytes);
+/** The id source of each open business file's write connection, when it was given one. */
+const idSources = new WeakMap<LocalDb, RandomBytes>();
 
 /**
- * Draws public ids from `next` (uniform in [0, 1)) instead of the system's
- * random source until the returned restore runs: the sample business file's
- * seeded ids (src/local/sample-business.ts). Public ids are not secrets.
+ * Draws the public ids written through `db` from `randomBytes`: the sample
+ * business file's seeded ids (the service passes the `create` option on).
+ * Public ids are not secrets.
  */
-export function drawPublicIdsFrom(next: () => number) {
-  const previous = fillRandom;
-  fillRandom = (bytes) => bytes.map(() => Math.floor(next() * 256));
-  return () => void (fillRandom = previous);
-}
-
-export function generatePublicIdCandidate(tableName: PublicIdTableName) {
-  return publicIdWith(PUBLIC_ID_PREFIXES[tableName], (bytes) => fillRandom(bytes));
+export function drawPublicIdsFrom(db: LocalDb, randomBytes: RandomBytes) {
+  idSources.set(db, randomBytes);
 }
 
 /**
- * Allocate a collision-free public id. `exists` checks whether a candidate is
- * already taken (the lookup lives in the caller so this stays storage
- * agnostic and reusable across tables).
+ * A public id for a new row of `table`, checked against the ids it already
+ * holds (deleted rows too). Synchronous, as SQLite is, so History undo's
+ * synchronous writers can call it.
  */
-export async function allocatePublicId(
-  tableName: PublicIdTableName,
-  exists: (candidate: string) => Promise<boolean>,
-) {
+export function allocatePublicId(db: LocalDb, table: PublicIdTable): string {
+  const source = schema[table];
   for (let attempt = 0; attempt < MAX_PUBLIC_ID_ATTEMPTS; attempt += 1) {
-    const candidate = generatePublicIdCandidate(tableName);
-    if (!(await exists(candidate))) {
-      return candidate;
-    }
+    const candidate = publicIdWith(PUBLIC_ID_PREFIXES[table], idSources.get(db));
+    const taken = db.select({ id: source.id }).from(source).where(eq(source.publicId, candidate)).limit(1).get();
+    if (!taken) return candidate;
   }
-  throw new Error(`Unable to allocate public ID for ${tableName}`);
+  throw new Error(`Unable to allocate public ID for ${table}`);
 }

@@ -27,11 +27,6 @@ type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
 const money = (v: unknown, f = 0) => roundMoney(Number.isFinite(Number(v)) ? Number(v) : f);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, c: string) =>
-  db.select({ id: table.id }).from(table).where(and(eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const alloc = (db: Db, table: any, name: any) => allocatePublicId(name, (c) => existsPublicId(db, table, c));
 const buildResponse = (r: Listing) => ({ ...r, id: r.publicId });
 
 export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
@@ -78,14 +73,14 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const { listing: existing, vehicle, customer } = a;
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
   const { gross, ...line } = taxLine(await readTaxSettings(db), a.soldPrice, await readPricesIncludeTax(db), taxGroupId, customer.taxGroupId);
-  const salePublicId = await alloc(db, customerSales, "customerSales");
+  const salePublicId = allocatePublicId(db, "customerSales");
   await db.insert(customerSales).values({
     publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerId: customer.publicId, saleDate: a.soldAt, amount: gross,
     currency: await readBusinessCurrency(db),
     paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
   });
-  const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems");
+  const linePublicId = allocatePublicId(db, "customerSaleItems");
   await db.insert(customerSaleItems).values({
     publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerSaleId: salePublicId, quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line,
@@ -156,7 +151,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
     // Selling is its own action: an edit only makes a plain status change.
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
     const listingStatus = String(args.listingStatus ?? existing?.listingStatus ?? "draft");
-    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, vehicleSalesListings, "vehicleSalesListings");
+    const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "vehicleSalesListings");
     const payload = {
       // An edit that leaves the tax group out keeps the listing's.
       taxGroupId: args.taxGroupId !== undefined ? await requireTaxGroup(tx, args.taxGroupId) : existing?.taxGroupId ?? null,

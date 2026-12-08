@@ -26,15 +26,6 @@ type Component = typeof productInventoryComponents.$inferSelect;
 type BundleLink = typeof productServiceBundleComponents.$inferSelect;
 type SupplierLink = typeof productServiceSuppliers.$inferSelect;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const exists = (db: Db, table: any, c: string) =>
-  db.select({ id: table.id }).from(table)
-    .where(and(eq(table.publicId, c))).limit(1)
-    .then((r) => r.length > 0);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const alloc = (db: Db, table: any, name: any) =>
-  allocatePublicId(name, (c) => exists(db, table, c));
-
 async function getProduct(db: Db, pid: string): Promise<Product | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
@@ -144,7 +135,7 @@ const upsertProductComponent = defineHandler(async ({ pool, session, args }) => 
       if (target && target.productServiceId !== product.publicId) throw new HttpError(404, "Component not found");
       const now = Date.now();
       const payload = { inventoryItemId: inv.publicId, quantityRequired: Number(args.quantityRequired ?? 0), unitCost: args.unitCost ?? Number(inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
-      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : await alloc(tx, productInventoryComponents, "productInventoryComponents"));
+      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "productInventoryComponents"));
       let saved: Component;
       if (target) {
         const rows = await tx.update(productInventoryComponents).set({ ...payload, updatedAt: now, version: atomicVersionIncrement(productInventoryComponents.version) }).where(and(eq(productInventoryComponents.publicId, publicId), eq(productInventoryComponents.version, expectedVersion ?? target.version), isNull(productInventoryComponents.deletedAt))).returning();
@@ -226,7 +217,7 @@ const upsertBundleComponent = defineHandler(async ({ pool, session, args }) => {
       if (target && target.parentProductServiceId !== product.publicId) throw new HttpError(404, "Bundle item not found");
       const now = Date.now();
       const payload = { parentProductServiceId: product.publicId, childProductServiceId: child.publicId, quantityRequired, notes: toOptionalString(args.notes) };
-      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : await alloc(tx, productServiceBundleComponents, "productServiceBundleComponents"));
+      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "productServiceBundleComponents"));
       let saved: BundleLink;
       if (target) {
         const rows = await tx.update(productServiceBundleComponents).set({ ...payload, updatedAt: now, version: atomicVersionIncrement(productServiceBundleComponents.version) }).where(and(eq(productServiceBundleComponents.publicId, publicId), eq(productServiceBundleComponents.version, expectedVersion ?? target.version), isNull(productServiceBundleComponents.deletedAt))).returning();
@@ -320,7 +311,7 @@ const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
         await tx.update(productServiceSuppliers).set({ isPrimary: false, updatedAt: now, version: atomicVersionIncrement(productServiceSuppliers.version) }).where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt), ...(target ? [sql`${productServiceSuppliers.publicId} <> ${target.publicId}`] : [])));
       }
       const payload = { productServiceId: product.publicId, supplierId: supplier.publicId, supplierSku: toOptionalString(args.supplierSku), costPrice: args.costPrice ?? null, leadTimeDays: args.leadTimeDays ?? null, minimumOrderQty: args.minimumOrderQty ?? null, isPrimary, notes: toOptionalString(args.notes) };
-      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : await alloc(tx, productServiceSuppliers, "productServiceSuppliers"));
+      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "productServiceSuppliers"));
       let saved: SupplierLink;
       if (target) {
         const rows = await tx.update(productServiceSuppliers).set({ ...payload, updatedAt: now, version: atomicVersionIncrement(productServiceSuppliers.version) }).where(and(eq(productServiceSuppliers.publicId, publicId), eq(productServiceSuppliers.version, expectedVersion ?? target.version), isNull(productServiceSuppliers.deletedAt))).returning();

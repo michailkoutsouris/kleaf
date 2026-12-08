@@ -21,7 +21,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { resolveConditionalWrite } from "../lib/mutation-races";
-import { generatePublicIdCandidate, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { addMonths, businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
@@ -189,7 +189,7 @@ export function applyTrackedIncrease(
       } else {
         db.insert(inventorySerials)
           .values({
-            publicId: generatePublicIdCandidate("inventorySerials"),
+            publicId: allocatePublicId(db, "inventorySerials"),
             inventoryItemId: args.item.publicId,
             serialNumber,
             status: "in_stock",
@@ -230,7 +230,7 @@ export function applyTrackedIncrease(
     } else {
       db.insert(inventoryLots)
         .values({
-          publicId: generatePublicIdCandidate("inventoryLots"),
+          publicId: allocatePublicId(db, "inventoryLots"),
           inventoryItemId: args.item.publicId,
           lotNumber: alloc.lotNumber,
           expiryDate: alloc.expiryDate ?? null,

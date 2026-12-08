@@ -271,11 +271,7 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
             });
           }
         } else {
-          publicId = await allocatePublicId(
-            "customers",
-            async (candidate) =>
-              (await findByPublicId(tx, candidate)) !== null,
-          );
+          publicId = allocatePublicId(tx, "customers");
           await tx.insert(customers).values({
             publicId,
             totalPurchases: 0,
@@ -503,10 +499,7 @@ const importCustomers = defineHandler(async ({ pool, session, args }) => {
       entityType: "customer_import",
       check: () => checkImportRows(args),
       write: async (tx, fields) => {
-        const publicId = await allocatePublicId(
-          "customers",
-          async (candidate) => (await findByPublicId(tx, candidate)) !== null,
-        );
+        const publicId = allocatePublicId(tx, "customers");
         const now = Date.now();
         await tx.insert(customers).values({
           publicId,

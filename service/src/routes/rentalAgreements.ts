@@ -30,11 +30,6 @@ export type Rental = typeof rentalAgreements.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, c: string) =>
-  db.select({ id: table.id }).from(table).where(and(eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const alloc = (db: Db, table: any, name: any) => allocatePublicId(name, (c) => existsPublicId(db, table, c));
 const buildResponse = (r: Rental) => ({ ...r, id: r.publicId });
 
 /** A wall-clock date or date-time as if it were UTC, so a day is always 24 hours (no daylight-saving change in between). */
@@ -94,14 +89,14 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     : dayCount(existing.pickupAt, existing.expectedReturnAt) * Number(existing.dailyRate ?? 0);
   const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
 
-  const salePublicId = await alloc(db, customerSales, "customerSales");
+  const salePublicId = allocatePublicId(db, "customerSales");
   await db.insert(customerSales).values({
     publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerId: customer.publicId,
     saleDate: returnDate, amount: gross, currency: existing.currency ?? (await readBusinessCurrency(db)),
     paymentMethod: a.paymentMethod, notes: `Rental ${existing.publicId} (${vehicleHeadline(vehicle)})`,
   });
-  const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems");
+  const linePublicId = allocatePublicId(db, "customerSaleItems");
   await db.insert(customerSaleItems).values({
     publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerSaleId: salePublicId, quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line,
@@ -201,7 +196,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
       notes: toOptionalString(args.notes),
       isActive: true as const,
     };
-    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, rentalAgreements, "rentalAgreements");
+    const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "rentalAgreements");
     let after: Rental;
     if (existing) {
       const rows = await tx.update(rentalAgreements).set({

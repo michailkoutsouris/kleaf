@@ -11,7 +11,7 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { descriptorFor, type EntityDescriptor } from "../lib/activity";
-import { generatePublicIdCandidate } from "../lib/publicIds";
+import { allocatePublicId } from "../lib/publicIds";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../session";
@@ -467,7 +467,7 @@ function adjustStock(
   tx.run(sql`
     UPDATE inventory_items SET current_stock = ${stockAfter}, ${list(touched(columnsOf(tx, "inventory_items"), now))}
     WHERE id = ${item.id}`);
-  const publicId = generatePublicIdCandidate("inventoryStockMovements");
+  const publicId = allocatePublicId(tx, "inventoryStockMovements");
   tx.run(sql`
     INSERT INTO inventory_stock_movements
       (id, public_id, created_at, inventory_item_id, movement_type, quantity,

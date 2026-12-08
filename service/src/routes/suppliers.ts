@@ -37,18 +37,6 @@ async function getSupplier(db: LocalDb, publicId: string) {
   return row && row.deletedAt == null ? row : null;
 }
 
-/** Whether a public id is already used in this table, for allocatePublicId. */
-const publicIdTaken =
-  (db: LocalDb, table: typeof inventorySuppliers | typeof inventorySupplierContacts) =>
-  async (candidate: string) =>
-    (
-      await db
-        .select({ id: table.id })
-        .from(table)
-        .where(and(eq(table.publicId, candidate)))
-        .limit(1)
-    ).length > 0;
-
 function mapContact(c: Contact) {
   return {
     id: c.publicId,
@@ -221,7 +209,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
       const publicId =
         existing?.publicId ??
         requestedId ??
-        (await allocatePublicId("inventorySuppliers", publicIdTaken(tx, inventorySuppliers)));
+        allocatePublicId(tx, "inventorySuppliers");
       const now = Date.now();
       // A supplier that names no currency keeps its own, or takes the business currency.
       const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx));
@@ -277,10 +265,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
         for (const contact of args.contacts) {
           const contactName = String(contact?.name ?? "").trim();
           if (!contactName) continue;
-          await tx.insert(inventorySupplierContacts).values({ publicId: await allocatePublicId(
-              "inventorySupplierContacts",
-              publicIdTaken(tx, inventorySupplierContacts),
-            ),
+          await tx.insert(inventorySupplierContacts).values({ publicId: allocatePublicId(tx, "inventorySupplierContacts"),
             supplierId: publicId,
             fullName: contactName,
             role: toOptionalString(contact.role),
@@ -465,7 +450,7 @@ const importSuppliers = defineHandler(async ({ pool, session, args }) => {
       entityType: "supplier_import",
       check: () => checkImportRows(args),
       write: async (tx, record) => {
-        const publicId = await allocatePublicId("inventorySuppliers", publicIdTaken(tx, inventorySuppliers));
+        const publicId = allocatePublicId(tx, "inventorySuppliers");
         const now = Date.now();
         const fields = supplierFields(record);
         await tx.insert(inventorySuppliers).values({

@@ -76,12 +76,7 @@ async function insertActivity(
   happenedAt = Date.now(),
 ) {
   const now = Date.now();
-  const publicId = await allocatePublicId("leadActivities", async (candidate) => {
-    const rows = await db.select({ id: leadActivities.id }).from(leadActivities).where(and(
-      eq(leadActivities.publicId, candidate),
-    )).limit(1);
-    return rows.length > 0;
-  });
+  const publicId = allocatePublicId(db, "leadActivities");
   await db.insert(leadActivities).values({
     publicId,
     leadPublicId,
@@ -194,9 +189,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
       const existing = requestedId ? await findLead(tx, requestedId) : null;
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Lead not found");
       const now = Date.now();
-      const publicId = existing?.publicId ?? await allocatePublicId("leads", async (candidate) =>
-        (await findLead(tx, candidate)) !== null,
-      );
+      const publicId = existing?.publicId ?? allocatePublicId(tx, "leads");
       if (existing) {
         const updated = await tx.update(leads).set({
           ...fields,
@@ -378,11 +371,7 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
         )).limit(1);
         if (!existingCustomer[0]) throw new HttpError(409, "The linked customer no longer exists");
       } else {
-        customerId = await allocatePublicId("customers", async (candidate) =>
-          (await tx.select({ id: customers.id }).from(customers).where(and(
-            eq(customers.publicId, candidate),
-          )).limit(1)).length > 0,
-        );
+        customerId = allocatePublicId(tx, "customers");
         const now = Date.now();
         const inserted = await tx.insert(customers).values({
           publicId: customerId,

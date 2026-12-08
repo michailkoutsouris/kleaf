@@ -167,9 +167,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
           });
         }
       } else {
-        publicId = await allocatePublicId("workShifts", async (candidate) =>
-          Boolean(await findShift(tx, candidate)),
-        );
+        publicId = allocatePublicId(tx, "workShifts");
         await tx.insert(workShifts).values({
           publicId,
           ...fields,

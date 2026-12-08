@@ -83,7 +83,7 @@ const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => 
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await findByPublicId(tx, requestedId) : null;
-      const publicId = existing?.publicId ?? requestedId ?? await allocatePublicId("recurringExpenses", async (c) => (await findByPublicId(tx, c)) !== null);
+      const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "recurringExpenses");
       const now = Date.now();
       let saved: Recurring;
       if (existing) {
@@ -133,7 +133,7 @@ const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool 
         supplierPublicId = supRows[0] && supRows[0].deletedAt == null ? supRows[0].publicId : null;
       }
       const findOrder = async (publicId: string) => (await tx.select().from(purchaseOrders).where(and(eq(purchaseOrders.publicId, publicId))).limit(1))[0];
-      const billPublicId = args.billId ? normalizePublicId(String(args.billId)) : await allocatePublicId("purchaseOrders", async (c) => (await findOrder(c)) !== undefined);
+      const billPublicId = args.billId ? normalizePublicId(String(args.billId)) : allocatePublicId(tx, "purchaseOrders");
       if (await findOrder(billPublicId)) throw new HttpError(409, "Purchase order ID already exists");
       await tx.insert(purchaseOrders).values({
         publicId: billPublicId,

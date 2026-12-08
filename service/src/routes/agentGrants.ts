@@ -92,10 +92,7 @@ const createGrant = defineHandler(async ({ pool, session, args }) => {
       versionPolicy: "optional",
     },
     async ({ tx }) => {
-      const publicId = await allocatePublicId(
-        "agentGrants",
-        async (candidate) => (await getGrant(tx, candidate)) !== null,
-      );
+      const publicId = allocatePublicId(tx, "agentGrants");
       const [row] = await tx
         .insert(agentGrants)
         .values({

@@ -187,9 +187,10 @@ export async function createEnvelope(
   dataKey: Uint8Array,
   passphrase: string,
   argon2: Argon2Params,
+  recoverySecret?: Uint8Array,
 ): Promise<{ envelope: KeyEnvelope; recoveryKey: string }> {
   const fileId = crypto.randomUUID();
-  const { slot: recovery, recoveryKey } = await newRecoverySlot(fileId, dataKey);
+  const { slot: recovery, recoveryKey } = await newRecoverySlot(fileId, dataKey, recoverySecret);
   const envelope: KeyEnvelope = {
     format: "kleaf-key-envelope",
     version: 1,

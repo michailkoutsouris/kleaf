@@ -5,14 +5,10 @@
 // file stays valid as the schema changes. `bun run sample` (scripts/sample-business.ts)
 // is the command; the sample-only passphrase and recovery key are in CONTRIBUTING.md.
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 
 import presetFile from "../../../data/country-presets.json";
-import { drawPublicIdsFrom } from "../lib/publicIds";
 import { addDays } from "../../../src/shared/business-dates";
-import { newRecoverySlot, parseEnvelope, unwrapWithPassphrase } from "./envelope";
-import { BUSINESS_FILE, writeEnvelope, type LocalService } from "./service";
+import type { LocalService } from "./service";
 
 export const SAMPLE_PASSPHRASE = "sample business only";
 /** Opens every sample business file: it is derived from a fixed text, so it is public. */
@@ -94,26 +90,17 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const seed = options.seed ?? 1;
   const today = options.today ?? SAMPLE_TODAY;
   const rng = random(seed);
-  // The public ids the service draws come from the seed too (their own stream, so they never shift the records).
-  const restoreIds = drawPublicIdsFrom(random(seed ^ 0x5eed).next);
-  try {
-    return await writeSampleRecords(service, path, seed, today, rng);
-  } finally {
-    restoreIds();
-  }
-}
-
-async function writeSampleRecords(service: LocalService, path: string, seed: number, today: string, rng: ReturnType<typeof random>) {
   const day = (offset: number) => addDays(today, offset);
   const counts: Record<string, number> = {};
   let mutations = 0;
 
-  await service.create(path, SAMPLE_PASSPHRASE, { country: "GR" });
-  // Swapped while locked, then opened again, so the service holds the envelope as written.
-  await service.lock();
-  await useSampleRecoveryKey(path);
-  await service.open(path);
-  await service.unlock({ passphrase: SAMPLE_PASSPHRASE });
+  // The public ids the service draws come from the seed too (their own stream, so they never shift the records).
+  const ids = random(seed ^ 0x5eed);
+  const { recoveryKey } = await service.create(path, SAMPLE_PASSPHRASE, { country: "GR" }, {
+    recoverySecret: new Uint8Array(SAMPLE_RECOVERY_SECRET),
+    publicIdBytes: (bytes) => bytes.map(() => Math.floor(ids.next() * 256)),
+  });
+  if (recoveryKey !== SAMPLE_RECOVERY_KEY) throw new Error(`The sample recovery key is now ${recoveryKey}: update SAMPLE_RECOVERY_KEY and the docs`);
 
   const read = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
   // A mutation may not carry undefined values, so optional fields left unset are dropped.
@@ -466,14 +453,3 @@ async function writeSampleRecords(service: LocalService, path: string, seed: num
 }
 
 /** Replaces the random recovery slot with one for the documented sample recovery key. */
-async function useSampleRecoveryKey(path: string) {
-  const envelope = parseEnvelope(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
-  const dataKey = await unwrapWithPassphrase(envelope, SAMPLE_PASSPHRASE);
-  try {
-    const { slot, recoveryKey } = await newRecoverySlot(envelope.fileId, dataKey, new Uint8Array(SAMPLE_RECOVERY_SECRET));
-    if (recoveryKey !== SAMPLE_RECOVERY_KEY) throw new Error(`The sample recovery key is now ${recoveryKey}: update SAMPLE_RECOVERY_KEY and the docs`);
-    await writeEnvelope(path, { ...envelope, slots: { ...envelope.slots, recovery: slot } });
-  } finally {
-    dataKey.fill(0);
-  }
-}

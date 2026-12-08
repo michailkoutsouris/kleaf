@@ -48,20 +48,6 @@ type CountItem = typeof inventoryStockCountItems.$inferSelect;
 
 const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 
-/** Whether a public id is already used in this table, for allocatePublicId. */
-const publicIdTaken =
-  (
-    db: Db,
-    table: typeof inventoryCategories | typeof inventoryItems | typeof inventoryItemSuppliers | typeof inventoryStockMovements,
-    ) =>
-  async (candidate: string) =>
-    (
-      await db
-        .select({ id: table.id })
-        .from(table)
-        .where(and(eq(table.publicId, candidate)))
-        .limit(1)
-    ).length > 0;
 
 async function getSupplier(db: Db, publicId: string) {
   const norm = safeNormalizePublicId(publicId);
@@ -150,7 +136,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
       const publicId =
         existingCategory?.publicId ??
         requestedId ??
-        (await allocatePublicId("inventoryCategories", publicIdTaken(tx, inventoryCategories)));
+        allocatePublicId(tx, "inventoryCategories");
       if (existingCategory) {
         const updated = await tx
           .update(inventoryCategories)
@@ -421,7 +407,7 @@ async function createMovementRecord(
   const now = Date.now();
   const publicId =
     input.publicId ??
-    (await allocatePublicId("inventoryStockMovements", publicIdTaken(db, inventoryStockMovements)));
+    allocatePublicId(db, "inventoryStockMovements");
   await db.insert(inventoryStockMovements).values({
     publicId,
     inventoryItemId: itemPublicId,
@@ -605,7 +591,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
       const publicId =
         existing?.publicId ??
         requestedId ??
-        (await allocatePublicId("inventoryItems", publicIdTaken(tx, inventoryItems)));
+        allocatePublicId(tx, "inventoryItems");
       const now = Date.now();
       if (existing) {
         const updated = await tx
@@ -666,10 +652,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
         for (const supplierInput of args.suppliers) {
           const linked = await getSupplier(tx, String(supplierInput.supplierId));
           if (!linked) throw new HttpError(404, "Supplier not found");
-          await tx.insert(inventoryItemSuppliers).values({ publicId: await allocatePublicId(
-              "inventoryItemSuppliers",
-              publicIdTaken(tx, inventoryItemSuppliers),
-            ),
+          await tx.insert(inventoryItemSuppliers).values({ publicId: allocatePublicId(tx, "inventoryItemSuppliers"),
             inventoryItemId: publicId,
             supplierId: linked.publicId,
             supplierSku: toOptionalString(supplierInput.supplierSku),
@@ -982,11 +965,8 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
       const notes = toOptionalString(args.notes);
       const destinationPublicId =
         destination?.publicId ??
-        (await allocatePublicId("inventoryItems", publicIdTaken(tx, inventoryItems)));
-      const outMovementId = await allocatePublicId(
-        "inventoryStockMovements",
-        publicIdTaken(tx, inventoryStockMovements),
-      );
+        allocatePublicId(tx, "inventoryItems");
+      const outMovementId = allocatePublicId(tx, "inventoryStockMovements");
       const sourceUpdated = await tx
         .update(inventoryItems)
         .set({
@@ -1433,7 +1413,7 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
         const now = Date.now();
         const existing = itemId ? await getItem(tx, itemId) : null;
         const publicId =
-          existing?.publicId ?? (await allocatePublicId("inventoryItems", publicIdTaken(tx, inventoryItems)));
+          existing?.publicId ?? allocatePublicId(tx, "inventoryItems");
         if (existing) {
           await tx
             .update(inventoryItems)

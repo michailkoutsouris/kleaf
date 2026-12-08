@@ -345,7 +345,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride, extraDiscountAmount: args.extraDiscountAmount }),
     currency: args.currency,
   };
-  const publicId = await allocatePublicId("invoices", async (c) => (await getInvoiceByPublicId(db, c)) != null);
+  const publicId = allocatePublicId(db, "invoices");
   const issueDate = normalizeDate(args.issueDate, businessToday(args.session));
   // A draft shows the notice it would be issued with now; issuing takes it again.
   const issue = args.draft

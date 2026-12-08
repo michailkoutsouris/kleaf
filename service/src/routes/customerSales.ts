@@ -57,15 +57,6 @@ const saleQty = (v: unknown) => {
   return !Number.isFinite(n) || n <= 0 ? 1 : roundTo(n, 3);
 };
 
-const publicIdTaken = (db: Db, table: typeof customerSales | typeof customerSaleItems) => async (candidate: string) =>
-  (
-    await db
-      .select({ id: table.id })
-      .from(table)
-      .where(and(eq(table.publicId, candidate)))
-      .limit(1)
-  ).length > 0;
-
 async function getCustomer(db: Db, publicId: string): Promise<Customer | null> {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
@@ -206,7 +197,7 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
   for (const item of items) {
     const publicId = item.requestedItemId
       ? normalizePublicId(item.requestedItemId)
-      : await allocatePublicId("customerSaleItems", publicIdTaken(db, customerSaleItems));
+      : allocatePublicId(db, "customerSaleItems");
     const values = {
       customerSaleId: salePublicId,
       productServiceId: item.catalog.publicId,
@@ -419,7 +410,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
   const { customer, fields } = await readSaleFields(tx, args);
   const publicId = args.id
     ? normalizePublicId(String(args.id))
-    : await allocatePublicId("customerSales", publicIdTaken(tx, customerSales));
+    : allocatePublicId(tx, "customerSales");
 
   // The same sale id sent again with a fresh client mutation id: the same sale is fine, a different one is refused.
   const existing = await getSaleRow(tx, publicId);

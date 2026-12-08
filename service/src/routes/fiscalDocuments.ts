@@ -106,7 +106,7 @@ const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
     } else {
       const covered = await resolveCovered(tx, args);
       const publicId = safeNormalizePublicId(args.id)
-        ?? await allocatePublicId("fiscalDocuments", async (c) => (await findByPublicId(tx, c)) != null);
+        ?? allocatePublicId(tx, "fiscalDocuments");
       await tx.insert(fiscalDocuments).values({
         publicId,
         createdAt: now,

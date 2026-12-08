@@ -214,10 +214,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
       } else {
         const publicId = args.id
           ? normalizePublicId(String(args.id))
-          : await allocatePublicId(
-              "locations",
-              async (candidate) => (await findByPublicId(tx, candidate)) !== null,
-            );
+          : allocatePublicId(tx, "locations");
         saved = (
           await tx
             .insert(locations)

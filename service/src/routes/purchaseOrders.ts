@@ -53,18 +53,6 @@ const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v
 const money = (v: unknown, f = 0) => roundTo(finite(v, f), 2);
 const qty = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function publicIdExists(db: Db, table: any, candidate: string) {
-  const rows = await db
-    .select({ id: table.id })
-    .from(table)
-    .where(and(eq(table.publicId, candidate)))
-    .limit(1);
-  return rows.length > 0;
-}
-const alloc = (db: Db, table: any, name: any) =>
-  allocatePublicId(name, (c) => publicIdExists(db, table, c));
-
 async function getSupplier(db: Db, publicId: string) {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
@@ -271,7 +259,7 @@ async function replaceOrderItems(
 
     const publicId = it.id
       ? normalizePublicId(String(it.id))
-      : await alloc(db, purchaseOrderItems, "purchaseOrderItems");
+      : allocatePublicId(db, "purchaseOrderItems");
     const payload = {
       description: toOptionalString(it.description),
       quantityOrdered,
@@ -441,7 +429,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         if (!supplier) throw new HttpError(404, "Supplier not found");
         const publicId = args.id
           ? normalizePublicId(String(args.id))
-          : await alloc(tx, purchaseOrders, "purchaseOrders");
+          : allocatePublicId(tx, "purchaseOrders");
         const stableExisting = await getOrder(tx, publicId);
         if (stableExisting) {
           throw new HttpError(409, "Purchase order ID already exists");
@@ -877,7 +865,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         }).where(eq(inventoryItems.id, inv.id));
 
         await tx.insert(inventoryStockMovements).values({
-          publicId: await alloc(tx, inventoryStockMovements, "inventoryStockMovements"),
+          publicId: allocatePublicId(tx, "inventoryStockMovements"),
           inventoryItemId: inv.publicId,
           movementType: "in",
           quantity: toReceive,
@@ -932,7 +920,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 
       const receiptPublicId = args.receiptId
         ? normalizePublicId(String(args.receiptId))
-        : await alloc(tx, purchaseOrderReceipts, "purchaseOrderReceipts");
+        : allocatePublicId(tx, "purchaseOrderReceipts");
       await tx.insert(purchaseOrderReceipts).values({
         publicId: receiptPublicId,
         purchaseOrderId: order.publicId,
@@ -948,7 +936,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         if (!oi) continue;
         const receiptItemPublicId = input.receiptItemId
           ? normalizePublicId(String(input.receiptItemId))
-          : await alloc(tx, purchaseOrderReceiptItems, "purchaseOrderReceiptItems");
+          : allocatePublicId(tx, "purchaseOrderReceiptItems");
         await tx.insert(purchaseOrderReceiptItems).values({
           publicId: receiptItemPublicId,
           receiptId: receiptPublicId,
@@ -1199,7 +1187,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           }
           continue;
         }
-        const publicId = await alloc(tx, purchaseOrders, "purchaseOrders");
+        const publicId = allocatePublicId(tx, "purchaseOrders");
         await tx.insert(purchaseOrders).values({
           publicId,
           supplierId: supplier.publicId,

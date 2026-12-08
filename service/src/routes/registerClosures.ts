@@ -206,10 +206,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
       } else {
         const publicId = args.id
           ? normalizePublicId(String(args.id))
-          : await allocatePublicId(
-              "registerClosures",
-              async (candidate) => Boolean(await getClosureByPublicId(tx, candidate)),
-            );
+          : allocatePublicId(tx, "registerClosures");
         const currency = await readBusinessCurrency(tx);
         await tx.insert(registerClosures).values({
           publicId,

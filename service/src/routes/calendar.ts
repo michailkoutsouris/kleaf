@@ -305,7 +305,7 @@ const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
     let createdCalendar: CalendarSourceRow | null = null;
     let calendarId = toOptionalString(args.calendarId) ?? existing?.calendarId ?? "custom";
     if (newCalendarTitle) {
-      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, candidate)) !== null);
+      const publicId = allocatePublicId(tx, "calendarSources");
       createdCalendar = (await tx.insert(calendarSources).values({
 publicId, title: normalizeCalendarTitle(newCalendarTitle),
         color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR,
@@ -336,7 +336,7 @@ publicId, title: normalizeCalendarTitle(newCalendarTitle),
         safeCurrent: (row) => ({ id: row.publicId, title: row.title, startAt: row.startAt, endAt: row.endAt, version: row.version, deletedAt: row.deletedAt }),
       });
     } else {
-      const publicId = args.id ? normalizePublicId(String(args.id)) : await allocatePublicId("calendarEvents", async (candidate) => (await getEvent(tx, candidate)) !== null);
+      const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "calendarEvents");
       saved = (await tx.insert(calendarEvents).values({
 publicId, createdAt: now,
         ...buildCreateSyncFields({ now }), ...payload,
@@ -418,7 +418,7 @@ const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
         updated, expectedVersion, loadCurrent: () => getCalendar(tx, existing.publicId), safeCurrent: safeCalendar,
       });
     } else {
-      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, candidate)) !== null);
+      const publicId = allocatePublicId(tx, "calendarSources");
       saved = (await tx.insert(calendarSources).values({
 publicId, isActive: true, createdAt: now,
         ...buildCreateSyncFields({ now }), ...payload,

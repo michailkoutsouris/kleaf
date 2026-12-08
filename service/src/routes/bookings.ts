@@ -130,7 +130,7 @@ const upsertBooking = defineHandler(async ({ pool, session, args }) => {
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await getBookingRow(tx, requestedId) : null;
-      const publicId = existing?.publicId ?? requestedId ?? await allocatePublicId("bookings", async (c) => (await getBookingRow(tx, c)) !== null);
+      const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "bookings");
       const now = Date.now();
       // A booking that names no currency keeps its own, or takes the business currency.
       const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx));

@@ -166,7 +166,7 @@ const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
     } else {
       const publicId = args.id
         ? normalizePublicId(String(args.id))
-        : await allocatePublicId("personnel", async (candidate) => (await findByPublicId(tx, candidate)) !== null);
+        : allocatePublicId(tx, "personnel");
       const rows = await tx.insert(personnel).values({
         publicId,
         createdAt: now,

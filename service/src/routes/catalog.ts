@@ -82,19 +82,6 @@ const STARTER_TEMPLATES: Template[] = starterCatalog
   .sort((l, r) => l.categoryLabel.localeCompare(r.categoryLabel) || l.templateName.localeCompare(r.templateName));
 const STARTER_BY_ID = new Map(STARTER_TEMPLATES.map((t) => [t.publicId, t]));
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function publicIdExists(db: Db, table: any, candidate: string) {
-  const rows = await db.select({ id: table.id }).from(table)
-    .where(and(eq(table.publicId, candidate))).limit(1);
-  return rows.length > 0;
-}
-async function templateExists(db: Db, candidate: string) {
-  if (STARTER_BY_ID.has(candidate)) return true;
-  const rows = await db.select({ id: productServiceTemplates.id }).from(productServiceTemplates)
-    .where(eq(productServiceTemplates.publicId, candidate)).limit(1);
-  return rows.length > 0;
-}
-
 async function getTemplate(db: Db, publicId: string): Promise<Template | null> {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
@@ -211,7 +198,9 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
   if (existing) return existing;
 
   const sector = naceSectionOf(categoryCode);
-  const publicId = await allocatePublicId("productServiceTemplates", (c) => templateExists(db, c));
+  // A starter template's id (TPL-NACE…) is never in the table, so a drawn id skips those too.
+  let publicId = allocatePublicId(db, "productServiceTemplates");
+  while (STARTER_BY_ID.has(publicId)) publicId = allocatePublicId(db, "productServiceTemplates");
   const now = Date.now();
   const [saved] = await db.insert(productServiceTemplates).values({
     publicId,
@@ -457,8 +446,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
 
       const publicId = args.id
         ? normalizePublicId(String(args.id))
-        : await allocatePublicId("productsServices", (candidate) =>
-            publicIdExists(tx, productsServices, candidate));
+        : allocatePublicId(tx, "productsServices");
       const inserted = await tx.insert(productsServices).values({
         publicId,
         createdAt: now,
@@ -627,8 +615,7 @@ const importCatalogItems = defineHandler(async ({ pool, session, args }) => {
       check: (tx) => checkCatalogImport(tx, args),
       write: async (tx, { name, categoryCode, itemType, locationId, locationName: _shown, ...rest }) => {
         const template = await createManualTemplate(tx, { templateName: name, categoryCode, itemType, ...rest });
-        const publicId = await allocatePublicId("productsServices", (candidate) =>
-          publicIdExists(tx, productsServices, candidate));
+        const publicId = allocatePublicId(tx, "productsServices");
         const now = Date.now();
         const [saved] = await tx.insert(productsServices).values({
           publicId,

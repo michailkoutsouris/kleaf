@@ -45,7 +45,7 @@ async function autoEntriesOn(db: Db) {
 
 async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferInsert, "publicId" | "createdAt"> & { publicId?: string }) {
   const now = Date.now();
-  const publicId = values.publicId ?? await allocatePublicId("vehicleCheckIns", async (c) => (await findEntry(db, c)) != null);
+  const publicId = values.publicId ?? allocatePublicId(db, "vehicleCheckIns");
   await db.insert(vehicleCheckIns).values({
     ...values,
     publicId,

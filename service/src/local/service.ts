@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
+import { drawPublicIdsFrom, type RandomBytes } from "../lib/publicIds";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
 import { agentChangeSource, isChangeSource } from "../../../src/shared/agent-access";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
@@ -408,8 +409,16 @@ export function createLocalService(
      * Creates a business file in an empty or new folder and leaves it
      * unlocked. `setup` names its business country, whose preset seeds the
      * settings (a business file from before setup asked has none).
+     * `sample` is the sample business file's (sample-business.ts): a fixed
+     * recovery secret and the source its public ids are drawn from while
+     * it stays open.
      */
-    async create(path: string, passphrase: string, setup?: CountrySetup): Promise<{ recoveryKey: string }> {
+    async create(
+      path: string,
+      passphrase: string,
+      setup?: CountrySetup,
+      sample?: { recoverySecret: Uint8Array; publicIdBytes: RandomBytes },
+    ): Promise<{ recoveryKey: string }> {
       requirePassphrase(passphrase);
       const seeded = setup && countrySettings(setup);
       await requireNewFolder(path);
@@ -421,10 +430,12 @@ export function createLocalService(
         dataKey,
         passphrase,
         options.argon2 ?? (await measureArgon2()),
+        sample?.recoverySecret,
       );
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
       await openDatabase(path, dataKey);
+      if (sample) drawPublicIdsFrom(open!.writer.db, sample.publicIdBytes);
       await createSettings(open!.writer.db, seeded);
       await markFolder(path);
       return { recoveryKey };

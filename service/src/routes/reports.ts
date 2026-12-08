@@ -539,7 +539,7 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
       } else {
         publicId = args.id
           ? normalizePublicId(String(args.id))
-          : await allocatePublicId("savedReports", async (candidate) => (await findReport(tx, candidate)) !== null);
+          : allocatePublicId(tx, "savedReports");
         await tx.insert(savedReports).values({
           publicId,
           name,

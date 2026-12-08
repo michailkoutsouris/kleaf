@@ -8,7 +8,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId, type PublicIdTableName } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildDeleteSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { businessToday } from "../../../src/shared/business-dates";
 import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
@@ -39,13 +39,6 @@ export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, c: string) =>
-  db.select({ id: table.id }).from(table)
-    .where(and(eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const alloc = (db: Db, table: any, name: PublicIdTableName) =>
-  allocatePublicId(name, (c) => existsPublicId(db, table, c));
 
 async function getRO(db: Db, pid: string): Promise<RepairOrder | null> {
   const norm = safeNormalizePublicId(pid);
@@ -124,7 +117,7 @@ async function replaceLineItems(db: Db, args: {
     const amount = roundMoney(lineAmount(item) - shares[index]!);
     const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
 
-    const publicId = item.id ? normalizePublicId(String(item.id)) : await alloc(db, repairOrderItems, "repairOrderItems");
+    const publicId = item.id ? normalizePublicId(String(item.id)) : allocatePublicId(db, "repairOrderItems");
     const found = existingByPublic.get(publicId);
     const payload = {
       lineType: String(item.lineType),
@@ -255,7 +248,7 @@ export async function consumePartStock(db: Db, args: {
       safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, currentStock: record.currentStock }),
     });
     const movementPublicId = (requestedMovementId ? normalizePublicId(requestedMovementId) : null)
-      ?? await alloc(db, inventoryStockMovements, "inventoryStockMovements");
+      ?? allocatePublicId(db, "inventoryStockMovements");
     await db.insert(inventoryStockMovements).values({
       publicId: movementPublicId, createdAt: args.now,
       ...buildCreateSyncFields({ now: args.now }),
@@ -297,7 +290,7 @@ export async function insertRepairOrderSale(db: Db, a: {
   ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: string; items: RepairOrderItem[];
 }) {
   const now = Date.now();
-  const salePublicId = await alloc(db, customerSales, "customerSales");
+  const salePublicId = allocatePublicId(db, "customerSales");
   await db.insert(customerSales).values({
     publicId: salePublicId, createdAt: now,
     ...buildCreateSyncFields({ now }),
@@ -307,7 +300,7 @@ export async function insertRepairOrderSale(db: Db, a: {
     notes: `Repair order ${a.ro.publicId}`,
   });
   for (const item of a.items) {
-    const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems");
+    const linePublicId = allocatePublicId(db, "customerSaleItems");
     await db.insert(customerSaleItems).values({
       publicId: linePublicId, createdAt: now,
       ...buildCreateSyncFields({ now }),
@@ -396,7 +389,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
       isActive: true as const,
     };
     const before = existing && (await withItems(tx, existing));
-    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, repairOrders, "repairOrders");
+    const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "repairOrders");
     let ro: RepairOrder;
     if (existing) {
       ro = await updateHeader(tx, existing, expectedVersion, {

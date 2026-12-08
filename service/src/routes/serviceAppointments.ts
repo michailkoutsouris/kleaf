@@ -60,10 +60,6 @@ function versionConflict(expectedVersion: number, current: Appointment | null): 
   });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, c: string) =>
-  db.select({ id: table.id }).from(table)
-    .where(and(eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
 // The UTC instants as ISO text, as they cross the wire (and as a replayed receipt returns them).
 const buildResponse = (r: Appointment) => ({
   ...r,
@@ -311,7 +307,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         ? existing.publicId
         : args.id
           ? normalizePublicId(String(args.id))
-          : await allocatePublicId("serviceAppointments", (c) => existsPublicId(db, serviceAppointments, c));
+          : allocatePublicId(db, "serviceAppointments");
       const status = String(args.status ?? "scheduled");
       const source = toOptionalString(args.source) ?? "internal";
       assertStaffNotClosed(await readSchedule(db), {
@@ -542,9 +538,9 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
       const now = Date.now();
       // The window proposes the new order's id; a taken one gets a fresh id instead.
       const proposed = safeNormalizePublicId(args.repairOrderId);
-      const repairOrderPublicId = proposed && !(await existsPublicId(tx, repairOrders, proposed))
+      const repairOrderPublicId = proposed && !tx.select({ id: repairOrders.id }).from(repairOrders).where(eq(repairOrders.publicId, proposed)).get()
         ? proposed
-        : await allocatePublicId("repairOrders", (c) => existsPublicId(tx, repairOrders, c));
+        : allocatePublicId(tx, "repairOrders");
       await tx.insert(repairOrders).values({
         publicId: repairOrderPublicId,
         currency: await readBusinessCurrency(tx),

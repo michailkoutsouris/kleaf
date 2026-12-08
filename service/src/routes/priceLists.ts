@@ -160,7 +160,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Price list not found");
       const pricesIncludeTax: boolean =
         args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? (await readPricesIncludeTax(tx));
-      const publicId = existing?.publicId ?? await allocatePublicId("priceLists", async (candidate) => (await findList(tx, candidate)) !== null);
+      const publicId = existing?.publicId ?? allocatePublicId(tx, "priceLists");
       // History keeps the tiers with the list, so undoing an edit puts them back (local/reverse.ts).
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
       if (existing) {
@@ -172,7 +172,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
         await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, createdAt: now, ...buildCreateSyncFields({ now }) });
       }
       for (const tier of tiers) {
-        const tierPublicId = await allocatePublicId("priceListItems", async () => false);
+        const tierPublicId = allocatePublicId(tx, "priceListItems");
         await tx.insert(priceListItems).values({ publicId: tierPublicId, priceListPublicId: publicId, catalogItemPublicId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, createdAt: now, ...buildCreateSyncFields({ now }) });
       }
       const saved = (await findList(tx, publicId))!;
