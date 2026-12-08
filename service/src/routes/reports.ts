@@ -498,14 +498,7 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
   const config = args.config ?? {};
   // Validate the stored definition names a real source (fail fast on garbage).
   resolveSource((config as { source?: unknown }).source);
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const now = Date.now();
       let publicId: string;
@@ -559,14 +552,7 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
 const deleteReport = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A report is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await findReport(tx, id);
       if (existing && existing.deletedAt == null) {

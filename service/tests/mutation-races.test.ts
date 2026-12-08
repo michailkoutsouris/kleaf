@@ -1,28 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  requireExpectedVersion,
-  resolveConditionalWrite,
-} from "../src/lib/mutation-races";
+import { resolveConditionalWrite } from "../src/lib/mutation-races";
 import { RpcError } from "../src/lib/rpc-error";
 
 describe("mutation race helpers", () => {
-  it("requires and validates optimistic-concurrency preconditions", () => {
-    expect(requireExpectedVersion(3)).toBe(3);
-    expect(requireExpectedVersion(undefined, { required: false })).toBeUndefined();
-
-    for (const version of [undefined, null]) {
-      try {
-        requireExpectedVersion(version);
-        throw new Error("expected precondition error");
-      } catch (error) {
-        expect(error).toBeInstanceOf(RpcError);
-        expect((error as RpcError).status).toBe(428);
-        expect((error as RpcError).code).toBe("PRECONDITION_REQUIRED");
-      }
-    }
-  });
-
   it("returns a structured conflict after a failed conditional update", async () => {
     try {
       await resolveConditionalWrite({

@@ -1,30 +1,5 @@
 import { RpcError } from "./rpc-error";
 
-export function requireExpectedVersion(
-  expectedVersion: number | null | undefined,
-  options: { required?: boolean } = {},
-): number | undefined {
-  if (expectedVersion == null) {
-    if (options.required ?? true) {
-      throw new RpcError({
-        status: 428,
-        code: "PRECONDITION_REQUIRED",
-        message: "This change requires the latest record version.",
-      });
-    }
-    return undefined;
-  }
-
-  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
-    throw new RpcError({
-      status: 400,
-      code: "INVALID_EXPECTED_VERSION",
-      message: "expectedVersion must be a positive integer.",
-    });
-  }
-  return expectedVersion;
-}
-
 export type VersionedRecord = {
   version?: number | null;
   deletedAt?: number | null;

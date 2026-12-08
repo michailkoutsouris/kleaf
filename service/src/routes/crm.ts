@@ -169,14 +169,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
         : null,
     notes: String(args.notes ?? "").trim() || null,
   };
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: args.id ? "optional" : "not-applicable",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       if (customerPublicId) {
@@ -237,14 +230,7 @@ const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
   const stage = String(args.stage ?? "");
   if (!isEnumValue(LEAD_STAGES, stage)) throw new HttpError(400, "Unknown pipeline stage");
   if (!id) throw new HttpError(400, "A lead is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await findLead(tx, id);
       if (!existing || existing.deletedAt != null) throw new HttpError(404, "Lead not found");
@@ -301,14 +287,7 @@ const addActivity = defineHandler(async ({ pool, session, args }) => {
   const body = String(args.body ?? "").trim();
   if (!body) throw new HttpError(400, "The activity needs a description");
   if (!leadId) throw new HttpError(400, "A lead is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const lead = await findLead(tx, leadId);
       if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
@@ -351,14 +330,7 @@ const addActivity = defineHandler(async ({ pool, session, args }) => {
 const convertLead = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const lead = await findLead(tx, id);
       if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
@@ -439,14 +411,7 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
 const deleteLead = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await findLead(tx, id);
       if (!existing || existing.deletedAt != null) {

@@ -39,11 +39,7 @@ export function toCrmMutationErrorDescription(
   }
 
   if (error instanceof RpcError) {
-    if (
-      error.code === "VERSION_CONFLICT" ||
-      error.code === "PRECONDITION_REQUIRED" ||
-      error.code === "INVALID_EXPECTED_VERSION"
-    ) {
+    if (error.code === "VERSION_CONFLICT") {
       return t(
         "This lead was changed by another session. Reload the CRM page and try again.",
       );

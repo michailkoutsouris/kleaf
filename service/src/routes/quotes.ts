@@ -208,8 +208,7 @@ const getQuoteHandler = defineHandler(async ({ db, session, args }) => {
 const upsertQuote = defineHandler(async ({ pool, session, args }) => {
   const customerId = safeNormalizePublicId(args.customerId);
   const requestedId = args.id ? safeNormalizePublicId(args.id) : null;
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       let customer: Customer | null = null;
       if (customerId) {
@@ -263,8 +262,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
 const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
   const status = args.status;
   if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const quote = await getQuote(tx, String(args.id));
       if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
@@ -283,8 +281,7 @@ const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteQuote = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const quote = await getQuote(tx, String(args.id));
       const result = { success: true };
@@ -311,8 +308,7 @@ const SALE_ENTITY_KINDS = ["customerSales", "customerSaleItems", "customerSaleIt
  * its sale, whatever the client mutation id.
  */
 const convertToSale = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = safeNormalizePublicId(args.id);
       if (!requestedId) throw new HttpError(404, "Quote not found");

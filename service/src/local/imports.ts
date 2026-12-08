@@ -101,13 +101,7 @@ export async function runImport<T>(
     write: (tx: LocalDb, record: T) => Promise<string>;
   },
 ) {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      versionPolicy: "not-applicable",
-    },
+  return await runMutation({ pool, args },
     async ({ tx }) => {
       const { records, errors } = await check(tx);
       if (errors.length > 0) {

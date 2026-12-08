@@ -110,14 +110,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
     notes: String(args.notes ?? "").trim() || null,
   };
 
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const [person] = await tx
         .select()
@@ -192,14 +185,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
 const deleteShift = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A shift is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await findShift(tx, id);
       if (existing && existing.deletedAt == null) {

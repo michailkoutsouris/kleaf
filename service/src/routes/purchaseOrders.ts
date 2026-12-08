@@ -397,14 +397,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   if (!args.id && !hasLineItems && !isHeaderOnlyBill) {
     throw new HttpError(400, "At least one item or a subtotal is required");
   }
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const initial = args.id ? await getOrder(tx, String(args.id)) : null;
       const initialItems = initial
@@ -640,14 +633,7 @@ async function assertOrderStatusChange(
 }
 
 const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await getOrder(tx, String(args.id));
       if (!order) throw new HttpError(404, "Purchase order not found");
@@ -701,14 +687,7 @@ const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 });
 
 const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await getOrder(tx, String(args.id));
       if (!order) throw new HttpError(404, "Purchase order not found");
@@ -758,14 +737,7 @@ const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) 
 
 const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
-  const received = await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  const received = await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const initialOrder = await getOrder(tx, String(args.id));
       if (!initialOrder) throw new HttpError(404, "Purchase order not found");
@@ -966,14 +938,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const initialOrder = await getOrder(tx, String(args.id));
       if (!initialOrder) throw new HttpError(404, "Purchase order not found");
@@ -1117,13 +1082,7 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
  * here — the drafts are editable before sending.
  */
 const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      versionPolicy: "not-applicable",
-    },
+  return await runMutation({ pool, args },
     async ({ tx }) => {
       const candidates = (
         await tx.select().from(inventoryItems)

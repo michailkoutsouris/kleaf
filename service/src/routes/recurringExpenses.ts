@@ -79,8 +79,7 @@ const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => 
     notes: toOptionalString(args.notes) ?? null,
   };
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await findByPublicId(tx, requestedId) : null;
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "recurringExpenses");
@@ -100,8 +99,7 @@ const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => 
 });
 
 const deleteRecurringExpense = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await findByPublicId(tx, String(args.id));
       const result = { success: true };
@@ -118,8 +116,7 @@ const deleteRecurringExpense = defineHandler(async ({ pool, session, args }) => 
 // Post a recurring expense: create its expense (a header-only purchase order
 // dated on the due date), then move the next due date on. Both commit together.
 const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const rec = await findByPublicId(tx, String(args.id));
       if (!rec || rec.deletedAt != null) throw new HttpError(404, "Recurring expense not found");

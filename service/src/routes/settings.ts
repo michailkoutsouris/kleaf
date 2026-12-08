@@ -229,15 +229,6 @@ export const getSettings = defineHandler(async ({ db, session }) => {
   };
 });
 
-/** The mutation boundary's arguments for a settings write (receipt, optional expected version). */
-const settingsMutation = ({ pool, session, args }: LocalRpcCtx) => ({
-  pool,
-  clientMutationId: String(args.clientMutationId ?? ""),
-  request: args,
-  expectedVersion: args.expectedVersion,
-  versionPolicy: "optional" as const,
-});
-
 /**
  * One settings write, run inside runMutation: an optionally version-checked
  * update of the business file's settings row (created on the first save),
@@ -299,8 +290,7 @@ const updateSettings = defineHandler(async (ctx) => {
   }
   // The schema refuses a code that is not ISO 4217; none given keeps the business currency.
   const currency = normalizeCurrencyCode(ctx.args.currency);
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       () => ({ baseRegisterAmount, ...(currency ? { currency } : {}) }),
@@ -319,8 +309,7 @@ const updatePaymentSettings = defineHandler(async (ctx) => {
   const payment: PaymentSettings = iban
     ? { iban, beneficiary, bic: bic || null }
     : { iban: null, beneficiary: null, bic: null };
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => withData(existing, "payment", payment),
@@ -336,8 +325,7 @@ const updateProcurementSettings = defineHandler(async (ctx) => {
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => withData(existing, "procurement", { poApprovalThreshold: threshold }),
@@ -348,8 +336,7 @@ const updateProcurementSettings = defineHandler(async (ctx) => {
 
 /** The business time zone (an IANA zone; the schema refuses an unknown one). */
 const updateTimeZone = defineHandler(async (ctx) =>
-  runMutation(
-    settingsMutation(ctx),
+  runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => withData(existing, "timeZone", ctx.args.timeZone),
@@ -405,8 +392,7 @@ const updateScheduleSettings = defineHandler(async (ctx) => {
       hours,
     };
   };
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => ({
@@ -429,8 +415,7 @@ const updateCountrySettings = defineHandler(async (ctx) => {
   const change = Object.fromEntries(
     COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
   );
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => {
@@ -449,8 +434,7 @@ const readSeries = (row: { data?: unknown } | null) =>
 /** One kind's document series: its prefix and whether it restarts each year. The next number uses them. */
 const saveDocumentSeries = defineHandler(async (ctx) => {
   const { kind, prefix, yearlyReset } = ctx.args;
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => {
@@ -478,8 +462,7 @@ const readTaxes = (row: Settings) => {
 /** Adds a tax code, or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
 const saveTaxCode = defineHandler(async (ctx) => {
   const { id, label, rate, kind, note, applyOnTop } = ctx.args;
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => {
@@ -494,8 +477,7 @@ const saveTaxCode = defineHandler(async (ctx) => {
 /** Adds a tax group, or replaces the one with its id; `isDefault` makes it the business default. */
 const saveTaxGroup = defineHandler(async (ctx) => {
   const { id, label, codes, isDefault } = ctx.args;
-  return runMutation(
-    settingsMutation(ctx),
+  return runMutation(ctx,
     writeSettings(
       ctx,
       (existing) => {

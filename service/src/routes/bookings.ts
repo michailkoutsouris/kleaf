@@ -126,8 +126,7 @@ const getAccommodationPageData = defineHandler(async (ctx) => {
 const upsertBooking = defineHandler(async ({ pool, session, args }) => {
   const payload = buildPayload(args);
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await getBookingRow(tx, requestedId) : null;
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "bookings");
@@ -149,8 +148,7 @@ const upsertBooking = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteBooking = defineHandler(async ({ session, args, pool }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await getBookingRow(tx, String(args.id));
       if (!existing) throw new HttpError(404, "Booking not found");

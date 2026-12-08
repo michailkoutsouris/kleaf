@@ -39,14 +39,6 @@ const notificationResponse = (row: NotificationRow) => ({
   dedupeKey: row.dedupeKey,
 });
 
-/** The receipt arguments every notification write shares: no version, nothing outside the computer. */
-const receipt = ({ pool, session, args }: LocalRpcCtx) => ({
-  pool,
-  clientMutationId: String(args.clientMutationId ?? ""),
-  request: args,
-  versionPolicy: "not-applicable" as const,
-});
-
 const shown = () => isNull(notifications.dismissedAt);
 
 /** Inserts a notification, or returns the one already holding its dedupe key. `created` says which. */
@@ -108,7 +100,7 @@ const unreadCount = defineHandler(async ({ db, session }) => {
  */
 const record = defineHandler(async (ctx) => {
   const { args, session } = ctx;
-  return await runMutation(receipt(ctx), async ({ tx }) => {
+  return await runMutation(ctx, async ({ tx }) => {
     const now = Date.now();
     const { row } = await insertNotification(
       tx,
@@ -130,7 +122,7 @@ const record = defineHandler(async (ctx) => {
 /** Marks one notification read (`id`), or every unread one. */
 const markRead = defineHandler(async (ctx) => {
   const { args, session } = ctx;
-  return await runMutation(receipt(ctx), async ({ tx }) => {
+  return await runMutation(ctx, async ({ tx }) => {
     const updated = await tx
       .update(notifications)
       .set({ readAt: Date.now() })
@@ -149,7 +141,7 @@ const markRead = defineHandler(async (ctx) => {
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
 const hide = (one: boolean): RpcHandler => async (ctx) => {
   const { args, session } = ctx;
-  return await runMutation(receipt(ctx), async ({ tx }) => {
+  return await runMutation(ctx, async ({ tx }) => {
     const hidden = await tx
       .update(notifications)
       .set({ dismissedAt: Date.now() })
@@ -180,7 +172,7 @@ export const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.ca
  */
 const syncAttention = defineHandler(async (ctx) => {
   const { session } = ctx;
-  return await runMutation(receipt(ctx), async ({ tx }) => {
+  return await runMutation(ctx, async ({ tx }) => {
     const now = Date.now();
     const timeZone = await readBusinessTimeZone(tx);
     const { reminders } = (await listReminders({ ...ctx, db: tx, session: { ...session, timeZone }, args: {} })) as { reminders: Reminder[] };

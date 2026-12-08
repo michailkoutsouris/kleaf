@@ -59,13 +59,7 @@ const reverseAnalyze = defineHandler(async ({ db, session, args }) => {
 const reverse = defineHandler(async ({ pool, session, args }) => {
   const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
-  return runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      versionPolicy: "not-applicable",
-    },
+  return runMutation({ pool, args },
     async ({ tx }) => ({
       result: applyReverse(tx, id, session.changeSource),
     }),

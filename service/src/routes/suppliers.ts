@@ -195,14 +195,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Supplier name is required");
   const payload = supplierFields(args);
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: args.id ? "optional" : "not-applicable",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       const existing = requestedId ? await getSupplier(tx, requestedId) : null;
@@ -296,14 +289,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
 
 const deleteInventorySupplier = defineHandler(async ({ pool, session, args }) => {
   const publicId = normalizePublicId(String(args.id));
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const supplier = await getSupplier(tx, publicId);
       if (!supplier) throw new HttpError(404, "Supplier not found");
@@ -358,14 +344,7 @@ const deleteInventorySupplier = defineHandler(async ({ pool, session, args }) =>
 
 const updateInventorySupplierAvatar = defineHandler(async ({ pool, session, args }) => {
   const publicId = normalizePublicId(String(args.id));
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const supplier = await getSupplier(tx, publicId);
       if (!supplier) throw new HttpError(404, "Supplier not found");

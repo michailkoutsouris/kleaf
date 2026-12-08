@@ -43,14 +43,7 @@ const getBusinessProfile = defineHandler(async ({ db, session }) =>
   profileResponse(await findProfile(db)));
 
 const saveBusinessProfile = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const values = Object.fromEntries(
         ISSUER_FIELDS.map((field) => [field, String(args[field] ?? "").trim() || null]),

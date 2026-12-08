@@ -109,14 +109,7 @@ const listInventoryCategories = defineHandler(async ({ db, session }) => {
 const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Category name is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: args.id ? "optional" : "not-applicable",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       const parentId = args.parentId ? normalizePublicId(String(args.parentId)) : null;
@@ -188,14 +181,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
 });
 
 const deleteInventoryCategory = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const publicId = normalizePublicId(String(args.id));
       const category = await getCategory(tx, publicId);
@@ -547,14 +533,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!sku) throw new HttpError(400, "SKU is required");
   if (!name) throw new HttpError(400, "Item name is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: args.id ? "optional" : "not-applicable",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       const categoryId = args.categoryId ? normalizePublicId(String(args.categoryId)) : null;
@@ -694,14 +673,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteInventoryItem = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const publicId = normalizePublicId(String(args.id));
       const item = await getItem(tx, publicId);
@@ -783,14 +755,7 @@ const listStockMovements = defineHandler(async ({ db, session, args }) => {
 
 const createStockMovement = defineHandler(async ({ pool, session, args }) => {
   const movementPublicId = safeNormalizePublicId(args.id) ?? "";
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       // A movement id that already exists is the same movement sent again.
       if (movementPublicId) {
@@ -930,14 +895,7 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
   const sourceHint = await getItem(db, String(args.itemId));
   if (!sourceHint) throw new HttpError(404, "Item not found");
   await requireLocation(db, args.toLocationId);
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const source = await getItem(tx, sourceHint.publicId);
       if (!source) throw new HttpError(404, "Item not found");
@@ -1172,13 +1130,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
     }
   }
   return await runMutation<Record<string, unknown>>(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+    { pool, args },
     async ({ tx, expectedVersion }) => {
       const existingCount = await getStockCount(tx, countPublicId);
       if (existingCount) {

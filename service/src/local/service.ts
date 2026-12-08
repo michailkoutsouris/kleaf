@@ -10,7 +10,6 @@ import { fileURLToPath } from "node:url";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 
-import { requireClientMutationId } from "../lib/mutation-contract";
 import { drawPublicIdsFrom, type RandomBytes } from "../lib/publicIds";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
 import { agentChangeSource, isChangeSource } from "../../../src/shared/agent-access";
@@ -777,7 +776,14 @@ export function createLocalService(
       }
       const validArgs = parsed.data as Record<string, any>;
       const isMutation = isWriteRpc(name);
-      if (isMutation) requireClientMutationId(validArgs);
+      // The one place a write's identity is checked: its receipt is kept under it (local/mutations.ts).
+      if (isMutation && !String(validArgs.clientMutationId ?? "").trim()) {
+        throw new RpcError({
+          status: 400,
+          code: "MUTATION_IDENTITY_REQUIRED",
+          message: "clientMutationId is required for every business change.",
+        });
+      }
 
       const timeZone = await readBusinessTimeZone(current.reader.db);
       const session: LocalSession = {

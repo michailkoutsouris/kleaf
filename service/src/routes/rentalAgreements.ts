@@ -54,13 +54,6 @@ export async function getRental(db: Db, pid: string): Promise<Rental | null> {
 
 const safeRental = (record: Rental) => ({ publicId: record.publicId, version: record.version, agreementStatus: record.agreementStatus, deletedAt: record.deletedAt });
 
-const mutation = (args: Record<string, any>) => ({
-  clientMutationId: String(args.clientMutationId ?? ""),
-  request: args,
-  expectedVersion: args.expectedVersion,
-  versionPolicy: "optional" as const,
-});
-
 /**
  * A rental's taxes on `amount` (its days times the daily rate, or its final
  * amount): its own tax group, else the customer's, else the business default,
@@ -160,7 +153,7 @@ const getRentalAgreement = defineHandler(async ({ db, session, args }) => {
 
 const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     if (vehicle.ownership !== "rental_fleet") throw new HttpError(409, "Only rental-fleet vehicles can be rented");
@@ -245,7 +238,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getRental(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Rental agreement not found");
     const result = { success: true };
@@ -276,7 +269,7 @@ const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) => {
 });
 
 const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getRental(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
     const status = String(args.agreementStatus);
@@ -305,7 +298,7 @@ const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }
 });
 
 const closeRentalAgreement = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const initial = await getRental(tx, String(args.id));
     if (!initial) throw new HttpError(404, "Rental agreement not found");
     const existing = await getRental(tx, initial.publicId);

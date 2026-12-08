@@ -278,9 +278,6 @@ later browser view are thin adapters over it. Its interface is
   `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read).
   Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
   `READ_CANNOT_WRITE` (a read tried to write),
-  `UNEXPECTED_VERSION_PRECONDITION` (an
-  `expectedVersion` sent to an RPC that takes none), `PRECONDITION_REQUIRED`
-  (one that needs it got none), `INVALID_EXPECTED_VERSION`,
   `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
   Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
   exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`

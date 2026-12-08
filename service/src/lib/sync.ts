@@ -6,19 +6,6 @@ export type MutationReceiptClaim<T = unknown> =
   | { kind: "claimed"; receiptId: string }
   | { kind: "replay"; result: T };
 
-export function normalizeReceiptIdentity(operationName: string, clientMutationId: string) {
-  const operation = operationName.trim();
-  const mutationId = clientMutationId.trim();
-  if (!operation || !mutationId) {
-    throw new RpcError({
-      status: 400,
-      code: "MUTATION_IDENTITY_REQUIRED",
-      message: "operationName and clientMutationId are required.",
-    });
-  }
-  return { operation, mutationId };
-}
-
 export function receiptReplay<T>(receipt: {
   requestHash: string | null;
   status: string;

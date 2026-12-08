@@ -374,13 +374,7 @@ const getCatalogItem = defineHandler(async ({ db, session, args }) => {
 const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
   const customName = String(args.customName ?? "").trim();
   if (!customName) throw new HttpError(400, "Name is required");
-  return await runMutation({
-    pool,
-    clientMutationId: String(args.clientMutationId ?? ""),
-    request: args,
-    expectedVersion: args.expectedVersion,
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const manualTemplate = args.manualTemplate as Record<string, any> | undefined;
     const manualTemplateIdentity = manualTemplate
       ? `${String(manualTemplate.categoryCode ?? "").trim()}:${String(manualTemplate.templateName ?? "").trim()}`
@@ -474,13 +468,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteCatalogItem = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation({
-    pool,
-    clientMutationId: String(args.clientMutationId ?? ""),
-    request: args,
-    expectedVersion: args.expectedVersion,
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
     const existing = await getProductAny(tx, publicId);
     if (!existing || existing.deletedAt != null) {

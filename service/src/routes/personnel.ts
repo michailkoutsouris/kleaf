@@ -127,13 +127,7 @@ function buildPayload(args: Record<string, any>) {
 
 const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
   const payload = buildPayload(args);
-  return await runMutation({
-    pool,
-    clientMutationId: String(args.clientMutationId ?? ""),
-    request: args,
-    expectedVersion: args.expectedVersion,
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const now = Date.now();
     const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
       ? await requireLocation(tx, args.locationId)
@@ -182,11 +176,7 @@ const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deletePersonnel = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation({
-    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, 
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
     const existing = await findByPublicId(tx, publicId);
     if (!existing) throw new HttpError(404, "Staff member not found");

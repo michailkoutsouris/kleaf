@@ -294,11 +294,7 @@ const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
   const recurrence = normalizeRecurrence(args.recurrence as CalendarRecurrenceRule | undefined, startAt);
 
   const newCalendarTitle = toOptionalString(args.newCalendarTitle);
-  return await runMutation({
-    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, 
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await getEvent(tx, String(args.id)) : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Calendar event was deleted");
     const now = Date.now();
@@ -353,11 +349,7 @@ publicId, createdAt: now,
 });
 
 const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation({
-    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, 
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
     const existing = await getEvent(tx, publicId);
     if (!existing) throw new HttpError(404, "Calendar event not found");
@@ -397,11 +389,7 @@ const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) => {
 const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
   const title = normalizeCalendarTitle(args.title);
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
-  return await runMutation({
-    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, 
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await getCalendar(tx, String(args.id)) : null;
     if (args.id && (!existing || !activeRow(existing))) throw new HttpError(404, "Calendar not found");
     const now = Date.now();
@@ -433,11 +421,7 @@ publicId, isActive: true, createdAt: now,
 
 /** Deletes a local calendar. Its live events block it (DELETE_BLOCKED): the owner moves or deletes them first. */
 const deleteCalendar = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation({
-    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, 
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
     const existing = await getCalendar(tx, publicId);
     if (!existing || !activeRow(existing)) throw new HttpError(404, "Calendar not found");

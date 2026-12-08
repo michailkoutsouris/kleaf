@@ -324,13 +324,6 @@ export async function insertRepairOrderSale(db: Db, a: {
   return salePublicId;
 }
 
-const mutation = (args: Record<string, any>) => ({
-  clientMutationId: String(args.clientMutationId ?? ""),
-  request: args,
-  expectedVersion: args.expectedVersion,
-  versionPolicy: "optional" as const,
-});
-
 // ── handlers ────────────────────────────────────────────────────────────────
 
 const listRepairOrders = defineHandler(async ({ db, session, args }) => {
@@ -351,7 +344,7 @@ const getRepairOrder = defineHandler(async ({ db, session, args }) => {
 const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   const items = (Array.isArray(args.items) ? args.items : []).map((item: Record<string, unknown>) => ({ ...item }));
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await getActive<typeof vehicles.$inferSelect>(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     let customer: Customer | null = null;
@@ -429,7 +422,7 @@ publicId, createdAt: now, currency: await readBusinessCurrency(tx),
 });
 
 const deleteRepairOrder = defineHandler(async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Repair order not found");
     const result = { success: true };
@@ -443,7 +436,7 @@ const deleteRepairOrder = defineHandler(async ({ pool, session, args }) =>
   }));
 
 const updateRepairOrderStatus = defineHandler(async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Repair order not found");
     const status = String(args.status);
@@ -459,7 +452,7 @@ const updateRepairOrderStatus = defineHandler(async ({ pool, session, args }) =>
 
 const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
   const kinds = ["repairOrders", "repairOrderItems", "inventoryItems", "inventoryStockMovements", "vehicleCheckIns"];
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
     if (!existing || existing.deletedAt != null || existing.isActive === false) {
       throw new HttpError(404, "Repair order not found");
@@ -477,7 +470,7 @@ const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
 
 const invoiceRepairOrder = defineHandler(async ({ session, args, pool }) => {
   const kinds = ["repairOrders", "repairOrderItems", "customerSales", "customerSaleItems", "inventoryItems", "inventoryStockMovements"];
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
     if (!existing || existing.deletedAt != null || existing.isActive === false) throw new HttpError(404, "Repair order not found");
     if (existing.status === "invoiced" && existing.customerSaleId) {

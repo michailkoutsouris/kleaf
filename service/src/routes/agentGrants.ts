@@ -84,13 +84,7 @@ const createGrant = defineHandler(async ({ pool, session, args }) => {
   if (!agentName) throw new HttpError(400, "Name the agent.");
   const token = `kleaf_${randomBytes(32).toString("base64url")}`;
   let created = false;
-  const grant = await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      versionPolicy: "optional",
-    },
+  const grant = await runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = allocatePublicId(tx, "agentGrants");
       const [row] = await tx
@@ -113,13 +107,7 @@ const createGrant = defineHandler(async ({ pool, session, args }) => {
 
 /** Changes a grant's switches and limits: the agent's next call follows them. */
 const updateGrant = defineHandler(async ({ pool, session, args }) =>
-  runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      versionPolicy: "optional",
-    },
+  runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
       const grant = await getGrant(tx, publicId);
@@ -137,13 +125,7 @@ const updateGrant = defineHandler(async ({ pool, session, args }) =>
 
 /** Revokes a grant: the agent's next call is refused. Revoking it again changes nothing. */
 const revokeGrant = defineHandler(async ({ pool, session, args }) =>
-  runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      versionPolicy: "optional",
-    },
+  runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
       const grant = await getGrant(tx, publicId);

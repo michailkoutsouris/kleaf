@@ -258,14 +258,7 @@ const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const db = tx;
 
@@ -396,14 +389,7 @@ publicId, createdAt: now,
 
 const deleteServiceAppointment = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
-  return runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await getRow(tx, id);
       if (!existing) throw new HttpError(404, "Appointment not found");
@@ -445,14 +431,7 @@ const deleteServiceAppointment = defineHandler(async ({ pool, session, args }) =
 const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
   const status = String(args.status);
-  return runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await getRow(tx, id);
       if (!existing || existing.deletedAt != null || existing.isActive === false) {
@@ -513,14 +492,7 @@ const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, arg
  * returns that same order.
  */
 const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await getRow(tx, String(args.id));
       if (!existing || existing.deletedAt != null || existing.isActive === false) {

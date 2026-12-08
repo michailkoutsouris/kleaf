@@ -100,6 +100,9 @@ describe("dispatch", () => {
     await expect(
       service.dispatch("customers.upsertCustomer", { fullName: "No Id", country: "GR" }, "desktop"),
     ).rejects.toMatchObject({ status: 400, code: "MUTATION_IDENTITY_REQUIRED" });
+    await expect(
+      service.dispatch("customers.upsertCustomer", { fullName: "Blank Id", country: "GR", clientMutationId: "   " }, "desktop"),
+    ).rejects.toMatchObject({ status: 400, code: "MUTATION_IDENTITY_REQUIRED" });
 
     const db = await inspect(path);
     expect(db.all("SELECT * FROM customers")).toEqual([]);

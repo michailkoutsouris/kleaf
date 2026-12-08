@@ -51,13 +51,6 @@ export async function getListing(db: Db, pid: string): Promise<Listing | null> {
 
 const safeListing = (record: Listing) => ({ publicId: record.publicId, version: record.version, listingStatus: record.listingStatus, deletedAt: record.deletedAt });
 
-const mutation = (args: Record<string, any>) => ({
-  clientMutationId: String(args.clientMutationId ?? ""),
-  request: args,
-  expectedVersion: args.expectedVersion,
-  versionPolicy: "optional" as const,
-});
-
 /**
  * Sells a listing's vehicle: records the customer sale (one line, the sold
  * price through the tax engine: the listing's tax group, which `args.taxGroupId`
@@ -141,7 +134,7 @@ const getVehicleSalesListing = defineHandler(async ({ db, session, args }) => {
 
 const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     if (vehicle.ownership !== "dealer_stock") throw new HttpError(409, "Only dealer-stock vehicles can have sales listings");
@@ -202,7 +195,7 @@ publicId, createdAt: now,
 });
 
 const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getListing(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Listing not found");
     const result = { success: true };
@@ -233,7 +226,7 @@ const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
 });
 
 const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await getListing(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
     const status = String(args.listingStatus);
@@ -263,7 +256,7 @@ const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, ar
 });
 
 const markVehicleSalesListingSold = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const initial = await getListing(tx, String(args.id));
     if (!initial) throw new HttpError(404, "Listing not found");
     const existing = await getListing(tx, initial.publicId);

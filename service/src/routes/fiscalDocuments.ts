@@ -55,13 +55,6 @@ async function resolveCovered(db: Db, args: Record<string, any>) {
   throw new HttpError(400, "Choose the sale or business document the fiscal document covers");
 }
 
-const mutation = (args: Record<string, any>) => ({
-  clientMutationId: String(args.clientMutationId ?? ""),
-  request: args,
-  expectedVersion: args.expectedVersion,
-  versionPolicy: "optional" as const,
-});
-
 const touched = (row: FiscalDocument) => ({ });
 
 /** The live records covering a sale or a business document, oldest first. */
@@ -77,7 +70,7 @@ const listFiscalDocuments = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const fields = {
       channel: String(args.channel),
       documentNumber: String(args.documentNumber).trim(),
@@ -126,7 +119,7 @@ const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
   }));
 
 const deleteFiscalDocument = defineHandler(async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await findByPublicId(tx, args.id);
     const result = { success: true };
     if (!existing) throw new HttpError(404, "Fiscal document not found");

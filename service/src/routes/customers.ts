@@ -191,14 +191,7 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
   const requestedPriceListId = args.priceListId
     ? normalizePublicId(String(args.priceListId))
     : null;
-  return await runMutation(
-      {
-        pool,
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        versionPolicy: "optional",
-      },
+  return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
         let priceListId: string | null = null;
         if (requestedPriceListId) {
@@ -301,14 +294,7 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
 
 const deleteCustomer = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
-  return await runMutation(
-      {
-        pool,
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        versionPolicy: "optional",
-      },
+  return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
         const existing = await findByPublicId(tx, id);
         if (existing && existing.deletedAt == null) {
@@ -374,14 +360,7 @@ const deleteCustomer = defineHandler(async ({ pool, session, args }) => {
 
 const updateCustomerAvatar = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
-  return await runMutation(
-      {
-        pool,
-        clientMutationId: String(args.clientMutationId ?? ""),
-        request: args,
-        expectedVersion: args.expectedVersion,
-        versionPolicy: "optional",
-      },
+  return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
         const existing = await findByPublicId(tx, id);
         if (!existing || existing.deletedAt != null) {

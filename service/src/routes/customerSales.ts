@@ -579,14 +579,7 @@ const listCustomerSales = defineHandler(async ({ db, session }) => {
 });
 
 const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
-  runMutation<{ success: boolean; id?: string }>(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await getSaleRow(tx, String(args.id)) : null;
       return existing ? updateSale(tx, session, args, existing, expectedVersion) : createSale(tx, session, args, expectedVersion);
@@ -594,14 +587,7 @@ const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
   ));
 
 const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
-  return runMutation<{ success: boolean; id?: string }>(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const sale = await getSaleRow(tx, String(args.id));
       if (!sale) throw new HttpError(404, "Sale not found");

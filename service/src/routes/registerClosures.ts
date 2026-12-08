@@ -130,14 +130,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
     notes: toOptionalString(args.notes),
     openingCash: args.openingCash !== undefined ? amount(args.openingCash) : undefined,
   };
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await getClosureByPublicId(tx, String(args.id)) : null;
       // Resolve the target location BEFORE the conflict check: the rule is
@@ -236,14 +229,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteRegisterClosure = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const closure = await getClosureByPublicId(tx, String(args.id));
       if (!closure) throw new HttpError(404, "Register closure not found");

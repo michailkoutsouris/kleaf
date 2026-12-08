@@ -122,8 +122,7 @@ const listProductComponents = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertProductComponent = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Product not found");
@@ -153,8 +152,7 @@ const upsertProductComponent = defineHandler(async ({ pool, session, args }) => 
 });
 
 const deleteProductComponent = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Product not found");
@@ -202,8 +200,7 @@ const upsertBundleComponent = defineHandler(async ({ pool, session, args }) => {
   if (!Number.isFinite(quantityRequired) || quantityRequired <= 0) {
     throw new HttpError(400, "Bundle item quantity must be greater than zero");
   }
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
@@ -235,8 +232,7 @@ const upsertBundleComponent = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteBundleComponent = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
@@ -296,8 +292,7 @@ const listSupplierProducts = defineHandler(async ({ db, session, args }) => {
 
 const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
   const isPrimary = Boolean(args.isPrimary);
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
@@ -329,8 +324,7 @@ const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteProductSupplier = defineHandler(async ({ pool, session, args }) => {
-  return runMutation(
-    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+  return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");

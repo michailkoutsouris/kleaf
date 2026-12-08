@@ -145,14 +145,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
   if (!isEnumValue(LOCATION_TYPES, type)) throw new HttpError(400, "Invalid location type");
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Location name is required");
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findByPublicId(tx, String(args.id)) : null;
       if (existing?.deletedAt != null) throw new HttpError(409, "Location was deleted");
@@ -252,14 +245,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
 });
 
 const deleteLocation = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation(
-    {
-      pool,
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      versionPolicy: "optional",
-    },
+  return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const publicId = normalizePublicId(String(args.id));
       const existing = await findByPublicId(tx, publicId);

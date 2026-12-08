@@ -100,11 +100,7 @@ const getVehicle = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({
-    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, 
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await getVehicleRow(tx, String(args.id)) : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Vehicle was deleted");
     // A vehicle saved with no ownership is a customer's (buildPayload), so it keeps its customer.
@@ -144,13 +140,7 @@ publicId, createdAt: now,
 });
 
 const deleteVehicle = defineHandler(async ({ session, args, pool }) => {
-  return runMutation({
-    pool,
-    clientMutationId: String(args.clientMutationId ?? ""),
-    request: args,
-    expectedVersion: args.expectedVersion,
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
     const existing = await getVehicleRow(tx, publicId);
     if (!existing) throw new HttpError(404, "Vehicle not found");
@@ -222,11 +212,7 @@ const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
   if (!Number.isFinite(mileage) || mileage < 0 || mileage > 99999999) {
     throw new HttpError(400, "Invalid mileage");
   }
-  return runMutation({
-    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, 
-    versionPolicy: "optional",
-  }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
     const existing = await getVehicleRow(tx, publicId);
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Vehicle not found");
