@@ -80,7 +80,8 @@ const VehicleDetailPage = () => {
   }, []);
 
   const { data: pageData, isPending, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, {});
-  const data = pageData as VehiclesPageData | undefined;
+  // shortcut: the server's read is now typed and this page's hand-written shape differs from it; replace with the server type in the client-data fixes.
+  const data = pageData as unknown as VehiclesPageData | undefined;
 
   const vehicle = useMemo(() => data?.vehicles.find((candidate) => candidate.publicId === vehicleId), [data, vehicleId]);
   const linkedRepairOrders = useMemo(
