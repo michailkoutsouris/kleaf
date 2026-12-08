@@ -15,7 +15,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -27,8 +27,6 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
-  VEHICLE_ACQUISITION_SOURCE_VALUES,
-  VEHICLE_SALES_LISTING_STATUS_VALUES,
   validateInput,
   vehicleSalesListingSchema,
 } from "@/lib/validation";
@@ -41,7 +39,7 @@ import {
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {
-  ACQUISITION_SOURCE_LABELS,
+  ACQUISITION_SOURCE,
   LISTING_STATUS,
 } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
@@ -220,11 +218,7 @@ const VehicleSalesListingDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {VEHICLE_SALES_LISTING_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {LISTING_STATUS.label(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={LISTING_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -317,11 +311,7 @@ const VehicleSalesListingDialog = ({
                   <SelectValue placeholder={t("None")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {VEHICLE_ACQUISITION_SOURCE_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(ACQUISITION_SOURCE_LABELS[value])}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={ACQUISITION_SOURCE.options()} />
                 </SelectContent>
               </Select>
             </Field>

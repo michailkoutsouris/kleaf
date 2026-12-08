@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -30,8 +30,6 @@ import { dateTimeValueOf, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
 import {
-  SERVICE_APPOINTMENT_STATUS_VALUES,
-  SERVICE_APPOINTMENT_TYPE_VALUES,
   serviceAppointmentSchema,
   validateInput,
 } from "@/lib/validation";
@@ -44,7 +42,7 @@ import {
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {
-  APPOINTMENT_TYPE_LABELS,
+  APPOINTMENT_TYPE,
 } from "./vehicle-ui";
 
 
@@ -224,11 +222,7 @@ const AppointmentDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {SERVICE_APPOINTMENT_TYPE_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(APPOINTMENT_TYPE_LABELS[value])}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={APPOINTMENT_TYPE.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -239,11 +233,7 @@ const AppointmentDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {APPOINTMENT_STATUS.label(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={APPOINTMENT_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>

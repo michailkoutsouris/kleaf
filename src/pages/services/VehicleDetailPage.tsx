@@ -36,12 +36,11 @@ import MarkSoldDialog from "@/components/vehicles/MarkSoldDialog";
 import { ColorDot } from "@/components/ui/color-dot";
 import { vehicleColorHex } from "@/components/vehicles/vehicle-data";
 import {
-  VEHICLE_FUEL_LABELS,
-  VEHICLE_OWNERSHIP_LABELS,
-  VEHICLE_TRANSMISSION_LABELS,
+  VEHICLE_FUEL,
+  VEHICLE_OWNERSHIP,
+  VEHICLE_TRANSMISSION,
   formatVehicleDate,
   formatVehicleHeadline,
-  translateLabel,
 } from "@/components/vehicles/vehicle-ui";
 import { api } from "@/lib/rpc-api";
 
@@ -183,7 +182,7 @@ const VehicleDetailPage = () => {
           <span className="inline-flex flex-wrap items-center gap-2.5">
             <span>{headline}</span>
             <Badge tone="neutral" icon={null}>
-              {translateLabel(VEHICLE_OWNERSHIP_LABELS, vehicle.ownership)}
+              {VEHICLE_OWNERSHIP.label(vehicle.ownership)}
             </Badge>
           </span>
         }
@@ -345,12 +344,12 @@ const VehicleDetailPage = () => {
                   items={[
                     {
                       label: t("Fuel Type"),
-                      value: vehicle.fuelType ? translateLabel(VEHICLE_FUEL_LABELS, vehicle.fuelType) : notRecorded,
+                      value: vehicle.fuelType ? VEHICLE_FUEL.label(vehicle.fuelType) : notRecorded,
                     },
                     {
                       label: t("Transmission"),
                       value: vehicle.transmission
-                        ? translateLabel(VEHICLE_TRANSMISSION_LABELS, vehicle.transmission)
+                        ? VEHICLE_TRANSMISSION.label(vehicle.transmission)
                         : notRecorded,
                     },
                     { label: t("Engine Size (cc)"), value: vehicle.engineSizeCc ?? notRecorded },

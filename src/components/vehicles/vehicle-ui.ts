@@ -2,16 +2,13 @@
 // operation page. Kept tiny and pure so tables/dialogs/detail pages can
 // reuse the same labels without duplicating switch statements.
 
-import type { Tone } from "@/components/ui/tone";
 import { formatDate } from "@/lib/formats";
-import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { formatMoney } from "@/shared/currency";
 import type {
   RentalAgreementStatus,
   RentalPaymentStatus,
   RepairOrderStatus,
-  ServiceAppointmentStatus,
   ServiceAppointmentType,
   VehicleAcquisitionSource,
   VehicleFuelType,
@@ -20,29 +17,29 @@ import type {
   VehicleTransmission,
 } from "@/lib/vehicles-storage";
 
-export const VEHICLE_OWNERSHIP_LABELS: Record<VehicleOwnership, string> = {
-  customer: "Customer-owned",
-  dealer_stock: "Dealer Stock",
-  rental_fleet: "Rental Fleet",
-};
+export const VEHICLE_OWNERSHIP = defineVocabulary<VehicleOwnership>({
+  customer: { label: "Customer-owned" },
+  dealer_stock: { label: "Dealer Stock" },
+  rental_fleet: { label: "Rental Fleet" },
+});
 
-export const VEHICLE_FUEL_LABELS: Record<VehicleFuelType, string> = {
-  petrol: "Petrol",
-  diesel: "Diesel",
-  hybrid: "Hybrid",
-  electric: "Electric",
-  lpg: "LPG",
-  cng: "CNG",
-  other: "Other",
-};
+export const VEHICLE_FUEL = defineVocabulary<VehicleFuelType>({
+  petrol: { label: "Petrol" },
+  diesel: { label: "Diesel" },
+  hybrid: { label: "Hybrid" },
+  electric: { label: "Electric" },
+  lpg: { label: "LPG" },
+  cng: { label: "CNG" },
+  other: { label: "Other" },
+});
 
-export const VEHICLE_TRANSMISSION_LABELS: Record<VehicleTransmission, string> = {
-  manual: "Manual",
-  automatic: "Automatic",
-  cvt: "CVT",
-  dct: "DCT",
-  other: "Other",
-};
+export const VEHICLE_TRANSMISSION = defineVocabulary<VehicleTransmission>({
+  manual: { label: "Manual" },
+  automatic: { label: "Automatic" },
+  cvt: { label: "CVT" },
+  dct: { label: "DCT" },
+  other: { label: "Other" },
+});
 
 // Status tones (DESIGN.md): the accent marks the one status that is live work,
 // green a finished step, amber one that waits on something, red one that stopped.
@@ -57,14 +54,14 @@ export const REPAIR_ORDER_STATUS = defineVocabulary<RepairOrderStatus>({
   cancelled: { label: "Cancelled", tone: "danger" },
 });
 
-export const APPOINTMENT_TYPE_LABELS: Record<ServiceAppointmentType, string> = {
-  service: "Service",
-  diagnosis: "Diagnosis",
-  mot: "MOT / KTEO",
-  tire_swap: "Tire Swap",
-  bodywork: "Bodywork",
-  other: "Other",
-};
+export const APPOINTMENT_TYPE = defineVocabulary<ServiceAppointmentType>({
+  service: { label: "Service" },
+  diagnosis: { label: "Diagnosis" },
+  mot: { label: "MOT / KTEO" },
+  tire_swap: { label: "Tire Swap" },
+  bodywork: { label: "Bodywork" },
+  other: { label: "Other" },
+});
 
 export const LISTING_STATUS = defineVocabulary<VehicleSalesListingStatus>({
   draft: { label: "Draft", tone: "neutral" },
@@ -74,14 +71,13 @@ export const LISTING_STATUS = defineVocabulary<VehicleSalesListingStatus>({
   withdrawn: { label: "Withdrawn", tone: "neutral" },
 });
 
-export const ACQUISITION_SOURCE_LABELS: Record<VehicleAcquisitionSource, string> =
-  {
-    trade_in: "Trade-in",
-    auction: "Auction",
-    private: "Private",
-    dealer: "Dealer",
-    other: "Other",
-  };
+export const ACQUISITION_SOURCE = defineVocabulary<VehicleAcquisitionSource>({
+  trade_in: { label: "Trade-in" },
+  auction: { label: "Auction" },
+  private: { label: "Private" },
+  dealer: { label: "Dealer" },
+  other: { label: "Other" },
+});
 
 export const RENTAL_STATUS = defineVocabulary<RentalAgreementStatus>({
   reserved: { label: "Reserved", tone: "neutral" },
@@ -91,21 +87,12 @@ export const RENTAL_STATUS = defineVocabulary<RentalAgreementStatus>({
   overdue: { label: "Overdue", tone: "warning" },
 });
 
-export const RENTAL_PAYMENT_STATUS_LABELS: Record<RentalPaymentStatus, string> =
-  {
-    unpaid: "Unpaid",
-    deposit_paid: "Deposit Paid",
-    paid: "Paid",
-    refunded: "Refunded",
-  };
-
-export function translateLabel<T extends string>(
-  map: Record<T, string>,
-  value: T | undefined,
-) {
-  if (!value) return "";
-  return t(map[value] ?? value);
-}
+export const RENTAL_PAYMENT_STATUS = defineVocabulary<RentalPaymentStatus>({
+  unpaid: { label: "Unpaid" },
+  deposit_paid: { label: "Deposit Paid" },
+  paid: { label: "Paid" },
+  refunded: { label: "Refunded" },
+});
 
 /** An amount in the business currency (useOrganizationCurrency). */
 export function formatVehicleCurrency(amount: number | undefined | null, currencyCode: string | null) {

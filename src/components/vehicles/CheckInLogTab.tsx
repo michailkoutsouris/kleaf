@@ -36,7 +36,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -49,6 +49,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -74,13 +75,13 @@ export type CheckInEntry = {
   notes?: string | null;
 };
 
-const ENTRY_TYPE_LABELS: Record<CheckInEntryType, string> = {
-  service: "Service",
-  rental: "Rental",
-  wash: "Wash",
-  parking: "Parking",
-  other: "Other",
-};
+const ENTRY_TYPE = defineVocabulary<CheckInEntryType>({
+  service: { label: "Service" },
+  rental: { label: "Rental" },
+  wash: { label: "Wash" },
+  parking: { label: "Parking" },
+  other: { label: "Other" },
+});
 
 const formatWhen = (ms?: number | null) =>
   ms ? formatDate(ms, { dateStyle: "short", timeStyle: "short" }) : null;
@@ -221,7 +222,7 @@ export function CheckInLogTab({
         ),
         cell: ({ row }) => (
           <Badge tone="neutral">
-            {t(ENTRY_TYPE_LABELS[row.original.entryType])}
+            {ENTRY_TYPE.label(row.original.entryType)}
           </Badge>
         ),
         enableSorting: false,
@@ -427,13 +428,7 @@ export function CheckInLogTab({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(
-                    Object.keys(ENTRY_TYPE_LABELS) as CheckInEntryType[]
-                  ).map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(ENTRY_TYPE_LABELS[value])}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={ENTRY_TYPE.options()} />
                 </SelectContent>
               </Select>
             </Field>

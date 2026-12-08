@@ -39,10 +39,9 @@ import {
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
 import {
-  APPOINTMENT_TYPE_LABELS,
+  APPOINTMENT_TYPE,
   formatVehicleDateTime,
   formatVehicleHeadline,
-  translateLabel,
 } from "./vehicle-ui";
 import { useRowDelete } from "./use-row-delete";
 
@@ -237,17 +236,12 @@ const AppointmentsTable = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Type")} />
         ),
-        cell: ({ row }) => translateLabel(APPOINTMENT_TYPE_LABELS, row.original.appointmentType),
+        cell: ({ row }) => APPOINTMENT_TYPE.label(row.original.appointmentType),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Type"),
           variant: "multiSelect",
-          options: (Object.keys(APPOINTMENT_TYPE_LABELS) as Array<
-            keyof typeof APPOINTMENT_TYPE_LABELS
-          >).map((value) => ({
-            value,
-            label: t(APPOINTMENT_TYPE_LABELS[value]),
-          })),
+          options: APPOINTMENT_TYPE.options(),
         },
       },
       {

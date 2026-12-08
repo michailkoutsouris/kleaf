@@ -35,11 +35,10 @@ import {
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
 import {
-  VEHICLE_FUEL_LABELS,
-  VEHICLE_OWNERSHIP_LABELS,
+  VEHICLE_FUEL,
+  VEHICLE_OWNERSHIP,
   formatVehicleDate,
   formatVehicleHeadline,
-  translateLabel,
 } from "./vehicle-ui";
 import { useRowDelete } from "./use-row-delete";
 import type { Customer } from "@/lib/storage";
@@ -148,19 +147,14 @@ const VehiclesTable = ({
           <DataTableColumnHeader column={column} label={t("Ownership")} />
         ),
         cell: ({ row }) =>
-          translateLabel(VEHICLE_OWNERSHIP_LABELS, row.original.ownership),
+          VEHICLE_OWNERSHIP.label(row.original.ownership),
         sortingFn: (a, b) =>
           a.original.ownership.localeCompare(b.original.ownership),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Ownership"),
           variant: "multiSelect",
-          options: (Object.keys(VEHICLE_OWNERSHIP_LABELS) as Array<
-            keyof typeof VEHICLE_OWNERSHIP_LABELS
-          >).map((value) => ({
-            value,
-            label: t(VEHICLE_OWNERSHIP_LABELS[value]),
-          })),
+          options: VEHICLE_OWNERSHIP.options(),
         },
       },
       {
@@ -175,12 +169,7 @@ const VehiclesTable = ({
         meta: {
           label: t("Fuel Type"),
           variant: "multiSelect",
-          options: (Object.keys(VEHICLE_FUEL_LABELS) as Array<
-            keyof typeof VEHICLE_FUEL_LABELS
-          >).map((value) => ({
-            value,
-            label: t(VEHICLE_FUEL_LABELS[value]),
-          })),
+          options: VEHICLE_FUEL.options(),
         },
       },
       {

@@ -38,7 +38,7 @@ import {
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
 import {
-  RENTAL_PAYMENT_STATUS_LABELS,
+  RENTAL_PAYMENT_STATUS,
   RENTAL_STATUS,
   formatVehicleCurrency,
   formatVehicleDateTime,
@@ -216,9 +216,7 @@ const RentalAgreementsTable = ({
         meta: {
           label: t("Payment Status"),
           variant: "multiSelect",
-          options: (Object.keys(RENTAL_PAYMENT_STATUS_LABELS) as Array<keyof typeof RENTAL_PAYMENT_STATUS_LABELS>).map(
-            (value) => ({ value, label: t(RENTAL_PAYMENT_STATUS_LABELS[value]) }),
-          ),
+          options: RENTAL_PAYMENT_STATUS.options(),
         },
       },
       {

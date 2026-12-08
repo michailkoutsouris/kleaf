@@ -24,7 +24,7 @@ import {
   LineItemTotals,
 } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -553,11 +553,7 @@ const RepairOrderDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {REPAIR_ORDER_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {REPAIR_ORDER_STATUS.label(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={REPAIR_ORDER_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>

@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -27,9 +27,6 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
 import {
-  VEHICLE_FUEL_TYPE_VALUES,
-  VEHICLE_OWNERSHIP_VALUES,
-  VEHICLE_TRANSMISSION_VALUES,
   validateInput,
   vehicleSchema,
 } from "@/lib/validation";
@@ -43,19 +40,17 @@ import {
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ColorDot } from "@/components/ui/color-dot";
 import {
-  VEHICLE_BODY_TYPE_LABELS,
-  VEHICLE_BODY_TYPES,
+  VEHICLE_BODY_TYPE,
   VEHICLE_COLORS,
-  VEHICLE_DRIVE_TYPE_LABELS,
-  VEHICLE_DRIVE_TYPES,
+  VEHICLE_DRIVE_TYPE,
   VEHICLE_MAKES,
   VEHICLE_YEAR_OPTIONS,
   getModelsForMake,
 } from "./vehicle-data";
 import {
-  VEHICLE_FUEL_LABELS,
-  VEHICLE_OWNERSHIP_LABELS,
-  VEHICLE_TRANSMISSION_LABELS,
+  VEHICLE_FUEL,
+  VEHICLE_OWNERSHIP,
+  VEHICLE_TRANSMISSION,
 } from "./vehicle-ui";
 
 interface VehicleDialogProps {
@@ -324,11 +319,7 @@ const VehicleDialog = ({
         <SelectValue placeholder={t("None")} />
       </SelectTrigger>
       <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
+        <SelectOptions options={options} />
       </SelectContent>
     </Select>
   );
@@ -467,11 +458,7 @@ const VehicleDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {VEHICLE_OWNERSHIP_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(VEHICLE_OWNERSHIP_LABELS[value])}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={VEHICLE_OWNERSHIP.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -497,7 +484,7 @@ const VehicleDialog = ({
                 `${uid}-vehicle-fuel`,
                 fuelType,
                 (value) => setFuelType(value as VehicleFuelType | ""),
-                VEHICLE_FUEL_TYPE_VALUES.map((value) => ({ value, label: t(VEHICLE_FUEL_LABELS[value]) })),
+                VEHICLE_FUEL.options(),
               )}
             </Field>
             <Field>
@@ -506,7 +493,7 @@ const VehicleDialog = ({
                 `${uid}-vehicle-transmission`,
                 transmission,
                 (value) => setTransmission(value as VehicleTransmission | ""),
-                VEHICLE_TRANSMISSION_VALUES.map((value) => ({ value, label: t(VEHICLE_TRANSMISSION_LABELS[value]) })),
+                VEHICLE_TRANSMISSION.options(),
               )}
             </Field>
             <Field>
@@ -515,7 +502,7 @@ const VehicleDialog = ({
                 `${uid}-vehicle-body`,
                 bodyType,
                 setBodyType,
-                VEHICLE_BODY_TYPES.map((value) => ({ value, label: t(VEHICLE_BODY_TYPE_LABELS[value]) })),
+                VEHICLE_BODY_TYPE.options(),
               )}
             </Field>
             <Field>
@@ -544,7 +531,7 @@ const VehicleDialog = ({
                 `${uid}-vehicle-drive`,
                 driveType,
                 setDriveType,
-                VEHICLE_DRIVE_TYPES.map((value) => ({ value, label: t(VEHICLE_DRIVE_TYPE_LABELS[value]) })),
+                VEHICLE_DRIVE_TYPE.options(),
               )}
             </Field>
           </div>

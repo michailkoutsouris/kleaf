@@ -18,7 +18,7 @@ import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons"
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -30,7 +30,6 @@ import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Customer, Personnel, StoreCatalogItem } from "@/lib/storage";
 import {
-  SERVICE_APPOINTMENT_STATUS_VALUES,
   serviceAppointmentSchema,
   validateInput,
 } from "@/lib/validation";
@@ -398,11 +397,7 @@ export default function AppointmentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {APPOINTMENT_STATUS.label(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={APPOINTMENT_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>

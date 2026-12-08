@@ -6,7 +6,7 @@ import { Field, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
@@ -17,8 +17,6 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
 import {
-  RENTAL_AGREEMENT_STATUS_VALUES,
-  RENTAL_PAYMENT_STATUS_VALUES,
   rentalAgreementSchema,
   validateInput,
 } from "@/lib/validation";
@@ -34,7 +32,7 @@ import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import {
-  RENTAL_PAYMENT_STATUS_LABELS,
+  RENTAL_PAYMENT_STATUS,
   RENTAL_STATUS,
 } from "./vehicle-ui";
 import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
@@ -247,11 +245,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {RENTAL_AGREEMENT_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {RENTAL_STATUS.label(value)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={RENTAL_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -262,11 +256,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {RENTAL_PAYMENT_STATUS_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(RENTAL_PAYMENT_STATUS_LABELS[value])}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={RENTAL_PAYMENT_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>

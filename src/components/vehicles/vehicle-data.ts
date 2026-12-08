@@ -1,3 +1,5 @@
+import { defineVocabulary } from "@/lib/vocabulary";
+
 // Curated automotive reference data for Vehicle dialog dropdowns.
 //
 // The make list focuses on manufacturers commonly serviced/sold in
@@ -380,63 +382,31 @@ function isKnownMake(make: string | undefined): boolean {
   return (VEHICLE_MAKES as readonly string[]).includes(make);
 }
 
-export const VEHICLE_BODY_TYPES = [
-  "hatchback",
-  "sedan",
-  "estate",
-  "coupe",
-  "convertible",
-  "suv",
-  "crossover",
-  "mpv",
-  "pickup",
-  "van",
-  "minivan",
-  "truck",
-  "bus",
-  "motorcycle",
-  "other",
-] as const;
+export const VEHICLE_BODY_TYPE = defineVocabulary({
+  hatchback: { label: "Hatchback" },
+  sedan: { label: "Sedan" },
+  estate: { label: "Estate / Wagon" },
+  coupe: { label: "Coupe" },
+  convertible: { label: "Convertible" },
+  suv: { label: "SUV" },
+  crossover: { label: "Crossover" },
+  mpv: { label: "MPV" },
+  pickup: { label: "Pickup" },
+  van: { label: "Van" },
+  minivan: { label: "Minivan" },
+  truck: { label: "Truck" },
+  bus: { label: "Bus" },
+  motorcycle: { label: "Motorcycle" },
+  other: { label: "Other" },
+});
 
-export const VEHICLE_BODY_TYPE_LABELS: Record<
-  (typeof VEHICLE_BODY_TYPES)[number],
-  string
-> = {
-  hatchback: "Hatchback",
-  sedan: "Sedan",
-  estate: "Estate / Wagon",
-  coupe: "Coupe",
-  convertible: "Convertible",
-  suv: "SUV",
-  crossover: "Crossover",
-  mpv: "MPV",
-  pickup: "Pickup",
-  van: "Van",
-  minivan: "Minivan",
-  truck: "Truck",
-  bus: "Bus",
-  motorcycle: "Motorcycle",
-  other: "Other",
-};
-
-export const VEHICLE_DRIVE_TYPES = [
-  "fwd",
-  "rwd",
-  "awd",
-  "4wd",
-  "other",
-] as const;
-
-export const VEHICLE_DRIVE_TYPE_LABELS: Record<
-  (typeof VEHICLE_DRIVE_TYPES)[number],
-  string
-> = {
-  fwd: "Front-wheel drive",
-  rwd: "Rear-wheel drive",
-  awd: "All-wheel drive",
-  "4wd": "Four-wheel drive (4×4)",
-  other: "Other",
-};
+export const VEHICLE_DRIVE_TYPE = defineVocabulary({
+  fwd: { label: "Front-wheel drive" },
+  rwd: { label: "Rear-wheel drive" },
+  awd: { label: "All-wheel drive" },
+  "4wd": { label: "Four-wheel drive (4×4)" },
+  other: { label: "Other" },
+});
 
 interface VehicleColor {
   /** Stable internal id stored on the record. */
