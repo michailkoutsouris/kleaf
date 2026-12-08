@@ -47,15 +47,4 @@ export const vehicleSalesListingsSchemas = {
   "vehicleSalesListings.updateVehicleSalesListingStatus": z
     .object({ ...mutationBase, id: idArg, listingStatus: z.enum(LISTING_STATUSES.values) })
     .passthrough(),
-  "vehicleSalesListings.markVehicleSalesListingSold": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      soldToCustomerId: idArg,
-      soldPrice: money.optional().nullable(),
-      taxGroupId,
-      soldAt: dateString.min(1),
-      paymentMethod: z.string().min(1).max(100),
-    })
-    .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

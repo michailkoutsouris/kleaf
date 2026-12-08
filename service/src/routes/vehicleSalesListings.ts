@@ -20,14 +20,12 @@ import { HttpError } from "../session";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { addSaleToCustomer } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { roundMoney } from "../../../src/shared/tax-engine";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-const money = (v: unknown, f = 0) => roundMoney(Number.isFinite(Number(v)) ? Number(v) : f);
 const buildResponse = (r: Listing) => ({ ...r, id: r.publicId });
 
 export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
@@ -217,36 +215,10 @@ const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, ar
   });
 });
 
-const markVehicleSalesListingSold = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const initial = await findByPublicId(tx, vehicleSalesListings, String(args.id));
-    if (!initial) throw new HttpError(404, "Listing not found");
-    const existing = await findByPublicId(tx, vehicleSalesListings, initial.publicId);
-    if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
-    // A listing with a sale is sold once, whatever its status says now.
-    if (existing.listingStatus === "sold" || existing.customerSaleId) {
-      return { result: buildResponse(existing)};
-    }
-    const customer = await findLive(tx, customers, String(args.soldToCustomerId));
-    if (!customer) throw new HttpError(404, "Customer not found");
-    const vehicle = existing.vehicleId ? await findLive(tx, vehicles, existing.vehicleId) : null;
-    if (!vehicle) throw new HttpError(404, "Vehicle not found");
-
-    const listing = await sellListing(tx, session, args, {
-      listing: existing, vehicle, customer, expectedVersion,
-      soldPrice: money(args.soldPrice, 0), soldAt: String(args.soldAt), paymentMethod: String(args.paymentMethod),
-    });
-    return {
-      result: buildResponse(listing),
-    };
-  });
-});
-
 export const vehicleSalesListingHandlers = {
   "vehicleSalesListings.listVehicleSalesListings": listVehicleSalesListings,
   "vehicleSalesListings.getVehicleSalesListing": getVehicleSalesListing,
   "vehicleSalesListings.upsertVehicleSalesListing": upsertVehicleSalesListing,
   "vehicleSalesListings.deleteVehicleSalesListing": deleteVehicleSalesListing,
   "vehicleSalesListings.updateVehicleSalesListingStatus": updateVehicleSalesListingStatus,
-  "vehicleSalesListings.markVehicleSalesListingSold": markVehicleSalesListingSold,
 } satisfies RpcTable<RpcHandler>;

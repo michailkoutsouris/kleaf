@@ -81,12 +81,4 @@ export const repairOrdersSchemas = {
       stockMovements: z.array(stockMovementRef).max(1000).optional().nullable(),
     })
     .passthrough(),
-  "repairOrders.invoiceRepairOrder": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      saleDate: dateString.optional().nullable(),
-      paymentMethod: z.string().min(1).max(100),
-    })
-    .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

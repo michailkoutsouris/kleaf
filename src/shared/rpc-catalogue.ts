@@ -344,7 +344,6 @@ export const RPC_CATALOGUE = {
   rentalAgreements: {
     area: "workshop",
     rpcs: {
-      closeRentalAgreement: WRITE,
       deleteRentalAgreement: { kind: "write", agent: false },
       getRentalAgreement: READ,
       listRentalAgreements: READ,
@@ -358,7 +357,6 @@ export const RPC_CATALOGUE = {
       completeRepairOrder: WRITE,
       deleteRepairOrder: { kind: "write", agent: false },
       getRepairOrder: READ,
-      invoiceRepairOrder: { kind: "write", agent: false },
       listRepairOrders: READ,
       updateRepairOrderStatus: WRITE,
       upsertRepairOrder: { kind: "write", getter: "getRepairOrder" },
@@ -426,7 +424,6 @@ export const RPC_CATALOGUE = {
       deleteVehicleSalesListing: { kind: "write", agent: false },
       getVehicleSalesListing: READ,
       listVehicleSalesListings: READ,
-      markVehicleSalesListingSold: WRITE,
       updateVehicleSalesListingStatus: WRITE,
       upsertVehicleSalesListing: { kind: "write", getter: "getVehicleSalesListing" },
     },

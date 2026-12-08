@@ -118,13 +118,15 @@ async function everyDocument(b: Business, taxGroupId: string) {
     listingStatus: "available",
     taxGroupId,
   });
-  const sold = await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
+  await mutate(service, "invoices.createVehicleSaleInvoice", {
     id: listing.id,
     soldToCustomerId: customerId,
     soldPrice: 100,
     soldAt: "2026-06-10",
     paymentMethod: "transfer",
+    draft: true,
   });
+  const sold = await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });
   return {
     sale: await saleTotals(service, saleId),
     invoice: invoiceTotals(invoice),
@@ -202,11 +204,6 @@ describe("a document raised from another", () => {
 
     expect(invoiceTotals(invoice)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
     expect(await saleTotals(service, invoiced.customerSaleId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
-
-    // The other way to invoice an order records the same sale.
-    const other = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: dealerId, customerId, status: "in_progress", items });
-    const recorded = await mutate(service, "repairOrders.invoiceRepairOrder", { id: other.id, paymentMethod: "cash" });
-    expect(await saleTotals(service, recorded.customerSaleId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
   });
 
   it.each([false, true])(

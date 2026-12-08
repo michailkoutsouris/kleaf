@@ -96,14 +96,14 @@ writes only the database.
 | `recurringExpenses` | `deleteRecurringExpense`, `generateRecurringExpenseBill`, `listRecurringExpenses`, `upsertRecurringExpense` | None (local service): posting is by hand and only writes the business file |
 | `registerClosures` | `deleteRegisterClosure`, `listRegisterClosures`, `upsertRegisterClosure` | None (local service) |
 | `reminders` | `listReminders` | None (local service): computed when read; the desktop shell's one notification at start is a local OS notification |
-| `rentalAgreements` | `closeRentalAgreement`, `deleteRentalAgreement`, `getRentalAgreement`, `listRentalAgreements`, `updateRentalAgreementStatus`, `upsertRentalAgreement` | None (local service) |
-| `repairOrders` | `completeRepairOrder`, `deleteRepairOrder`, `getRepairOrder`, `invoiceRepairOrder`, `listRepairOrders`, `updateRepairOrderStatus`, `upsertRepairOrder` | None (local service) |
+| `rentalAgreements` | `deleteRentalAgreement`, `getRentalAgreement`, `listRentalAgreements`, `updateRentalAgreementStatus`, `upsertRentalAgreement` | None (local service) |
+| `repairOrders` | `completeRepairOrder`, `deleteRepairOrder`, `getRepairOrder`, `listRepairOrders`, `updateRepairOrderStatus`, `upsertRepairOrder` | None (local service) |
 | `reports` | `deleteReport`, `getFilterOptions`, `getReport`, `getReportData`, `getReportSchema`, `listReports`, `saveReport` | None (local service): the PDF and CSV exports are made in the window and saved where the person chooses in the native save dialog |
 | `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service) |
 | `settings` | `getSettings`, `saveDocumentSeries`, `saveTaxCode`, `saveTaxGroup`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
 | `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |
-| `vehicleSalesListings` | `deleteVehicleSalesListing`, `getVehicleSalesListing`, `listVehicleSalesListings`, `markVehicleSalesListingSold`, `updateVehicleSalesListingStatus`, `upsertVehicleSalesListing` | None (local service) |
+| `vehicleSalesListings` | `deleteVehicleSalesListing`, `getVehicleSalesListing`, `listVehicleSalesListings`, `updateVehicleSalesListingStatus`, `upsertVehicleSalesListing` | None (local service) |
 | `vehicles` | `deleteVehicle`, `getVehicle`, `listVehicles`, `updateVehicleMileage`, `upsertVehicle` | None (local service) |
 
 ## Endpoint audit

@@ -105,7 +105,8 @@ describe("repair orders on the business file", () => {
     await mutate(service, "repairOrders.completeRepairOrder", { id: order.id });
     expect(stock()).toBe(18);
 
-    const invoiced = await mutate(service, "repairOrders.invoiceRepairOrder", { id: order.id, paymentMethod: "cash" });
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
     expect(invoiced.status).toBe("invoiced");
     expect(invoiced.customerSaleId).toMatch(/^SAL-/);
     expect(stock()).toBe(18);
@@ -114,7 +115,7 @@ describe("repair orders on the business file", () => {
     // Changed for #45: the sale has the order's total with its VAT. It used to record the net (70).
     expect(sale).toMatchObject({ id: invoiced.customerSaleId, amount: 86.8, netAmount: 70, taxAmount: 16.8 });
 
-    await mutate(service, "repairOrders.invoiceRepairOrder", { id: order.id, paymentMethod: "cash" });
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(count("customer_sales")).toBe(1);
 
     expect((await refused(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, vehicleId, status: "in_progress", items: [] }))).message).toMatch(/cannot be edited/);
@@ -163,7 +164,7 @@ describe("repair orders on the business file", () => {
       status: "in_progress",
       items: [{ lineType: "part", inventoryItemId: partId, quantity: 3, unitPrice: 10 }],
     });
-    await mutate(service, "repairOrders.invoiceRepairOrder", { id: order.id, paymentMethod: "card" });
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "card" });
     expect(stock()).toBe(17);
     expect(count("customer_sales")).toBe(1);
   });

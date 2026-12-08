@@ -52,15 +52,4 @@ export const rentalAgreementsSchemas = {
   "rentalAgreements.updateRentalAgreementStatus": z
     .object({ ...mutationBase, id: idArg, agreementStatus: z.enum(RENTAL_STATUSES.values) })
     .passthrough(),
-  "rentalAgreements.closeRentalAgreement": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      actualReturnAt: dateString.min(1),
-      returnMileage: quantity.optional().nullable(),
-      finalAmount: money.optional().nullable(),
-      paymentMethod: z.string().min(1).max(100),
-      damageNotes: longText.optional().nullable(),
-    })
-    .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

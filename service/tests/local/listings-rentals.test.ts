@@ -26,6 +26,9 @@ const refused = (promise: Promise<unknown>) =>
   );
 
 /** A business file with a lot (the default location), a buyer, a dealer-stock car and a plated rental-fleet car. */
+/** A business file that can record a sale through its document: a currency, and no taxes or automatic check-in entries. */
+const SELLS: CountrySetup = { country: "OTHER", currency: "EUR" };
+
 async function dealership(setup?: CountrySetup) {
   const file = await freshBusinessFile({}, setup);
   const { service } = file;
@@ -47,7 +50,7 @@ const sales = (service: LocalService) => call(service, "customerSales.listCustom
 
 describe("vehicle sales listings on the business file", () => {
   it("lists a dealer-stock vehicle, reserves it and marks it sold once, recording its sale", async () => {
-    const { service, customerId, dealerId, fleetId } = await dealership();
+    const { service, customerId, dealerId, fleetId } = await dealership(SELLS);
 
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", {
       vehicleId: dealerId,
@@ -66,24 +69,27 @@ describe("vehicle sales listings on the business file", () => {
       (await refused(mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: fleetId, listingStatus: "available" }))).message,
     ).toMatch(/dealer-stock/);
 
-    const sold = await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
+    await mutate(service, "invoices.createVehicleSaleInvoice", {
       id: listing.id,
       soldToCustomerId: customerId,
       soldPrice: 14000,
       soldAt: "2026-06-10",
       paymentMethod: "transfer",
+      draft: true,
     });
+    const sold = await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });
     expect(sold).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerId: customerId });
     expect(sold.customerSaleId).toMatch(/^SAL-/);
     expect(await sales(service)).toMatchObject([{ id: sold.customerSaleId, amount: 14000 }]);
     expect(await call(service, "vehicles.getVehicle", { id: dealerId })).toMatchObject({ ownership: "customer", customerId: customerId });
 
-    await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
+    await mutate(service, "invoices.createVehicleSaleInvoice", {
       id: listing.id,
       soldToCustomerId: customerId,
       soldPrice: 14000,
       soldAt: "2026-06-10",
       paymentMethod: "transfer",
+      draft: true,
     });
     expect(await sales(service)).toHaveLength(1);
     expect((await refused(mutate(service, "vehicleSalesListings.deleteVehicleSalesListing", { id: listing.id }))).message).toMatch(
@@ -126,7 +132,7 @@ describe("vehicle sales listings on the business file", () => {
 
 describe("rental agreements on the business file", () => {
   it("rents a fleet vehicle by the day and closes the rental once, recording its sale and the return mileage", async () => {
-    const { service, customerId, dealerId, fleetId } = await dealership();
+    const { service, customerId, dealerId, fleetId } = await dealership(SELLS);
     const rentalArgs = { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, paymentStatus: "unpaid" };
 
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, agreementStatus: "reserved" });
@@ -142,13 +148,14 @@ describe("rental agreements on the business file", () => {
     expect(active.agreementStatus).toBe("active");
 
     const close = { id: rental.id, actualReturnAt: "2026-06-05", returnMileage: 12345, finalAmount: 200, paymentMethod: "card" };
-    const closed = await mutate(service, "rentalAgreements.closeRentalAgreement", close);
+    await mutate(service, "invoices.createVehicleRentalInvoice", { ...close, draft: true });
+    const closed = await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id });
     expect(closed).toMatchObject({ agreementStatus: "completed", paymentStatus: "paid", totalAmount: 200 });
     expect(closed.customerSaleId).toMatch(/^SAL-/);
     expect(await sales(service)).toMatchObject([{ id: closed.customerSaleId, amount: 200 }]);
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(12345);
 
-    await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-06-05", paymentMethod: "card" });
+    await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-05", paymentMethod: "card", draft: true });
     expect(await sales(service)).toHaveLength(1);
     expect(
       (await refused(mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, paymentStatus: "paid", agreementStatus: "active" })))
@@ -184,21 +191,22 @@ describe("a rental's day count", () => {
 
 describe("the buyer's purchases (STA-20)", () => {
   it("count a vehicle sale and a closed rental, as any other sale does", async () => {
-    const { service, customerId, dealerId, fleetId } = await dealership();
+    const { service, customerId, dealerId, fleetId } = await dealership(SELLS);
     const buyer = async () => {
       const c = await call(service, "customers.getCustomer", { id: customerId });
       return { purchases: c.totalPurchases, visits: c.totalVisits, last: c.lastPurchaseDate };
     };
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
-    await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
+    await mutate(service, "invoices.createVehicleSaleInvoice", {
       id: listing.id, soldToCustomerId: customerId, soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer",
+      draft: true,
     });
     expect(await buyer()).toEqual({ purchases: 14000, visits: 1, last: "2026-06-10" });
 
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
       vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, agreementStatus: "active",
     });
-    await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-06-12", finalAmount: 200, paymentMethod: "card" });
+    await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-12", finalAmount: 200, paymentMethod: "card", draft: true });
     expect(await buyer()).toEqual({ purchases: 14200, visits: 2, last: "2026-06-12" });
   });
 });
@@ -231,7 +239,7 @@ describe("a rental's vehicle check-in log entry", () => {
       },
     ]);
 
-    await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-07-12", paymentMethod: "card" });
+    await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-07-12", paymentMethod: "card", draft: true });
     const [entry, ...others] = await entries(service);
     expect(others).toEqual([]);
     expect(entry.checkedOutAt).toEqual(expect.any(Number));
@@ -250,7 +258,7 @@ describe("a rental's vehicle check-in log entry", () => {
     const { service, customerId, fleetId } = await dealership({ country: "DE", currency: "EUR" });
 
     const rental = await rent(service, { customerId, fleetId });
-    await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-07-12", paymentMethod: "card" });
+    await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-07-12", paymentMethod: "card", draft: true });
     expect(await entries(service)).toEqual([]);
   });
 });
@@ -473,7 +481,7 @@ describe("listings and rentals in History", () => {
   });
 
   it("records closing a rental and selling a listing, which History does not undo once they recorded a sale", async () => {
-    const { service, customerId, dealerId, fleetId } = await dealership();
+    const { service, customerId, dealerId, fleetId } = await dealership(SELLS);
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
       vehicleId: fleetId,
       customerId,
@@ -481,14 +489,15 @@ describe("listings and rentals in History", () => {
       expectedReturnAt: "2026-06-04",
       dailyRate: 50,
     });
-    await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-06-04", paymentMethod: "card" });
+    await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-04", paymentMethod: "card", draft: true });
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
-    await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
+    await mutate(service, "invoices.createVehicleSaleInvoice", {
       id: listing.id,
       soldToCustomerId: customerId,
       soldPrice: 9000,
       soldAt: "2026-06-10",
       paymentMethod: "transfer",
+      draft: true,
     });
 
     const [rentalCreated, closed] = await history(service, rental.id);

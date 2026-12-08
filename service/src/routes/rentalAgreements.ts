@@ -269,41 +269,10 @@ const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }
   });
 });
 
-const closeRentalAgreement = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const initial = await findByPublicId(tx, rentalAgreements, String(args.id));
-    if (!initial) throw new HttpError(404, "Rental agreement not found");
-    const existing = await findByPublicId(tx, rentalAgreements, initial.publicId);
-    if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
-    // A rental with a sale is closed once, whatever its status says now.
-    if (existing.agreementStatus === "completed" || existing.customerSaleId) {
-      return { result: buildResponse(existing)};
-    }
-    if (!existing.customerId) throw new HttpError(409, "Rental missing customer");
-    const customer = await findLive(tx, customers, existing.customerId);
-    if (!customer) throw new HttpError(404, "Customer not found");
-    const vehicle = existing.vehicleId ? await findLive(tx, vehicles, existing.vehicleId) : null;
-    if (!vehicle) throw new HttpError(404, "Vehicle not found");
-
-    const rental = await returnRental(tx, session, args, {
-      rental: existing, vehicle, customer, expectedVersion,
-      actualReturnAt: String(args.actualReturnAt),
-      returnMileage: typeof args.returnMileage === "number" ? args.returnMileage : undefined,
-      finalAmount: typeof args.finalAmount === "number" ? args.finalAmount : undefined,
-      damageNotes: args.damageNotes,
-      paymentMethod: String(args.paymentMethod),
-    });
-    return {
-      result: buildResponse(rental),
-    };
-  });
-});
-
 export const rentalAgreementHandlers = {
   "rentalAgreements.listRentalAgreements": listRentalAgreements,
   "rentalAgreements.getRentalAgreement": getRentalAgreement,
   "rentalAgreements.upsertRentalAgreement": upsertRentalAgreement,
   "rentalAgreements.deleteRentalAgreement": deleteRentalAgreement,
   "rentalAgreements.updateRentalAgreementStatus": updateRentalAgreementStatus,
-  "rentalAgreements.closeRentalAgreement": closeRentalAgreement,
 } satisfies RpcTable<RpcHandler>;

@@ -442,34 +442,6 @@ const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
   });
 });
 
-const invoiceRepairOrder = defineHandler(async ({ session, args, pool }) => {
-  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await findByPublicId(tx, repairOrders, String(args.id));
-    if (!existing || existing.deletedAt != null || existing.isActive === false) throw new HttpError(404, "Repair order not found");
-    if (existing.status === "invoiced" && existing.customerSaleId) {
-      return { result: await buildResponse(tx, existing)};
-    }
-    if (!existing.customerId) throw new HttpError(409, "Repair order must have a customer to invoice");
-    const customer = await findLive(tx, customers, existing.customerId);
-    if (!customer) throw new HttpError(404, "Customer not found");
-    const saleDate = toOptionalString(args.saleDate) ?? session.today;
-    // Completing took the parts already; an order invoiced straight away takes them now.
-    if (existing.status !== "completed") {
-      await consumePartStock(tx, { ro: existing, now: Date.now() });
-    }
-    const salePublicId = await insertRepairOrderSale(tx, {
-      ro: existing, customerPublicId: customer.publicId, saleDate, paymentMethod: String(args.paymentMethod),
-      items: await listLineItems(tx, existing.publicId),
-    });
-    const invoiced = await updateHeader(tx, existing, expectedVersion, {
-      status: "invoiced", closedAt: existing.closedAt ?? saleDate,
-      customerSaleId: salePublicId, 
-    });
-    await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: invoiced });
-    return { result: await buildResponse(tx, invoiced)};
-  });
-});
-
 export const repairOrderHandlers = {
   "repairOrders.listRepairOrders": listRepairOrders,
   "repairOrders.getRepairOrder": getRepairOrder,
@@ -477,5 +449,4 @@ export const repairOrderHandlers = {
   "repairOrders.deleteRepairOrder": deleteRepairOrder,
   "repairOrders.updateRepairOrderStatus": updateRepairOrderStatus,
   "repairOrders.completeRepairOrder": completeRepairOrder,
-  "repairOrders.invoiceRepairOrder": invoiceRepairOrder,
 } satisfies RpcTable<RpcHandler>;

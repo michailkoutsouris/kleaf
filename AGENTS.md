@@ -898,10 +898,8 @@ vehicle change writes the vehicle alone. A repair order or converted appointment
 vehicle's. Completing an order (`completeRepairOrder`) takes each part line out
 of stock once, an `out` movement referencing the order (serials FIFO, lots
 FEFO), and marks the line consumed; an edit keeps a consumed line consumed.
-Invoicing (`invoices.createRepairOrderInvoice`, which issues the document
-too, from the window's `InvoiceDraftDialog`; `repairOrders.invoiceRepairOrder`
-stays for the sample business and the service tests until it moves to
-`invoices.*`) records the
+Invoicing (`invoices.createRepairOrderInvoice`, the one way, which makes the
+document too, from the window's `InvoiceDraftDialog`) records the
 order's sale and takes nothing out again, except the parts of an order invoiced
 before it was completed. A repeated client mutation id, or a second request,
 issues no second sale, invoice or movement. The vehicle check-in log records a
@@ -924,15 +922,13 @@ and `desktop/e2e/vehicles.spec.ts`.
 run on the business file. A rental rents a rental-fleet vehicle to a customer
 by the day (its total is the days, rounded up, times the daily rate); creating
 one opens its check-in entry under the automatic-entries setting, as a repair
-order does. Closing it (`invoices.createVehicleRentalInvoice`, which issues
-the document too, from the window's "Close rental" `InvoiceDraftDialog`; or
-`closeRentalAgreement`, kept for the sample business until it moves; both
+order does. Closing it (`invoices.createVehicleRentalInvoice`, the one way, which makes
+the document too, from the window's "Close rental" `InvoiceDraftDialog`,
 through `returnRental`) records its customer sale, the return mileage and the
 rental completed and paid, and closes the check-in entry. A listing offers a
-dealer-stock vehicle for sale; marking it sold (`invoices.createVehicleSaleInvoice`
-from the window's "Mark as sold" `InvoiceDraftDialog`, or
-`markVehicleSalesListingSold`, kept for the sample business until it moves;
-both through `sellListing`) records the
+dealer-stock vehicle for sale; marking it sold (`invoices.createVehicleSaleInvoice`, the one
+way, from the window's "Mark as sold" `InvoiceDraftDialog`, through
+`sellListing`) records the
 sale and makes the vehicle the buyer's. A rental with a sale or a listing with
 a sale is closed or sold once: a repeated client mutation id, or a second
 request, records no second sale, invoice or document number. Their invoices are
