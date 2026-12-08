@@ -343,7 +343,7 @@ const SupplierDialog = ({
   };
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
       size="3xl"

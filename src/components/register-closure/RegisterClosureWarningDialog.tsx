@@ -76,7 +76,7 @@ const RegisterClosureWarningDialog = ({
   const warnings = closure.warnings;
 
   return (
-    <FormDialogShell
+    <FormDialogShell showsMoney
       open={open}
       onClose={onClose}
       title={t("Reconciliation Warnings")}

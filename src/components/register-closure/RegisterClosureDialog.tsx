@@ -368,7 +368,7 @@ const RegisterClosureDialog = ({
   ];
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
       quickAdd={sidecarActions}

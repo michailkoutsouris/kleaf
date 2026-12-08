@@ -484,7 +484,7 @@ const PurchaseOrderDialog = ({
   const currencyCode = currency || organizationCurrency;
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
       quickAdd={sidecarActions}

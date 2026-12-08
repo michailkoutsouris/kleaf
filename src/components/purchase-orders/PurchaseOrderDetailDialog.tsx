@@ -73,7 +73,7 @@ export function PurchaseOrderDetailDialog({
   ];
 
   return (
-    <FormDialogShell
+    <FormDialogShell showsMoney
       open={open}
       onClose={onClose}
       quickAdd={actions}

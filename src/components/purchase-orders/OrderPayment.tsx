@@ -212,7 +212,7 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
   };
 
   return (
-    <FormDialogShell
+    <FormDialogShell showsMoney
       open={open}
       onClose={onClose}
       title={t("Mark as partially paid")}

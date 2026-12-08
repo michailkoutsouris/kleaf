@@ -24,7 +24,7 @@ import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 /** A customer's sales in a dialog, opened from the Customers table and the customer's page. */
 export default function PurchaseHistoryDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
   return (
-    <FormDialogShell open={customer !== null} onClose={onClose} size="3xl" title={t("Purchase History")} description={customer?.full_name}>
+    <FormDialogShell showsMoney open={customer !== null} onClose={onClose} size="3xl" title={t("Purchase History")} description={customer?.full_name}>
       {customer ? <PurchaseHistory customerId={customer.id} /> : null}
       <FormDialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>

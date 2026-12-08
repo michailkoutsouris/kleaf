@@ -44,6 +44,7 @@ Discreet mode is privacy for the screen. It is not access control.
 ## For developers
 
 The rules are in `AGENTS.md`, "Discreet mode". In short: amounts go through
-`formatMoney`, price fields are `MoneyInput`, a dialog that shows a document
-sets `sensitive` on its `FormDialogShell`, and anything that writes a file or
+`formatMoney`, price fields are `MoneyInput`, a dialog that shows prices,
+amounts or a document sets `showsMoney` on its `FormDialogShell`, every
+download goes through `downloadBlob`, and anything else that writes a file or
 prints starts with `blockedByDiscreetMode()`.

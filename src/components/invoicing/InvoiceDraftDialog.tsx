@@ -132,7 +132,7 @@ const InvoiceDraftDialog = ({
     <FormDialogShell
       open={open}
       onClose={onClose}
-      sensitive
+      showsMoney
       fields={fields}
       quickAdd={created ? undefined : quickAdd}
       title={created ? (isDraftInvoice(created) ? t("Draft saved") : t("Invoice created")) : title}

@@ -22,7 +22,7 @@ export function PaymentReminderDialog({ customer, onClose }: { customer: { id: s
   const { data: reminder } = useRpcQuery<PaymentReminder>(rpc.receivables.getReminder, { customerId: customer.id, language });
 
   return (
-    <FormDialogShell open onClose={onClose} sensitive title={t("Payment reminder")} description={customer.name} allowDismiss>
+    <FormDialogShell open onClose={onClose} showsMoney title={t("Payment reminder")} description={customer.name} allowDismiss>
       <div className="space-y-4">
         <Field>
           <FieldLabel>{t("Document language")}</FieldLabel>

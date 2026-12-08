@@ -529,7 +529,7 @@ const RepairOrderDialog = ({
     setLines((prev) => (prev.length === 1 ? [{ ...emptyLine }] : prev.filter((_, i) => i !== index)));
 
   return (
-    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
+    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
       <div>
         <FieldSection title={t("Job")}>
           <FieldRow>

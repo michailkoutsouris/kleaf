@@ -244,7 +244,7 @@ const RegisterClosuresTable = ({
         );
       },
       filterFn: "inNumberRange",
-      meta: { label, align: "right", variant: "range", rangeFormatter: formatAmount },
+      meta: { label, align: "right", variant: "range", rangeFormatter: formatAmount, money: true },
     });
 
     /** What the recorded sales (or the float) say, hidden until asked for under Columns. */

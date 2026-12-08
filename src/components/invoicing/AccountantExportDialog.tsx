@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { accountantCsvFiles } from "@/lib/accountant-export";
 import { getAccountantExport } from "@/lib/accountant-storage";
-import { downloadBlob, type CsvFormat } from "@/lib/csv-export";
+import { type CsvFormat } from "@/lib/csv-export";
+import { downloadBlob } from "@/lib/download";
 import { businessTodayDate, numberFormat, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
@@ -72,7 +73,7 @@ export function AccountantExportDialog({
   };
 
   return (
-    <FormDialogShell open={open} onClose={onClose} sensitive
+    <FormDialogShell open={open} onClose={onClose} showsMoney
       title={t("Accountant export")}
       description={t("Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.")}
       size="2xl"

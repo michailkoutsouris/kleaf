@@ -467,7 +467,7 @@ const CustomerSaleDialog = ({
     errors[key] ? <FieldError id={`${uid}-sale-error-${key}`}>{errors[key]}</FieldError> : null;
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
       quickAdd={sidecarActions}

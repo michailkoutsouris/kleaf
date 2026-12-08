@@ -29,7 +29,6 @@ const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; ico
   { value: "csv", title: "CSV spreadsheet", subtitle: "Raw rows for a spreadsheet", icon: TableIcon },
 ];
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "report";
 
 interface ExportReportsDialogProps {
@@ -113,7 +112,7 @@ export function ExportReportsDialog({
         });
         await downloadReportPdf(sections, `kleaf-reports-${dateStamp()}.pdf`);
       } else {
-        // One CSV per report (data is per-report; sequential to satisfy browsers).
+        // One CSV per report; the desktop app asks where to save each in turn.
         for (let i = 0; i < chosen.length; i++) {
           const report = chosen[i];
           const d = describe(report);
@@ -122,7 +121,6 @@ export function ExportReportsDialog({
             [d.groupHeader, d.valueHeader, t("Records")],
             results[i].rows.map((r) => [r.label, d.l.money ? r.value.toFixed(2) : r.value, r.count]),
           );
-          if (i < chosen.length - 1) await sleep(350);
         }
       }
       onClose();
@@ -140,7 +138,7 @@ export function ExportReportsDialog({
   const noneSaved = saved.length === 0;
 
   return (
-    <FormDialogShell open={open} onClose={onClose} sensitive
+    <FormDialogShell open={open} onClose={onClose} showsMoney
       title={t("Export reports")}
       description={t("Only saved reports can be exported")}
       

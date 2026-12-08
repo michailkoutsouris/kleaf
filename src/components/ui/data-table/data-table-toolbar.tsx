@@ -24,7 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { PlusCircleIcon, MagnifyingGlassIcon, SlidersHorizontalIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useMacroLabel } from "@/context/KeyboardMacroContext";
-import { HIDDEN_MARK, isDiscreet } from "@/lib/formats";
+import { isDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -444,8 +444,7 @@ function DataTableToolbarFilter<TData>({ column }: { column: Column<TData> }) {
   const meta = column.columnDef.meta;
   if (!meta?.variant) return null;
   if (meta.variant === "range") {
-    // Discreet mode: a slider over amounts would give them away a step at a time.
-    if (isDiscreet() && meta.rangeFormatter?.(0).includes(HIDDEN_MARK)) return null;
+    if (meta.money && isDiscreet()) return null;
     return <RangeFilterControl column={column} />;
   }
   if (meta.variant !== "select" && meta.variant !== "multiSelect") return null;

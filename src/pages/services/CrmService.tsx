@@ -963,7 +963,7 @@ export default function CrmService() {
       </ServicePageShell>
 
         {form ? (
-          <FormDialogShell fields={fields}
+          <FormDialogShell showsMoney fields={fields}
             open
             onClose={() => setForm(null)}
             quickAdd={sidecarActions}

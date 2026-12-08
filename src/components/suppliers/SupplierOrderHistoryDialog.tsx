@@ -49,7 +49,7 @@ function SupplierOrderHistoryDialog({
   );
 
   return (
-    <FormDialogShell
+    <FormDialogShell showsMoney
       open={open}
       onClose={onClose}
       size="3xl"

@@ -279,7 +279,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   ];
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell showsMoney fields={fields}
       open={open}
       onClose={onClose}
       quickAdd={sidecarActions}

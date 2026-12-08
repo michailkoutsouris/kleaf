@@ -60,7 +60,7 @@ export function BillDetailDialog({
   const code = String(view.id);
 
   return (
-    <FormDialogShell open={open} onClose={onClose} quickAdd={sidecarActions} sensitive
+    <FormDialogShell open={open} onClose={onClose} quickAdd={sidecarActions} showsMoney
       size="2xl"
       allowDismiss
       title={

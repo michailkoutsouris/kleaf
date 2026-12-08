@@ -33,7 +33,7 @@ import {
   type AgentGrantSwitches,
 } from "@/lib/agent-grants-storage";
 import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
-import { downloadBlob } from "@/lib/csv-export";
+import { downloadBlob } from "@/lib/download";
 import { desktopErrorText, type KleafDesktop, type LocalConnectorState } from "@/lib/desktop";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";

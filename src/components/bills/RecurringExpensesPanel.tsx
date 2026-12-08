@@ -311,7 +311,7 @@ export default function RecurringExpensesPanel({
         description={t("No more bills will be created from it. The bills it already created stay in the ledger.")}
       />
 
-      <FormDialogShell
+      <FormDialogShell showsMoney
         fields={fields}
         quickAdd={[supplier.quickAdd]}
         open={dialogOpen}

@@ -8,87 +8,67 @@ import { XIcon } from "@/components/ui/phosphor-icons";
 import { Toaster } from "@/components/ui/toaster";
 import { onDiscreetOffRequest } from "@/lib/discreet-mode";
 import { setDiscreet } from "@/lib/formats";
-import { formatMoney } from "@/shared/currency";
 import { MemoryRouter } from "react-router-dom";
 
 const NOTICE = "Discreet mode is on";
 
-function renderDialog(content: React.ReactNode, { sensitive = false }: { sensitive?: boolean } = {}) {
-  const onCancel = vi.fn();
-  render(
+function dialog(onCancel: () => void, showsMoney: boolean) {
+  return (
     <MemoryRouter>
       <Toaster />
-      <FormDialogShell open onClose={onCancel} title="Test dialog" sensitive={sensitive}>
-          {content}
-          <FormDialogFooter>
-            <Button variant="outline" onClick={onCancel}>
-              <XIcon />
-              Cancel
-            </Button>
-          </FormDialogFooter>
-        </FormDialogShell>
-    </MemoryRouter>,
+      <FormDialogShell open onClose={onCancel} title="Test dialog" showsMoney={showsMoney}>
+        <MoneyInput aria-label="price" value="12" onChange={() => {}} />
+        <FormDialogFooter>
+          <Button variant="outline" onClick={onCancel}>
+            <XIcon />
+            Cancel
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
+    </MemoryRouter>
   );
-  return onCancel;
 }
 
 afterEach(() => act(() => setDiscreet(false)));
 
 describe("a dialog in discreet mode", () => {
-  it("opens as usual when it holds no price, and still takes the pointer once shown", async () => {
+  it("opens as usual when it does not show money", () => {
     setDiscreet(true);
-    const onCancel = renderDialog(<input aria-label="name" />);
+    const onCancel = vi.fn();
+    render(dialog(onCancel, false));
 
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.queryByText(NOTICE)).toBeNull();
-    // Radix makes a modal layer take the pointer with an inline pointer-events: auto; the reveal must keep it.
-    const dialog = screen.getByRole("dialog", { hidden: true });
-    await waitFor(() => expect(dialog.style.getPropertyValue("opacity")).toBe(""));
-    expect(dialog.style.pointerEvents).toBe("auto");
+    expect(screen.getByRole("dialog")).toBeVisible();
   });
 
-  it.each([
-    ["a price field", () => <MoneyInput aria-label="price" value="12" onChange={() => {}} />, false],
-    ["an amount", () => <p>Total {formatMoney(12, "EUR")}</p>, false],
-    ["a document, though it shows no amount yet", () => <p>Loading the invoice</p>, true],
-  ])("closes itself when it holds %s, and says how to turn the mode off", async (_what, content, sensitive) => {
+  it("is never drawn when it shows money, closes itself and says how to turn the mode off", async () => {
     setDiscreet(true);
     const askedToTurnOff = vi.fn();
     const stop = onDiscreetOffRequest(askedToTurnOff);
-    const onCancel = renderDialog(content(), { sensitive });
+    const onCancel = vi.fn();
+    render(dialog(onCancel, true));
 
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("dialog", { hidden: true })).not.toBeVisible();
     (await screen.findByRole("button", { name: "Turn off discreet mode" })).click();
     await waitFor(() => expect(askedToTurnOff).toHaveBeenCalledTimes(1));
     stop();
   });
 
-  it("closes a dialog whose amounts load after it opened", async () => {
-    setDiscreet(true);
+  it("closes a dialog with money that is open when the mode turns on", () => {
     const onCancel = vi.fn();
-    const dialog = (total: string | null) => (
-      <MemoryRouter>
-        <FormDialogShell open onClose={onCancel} title="Order">
-            <p>{total ?? "Loading"}</p>
-            <FormDialogFooter>
-              <Button variant="outline" onClick={onCancel}>
-                <XIcon />
-                Cancel
-              </Button>
-            </FormDialogFooter>
-          </FormDialogShell>
-      </MemoryRouter>
-    );
-    const { rerender } = render(dialog(null));
-    expect(onCancel).not.toHaveBeenCalled();
+    render(dialog(onCancel, true));
+    expect(screen.getByRole("dialog")).toBeVisible();
 
-    rerender(dialog(formatMoney(40, "EUR")));
-    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
+    act(() => setDiscreet(true));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it("leaves every dialog alone while the mode is off", () => {
-    const onCancel = renderDialog(<MoneyInput aria-label="price" value="12" onChange={() => {}} />, { sensitive: true });
+    const onCancel = vi.fn();
+    render(dialog(onCancel, true));
 
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeVisible();

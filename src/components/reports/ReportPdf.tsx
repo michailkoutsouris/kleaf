@@ -7,7 +7,7 @@ import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer
 
 import { DOCUMENT_FONT } from "@/components/documents/pdf-fonts";
 import { PAPER } from "@/components/documents/paper";
-import { downloadBlob } from "@/lib/csv-export";
+import { downloadBlob } from "@/lib/download";
 
 const styles = StyleSheet.create({
   page: { padding: 36, fontFamily: DOCUMENT_FONT, fontSize: 10, color: PAPER.ink },

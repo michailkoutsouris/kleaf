@@ -1,6 +1,6 @@
-// Discreet mode's notice and guards (docs/discreet-mode.md). The mode itself is a format: lib/formats.ts
-// hides every amount. This file is what keeps documents, exports and dialogs with prices closed, and
-// how anything on screen asks for the mode to be turned off.
+// Discreet mode's notice and guard (docs/discreet-mode.md). The mode itself is a format: lib/formats.ts
+// hides every amount. This file is the notice, the guard every download and print starts with
+// (blockedByDiscreetMode), and how anything on screen asks for the mode to be turned off.
 import { isValidElement, type ReactNode } from "react";
 
 import { toast } from "@/hooks/use-toast";
@@ -47,12 +47,6 @@ export function showsHiddenAmount(node: ReactNode | unknown, depth = 0): boolean
   const inside = isValidElement(node) ? node.props : Object.getPrototypeOf(node) === Object.prototype ? node : null;
   return inside ? Object.values(inside).some((one) => showsHiddenAmount(one, depth + 1)) : false;
 }
-
-/** Whether the dialog under `root` shows an amount or a price field. */
-export const holdsPrices = (root: HTMLElement): boolean =>
-  root.querySelector("[data-money-input]") !== null ||
-  (root.textContent ?? "").includes(HIDDEN_MARK) ||
-  Array.from(root.querySelectorAll<HTMLInputElement>("input")).some((input) => input.value.includes(HIDDEN_MARK));
 
 // "$•••••", "+ ••••• USD": an element with no more text than this holds an amount and nothing else.
 const STANDALONE = 16;

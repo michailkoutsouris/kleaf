@@ -18,7 +18,7 @@ import { DialogPaneContext, useDialogPane } from "@/components/ui/dialog-keys";
 import { DialogSidecarHost, SidecarLayoutReset, useInSidecarLayout, type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { FieldRegistryContext, type FieldRegistry } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
-import { holdsPrices, noteDiscreetModeBlocked } from "@/lib/discreet-mode";
+import { noteDiscreetModeBlocked } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
@@ -41,8 +41,8 @@ interface FormDialogShellProps {
   /** Allow closing by clicking outside. Add/edit forms keep this false so a
    *  stray click never loses a half-filled form. */
   allowDismiss?: boolean;
-  /** Shows a document, or prices that are not on screen when it opens: discreet mode keeps it closed. A dialog that shows an amount or a price field is kept closed without this. */
-  sensitive?: boolean;
+  /** Shows prices, amounts, a price field or a document: discreet mode keeps it closed and says why. */
+  showsMoney?: boolean;
   /** Quick-add buttons beside the dialog; each opens a related dialog beside it. */
   quickAdd?: SidecarAction[];
   /** The form's fields (useFieldRegistry), for focusing the first refused one. */
@@ -57,72 +57,21 @@ interface ShellProps extends FormDialogShellProps {
   initialFocus?: React.RefObject<HTMLElement>;
 }
 
-/** How long a dialog's content must stay put before discreet mode shows it, and the longest it waits. */
-const DISCREET_SETTLE_MS = 80;
-const DISCREET_MAX_WAIT_MS = 800;
-
 /**
- * Discreet mode (docs/discreet-mode.md): a dialog that shows a document, an amount or a price
- * field closes before it is painted, and a notice says why. It is told by what the dialog holds
- * (holdsPrices), so a new dialog needs nothing. While discreet mode is on, a dialog is drawn
- * see-through until its content has settled (a record that loads brings its amounts a moment
- * later), so one that closes is never seen, its overlay and quick-add buttons included.
+ * Discreet mode (docs/discreet-mode.md): a dialog that declares `showsMoney`
+ * is never drawn while the mode is on. As it opens, or as the mode turns on
+ * under it, it closes and the notice says how to turn the mode off.
  */
-const useDiscreetGuard = (root: HTMLElement | null, sensitive: boolean, onClose: () => void) => {
-  const discreet = useDiscreet();
+const useDiscreetClose = (open: boolean, showsMoney: boolean, onClose: () => void): boolean => {
+  const sealed = useDiscreet() && showsMoney;
   const close = React.useRef(onClose);
   close.current = onClose;
-  React.useLayoutEffect(() => {
-    if (!discreet || !root) return;
-    // A related dialog beside a host hides only itself; any other dialog its whole layer.
-    const layer = root.closest(".kleaf-sidecar-pane") ? [root] : [root.closest<HTMLElement>(".kleaf-overlay") ?? root];
-    const overlay = layer[0].previousElementSibling;
-    if (overlay instanceof HTMLElement && overlay.classList.contains("kleaf-overlay")) layer.push(overlay);
-    // Opacity, not visibility, so the dialog can still take focus as it opens; important, so the opening animation cannot override it.
-    // Revealing puts back what was there (Radix sets pointer-events: auto inline on a modal layer), unless something replaced ours since.
-    const hidden = { opacity: "0", "pointer-events": "none" } as const;
-    const saved = layer.map((el) => ({ opacity: el.style.opacity, "pointer-events": el.style.pointerEvents }));
-    const show = (visible: boolean) => {
-      layer.forEach((el, index) => {
-        for (const prop of ["opacity", "pointer-events"] as const) {
-          if (!visible) el.style.setProperty(prop, hidden[prop], "important");
-          else if (el.style.getPropertyPriority(prop) === "important") el.style.setProperty(prop, saved[index][prop]);
-        }
-      });
-    };
-    let closed = false;
-    let shown = false;
-    let settle = 0;
-    const reveal = () => {
-      if (closed || shown) return;
-      shown = true;
-      show(true);
-    };
-    const check = () => {
-      if (closed) return;
-      if (sensitive || holdsPrices(root)) {
-        closed = true;
-        show(false);
-        noteDiscreetModeBlocked();
-        close.current();
-        return;
-      }
-      if (shown || root.querySelector('[aria-busy="true"]')) return;
-      window.clearTimeout(settle);
-      settle = window.setTimeout(reveal, DISCREET_SETTLE_MS);
-    };
-    show(false);
-    check();
-    const fallback = window.setTimeout(reveal, DISCREET_MAX_WAIT_MS);
-    const observer = new MutationObserver(check);
-    observer.observe(root, { childList: true, subtree: true, characterData: true });
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(settle);
-      window.clearTimeout(fallback);
-      if (!closed) show(true);
-    };
-  }, [discreet, root, sensitive]);
+  React.useEffect(() => {
+    if (!sealed || !open) return;
+    noteDiscreetModeBlocked();
+    close.current();
+  }, [sealed, open]);
+  return sealed;
 };
 
 /**
@@ -147,7 +96,7 @@ const Shell = (props: ShellProps) => {
     scrollBody = true,
     allowDismiss = false,
     confirmation = false,
-    sensitive = false,
+    showsMoney = false,
     quickAdd,
     fields,
     initialFocus,
@@ -156,7 +105,7 @@ const Shell = (props: ShellProps) => {
   const dismiss = onBack ?? onClose;
   // The pane as state: a standalone dialog's node arrives a render late (it is in a portal).
   const [content, setContent] = React.useState<HTMLDivElement | null>(null);
-  useDiscreetGuard(content, sensitive, onClose);
+  const sealed = useDiscreetClose(open, showsMoney, onClose);
   const pane = useDialogPane(sidecar ? content : null, Boolean(sidecar?.active));
 
   // A pane takes focus when it becomes the front one after a swap (the related
@@ -194,6 +143,8 @@ const Shell = (props: ShellProps) => {
       </FieldRegistryContext.Provider>
     </ConfirmationDialogContext.Provider>,
   );
+
+  if (sealed) return null;
 
   if (sidecar) {
     // A pane inside the sidecar: the same card as a standalone dialog, capped to

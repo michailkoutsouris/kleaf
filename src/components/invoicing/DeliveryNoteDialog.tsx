@@ -93,7 +93,7 @@ export function DeliveryNoteDialog({
   };
 
   return (
-    <FormDialogShell open={open} onClose={onClose} sensitive title={t("Issue delivery note")} size="2xl">
+    <FormDialogShell open={open} onClose={onClose} showsMoney title={t("Issue delivery note")} size="2xl">
       <div>
         {saleSummary ? (
           <FieldSection title={t("Sale")}>

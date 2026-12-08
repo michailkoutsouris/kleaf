@@ -1,5 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 
+import { downloadBlob } from "@/lib/download";
+
 import type {
   CalendarEventRecord,
   CalendarSourceId,
@@ -155,20 +157,6 @@ export function buildCalendarExportFiles(args: {
         content: buildIcsContent(calendar, events, now),
       };
     });
-}
-
-function downloadBlob(fileName: string, blob: Blob) {
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  window.setTimeout(() => {
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-  }, 1000);
 }
 
 export function downloadCalendarExport(args: {

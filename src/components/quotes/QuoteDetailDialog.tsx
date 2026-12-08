@@ -94,7 +94,7 @@ export function QuoteDetailDialog({
 
   if (!quote || !view) {
     return (
-      <FormDialogShell open={open} onClose={onClose} sensitive size="3xl" allowDismiss>
+      <FormDialogShell open={open} onClose={onClose} showsMoney size="3xl" allowDismiss>
         <LinesSkeleton count={3} />
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
@@ -121,7 +121,7 @@ export function QuoteDetailDialog({
   ];
 
   return (
-    <FormDialogShell open={open} onClose={onClose} quickAdd={actions} sensitive
+    <FormDialogShell open={open} onClose={onClose} quickAdd={actions} showsMoney
       size="3xl"
       allowDismiss
       title={

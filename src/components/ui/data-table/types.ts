@@ -33,6 +33,9 @@ declare module "@tanstack/react-table" {
     /** Formats a `range` filter's numeric endpoints (e.g. as currency).
      *  Bounds come from the column's faceted min/max (useDataTable includes it). */
     rangeFormatter?: (value: number) => string;
+    /** The column's figures are amounts: discreet mode drops its range filter,
+     *  which would give them away a step at a time. */
+    money?: boolean;
     /** Figures: the head and the cells sit at the right edge. */
     align?: "right";
     /** Long text: cut at the kit's one width with an ellipsis, the whole text in its tooltip. */

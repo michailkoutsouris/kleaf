@@ -198,7 +198,7 @@ const VehicleSalesListingDialog = ({
   const sidecarActions: SidecarAction[] = [vehicle.quickAdd];
 
   return (
-    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
+    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
       <div>
         <FieldSection title={t("Listing")}>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

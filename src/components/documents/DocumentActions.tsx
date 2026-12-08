@@ -13,7 +13,7 @@ import { DOCUMENT_FONT } from "@/components/documents/paper";
 import { Button } from "@/components/ui/button";
 import { DownloadIcon, EnvelopeIcon, PrinterIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
-import { downloadBlob } from "@/lib/csv-export";
+import { downloadBlob } from "@/lib/download";
 import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
 import { blockedByDiscreetMode } from "@/lib/discreet-mode";
 import { t } from "@/lib/i18n";

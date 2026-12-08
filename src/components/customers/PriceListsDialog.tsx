@@ -161,7 +161,7 @@ export function PriceListsDialog({
 
   return (
     <>
-      <FormDialogShell
+      <FormDialogShell showsMoney
         open={open}
         onClose={() => { setEditor(null); onClose(); }}
         onBack={editor ? () => setEditor(null) : undefined}

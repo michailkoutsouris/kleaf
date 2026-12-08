@@ -610,7 +610,7 @@ const InvoicingService = () => {
           <FormDialogShell
             open
             onClose={() => setPreviewInvoice(null)}
-            sensitive
+            showsMoney
             title={t("Invoice preview")}
             description={invoiceDisplayNumber(previewInvoice)}
             size="4xl"

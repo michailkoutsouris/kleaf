@@ -208,7 +208,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   const sidecarActions: SidecarAction[] = [vehicle.quickAdd, customer.quickAdd];
 
   return (
-    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
+    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
       <div>
         <FieldSection title={t("Rental")}>
           <FieldRow>

@@ -1606,41 +1606,6 @@ export const mapConvexBooking = (row: ConvexBookingRow): Booking => ({
   updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
 });
 
-const decodeBase64Download = (
-  base64Data: string,
-  mimeType: string,
-  fileName: string,
-) => {
-  const byteCharacters = atob(base64Data);
-  const byteArrays: BlobPart[] = [];
-  const chunkSize = 1024;
-
-  for (let offset = 0; offset < byteCharacters.length; offset += chunkSize) {
-    const slice = byteCharacters.slice(offset, offset + chunkSize);
-    const byteNumbers = new Array(slice.length);
-
-    for (let i = 0; i < slice.length; i += 1) {
-      byteNumbers[i] = slice.charCodeAt(i);
-    }
-
-    byteArrays.push(new Uint8Array(byteNumbers));
-  }
-
-  const blob = new Blob(byteArrays, { type: mimeType });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-
-  setTimeout(() => {
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-  }, 2000);
-};
-
 const ensureConvexBookingsBootstrapped = async (): Promise<void> => {
   const key = "bookings";
   if (bookingBootstrapChecks.has(key)) {
