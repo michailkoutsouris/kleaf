@@ -14,6 +14,7 @@ import {
   z,
 } from "./common";
 import { LISTING_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const upsertVehicleSalesListing = z
   .object({
@@ -32,7 +33,7 @@ const upsertVehicleSalesListing = z
   })
   .passthrough();
 
-export const vehicleSalesListingsSchemas: Record<string, z.ZodTypeAny> = {
+export const vehicleSalesListingsSchemas = {
   "vehicleSalesListings.listVehicleSalesListings": z
     .object({ listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable() })
     .passthrough(),
@@ -57,4 +58,4 @@ export const vehicleSalesListingsSchemas: Record<string, z.ZodTypeAny> = {
       paymentMethod: z.string().min(1).max(100),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

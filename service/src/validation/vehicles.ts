@@ -13,6 +13,7 @@ import {
   z,
 } from "./common";
 import { VEHICLE_OWNERSHIPS } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const upsertVehicle = z
   .object({
@@ -44,7 +45,7 @@ const upsertVehicle = z
   })
   .passthrough();
 
-export const vehiclesSchemas: Record<string, z.ZodTypeAny> = {
+export const vehiclesSchemas = {
   "vehicles.listVehicles": z
     .object({ ownership: z.enum(VEHICLE_OWNERSHIPS.values).optional().nullable() })
     .passthrough(),
@@ -56,4 +57,4 @@ export const vehiclesSchemas: Record<string, z.ZodTypeAny> = {
   "vehicles.updateVehicleMileage": z
     .object({ ...mutationBase, id: idArg, mileage: quantity })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

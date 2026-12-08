@@ -1,7 +1,8 @@
 // Argument schemas for service/src/routes/tracking.ts (serial/lot registers).
 import { dateString, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
-export const trackingSchemas: Record<string, z.ZodTypeAny> = {
+export const trackingSchemas = {
   "tracking.listSerials": z
     .object({ itemId: optionalIdArg, status: z.string().max(32).optional().nullable() })
     .passthrough(),
@@ -20,4 +21,4 @@ export const trackingSchemas: Record<string, z.ZodTypeAny> = {
       notes: mediumText.optional().nullable(),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

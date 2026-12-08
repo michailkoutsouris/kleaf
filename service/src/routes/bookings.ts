@@ -15,7 +15,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, type Booking } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -165,15 +165,10 @@ const deleteBooking: RpcHandler = async ({ session, args, pool }) => {
   );
 };
 
-export const bookingHandlers: Record<string, RpcHandler> = {
+export const bookingHandlers = {
   "bookings.listBookings": listBookings,
   "bookings.getBooking": getBooking,
   "bookings.upsertBooking": upsertBooking,
   "bookings.deleteBooking": deleteBooking,
   "pageData.getAccommodationPageData": getAccommodationPageData,
-};
-
-export const bookingMutations = [
-  "bookings.upsertBooking",
-  "bookings.deleteBooking",
-];
+} satisfies RpcTable<RpcHandler>;

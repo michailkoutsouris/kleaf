@@ -1,7 +1,8 @@
 import type { LocalDb, LocalPool } from "../local/database";
+import type { ChangeSource } from "../../../src/shared/agent-access";
+import type { RpcName } from "../../../src/shared/rpc-catalogue";
 
-/** Where a change came from; History shows it in place of a person. */
-export type ChangeSource = "desktop" | `mcp:${string}`;
+export type { ChangeSource };
 
 /** Every local-service call runs as the business file's owner; History records where it came from. */
 export interface LocalSession {
@@ -28,3 +29,6 @@ export interface LocalRpcCtx {
 }
 
 export type LocalRpcHandler = (ctx: LocalRpcCtx) => Promise<unknown>;
+
+/** A module's share of what each RPC is bound to (handler or argument schema): only catalogue names fit. */
+export type RpcTable<T> = { [Name in RpcName]?: T };

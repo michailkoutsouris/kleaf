@@ -1,10 +1,10 @@
 // Locations domain — client storage functions (server-authoritative writes via
-// rpcMutation + fresh clientMutationId, then invalidateRpc; reads via
+// rpcMutation + fresh clientMutationId; reads via
 // useRpcQuery(api.locations.listLocations) on the pages).
-import { rpcApi, rpcMutation, createClientMutationId } from "@/lib/rpc-client";
-import { invalidateRpc, upsertRpcListRow } from "@/lib/query-client";
+import { rpcMutation, createClientMutationId } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LOCATION_TYPES } from "@/shared/vocabularies";
+import { api } from "@/lib/rpc-api";
 
 export type LocationType = EnumValue<typeof LOCATION_TYPES>;
 
@@ -49,13 +49,12 @@ export interface LocationSavePayload {
   isDefault?: boolean;
 }
 
-const LOCATION_QUERIES = [rpcApi.locations.listLocations];
 
 export async function saveLocation(
   payload: LocationSavePayload,
 ): Promise<LocationRecord> {
   const saved = await rpcMutation<LocationRecord>(
-    rpcApi.locations.upsertLocation,
+    api.locations.upsertLocation,
     {
       id: payload.id ?? undefined,
       name: payload.name,
@@ -74,10 +73,6 @@ export async function saveLocation(
       clientMutationId: createClientMutationId(),
     },
   );
-  // In the list at once: a picker given the new id before the refetch would
-  // otherwise find no option for it, and the Select clears it.
-  upsertRpcListRow(rpcApi.locations.listLocations, saved);
-  invalidateRpc(LOCATION_QUERIES);
   return saved;
 }
 
@@ -86,13 +81,12 @@ export async function deleteLocation(
   options: { cascade?: boolean } = {},
 ): Promise<{ success: boolean }> {
   const result = await rpcMutation<{ success: boolean }>(
-    rpcApi.locations.deleteLocation,
+    api.locations.deleteLocation,
     {
       id,
       cascade: options.cascade,
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc(LOCATION_QUERIES);
   return result;
 }

@@ -16,6 +16,7 @@ import {
   z,
 } from "./common";
 import { REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const repairOrderLineItem = z
   .object({
@@ -61,7 +62,7 @@ const stockMovementRef = z
   })
   .passthrough();
 
-export const repairOrdersSchemas: Record<string, z.ZodTypeAny> = {
+export const repairOrdersSchemas = {
   "repairOrders.listRepairOrders": z
     .object({ status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable() })
     .passthrough(),
@@ -88,4 +89,4 @@ export const repairOrdersSchemas: Record<string, z.ZodTypeAny> = {
       paymentMethod: z.string().min(1).max(100),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

@@ -13,7 +13,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { settings, vehicleCheckIns } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
 
 type Entry = typeof vehicleCheckIns.$inferSelect;
 type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
@@ -177,11 +177,9 @@ const deleteEntry: RpcHandler = async ({ pool, session, args }) =>
     return { result: { success: true } };
   });
 
-export const checkInLogHandlers: Record<string, RpcHandler> = {
+export const checkInLogHandlers = {
   "checkInLog.listEntries": listEntries,
   "checkInLog.addEntry": addEntry,
   "checkInLog.closeEntry": closeEntry,
   "checkInLog.deleteEntry": deleteEntry,
-};
-
-export const checkInLogMutations = ["checkInLog.addEntry", "checkInLog.closeEntry", "checkInLog.deleteEntry"];
+} satisfies RpcTable<RpcHandler>;

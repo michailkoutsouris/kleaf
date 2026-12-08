@@ -17,6 +17,7 @@ import {
   z,
 } from "./common";
 import { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
 
@@ -101,7 +102,7 @@ const receivePurchaseOrder = z
   })
   .passthrough();
 
-export const purchaseOrdersSchemas: Record<string, z.ZodTypeAny> = {
+export const purchaseOrdersSchemas = {
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
   "purchaseOrders.getPurchaseOrder": z.object({ id: optionalIdArg }).passthrough(),
   "purchaseOrders.upsertPurchaseOrder": upsertPurchaseOrder,
@@ -127,4 +128,4 @@ export const purchaseOrdersSchemas: Record<string, z.ZodTypeAny> = {
       currency: z.string().max(16).optional().nullable(),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

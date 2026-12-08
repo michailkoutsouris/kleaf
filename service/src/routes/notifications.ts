@@ -10,7 +10,7 @@ import { runMutation } from "../local/mutations";
 import { notifications, type NotificationAction, type NotificationRow } from "../local/schema";
 import { listReminders, type Reminder } from "./reminders";
 import { readBusinessTimeZone } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
 
@@ -219,7 +219,7 @@ const syncAttention: RpcHandler = async (ctx) => {
   });
 };
 
-export const notificationHandlers: Record<string, RpcHandler> = {
+export const notificationHandlers = {
   "notifications.list": list,
   "notifications.unreadCount": unreadCount,
   "notifications.record": record,
@@ -227,12 +227,4 @@ export const notificationHandlers: Record<string, RpcHandler> = {
   "notifications.dismiss": hide("notifications.dismiss", true),
   "notifications.clear": hide("notifications.clear", false),
   "notifications.syncAttention": syncAttention,
-};
-
-export const notificationMutations = [
-  "notifications.record",
-  "notifications.markRead",
-  "notifications.dismiss",
-  "notifications.clear",
-  "notifications.syncAttention",
-];
+} satisfies RpcTable<RpcHandler>;

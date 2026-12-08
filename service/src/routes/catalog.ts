@@ -28,7 +28,7 @@ import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
 import { requireTaxGroup } from "./settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { appointmentMinutes } from "../../../src/shared/schedule";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
@@ -647,7 +647,7 @@ const importCatalogItems: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const catalogHandlers: Record<string, RpcHandler> = {
+export const catalogHandlers = {
   "pageData.getProductsServicesPageData": getProductsServicesPageData,
   "catalog.listTemplates": listTemplates,
   "catalog.listCatalogItems": listCatalogItems,
@@ -657,10 +657,4 @@ export const catalogHandlers: Record<string, RpcHandler> = {
   "catalog.deleteCatalogItem": deleteCatalogItem,
   "catalog.getImportPreview": getImportPreview,
   "catalog.importCatalogItems": importCatalogItems,
-};
-
-export const catalogMutations = [
-  "catalog.upsertCatalogItem",
-  "catalog.deleteCatalogItem",
-  "catalog.importCatalogItems",
-];
+} satisfies RpcTable<RpcHandler>;

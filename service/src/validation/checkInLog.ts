@@ -1,8 +1,9 @@
 // Argument schemas for service/src/routes/checkInLog.ts.
 import { idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
 import { CHECK_IN_ENTRY_TYPES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
-export const checkInLogSchemas: Record<string, z.ZodTypeAny> = {
+export const checkInLogSchemas = {
   "checkInLog.listEntries": z
     .object({ limit: z.number().int().min(1).max(1000).optional().nullable() })
     .passthrough(),
@@ -18,4 +19,4 @@ export const checkInLogSchemas: Record<string, z.ZodTypeAny> = {
     .passthrough(),
   "checkInLog.closeEntry": z.object({ ...mutationBase, id: idArg }).passthrough(),
   "checkInLog.deleteEntry": z.object({ ...mutationBase, id: idArg }).passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

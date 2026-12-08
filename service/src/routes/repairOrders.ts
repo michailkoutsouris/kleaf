@@ -33,7 +33,7 @@ import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import { addSaleToCustomer } from "./customerSales";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
@@ -512,7 +512,7 @@ const invoiceRepairOrder: RpcHandler = async ({ session, args, pool }) => {
   });
 };
 
-export const repairOrderHandlers: Record<string, RpcHandler> = {
+export const repairOrderHandlers = {
   "repairOrders.listRepairOrders": listRepairOrders,
   "repairOrders.getRepairOrder": getRepairOrder,
   "repairOrders.upsertRepairOrder": upsertRepairOrder,
@@ -520,12 +520,4 @@ export const repairOrderHandlers: Record<string, RpcHandler> = {
   "repairOrders.updateRepairOrderStatus": updateRepairOrderStatus,
   "repairOrders.completeRepairOrder": completeRepairOrder,
   "repairOrders.invoiceRepairOrder": invoiceRepairOrder,
-};
-
-export const repairOrderMutations = [
-  "repairOrders.upsertRepairOrder",
-  "repairOrders.deleteRepairOrder",
-  "repairOrders.updateRepairOrderStatus",
-  "repairOrders.completeRepairOrder",
-  "repairOrders.invoiceRepairOrder",
-];
+} satisfies RpcTable<RpcHandler>;

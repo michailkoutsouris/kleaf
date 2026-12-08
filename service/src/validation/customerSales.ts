@@ -14,6 +14,7 @@ import {
   z,
 } from "./common";
 import { PAYMENT_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const saleItem = z
   .object({
@@ -53,10 +54,10 @@ const upsertCustomerSale = z
   })
   .passthrough();
 
-export const customerSalesSchemas: Record<string, z.ZodTypeAny> = {
+export const customerSalesSchemas = {
   "customerSales.listCustomerSales": noArgs,
   "customerSales.upsertCustomerSale": upsertCustomerSale,
   "customerSales.deleteCustomerSale": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

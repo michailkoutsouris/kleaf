@@ -17,7 +17,7 @@ import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
@@ -462,17 +462,10 @@ const deleteCalendar: RpcHandler = async ({ pool, session, args }) => {
   });
 };
 
-export const calendarHandlers: Record<string, RpcHandler> = {
+export const calendarHandlers = {
   "calendar.listCalendarPageData": listCalendarPageData,
   "calendar.upsertCalendarEvent": upsertCalendarEvent,
   "calendar.deleteCalendarEvent": deleteCalendarEvent,
   "calendar.upsertCalendar": upsertCalendar,
   "calendar.deleteCalendar": deleteCalendar,
-};
-
-export const calendarMutations = [
-  "calendar.upsertCalendarEvent",
-  "calendar.deleteCalendarEvent",
-  "calendar.upsertCalendar",
-  "calendar.deleteCalendar",
-];
+} satisfies RpcTable<RpcHandler>;

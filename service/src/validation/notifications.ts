@@ -2,13 +2,14 @@
 // a descriptor only: a label and an in-app route (a path, never a URL).
 import { NOTIFICATION_LIMITS as LIMITS } from "../../../src/shared/notification-limits";
 import { mutationBase, noArgs, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const action = z.object({
   label: z.string().min(1).max(LIMITS.actionLabel),
   to: z.string().max(LIMITS.route).refine((path) => /^\/(?!\/)/.test(path) && !/[\\\p{Cc}]/u.test(path), "Expected an in-app route"),
 });
 
-export const notificationsSchemas: Record<string, z.ZodTypeAny> = {
+export const notificationsSchemas = {
   "notifications.list": noArgs,
   "notifications.unreadCount": noArgs,
   "notifications.record": z.object({
@@ -26,4 +27,4 @@ export const notificationsSchemas: Record<string, z.ZodTypeAny> = {
   "notifications.dismiss": z.object({ ...mutationBase, id: z.string().min(1).max(64) }),
   "notifications.clear": z.object(mutationBase),
   "notifications.syncAttention": z.object(mutationBase),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

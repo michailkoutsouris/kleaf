@@ -36,7 +36,7 @@ import { HttpError } from "../session";
 import { buildCustomerSnapshot, calculateTotals, saleDocumentLines } from "./invoices";
 import { readBusinessCurrency } from "./settings";
 import { listShiftsInRange } from "./shifts";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 
 
@@ -370,6 +370,6 @@ const getExport: RpcHandler = async ({ db, session, args }) => {
   return computeExport(db, from, to);
 };
 
-export const accountantHandlers: Record<string, RpcHandler> = {
+export const accountantHandlers = {
   "accountant.getExport": getExport,
-};
+} satisfies RpcTable<RpcHandler>;

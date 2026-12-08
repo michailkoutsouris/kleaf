@@ -9,9 +9,9 @@
 import { randomUUID } from "node:crypto";
 
 import { RpcError } from "../lib/rpc-error";
-import { isRegisteredRpc } from "../routes/registry";
 import type { ChangeSource } from "../routes/types";
 import { rpcSchemas } from "../validation";
+import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 import {
   AGENT_AREAS,
   capRows,
@@ -159,7 +159,7 @@ const refuse = (message: string) => new RpcError({ status: 403, code: "AGENT_NOT
 
 /** The policy of `operation` for this grant; throws with the reason when the grant does not allow it. */
 function allowed(grant: AgentGrant, operation: string, kind: "read" | "change") {
-  const policy = isRegisteredRpc(operation) ? operationPolicy(operation) : null;
+  const policy = operationPolicy(operation);
   if (!policy) throw refuse(`No agent may use ${operation || "that operation"}. list_operations shows what this grant allows.`);
   if (policy.kind !== kind) {
     throw refuse(`${operation} ${policy.kind === "read" ? "reads records: use read_records" : "changes records: use change_records"}.`);
@@ -176,11 +176,11 @@ function allowed(grant: AgentGrant, operation: string, kind: "read" | "change") 
  * shortcut: lines are not merged, so priced documents need See prices to edit; merge lines by id if that is asked for.
  */
 async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, operation: string, args: Record<string, unknown>) {
-  const money = moneyArguments(rpcSchemas[operation]!);
+  const money = moneyArguments(rpcSchemas[operation as RpcName]);
   if (args.id == null || (!money.own.length && !money.inner)) return; // adding, or nothing hidden to lose
-  const [module, fn] = operation.split(".") as [string, string];
-  const getter = `${module}.${fn.replace(/^upsert/, "get")}`;
-  if (money.inner || getter === operation || !isRegisteredRpc(getter)) {
+  const getterFn = rpcEntry(operation)?.entry.getter;
+  const getter = `${operation.split(".")[0]}.${getterFn}`;
+  if (money.inner || !getterFn) {
     throw refuse(`Changing a record with ${operation} needs the grant to allow seeing prices: the record's prices would be lost.`);
   }
   // A record the agent names itself and that is not there yet is being added.
@@ -198,7 +198,7 @@ async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, opera
  * over, and the nulls the save's arguments refuse are left out.
  */
 function asSaved(operation: string, args: Record<string, unknown>) {
-  const schema = rpcSchemas[operation]!;
+  const schema = rpcSchemas[operation as RpcName];
   const described = describeArguments(schema);
   for (const name of described && typeof described === "object" ? Object.keys(described) : []) {
     const link = name.replace(/\?$/, "");
@@ -233,12 +233,12 @@ export async function runAgentTool(
   const input = call.input ?? {};
 
   if (tool.name === "list_operations") {
-    const operations = Object.keys(rpcSchemas)
+    const operations = [...RPC_NAMES]
       .sort()
       .flatMap((operation) => {
-        const policy = isRegisteredRpc(operation) ? operationPolicy(operation) : null;
+        const policy = operationPolicy(operation);
         if (!policy || refusal(grant, policy) || (input.area && policy.area !== input.area)) return [];
-        return [{ operation, area: policy.area, kind: policy.kind, arguments: describeArguments(rpcSchemas[operation]!, 0, grant.canSeePrices) }];
+        return [{ operation, area: policy.area, kind: policy.kind, arguments: describeArguments(rpcSchemas[operation], 0, grant.canSeePrices) }];
       });
     return { operations, seesPrices: grant.canSeePrices };
   }

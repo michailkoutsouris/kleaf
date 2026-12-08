@@ -12,6 +12,7 @@ import {
   shortText,
   z,
 } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const upsertCalendarEvent = z
   .object({
@@ -34,7 +35,7 @@ const upsertCalendarEvent = z
   })
   .passthrough();
 
-export const calendarSchemas: Record<string, z.ZodTypeAny> = {
+export const calendarSchemas = {
   "calendar.listCalendarPageData": z
     .object({
       from: dateString.optional().nullable(),
@@ -57,4 +58,4 @@ export const calendarSchemas: Record<string, z.ZodTypeAny> = {
   "calendar.deleteCalendar": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

@@ -28,7 +28,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 // ── registry types (server-only; hold SQL fragments) ─────────────────────────
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
@@ -611,7 +611,7 @@ const deleteReport: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const reportHandlers: Record<string, RpcHandler> = {
+export const reportHandlers = {
   "reports.getReportSchema": getReportSchema,
   "reports.getFilterOptions": getFilterOptions,
   "reports.getReportData": getReportData,
@@ -619,6 +619,4 @@ export const reportHandlers: Record<string, RpcHandler> = {
   "reports.getReport": getReport,
   "reports.saveReport": saveReport,
   "reports.deleteReport": deleteReport,
-};
-
-export const reportMutations = ["reports.saveReport", "reports.deleteReport"];
+} satisfies RpcTable<RpcHandler>;

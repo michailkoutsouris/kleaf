@@ -1,10 +1,10 @@
 // Client data layer for the notification center (service/src/routes/notifications.ts).
 // Reads go through useRpcQuery in the window: `useRpcQuery<NotificationRecord[]>(api.notifications.list, {})`
 // and `useRpcQuery<{ count: number }>(api.notifications.unreadCount, {})`. Writes are
-// the awaited RPC mutations below: a fresh clientMutationId per call, then both
-// reads are refreshed. The history lives only in the encrypted business file.
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+// the awaited RPC mutations below, with a fresh clientMutationId per call. The
+// history lives only in the encrypted business file.
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { api, type RpcName } from "@/lib/rpc-api";
 
 export type NotificationSource = "toast" | "update" | "attention";
 export type NotificationKind = "success" | "error" | "warning" | "info";
@@ -39,14 +39,9 @@ export interface NotificationRecord {
   dedupeKey: string | null;
 }
 
-/** Every query a notification write changes. */
-export const NOTIFICATION_QUERIES = [rpcApi.notifications.list, rpcApi.notifications.unreadCount];
 
-const write = async <T>(name: string, args: Record<string, unknown> = {}) => {
-  const result = await rpcMutation<T>(name, { ...args, clientMutationId: createClientMutationId() });
-  invalidateRpc(NOTIFICATION_QUERIES);
-  return result;
-};
+const write = <T>(name: RpcName, args: Record<string, unknown> = {}) =>
+  rpcMutation<T>(name, { ...args, clientMutationId: createClientMutationId() });
 
 /** Records a toast or the update alert (once per `dedupeKey`); returns its id. */
 export const recordNotification = (input: {
@@ -56,15 +51,15 @@ export const recordNotification = (input: {
   body?: string | null;
   actions?: NotificationAction[];
   dedupeKey?: string | null;
-}) => write<{ id: string }>(rpcApi.notifications.record, input);
+}) => write<{ id: string }>(api.notifications.record, input);
 
 /** Marks one notification read, or every unread one when `id` is left out. */
 export const markNotificationsRead = (id?: string) =>
-  write<{ updated: number }>(rpcApi.notifications.markRead, id ? { id } : {});
+  write<{ updated: number }>(api.notifications.markRead, id ? { id } : {});
 
-export const dismissNotification = (id: string) => write<{ dismissed: number }>(rpcApi.notifications.dismiss, { id });
+export const dismissNotification = (id: string) => write<{ dismissed: number }>(api.notifications.dismiss, { id });
 
-export const clearNotifications = () => write<{ dismissed: number }>(rpcApi.notifications.clear);
+export const clearNotifications = () => write<{ dismissed: number }>(api.notifications.clear);
 
 /** Records each Needs attention item not recorded yet; returns how many were new. */
-export const syncAttentionNotifications = () => write<{ recorded: number }>(rpcApi.notifications.syncAttention);
+export const syncAttentionNotifications = () => write<{ recorded: number }>(api.notifications.syncAttention);

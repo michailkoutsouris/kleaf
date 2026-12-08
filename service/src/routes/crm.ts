@@ -18,7 +18,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCountry } from "./settings";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 
@@ -511,7 +511,7 @@ const deleteLead: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const crmHandlers: Record<string, RpcHandler> = {
+export const crmHandlers = {
   "crm.listLeads": listLeads,
   "crm.listActivities": listActivities,
   "crm.listDueFollowUps": listDueFollowUpsHandler,
@@ -520,12 +520,4 @@ export const crmHandlers: Record<string, RpcHandler> = {
   "crm.addActivity": addActivity,
   "crm.convertLead": convertLead,
   "crm.deleteLead": deleteLead,
-};
-
-export const crmMutations = [
-  "crm.upsertLead",
-  "crm.updateLeadStage",
-  "crm.addActivity",
-  "crm.convertLead",
-  "crm.deleteLead",
-];
+} satisfies RpcTable<RpcHandler>;

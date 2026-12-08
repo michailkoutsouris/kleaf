@@ -12,10 +12,12 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requireClientMutationId } from "../lib/mutation-contract";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
+import { agentChangeSource, isChangeSource } from "../../../src/shared/agent-access";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
+import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
 import { agentTokenHash } from "../routes/agentGrants";
 import { AGENT_CALLS_PER_MINUTE } from "./agent-tools";
-import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../routes/registry";
+import { localRpcHandlers } from "../routes/registry";
 import { countrySettings, createSettings, readBusinessTimeZone, type CountrySetup } from "../routes/settings";
 import type { ChangeSource, LocalSession } from "../routes/types";
 import { HttpError } from "../session";
@@ -63,13 +65,12 @@ export const BUSINESS_FILE = {
 export const AUTOMATIC_BACKUPS_KEPT = 14;
 
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle-local", import.meta.url).href);
-const CHANGE_SOURCE = /^(desktop|mcp:.+)$/;
 
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 /** "Remember on this computer": the keyring slot's secret, which only unlocks (it proves nothing else). */
 export type KeyringSecret = { keyringSecret: string };
 /** Announced after an RPC committed a change, so every surface can refresh what it shows. */
-export type LocalChange = { rpc: string; changeSource: ChangeSource };
+export type LocalChange = { kind: ChangeKind; changeSource: ChangeSource };
 export type LocalService = ReturnType<typeof createLocalService>;
 
 /** How often an agent's last call is saved to the business file; the window shows the exact time from memory. */
@@ -668,11 +669,11 @@ export function createLocalService(
           .set({ lastUsedAt: usedAt })
           .where(and(eq(agentGrants.publicId, grant.publicId)));
       }
-      const changeSource: ChangeSource = `mcp:${grant.agentName}`;
+      const changeSource = agentChangeSource(grant.agentName);
       const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
       if (label) agentLabels.set(grant.publicId, label);
       // Every call refreshes the grants list on screen: the top bar says which agent was used and when.
-      announce({ rpc: "agentGrants.listGrants", changeSource });
+      announce({ kind: "agents", changeSource });
       return {
         grantId: grant.publicId,
         changeSource,
@@ -693,7 +694,7 @@ export function createLocalService(
         const attached = (agentConnections.get(key) ?? 0) + change;
         if (attached > 0) agentConnections.set(key, attached);
         else agentConnections.delete(key);
-        announce({ rpc: "agentGrants.listGrants", changeSource: "desktop" });
+        announce({ kind: "agents", changeSource: "desktop" });
       };
       count(1);
       let gone = false;
@@ -717,7 +718,7 @@ export function createLocalService(
           changesTotal: sql`${agentGrants.changesTotal} + 1`,
         })
         .where(and(eq(agentGrants.publicId, grantId)));
-      announce({ rpc: "agentGrants.listGrants", changeSource: "desktop" });
+      announce({ kind: "agents", changeSource: "desktop" });
     },
 
 
@@ -743,11 +744,11 @@ export function createLocalService(
     async dispatch(name: string, args: unknown, changeSource: ChangeSource): Promise<unknown> {
       const current = open;
       if (!current) throw lockedError();
-      if (!isRegisteredRpc(name)) {
+      if (!isRpcName(name)) {
         throw new RpcError({ status: 404, code: "RPC_NOT_FOUND", message: `Unknown RPC: ${name}` });
       }
       const handler = localRpcHandlers[name];
-      if (typeof changeSource !== "string" || !CHANGE_SOURCE.test(changeSource)) {
+      if (!isChangeSource(changeSource)) {
         throw new RpcError({ status: 400, code: "INVALID_CHANGE_SOURCE", message: "Unknown change source." });
       }
       const parsed = rpcSchemas[name].safeParse(args ?? {});
@@ -759,7 +760,7 @@ export function createLocalService(
         });
       }
       const validArgs = parsed.data as Record<string, any>;
-      const isMutation = MUTATION_NAMES.has(name);
+      const isMutation = isWriteRpc(name);
       if (isMutation) requireClientMutationId(validArgs);
 
       const timeZone = await readBusinessTimeZone(current.reader.db);
@@ -798,9 +799,10 @@ export function createLocalService(
       } finally {
         // Also after a failure: a handler may have committed before it threw.
         if (committed) {
+          const kind = changeKindOf(name);
           // Notifications are no records: a toast alone doesn't call for an automatic backup.
-          if (!name.startsWith("notifications.")) current.changed = true;
-          announce({ rpc: name, changeSource });
+          if (kind === "records") current.changed = true;
+          announce({ kind, changeSource });
         }
       }
     },

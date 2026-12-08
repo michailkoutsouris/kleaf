@@ -1,90 +1,13 @@
 // What an agent grant lets its agent do (#81): which operations exist for agents at all, which
-// area's switch each one needs, and what See prices hides. The operations are the local service's
-// RPCs, so an agent's call is validated, classified and recorded in History like the window's.
-// Fail closed: an RPC with no place here is refused, and tests/local/agent-policy.test.ts fails
-// when a module is registered without one.
+// area's switch each one needs (both declared per RPC in the catalogue), and what See prices
+// hides. The operations are the local service's RPCs, so an agent's call is validated,
+// classified and recorded in History like the window's. Fail closed: an unknown name is refused.
 import type { z } from "zod";
 
-import { MUTATION_NAMES } from "../routes/registry";
-import { AGENT_AREAS, type AgentArea } from "./schema";
+import { AGENT_AREAS, type AgentArea } from "../../../src/shared/agent-access";
+import { rpcEntry } from "../../../src/shared/rpc-catalogue";
 
 export { AGENT_AREAS, type AgentArea };
-
-/** Each RPC module's area. `null`: no agent ever reaches the module. */
-export const MODULE_AREAS: Record<string, AgentArea | null> = {
-  customerSales: "sales",
-  customers: "sales",
-  crm: "sales",
-  fiscalDocuments: "sales",
-  invoices: "sales",
-  priceLists: "sales",
-  quotes: "sales",
-  receivables: "sales",
-  registerClosures: "sales",
-  reminders: "sales",
-  catalog: "stock",
-  inventory: "stock",
-  productBundles: "stock",
-  productComponents: "stock",
-  productSuppliers: "stock",
-  tracking: "stock",
-  purchaseOrders: "purchasing",
-  recurringExpenses: "purchasing",
-  calendar: "schedule",
-  serviceAppointments: "schedule",
-  checkInLog: "workshop",
-  rentalAgreements: "workshop",
-  repairOrders: "workshop",
-  vehicleSalesListings: "workshop",
-  vehicles: "workshop",
-  bookings: "stays",
-  accountant: "business",
-  activity: "business",
-  businessProfile: "business",
-  locations: "business",
-  personnel: "business",
-  reports: "business",
-  settings: "business",
-  shifts: "business",
-  // Access settings, the window's own plumbing and stored files' bytes.
-  agentGrants: null,
-  entities: null,
-  files: null,
-  notifications: null,
-  pageData: null,
-};
-
-/** Suppliers are kept by the inventory module and belong to Purchasing. */
-const SUPPLIER_OPERATION = /^inventory\.[a-zA-Z]*Supplier/;
-
-/**
- * What no agent may call, whatever its switches: deleting, importing in bulk, issuing or
- * cancelling a numbered document, undoing in History, setting a picture, and changing settings
- * or the business's own details.
- */
-const FORBIDDEN = [
-  /\.delete[A-Z]/,
-  /\.(import[A-Z]|get[A-Za-z]*ImportPreview$)/,
-  /^invoices\.(create|issue|update)/,
-  /^repairOrders\.invoiceRepairOrder$/,
-  /^fiscalDocuments\.upsert/,
-  /^activity\.reverse/,
-  /Avatar$/,
-  /^settings\.(save|update)/,
-  /^businessProfile\.save/,
-];
-
-/** Operations that are about money and nothing else: refused without See prices. */
-const MONEY_ONLY = [
-  /^accountant\./,
-  /^receivables\./,
-  /^registerClosures\./,
-  /^priceLists\./,
-  /^reports\.getReportData$/,
-  /^customers\.(getCreditStatus|getCustomerStats)$/,
-  // Saved by product and part, not by id, and a cost is the point of both.
-  /^product(Components|Suppliers)\.upsert/,
-];
 
 export interface OperationPolicy {
   area: AgentArea;
@@ -92,11 +15,15 @@ export interface OperationPolicy {
   moneyOnly: boolean;
 }
 
-/** The policy of the RPC `name` for agents, or null when no agent may call it. */
+/**
+ * The policy of the RPC `name` for agents, or null when no agent may call it: its module has no
+ * area, or the catalogue (src/shared/rpc-catalogue.ts) marks it `agent: false`.
+ */
 export function operationPolicy(name: string): OperationPolicy | null {
-  const area = SUPPLIER_OPERATION.test(name) ? "purchasing" : MODULE_AREAS[name.split(".")[0]!];
-  if (!area || FORBIDDEN.some((pattern) => pattern.test(name))) return null;
-  return { area, kind: MUTATION_NAMES.has(name) ? "change" : "read", moneyOnly: MONEY_ONLY.some((pattern) => pattern.test(name)) };
+  const found = rpcEntry(name);
+  const area = found && found.entry.agent !== false ? (found.entry.area ?? found.module.area) : null;
+  if (!found || !area) return null;
+  return { area, kind: found.entry.kind === "write" ? "change" : "read", moneyOnly: found.entry.money === true };
 }
 
 /** A grant's switches, as agent_grants stores them. */

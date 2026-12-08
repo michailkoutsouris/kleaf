@@ -13,6 +13,7 @@ import {
   shortText,
   z,
 } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const upsertBooking = z
   .object({
@@ -46,11 +47,11 @@ const upsertBooking = z
   })
   .passthrough();
 
-export const bookingsSchemas: Record<string, z.ZodTypeAny> = {
+export const bookingsSchemas = {
   "bookings.listBookings": noArgs,
   "bookings.getBooking": z.object({ id: optionalIdArg }).passthrough(),
   "bookings.upsertBooking": upsertBooking,
   "bookings.deleteBooking": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

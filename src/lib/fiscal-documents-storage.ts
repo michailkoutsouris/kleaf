@@ -2,8 +2,8 @@
 // recorded by channel, number and authority mark against a sale or a business
 // document. Entered by the owner, never verified, never printed on the app's
 // own documents. Reads use useRpcQuery(api.fiscalDocuments.listFiscalDocuments).
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { api } from "@/lib/rpc-api";
 
 export type FiscalDocumentChannel = "authority_app" | "provider" | "fiscal_device";
 
@@ -38,27 +38,19 @@ export type FiscalDocumentSave = {
   invoiceId?: string;
 };
 
-const FISCAL_DOCUMENT_QUERIES = [
-  rpcApi.fiscalDocuments.listFiscalDocuments,
-  rpcApi.invoices.listInvoices,
-  rpcApi.customerSales.listCustomerSales,
-  rpcApi.pageData.getReportsPageData,
-];
 
 export async function saveFiscalDocument(payload: FiscalDocumentSave) {
-  const saved = await rpcMutation<FiscalDocumentRecord>(rpcApi.fiscalDocuments.upsertFiscalDocument, {
+  const saved = await rpcMutation<FiscalDocumentRecord>(api.fiscalDocuments.upsertFiscalDocument, {
     ...payload,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(FISCAL_DOCUMENT_QUERIES);
   return saved;
 }
 
 export async function deleteFiscalDocument(id: string) {
-  const result = await rpcMutation<{ success: boolean }>(rpcApi.fiscalDocuments.deleteFiscalDocument, {
+  const result = await rpcMutation<{ success: boolean }>(api.fiscalDocuments.deleteFiscalDocument, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(FISCAL_DOCUMENT_QUERIES);
   return result;
 }

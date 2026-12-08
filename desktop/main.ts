@@ -53,6 +53,8 @@ import {
 import { createUpdates, updateChannel, type UpdateError, type UpdateSettings } from "./updates";
 import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, windowControls, windowState } from "./window-chrome";
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
+import type { RpcName } from "../src/shared/rpc-catalogue";
+import type { LocalChange } from "../service/src/local/service";
 
 const ORIGIN = "app://kleaf";
 const ROOT = resolve(__dirname, "../..");
@@ -88,7 +90,7 @@ function startService() {
   child.on("message", (message: { id: number; reply: Reply } | { change: unknown }) => {
     if ("change" in message) {
       for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:changed", message.change);
-      agentNotice.changed(message.change as { rpc: string; changeSource: string });
+      agentNotice.changed(message.change as LocalChange);
       return;
     }
     pending.get(message.id)?.(message.reply);
@@ -443,7 +445,7 @@ function fromApp(event: IpcMainInvokeEvent) {
 /** The one notification of this run: how many records Needs attention lists at the first unlock. */
 const attentionNotice = createAttentionNotice({
   count: async () => {
-    const reply = await call({ op: "api", method: "POST", path: "/api/rpc/reminders.listReminders", body: "{}" });
+    const reply = await call({ op: "api", method: "POST", path: `/api/rpc/${"reminders.listReminders" satisfies RpcName}`, body: "{}" });
     if (reply.status !== 200) throw new Error("Needs attention could not be read");
     return (reply.body as { counts: { total: number } }).counts.total;
   },
@@ -455,7 +457,7 @@ const attentionNotice = createAttentionNotice({
 /** What an agent changes: a toast in every window, and the operating system's notification while kleaf is in the background. */
 const agentNotice = createAgentNotice({
   entries: async () => {
-    const reply = await call({ op: "api", method: "POST", path: "/api/rpc/activity.list", body: JSON.stringify({ limit: 50 }) });
+    const reply = await call({ op: "api", method: "POST", path: `/api/rpc/${"activity.list" satisfies RpcName}`, body: JSON.stringify({ limit: 50 }) });
     return reply.status === 200 ? (reply.body as { entries: ActivityEntry[] }).entries : [];
   },
   deliver: (activity) => {
@@ -716,7 +718,7 @@ function registerIpc() {
     connectorOn = on;
     await saveSettings({ localConnector: on });
     // The top bar's agent indicator, in every window, follows the switch.
-    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:changed", { rpc: "agentGrants.listGrants", changeSource: "desktop" });
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:changed", { kind: "agents", changeSource: "desktop" } satisfies LocalChange);
     return { status: 200, body: null };
   });
 

@@ -39,7 +39,7 @@ import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { dayCount, getRental, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
 import { getActive, getListing, sellListing, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 
@@ -872,7 +872,7 @@ const updateDeliveryStatus: RpcHandler = async ({ pool, session, args }) =>
     return issued(buildResponse(updated));
   });
 
-export const invoiceHandlers: Record<string, RpcHandler> = {
+export const invoiceHandlers = {
   "invoices.listInvoices": listInvoices,
   "invoices.getInvoice": getInvoice,
   "invoices.deleteInvoice": deleteInvoice,
@@ -885,17 +885,4 @@ export const invoiceHandlers: Record<string, RpcHandler> = {
   "invoices.createDeliveryNote": createDeliveryNote,
   "invoices.issueInvoice": issueInvoice,
   "invoices.updateDeliveryStatus": updateDeliveryStatus,
-};
-
-export const invoiceMutations = [
-  "invoices.deleteInvoice",
-  "invoices.updateInvoiceLanguage",
-  "invoices.createCustomerSaleInvoice",
-  "invoices.createRepairOrderInvoice",
-  "invoices.createVehicleSaleInvoice",
-  "invoices.createVehicleRentalInvoice",
-  "invoices.createCreditNote",
-  "invoices.createDeliveryNote",
-  "invoices.issueInvoice",
-  "invoices.updateDeliveryStatus",
-];
+} satisfies RpcTable<RpcHandler>;

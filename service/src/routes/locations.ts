@@ -18,7 +18,7 @@ import { locations, type Location } from "../local/schema";
 import { HttpError } from "../session";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -325,11 +325,9 @@ const deleteLocation: RpcHandler = async ({ session, args, pool }) => {
   );
 };
 
-export const locationHandlers: Record<string, RpcHandler> = {
+export const locationHandlers = {
   "locations.listLocations": listLocations,
   "locations.getLocation": getLocation,
   "locations.upsertLocation": upsertLocation,
   "locations.deleteLocation": deleteLocation,
-};
-
-export const locationMutations = ["locations.upsertLocation", "locations.deleteLocation"];
+} satisfies RpcTable<RpcHandler>;

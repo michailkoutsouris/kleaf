@@ -10,7 +10,7 @@ import { toast } from "@/lib/toast";
 import { downloadCsv } from "@/lib/csv-export";
 import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { rpcApi, rpcQuery } from "@/lib/rpc-client";
+import { rpcQuery } from "@/lib/rpc-client";
 import {
   AGG_LABELS,
   type ReportCatalog,
@@ -22,6 +22,7 @@ import {
 } from "@/lib/reports-storage";
 import { type ReportPdfSection, downloadReportPdf } from "@/components/reports/ReportPdf";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
+import { api } from "@/lib/rpc-api";
 
 type ExportFormat = "pdf" | "csv";
 const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; icon: typeof FileTextIcon }> = [
@@ -91,7 +92,7 @@ export function ExportReportsDialog({
     setBusy(true);
     try {
       const results = await Promise.all(
-        chosen.map((r) => rpcQuery<ReportResult>(rpcApi.reports.getReportData, r.config as unknown as Record<string, unknown>)),
+        chosen.map((r) => rpcQuery<ReportResult>(api.reports.getReportData, r.config as unknown as Record<string, unknown>)),
       );
       if (format === "pdf") {
         const sections: ReportPdfSection[] = chosen.map((report, i) => {

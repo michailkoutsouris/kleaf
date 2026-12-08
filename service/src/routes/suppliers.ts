@@ -20,7 +20,7 @@ import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier a
 import { HttpError } from "../session";
 import { inventorySchemas } from "../validation/inventory";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler } from "./types";
+import type { LocalRpcHandler, RpcTable } from "./types";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
 
@@ -487,7 +487,7 @@ const importSuppliers: LocalRpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const supplierHandlers: Record<string, LocalRpcHandler> = {
+export const supplierHandlers = {
   "inventory.listInventorySuppliers": listInventorySuppliers,
   "inventory.getInventorySupplier": getInventorySupplier,
   "inventory.upsertInventorySupplier": upsertInventorySupplier,
@@ -495,11 +495,4 @@ export const supplierHandlers: Record<string, LocalRpcHandler> = {
   "inventory.updateInventorySupplierAvatar": updateInventorySupplierAvatar,
   "inventory.getSupplierImportPreview": getSupplierImportPreview,
   "inventory.importSuppliers": importSuppliers,
-};
-
-export const supplierMutations = [
-  "inventory.upsertInventorySupplier",
-  "inventory.deleteInventorySupplier",
-  "inventory.updateInventorySupplierAvatar",
-  "inventory.importSuppliers",
-];
+} satisfies RpcTable<LocalRpcHandler>;

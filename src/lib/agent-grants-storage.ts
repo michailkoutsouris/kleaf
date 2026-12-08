@@ -1,12 +1,9 @@
 // Agent grants (Settings > Agent access): server-authoritative writes via
-// rpcMutation with a fresh clientMutationId, then invalidateRpc; the list is
-// read with useRpcQuery(api.agentGrants.listGrants).
-import { invalidateRpc } from "@/lib/query-client";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-
-/** The parts of the business file a grant switches on or off (service/src/local/schema.ts AGENT_AREAS). */
-export const AGENT_AREAS = ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"] as const;
-export type AgentArea = (typeof AGENT_AREAS)[number];
+// rpcMutation with a fresh clientMutationId; the list is read with
+// useRpcQuery(api.agentGrants.listGrants).
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { api } from "@/lib/rpc-api";
+import type { AgentArea } from "@/shared/agent-access";
 
 /** What a grant lets its agent do: the switches the person sets. */
 export interface AgentGrantSwitches {
@@ -33,27 +30,23 @@ export interface AgentGrant extends AgentGrantSwitches {
   changesTotal: number;
 }
 
-const GRANT_QUERIES = [rpcApi.agentGrants.listGrants];
 
 /** Creates a grant; its token comes back this once and is never shown again. */
 export async function createAgentGrant(agentName: string, icon?: string): Promise<AgentGrant & { token: string }> {
-  const grant = await rpcMutation<AgentGrant & { token: string }>(rpcApi.agentGrants.createGrant, {
+  const grant = await rpcMutation<AgentGrant & { token: string }>(api.agentGrants.createGrant, {
     agentName,
     icon,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(GRANT_QUERIES);
   return grant;
 }
 
 /** Changes a grant's switches: its agent's next call follows them. */
 export async function updateAgentGrant(id: string, switches: Partial<AgentGrantSwitches>): Promise<void> {
-  await rpcMutation(rpcApi.agentGrants.updateGrant, { id, ...switches, clientMutationId: createClientMutationId() });
-  invalidateRpc(GRANT_QUERIES);
+  await rpcMutation(api.agentGrants.updateGrant, { id, ...switches, clientMutationId: createClientMutationId() });
 }
 
 /** Revokes a grant: its agent's next call is refused. */
 export async function revokeAgentGrant(id: string): Promise<void> {
-  await rpcMutation(rpcApi.agentGrants.revokeGrant, { id, clientMutationId: createClientMutationId() });
-  invalidateRpc(GRANT_QUERIES);
+  await rpcMutation(api.agentGrants.revokeGrant, { id, clientMutationId: createClientMutationId() });
 }

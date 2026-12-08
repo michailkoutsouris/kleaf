@@ -1,8 +1,8 @@
 // Worked shifts: server-authoritative writes (rpcMutation with a fresh client
-// mutation id per submit, then invalidateRpc). The Staff page reads them with
+// mutation id per submit). The Staff page reads them with
 // useRpcQuery(api.shifts.listShifts, { from, to }).
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { api } from "@/lib/rpc-api";
 
 export interface ShiftRecord {
   /** The version this record was loaded at: a save on an older one is refused. */
@@ -31,19 +31,16 @@ export interface ShiftSavePayload {
   notes?: string;
 }
 
-const SHIFT_RPC_QUERIES = [rpcApi.shifts.listShifts];
 
 export async function saveShift({ version, ...payload }: ShiftSavePayload): Promise<ShiftRecord> {
-  const saved = await rpcMutation<ShiftRecord>(rpcApi.shifts.upsertShift, {
+  const saved = await rpcMutation<ShiftRecord>(api.shifts.upsertShift, {
     ...payload,
     ...(version != null ? { expectedVersion: version } : {}),
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SHIFT_RPC_QUERIES);
   return saved;
 }
 
 export async function deleteShift(id: string): Promise<void> {
-  await rpcMutation(rpcApi.shifts.deleteShift, { id, clientMutationId: createClientMutationId() });
-  invalidateRpc(SHIFT_RPC_QUERIES);
+  await rpcMutation(api.shifts.deleteShift, { id, clientMutationId: createClientMutationId() });
 }

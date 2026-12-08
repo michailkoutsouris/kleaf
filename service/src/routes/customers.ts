@@ -23,7 +23,7 @@ import { businessToday, dateInTimeZone } from "../../../src/shared/business-date
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "./settings";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
 // ── helpers ──────────────────────────────────────────────────────────────
@@ -529,7 +529,7 @@ const importCustomers: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const customerHandlers: Record<string, RpcHandler> = {
+export const customerHandlers = {
   "customers.getImportPreview": getImportPreview,
   "customers.importCustomers": importCustomers,
   "customers.listCustomers": listCustomers,
@@ -539,12 +539,5 @@ export const customerHandlers: Record<string, RpcHandler> = {
   "customers.upsertCustomer": upsertCustomer,
   "customers.deleteCustomer": deleteCustomer,
   "customers.updateCustomerAvatar": updateCustomerAvatar,
-};
+} satisfies RpcTable<RpcHandler>;
 
-
-export const customerMutations = [
-  "customers.upsertCustomer",
-  "customers.deleteCustomer",
-  "customers.updateCustomerAvatar",
-  "customers.importCustomers",
-];

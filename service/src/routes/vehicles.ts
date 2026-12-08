@@ -22,7 +22,7 @@ import { requireLocation, resolveRequiredLocation } from "./locations";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 
 type Vehicle = typeof vehicles.$inferSelect;
@@ -307,17 +307,11 @@ const getVehiclesPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   };
 };
 
-export const vehicleHandlers: Record<string, RpcHandler> = {
+export const vehicleHandlers = {
   "pageData.getVehiclesPageData": getVehiclesPageData,
   "vehicles.listVehicles": listVehicles,
   "vehicles.getVehicle": getVehicle,
   "vehicles.upsertVehicle": upsertVehicle,
   "vehicles.deleteVehicle": deleteVehicle,
   "vehicles.updateVehicleMileage": updateVehicleMileage,
-};
-
-export const vehicleMutations = [
-  "vehicles.upsertVehicle",
-  "vehicles.deleteVehicle",
-  "vehicles.updateVehicleMileage",
-];
+} satisfies RpcTable<RpcHandler>;

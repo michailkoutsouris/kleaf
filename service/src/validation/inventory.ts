@@ -19,6 +19,7 @@ import {
 } from "./common";
 import { avatarUpload } from "./files";
 import { STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 // Statuses/types are plain text columns and the handlers accept arbitrary
 // strings ("active" / "inactive" get special-cased) — bounded string, no enum.
@@ -221,7 +222,7 @@ const listItems = z
   })
   .passthrough();
 
-export const inventorySchemas: Record<string, z.ZodTypeAny> = {
+export const inventorySchemas = {
   "inventory.listInventorySuppliers": listSuppliers,
   "inventory.updateInventorySupplierAvatar": z
     .object({
@@ -295,4 +296,4 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
   "inventory.listStockLevels": z
     .object({ query: z.string().max(200).optional().nullable(), limit: z.number().int().min(1).max(500).optional().nullable() })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

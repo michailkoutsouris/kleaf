@@ -42,7 +42,7 @@ import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
 
@@ -603,7 +603,7 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
   );
 };
 
-export const serviceAppointmentHandlers: Record<string, RpcHandler> = {
+export const serviceAppointmentHandlers = {
   "pageData.getAppointmentsPageData": getAppointmentsPageData,
   "serviceAppointments.listServiceAppointments": listServiceAppointments,
   "serviceAppointments.getServiceAppointment": getServiceAppointment,
@@ -612,11 +612,4 @@ export const serviceAppointmentHandlers: Record<string, RpcHandler> = {
   "serviceAppointments.deleteServiceAppointment": deleteServiceAppointment,
   "serviceAppointments.updateServiceAppointmentStatus": updateServiceAppointmentStatus,
   "serviceAppointments.convertAppointmentToRepairOrder": convertAppointmentToRepairOrder,
-};
-
-export const serviceAppointmentMutations = [
-  "serviceAppointments.upsertServiceAppointment",
-  "serviceAppointments.deleteServiceAppointment",
-  "serviceAppointments.updateServiceAppointmentStatus",
-  "serviceAppointments.convertAppointmentToRepairOrder",
-];
+} satisfies RpcTable<RpcHandler>;

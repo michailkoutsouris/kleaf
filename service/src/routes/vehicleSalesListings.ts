@@ -19,7 +19,7 @@ import { customers, customerSaleItems, customerSales, vehicles, vehicleSalesList
 import { HttpError } from "../session";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
 import { addSaleToCustomer } from "./customerSales";
-import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
@@ -293,18 +293,11 @@ const markVehicleSalesListingSold: RpcHandler = async ({ pool, session, args }) 
   });
 };
 
-export const vehicleSalesListingHandlers: Record<string, RpcHandler> = {
+export const vehicleSalesListingHandlers = {
   "vehicleSalesListings.listVehicleSalesListings": listVehicleSalesListings,
   "vehicleSalesListings.getVehicleSalesListing": getVehicleSalesListing,
   "vehicleSalesListings.upsertVehicleSalesListing": upsertVehicleSalesListing,
   "vehicleSalesListings.deleteVehicleSalesListing": deleteVehicleSalesListing,
   "vehicleSalesListings.updateVehicleSalesListingStatus": updateVehicleSalesListingStatus,
   "vehicleSalesListings.markVehicleSalesListingSold": markVehicleSalesListingSold,
-};
-
-export const vehicleSalesListingMutations = [
-  "vehicleSalesListings.upsertVehicleSalesListing",
-  "vehicleSalesListings.deleteVehicleSalesListing",
-  "vehicleSalesListings.updateVehicleSalesListingStatus",
-  "vehicleSalesListings.markVehicleSalesListingSold",
-];
+} satisfies RpcTable<RpcHandler>;

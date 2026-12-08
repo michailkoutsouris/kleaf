@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { MUTATION_NAMES } from "../../src/routes/registry";
+import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -189,7 +189,7 @@ describe("lots", () => {
 describe("serial lookup", () => {
   it("finds a serial across items with its item and warranty, as a read", async () => {
     const { service, item } = await serialFile();
-    expect(MUTATION_NAMES.has("tracking.lookupSerial")).toBe(false);
+    expect(isWriteRpc("tracking.lookupSerial")).toBe(false);
 
     // A read takes no client mutation id.
     const found = await call(service, "tracking.lookupSerial", { serialNumber: "A1" });

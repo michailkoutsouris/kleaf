@@ -40,7 +40,7 @@ import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readApprovalThreshold, readBusinessCurrency as businessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { supplierHandlers } from "./suppliers";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
@@ -1304,7 +1304,7 @@ const getExpensesPageData: RpcHandler = async (ctx) => {
   return { suppliers, bills };
 };
 
-export const purchaseOrderHandlers: Record<string, RpcHandler> = {
+export const purchaseOrderHandlers = {
   "pageData.getProcurementPageData": getProcurementPageData,
   "pageData.getExpensesPageData": getExpensesPageData,
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
@@ -1315,13 +1315,4 @@ export const purchaseOrderHandlers: Record<string, RpcHandler> = {
   "purchaseOrders.receivePurchaseOrder": receivePurchaseOrder,
   "purchaseOrders.deletePurchaseOrder": deletePurchaseOrder,
   "purchaseOrders.createReplenishmentDraft": createReplenishmentDraft,
-};
-
-export const purchaseOrderMutations = [
-  "purchaseOrders.upsertPurchaseOrder",
-  "purchaseOrders.updatePurchaseOrderStatus",
-  "purchaseOrders.approvePurchaseOrder",
-  "purchaseOrders.receivePurchaseOrder",
-  "purchaseOrders.deletePurchaseOrder",
-  "purchaseOrders.createReplenishmentDraft",
-];
+} satisfies RpcTable<RpcHandler>;

@@ -15,6 +15,7 @@ import {
   z,
 } from "./common";
 import { RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const upsertRentalAgreement = z
   .object({
@@ -37,7 +38,7 @@ const upsertRentalAgreement = z
   })
   .passthrough();
 
-export const rentalAgreementsSchemas: Record<string, z.ZodTypeAny> = {
+export const rentalAgreementsSchemas = {
   "rentalAgreements.listRentalAgreements": z
     .object({ agreementStatus: z.enum(RENTAL_STATUSES.values).optional().nullable() })
     .passthrough(),
@@ -62,4 +63,4 @@ export const rentalAgreementsSchemas: Record<string, z.ZodTypeAny> = {
       damageNotes: longText.optional().nullable(),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

@@ -13,6 +13,7 @@ import {
   shortText,
   z,
 } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const productIdArgs = z.object({ productId: idArg }).passthrough();
 
@@ -57,7 +58,7 @@ const upsertProductSupplier = z
   })
   .passthrough();
 
-export const productCatalogLinksSchemas: Record<string, z.ZodTypeAny> = {
+export const productCatalogLinksSchemas = {
   "productComponents.listProductComponents": productIdArgs,
   "productComponents.upsertProductComponent": upsertProductComponent,
   "productComponents.deleteProductComponent": z
@@ -76,4 +77,4 @@ export const productCatalogLinksSchemas: Record<string, z.ZodTypeAny> = {
   "productSuppliers.deleteProductSupplier": z
     .object({ ...mutationBase, productId: idArg, linkId: idArg })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

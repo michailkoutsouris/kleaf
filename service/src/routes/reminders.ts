@@ -19,7 +19,7 @@ import {
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
 import type { NotificationAction } from "../local/schema";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 type Severity = "info" | "warning";
 export interface Reminder {
@@ -220,6 +220,6 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
   };
 };
 
-export const reminderHandlers: Record<string, RpcHandler> = {
+export const reminderHandlers = {
   "reminders.listReminders": listReminders,
-};
+} satisfies RpcTable<RpcHandler>;

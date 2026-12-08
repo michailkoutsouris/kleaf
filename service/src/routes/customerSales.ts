@@ -41,7 +41,7 @@ import { customerHandlers } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
 import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
 
@@ -667,11 +667,9 @@ const getReportsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   };
 };
 
-export const customerSaleHandlers: Record<string, RpcHandler> = {
+export const customerSaleHandlers = {
   "customerSales.listCustomerSales": listCustomerSales,
   "customerSales.upsertCustomerSale": upsertCustomerSale,
   "customerSales.deleteCustomerSale": deleteCustomerSale,
   "pageData.getReportsPageData": getReportsPageData,
-};
-
-export const customerSaleMutations = ["customerSales.upsertCustomerSale", "customerSales.deleteCustomerSale"];
+} satisfies RpcTable<RpcHandler>;

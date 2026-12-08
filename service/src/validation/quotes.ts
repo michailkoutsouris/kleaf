@@ -13,6 +13,7 @@ import {
   z,
 } from "./common";
 import { QUOTE_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const quoteLine = z
   .object({
@@ -27,7 +28,7 @@ const quoteLine = z
   })
   .passthrough();
 
-export const quotesSchemas: Record<string, z.ZodTypeAny> = {
+export const quotesSchemas = {
   "quotes.listQuotes": noArgs,
   "quotes.getQuote": z.object({ id: optionalIdArg }).passthrough(),
   "quotes.upsertQuote": z
@@ -56,4 +57,4 @@ export const quotesSchemas: Record<string, z.ZodTypeAny> = {
       paymentMethod: z.string().max(50).optional().nullable(),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

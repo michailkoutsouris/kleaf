@@ -3,6 +3,7 @@
 // query/type/sector/limit to catalog.listTemplates, and the procurement page
 // takes an include flag.
 import { noArgs, shortText, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const productsServicesArgs = z
   .object({
@@ -15,7 +16,7 @@ const productsServicesArgs = z
   })
   .passthrough();
 
-export const pageDataSchemas: Record<string, z.ZodTypeAny> = {
+export const pageDataSchemas = {
   "pageData.getExpensesPageData": noArgs,
   "pageData.getDashboardPageData": noArgs,
   "pageData.getReportsPageData": noArgs,
@@ -27,4 +28,4 @@ export const pageDataSchemas: Record<string, z.ZodTypeAny> = {
   "pageData.getAppointmentsPageData": noArgs,
   "pageData.getVehiclesPageData": noArgs,
   "pageData.getAccommodationPageData": noArgs,
-};
+} satisfies RpcTable<z.ZodTypeAny>;

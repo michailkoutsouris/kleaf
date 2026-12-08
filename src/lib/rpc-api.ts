@@ -1,18 +1,16 @@
-// RPC reference object. Accessing `api.<module>.<function>` returns the dotted
-// RPC name (e.g. "customers.listCustomers"), which the HTTP transport
-// (rpc-client.ts) POSTs to `/api/rpc/<name>`, which the desktop shell hands to the local service.
+// The window's names for the local service's RPCs, built from the one
+// catalogue (src/shared/rpc-catalogue.ts): `api.<module>.<function>` is the
+// dotted name the transport (rpc-client.ts) POSTs to `/api/rpc/<name>`. A name
+// the catalogue does not list does not compile.
+import { RPC_CATALOGUE, type RpcFunction, type RpcModule, type RpcName } from "@/shared/rpc-catalogue";
 
-type RpcModule = Record<string, string>;
+export type { RpcName };
 
-export const api: Record<string, RpcModule> = new Proxy(
-  {},
-  {
-    get: (_target, moduleName) =>
-      new Proxy(
-        {},
-        { get: (_t, fnName) => `${String(moduleName)}.${String(fnName)}` },
-      ),
-  },
-) as Record<string, RpcModule>;
+type Api = { [M in RpcModule]: { [F in RpcFunction<M>]: `${M}.${F}` } };
 
-export type RpcReference = string;
+export const api = Object.fromEntries(
+  Object.entries(RPC_CATALOGUE).map(([module, { rpcs }]) => [
+    module,
+    Object.fromEntries(Object.keys(rpcs).map((fn) => [fn, `${module}.${fn}`])),
+  ]),
+) as Api;

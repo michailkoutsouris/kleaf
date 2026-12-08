@@ -15,6 +15,7 @@ import {
 } from "./common";
 import { avatarUpload } from "./files";
 import { CUSTOMER_SEGMENTS } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const upsertCustomer = z
   .object({
@@ -57,7 +58,7 @@ const customerImport = importSchemas({
   notes: importColumn.nullish(),
 });
 
-export const customersSchemas: Record<string, z.ZodTypeAny> = {
+export const customersSchemas = {
   "customers.getImportPreview": customerImport.preview,
   "customers.importCustomers": customerImport.import,
   "customers.listCustomers": noArgs,
@@ -75,4 +76,4 @@ export const customersSchemas: Record<string, z.ZodTypeAny> = {
       file: avatarUpload,
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

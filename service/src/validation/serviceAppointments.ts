@@ -14,6 +14,7 @@ import {
 } from "./common";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "../../../src/shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
+import type { RpcTable } from "../routes/types";
 
 const upsertServiceAppointment = z
   .object({
@@ -40,7 +41,7 @@ const upsertServiceAppointment = z
   })
   .passthrough();
 
-export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
+export const serviceAppointmentsSchemas = {
   "serviceAppointments.listServiceAppointments": z
     .object({ status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable() })
     .passthrough(),
@@ -68,4 +69,4 @@ export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
   "serviceAppointments.convertAppointmentToRepairOrder": z
     .object({ ...mutationBase, id: idArg, repairOrderId: optionalIdArg })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

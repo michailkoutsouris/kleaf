@@ -40,7 +40,7 @@ import {
   transferTracked,
   type TrackingDetail,
 } from "./tracking";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
@@ -1534,7 +1534,7 @@ const listCountDueItems: RpcHandler = async ({ db, session, args }) => {
   return countDueItems(items, counts, countItems, days);
 };
 
-export const inventoryHandlers: Record<string, RpcHandler> = {
+export const inventoryHandlers = {
   "inventory.listInventoryCategories": listInventoryCategories,
   "inventory.upsertInventoryCategory": upsertInventoryCategory,
   "inventory.deleteInventoryCategory": deleteInventoryCategory,
@@ -1552,15 +1552,4 @@ export const inventoryHandlers: Record<string, RpcHandler> = {
   "inventory.listStockLevels": listStockLevels,
   "inventory.getOpeningStockImportPreview": getOpeningStockImportPreview,
   "inventory.importOpeningStock": importOpeningStock,
-};
-
-export const inventoryMutations = [
-  "inventory.upsertInventoryCategory",
-  "inventory.deleteInventoryCategory",
-  "inventory.upsertInventoryItem",
-  "inventory.deleteInventoryItem",
-  "inventory.createStockMovement",
-  "inventory.transferStock",
-  "inventory.reconcileStockCount",
-  "inventory.importOpeningStock",
-];
+} satisfies RpcTable<RpcHandler>;

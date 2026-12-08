@@ -24,27 +24,26 @@ import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from 
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import {
-  AGENT_AREAS,
   createAgentGrant,
   revokeAgentGrant,
   updateAgentGrant,
-  type AgentArea,
   type AgentGrant,
   type AgentGrantSwitches,
 } from "@/lib/agent-grants-storage";
+import { AGENT_AREAS, type AgentArea } from "@/shared/agent-access";
 import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
 import { desktopErrorText, type KleafDesktop, type LocalConnectorState } from "@/lib/desktop";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { api as rpc } from "@/lib/rpc-api";
+import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { SecretText } from "@/components/ui/secret-text";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
 
-export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api }: DesktopProps) {
+export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api: bridge }: DesktopProps) {
   const [connector, setConnector] = useState<LocalConnectorState>();
   const [saving, setSaving] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -52,16 +51,16 @@ export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsC
   // Revoking cuts an agent off at once: it is confirmed first.
   const [revoking, setRevoking] = useState<AgentGrant | null>(null);
   const [revokeBusy, setRevokeBusy] = useState(false);
-  const { data: grants } = useRpcQuery<AgentGrant[]>(rpc.agentGrants.listGrants, {});
+  const { data: grants } = useRpcQuery<AgentGrant[]>(api.agentGrants.listGrants, {});
 
   useEffect(() => {
-    void api.localConnector().then(setConnector);
-  }, [api]);
+    void bridge.localConnector().then(setConnector);
+  }, [bridge]);
 
   const turn = async (on: boolean) => {
     setSaving(true);
     try {
-      const reply = await api.setLocalConnector(on);
+      const reply = await bridge.setLocalConnector(on);
       if (reply.status === 200) {
         setConnector((current) => current && { ...current, on });
         toast({ title: on ? t("Local connector turned on") : t("Local connector turned off") });
@@ -137,7 +136,7 @@ export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsC
       />
 
       {/* Mounted only while open, so the token leaves the screen with the dialog. */}
-      {creating ? <CreateGrantDialog api={api} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
+      {creating ? <CreateGrantDialog bridge={bridge} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
     </SettingsSection>
   );
 });
@@ -281,7 +280,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
   );
 }
 
-function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
+function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: KleafDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
   const uid = useId();
   const [agentName, setAgentName] = useState("");
   // The logo follows the name until the person picks one.
@@ -294,7 +293,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
     setBusy(true);
     try {
       if (setup && !setup.on) {
-        const reply = await api.setLocalConnector(true);
+        const reply = await bridge.setLocalConnector(true);
         if (reply.status !== 200) throw new Error(desktopErrorText(reply.body));
         onEnabled();
       }
@@ -308,7 +307,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
 
   const copy = async (value: string) => {
     try {
-      await api.copyText(value);
+      await bridge.copyText(value);
       toast({ title: t("Copied") });
     } catch (error) {
       toast({ title: t("Copy failed"), description: errorText(error), variant: "destructive" });
@@ -342,7 +341,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
               token={token}
               command={setup.bridgePath}
               connectorDir={setup.connectorDir}
-              platform={api.windowChrome?.platform}
+              platform={bridge.windowChrome?.platform}
               suggested={clientForAgent(icon, agentName)}
               copy={copy}
             />

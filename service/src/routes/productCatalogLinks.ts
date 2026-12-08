@@ -18,7 +18,7 @@ import {
   productServiceSuppliers,
 } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
 type InvItem = typeof inventoryItems.$inferSelect;
@@ -357,7 +357,7 @@ const deleteProductSupplier: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const productCatalogLinkHandlers: Record<string, RpcHandler> = {
+export const productCatalogLinkHandlers = {
   "productComponents.listProductComponents": listProductComponents,
   "productComponents.upsertProductComponent": upsertProductComponent,
   "productComponents.deleteProductComponent": deleteProductComponent,
@@ -368,13 +368,4 @@ export const productCatalogLinkHandlers: Record<string, RpcHandler> = {
   "productSuppliers.listSupplierProducts": listSupplierProducts,
   "productSuppliers.upsertProductSupplier": upsertProductSupplier,
   "productSuppliers.deleteProductSupplier": deleteProductSupplier,
-};
-
-export const productCatalogLinkMutations = [
-  "productComponents.upsertProductComponent",
-  "productComponents.deleteProductComponent",
-  "productBundles.upsertBundleComponent",
-  "productBundles.deleteBundleComponent",
-  "productSuppliers.upsertProductSupplier",
-  "productSuppliers.deleteProductSupplier",
-];
+} satisfies RpcTable<RpcHandler>;

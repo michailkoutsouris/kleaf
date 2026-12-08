@@ -19,13 +19,6 @@ vi.mock("@/lib/rpc-client", async (importOriginal) => ({
   rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
 }));
 
-vi.mock("@/lib/query-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/query-client")>()),
-  invalidateRpc: vi.fn(),
-  upsertRpcListRow: vi.fn(),
-  upsertRpcPageRow: vi.fn(),
-}));
-
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 // The customer dialog shows every group of fields at once, the tax group among them.

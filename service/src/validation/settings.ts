@@ -5,6 +5,7 @@ import { DOCUMENT_KINDS } from "../../../src/shared/business-documents";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isTimeZone } from "../../../src/shared/business-dates";
 import { calendarDate, clockTime, idArg, money, mutationBase, noArgs, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 // The settings a country preset seeds (data/country-presets.json), in its shapes.
 const wording = z.record(z.string().max(16), z.string().max(2_000));
@@ -61,7 +62,7 @@ const countrySettings = {
   touristTax: z.object({ label: wording }),
 };
 
-export const settingsSchemas: Record<string, z.ZodTypeAny> = {
+export const settingsSchemas = {
   "settings.getSettings": noArgs,
   "settings.updateSettings": z
     .object({
@@ -159,4 +160,4 @@ export const settingsSchemas: Record<string, z.ZodTypeAny> = {
       bic: z.string().max(11).optional().nullable(),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

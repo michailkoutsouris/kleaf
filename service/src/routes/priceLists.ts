@@ -25,7 +25,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { readPricesIncludeTax } from "./settings";
-import type { LocalRpcHandler } from "./types";
+import type { LocalRpcHandler, RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
 const money = (v: unknown): number => roundMoney(Number(v));
@@ -274,14 +274,9 @@ export async function resolveCustomerPrices(
 const resolvePrices: LocalRpcHandler = async ({ db, session, args }) =>
   resolveCustomerPrices(db, args.customerId, Array.isArray(args.lines) ? args.lines : []);
 
-export const priceListHandlers: Record<string, LocalRpcHandler> = {
+export const priceListHandlers = {
   "priceLists.listPriceLists": listPriceLists,
   "priceLists.getResolvedPrices": resolvePrices,
   "priceLists.upsertPriceList": upsertPriceList,
   "priceLists.deletePriceList": deletePriceList,
-};
-
-export const priceListMutations = [
-  "priceLists.upsertPriceList",
-  "priceLists.deletePriceList",
-];
+} satisfies RpcTable<LocalRpcHandler>;

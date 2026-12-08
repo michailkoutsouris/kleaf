@@ -16,6 +16,7 @@ import {
   z,
 } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
+import type { RpcTable } from "../routes/types";
 
 const itemType = z.enum(["product", "service", "bundle"]);
 
@@ -81,7 +82,7 @@ export const catalogImportCells = z
   .partial()
   .passthrough();
 
-export const catalogSchemas: Record<string, z.ZodTypeAny> = {
+export const catalogSchemas = {
   "catalog.listTemplates": z
     .object({
       query: shortText.optional().nullable(),
@@ -110,4 +111,4 @@ export const catalogSchemas: Record<string, z.ZodTypeAny> = {
       cascade: z.boolean().optional().nullable(),
     })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

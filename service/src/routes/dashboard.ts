@@ -6,7 +6,7 @@ import { addDays, addMonths, businessToday } from "../../../src/shared/business-
 import { listExpenses } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { getSettings } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 
 type Expense = { amount: number; currency: string | null; paidAmount: number; status: string };
@@ -79,6 +79,6 @@ const getDashboardPageData: RpcHandler = async (ctx) => {
   };
 };
 
-export const dashboardHandlers: Record<string, RpcHandler> = {
+export const dashboardHandlers = {
   "pageData.getDashboardPageData": getDashboardPageData,
-};
+} satisfies RpcTable<RpcHandler>;

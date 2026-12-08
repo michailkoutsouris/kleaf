@@ -1,13 +1,12 @@
 // Quotes domain — client storage (server-authoritative writes + reads via
 // useRpcQuery(api.quotes.listQuotes)).
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
-import { CUSTOMER_SALE_RPC_QUERIES } from "@/lib/storage";
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import type { DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
 import type { DocumentLanguage } from "@/shared/document-wording";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { QUOTE_STATUSES } from "@/shared/vocabularies";
+import { api } from "@/lib/rpc-api";
 
 export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
 
@@ -77,10 +76,9 @@ export type QuoteSavePayload = {
   }>;
 };
 
-const QUOTE_QUERIES = [rpcApi.quotes.listQuotes, rpcApi.quotes.getQuote];
 
 export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord> {
-  const saved = await rpcMutation<QuoteRecord>(rpcApi.quotes.upsertQuote, {
+  const saved = await rpcMutation<QuoteRecord>(api.quotes.upsertQuote, {
     id: payload.id ?? undefined,
     customerId: payload.customerId,
     issueDate: payload.issueDate,
@@ -91,7 +89,6 @@ export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord>
     ...(payload.version != null ? { expectedVersion: payload.version } : {}),
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(QUOTE_QUERIES);
   return saved;
 }
 
@@ -99,12 +96,11 @@ export async function updateQuoteStatus(
   id: string,
   status: "draft" | "sent" | "declined",
 ): Promise<QuoteRecord> {
-  const saved = await rpcMutation<QuoteRecord>(rpcApi.quotes.updateQuoteStatus, {
+  const saved = await rpcMutation<QuoteRecord>(api.quotes.updateQuoteStatus, {
     id,
     status,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(QUOTE_QUERIES);
   return saved;
 }
 
@@ -112,19 +108,16 @@ export async function convertQuoteToSale(
   id: string,
 ): Promise<{ quoteId: string; saleId: string; status: string }> {
   const result = await rpcMutation<{ quoteId: string; saleId: string; status: string }>(
-    rpcApi.quotes.convertToSale,
+    api.quotes.convertToSale,
     { id, clientMutationId: createClientMutationId() },
   );
-  // An accepted quote is a new unpaid sale: every view of sales, receivables and stock refreshes.
-  invalidateRpc([...QUOTE_QUERIES, ...CUSTOMER_SALE_RPC_QUERIES]);
   return result;
 }
 
 export async function deleteQuote(id: string): Promise<{ success: boolean }> {
-  const result = await rpcMutation<{ success: boolean }>(rpcApi.quotes.deleteQuote, {
+  const result = await rpcMutation<{ success: boolean }>(api.quotes.deleteQuote, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(QUOTE_QUERIES);
   return result;
 }

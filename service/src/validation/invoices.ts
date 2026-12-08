@@ -17,6 +17,7 @@ import {
   z,
 } from "./common";
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const language = z.enum(DOCUMENT_LANGUAGES).optional().nullable();
 const paymentMethod = z.string().max(50).optional().nullable();
@@ -84,7 +85,7 @@ const createVehicleRentalInvoice = z
   })
   .passthrough();
 
-export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
+export const invoicesSchemas = {
   "invoices.listInvoices": noArgs,
   "invoices.getInvoice": z.object({ id: optionalIdArg }).passthrough(),
   "invoices.deleteInvoice": z
@@ -137,4 +138,4 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
   "invoices.createRepairOrderInvoice": createRepairOrderInvoice,
   "invoices.createVehicleSaleInvoice": createVehicleSaleInvoice,
   "invoices.createVehicleRentalInvoice": createVehicleRentalInvoice,
-};
+} satisfies RpcTable<z.ZodTypeAny>;

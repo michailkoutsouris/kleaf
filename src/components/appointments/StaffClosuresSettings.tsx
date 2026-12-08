@@ -18,7 +18,7 @@ import {
 import { saveScheduleSettings } from "@/lib/appointments-storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { api as rpcApi } from "@/lib/rpc-api";
+import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "@/lib/storage";
 import { InsetList, CheckboxRow, ListRow, toggleId } from "@/components/ui/list";
@@ -43,7 +43,7 @@ const WEEKDAYS = [
 
 export function StaffClosuresSettings({ personnel }: Props) {
   const { data } = useRpcQuery<ScheduleSettingsResponse>(
-    rpcApi.settings.getSettings,
+    api.settings.getSettings,
     {},
   );
   const [rules, setRules] = useState<StaffClosureRule[]>([]);

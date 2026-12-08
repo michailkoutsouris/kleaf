@@ -4,7 +4,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import { invalidateAllRpc } from "@/lib/query-client";
+import { refreshAfterChange } from "@/lib/query-client";
 import {
   createClientMutationId,
   rpcMutation,
@@ -36,7 +36,7 @@ export function RpcConflictDialog() {
   );
 
   const reload = async () => {
-    invalidateAllRpc();
+    refreshAfterChange("records");
     setConflict(null);
   };
 
@@ -49,7 +49,6 @@ export function RpcConflictDialog() {
         expectedVersion: currentVersion,
         clientMutationId: createClientMutationId(),
       });
-      invalidateAllRpc();
       setConflict(null);
     } catch (error) {
       toast({

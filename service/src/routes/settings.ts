@@ -24,7 +24,7 @@ import {
 } from "../local/mutations";
 import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 
 async function findForOrg(db: Db) {
@@ -532,7 +532,7 @@ function requireTaxGroupCodes(data: {
   }
 }
 
-export const settingsHandlers: Record<string, RpcHandler> = {
+export const settingsHandlers = {
   "settings.getSettings": getSettings,
   "settings.updateSettings": updateSettings,
   "settings.updatePaymentSettings": updatePaymentSettings,
@@ -543,16 +543,4 @@ export const settingsHandlers: Record<string, RpcHandler> = {
   "settings.saveTaxCode": saveTaxCode,
   "settings.saveTaxGroup": saveTaxGroup,
   "settings.saveDocumentSeries": saveDocumentSeries,
-};
-
-export const settingsMutations = [
-  "settings.updateSettings",
-  "settings.updatePaymentSettings",
-  "settings.updateProcurementSettings",
-  "settings.updateTimeZone",
-  "settings.updateScheduleSettings",
-  "settings.updateCountrySettings",
-  "settings.saveTaxCode",
-  "settings.saveTaxGroup",
-  "settings.saveDocumentSeries",
-];
+} satisfies RpcTable<RpcHandler>;

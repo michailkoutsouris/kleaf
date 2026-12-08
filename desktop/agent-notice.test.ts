@@ -28,8 +28,8 @@ describe("agent notices", () => {
       entry("1", 99_600, "mcp:Claude"),
       entry("0", 80_000, "mcp:Claude"), // before this change: an older one, already told or from another run
     ];
-    notice.changed({ rpc: "customers.upsertCustomer", changeSource: "mcp:Claude" });
-    notice.changed({ rpc: "customers.upsertCustomer", changeSource: "mcp:Cursor" });
+    notice.changed({ kind: "records", changeSource: "mcp:Claude" });
+    notice.changed({ kind: "records", changeSource: "mcp:Cursor" });
     await vi.advanceTimersByTimeAsync(400);
     expect(deliver.mock.calls.map(([activity]) => activity)).toEqual([
       { agent: "Claude", changes: [expect.objectContaining({ id: "1" }), expect.objectContaining({ id: "2" })] },
@@ -38,7 +38,7 @@ describe("agent notices", () => {
 
     deliver.mockClear();
     listed = [entry("5", 100_500, "mcp:Claude"), ...listed];
-    notice.changed({ rpc: "customers.upsertCustomer", changeSource: "mcp:Claude" });
+    notice.changed({ kind: "records", changeSource: "mcp:Claude" });
     await vi.advanceTimersByTimeAsync(400);
     expect(deliver.mock.calls.map(([activity]) => activity.changes.map((change: { id: string }) => change.id))).toEqual([["5"]]);
   });
@@ -47,8 +47,8 @@ describe("agent notices", () => {
     vi.useFakeTimers();
     const entries = vi.fn(async () => [entry("1", Date.now(), "mcp:Claude")]);
     const notice = createAgentNotice({ entries, deliver: vi.fn() });
-    notice.changed({ rpc: "customers.upsertCustomer", changeSource: "desktop" });
-    notice.changed({ rpc: "agentGrants.listGrants", changeSource: "mcp:Claude" });
+    notice.changed({ kind: "records", changeSource: "desktop" });
+    notice.changed({ kind: "agents", changeSource: "mcp:Claude" });
     await vi.advanceTimersByTimeAsync(1000);
     expect(entries).not.toHaveBeenCalled();
   });

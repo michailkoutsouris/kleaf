@@ -2,6 +2,7 @@
 // customer and supplier avatar mutations carry. Files travel as base64 in the
 // RPC's JSON and are stored as rows in the business file.
 import { z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
@@ -17,6 +18,6 @@ export const avatarUpload = z
   })
   .nullable();
 
-export const filesSchemas: Record<string, z.ZodTypeAny> = {
+export const filesSchemas = {
   "files.getFile": z.object({ id: z.string().min(1).max(64) }).passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

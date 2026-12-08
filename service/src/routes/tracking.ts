@@ -36,7 +36,7 @@ import {
   type InventorySerial,
 } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 export type TrackingMode = "serial" | "lot";
 
@@ -585,11 +585,9 @@ const updateSerial: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const trackingHandlers: Record<string, RpcHandler> = {
+export const trackingHandlers = {
   "tracking.listSerials": listSerials,
   "tracking.listLots": listLots,
   "tracking.lookupSerial": lookupSerial,
   "tracking.updateSerial": updateSerial,
-};
-
-export const trackingMutations = ["tracking.updateSerial"];
+} satisfies RpcTable<RpcHandler>;

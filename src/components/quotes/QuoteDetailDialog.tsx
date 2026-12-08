@@ -82,8 +82,8 @@ export function QuoteDetailDialog({
 
   const language = useLanguage();
 
-  // The live list row (`quote`) is the freshest snapshot — its status flips in
-  // place after Mark as sent / decline because listQuotes IS invalidated.
+  // The live list row (`quote`) is the freshest snapshot: its status flips in
+  // place after Mark as sent / decline, as every write refreshes every read.
   const view = quote;
   const items = useMemo(() => full?.items ?? [], [full]);
   const customerEmail = full?.customerEmail ?? view?.customerEmail;

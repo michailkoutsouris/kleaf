@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { AGENT_CALLS_PER_MINUTE, AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
 import type { LocalService } from "../../src/local/service";
-import { MUTATION_NAMES } from "../../src/routes/registry";
+import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
 import { freshBusinessFile, inspect, type ServiceOptions } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -52,7 +52,7 @@ describe("the agent's tools", () => {
       ["read_records", readOnly],
       ["change_records", { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }],
     ]);
-    expect(AGENT_TOOLS.filter((tool) => tool.rpc && MUTATION_NAMES.has(tool.rpc))).toEqual([]);
+    expect(AGENT_TOOLS.filter((tool) => tool.rpc && isWriteRpc(tool.rpc))).toEqual([]);
   });
 });
 
@@ -310,7 +310,7 @@ describe("the agent's stock summary", () => {
 
     unsubscribe();
     // Each call only refreshes the grants list on screen, so the top bar can say which agent was used and when.
-    expect(changes).toEqual(Array.from({ length: 6 }, () => ({ rpc: "agentGrants.listGrants", changeSource: "mcp:Claude Desktop" })));
+    expect(changes).toEqual(Array.from({ length: 6 }, () => ({ kind: "agents", changeSource: "mcp:Claude Desktop" })));
     // One commit only: the grant's last-use time, saved at most once a minute so it outlasts a restart.
     expect(version()).toBe(before.version + 1);
     expect(db.all("SELECT last_used_at FROM agent_grants")[0].last_used_at).not.toBeNull();

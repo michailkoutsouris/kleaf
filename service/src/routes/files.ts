@@ -2,7 +2,7 @@
 // `GET /api/files/<id>` (http-adapter.ts), which answers with the bytes.
 import { readFile } from "../local/files";
 import { HttpError } from "../session";
-import type { LocalRpcHandler } from "./types";
+import type { LocalRpcHandler, RpcTable } from "./types";
 
 const getFile: LocalRpcHandler = async ({ db, session, args }) => {
   const file = await readFile(db, String(args.id));
@@ -10,6 +10,6 @@ const getFile: LocalRpcHandler = async ({ db, session, args }) => {
   return { mimeType: file.mimeType, data: file.data.toString("base64") };
 };
 
-export const fileHandlers: Record<string, LocalRpcHandler> = {
+export const fileHandlers = {
   "files.getFile": getFile,
-};
+} satisfies RpcTable<LocalRpcHandler>;

@@ -14,12 +14,12 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { getLanguage, t } from "@/lib/i18n";
 import type { InvoiceLanguage } from "@/lib/invoices-storage";
 import { reminderDocument, type PaymentReminder } from "@/lib/reminder-document";
-import { api as rpc } from "@/lib/rpc-api";
+import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
 export function PaymentReminderDialog({ customer, onClose }: { customer: { id: string; name: string }; onClose: () => void }) {
   const [language, setLanguage] = useState<InvoiceLanguage>(getLanguage);
-  const { data: reminder } = useRpcQuery<PaymentReminder>(rpc.receivables.getReminder, { customerId: customer.id, language });
+  const { data: reminder } = useRpcQuery<PaymentReminder>(api.receivables.getReminder, { customerId: customer.id, language });
 
   return (
     <FormDialogShell open onClose={onClose} showsMoney title={t("Payment reminder")} description={customer.name} allowDismiss>

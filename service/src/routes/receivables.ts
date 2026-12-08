@@ -11,7 +11,7 @@ import { businessToday } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
 import { customers, customerSales, roundTo, settings } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -157,7 +157,7 @@ const getReminder: RpcHandler = async ({ db, session, args }) => {
   };
 };
 
-export const receivablesHandlers: Record<string, RpcHandler> = {
+export const receivablesHandlers = {
   "receivables.getAging": getAging,
   "receivables.getReminder": getReminder,
-};
+} satisfies RpcTable<RpcHandler>;

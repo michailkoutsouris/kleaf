@@ -2,6 +2,7 @@
 // the handler enforces referential checks (catalog items exist, tier
 // uniqueness, delete blocked while assigned to customers).
 import { idArg, money, mutationBase, noArgs, optionalIdArg, quantity, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const tier = z
   .object({
@@ -11,7 +12,7 @@ const tier = z
   })
   .passthrough();
 
-export const priceListsSchemas: Record<string, z.ZodTypeAny> = {
+export const priceListsSchemas = {
   "priceLists.listPriceLists": noArgs,
   "priceLists.getResolvedPrices": z
     .object({
@@ -34,4 +35,4 @@ export const priceListsSchemas: Record<string, z.ZodTypeAny> = {
     })
     .passthrough(),
   "priceLists.deletePriceList": z.object({ ...mutationBase, id: idArg }).passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

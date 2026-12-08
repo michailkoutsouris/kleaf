@@ -3,9 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
-import { queryClient } from "@/lib/query-client";
+import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { RpcError } from "@/lib/rpc-client";
-import { rpcQueryKey } from "@/lib/rpc-hooks";
 import { setLanguage } from "@/lib/i18n";
 
 afterEach(() => queryClient.clear());

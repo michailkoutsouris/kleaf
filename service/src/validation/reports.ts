@@ -2,6 +2,7 @@
 // handler enforces registry membership (which source/metric/dimension names are
 // real) since zod can't know the server-side whitelist.
 import { idArg, mutationBase, noArgs, optionalIdArg, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const metricSelector = z.object({
   field: z.string().max(64),
@@ -33,7 +34,7 @@ const reportQuery = z
   })
   .passthrough();
 
-export const reportsSchemas: Record<string, z.ZodTypeAny> = {
+export const reportsSchemas = {
   "reports.getReportSchema": noArgs,
   "reports.getFilterOptions": z
     .object({ source: z.string().max(64), field: z.string().max(64) })
@@ -50,4 +51,4 @@ export const reportsSchemas: Record<string, z.ZodTypeAny> = {
     })
     .passthrough(),
   "reports.deleteReport": z.object({ ...mutationBase, id: idArg }).passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

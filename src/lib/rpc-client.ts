@@ -1,7 +1,9 @@
 // Transport to the local service (`/api/rpc/:name`): the desktop shell serves
 // it to the window; in development the dev adapter does. There is no sign-in.
+import { desktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
+import { refreshAfterChange } from "@/lib/query-client";
+import { changeKindOf, type RpcName } from "@/shared/rpc-catalogue";
 
 export type RpcErrorBody = {
   code?: string;
@@ -28,12 +30,10 @@ export type RpcRequestOptions = {
 };
 
 export type RpcVersionConflictDetail = {
-  rpcName: string;
+  rpcName: RpcName;
   draft: Record<string, unknown>;
   error: RpcError;
 };
-
-export const rpcApi = api;
 
 /** Retries of one logical submit must reuse this value. */
 export function createClientMutationId(): string {
@@ -41,11 +41,6 @@ export function createClientMutationId(): string {
     return crypto.randomUUID();
   }
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-function rpcName(reference: unknown): string {
-  if (typeof reference === "string" && reference.includes(".")) return reference;
-  throw new Error(`Invalid RPC reference: ${String(reference)}`);
 }
 
 async function readErrorBody(response: Response): Promise<RpcErrorBody> {
@@ -57,12 +52,11 @@ async function readErrorBody(response: Response): Promise<RpcErrorBody> {
 }
 
 async function rpcCall<T>(
-  reference: unknown,
+  name: RpcName,
   args: Record<string, unknown> = {},
   options: RpcRequestOptions = {},
   mutation = false,
 ): Promise<T> {
-  const name = rpcName(reference);
   const response = await fetch(`/api/rpc/${name}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -97,17 +91,27 @@ async function rpcCall<T>(
 }
 
 export async function rpcQuery<T = unknown>(
-  reference: unknown,
+  name: RpcName,
   args: Record<string, unknown> = {},
   options: RpcRequestOptions = {},
 ) {
-  return rpcCall<T>(reference, args, options, false);
+  return rpcCall<T>(name, args, options, false);
 }
 
+/**
+ * Runs a write. The desktop shell announces every commit to every window
+ * (query-client.ts); the web dev build has no such push, so the write itself
+ * applies the same refresh rule, also after a failure (a handler may commit
+ * before it throws).
+ */
 export async function rpcMutation<T = unknown>(
-  reference: unknown,
+  name: RpcName,
   args: Record<string, unknown> = {},
   options: RpcRequestOptions = {},
 ) {
-  return rpcCall<T>(reference, args, options, true);
+  try {
+    return await rpcCall<T>(name, args, options, true);
+  } finally {
+    if (!desktop) refreshAfterChange(changeKindOf(name));
+  }
 }

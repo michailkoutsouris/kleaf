@@ -1,16 +1,10 @@
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import type { BusinessDocumentKind, DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
-import {
-  invalidateRpc,
-  removeRpcListRow,
-  upsertRpcListRow,
-} from "@/lib/query-client";
-import { INVENTORY_STOCK_RPC_QUERIES } from "@/lib/storage";
-import { LISTING_RPC_QUERIES, RENTAL_RPC_QUERIES } from "@/lib/vehicles-storage";
 import type { DocumentLanguage } from "@/shared/document-wording";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "@/shared/vocabularies";
+import { api } from "@/lib/rpc-api";
 
 export type InvoiceSourceType =
   | "customer_sale"
@@ -181,33 +175,19 @@ function stripUndefined<T extends Record<string, unknown>>(value: T): T {
   ) as T;
 }
 
-const INVOICE_RPC_QUERIES = [
-  "invoices.listInvoices",
-  // A sale's documents are issued from the Sales page: its views refresh too.
-  "customerSales.listCustomerSales",
-  "pageData.getReportsPageData",
-  "receivables.getAging",
-  // Invoice creators are triggered from repair orders / vehicle sales /
-  // rentals, so refresh the vehicles cluster too.
-  "pageData.getVehiclesPageData",
-] as const;
 
 export async function createCustomerSaleInvoice(
   id: string,
   options: InvoiceDraftOptions & { kind?: "invoice" | "receipt" },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.createCustomerSaleInvoice,
+    api.invoices.createCustomerSaleInvoice,
     stripUndefined({
       id,
       ...options,
       clientMutationId: createClientMutationId(),
     }),
   );
-  // Write-through: the creator returns the invoice row (same shape as the
-  // listInvoices rows), so prime it into the list cache immediately.
-  upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 
@@ -216,12 +196,9 @@ export async function createRepairOrderInvoice(
   options: InvoiceDraftOptions & { paymentMethod?: InvoicePaymentMethod },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.createRepairOrderInvoice,
+    api.invoices.createRepairOrderInvoice,
     stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
-  upsertRpcListRow("invoices.listInvoices", saved);
-  // An order invoiced before it was completed takes its parts out of stock now.
-  invalidateRpc([...INVOICE_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES]);
   return saved;
 }
 
@@ -240,12 +217,9 @@ export async function createVehicleSaleInvoice(
   },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.createVehicleSaleInvoice,
+    api.invoices.createVehicleSaleInvoice,
     stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
-  upsertRpcListRow("invoices.listInvoices", saved);
-  // It sells the listing's vehicle first when the listing is not sold yet.
-  invalidateRpc([...new Set([...INVOICE_RPC_QUERIES, ...LISTING_RPC_QUERIES])]);
   return saved;
 }
 
@@ -263,23 +237,18 @@ export async function createVehicleRentalInvoice(
   },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.createVehicleRentalInvoice,
+    api.invoices.createVehicleRentalInvoice,
     stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
   );
-  upsertRpcListRow("invoices.listInvoices", saved);
-  // It closes the rental first when it is not completed yet, checking the vehicle out.
-  invalidateRpc([...new Set([...INVOICE_RPC_QUERIES, ...RENTAL_RPC_QUERIES])]);
   return saved;
 }
 
 /** Issue a draft: the local service numbers it and copies the business profile onto it. */
 export async function issueInvoice(id: string) {
-  const saved = await rpcMutation<InvoiceRecord>(rpcApi.invoices.issueInvoice, {
+  const saved = await rpcMutation<InvoiceRecord>(api.invoices.issueInvoice, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 
@@ -302,15 +271,13 @@ export async function createDeliveryNote(
   options: DeliveryNoteOptions = {},
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.createDeliveryNote,
+    api.invoices.createDeliveryNote,
     stripUndefined({
       id: saleId,
       ...options,
       clientMutationId: createClientMutationId(),
     }),
   );
-  upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 
@@ -320,11 +287,9 @@ export async function updateDeliveryStatus(
   status: DeliveryStatus,
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.updateDeliveryStatus,
+    api.invoices.updateDeliveryStatus,
     { id, status, clientMutationId: createClientMutationId() },
   );
-  upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 
@@ -334,25 +299,21 @@ export async function createCreditNote(
   options: Pick<InvoiceDraftOptions, "language" | "issueDate" | "notes"> = {},
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.createCreditNote,
+    api.invoices.createCreditNote,
     stripUndefined({
       id,
       ...options,
       clientMutationId: createClientMutationId(),
     }),
   );
-  upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 
 export async function deleteInvoice(id: string) {
   const saved = await rpcMutation<{ success: boolean }>(
-    rpcApi.invoices.deleteInvoice,
+    api.invoices.deleteInvoice,
     { id, clientMutationId: createClientMutationId() },
   );
-  removeRpcListRow("invoices.listInvoices", id);
-  invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 
@@ -361,11 +322,9 @@ export async function updateInvoiceLanguage(
   language: InvoiceLanguage,
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
-    rpcApi.invoices.updateInvoiceLanguage,
+    api.invoices.updateInvoiceLanguage,
     { id, language, clientMutationId: createClientMutationId() },
   );
-  upsertRpcListRow("invoices.listInvoices", saved);
-  invalidateRpc(INVOICE_RPC_QUERIES);
   return saved;
 }
 

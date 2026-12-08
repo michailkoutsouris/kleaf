@@ -14,7 +14,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customerSales, fiscalDocuments, invoices, type FiscalDocument } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
 
 const mapFiscalDocument = (row: FiscalDocument) => ({
   id: row.publicId,
@@ -152,13 +152,8 @@ const deleteFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
     return { result, ...touched(existing) };
   });
 
-export const fiscalDocumentHandlers: Record<string, RpcHandler> = {
+export const fiscalDocumentHandlers = {
   "fiscalDocuments.listFiscalDocuments": listFiscalDocuments,
   "fiscalDocuments.upsertFiscalDocument": upsertFiscalDocument,
   "fiscalDocuments.deleteFiscalDocument": deleteFiscalDocument,
-};
-
-export const fiscalDocumentMutations = [
-  "fiscalDocuments.upsertFiscalDocument",
-  "fiscalDocuments.deleteFiscalDocument",
-];
+} satisfies RpcTable<RpcHandler>;

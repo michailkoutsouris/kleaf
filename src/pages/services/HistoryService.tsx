@@ -29,6 +29,7 @@ import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { toastLinks } from "@/lib/toast-actions";
 import { InsetList } from "@/components/ui/list";
+import { changeSourceAgent } from "@/shared/agent-access";
 
 type ActivityAction = "create" | "update" | "delete" | "reverse";
 
@@ -217,8 +218,8 @@ const reasonMessage = (reason: string | null | undefined): string => {
 /** History shows the change source where it used to show a person. */
 const changeSourceLabel = (source: string | null) => {
   if (source === "desktop") return t("Desktop app");
-  if (source?.startsWith("mcp:")) return `MCP: ${source.slice(4)}`;
-  return t("Unknown");
+  const agent = changeSourceAgent(source);
+  return agent ? `MCP: ${agent}` : t("Unknown");
 };
 
 /** "Today", "Yesterday" or the day in full, for a business-day key (YYYY-MM-DD). */

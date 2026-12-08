@@ -13,7 +13,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {
@@ -256,10 +256,8 @@ const deleteShift: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const shiftHandlers: Record<string, RpcHandler> = {
+export const shiftHandlers = {
   "shifts.listShifts": listShifts,
   "shifts.upsertShift": upsertShift,
   "shifts.deleteShift": deleteShift,
-};
-
-export const shiftMutations = ["shifts.upsertShift", "shifts.deleteShift"];
+} satisfies RpcTable<RpcHandler>;

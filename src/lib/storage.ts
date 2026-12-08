@@ -1,20 +1,7 @@
 // Domain data access. Business reads/writes go through the Worker RPC transport
 // (`rpcQuery`/`rpcMutation`); TanStack Query caches and invalidates them.
 import { businessDate, businessToday } from "@/lib/formats";
-import {
-  createClientMutationId,
-  rpcApi,
-  rpcMutation,
-  rpcQuery,
-} from "@/lib/rpc-client";
-import {
-  invalidateAllRpc,
-  invalidateRpc,
-  removeRpcListRow,
-  removeRpcPageRow,
-  upsertRpcListRow,
-  upsertRpcPageRow,
-} from "@/lib/query-client";
+import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { saveSettingsChange } from "@/lib/settings-storage";
 import { businessCountryAlpha2, businessCountryAlpha3 } from "@/lib/business-countries";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
@@ -25,6 +12,7 @@ import type { EnumValue } from "@/shared/vocabulary";
 import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "@/shared/register-closure";
 import { publicIdWith, type PublicIdPrefix } from "@/shared/public-ids";
+import { api, type RpcName } from "@/lib/rpc-api";
 
 /** A new id for a record the window is about to save; the service treats it as an idempotency hint. */
 export const createClientPublicId = (prefix: PublicIdPrefix) => publicIdWith(prefix);
@@ -582,7 +570,7 @@ export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
 /** A bill is a purchase order: a header-only one carries its amount as the subtotal. */
 export const saveBill = async (bill: BillHeader): Promise<void> => {
   // No payment fields: the server keeps the payment it has (a new bill is unpaid).
-  await rpcMutation(rpcApi.purchaseOrders.upsertPurchaseOrder, {
+  await rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
     ...(bill.id ? { id: bill.id } : {}),
     supplierId: bill.supplierId,
     orderDate: bill.date,
@@ -596,17 +584,13 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
     items: [],
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
 };
 
 export const deleteBill = async (id: string): Promise<void> => {
-  await rpcMutation(rpcApi.purchaseOrders.deletePurchaseOrder, {
+  await rpcMutation(api.purchaseOrders.deletePurchaseOrder, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  removeRpcPageRow("pageData.getExpensesPageData", "bills", id);
-  removeRpcPageRow("pageData.getDashboardPageData", "bills", id);
-  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
 };
 
 // Payment-only update for a purchase order / bill. Sends ONLY the payment
@@ -619,15 +603,12 @@ export const savePayment = async (
   status: Bill["status"],
   paidAmount: number,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.purchaseOrders.upsertPurchaseOrder, {
+  await rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
     id,
     paymentStatus: status,
     paidAmount,
     clientMutationId: createClientMutationId(),
   });
-  // Refresh both the Orders and Expenses views, the detail query, and the
-  // activity log (the view dialog's payment timeline).
-  invalidateRpc([...PURCHASE_ORDER_RPC_QUERIES, "activity.list"]);
 };
 
 // ============ SALES ============
@@ -650,21 +631,13 @@ type RegisterClosureMutationOptions = {
   clientMutationId?: string;
 };
 
-const REGISTER_CLOSURE_RPC_QUERIES = [
-  "registerClosures.listRegisterClosures",
-  "pageData.getRegisterClosurePageData",
-  "pageData.getExpensesPageData",
-  "pageData.getDashboardPageData",
-  "calendar.listCalendarPageData",
-  "activity.list",
-] as const;
 
 export const saveRegisterClosure = async (
   payload: RegisterClosureMutationPayload,
   _options: RegisterClosureMutationOptions = {},
 ): Promise<void> => {
   const closureId = payload.id ?? createClientPublicId("RCL");
-  await rpcMutation(rpcApi.registerClosures.upsertRegisterClosure, {
+  await rpcMutation(api.registerClosures.upsertRegisterClosure, {
     id: closureId,
     date: payload.date,
     openingCash: payload.openingCash,
@@ -676,41 +649,21 @@ export const saveRegisterClosure = async (
     locationId: payload.locationId ?? undefined,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(REGISTER_CLOSURE_RPC_QUERIES);
 };
 
 export const deleteRegisterClosure = async (
   id: string,
   _options: RegisterClosureMutationOptions = {},
 ): Promise<void> => {
-  await rpcMutation(rpcApi.registerClosures.deleteRegisterClosure, {
+  await rpcMutation(api.registerClosures.deleteRegisterClosure, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(REGISTER_CLOSURE_RPC_QUERIES);
 };
 
-// ============ CUSTOMER SALES (SERVICES/REPORTS) ============
-
-export const CUSTOMER_SALE_RPC_QUERIES = [
-  "customerSales.listCustomerSales",
-  "pageData.getReportsPageData",
-  "pageData.getCustomerServicePageData",
-  "receivables.getAging",
-  "receivables.getReminder",
-  "customers.getCreditStatus",
-  "customers.getCustomerStats",
-  "customers.getCustomer",
-  "inventory.listInventoryItems",
-  "inventory.getInventoryItem",
-  "inventory.listStockMovements",
-  "inventory.listLowStockItems",
-  "tracking.listSerials",
-  "tracking.listLots",
-] as const;
 
 export const getCustomerSales = async (): Promise<CustomerSaleRecord[]> =>
-  rpcQuery<CustomerSaleRecord[]>(rpcApi.customerSales.listCustomerSales);
+  rpcQuery<CustomerSaleRecord[]>(api.customerSales.listCustomerSales);
 
 const toOptionalString = (value: unknown): string | undefined => {
   if (value === undefined || value === null || value === "") {
@@ -892,7 +845,7 @@ export const saveCustomerSale = async (
       item.id ??
       createClientPublicId("SLI"),
   );
-  await rpcMutation(rpcApi.customerSales.upsertCustomerSale, {
+  await rpcMutation(api.customerSales.upsertCustomerSale, {
     id: saleId,
     customerId: payload.customerId ?? undefined,
     date: payload.date,
@@ -916,7 +869,6 @@ export const saveCustomerSale = async (
     })),
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(CUSTOMER_SALE_RPC_QUERIES);
 };
 
 export const updateCustomerSale = async (
@@ -932,7 +884,7 @@ export const updateCustomerSale = async (
       item.id ??
       createClientPublicId("SLI"),
   );
-  await rpcMutation(rpcApi.customerSales.upsertCustomerSale, {
+  await rpcMutation(api.customerSales.upsertCustomerSale, {
     id,
     customerId: payload.customerId ?? undefined,
     date: payload.date,
@@ -956,15 +908,13 @@ export const updateCustomerSale = async (
     })),
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(CUSTOMER_SALE_RPC_QUERIES);
 };
 
 export const deleteCustomerSale = async (id: string): Promise<void> => {
-  await rpcMutation(rpcApi.customerSales.deleteCustomerSale, {
+  await rpcMutation(api.customerSales.deleteCustomerSale, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(CUSTOMER_SALE_RPC_QUERIES);
 };
 
 interface TemplateSearchParams {
@@ -980,7 +930,7 @@ export const fetchProductServiceTemplates = async (
   params: TemplateSearchParams = {}
 ): Promise<ProductServiceTemplate[]> => {
   try {
-    const data = await rpcQuery<ProductServiceTemplate[]>(rpcApi.catalog.listTemplates, {
+    const data = await rpcQuery<ProductServiceTemplate[]>(api.catalog.listTemplates, {
       query: params.query || undefined,
       type: params.type || undefined,
       limit: params.limit ?? CATALOG_TEMPLATE_BOOTSTRAP_LIMIT,
@@ -993,14 +943,9 @@ export const fetchProductServiceTemplates = async (
   }
 };
 
-const CATALOG_RPC_QUERIES = [
-  "catalog.listCatalogItems",
-  "catalog.getCatalogItem",
-  "pageData.getProductsServicesPageData",
-] as const;
 
 export const getCatalogItems = async (): Promise<StoreCatalogItem[]> =>
-  rpcQuery<StoreCatalogItem[]>(rpcApi.catalog.listCatalogItems);
+  rpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems);
 
 function buildLocalCatalogItem(
   payload: CatalogItemCreatePayload,
@@ -1090,15 +1035,13 @@ export const createCatalogItem = async (
     payload.id ?? createClientPublicId("PSV"),
   );
   const saved = await rpcMutation<StoreCatalogItem>(
-    rpcApi.catalog.upsertCatalogItem,
+    api.catalog.upsertCatalogItem,
     {
       ...buildCatalogCreateMutationArgs(item, payload),
       locationId: payload.locationId ?? undefined,
       clientMutationId: createClientMutationId(),
     },
   );
-  upsertRpcListRow("catalog.listCatalogItems", saved);
-  invalidateRpc(CATALOG_RPC_QUERIES);
   return saved;
 };
 
@@ -1145,15 +1088,13 @@ export const updateCatalogItem = async (
     updatedAt: new Date().toISOString(),
   };
   const saved = await rpcMutation<StoreCatalogItem>(
-    rpcApi.catalog.upsertCatalogItem,
+    api.catalog.upsertCatalogItem,
     {
       ...buildCatalogMutationArgs(item),
       locationId: payload.locationId ?? existing.locationId ?? undefined,
       clientMutationId: createClientMutationId(),
     },
   );
-  upsertRpcListRow("catalog.listCatalogItems", saved);
-  invalidateRpc(CATALOG_RPC_QUERIES);
   return saved;
 };
 
@@ -1161,13 +1102,11 @@ export const deleteCatalogItem = async (
   id: string,
   cascade = false,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.catalog.deleteCatalogItem, {
+  await rpcMutation(api.catalog.deleteCatalogItem, {
     id,
     ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
-  removeRpcListRow("catalog.listCatalogItems", id);
-  invalidateRpc(CATALOG_RPC_QUERIES);
 };
 
 // ============ SETTINGS ============
@@ -1178,7 +1117,7 @@ export const deleteCatalogItem = async (
 /** Saves the base register amount and the business currency (none chosen leaves it unchanged). */
 export const saveSettings = async (settings: Settings): Promise<Settings> => {
   const normalizedSettings = normalizeSettingsRecord(settings);
-  const result = await saveSettingsChange<Settings>(rpcApi.settings.updateSettings, {
+  const result = await saveSettingsChange<Settings>(api.settings.updateSettings, {
     baseRegisterAmount: normalizedSettings.baseRegisterAmount,
     ...(normalizedSettings.currency ? { currency: normalizedSettings.currency } : {}),
     expectedVersion: normalizedSettings.version,
@@ -1207,14 +1146,13 @@ export const saveBusinessProfile = async (
   version: number,
 ): Promise<BusinessProfile & { version: number }> => {
   const result = await rpcMutation<BusinessProfile & { version: number }>(
-    rpcApi.businessProfile.saveBusinessProfile,
+    api.businessProfile.saveBusinessProfile,
     {
       ...profile,
       ...(version > 0 ? { expectedVersion: version } : {}),
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc([rpcApi.businessProfile.getBusinessProfile]);
   return result;
 };
 
@@ -1224,7 +1162,7 @@ export const savePaymentSettings = async (payment: {
   beneficiary: string;
   bic?: string;
 }): Promise<{ payment: { iban: string | null; beneficiary: string | null; bic: string | null } }> => {
-  return saveSettingsChange(rpcApi.settings.updatePaymentSettings, {
+  return saveSettingsChange(api.settings.updatePaymentSettings, {
     iban: payment.iban,
     beneficiary: payment.beneficiary,
     bic: payment.bic,
@@ -1233,7 +1171,7 @@ export const savePaymentSettings = async (payment: {
 
 /** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
 export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone: string }> => {
-  return saveSettingsChange(rpcApi.settings.updateTimeZone, { timeZone });
+  return saveSettingsChange(api.settings.updateTimeZone, { timeZone });
 };
 
 // ============ BOOKINGS ============
@@ -1269,16 +1207,9 @@ export interface Booking {
   version?: number;
 }
 
-// What a booking write changes: the booking list and page, the stay on the calendar, History.
-const BOOKING_RPC_QUERIES = [
-  "bookings.listBookings",
-  "pageData.getAccommodationPageData",
-  "calendar.listCalendarPageData",
-  "activity.list",
-] as const;
 
 export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
-  const saved = await rpcMutation<Booking>(rpcApi.bookings.upsertBooking, {
+  const saved = await rpcMutation<Booking>(api.bookings.upsertBooking, {
     id: booking.id || createClientPublicId("BKG"),
     clientMutationId: createClientMutationId(),
     platform: booking.platform || undefined,
@@ -1304,21 +1235,16 @@ export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
     bookingStatus: booking.bookingStatus || "confirmed",
     bookingDate: booking.bookingDate || businessToday(),
   });
-  // The accommodation page caches the service rows, so the saved one goes straight in.
-  upsertRpcPageRow("pageData.getAccommodationPageData", "bookings", saved);
-  invalidateRpc(BOOKING_RPC_QUERIES);
 };
 
 export const updateBooking = (id: string, booking: Partial<Booking>): Promise<void> =>
   saveBooking({ ...booking, id });
 
 export const deleteBooking = async (id: string): Promise<void> => {
-  await rpcMutation(rpcApi.bookings.deleteBooking, {
+  await rpcMutation(api.bookings.deleteBooking, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  removeRpcPageRow("pageData.getAccommodationPageData", "bookings", id);
-  invalidateRpc(BOOKING_RPC_QUERIES);
 };
 
 // ============ CUSTOMERS ============
@@ -1404,27 +1330,17 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
   };
 }
 
-const CUSTOMER_RPC_QUERIES = [
-  "customers.listCustomers",
-  "customers.getCustomer",
-  "customers.getCustomerStats",
-  "pageData.getCustomerServicePageData",
-  "pageData.getReportsPageData",
-  "pageData.getVehiclesPageData",
-] as const;
 
-export const getCustomers = (): Promise<Customer[]> => rpcQuery<Customer[]>(rpcApi.customers.listCustomers);
+export const getCustomers = (): Promise<Customer[]> => rpcQuery<Customer[]>(api.customers.listCustomers);
 
 const getCustomerById = (id: string): Promise<Customer | null> =>
-  rpcQuery<Customer | null>(rpcApi.customers.getCustomer, { id });
+  rpcQuery<Customer | null>(api.customers.getCustomer, { id });
 
 export const saveCustomer = async (customerData: Partial<Customer>): Promise<Customer> => {
-  const result = await rpcMutation<Customer>(rpcApi.customers.upsertCustomer, {
+  const result = await rpcMutation<Customer>(api.customers.upsertCustomer, {
     ...customerMutationArgs(customerData, customerData.id ?? createClientPublicId("CUS")),
     clientMutationId: createClientMutationId(),
   });
-  upsertRpcListRow("customers.listCustomers", result);
-  invalidateRpc(CUSTOMER_RPC_QUERIES);
   return result;
 };
 
@@ -1435,15 +1351,13 @@ export const updateCustomer = async (
   // Merge over the current server row so a partial patch never clears
   // unspecified fields.
   const existing = await getCustomerById(id);
-  const result = await rpcMutation<Customer>(rpcApi.customers.upsertCustomer, {
+  const result = await rpcMutation<Customer>(api.customers.upsertCustomer, {
     ...customerMutationArgs(customerData, id, existing),
     // The version the edit started from, not the server's current one:
     // a newer save from another window must refuse this one.
     ...(customerData.version != null ? { expectedVersion: customerData.version } : {}),
     clientMutationId: createClientMutationId(),
   });
-  upsertRpcListRow("customers.listCustomers", result);
-  invalidateRpc(CUSTOMER_RPC_QUERIES);
   return result;
 };
 
@@ -1451,13 +1365,11 @@ export const deleteCustomer = async (
   id: string,
   cascade = false,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.customers.deleteCustomer, {
+  await rpcMutation(api.customers.deleteCustomer, {
     id,
     ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
-  removeRpcListRow("customers.listCustomers", id);
-  invalidateRpc(CUSTOMER_RPC_QUERIES);
 };
 
 /** The customer fields an import can fill, each from one column of the file. */
@@ -1494,12 +1406,11 @@ const avatarUpload = async (image: Blob | null) =>
 
 /** Sets (an image) or removes (null) a customer's avatar; the server stores the image in the business file. */
 export const updateCustomerAvatar = async (id: string, image: Blob | null): Promise<void> => {
-  await rpcMutation(rpcApi.customers.updateCustomerAvatar, {
+  await rpcMutation(api.customers.updateCustomerAvatar, {
     id,
     file: await avatarUpload(image),
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(CUSTOMER_RPC_QUERIES);
 };
 
 // ============ HISTORY ============
@@ -1511,16 +1422,12 @@ export interface ReverseActivityResult {
   reason?: string;
 }
 
-/** Undoes one History entry. Once it is undone, every query refreshes:
- *  an undo can restore or remove records in any module. */
-export const reverseActivity = async (id: string) => {
-  const result = await rpcMutation<ReverseActivityResult>(rpcApi.activity.reverse, {
+/** Undoes one History entry. */
+export const reverseActivity = (id: string) =>
+  rpcMutation<ReverseActivityResult>(api.activity.reverse, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  if (result?.reversed || result?.alreadyReversed) invalidateAllRpc();
-  return result;
-};
 
 // ============ PERSONNEL ============
 
@@ -1742,15 +1649,9 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
   };
 }
 
-// Shifts carry their staff member's name, so a staff write refreshes them too.
-const PERSONNEL_RPC_QUERIES = [
-  "personnel.listPersonnel",
-  "pageData.getPersonnelPageData",
-  "shifts.listShifts",
-] as const;
 
 export const getPersonnel = async (): Promise<Personnel[]> => {
-  return rpcQuery<Personnel[]>(rpcApi.personnel.listPersonnel, {});
+  return rpcQuery<Personnel[]>(api.personnel.listPersonnel, {});
 };
 
 export const savePersonnel = async (
@@ -1761,15 +1662,12 @@ export const savePersonnel = async (
     payload.id ?? createClientPublicId("PER"),
   );
   const result = await rpcMutation<Personnel>(
-    rpcApi.personnel.upsertPersonnel,
+    api.personnel.upsertPersonnel,
     {
       ...buildPersonnelMutationArgs(personnel),
       clientMutationId: createClientMutationId(),
     },
   );
-  // Write-through: the list query caches the server rows, so prime it with the saved one.
-  upsertRpcListRow("personnel.listPersonnel", result);
-  invalidateRpc(PERSONNEL_RPC_QUERIES);
   return result;
 };
 
@@ -1782,34 +1680,22 @@ export const updatePersonnel = async (
   const existing = (await getPersonnel()).find((person) => person.id === id);
   const personnel = buildLocalPersonnel({ ...payload, id }, id, existing);
   const result = await rpcMutation<Personnel>(
-    rpcApi.personnel.upsertPersonnel,
+    api.personnel.upsertPersonnel,
     {
       ...buildPersonnelMutationArgs(personnel),
       clientMutationId: createClientMutationId(),
     },
   );
-  upsertRpcListRow("personnel.listPersonnel", result);
-  invalidateRpc(PERSONNEL_RPC_QUERIES);
   return result;
 };
 
 export const deletePersonnel = async (id: string): Promise<void> => {
-  await rpcMutation(rpcApi.personnel.deletePersonnel, {
+  await rpcMutation(api.personnel.deletePersonnel, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  removeRpcListRow("personnel.listPersonnel", id);
-  invalidateRpc(PERSONNEL_RPC_QUERIES);
 };
 
-// ============ INVENTORY SUPPLIERS ============
-const INVENTORY_SUPPLIER_RPC_QUERIES = [
-  "inventory.listInventorySuppliers",
-  "inventory.getInventorySupplier",
-  "pageData.getProcurementPageData",
-  "pageData.getExpensesPageData",
-  "pageData.getDashboardPageData",
-] as const;
 
 const normalizeSupplierResponse = (
   supplier: InventorySupplier,
@@ -1838,7 +1724,7 @@ export const getInventorySuppliers = async (params?: {
   limit?: number;
 }): Promise<InventorySupplier[]> => {
   const suppliers = await rpcQuery<InventorySupplier[]>(
-    rpcApi.inventory.listInventorySuppliers,
+    api.inventory.listInventorySuppliers,
     { q: params?.q, status: params?.status, limit: params?.limit },
   );
   return suppliers.map(normalizeSupplierResponse);
@@ -1848,7 +1734,7 @@ export const getInventorySupplierById = async (
   id: string,
 ): Promise<InventorySupplier | null> => {
   const supplier = await rpcQuery<InventorySupplier | null>(
-    rpcApi.inventory.getInventorySupplier,
+    api.inventory.getInventorySupplier,
     { id },
   );
   return supplier ? normalizeSupplierResponse(supplier) : null;
@@ -1859,7 +1745,7 @@ export const saveInventorySupplier = async (
 ): Promise<InventorySupplier> => {
   const supplierId = supplier.id ?? createClientPublicId("SUP");
   const saved = await rpcMutation<InventorySupplier>(
-    rpcApi.inventory.upsertInventorySupplier,
+    api.inventory.upsertInventorySupplier,
     {
       id: supplierId,
       name: supplier.name || "",
@@ -1911,9 +1797,6 @@ export const saveInventorySupplier = async (
     },
   );
   const normalized = normalizeSupplierResponse(saved);
-  upsertRpcListRow("inventory.listInventorySuppliers", normalized);
-  upsertRpcPageRow("pageData.getProcurementPageData", "suppliers", normalized);
-  invalidateRpc(INVENTORY_SUPPLIER_RPC_QUERIES);
   return normalized;
 };
 
@@ -1921,24 +1804,20 @@ export const deleteInventorySupplier = async (
   id: string,
   cascade = false,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.inventory.deleteInventorySupplier, {
+  await rpcMutation(api.inventory.deleteInventorySupplier, {
     id,
     ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
-  removeRpcListRow("inventory.listInventorySuppliers", id);
-  removeRpcPageRow("pageData.getProcurementPageData", "suppliers", id);
-  invalidateRpc(INVENTORY_SUPPLIER_RPC_QUERIES);
 };
 
 /** Sets (an image) or removes (null) a supplier's avatar; the server stores the image in the business file. */
 export const updateInventorySupplierAvatar = async (id: string, image: Blob | null): Promise<void> => {
-  await rpcMutation(rpcApi.inventory.updateInventorySupplierAvatar, {
+  await rpcMutation(api.inventory.updateInventorySupplierAvatar, {
     id,
     file: await avatarUpload(image),
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(INVENTORY_SUPPLIER_RPC_QUERIES);
 };
 
 // ============ INVENTORY CATEGORIES ============
@@ -1948,7 +1827,7 @@ const getInventoryCategories = async (): Promise<
 > => {
   try {
     return await rpcQuery<InventoryCategory[]>(
-      rpcApi.inventory.listInventoryCategories,
+      api.inventory.listInventoryCategories,
       {},
     );
   } catch (error) {
@@ -1957,17 +1836,13 @@ const getInventoryCategories = async (): Promise<
   }
 };
 
-const INVENTORY_CATEGORY_RPC_QUERIES = [
-  "inventory.listInventoryCategories",
-  "pageData.getInventoryPageData",
-] as const;
 
 export const saveInventoryCategory = async (
   category: Partial<InventoryCategory>,
 ): Promise<InventoryCategory> => {
   const categoryId = category.id ?? createClientPublicId("CTG");
   const saved = await rpcMutation<InventoryCategory>(
-    rpcApi.inventory.upsertInventoryCategory,
+    api.inventory.upsertInventoryCategory,
     {
       id: categoryId,
       name: category.name || "",
@@ -1977,8 +1852,6 @@ export const saveInventoryCategory = async (
       clientMutationId: createClientMutationId(),
     },
   );
-  upsertRpcListRow("inventory.listInventoryCategories", saved);
-  invalidateRpc(INVENTORY_CATEGORY_RPC_QUERIES);
   return saved;
 };
 
@@ -1986,13 +1859,11 @@ export const deleteInventoryCategory = async (
   id: string,
   cascade = false,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.inventory.deleteInventoryCategory, {
+  await rpcMutation(api.inventory.deleteInventoryCategory, {
     id,
     ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
-  removeRpcListRow("inventory.listInventoryCategories", id);
-  invalidateRpc(INVENTORY_CATEGORY_RPC_QUERIES);
 };
 
 // ============ INVENTORY ITEMS ============
@@ -2005,7 +1876,7 @@ const getInventoryItems = async (params?: {
   status?: InventoryItemStatus;
   limit?: number;
 }): Promise<InventoryItem[]> =>
-  rpcQuery<InventoryItem[]>(rpcApi.inventory.listInventoryItems, {
+  rpcQuery<InventoryItem[]>(api.inventory.listInventoryItems, {
     q: params?.q,
     categoryId: params?.categoryId,
     supplierId: params?.supplierId,
@@ -2021,24 +1892,15 @@ export const getInventoryItemsForProductComponents = async (): Promise<
 export const getInventoryItemById = async (
   id: string,
 ): Promise<InventoryItem | null> =>
-  rpcQuery<InventoryItem | null>(rpcApi.inventory.getInventoryItem, { id });
+  rpcQuery<InventoryItem | null>(api.inventory.getInventoryItem, { id });
 
-const INVENTORY_ITEM_RPC_QUERIES = [
-  "inventory.listInventoryItems",
-  "inventory.getInventoryItem",
-  "inventory.listLowStockItems",
-  "inventory.listStockMovements",
-  "pageData.getInventoryPageData",
-  "pageData.getProcurementPageData",
-  "pageData.getVehiclesPageData",
-] as const;
 
 export const saveInventoryItem = async (
   item: InventoryItemSavePayload,
 ): Promise<InventoryItem> => {
   const itemId = item.id ?? createClientPublicId("ITM");
   const saved = await rpcMutation<InventoryItem>(
-    rpcApi.inventory.upsertInventoryItem,
+    api.inventory.upsertInventoryItem,
     {
       id: itemId,
       sku: item.sku || "",
@@ -2077,8 +1939,6 @@ export const saveInventoryItem = async (
       clientMutationId: createClientMutationId(),
     },
   );
-  upsertRpcListRow("inventory.listInventoryItems", saved);
-  invalidateRpc(INVENTORY_ITEM_RPC_QUERIES);
   return saved;
 };
 
@@ -2086,39 +1946,22 @@ export const deleteInventoryItem = async (
   id: string,
   cascade = false,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.inventory.deleteInventoryItem, {
+  await rpcMutation(api.inventory.deleteInventoryItem, {
     id,
     ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
-  removeRpcListRow("inventory.listInventoryItems", id);
-  invalidateRpc(INVENTORY_ITEM_RPC_QUERIES);
 };
 
 const getLowStockItems = async (): Promise<InventoryItem[]> =>
-  rpcQuery<InventoryItem[]>(rpcApi.inventory.listLowStockItems, {});
+  rpcQuery<InventoryItem[]>(api.inventory.listLowStockItems, {});
 
-// ============ STOCK MOVEMENTS ============
-
-/** What a stock change can alter: movements, counts, serials and lots, items and the pages listing them. */
-export const INVENTORY_STOCK_RPC_QUERIES = [
-  "inventory.listStockMovements",
-  "inventory.listStockCounts",
-  "inventory.listCountDueItems",
-  "tracking.listSerials",
-  "tracking.listLots",
-  "inventory.listInventoryItems",
-  "inventory.getInventoryItem",
-  "inventory.listLowStockItems",
-  "pageData.getInventoryPageData",
-  "pageData.getProcurementPageData",
-] as const;
 
 export const getStockMovements = async (
   itemId?: string,
   limit?: number,
 ): Promise<InventoryStockMovement[]> =>
-  rpcQuery<InventoryStockMovement[]>(rpcApi.inventory.listStockMovements, {
+  rpcQuery<InventoryStockMovement[]>(api.inventory.listStockMovements, {
     itemId,
     limit,
   });
@@ -2126,7 +1969,7 @@ export const getStockMovements = async (
 export const getStockCounts = async (
   limit = 100,
 ): Promise<InventoryStockCount[]> =>
-  rpcQuery<InventoryStockCount[]>(rpcApi.inventory.listStockCounts, { limit });
+  rpcQuery<InventoryStockCount[]>(api.inventory.listStockCounts, { limit });
 
 export const reconcileInventoryStockCount = async (
   itemId: string,
@@ -2147,7 +1990,7 @@ export const reconcileInventoryStockCount = async (
   const movementId = options.movementId ?? createClientPublicId("MOV");
 
   const result = await rpcMutation<{ stockCount?: InventoryStockCount }>(
-    rpcApi.inventory.reconcileStockCount,
+    api.inventory.reconcileStockCount,
     {
       id: countId,
       countNumber: countId,
@@ -2166,7 +2009,6 @@ export const reconcileInventoryStockCount = async (
       clientMutationId: options.clientMutationId ?? createClientMutationId(),
     },
   );
-  invalidateRpc(INVENTORY_STOCK_RPC_QUERIES);
   if (!result?.stockCount) {
     throw new Error("Stock count could not be saved");
   }
@@ -2193,7 +2035,7 @@ export const createStockMovement = async (
   } = {},
 ): Promise<InventoryStockMovement> => {
   const saved = await rpcMutation<InventoryStockMovement>(
-    rpcApi.inventory.createStockMovement,
+    api.inventory.createStockMovement,
     {
       itemId,
       movementType: movement.movementType,
@@ -2209,7 +2051,6 @@ export const createStockMovement = async (
       clientMutationId: options.clientMutationId ?? createClientMutationId(),
     },
   );
-  invalidateRpc(INVENTORY_STOCK_RPC_QUERIES);
   return { ...saved, itemId: saved.itemId ?? itemId };
 };
 
@@ -2234,7 +2075,7 @@ export const transferStock = async (
   },
 ): Promise<StockTransferResult> => {
   const saved = await rpcMutation<StockTransferResult>(
-    rpcApi.inventory.transferStock,
+    api.inventory.transferStock,
     {
       itemId,
       toLocationId,
@@ -2245,7 +2086,6 @@ export const transferStock = async (
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc(INVENTORY_STOCK_RPC_QUERIES);
   return saved;
 };
 
@@ -2255,15 +2095,6 @@ export interface ReplenishmentResult {
   skipped: Array<{ itemId: string; itemName: string }>;
 }
 
-// ============ PURCHASE ORDERS ============
-
-const PURCHASE_ORDER_RPC_QUERIES = [
-  "purchaseOrders.listPurchaseOrders",
-  "purchaseOrders.getPurchaseOrder",
-  "pageData.getProcurementPageData",
-  "pageData.getExpensesPageData",
-  "pageData.getDashboardPageData",
-] as const;
 
 const getPurchaseOrders = async (params?: {
   q?: string;
@@ -2273,7 +2104,7 @@ const getPurchaseOrders = async (params?: {
   to?: string;
   limit?: number;
 }): Promise<PurchaseOrder[]> =>
-  rpcQuery<PurchaseOrder[]>(rpcApi.purchaseOrders.listPurchaseOrders, {
+  rpcQuery<PurchaseOrder[]>(api.purchaseOrders.listPurchaseOrders, {
     q: params?.q,
     supplierId: params?.supplierId,
     status: params?.status,
@@ -2285,16 +2116,14 @@ const getPurchaseOrders = async (params?: {
 export const getPurchaseOrderById = async (
   id: string,
 ): Promise<PurchaseOrder | null> =>
-  rpcQuery<PurchaseOrder | null>(rpcApi.purchaseOrders.getPurchaseOrder, { id });
+  rpcQuery<PurchaseOrder | null>(api.purchaseOrders.getPurchaseOrder, { id });
 
 /** Approves an over-threshold purchase order. */
 export const approvePurchaseOrder = async (id: string): Promise<PurchaseOrder> => {
   const saved = await rpcMutation<PurchaseOrder>(
-    rpcApi.purchaseOrders.approvePurchaseOrder,
+    api.purchaseOrders.approvePurchaseOrder,
     { id, clientMutationId: createClientMutationId() },
   );
-  upsertRpcPageRow("pageData.getProcurementPageData", "orders", saved);
-  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
   return saved;
 };
 
@@ -2309,11 +2138,9 @@ export const savePurchaseOrder = async (
   // Status-only patch keeps its dedicated server path (no item replacement).
   if (isUpdate && !hasItems && typeof order.status === "string") {
     const saved = await rpcMutation<PurchaseOrder>(
-      rpcApi.purchaseOrders.updatePurchaseOrderStatus,
+      api.purchaseOrders.updatePurchaseOrderStatus,
       { id: orderId, status: order.status, clientMutationId },
     );
-    upsertRpcPageRow("pageData.getProcurementPageData", "orders", saved);
-    invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
     return saved;
   }
 
@@ -2325,7 +2152,7 @@ export const savePurchaseOrder = async (
     !isUpdate && normalizedItems.length === 0 && Number(order.subtotal ?? 0) > 0;
 
   const saved = await rpcMutation<PurchaseOrder>(
-    rpcApi.purchaseOrders.upsertPurchaseOrder,
+    api.purchaseOrders.upsertPurchaseOrder,
     {
       id: orderId,
       supplierId: order.supplierId,
@@ -2366,8 +2193,6 @@ export const savePurchaseOrder = async (
       clientMutationId,
     },
   );
-  upsertRpcPageRow("pageData.getProcurementPageData", "orders", saved);
-  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
   return saved;
 };
 
@@ -2376,10 +2201,9 @@ export const createReplenishmentDraft = async (
   options: { itemIds?: string[] } = {},
 ): Promise<ReplenishmentResult> => {
   const result = await rpcMutation<ReplenishmentResult>(
-    rpcApi.purchaseOrders.createReplenishmentDraft,
+    api.purchaseOrders.createReplenishmentDraft,
     { itemIds: options.itemIds, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
   return result;
 };
 
@@ -2412,7 +2236,7 @@ export const receivePurchaseOrder = async (
   const result = await rpcMutation<{
     receiptId: string;
     orderStatus: PurchaseOrderStatus;
-  }>(rpcApi.purchaseOrders.receivePurchaseOrder, {
+  }>(api.purchaseOrders.receivePurchaseOrder, {
     id: orderId,
     receiptId,
     items: items.map((item, index) => ({
@@ -2422,32 +2246,16 @@ export const receivePurchaseOrder = async (
     notes,
     clientMutationId: options.clientMutationId ?? createClientMutationId(),
   });
-  invalidateRpc([
-    ...PURCHASE_ORDER_RPC_QUERIES,
-    ...INVENTORY_STOCK_RPC_QUERIES,
-  ]);
   return result ?? { receiptId, orderStatus: "partial" };
 };
 
 export const deletePurchaseOrder = async (id: string): Promise<void> => {
-  await rpcMutation(rpcApi.purchaseOrders.deletePurchaseOrder, {
+  await rpcMutation(api.purchaseOrders.deletePurchaseOrder, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  removeRpcPageRow("pageData.getProcurementPageData", "orders", id);
-  invalidateRpc(PURCHASE_ORDER_RPC_QUERIES);
 };
 
-// ============ PRODUCT COMPONENTS (BOM) ============
-
-const PRODUCT_LINK_RPC_QUERIES = [
-  "productComponents.listProductComponents",
-  "productSuppliers.listProductSuppliers",
-  "productSuppliers.listSupplierProducts",
-  "productBundles.listBundleComponents",
-  "catalog.listCatalogItems",
-  "pageData.getProductsServicesPageData",
-] as const;
 
 export const getProductComponents = async (
   productId: string,
@@ -2456,7 +2264,7 @@ export const getProductComponents = async (
   components: ProductInventoryComponent[];
   totalComponentCost: number;
 }> =>
-  rpcQuery(rpcApi.productComponents.listProductComponents, { productId });
+  rpcQuery(api.productComponents.listProductComponents, { productId });
 
 const saveProductComponents = async (
   productId: string,
@@ -2499,7 +2307,7 @@ export const addProductComponent = async (
     ? String(component.id)
     : createClientPublicId("CMP");
   const saved = await rpcMutation<ProductInventoryComponent>(
-    rpcApi.productComponents.upsertProductComponent,
+    api.productComponents.upsertProductComponent,
     {
       id: componentId,
       productId,
@@ -2511,7 +2319,6 @@ export const addProductComponent = async (
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc(PRODUCT_LINK_RPC_QUERIES);
   return saved;
 };
 
@@ -2520,12 +2327,11 @@ export const removeProductComponent = async (
   componentId: string,
 ): Promise<void> => {
   try {
-    await rpcMutation(rpcApi.productComponents.deleteProductComponent, {
+    await rpcMutation(api.productComponents.deleteProductComponent, {
       productId,
       componentId,
       clientMutationId: createClientMutationId(),
     });
-    invalidateRpc(PRODUCT_LINK_RPC_QUERIES);
   } catch (error) {
     console.error("Error removing product component:", error);
     throw error;
@@ -2535,7 +2341,7 @@ export const removeProductComponent = async (
 export const getProductSuppliers = async (
   productId: string,
 ): Promise<ProductSupplierLink[]> =>
-  rpcQuery<ProductSupplierLink[]>(rpcApi.productSuppliers.listProductSuppliers, {
+  rpcQuery<ProductSupplierLink[]>(api.productSuppliers.listProductSuppliers, {
     productId,
   });
 
@@ -2549,7 +2355,7 @@ export const saveProductSupplier = async (
     ? String(payload.id)
     : createClientPublicId("PSS");
   const saved = await rpcMutation<ProductSupplierLink>(
-    rpcApi.productSuppliers.upsertProductSupplier,
+    api.productSuppliers.upsertProductSupplier,
     {
       id: linkId,
       productId,
@@ -2563,7 +2369,6 @@ export const saveProductSupplier = async (
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc(PRODUCT_LINK_RPC_QUERIES);
   return saved;
 };
 
@@ -2571,18 +2376,17 @@ export const removeProductSupplier = async (
   productId: string,
   linkId: string,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.productSuppliers.deleteProductSupplier, {
+  await rpcMutation(api.productSuppliers.deleteProductSupplier, {
     productId,
     linkId,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(PRODUCT_LINK_RPC_QUERIES);
 };
 
 export const getBundleComponents = async (
   productId: string,
 ): Promise<ProductBundleComponent[]> =>
-  rpcQuery<ProductBundleComponent[]>(rpcApi.productBundles.listBundleComponents, {
+  rpcQuery<ProductBundleComponent[]>(api.productBundles.listBundleComponents, {
     productId,
   });
 
@@ -2596,7 +2400,7 @@ export const saveBundleComponent = async (
     ? String(payload.id)
     : createClientPublicId("PBC");
   const saved = await rpcMutation<ProductBundleComponent>(
-    rpcApi.productBundles.upsertBundleComponent,
+    api.productBundles.upsertBundleComponent,
     {
       id: componentId,
       productId,
@@ -2606,7 +2410,6 @@ export const saveBundleComponent = async (
       clientMutationId: createClientMutationId(),
     },
   );
-  invalidateRpc(PRODUCT_LINK_RPC_QUERIES);
   return saved;
 };
 
@@ -2614,26 +2417,20 @@ export const removeBundleComponent = async (
   productId: string,
   componentId: string,
 ): Promise<void> => {
-  await rpcMutation(rpcApi.productBundles.deleteBundleComponent, {
+  await rpcMutation(api.productBundles.deleteBundleComponent, {
     productId,
     componentId,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(PRODUCT_LINK_RPC_QUERIES);
 };
 
 const getSupplierProducts = async (
   supplierId: string,
 ): Promise<ProductSupplierLink[]> =>
-  rpcQuery<ProductSupplierLink[]>(rpcApi.productSuppliers.listSupplierProducts, {
+  rpcQuery<ProductSupplierLink[]>(api.productSuppliers.listSupplierProducts, {
     supplierId,
   });
 
-// ── Recurring expenses (templates that generate bills on demand) ─────────────
-const RECURRING_EXPENSE_RPC_QUERIES = [
-  "recurringExpenses.listRecurringExpenses",
-  "reminders.listReminders",
-] as const;
 
 export interface RecurringExpenseRecord {
   id: string;
@@ -2658,32 +2455,26 @@ export const saveRecurringExpense = async (payload: {
 }): Promise<RecurringExpenseRecord> => {
   const id = payload.id ?? createClientPublicId("REX");
   const saved = await rpcMutation<RecurringExpenseRecord>(
-    rpcApi.recurringExpenses.upsertRecurringExpense,
+    api.recurringExpenses.upsertRecurringExpense,
     { ...payload, id, clientMutationId: createClientMutationId() },
   );
-  invalidateRpc([...RECURRING_EXPENSE_RPC_QUERIES]);
   return saved;
 };
 
 export const deleteRecurringExpense = async (id: string): Promise<void> => {
-  await rpcMutation(rpcApi.recurringExpenses.deleteRecurringExpense, {
+  await rpcMutation(api.recurringExpenses.deleteRecurringExpense, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc([...RECURRING_EXPENSE_RPC_QUERIES]);
 };
 
 export const generateRecurringExpenseBill = async (
   id: string,
 ): Promise<{ billId: string; generatedForDate: string }> => {
   const result = await rpcMutation<{ billId: string; generatedForDate: string }>(
-    rpcApi.recurringExpenses.generateRecurringExpenseBill,
+    api.recurringExpenses.generateRecurringExpenseBill,
     { id, billId: createClientPublicId("POR"), clientMutationId: createClientMutationId() },
   );
-  invalidateRpc([
-    ...RECURRING_EXPENSE_RPC_QUERIES,
-    ...PURCHASE_ORDER_RPC_QUERIES,
-  ]);
   return result ?? { billId: "", generatedForDate: "" };
 };
 
@@ -2715,35 +2506,27 @@ export type ImportResult = { imported: number; publicIds: string[] };
 
 /**
  * One import kind's preview (a read: writes nothing) and import (every row or
- * none; on refusal the RpcError's details carry the failing rows), which
- * refreshes the kind's queries and History.
+ * none; on refusal the RpcError's details carry the failing rows).
  */
-const importCalls = (preview: string, run: string, refreshed: readonly string[]) => ({
+const importCalls = (preview: RpcName, run: RpcName) => ({
   preview: (request: ImportRequest) => rpcQuery<ImportPreview>(preview, request),
-  run: async (request: ImportRequest) => {
-    const result = await rpcMutation<ImportResult>(run, { ...request, clientMutationId: createClientMutationId() });
-    invalidateRpc([...refreshed, "activity.list"]);
-    return result;
-  },
+  run: (request: ImportRequest) =>
+    rpcMutation<ImportResult>(run, { ...request, clientMutationId: createClientMutationId() }),
 });
 
 export const { preview: previewCustomerImport, run: importCustomers } = importCalls(
-  rpcApi.customers.getImportPreview,
-  rpcApi.customers.importCustomers,
-  CUSTOMER_RPC_QUERIES,
+  api.customers.getImportPreview,
+  api.customers.importCustomers,
 );
 export const { preview: previewSupplierImport, run: importSuppliers } = importCalls(
-  rpcApi.inventory.getSupplierImportPreview,
-  rpcApi.inventory.importSuppliers,
-  INVENTORY_SUPPLIER_RPC_QUERIES,
+  api.inventory.getSupplierImportPreview,
+  api.inventory.importSuppliers,
 );
 export const { preview: previewCatalogImport, run: importCatalogItems } = importCalls(
-  rpcApi.catalog.getImportPreview,
-  rpcApi.catalog.importCatalogItems,
-  CATALOG_RPC_QUERIES,
+  api.catalog.getImportPreview,
+  api.catalog.importCatalogItems,
 );
 export const { preview: previewOpeningStockImport, run: importOpeningStock } = importCalls(
-  rpcApi.inventory.getOpeningStockImportPreview,
-  rpcApi.inventory.importOpeningStock,
-  [...INVENTORY_ITEM_RPC_QUERIES, ...INVENTORY_STOCK_RPC_QUERIES],
+  api.inventory.getOpeningStockImportPreview,
+  api.inventory.importOpeningStock,
 );

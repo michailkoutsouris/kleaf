@@ -16,7 +16,7 @@ import type { AgentGrant } from "@/lib/agent-grants-storage";
 import type { KleafDesktop } from "@/lib/desktop";
 import { formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { api as rpc } from "@/lib/rpc-api";
+import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { cn } from "@/lib/utils";
 
@@ -40,10 +40,10 @@ function useNow(since: number | null) {
 }
 
 /** Each change an agent makes, as a toast that the notification history keeps once, whichever window shows it. */
-function useAgentActivityToasts(api: KleafDesktop) {
+function useAgentActivityToasts(bridge: KleafDesktop) {
   useEffect(
     () =>
-      api.onAgentActivity?.((activity) => {
+      bridge.onAgentActivity?.((activity) => {
         const { title, body } = agentActivityText(activity, t);
         toast({
           title,
@@ -53,24 +53,24 @@ function useAgentActivityToasts(api: KleafDesktop) {
           history: { source: "toast", dedupeKey: `agent:${activity.changes[0]?.id}` },
         });
       }),
-    [api],
+    [bridge],
   );
 }
 
-export const AgentConnectionIndicator = desktopOnly(function AgentConnectionIndicator({ api }: DesktopProps) {
+export const AgentConnectionIndicator = desktopOnly(function AgentConnectionIndicator({ api: bridge }: DesktopProps) {
   const navigate = useNavigate();
-  const { data: grants, dataUpdatedAt } = useRpcQuery<AgentGrant[]>(rpc.agentGrants.listGrants, {});
+  const { data: grants, dataUpdatedAt } = useRpcQuery<AgentGrant[]>(api.agentGrants.listGrants, {});
   const [on, setOn] = useState(false);
-  useAgentActivityToasts(api);
+  useAgentActivityToasts(bridge);
 
   // The connector's switch announces itself as a change to the grants list (desktop/main.ts), so this follows it.
   useEffect(() => {
     let current = true;
-    void api.localConnector().then((state) => current && setOn(state.on));
+    void bridge.localConnector().then((state) => current && setOn(state.on));
     return () => {
       current = false;
     };
-  }, [api, dataUpdatedAt]);
+  }, [bridge, dataUpdatedAt]);
 
   const latest = (grants ?? []).reduce<AgentGrant | undefined>(
     (last, grant) => (grant.lastUsedAt != null && (last?.lastUsedAt == null || grant.lastUsedAt > last.lastUsedAt) ? grant : last),

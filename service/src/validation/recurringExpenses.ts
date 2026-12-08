@@ -1,4 +1,5 @@
 import { idArg, optionalIdArg, mutationBase, money, calendarDate, shortText, longText, noArgs, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const upsert = z
   .object({
@@ -21,4 +22,4 @@ export const recurringExpensesSchemas = {
   "recurringExpenses.generateRecurringExpenseBill": z
     .object({ ...mutationBase, id: idArg, billId: shortText.optional() })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

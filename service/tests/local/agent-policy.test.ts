@@ -6,23 +6,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { describeArguments, isHidden, MODULE_AREAS, moneyArguments, operationPolicy, words } from "../../src/local/agent-policy";
+import { describeArguments, isHidden, moneyArguments, operationPolicy, words } from "../../src/local/agent-policy";
 import { runAgentTool } from "../../src/local/agent-tools";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { generateSampleBusiness } from "../../src/local/sample-business";
-import { AGENT_AREAS } from "../../src/local/schema";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { isRegisteredRpc, localRpcHandlers, MUTATION_NAMES } from "../../src/routes/registry";
 import { rpcSchemas } from "../../src/validation";
+import { AGENT_AREAS } from "../../../src/shared/agent-access";
+import { isWriteRpc, rpcEntry, RPC_CATALOGUE, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 
-const OPERATIONS = Object.keys(localRpcHandlers).sort();
+const OPERATIONS = [...RPC_NAMES].sort();
 const allowed = (kind: "read" | "change") => OPERATIONS.filter((name) => operationPolicy(name)?.kind === kind);
 
 describe("the operations an agent can reach", () => {
-  it("gives every registered module a place: a new module is refused until it has one", () => {
-    const modules = [...new Set(OPERATIONS.map((name) => name.split(".")[0]!))];
-    expect(modules.filter((module) => !(module in MODULE_AREAS))).toEqual([]);
-    // A module nobody listed has no policy, so the tools refuse it.
+  it("refuses a name the catalogue does not list", () => {
     expect(operationPolicy("somethingNew.listEverything")).toBeNull();
   });
 
@@ -30,12 +27,12 @@ describe("the operations an agent can reach", () => {
     expect(allowed("change").filter((name) => /delete|remove|import|reverse|avatar|grant|issue|invoice|credit|fiscal/i.test(name))).toEqual([]);
     expect(allowed("change").filter((name) => /^(settings|businessProfile|agentGrants|notifications)\./.test(name))).toEqual([]);
     expect(allowed("read").filter((name) => /^(agentGrants|files|notifications|pageData|entities)\./.test(name))).toEqual([]);
-    // Reading and changing are told apart by the registry's own list of mutations.
-    expect(allowed("read").filter((name) => MUTATION_NAMES.has(name))).toEqual([]);
+    // Reading and changing are told apart by the catalogue's own kind.
+    expect(allowed("read").filter((name) => isWriteRpc(name))).toEqual([]);
   });
 
   it("names its areas as the grant stores them", () => {
-    expect([...new Set(Object.values(MODULE_AREAS).filter(Boolean))].sort()).toEqual([...AGENT_AREAS].sort());
+    expect([...new Set(Object.values(RPC_CATALOGUE).map((module) => module.area).filter(Boolean))].sort()).toEqual([...AGENT_AREAS].sort());
   });
 });
 
@@ -158,12 +155,12 @@ describe("over the sample business", () => {
     "serviceAppointments.upsertServiceAppointment": "serviceAppointments.listServiceAppointments",
     "vehicleSalesListings.upsertVehicleSalesListing": "vehicleSalesListings.listVehicleSalesListings",
   };
-  const getterOf = (operation: string) => operation.replace(".upsert", ".get");
+  const getterOf = (operation: string) => `${operation.split(".")[0]}.${rpcEntry(operation)?.entry.getter}`;
   const priced = allowed("change").filter((name) => {
-    const money = moneyArguments(rpcSchemas[name]!);
+    const money = moneyArguments(rpcSchemas[name as RpcName]);
     return !operationPolicy(name)!.moneyOnly && (money.own.length > 0 || money.inner);
   });
-  const keepable = (name: string) => !moneyArguments(rpcSchemas[name]!).inner && getterOf(name) !== name && isRegisteredRpc(getterOf(name));
+  const keepable = (name: string) => !moneyArguments(rpcSchemas[name as RpcName]).inner && Boolean(rpcEntry(name)?.entry.getter);
 
   it("has a kept save for exactly the ones listed", () => {
     expect(priced.filter(keepable)).toEqual(Object.keys(KEPT));
@@ -175,10 +172,10 @@ describe("over the sample business", () => {
     const get = (token: string) => tool(token, "read_records", getterOf(operation), { id });
     /** What an agent read, as far as the save takes it back. */
     const resend = (record: Record<string, unknown>, seesPrices: boolean) => {
-      const takes = Object.keys(describeArguments(rpcSchemas[operation]!, 0, seesPrices) as object).map((name) => name.replace(/\?$/, ""));
+      const takes = Object.keys(describeArguments(rpcSchemas[operation as RpcName], 0, seesPrices) as object).map((name) => name.replace(/\?$/, ""));
       return Object.fromEntries(Object.entries(record).filter(([name, value]) => takes.includes(name) && value != null && name !== "version"));
     };
-    const own = moneyArguments(rpcSchemas[operation]!).own;
+    const own = moneyArguments(rpcSchemas[operation as RpcName]).own;
     const price = (record: Record<string, unknown>, name: string) => record[name] ?? record[words(name)];
     // The sample's customers and suppliers have no credit limit: give this one a limit to lose.
     if (own.includes("creditLimit")) {

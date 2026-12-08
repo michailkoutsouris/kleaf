@@ -16,6 +16,7 @@ import {
 } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
 const upsertPersonnel = z
   .object({
@@ -85,10 +86,10 @@ const upsertPersonnel = z
   })
   .passthrough();
 
-export const personnelSchemas: Record<string, z.ZodTypeAny> = {
+export const personnelSchemas = {
   "personnel.listPersonnel": noArgs,
   "personnel.upsertPersonnel": upsertPersonnel,
   "personnel.deletePersonnel": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

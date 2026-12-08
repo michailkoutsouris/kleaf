@@ -61,8 +61,11 @@ Read before you change anything:
   shadcn-style primitives in `src/components/ui`.
 - **Handlers:** `service/src/routes/*`, one module each, run only inside the
   local service (`service/src/local/`; the `service/` folder name is historical).
-  Business calls are `<module>.<function>` RPCs; the fail-closed registry is
-  `service/src/routes/registry.ts` and the zod schemas live in `service/src/validation`.
+  Business calls are `<module>.<function>` RPCs, each declared once in the RPC
+  catalogue `src/shared/rpc-catalogue.ts` (read/write kind, change kind, agent
+  area/money/getter); `service/src/routes/registry.ts` binds a handler and
+  `service/src/validation` a zod schema to every catalogue name (both typed by
+  `RpcName`, so a missing or extra one does not compile).
 - **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
   ORM's SQLite dialect: the tables are `service/src/local/schema.ts`, the
   migrations `service/drizzle-local/` (see "Local service" below).
@@ -72,8 +75,9 @@ Read before you change anything:
 - **Client data layer:** TanStack Query only. Reads use `useRpcQuery`
   (`src/lib/rpc-hooks.ts`); writes are awaited RPCs through the domain functions
   in `src/lib/storage.ts` / `*-storage.ts`.
-- **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`);
-  `src/lib/rpc-api.ts` is a Proxy whose `api.<module>.<fn>` yields the dotted RPC name.
+- **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`, typed by
+  `RpcName`); `src/lib/rpc-api.ts` builds `api.<module>.<fn>` (the dotted RPC
+  name) from the catalogue. `api` is the one name for it: no `rpcApi`/`rpc` aliases.
 - **Translations:** `t()` from `src/lib/i18n.ts`, with one file per language in
   `src/lib/translations/` (`el`, `en`, `de`, `fr`, `es`, `it`) keyed by the English
   source text. User-facing strings always go through `t()`. **Any change that adds
@@ -228,10 +232,12 @@ later browser view are thin adapters over it. Its interface is
   the slot. A secret that does not open the slot is `WRONG_KEYRING_SECRET`.
 - `dispatch(name, args, changeSource)` runs one RPC as the one local owner.
   It refuses names missing from
-  `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
-  `MUTATION_NAMES` to tell reads from mutations: handlers get `db` (a read
-  connection that refuses writes) and `pool` (write transactions, mutations
-  only). `changeSource` is `"desktop"` or `"mcp:<agent name>"`;
+  the catalogue, validates `args` with `rpcSchemas`, and takes read or write
+  from the catalogue's `kind`: handlers get `db` (a read
+  connection that refuses writes) and `pool` (write transactions, writes
+  only). `changeSource` is `"desktop"` or `"mcp:<agent name>"`
+  (`src/shared/agent-access.ts` builds and parses it: `agentChangeSource`,
+  `changeSourceAgent`; nothing else slices the prefix);
   History records it in place of a user. Every surface, the MCP bridge
   included, reaches handlers only through `dispatch`:
   `service/tests/dispatch-only.test.ts` fails when a module outside `routes/`
@@ -240,12 +246,15 @@ later browser view are thin adapters over it. Its interface is
   the open business file and returns `{ grantId, changeSource }`, the change
   source being `"mcp:<agent name>"`; a missing, unknown or revoked token is
   `AGENT_GRANT_REFUSED` (see "Agent access" below).
-- `onChange(listener)` announces `{ rpc, changeSource }` after every RPC that
-  committed a change (also when the handler threw after committing). The
-  desktop shell forwards it to every window, which invalidates its RPC
-  queries; nothing polls. A `notifications.*` write refreshes only the
-  notification center's two reads (`src/lib/query-client.ts`), and it does not
-  count as a change for the automatic backup.
+- `onChange(listener)` announces `{ kind, changeSource }` after every RPC that
+  committed a change (also when the handler threw after committing); `kind` is
+  the catalogue's `ChangeKind`: `records`, `notifications` (the module's
+  `change`), or `agents` (an agent attached, called or left, or the connector
+  turned). The desktop shell forwards it to every window; nothing polls.
+  **The one refresh rule** (`refreshAfterChange` in `src/lib/query-client.ts`):
+  `records` refreshes every read, `notifications` only the notification
+  center, `agents` only the grants list. A notification write does not count
+  as a change for the automatic backup.
 - Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`, `BUSINESS_FILE_TOO_OLD`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
@@ -334,8 +343,7 @@ none while a live record uses one (`IMPORTS` in `src/local/reverse.ts`). Undoing
 opening stock removes its movements (never a compensating adjustment), deletes
 the items it created and puts existing items' stock back, refused while another
 live movement touches one of its items. Tests: `service/tests/local/*-import.test.ts`,
-`src/lib/import-file.test.ts`, `src/components/import/ImportDialog.test.tsx`,
-`src/lib/imports-routing.test.ts`.
+`src/lib/import-file.test.ts`, `src/components/import/ImportDialog.test.tsx`.
 
 There is no sign-in, no organization switch and no roles: every surface is
 the fixed local owner. The business profile (the optional issuer details on
@@ -424,9 +432,8 @@ adjustment movement per changed item, replay nothing for a repeated client
 mutation id or count id (`id`), refuse tracked items and take the counted
 item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
-90 days. Tests: `service/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
-`src/lib/tracking-routing.test.ts`, the tracked-sale case in
-`src/lib/sales-invoicing-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
+90 days. Tests: `service/tests/local/tracking.test.ts`, `stock-counts.test.ts` and
+`desktop/e2e/tracking.spec.ts`.
 
 Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
 business file with their receipts, replenishment drafts
@@ -456,7 +463,7 @@ on by the cadence in one write transaction (a repeated client mutation id
 replays it), with a History entry for each. The window opens the recurring
 expenses card when one is due and marks it. Tests:
 `service/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
-header-only cases in `purchase-orders.test.ts`, `src/lib/expenses-routing.test.ts`
+header-only cases in `purchase-orders.test.ts`
 and `desktop/e2e/expenses.spec.ts`.
 
 **Customer sales and receivables** (`routes/customerSales.ts`,
@@ -507,8 +514,7 @@ customer" group is `DocumentActions` with one `quoteDocument`
 quote's language, else the interface's, with the quote's number, business
 profile, customer, lines, totals, validity, the draft's subject and body; see
 "Printed documents" below). Nothing is sent. Tests:
-`service/tests/local/quotes.test.ts`, `src/lib/quotes-routing.test.ts`,
-`src/lib/quote-document.test.ts`, `src/components/documents/quote-pdf.test.tsx`
+`service/tests/local/quotes.test.ts`, `src/lib/quote-document.test.ts`, `src/components/documents/quote-pdf.test.tsx`
 and the quote case in `desktop/e2e/offline.spec.ts`.
 
 **Printed documents** (`src/components/documents/`). Every document the
@@ -557,8 +563,7 @@ date): `INV-00042`, or `INV-2026-00042`. Titles are the business file's
 `updateCountrySettings`; a file from before setup asked takes Other's) in
 the document's language, else English: no handler or template carries a
 title. Tests: `service/tests/local/document-series.test.ts`,
-`business-documents.test.ts`, `src/lib/document-series-routing.test.ts`,
-`src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
+`business-documents.test.ts`, `src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
 
 **Non-fiscal documents** (spec stories 70-72). The business file's
 `documentValidity` setting alone decides what a document says about its
@@ -579,8 +584,7 @@ one bilingual, "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / 
 neutral one in the document's language, else English: on top of every page of
 every printed sheet, in the PDF, the preview and the printout. Tests: `service/tests/local/non-fiscal-documents.test.ts`,
 `src/components/documents/document-notice.test.tsx`, the preset cases in
-`invoice-no-fiscal-marks.test.tsx`, `src/lib/document-series-routing.test.ts`,
-`src/components/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
+`invoice-no-fiscal-marks.test.tsx`, `src/components/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
 case in `desktop/e2e/offline.spec.ts`.
 
 **Invoices and credit notes** (`routes/invoices.ts`, INV-, spec stories 76-79,
@@ -622,8 +626,7 @@ and hold to issue; the issued document shows as a `DocumentSheet`. Nothing is
 emailed: the Invoicing page's Save PDF, Email draft (a draft naming the
 document, `invoiceEmailDraft`, in its language) and Print are
 `useDocumentActions` on `invoiceDocument` (see "Printed documents"). Tests:
-`service/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
-`src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
+`service/tests/local/invoices.test.ts`, `src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
 `desktop/e2e/offline.spec.ts`.
 
 **Recorded fiscal documents** (`routes/fiscalDocuments.ts`, FDC-, spec stories
@@ -648,7 +651,6 @@ reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocu
 Invoicing page saves and emails, and Print shows the same document on the
 print sheet (`DocumentSheet`). Tests:
 `service/tests/local/fiscal-documents.test.ts`,
-`src/lib/fiscal-documents-routing.test.ts`,
 `src/components/fiscal-documents/FiscalDocumentsDialog.test.tsx`,
 `src/components/invoicing/invoice-no-fiscal-marks.test.tsx` and
 `desktop/e2e/fiscal-documents.spec.ts`.
@@ -713,7 +715,7 @@ processed emails, booking documents) are not in the business file, so a
 deletion touches only the booking; the myDATA submission flags and their
 delete guard went with them. Bookings are in History and undo there. Tests:
 `service/tests/local/bookings.test.ts`, the booking case in `calendar.test.ts`,
-`src/lib/bookings-routing.test.ts`, `src/components/bookings/BookingDialog.test.tsx`
+`src/components/bookings/BookingDialog.test.tsx`
 and `desktop/e2e/bookings.spec.ts`.
 
 **The dashboard and Needs attention** (`routes/dashboard.ts`,
@@ -785,8 +787,7 @@ the bell's count shows what is new, no toast does. The window shows the
 history in the notification center (`components/notifications/
 NotificationCenter.tsx`, opened by the bell; see `DESIGN.md`, "The shell").
 Tests: `service/tests/local/notifications.test.ts`, the notification case in
-`upgrades.test.ts`, `src/lib/notifications-routing.test.ts`,
-`src/lib/query-client.test.ts`,
+`upgrades.test.ts`, `src/lib/query-client.test.ts`,
 `src/components/notifications/NotificationCenter.test.tsx` and
 `desktop/e2e/notifications.spec.ts` (a toast survives lock and restart; an
 action, Mark all read and Clear all; the sample business's overdue sale is
@@ -845,7 +846,7 @@ vehicle's), and the appointment moves to in progress. Repeating it returns that
 order. The confirmation for the customer is a letter built in the window
 (`src/lib/appointment-confirmation.ts`) with `DocumentActions` (see "Printed
 documents"). Nothing is emailed. Tests:
-`service/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
+`service/tests/local/appointments.test.ts`
 and the confirmation case in `desktop/e2e/offline.spec.ts`.
 
 **Vehicles, repair orders and the vehicle check-in log** (`routes/vehicles.ts`,
@@ -874,8 +875,8 @@ completing the order or closing the rental closes it; walk-ins are added, closed
 order's edit puts its lines back (`SNAPSHOT_LINES` in `src/local/reverse.ts`);
 undoing its creation takes its automatic check-in entry with it; a completed
 or invoiced order is not undone. Tests: `service/tests/local/vehicles.test.ts`,
-`repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`,
-`src/lib/workshop-routing.test.ts` and `desktop/e2e/vehicles.spec.ts`.
+`repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`
+and `desktop/e2e/vehicles.spec.ts`.
 
 **Rental agreements and vehicle sales listings** (`routes/rentalAgreements.ts`,
 `routes/vehicleSalesListings.ts`; RNT-, VSL-; groundwork for spec story 107)
@@ -904,7 +905,7 @@ until the rental is completed or the listing sold; undoing a rental's creation
 takes its check-in entry with it. The Vehicles calendar shows a rental from
 pickup to return and a listing's acquired, listed and sold dates. Tests:
 `service/tests/local/listings-rentals.test.ts`, the rental and listing case in
-`calendar.test.ts`, `src/lib/rentals-routing.test.ts` and
+`calendar.test.ts` and
 `desktop/e2e/rentals-listings.spec.ts`.
 
 **Agent access** (spec stories 125-137, ADR-0005). An AI agent the person runs
@@ -920,8 +921,8 @@ anything in the product itself:
   agent's read writes nothing to the business file), and with `connected`,
   whether a bridge holding that grant's token is attached to the connector
   this moment (`agentConnected` in `service.ts` counts them by token hash and
-  announces `agentGrants.listGrants` when one attaches or leaves; the window
-  then refetches that one query). Grants are access settings, not in History.
+  announces an `agents` change when one attaches or leaves; the window
+  then refetches the grants list). Grants are access settings, not in History.
   The top bar's `AgentConnectionIndicator` (`src/components/agents/`), a
   ghost label with a status light right of the search, reads that list and
   the connector's switch: "MCP off" (grey), "MCP ready" (amber, listening
@@ -1044,8 +1045,10 @@ the app, and the dashboard and module pages show it).
    which reads SQLite's unique and foreign-key violations as `23505` and
    `23503`. Dates of today and periods go through `businessToday(session)` and
    friends.
-3. Register its handlers in `localRpcHandlers` in `routes/registry.ts`, its
-   mutations in `MUTATION_NAMES` and its argument schemas in `src/validation`.
+3. Declare each RPC in `src/shared/rpc-catalogue.ts` (kind, and its agent
+   area/`agent: false`/`money`/`getter`), then spread the module's handler
+   table (`satisfies RpcTable<RpcHandler>`) into `localRpcHandlers` in
+   `routes/registry.ts` and its schema table into `src/validation/index.ts`.
 4. Test it in `service/tests/local/*.test.ts`, each on a fresh business file
    (`tests/local/helpers.ts`; `inspect()` gives raw-SQL access, and
    `{ writable: true }` seeds rows directly).
@@ -1434,8 +1437,11 @@ The client trusts the server. A correct flow:
   `useMemo` over `data ?? []`. Map load state from `isPending`; "resolved once" is
   `data !== undefined`.
 - **Writes:** call the domain function in `storage.ts`/`*-storage.ts`, which does
-  `await rpcMutation(rpcApi.<module>.<fn>, { ...args, clientMutationId:
-  createClientMutationId() })` then `invalidateRpc([...affected query names])`.
+  `await rpcMutation(api.<module>.<fn>, { ...args, clientMutationId:
+  createClientMutationId() })`. **Nothing after it refreshes by hand**: every
+  committed write refreshes every read by the one refresh rule (the desktop
+  shell's change push; in the web dev build `rpcMutation` applies the same
+  rule itself). No per-write query lists, no cache priming from the reply.
   **Always a fresh random `clientMutationId` per submit**, never a deterministic
   one (deterministic ids replay stale server receipts). Await the result; surface
   errors via toast. Client-generated publicIds (e.g. `createClientPublicId("CUS")`)
@@ -1527,8 +1533,7 @@ and the exports never add two currencies together. `getReportSchema` and
 `saved_reports`) are disposable config: idempotent CRUD with soft delete but no
 History entries. PDF and CSV exports go through the native save dialog. Tests:
 `service/tests/local/reports.test.ts`, the report case in
-`currency-never-mixed.test.ts`, `src/lib/reports-routing.test.ts`,
-`src/pages/services/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
+`currency-never-mixed.test.ts`, `src/pages/services/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
 The Sales page's component file is confusingly named `ReportsService.tsx`.
 
 ## Shared code (`src/shared`)
@@ -1609,7 +1614,7 @@ from zero), and returns the snapshot a line stores. Document totals are sums of
 rounded lines. The owner-facing description is `docs/taxes.md`. The catalog
 dialog still saves `vatRate` (the group's tax on a net of 100) for the
 documents #45 moves onto the engine. Tests: `service/tests/local/taxes.test.ts`,
-`src/lib/taxes-routing.test.ts`, `src/components/settings/TaxSettingsCard.test.tsx`.
+`src/components/settings/TaxSettingsCard.test.tsx`.
 
 New customers and suppliers start in the business country, and a phone typed
 without its country code is read as one of its numbers (`businessCountryAlpha3`
@@ -1678,11 +1683,11 @@ CI installs with `--frozen-lockfile`.
   and `bun run test:local` pass too; for desktop changes `bun run
   typecheck:desktop` and `bun run test:desktop`.
   Run the full frontend suite with no dev server running.
-- Add or update tests for every meaningful behaviour change (correct RPC name +
-  args, fresh clientMutationId, `invalidateRpc` covers the affected queries,
-  optimistic rollback where used, server idempotency, no unintended side
-  effects). Domain write functions have thin `*-routing.test.ts` contract
-  tests; follow that shape.
+- Add or update tests for every meaningful behaviour change (what the user
+  sees after a save, optimistic rollback where used, server idempotency, no
+  unintended side effects). The refresh rule has its own tests
+  (`src/lib/query-client.test.ts`, `src/lib/rpc-hooks.test.tsx`); don't pin a
+  domain function's RPC name or refresh list in a mock-only test.
 - Every commit carries a DCO sign-off (`git commit -s`); CI rejects pull
   requests with an unsigned commit.
 - Docs stay accurate; no overclaiming. Be honest about blockers and partial work.

@@ -5,23 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpcMutationMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/rpc-client", async () => {
-  const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
-  return {
-    rpcApi: api,
-    createClientMutationId: () => "cmid-test",
-    rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
-    rpcQuery: vi.fn(),
-  };
-});
-
-vi.mock("@/lib/query-client", () => ({
-  invalidateRpc: () => {},
-  invalidateAllRpc: () => {},
-  upsertRpcListRow: () => {},
-  removeRpcListRow: () => {},
-  upsertRpcPageRow: () => {},
-  removeRpcPageRow: () => {},
+vi.mock("@/lib/rpc-client", () => ({
+  createClientMutationId: () => "cmid-test",
+  rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
+  rpcQuery: vi.fn(),
 }));
 
 const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promise<unknown> }> = [

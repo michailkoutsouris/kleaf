@@ -4,8 +4,10 @@
 // them to every window (a toast, kept in the notification history) and, while no
 // kleaf window has the focus, to the operating system as a notification.
 import type { AgentActivity } from "../src/lib/activity-labels";
+import { changeSourceAgent } from "../src/shared/agent-access";
+import type { ChangeKind } from "../src/shared/rpc-catalogue";
 
-type Change = { rpc: string; changeSource: string };
+type Change = { kind: ChangeKind; changeSource: string };
 
 /** A History entry as activity.list gives it. */
 export type ActivityEntry = {
@@ -45,9 +47,9 @@ export function createAgentNotice({
     if (seen.size > 500) seen.clear();
     const byAgent = new Map<string, AgentActivity["changes"]>();
     for (const entry of [...listed].reverse()) {
-      if (!entry.changeSource?.startsWith("mcp:") || entry.createdAt < from || seen.has(entry.id)) continue;
+      const agent = changeSourceAgent(entry.changeSource);
+      if (!agent || entry.createdAt < from || seen.has(entry.id)) continue;
       seen.add(entry.id);
-      const agent = entry.changeSource.slice(4);
       const { id, action, entityType, entityLabel } = entry;
       byAgent.set(agent, [...(byAgent.get(agent) ?? []), { id, action, entityType, entityLabel }]);
     }
@@ -55,9 +57,9 @@ export function createAgentNotice({
   };
 
   return {
-    /** A change the local service announced. An agent's call announces the grants list too: that is no change to a record. */
+    /** A change the local service announced. Only an agent's change to records is told. */
     changed(change: Change) {
-      if (!change.changeSource?.startsWith("mcp:") || change.rpc === "agentGrants.listGrants") return;
+      if (change.kind !== "records" || !changeSourceAgent(change.changeSource)) return;
       const from = now() - LOOK_BACK_MS;
       since = since === null ? from : Math.min(since, from);
       timer ??= setTimeout(() => {

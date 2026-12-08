@@ -1,12 +1,7 @@
-import { invalidateRpc } from "@/lib/query-client";
-import {
-  createClientMutationId,
-  rpcApi,
-  rpcMutation,
-} from "@/lib/rpc-client";
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 import { saveSettingsChange } from "@/lib/settings-storage";
-import { APPOINTMENTS_RPC_QUERIES } from "@/lib/vehicles-storage";
+import { api } from "@/lib/rpc-api";
 
 // Canonical appointment boundary for appointment-only pages. The underlying
 // CRUD implementation remains shared with the established service appointment
@@ -29,5 +24,5 @@ export {
 export async function saveScheduleSettings(
   changes: Partial<ScheduleSettings> & { timeZone?: string },
 ): Promise<{ schedule: ScheduleSettings; timeZone: string; version: number }> {
-  return saveSettingsChange<{ schedule: ScheduleSettings; timeZone: string; version: number }>(rpcApi.settings.updateScheduleSettings, changes, APPOINTMENTS_RPC_QUERIES);
+  return saveSettingsChange<{ schedule: ScheduleSettings; timeZone: string; version: number }>(api.settings.updateScheduleSettings, changes);
 }

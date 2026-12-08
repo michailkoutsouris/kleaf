@@ -1,8 +1,9 @@
 // Argument schemas for service/src/routes/crm.ts (CRM-lite leads pipeline).
 import { calendarDate, dateString, idArg, mediumText, money, mutationBase, optionalIdArg, shortText, z } from "./common";
 import { LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS } from "../../../src/shared/vocabularies";
+import type { RpcTable } from "../routes/types";
 
-export const crmSchemas: Record<string, z.ZodTypeAny> = {
+export const crmSchemas = {
   "crm.listLeads": z.object({ stage: z.string().max(20).optional().nullable() }).passthrough(),
   "crm.listActivities": z.object({ leadId: idArg }).passthrough(),
   "crm.listDueFollowUps": z
@@ -43,4 +44,4 @@ export const crmSchemas: Record<string, z.ZodTypeAny> = {
     .passthrough(),
   "crm.convertLead": z.object({ ...mutationBase, id: idArg }).passthrough(),
   "crm.deleteLead": z.object({ ...mutationBase, id: idArg }).passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

@@ -11,6 +11,7 @@ import {
   optionalIdArg,
   z,
 } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const upsertRegisterClosure = z
   .object({
@@ -29,10 +30,10 @@ const upsertRegisterClosure = z
   })
   .passthrough();
 
-export const registerClosuresSchemas: Record<string, z.ZodTypeAny> = {
+export const registerClosuresSchemas = {
   "registerClosures.listRegisterClosures": noArgs,
   "registerClosures.upsertRegisterClosure": upsertRegisterClosure,
   "registerClosures.deleteRegisterClosure": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

@@ -1,6 +1,6 @@
 // The logos of the AI clients and model makers a person connects (Settings > Agents). They ship
 // with the app (src/assets/agent-icons, MIT, from lobe-icons): nothing is fetched. A grant keeps
-// its logo's key (service/src/local/schema.ts AGENT_ICONS); a grant without one shows the logo its
+// its logo's key (AGENT_ICONS, src/shared/agent-access.ts); a grant without one shows the logo its
 // name suggests, else the generic robot.
 import claude from "@/assets/agent-icons/claude.svg";
 import copilot from "@/assets/agent-icons/copilot.svg";
@@ -18,6 +18,7 @@ import windsurf from "@/assets/agent-icons/windsurf.svg";
 import { RobotIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { AGENT_ICONS, type AgentIconKey } from "@/shared/agent-access";
 
 /** Each logo's brand name; `mono` logos are one colour and take the text colour, so they read in both themes. */
 const LOGOS = {
@@ -34,10 +35,10 @@ const LOGOS = {
   meta: { name: "Meta Llama", src: meta },
   ollama: { name: "Ollama", src: ollama, mono: true },
   lmstudio: { name: "LM Studio", src: lmstudio, mono: true },
-} satisfies Record<string, { name: string; src: string; mono?: boolean }>;
+} satisfies Record<Exclude<AgentIconKey, "other">, { name: string; src: string; mono?: boolean }>;
 
-export type AgentIconKey = keyof typeof LOGOS | "other";
-export const AGENT_ICON_KEYS = [...(Object.keys(LOGOS) as Array<keyof typeof LOGOS>), "other"] as AgentIconKey[];
+export type { AgentIconKey };
+export const AGENT_ICON_KEYS = AGENT_ICONS;
 
 export const agentIconName = (icon: AgentIconKey) => (icon === "other" ? t("Other") : LOGOS[icon].name);
 

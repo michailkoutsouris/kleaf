@@ -1,11 +1,12 @@
 // Client data layer for the accountant export: one read (rpcQuery) of a
 // period's journals, which the window writes into CSV files
 // (src/lib/accountant-export.ts). Nothing is sent anywhere.
-import { rpcApi, rpcQuery } from "@/lib/rpc-client";
+import { rpcQuery } from "@/lib/rpc-client";
 
 import type { TaxKind, Wording } from "@/shared/tax-engine";
 
 import type { FiscalDocumentChannel } from "./fiscal-documents-storage";
+import { api } from "@/lib/rpc-api";
 
 /**
  * One column of the tax breakdown: a tax code at its rate, or, for a line from
@@ -86,5 +87,5 @@ export interface AccountantExport {
 }
 
 export async function getAccountantExport(from: string, to: string): Promise<AccountantExport> {
-  return rpcQuery<AccountantExport>(rpcApi.accountant.getExport, { from, to });
+  return rpcQuery<AccountantExport>(api.accountant.getExport, { from, to });
 }

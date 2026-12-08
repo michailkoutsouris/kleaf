@@ -21,7 +21,7 @@ import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine, type TaxedLine } from "./settings";
 import { addSaleToCustomer } from "./customerSales";
-import type { LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
 import { getActive, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
@@ -340,18 +340,11 @@ const closeRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
   });
 };
 
-export const rentalAgreementHandlers: Record<string, RpcHandler> = {
+export const rentalAgreementHandlers = {
   "rentalAgreements.listRentalAgreements": listRentalAgreements,
   "rentalAgreements.getRentalAgreement": getRentalAgreement,
   "rentalAgreements.upsertRentalAgreement": upsertRentalAgreement,
   "rentalAgreements.deleteRentalAgreement": deleteRentalAgreement,
   "rentalAgreements.updateRentalAgreementStatus": updateRentalAgreementStatus,
   "rentalAgreements.closeRentalAgreement": closeRentalAgreement,
-};
-
-export const rentalAgreementMutations = [
-  "rentalAgreements.upsertRentalAgreement",
-  "rentalAgreements.deleteRentalAgreement",
-  "rentalAgreements.updateRentalAgreementStatus",
-  "rentalAgreements.closeRentalAgreement",
-];
+} satisfies RpcTable<RpcHandler>;

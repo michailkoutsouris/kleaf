@@ -7,7 +7,7 @@ import { freshBusinessFile } from "./helpers";
 const saveCustomer = (fullName: string) => ({ fullName, country: "GR", clientMutationId: crypto.randomUUID() });
 
 describe("change events", () => {
-  it("announces a committed change once, after the commit, with its RPC and change source", async () => {
+  it("announces a committed change once, after the commit, with its kind and change source", async () => {
     const { service } = await freshBusinessFile();
     const seen: Array<{ change: unknown; customers: unknown }> = [];
     service.onChange((change) => {
@@ -18,7 +18,7 @@ describe("change events", () => {
     await service.dispatch("customers.upsertCustomer", saveCustomer("Announced Customer"), "mcp:Test agent");
 
     expect(seen).toHaveLength(1);
-    expect(seen[0].change).toEqual({ rpc: "customers.upsertCustomer", changeSource: "mcp:Test agent" });
+    expect(seen[0].change).toEqual({ kind: "records", changeSource: "mcp:Test agent" });
     expect(await seen[0].customers).toEqual([expect.objectContaining({ fullName: "Announced Customer" })]);
   });
 

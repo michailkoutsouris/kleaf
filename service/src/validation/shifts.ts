@@ -1,9 +1,10 @@
 // Argument schemas for service/src/routes/shifts.ts (personnel hours capture).
 import { clockTime, dateString, idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const hhmm = clockTime;
 
-export const shiftsSchemas: Record<string, z.ZodTypeAny> = {
+export const shiftsSchemas = {
   "shifts.listShifts": z
     .object({ from: dateString, to: dateString, personnelId: optionalIdArg })
     .passthrough(),
@@ -20,4 +21,4 @@ export const shiftsSchemas: Record<string, z.ZodTypeAny> = {
     })
     .passthrough(),
   "shifts.deleteShift": z.object({ ...mutationBase, id: idArg }).passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

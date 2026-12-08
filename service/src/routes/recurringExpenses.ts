@@ -15,7 +15,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { inventorySuppliers, purchaseOrders, recurringExpenses, roundTo } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
@@ -161,15 +161,9 @@ const generateRecurringExpenseBill: RpcHandler = async ({ session, args, pool })
   );
 };
 
-export const recurringExpenseHandlers: Record<string, RpcHandler> = {
+export const recurringExpenseHandlers = {
   "recurringExpenses.listRecurringExpenses": listRecurringExpenses,
   "recurringExpenses.upsertRecurringExpense": upsertRecurringExpense,
   "recurringExpenses.deleteRecurringExpense": deleteRecurringExpense,
   "recurringExpenses.generateRecurringExpenseBill": generateRecurringExpenseBill,
-};
-
-export const recurringExpenseMutations = [
-  "recurringExpenses.upsertRecurringExpense",
-  "recurringExpenses.deleteRecurringExpense",
-  "recurringExpenses.generateRecurringExpenseBill",
-];
+} satisfies RpcTable<RpcHandler>;

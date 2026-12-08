@@ -1,8 +1,8 @@
 // Client data layer for customer price lists (tiered pricing). Reads go
 // through useRpcQuery(api.priceLists.listPriceLists / getResolvedPrices);
 // writes are awaited RPC mutations (fresh clientMutationId + invalidate).
-import { createClientMutationId, rpcApi, rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { api } from "@/lib/rpc-api";
 
 export interface PriceListTier {
   id?: string; // PLI-
@@ -61,25 +61,21 @@ export interface CreditStatus {
   available: number | null;
 }
 
-// A list's tax setting decides what its resolved prices include.
-const PRICE_LIST_QUERIES = [rpcApi.priceLists.listPriceLists, rpcApi.priceLists.getResolvedPrices];
 
 export async function savePriceList({ version, ...input }: PriceListSavePayload): Promise<PriceListRecord> {
-  const saved = await rpcMutation<PriceListRecord>(rpcApi.priceLists.upsertPriceList, {
+  const saved = await rpcMutation<PriceListRecord>(api.priceLists.upsertPriceList, {
     ...input,
     ...(version != null ? { expectedVersion: version } : {}),
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(PRICE_LIST_QUERIES);
   return saved;
 }
 
 export async function deletePriceList(id: string): Promise<void> {
-  await rpcMutation(rpcApi.priceLists.deletePriceList, {
+  await rpcMutation(api.priceLists.deletePriceList, {
     id,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(PRICE_LIST_QUERIES);
 }
 
 /** One-shot price resolution for dialog lines (imperative — called on
@@ -88,7 +84,7 @@ export async function getResolvedPrices(
   customerId: string | undefined,
   lines: Array<{ catalogItemId: string; quantity: number }>,
 ): Promise<ResolvedPricesResult> {
-  return rpcQuery<ResolvedPricesResult>(rpcApi.priceLists.getResolvedPrices, {
+  return rpcQuery<ResolvedPricesResult>(api.priceLists.getResolvedPrices, {
     customerId: customerId || undefined,
     lines,
   });
@@ -96,5 +92,5 @@ export async function getResolvedPrices(
 
 /** Soft credit check for the sale dialog (warn-only). */
 export async function getCreditStatus(customerId: string): Promise<CreditStatus> {
-  return rpcQuery<CreditStatus>(rpcApi.customers.getCreditStatus, { customerId });
+  return rpcQuery<CreditStatus>(api.customers.getCreditStatus, { customerId });
 }

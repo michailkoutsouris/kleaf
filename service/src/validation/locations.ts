@@ -10,6 +10,7 @@ import {
   shortText,
   z,
 } from "./common";
+import type { RpcTable } from "../routes/types";
 
 const upsertLocation = z
   .object({
@@ -33,11 +34,11 @@ const upsertLocation = z
   })
   .passthrough();
 
-export const locationsSchemas: Record<string, z.ZodTypeAny> = {
+export const locationsSchemas = {
   "locations.listLocations": noArgs,
   "locations.getLocation": z.object({ id: idArg }).passthrough(),
   "locations.upsertLocation": upsertLocation,
   "locations.deleteLocation": z
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),
-};
+} satisfies RpcTable<z.ZodTypeAny>;

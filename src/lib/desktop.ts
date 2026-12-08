@@ -3,6 +3,7 @@
 // status and a JSON body, the body of an error being the RpcError's JSON.
 import type { AgentActivity } from "@/lib/activity-labels";
 import { t } from "@/lib/i18n";
+import type { ChangeKind } from "@/shared/rpc-catalogue";
 
 export type DesktopReply<T = unknown> = { status: number; body: T };
 export type DesktopError = { code?: string; message?: string };
@@ -136,8 +137,8 @@ export type KleafDesktop = {
   onUpdateState(callback: (state: UpdateState) => void): () => void;
   /** Another window unlocked the business file. */
   onStateChanged(callback: () => void): () => void;
-  /** Records changed: a save in any window, or by an agent; `rpc` names the call that committed. */
-  onChanged(callback: (change?: { rpc: string; changeSource: string }) => void): () => void;
+  /** Something changed: a save in any window, or by an agent; `kind` says what (src/shared/rpc-catalogue.ts). */
+  onChanged(callback: (change?: { kind: ChangeKind; changeSource: string }) => void): () => void;
   /** Changes an agent made through the local connector, grouped by agent (desktop/agent-notice.ts). */
   onAgentActivity?(callback: (activity: AgentActivity) => void): () => void;
 };

@@ -1,4 +1,7 @@
-import { localRpcHandlers, MUTATION_NAMES } from "../src/routes/registry";
+import { localRpcHandlers } from "../src/routes/registry";
+import { isWriteRpc, RPC_NAMES } from "../../src/shared/rpc-catalogue";
+
+const MUTATION_NAMES = RPC_NAMES.filter(isWriteRpc);
 
 // Every mutation handler goes through the fail-closed executor
 // (runMutation in src/local/mutations.ts, or runImport, which calls it),
@@ -19,5 +22,5 @@ if (missing.length > 0) {
 }
 
 console.log(
-  `Mutation executor coverage passed (${MUTATION_NAMES.size} RPC mutations).`,
+  `Mutation executor coverage passed (${MUTATION_NAMES.length} RPC mutations).`,
 );

@@ -1,25 +1,12 @@
-// Business-file settings writes. Every settings RPC refreshes the same pages,
-// so a setting one page shows never goes stale after another page saves it.
-import { invalidateRpc } from "@/lib/query-client";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
+// Business-file settings writes.
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { api, type RpcName } from "@/lib/rpc-api";
 
-export const SETTINGS_RPC_QUERIES = [
-  "settings.getSettings",
-  "pageData.getDashboardPageData",
-  "pageData.getRegisterClosurePageData",
-] as const;
 
-/** One settings write with a fresh client mutation id; then every settings page refreshes, plus `alsoRefresh`. */
-export const saveSettingsChange = async <T = unknown>(
-  rpc: string,
-  args: object,
-  alsoRefresh: readonly string[] = [],
-): Promise<T> => {
-  const result = await rpcMutation<T>(rpc, { ...args, clientMutationId: createClientMutationId() });
-  invalidateRpc([...SETTINGS_RPC_QUERIES, ...alsoRefresh]);
-  return result;
-};
+/** One settings write with a fresh client mutation id. */
+export const saveSettingsChange = <T = unknown>(rpc: RpcName, args: object): Promise<T> =>
+  rpcMutation<T>(rpc, { ...args, clientMutationId: createClientMutationId() });
 
 /** Purchase orders at or over the threshold need approving; null turns approvals off. */
 export const saveProcurementSettings = (settings: { poApprovalThreshold: number | null }) =>
-  saveSettingsChange(rpcApi.settings.updateProcurementSettings, settings);
+  saveSettingsChange(api.settings.updateProcurementSettings, settings);

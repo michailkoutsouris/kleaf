@@ -26,7 +26,7 @@ import { createSale } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
@@ -377,18 +377,11 @@ const convertToSale: RpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const quoteHandlers: Record<string, RpcHandler> = {
+export const quoteHandlers = {
   "quotes.listQuotes": listQuotes,
   "quotes.getQuote": getQuoteHandler,
   "quotes.upsertQuote": upsertQuote,
   "quotes.updateQuoteStatus": updateQuoteStatus,
   "quotes.deleteQuote": deleteQuote,
   "quotes.convertToSale": convertToSale,
-};
-
-export const quoteMutations = [
-  "quotes.upsertQuote",
-  "quotes.updateQuoteStatus",
-  "quotes.deleteQuote",
-  "quotes.convertToSale",
-];
+} satisfies RpcTable<RpcHandler>;

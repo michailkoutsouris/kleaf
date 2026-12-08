@@ -3,8 +3,8 @@
 // delete a saved report) are the awaited RPC mutations below, following the
 // server-authoritative pattern (fresh clientMutationId per submit + invalidate).
 import { formatMoney, formatNumber } from "@/lib/formats";
-import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
-import { invalidateRpc } from "@/lib/query-client";
+import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { api } from "@/lib/rpc-api";
 
 export type ReportAgg = "sum" | "avg" | "min" | "max" | "count";
 export type ReportChartType = "bar" | "line" | "area" | "pie" | "table";
@@ -149,28 +149,24 @@ export function reportSummary(result: ReportResult, money: boolean, emptyCurrenc
   };
 }
 
-/** Query name(s) whose cache a saved-report write invalidates. */
-const SAVED_REPORT_QUERIES = [rpcApi.reports.listReports];
 
 export async function saveReport(input: {
   id?: string;
   name: string;
   config: ReportQuery;
 }): Promise<SavedReportRecord> {
-  const saved = await rpcMutation<SavedReportRecord>(rpcApi.reports.saveReport, {
+  const saved = await rpcMutation<SavedReportRecord>(api.reports.saveReport, {
     id: input.id,
     name: input.name,
     config: input.config,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SAVED_REPORT_QUERIES);
   return saved;
 }
 
 export async function deleteReport(publicId: string): Promise<void> {
-  await rpcMutation(rpcApi.reports.deleteReport, {
+  await rpcMutation(api.reports.deleteReport, {
     id: publicId,
     clientMutationId: createClientMutationId(),
   });
-  invalidateRpc(SAVED_REPORT_QUERIES);
 }

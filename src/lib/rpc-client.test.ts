@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RpcError, rpcApi, rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { RpcError, rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { api } from "@/lib/rpc-api";
 
 const fetchMock = vi.fn();
 
@@ -20,16 +21,16 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 describe("rpc-client transport", () => {
-  it("rpcApi yields dotted RPC names", () => {
-    expect(rpcApi.customers.listCustomers).toBe("customers.listCustomers");
-    expect(rpcApi.invoices.createRepairOrderInvoice).toBe(
+  it("api yields dotted RPC names", () => {
+    expect(api.customers.listCustomers).toBe("customers.listCustomers");
+    expect(api.invoices.createRepairOrderInvoice).toBe(
       "invoices.createRepairOrderInvoice",
     );
   });
 
   it("rpcQuery POSTs to /api/rpc/<name> and returns JSON", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([{ id: "CUS-1" }]));
-    const result = await rpcQuery(rpcApi.customers.listCustomers, { q: "x" });
+    const result = await rpcQuery(api.customers.listCustomers, { q: "x" });
     expect(result).toEqual([{ id: "CUS-1" }]);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/api\/rpc\/customers\.listCustomers$/);
@@ -40,13 +41,13 @@ describe("rpc-client transport", () => {
   it("rpcMutation saves with no network connection, because the business file is local", async () => {
     vi.stubGlobal("navigator", { ...navigator, onLine: false });
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "CUS-3" }, 200));
-    const result = await rpcMutation(rpcApi.customers.upsertCustomer, { fullName: "Offline" });
+    const result = await rpcMutation(api.customers.upsertCustomer, { fullName: "Offline" });
     expect(result).toEqual({ id: "CUS-3" });
   });
 
   it("rpcMutation posts args and returns the result", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "CUS-2" }, 200));
-    const result = await rpcMutation(rpcApi.customers.upsertCustomer, {
+    const result = await rpcMutation(api.customers.upsertCustomer, {
       fullName: "Jane",
     });
     expect(result).toEqual({ id: "CUS-2" });
@@ -58,13 +59,13 @@ describe("rpc-client transport", () => {
   it("surfaces server error messages on non-OK responses", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ code: "INTERNAL_ERROR", message: "Boom" }, 500));
     await expect(
-      rpcMutation(rpcApi.customers.upsertCustomer, {}),
+      rpcMutation(api.customers.upsertCustomer, {}),
     ).rejects.toThrow("Boom");
   });
 
   it("sends no organization or session header: there is no sign-in", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
-    await rpcQuery(rpcApi.customers.listCustomers, {});
+    await rpcQuery(api.customers.listCustomers, {});
     expect(Object.keys(fetchMock.mock.calls[0][1].headers)).toEqual(["Content-Type"]);
   });
 
@@ -79,7 +80,7 @@ describe("rpc-client transport", () => {
         { status: 409, headers: { "Content-Type": "application/json" } },
       ),
     );
-    const error = await rpcMutation(rpcApi.customers.upsertCustomer, {}).catch(
+    const error = await rpcMutation(api.customers.upsertCustomer, {}).catch(
       (caught) => caught,
     );
     expect(error).toBeInstanceOf(RpcError);
@@ -121,7 +122,7 @@ describe("rpc-client transport", () => {
     window.addEventListener("kleaf:version-conflict", listener, { once: true });
 
     await expect(
-      rpcMutation(rpcApi.customers.upsertCustomer, draft),
+      rpcMutation(api.customers.upsertCustomer, draft),
     ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
 
     expect(conflict?.detail).toMatchObject({

@@ -13,7 +13,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { personnel, type Person } from "../local/schema";
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 async function findByPublicId(
   db: Db,
@@ -226,13 +226,8 @@ const deletePersonnel: RpcHandler = async ({ pool, session, args }) => {
   });
 };
 
-export const personnelHandlers: Record<string, RpcHandler> = {
+export const personnelHandlers = {
   "personnel.listPersonnel": listPersonnel,
   "personnel.upsertPersonnel": upsertPersonnel,
   "personnel.deletePersonnel": deletePersonnel,
-};
-
-export const personnelMutations = [
-  "personnel.upsertPersonnel",
-  "personnel.deletePersonnel",
-];
+} satisfies RpcTable<RpcHandler>;

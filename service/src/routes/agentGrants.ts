@@ -12,7 +12,7 @@ import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { agentGrants } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 
 type GrantRow = typeof agentGrants.$inferSelect;
 
@@ -162,11 +162,9 @@ const revokeGrant: RpcHandler = async ({ pool, session, args }) =>
     },
   );
 
-export const agentGrantHandlers: Record<string, RpcHandler> = {
+export const agentGrantHandlers = {
   "agentGrants.listGrants": listGrants,
   "agentGrants.createGrant": createGrant,
   "agentGrants.updateGrant": updateGrant,
   "agentGrants.revokeGrant": revokeGrant,
-};
-
-export const agentGrantMutations = ["agentGrants.createGrant", "agentGrants.updateGrant", "agentGrants.revokeGrant"];
+} satisfies RpcTable<RpcHandler>;

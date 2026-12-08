@@ -1,8 +1,8 @@
-// Aggregated RPC argument schemas, keyed by the same `<module>.<function>`
-// names as routes/registry.ts. The dispatcher in index.ts parses args against
-// these before any handler runs; registry.ts asserts at init that every
-// registered handler has a schema (fail-closed, like the auth classification).
+// Every RPC's argument schema, keyed by its catalogue name like
+// routes/registry.ts: a name without a schema does not compile, so no handler
+// runs on unvalidated input. The service parses args against these first.
 import type { z } from "zod";
+import type { RpcName } from "../../../src/shared/rpc-catalogue";
 import { activitySchemas } from "./activity";
 import { agentGrantsSchemas } from "./agentGrants";
 import { bookingsSchemas } from "./bookings";
@@ -41,7 +41,7 @@ import { settingsSchemas } from "./settings";
 import { vehicleSalesListingsSchemas } from "./vehicleSalesListings";
 import { vehiclesSchemas } from "./vehicles";
 
-export const rpcSchemas: Record<string, z.ZodTypeAny> = {
+export const rpcSchemas: Record<RpcName, z.ZodTypeAny> = {
   ...activitySchemas,
   ...agentGrantsSchemas,
   ...bookingsSchemas,

@@ -6,7 +6,7 @@ import { analyzeReverse, applyReverse, isReversible } from "../local/reverse";
 import { runMutation } from "../local/mutations";
 import { activityLog } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler } from "./types";
+import type { LocalRpcHandler, RpcTable } from "./types";
 
 // activity.list — newest-first page of the History log.
 const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
@@ -73,8 +73,8 @@ const reverse: LocalRpcHandler = async ({ pool, session, args }) => {
   );
 };
 
-export const activityHandlers: Record<string, LocalRpcHandler> = {
+export const activityHandlers = {
   "activity.list": listActivity,
   "activity.reverseAnalyze": reverseAnalyze,
   "activity.reverse": reverse,
-};
+} satisfies RpcTable<LocalRpcHandler>;

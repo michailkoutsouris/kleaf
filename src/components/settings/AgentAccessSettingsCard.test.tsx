@@ -32,7 +32,6 @@ vi.mock("@/lib/agent-grants-storage", () => ({
   createAgentGrant: (...args: unknown[]) => createAgentGrantMock(...args),
   revokeAgentGrant: (...args: unknown[]) => revokeAgentGrantMock(...args),
   updateAgentGrant: (...args: unknown[]) => updateAgentGrantMock(...args),
-  AGENT_AREAS: ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"],
 }));
 
 // jsdom lacks the pointer-capture methods Radix Select calls.

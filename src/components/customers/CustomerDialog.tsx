@@ -26,9 +26,10 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { customerSchema, validateInput } from "@/lib/validation";
 import { MoneyInput } from "@/components/ui/money-input";
-import { rpcApi, rpcQuery } from "@/lib/rpc-client";
+import { rpcQuery } from "@/lib/rpc-client";
 import type { PriceListRecord } from "@/lib/price-lists-storage";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { api } from "@/lib/rpc-api";
 
 interface CustomerDialogProps {
   open: boolean;
@@ -81,7 +82,7 @@ const CustomerDialog = ({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void rpcQuery<PriceListRecord[]>(rpcApi.priceLists.listPriceLists, {})
+    void rpcQuery<PriceListRecord[]>(api.priceLists.listPriceLists, {})
       .then((lists) => {
         if (!cancelled) setPriceLists(lists ?? []);
       })

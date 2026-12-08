@@ -13,7 +13,7 @@ import { customerSales, registerClosures, type RegisterClosure as Closure } from
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency, settingsHandlers } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
+import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
 import { computeClosureWarnings, type ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 
@@ -318,14 +318,9 @@ const getRegisterClosurePageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   };
 };
 
-export const registerClosureHandlers: Record<string, RpcHandler> = {
+export const registerClosureHandlers = {
   "registerClosures.listRegisterClosures": listRegisterClosures,
   "registerClosures.upsertRegisterClosure": upsertRegisterClosure,
   "registerClosures.deleteRegisterClosure": deleteRegisterClosure,
   "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
-};
-
-export const registerClosureMutations = [
-  "registerClosures.upsertRegisterClosure",
-  "registerClosures.deleteRegisterClosure",
-];
+} satisfies RpcTable<RpcHandler>;
