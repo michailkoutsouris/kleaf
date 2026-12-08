@@ -26,6 +26,9 @@ export class RpcError extends Error {
   }
 }
 
+/** An RPC's arguments: any plain object (the service validates it). */
+export type RpcArgs = object;
+
 export type RpcRequestOptions = {
   signal?: AbortSignal;
 };
@@ -54,7 +57,7 @@ async function readErrorBody(response: Response): Promise<RpcErrorBody> {
 
 async function rpcCall<T>(
   name: RpcName,
-  args: Record<string, unknown> = {},
+  args: RpcArgs = {},
   options: RpcRequestOptions = {},
   mutation = false,
 ): Promise<T> {
@@ -80,7 +83,7 @@ async function rpcCall<T>(
     ) {
       window.dispatchEvent(
         new CustomEvent<RpcVersionConflictDetail>("kleaf:version-conflict", {
-          detail: { rpcName: name, draft: { ...args }, error: rpcError },
+          detail: { rpcName: name, draft: { ...args } as Record<string, unknown>, error: rpcError },
         }),
       );
     }
@@ -92,9 +95,9 @@ async function rpcCall<T>(
 }
 
 /** A read; its result is typed by the RPC's handler unless a type is given. */
-export function rpcQuery<N extends RpcName>(name: N, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<RpcResult<N>>;
-export function rpcQuery<T>(name: RpcName, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<T>;
-export async function rpcQuery(name: RpcName, args: Record<string, unknown> = {}, options: RpcRequestOptions = {}) {
+export function rpcQuery<N extends RpcName>(name: N, args?: RpcArgs, options?: RpcRequestOptions): Promise<RpcResult<N>>;
+export function rpcQuery<T>(name: RpcName, args?: RpcArgs, options?: RpcRequestOptions): Promise<T>;
+export async function rpcQuery(name: RpcName, args: RpcArgs = {}, options: RpcRequestOptions = {}) {
   return rpcCall(name, args, options, false);
 }
 
@@ -104,9 +107,9 @@ export async function rpcQuery(name: RpcName, args: Record<string, unknown> = {}
  * applies the same refresh rule, also after a failure (a handler may commit
  * before it throws).
  */
-export function rpcMutation<N extends RpcName>(name: N, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<RpcResult<N>>;
-export function rpcMutation<T>(name: RpcName, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<T>;
-export async function rpcMutation(name: RpcName, args: Record<string, unknown> = {}, options: RpcRequestOptions = {}) {
+export function rpcMutation<N extends RpcName>(name: N, args?: RpcArgs, options?: RpcRequestOptions): Promise<RpcResult<N>>;
+export function rpcMutation<T>(name: RpcName, args?: RpcArgs, options?: RpcRequestOptions): Promise<T>;
+export async function rpcMutation(name: RpcName, args: RpcArgs = {}, options: RpcRequestOptions = {}) {
   try {
     return await rpcCall(name, args, options, true);
   } finally {

@@ -29,8 +29,6 @@ interface StockMovementsTableProps {
   itemId?: string;
   /** The items by id, so a log of every item's movements can say which item each one moved. */
   itemNames?: ReadonlyMap<string, string>;
-  /** Increment to force a refetch (the page bumps it after a stock change it saved). */
-  refreshNonce?: number;
 }
 
 const sortStockMovementsDescending = (
@@ -75,8 +73,7 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
   return STOCK_IN_MOVEMENTS.includes(movement.movementType) ? "in" : "out";
 };
 
-const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovementsTableProps) => {
-  // refreshNonce is part of the query key, so bumping it refetches.
+const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) => {
   const {
     data: movementsData,
     isPending: isLoading,
@@ -85,7 +82,6 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
   } = useRpcQuery<InventoryStockMovement[]>(api.inventory.listStockMovements, {
     itemId,
     limit: 100,
-    refreshNonce: refreshNonce ?? 0,
   });
   const movements = useMemo(
     () =>

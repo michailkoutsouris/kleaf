@@ -23,8 +23,8 @@ import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
 type AccommodationPageData = {
-  bookings?: Booking[];
-  metrics?: { totalBookings: number; confirmedBookings: number };
+  bookings: Booking[];
+  metrics: { totalBookings: number; confirmedBookings: number };
 };
 
 const AccommodationService = () => {
@@ -42,7 +42,7 @@ const AccommodationService = () => {
   );
 
   const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings]);
-  const metrics = data?.metrics ?? { totalBookings: bookings.length, confirmedBookings: 0 };
+  const metrics = data?.metrics ?? { totalBookings: 0, confirmedBookings: 0 };
   const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const bookingSeries = useMemo(
     () => ({

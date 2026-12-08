@@ -74,7 +74,6 @@ const getDashboardPageData = defineHandler(async (ctx) => {
   return {
     bills,
     sales,
-    settings: { baseRegisterAmount: settings.baseRegisterAmount, currency: settings.currency },
     metrics: dashboardMetrics(bills, sales, businessToday(ctx.session), settings.currency),
   };
 });

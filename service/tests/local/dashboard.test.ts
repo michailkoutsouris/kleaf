@@ -72,7 +72,6 @@ describe("the dashboard's page data", () => {
       expect.objectContaining({ date: today, totalAmount: 20, posAmount: 0, registerAmount: 120, openingCash: 100 }),
       expect.objectContaining({ date: "2026-07-15", totalAmount: 80, posAmount: 50, registerAmount: 130, openingCash: 100 }),
     ]);
-    expect(dashboard.settings).toMatchObject({ baseRegisterAmount: 100 });
   });
 
   it("never adds up unpaid expenses in two currencies (STA-16)", async () => {

@@ -70,7 +70,7 @@ const data: AccountantExport = {
     },
   ],
   shifts: [
-    { id: "WSH-0001", personnelId: "PER-0001", personName: "Nikos Mastoras", date: "2026-06-02", startTime: "09:00", endTime: "17:00", breakMinutes: 30, hours: 7.5, notes: null },
+    { id: "WSH-0001", personnelId: "PER-0001", personName: "Nikos Mastoras", date: "2026-06-02", startTime: "09:00", endTime: "17:00", breakMinutes: 30, hours: 7.5, notes: null, createdAt: 0, updatedAt: 0, version: 1 },
   ],
   hoursRows: [{ personName: "Nikos Mastoras", shifts: 1, hours: 7.5 }],
 };

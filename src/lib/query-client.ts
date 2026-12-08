@@ -18,7 +18,7 @@ export const queryClient = new QueryClient({
 });
 
 /** The cache key of one RPC read: its module, function and arguments, so a module's reads share a prefix. */
-export function rpcQueryKey(name: RpcName, args: Record<string, unknown> = {}) {
+export function rpcQueryKey(name: RpcName, args: object = {}) {
   const [module, fn] = name.split(".");
   return ["rpc", module, fn, args] as const;
 }

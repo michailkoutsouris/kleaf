@@ -32,7 +32,7 @@ import { pathToFileURL } from "node:url";
 
 import { agentActivityText } from "../src/lib/activity-labels";
 import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
-import { createAgentNotice, type ActivityEntry } from "./agent-notice";
+import { createAgentNotice } from "./agent-notice";
 import { attentionText, createAttentionNotice } from "./attention-notice";
 import { businessFileArgument, isBusinessFile } from "./command-line";
 import { mailtoUrl, parseEmailDraft } from "./email-draft";
@@ -55,6 +55,7 @@ import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, windowC
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 import type { RpcName } from "../src/shared/rpc-catalogue";
 import type { LocalChange } from "../service/src/local/service";
+import type { RpcResult } from "../service/src/routes/registry";
 
 const ORIGIN = "app://kleaf";
 const ROOT = resolve(__dirname, "../..");
@@ -447,7 +448,7 @@ const attentionNotice = createAttentionNotice({
   count: async () => {
     const reply = await call({ op: "api", method: "POST", path: `/api/rpc/${"reminders.listReminders" satisfies RpcName}`, body: "{}" });
     if (reply.status !== 200) throw new Error("Needs attention could not be read");
-    return (reply.body as { counts: { total: number } }).counts.total;
+    return (reply.body as RpcResult<"reminders.listReminders">).counts.total;
   },
   show: (count) => {
     if (Notification.isSupported()) new Notification({ title: "kleaf", body: attentionText(count, t) }).show();
@@ -458,7 +459,7 @@ const attentionNotice = createAttentionNotice({
 const agentNotice = createAgentNotice({
   entries: async () => {
     const reply = await call({ op: "api", method: "POST", path: `/api/rpc/${"activity.list" satisfies RpcName}`, body: JSON.stringify({ limit: 50 }) });
-    return reply.status === 200 ? (reply.body as { entries: ActivityEntry[] }).entries : [];
+    return reply.status === 200 ? (reply.body as RpcResult<"activity.list">).entries : [];
   },
   deliver: (activity) => {
     for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:agent-activity", activity);

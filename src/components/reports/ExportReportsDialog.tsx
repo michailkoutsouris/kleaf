@@ -92,7 +92,7 @@ export function ExportReportsDialog({
     setBusy(true);
     try {
       const results = await Promise.all(
-        chosen.map((r) => rpcQuery<ReportResult>(api.reports.getReportData, r.config as unknown as Record<string, unknown>)),
+        chosen.map((r) => rpcQuery<ReportResult>(api.reports.getReportData, r.config)),
       );
       if (format === "pdf") {
         const sections: ReportPdfSection[] = chosen.map((report, i) => {

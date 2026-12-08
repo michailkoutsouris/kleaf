@@ -213,7 +213,6 @@ const Dashboard = () => {
   } = useRpcQuery<{
     bills?: Bill[];
     sales?: DailySale[];
-    settings?: { baseRegisterAmount?: number; currency?: string };
     metrics?: Record<string, unknown>;
   }>(api.pageData.getDashboardPageData, {});
 

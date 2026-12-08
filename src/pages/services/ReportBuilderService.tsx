@@ -368,7 +368,7 @@ export default function ReportBuilderService() {
     refetch: reloadResult,
   } = useRpcQuery<ReportResult>(
     api.reports.getReportData,
-    (query ?? {}) as unknown as Record<string, unknown>,
+    query ?? {},
     { enabled: !!query },
   );
 

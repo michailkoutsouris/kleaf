@@ -6,18 +6,15 @@
 import type { AgentActivity } from "../src/lib/activity-labels";
 import { changeSourceAgent } from "../src/shared/agent-access";
 import type { ChangeKind } from "../src/shared/rpc-catalogue";
+import type { RpcResult } from "../service/src/routes/registry";
 
 type Change = { kind: ChangeKind; changeSource: string };
 
 /** A History entry as activity.list gives it. */
-export type ActivityEntry = {
-  id: string;
-  createdAt: number;
-  changeSource: string | null;
-  action: string;
-  entityType: string;
-  entityLabel: string | null;
-};
+export type ActivityEntry = Pick<
+  RpcResult<"activity.list">["entries"][number],
+  "id" | "createdAt" | "changeSource" | "action" | "entityType" | "entityLabel"
+>;
 
 /** How far before its announcement a change's History entries may have been written. */
 const LOOK_BACK_MS = 10_000;

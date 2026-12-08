@@ -52,7 +52,6 @@ import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
-type SupplierQueryRecord = InventorySupplier;
 
 const SupplierDetailPage = () => {
   const navigate = useNavigate();
@@ -83,7 +82,7 @@ const SupplierDetailPage = () => {
   );
 
   const supplier = useMemo(
-    () => (supplierQueryData as SupplierQueryRecord | null) ?? null,
+    () => (supplierQueryData as InventorySupplier | null) ?? null,
     [supplierQueryData],
   );
   const orders = useMemo(

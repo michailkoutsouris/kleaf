@@ -3,10 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryOptions, UseQueryResult } from "@tanstack/react-query";
 import { rpcQueryKey } from "@/lib/query-client";
-import { rpcQuery } from "@/lib/rpc-client";
+import { rpcQuery, type RpcArgs } from "@/lib/rpc-client";
 import type { RpcName, RpcResult } from "@/lib/rpc-api";
-
-type RpcArgs = Record<string, unknown>;
 
 type RpcQueryOptions<TData> = Omit<
   UseQueryOptions<TData, Error, TData, readonly unknown[]>,

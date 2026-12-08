@@ -30,15 +30,12 @@ import {
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { roundMoney as roundAmount } from "@/shared/tax-engine";
+import type { RpcResult } from "@/lib/rpc-api";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
-export interface ClosureSuggestion {
-  date: string;
-  cashSales: number;
-  cardSales: number;
-  totalSales: number;
-}
+/** A day with sales and no closure yet, as registerClosures.listRegisterClosures suggests it. */
+export type ClosureSuggestion = RpcResult<"registerClosures.listRegisterClosures">["suggestions"][number];
 
 /** A closure, or a day with sales and no closure yet (`suggestion`), drawn as the closure accepting it would save. */
 export type ClosureRow = RegisterClosureRecord & { suggestion?: ClosureSuggestion };

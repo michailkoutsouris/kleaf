@@ -61,7 +61,6 @@ const InventoryService = () => {
   const [countingItem, setCountingItem] = useState<InventoryItem | null>(null);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [transferringItem, setTransferringItem] = useState<InventoryItem | null>(null);
-  const [movementsNonce, setMovementsNonce] = useState(0);
 
   useEffect(() => {
     const appName = "kleaf";
@@ -146,20 +145,6 @@ const InventoryService = () => {
     itemsData !== undefined;
   const inventoryServerError =
     supplierServerError || categoryServerError || itemServerError;
-
-  // Bump movements nonce whenever items change (covers purchase order receives too)
-  const itemsFingerprint = useMemo(
-    () =>
-      items
-        .map(
-          (i) => `${i.id}:${(i as any).updatedAt ?? (i as any).version ?? ""}`,
-        )
-        .join(","),
-    [items],
-  );
-  useEffect(() => {
-    setMovementsNonce((n) => n + 1);
-  }, [itemsFingerprint]);
 
   // The movement log names the item each movement moved.
   const itemNames = useMemo(() => new Map(items.map((item) => [item.id, item.name])), [items]);
@@ -453,7 +438,7 @@ const InventoryService = () => {
           </TabsContent>
 
           <TabsContent value="movements">
-            <StockMovementsTable refreshNonce={movementsNonce} itemNames={itemNames} />
+            <StockMovementsTable itemNames={itemNames} />
           </TabsContent>
 
           <TabsContent value="counts-due">
