@@ -26,10 +26,10 @@ async function seeder(path: string) {
     invoice(publicId: string, kind: string, date: string, lines: Line[], extras: { currency?: string; cancelledAt?: number; draft?: boolean; saleId?: string } = {}) {
       const sum = (pick: (l: Line) => number) => Math.round(lines.reduce((s, l) => s + pick(l), 0) * 100) / 100;
       db.run(
-        `INSERT INTO invoices (id, organization_id, created_at, public_id, source_type, source_public_id, source_sale_public_id,
-           document_number, cancelled_at, document_kind, mydata_doc_type, template, language, issue_date, currency,
+        `INSERT INTO invoices (id, created_at, public_id, source_type, source_public_id, source_sale_public_id,
+           document_number, cancelled_at, document_kind, mydata_doc_type, language, issue_date, currency,
            issuer_snapshot, customer_snapshot, line_items, totals, labels)
-         VALUES (?, 'local', ?, ?, 'manual', ?, ?, ?, ?, ?, '1.1', 'vercel_light', 'el', ?, ?, '{}', ?, ?, ?, '{}')`,
+         VALUES (?, ?, ?, 'manual', ?, ?, ?, ?, ?, '1.1', 'el', ?, ?, '{}', ?, ?, ?, '{}')`,
         crypto.randomUUID(), now, publicId, publicId, extras.saleId ?? null,
         extras.draft ? null : publicId.replace("INV-", "A-"), extras.cancelledAt ?? null, kind, date, extras.currency ?? "EUR",
         JSON.stringify({ name: "Πελάτης ΑΕ", taxId: "123456789" }),
@@ -39,15 +39,15 @@ async function seeder(path: string) {
     },
     supplier(publicId: string, companyName: string, taxId: string) {
       db.run(
-        "INSERT INTO inventory_suppliers (id, organization_id, created_at, public_id, company_name, tax_id) VALUES (?, 'local', ?, ?, ?, ?)",
+        "INSERT INTO inventory_suppliers (id, created_at, public_id, company_name, tax_id) VALUES (?, ?, ?, ?, ?)",
         crypto.randomUUID(), now, publicId, companyName, taxId,
       );
     },
     purchaseOrder(publicId: string, date: string, subtotal: number, tax: number, extras: { status?: string; currency?: string | null } = {}) {
       db.run(
-        `INSERT INTO purchase_orders (id, organization_id, created_at, public_id, supplier_id, status, order_date, subtotal, tax_amount,
+        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, status, order_date, subtotal, tax_amount,
            total_amount, payment_status, currency)
-         VALUES (?, 'local', ?, ?, 'SUP-ACT00001', ?, ?, ?, ?, ?, 'paid', ?)`,
+         VALUES (?, ?, ?, 'SUP-ACT00001', ?, ?, ?, ?, ?, 'paid', ?)`,
         crypto.randomUUID(), now, publicId, extras.status ?? "received", date, subtotal, tax, subtotal + tax,
         extras.currency === undefined ? "EUR" : extras.currency,
       );
@@ -96,7 +96,7 @@ async function salesPeriod() {
   const item = await mutate(service, "catalog.upsertCatalogItem", { customName: "Consulting", defaultPrice: 100, unitLabel: "hour", itemType: "service", manualTemplate: { templateName: "Consulting" } });
   const sale = (id: string, date: string, customerId: string | undefined, quantity: number, unitPrice: number) =>
     mutate(service, "customerSales.upsertCustomerSale", {
-      id, syncId: id, ...(customerId ? { customerId } : {}), date, paymentMethod: "cash", items: [{ catalogItemId: item.id, quantity, unitPrice }],
+      id, ...(customerId ? { customerId } : {}), date, paymentMethod: "cash", items: [{ catalogItemId: item.id, quantity, unitPrice }],
     });
   await sale("SAL-FIS00001", "2026-06-03", business.publicId, 2, 100);
   await sale("SAL-FIS00002", "2026-06-04", individual.publicId, 1, 30);
@@ -168,7 +168,7 @@ describe("the accountant export's taxes", () => {
     const item = await mutate(service, "catalog.upsertCatalogItem", { customName: "Work", itemType: "service", manualTemplate: { templateName: "Work" } });
     const sell = async (id: string, taxGroupId: string) => {
       await mutate(service, "customerSales.upsertCustomerSale", {
-        id, syncId: id, customerId: customer.publicId, date: "2026-06-03", paymentMethod: "cash",
+        id, customerId: customer.publicId, date: "2026-06-03", paymentMethod: "cash",
         items: [{ catalogItemId: item.id, quantity: 1, unitPrice: 100, taxGroupId }],
       });
       await mutate(service, "invoices.createCustomerSaleInvoice", { id });

@@ -104,7 +104,7 @@ const VehicleSalesListingDialog = ({
   useFormFill(open, [listing], () => {
     setVehicleError(false);
     if (listing) {
-      setVehicleId(listing.vehiclePublicId ?? "");
+      setVehicleId(listing.vehicleId ?? "");
       setAcquisitionCost(
         typeof listing.acquisitionCost === "number"
           ? String(listing.acquisitionCost)

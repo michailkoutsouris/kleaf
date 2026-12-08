@@ -82,7 +82,7 @@ describe("stock movements", () => {
     const { service, path, item } = await boltFile();
     const move = (args: Record<string, unknown>) => mutate(service, "inventory.createStockMovement", { itemId: item.id, ...args });
 
-    expect(await move({ movementType: "in", quantity: 5, syncId: "MOV-AAAA1111" })).toMatchObject({
+    expect(await move({ movementType: "in", quantity: 5, id: "MOV-AAAA1111" })).toMatchObject({
       id: "MOV-AAAA1111",
       movementType: "in",
       quantity: 5,
@@ -112,10 +112,10 @@ describe("stock movements", () => {
 
     const first = await call(service, "inventory.createStockMovement", { ...args, clientMutationId: "cmid-move" });
     expect(await call(service, "inventory.createStockMovement", { ...args, clientMutationId: "cmid-move" })).toEqual(first);
-    const sent = await mutate(service, "inventory.createStockMovement", { ...args, syncId: "MOV-AAAA1111" });
+    const sent = await mutate(service, "inventory.createStockMovement", { ...args, id: "MOV-AAAA1111" });
     // The same movement id from another submit: the stored movement, not a new one.
     expect(
-      await mutate(service, "inventory.createStockMovement", { ...args, quantity: 999, syncId: "MOV-AAAA1111" }),
+      await mutate(service, "inventory.createStockMovement", { ...args, quantity: 999, id: "MOV-AAAA1111" }),
     ).toEqual(sent);
 
     expect(await stockOf(service, item.id)).toBe(20);

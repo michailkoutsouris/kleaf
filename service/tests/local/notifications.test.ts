@@ -106,14 +106,13 @@ describe("notifications", () => {
     expect(await unread(service)).toBe(0);
   });
 
-  it(`keeps the newest ${NOTIFICATION_RETENTION.rows} of the last ${NOTIFICATION_RETENTION.days} days, and only this business's`, async () => {
+  it(`keeps the newest ${NOTIFICATION_RETENTION.rows} of the last ${NOTIFICATION_RETENTION.days} days`, async () => {
     const { service, path } = await freshBusinessFile();
     const db = await inspect(path, { writable: true });
     const now = Date.now();
-    const insert = db.run.bind(null, "INSERT INTO notifications (id, organization_id, created_at, source, kind, title, actions) VALUES (?, ?, ?, 'toast', 'info', ?, '[]')");
-    insert("too-old", "local", now - (NOTIFICATION_RETENTION.days + 1) * 86_400_000, "Too old");
-    for (let i = 1; i <= NOTIFICATION_RETENTION.rows; i++) insert(`n${i}`, "local", now - i * 60_000, `Minute ${i}`);
-    insert("elsewhere", "another-org", now, "Another business");
+    const insert = db.run.bind(null, "INSERT INTO notifications (id, created_at, source, kind, title, actions) VALUES (?, ?, 'toast', 'info', ?, '[]')");
+    insert("too-old", now - (NOTIFICATION_RETENTION.days + 1) * 86_400_000, "Too old");
+    for (let i = 1; i <= NOTIFICATION_RETENTION.rows; i++) insert(`n${i}`, now - i * 60_000, `Minute ${i}`);
     db.close();
 
     expect(await unread(service)).toBe(NOTIFICATION_RETENTION.rows);
@@ -124,7 +123,7 @@ describe("notifications", () => {
     expect(kept.slice(0, 2)).toEqual(["Newest", "Minute 1"]);
     expect(kept.at(-1)).toBe(`Minute ${NOTIFICATION_RETENTION.rows - 1}`);
     await mutate(service, "notifications.clear");
-    expect((await inspect(path)).all("SELECT title FROM notifications WHERE organization_id <> 'local'")).toEqual([{ title: "Another business" }]);
+    expect((await inspect(path)).all("SELECT title FROM notifications WHERE dismissed_at IS NULL")).toEqual([]);
   });
 });
 
@@ -193,7 +192,7 @@ describe("the Needs attention feed", () => {
     const now = Date.now();
     db.run("UPDATE notifications SET created_at = ? WHERE source = 'attention'", now - (NOTIFICATION_RETENTION.days + 1) * 86_400_000);
     for (let i = 1; i <= NOTIFICATION_RETENTION.rows; i++) {
-      db.run("INSERT INTO notifications (id, organization_id, created_at, source, kind, title, actions) VALUES (?, 'local', ?, 'toast', 'info', ?, '[]')", `n${i}`, now - i * 60_000, `Minute ${i}`);
+      db.run("INSERT INTO notifications (id, created_at, source, kind, title, actions) VALUES (?, ?, 'toast', 'info', ?, '[]')", `n${i}`, now - i * 60_000, `Minute ${i}`);
     }
     db.close();
     await mutate(service, "notifications.record", toast("Newest"));

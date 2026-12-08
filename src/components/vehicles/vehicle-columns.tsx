@@ -13,7 +13,7 @@ import { formatVehicleHeadline } from "./vehicle-ui";
 
 type VehicleLookup = ReadonlyMap<string, VehicleRecord>;
 interface VehicleReference {
-  vehiclePublicId?: string | null;
+  vehicleId?: string | null;
 }
 
 /** Vehicles by publicId, for the tables whose records point at one. */
@@ -23,7 +23,7 @@ export function useVehicleLookup(vehicles: VehicleRecord[]): VehicleLookup {
 
 /** What a record's search reads of its vehicle. */
 export function vehicleSearchFields(vehicles: VehicleLookup, row: VehicleReference): unknown[] {
-  const vehicle = row.vehiclePublicId ? vehicles.get(row.vehiclePublicId) : undefined;
+  const vehicle = row.vehicleId ? vehicles.get(row.vehicleId) : undefined;
   return vehicle ? [formatVehicleHeadline(vehicle), vehicle.licensePlate, vehicle.vin] : [];
 }
 
@@ -48,7 +48,7 @@ export function vehicleColumns<T extends VehicleReference>(
   vehicles: VehicleLookup,
   search?: (row: T) => unknown[],
 ): ColumnDef<T>[] {
-  const vehicleOf = (row: T) => (row.vehiclePublicId ? vehicles.get(row.vehiclePublicId) : undefined);
+  const vehicleOf = (row: T) => (row.vehicleId ? vehicles.get(row.vehicleId) : undefined);
   return [
     {
       id: "vehicle",

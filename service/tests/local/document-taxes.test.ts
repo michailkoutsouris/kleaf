@@ -132,7 +132,7 @@ async function everyDocument(b: Business, taxGroupId: string) {
     repairOrder: { net: order.subtotalAmount, tax: order.vatAmount, gross: order.totalAmount },
     purchaseOrder: { net: purchase.subtotal, tax: purchase.taxAmount, gross: purchase.total },
     rental: { net: rental.netAmount, tax: rental.taxAmount, gross: rental.totalAmount },
-    listing: await saleTotals(service, sold.customerSalePublicId),
+    listing: await saleTotals(service, sold.customerSaleId),
   };
 }
 
@@ -201,12 +201,12 @@ describe("a document raised from another", () => {
     const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
 
     expect(invoiceTotals(invoice)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
-    expect(await saleTotals(service, invoiced.customerSalePublicId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
+    expect(await saleTotals(service, invoiced.customerSaleId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
 
     // The other way to invoice an order records the same sale.
     const other = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: dealerId, customerId, status: "in_progress", items });
     const recorded = await mutate(service, "repairOrders.invoiceRepairOrder", { id: other.id, paymentMethod: "cash" });
-    expect(await saleTotals(service, recorded.customerSalePublicId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
+    expect(await saleTotals(service, recorded.customerSaleId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
   });
 
   it.each([false, true])(
@@ -237,7 +237,7 @@ describe("a document raised from another", () => {
       const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
       expect(invoiceTotals(invoice)).toEqual(expected);
       expect(invoice.totals.discountAmount).toBe(24);
-      expect(await saleTotals(service, invoiced.customerSalePublicId)).toEqual(expected);
+      expect(await saleTotals(service, invoiced.customerSaleId)).toEqual(expected);
     },
   );
 

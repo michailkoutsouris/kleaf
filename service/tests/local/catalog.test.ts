@@ -35,7 +35,7 @@ describe("catalog items", () => {
       itemType: "service",
       manualTemplate: { categoryCode: "62", categoryLabel: "Programming", templateName: "Web Dev" },
       clientMutationId: "c-svc",
-      syncId: "PSV-AAAA1111",
+      id: "PSV-AAAA1111",
     };
     const created = await saveItem(service, args);
     expect(created).toMatchObject({ customName: "Web Dev", defaultPrice: 100, itemType: "service", unitLabel: "hour", version: 1 });
@@ -158,7 +158,6 @@ describe("bundles", () => {
       childProductId: child.id,
       childProductName: "Child Item",
       childProductType: "product",
-      childManagedFromInventory: false,
       childIsMadeInHouse: false,
       quantityRequired: 2,
       notes: undefined,
@@ -229,16 +228,6 @@ describe("inventory components", () => {
 
     expect(await upsert(2)).toMatchObject({ inventoryItemId: "ITM-BOLT0001", itemName: "Bolt", totalCost: 11 });
     await upsert(3); // the same inventory item again: an update
-    expect(await call(service, "productComponents.getProductComponentCost", { productId: product.id })).toEqual({
-      productId: product.id,
-      productName: "Assembled Widget",
-      componentCount: 1,
-      totalComponentCost: 16.5,
-    });
-    expect(await call(service, "productComponents.getInventoryItemUsage", { itemId: "ITM-BOLT0001" })).toMatchObject({
-      inventoryItemName: "Bolt",
-      usedInProducts: [{ productId: product.id, productName: "Assembled Widget", quantityRequired: 3 }],
-    });
 
     const [component] = (await call(service, "productComponents.listProductComponents", { productId: product.id })).components;
     expect(
@@ -363,7 +352,6 @@ describe("the item type", () => {
 describe("deleting a catalog item", () => {
   const SUPPLIER_LINK = { key: "supplier_links", label: "supplier link", kind: "cascade", count: 1 };
   const BUNDLE_LINK = { key: "bundle_links", label: "bundle link", kind: "cascade", count: 1 };
-  const MANAGED = { key: "inventory_managed", label: "inventory-managed item", kind: "manual", count: 1 };
 
   /** A product sold in a bundle and by a supplier: two operational dependents. */
   async function linkedProduct() {
@@ -416,22 +404,6 @@ describe("deleting a catalog item", () => {
       { link: "supplier", deleted: 1 },
       { link: "bundle", deleted: 1 },
     ]);
-  });
-
-  it("is refused for an item managed from inventory, even with cascade", async () => {
-    const { service, path } = await catalogFile();
-    const item = await saveItem(service, { customName: "Managed", manualTemplate: { templateName: "Managed" } });
-    const db = await inspect(path, { writable: true });
-    db.run("UPDATE products_services SET linked_inventory_item_id = 'ITM-LINKED01' WHERE public_id = ?", item.id);
-
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "product_service", id: item.id })).toMatchObject({
-      manual: [MANAGED],
-      canDelete: false,
-      canCascade: false,
-    });
-    await expect(
-      call(service, "catalog.deleteCatalogItem", { id: item.id, cascade: true, clientMutationId: crypto.randomUUID() }),
-    ).rejects.toMatchObject({ code: "DELETE_BLOCKED", message: "Resolve these first: 1 inventory-managed item" });
   });
 
   it("is refused while a sale line refers to it, even with cascade", async () => {

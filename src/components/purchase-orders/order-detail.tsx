@@ -12,7 +12,6 @@ import type { PurchaseOrder, PurchaseOrderItem } from "@/lib/storage";
 type ActivityEntry = {
   id: string;
   createdAt: number;
-  actorName?: string | null;
   action: string;
   entityType?: string;
   before?: Record<string, unknown> | null;
@@ -23,7 +22,6 @@ type ActivityEntry = {
 export type OrderChange = {
   id: string;
   at: number;
-  actor?: string;
   isCreate: boolean;
   after: Record<string, unknown>;
 };
@@ -52,7 +50,7 @@ export function useOrderDetail<T extends { id: string | number }>(row: T | null,
       const isCreate = !entry.before || entry.action === "create";
       // Missing reads as 0, so an amount first written as 0 is not a change.
       if (isCreate || fields.some((field) => String(entry.before?.[field] ?? 0) !== String(entry.after?.[field] ?? 0))) {
-        changed.push({ id: entry.id, at: entry.createdAt, actor: entry.actorName ?? undefined, isCreate, after: entry.after });
+        changed.push({ id: entry.id, at: entry.createdAt, isCreate, after: entry.after });
       }
     }
     // activity.list is newest first.
@@ -77,7 +75,6 @@ export function OrderHistory({ title, changes, label }: { title: string; changes
           value: (
             <span className="whitespace-nowrap font-normal text-muted-foreground">
               {formatDate(change.at, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-              {change.actor ? ` · ${change.actor}` : ""}
             </span>
           ),
         }))}

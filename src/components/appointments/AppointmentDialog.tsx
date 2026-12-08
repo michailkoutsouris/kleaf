@@ -138,8 +138,8 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     const start =
       parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart() : defaultStart());
     const duration = appointment?.durationMinutes ?? 30;
-    setCustomerId(appointment?.customerPublicId ?? "");
-    setVehicleId(appointment?.vehiclePublicId ?? "");
+    setCustomerId(appointment?.customerId ?? "");
+    setVehicleId(appointment?.vehicleId ?? "");
     setPersonnelId(appointment?.personnelPublicId ?? initial?.personnelId ?? "");
     setLocationId(appointment?.locationId ?? initial?.locationId ?? "");
     setServiceId(appointment?.servicePublicId ?? "");
@@ -172,7 +172,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   // A new visit's customer is the vehicle's owner.
   useEffect(() => {
     if (!vehicleId || appointment || customerId) return;
-    const owner = vehicle.records.find((candidate) => candidate.publicId === vehicleId)?.customerPublicId;
+    const owner = vehicle.records.find((candidate) => candidate.publicId === vehicleId)?.customerId;
     if (owner) setCustomerId(owner);
   }, [vehicleId, vehicle.records, appointment, customerId]);
 
@@ -197,7 +197,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
           location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
           business: businessProfile?.companyName ?? undefined,
           // The stored customer name is the customer's label (a business's company); the letter greets the person.
-          addressee: customer.records.find((record) => record.id === appointment.customerPublicId)?.full_name,
+          addressee: customer.records.find((record) => record.id === appointment.customerId)?.full_name,
         })
       : null;
 

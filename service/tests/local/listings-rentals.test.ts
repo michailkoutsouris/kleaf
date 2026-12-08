@@ -73,10 +73,10 @@ describe("vehicle sales listings on the business file", () => {
       soldAt: "2026-06-10",
       paymentMethod: "transfer",
     });
-    expect(sold).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerPublicId: customerId });
-    expect(sold.customerSalePublicId).toMatch(/^SAL-/);
-    expect(await sales(service)).toMatchObject([{ id: sold.customerSalePublicId, amount: 14000 }]);
-    expect(await call(service, "vehicles.getVehicle", { id: dealerId })).toMatchObject({ ownership: "customer", customerPublicId: customerId });
+    expect(sold).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerId: customerId });
+    expect(sold.customerSaleId).toMatch(/^SAL-/);
+    expect(await sales(service)).toMatchObject([{ id: sold.customerSaleId, amount: 14000 }]);
+    expect(await call(service, "vehicles.getVehicle", { id: dealerId })).toMatchObject({ ownership: "customer", customerId: customerId });
 
     await mutate(service, "vehicleSalesListings.markVehicleSalesListingSold", {
       id: listing.id,
@@ -144,8 +144,8 @@ describe("rental agreements on the business file", () => {
     const close = { id: rental.id, actualReturnAt: "2026-06-05", returnMileage: 12345, finalAmount: 200, paymentMethod: "card" };
     const closed = await mutate(service, "rentalAgreements.closeRentalAgreement", close);
     expect(closed).toMatchObject({ agreementStatus: "completed", paymentStatus: "paid", totalAmount: 200 });
-    expect(closed.customerSalePublicId).toMatch(/^SAL-/);
-    expect(await sales(service)).toMatchObject([{ id: closed.customerSalePublicId, amount: 200 }]);
+    expect(closed.customerSaleId).toMatch(/^SAL-/);
+    expect(await sales(service)).toMatchObject([{ id: closed.customerSaleId, amount: 200 }]);
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(12345);
 
     await mutate(service, "rentalAgreements.closeRentalAgreement", { id: rental.id, actualReturnAt: "2026-06-05", paymentMethod: "card" });

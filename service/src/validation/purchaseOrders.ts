@@ -101,26 +101,9 @@ const receivePurchaseOrder = z
   })
   .passthrough();
 
-const upsertCoreSupplierOrder = z
-  .object({
-    ...mutationBase,
-    id: optionalIdArg,
-    supplierId: idArg, // both create and update paths 404 without it
-    amount: money.optional().nullable(),
-    // The expense's payment status; none is unpaid.
-    status: z.enum(PAYMENT_STATUSES.values).optional().nullable(),
-    paidAmount: money.optional().nullable(),
-    // Written verbatim as orderDate — a missing value would persist "undefined".
-    date: z.string().min(1).max(64),
-  })
-  .passthrough();
-
 export const purchaseOrdersSchemas: Record<string, z.ZodTypeAny> = {
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
-  // Delegates to listPurchaseOrders — same argument surface.
-  "purchaseOrders.listPurchaseOrdersPage": listPurchaseOrders,
   "purchaseOrders.getPurchaseOrder": z.object({ id: optionalIdArg }).passthrough(),
-  "purchaseOrders.listCoreSupplierOrders": noArgs,
   "purchaseOrders.upsertPurchaseOrder": upsertPurchaseOrder,
   "purchaseOrders.updatePurchaseOrderStatus": z
     .object({
@@ -135,7 +118,6 @@ export const purchaseOrdersSchemas: Record<string, z.ZodTypeAny> = {
   "purchaseOrders.deletePurchaseOrder": z
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
-  "purchaseOrders.upsertCoreSupplierOrder": upsertCoreSupplierOrder,
   // Replenishment: optional item scope + location; server finds low-stock.
   "purchaseOrders.createReplenishmentDraft": z
     .object({

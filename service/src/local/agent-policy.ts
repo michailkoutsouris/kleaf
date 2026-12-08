@@ -82,7 +82,6 @@ const MONEY_ONLY = [
   /^priceLists\./,
   /^reports\.getReportData$/,
   /^customers\.(getCreditStatus|getCustomerStats)$/,
-  /^productComponents\.getProductComponentCost$/,
   // Saved by product and part, not by id, and a cost is the point of both.
   /^product(Components|Suppliers)\.upsert/,
 ];
@@ -181,9 +180,7 @@ export function capRows(value: unknown, cap: number): { value: unknown; truncate
     }
     if (!inner || typeof inner !== "object") return inner;
     const record = Object.fromEntries(
-      Object.entries(inner)
-        .filter(([name]) => name !== "_id" && name !== "_creationTime")
-        .map(([name, deeper]) => [name, walk(deeper)]),
+      Object.entries(inner).map(([name, deeper]) => [name, walk(deeper)]),
     );
     if (typeof record.publicId === "string") record.id = record.publicId;
     return record;
@@ -194,7 +191,7 @@ export function capRows(value: unknown, cap: number): { value: unknown; truncate
 // ── what an operation takes ─────────────────────────────────────────────────
 
 /** Fields the local service fills in itself: an agent does not send them. */
-const SERVICE_FIELDS = new Set(["clientMutationId", "deviceId", "syncId"]);
+const SERVICE_FIELDS = new Set(["clientMutationId"]);
 
 /**
  * An operation's arguments in words an agent can follow, from its zod schema: a field ending in

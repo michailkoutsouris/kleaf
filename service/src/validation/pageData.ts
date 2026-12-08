@@ -9,16 +9,14 @@ const productsServicesArgs = z
     query: shortText.optional().nullable(),
     type: shortText.optional().nullable(),
     sector: shortText.optional().nullable(),
-    // Forwarded to catalog.listTemplates, which clamps to 1..2000 itself (the
-    // page default is 2000, above the common listLimit cap — bound loosely so
-    // legit oversized values keep getting clamped instead of rejected).
-    limit: z.number().finite().min(0).max(1_000_000).optional().nullable(),
+    // Forwarded to catalog.listTemplates, which clamps it to 1..2000.
+    limit: z.number().int().min(1).max(2000).optional().nullable(),
     includeCatalog: z.boolean().optional(),
   })
   .passthrough();
 
 export const pageDataSchemas: Record<string, z.ZodTypeAny> = {
-  "pageData.getCorePageData": noArgs,
+  "pageData.getExpensesPageData": noArgs,
   "pageData.getDashboardPageData": noArgs,
   "pageData.getReportsPageData": noArgs,
   "pageData.getRegisterClosurePageData": noArgs,

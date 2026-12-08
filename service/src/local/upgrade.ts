@@ -1,11 +1,12 @@
 // Upgrading a business file to this build's schema (spec stories 19, 141, 142).
 //
 // A business file records its schema version as the rows of
-// `__drizzle_migrations`, one per applied migration of service/drizzle-local:
-// the table Drizzle's migrator kept before this runner, so every business file
-// already carries it. The chain only ever grows at the end, so the row count
-// is the version, and a file with more rows than this build's chain was
-// written by a newer version.
+// `__drizzle_migrations`, one per applied migration of service/drizzle-local.
+// The chain starts at one baseline migration and only ever grows at the end,
+// so the row count is the version, and a file with more rows than this
+// build's chain was written by a newer version. A file whose first migration
+// is not the baseline was made before it (the hosted-era chain): there is no
+// upgrade from that format, so it is refused.
 import type Database from "better-sqlite3";
 import { readMigrationFiles, type MigrationMeta } from "drizzle-orm/migrator";
 
@@ -23,6 +24,12 @@ export function schemaVersion(raw: Database.Database): number {
   return recorded ? (raw.prepare(`SELECT count(*) FROM ${RECORD}`).pluck().get() as number) : 0;
 }
 
+/** The first migration a business file applied: the baseline it was made on. */
+function firstMigration(raw: Database.Database): string | undefined {
+  const recorded = raw.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(RECORD);
+  return recorded ? (raw.prepare(`SELECT hash FROM ${RECORD} ORDER BY rowid LIMIT 1`).pluck().get() as string | undefined) : undefined;
+}
+
 /** The one message for a business file (or its key envelope) from a newer version. */
 export const TOO_NEW_MESSAGE = "This business file was made by a newer version of kleaf. Update kleaf to open it.";
 
@@ -37,19 +44,30 @@ export const businessFileDamaged = (cause?: unknown) =>
 
 /**
  * Returns the business file's schema version, writing nothing. Refuses one
- * from a newer version, and one that fails SQLite's quick check (every page
- * is read, so the page checksums catch damage).
+ * from before the baseline, one from a newer version, and one that fails
+ * SQLite's quick check (every page is read, so the page checksums catch damage).
  */
 export function checkBusinessFile(raw: Database.Database, migrations: Migrations): number {
   let from: number;
+  let first: string | undefined;
   try {
     from = schemaVersion(raw);
-    if (from <= migrations.length) {
+    first = from > 0 ? firstMigration(raw) : undefined;
+    if (from <= migrations.length && (first === undefined || first === migrations[0]?.hash)) {
       const result = raw.pragma("quick_check", { simple: true });
       if (result !== "ok") throw new Error(`The quick check failed: ${result}`);
     }
   } catch (cause) {
     throw businessFileDamaged(cause);
+  }
+  if (first !== undefined && first !== migrations[0]?.hash) {
+    throw new RpcError({
+      status: 422,
+      code: "BUSINESS_FILE_TOO_OLD",
+      message:
+        "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.",
+      details: { schemaVersion: from },
+    });
   }
   if (from > migrations.length) {
     throw new RpcError({

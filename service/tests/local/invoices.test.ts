@@ -55,7 +55,6 @@ async function invoicingFile({ currency = "EUR" as string | null } = {}) {
   });
   await mutate(service, "customerSales.upsertCustomerSale", {
     id: "SAL-INV00001",
-    syncId: "SAL-INV00001",
     customerId: business.publicId,
     date: "2026-03-01",
     paymentMethod: "transfer",
@@ -63,7 +62,6 @@ async function invoicingFile({ currency = "EUR" as string | null } = {}) {
   });
   await mutate(service, "customerSales.upsertCustomerSale", {
     id: "SAL-INV00002",
-    syncId: "SAL-INV00002",
     customerId: individual.publicId,
     date: "2026-03-02",
     paymentMethod: "cash",
@@ -75,7 +73,7 @@ async function invoicingFile({ currency = "EUR" as string | null } = {}) {
 describe("invoicing a customer sale", () => {
   it("issues a business customer's sale as an invoice, numbered in its series", async () => {
     const { service } = await invoicingFile();
-    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001", syncId: "INV-AAAA1111" });
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
 
     expect(invoice).toMatchObject({
       id: expect.stringMatching(/^INV-/),
@@ -139,8 +137,8 @@ describe("invoicing a customer sale", () => {
     await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
     const seed = await inspect(path, { writable: true });
     // A business file whose counter fell behind: the next number is one already issued.
-    seed.run("UPDATE customer_sales SET customer_id = ?, customer_public_id = ? WHERE public_id = 'SAL-INV00002'",
-      ...Object.values(seed.all("SELECT customer_public_id AS a, customer_public_id AS b FROM customer_sales WHERE public_id = 'SAL-INV00001'")[0]));
+    seed.run("UPDATE customer_sales SET customer_id = ? WHERE public_id = 'SAL-INV00002'",
+      ...Object.values(seed.all("SELECT customer_id FROM customer_sales WHERE public_id = 'SAL-INV00001'")[0]));
     seed.run("UPDATE invoice_sequences SET last_number = 0 WHERE series = 'invoice'");
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
 

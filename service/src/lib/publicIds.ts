@@ -32,7 +32,7 @@ export function generatePublicIdCandidate(tableName: PublicIdTableName) {
 
 /**
  * Allocate a collision-free public id. `exists` checks whether a candidate is
- * already taken (org-scoped lookup lives in the caller so this stays storage
+ * already taken (the lookup lives in the caller so this stays storage
  * agnostic and reusable across tables).
  */
 export async function allocatePublicId(

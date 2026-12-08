@@ -257,8 +257,6 @@ export async function runAgentTool(
     if (kind === "change") {
       asSaved(operation, args);
       // The service's own fields: a fresh id a call, so an agent's repeat is a new change.
-      delete args.deviceId;
-      delete args.syncId;
       args.clientMutationId = randomUUID();
     }
     const result = await service.dispatch(operation, args, grant.changeSource);

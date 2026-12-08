@@ -31,7 +31,7 @@ describe("reconciling a stock count", () => {
     const { service, path, location, bolt, nut } = await countFile();
 
     const result = await mutate(service, "inventory.reconcileStockCount", {
-      syncId: "CNT-AAAA1111",
+      id: "CNT-AAAA1111",
       countNumber: "Count 1",
       notes: "Shelf A",
       items: [
@@ -74,7 +74,7 @@ describe("reconciling a stock count", () => {
   it("is not applied twice: a repeated client mutation id or count id writes no further movement", async () => {
     const { service, path, bolt } = await countFile();
     const args = {
-      syncId: "CNT-AAAA1111",
+      id: "CNT-AAAA1111",
       items: [{ itemId: bolt.id, countItemId: "CTI-AAAA1111", movementId: "MOV-DDDD4444", countedQuantity: 20 }],
       clientMutationId: "cmid-count",
     };
@@ -83,7 +83,7 @@ describe("reconciling a stock count", () => {
     expect(await call(service, "inventory.reconcileStockCount", args)).toEqual(first);
     // The same count from another submit returns it as stored.
     const again = await mutate(service, "inventory.reconcileStockCount", {
-      syncId: "CNT-AAAA1111",
+      id: "CNT-AAAA1111",
       items: [{ itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 999 }],
     });
     expect(again.stockCount).toEqual(first.stockCount);
@@ -100,7 +100,7 @@ describe("reconciling a stock count", () => {
 
     await expect(
       mutate(service, "inventory.reconcileStockCount", {
-        syncId: "CNT-AAAA1111",
+        id: "CNT-AAAA1111",
         items: [
           { itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 20 },
           { itemId: oil.id, countItemId: "CTI-BBBB2222", countedQuantity: 10 },
@@ -117,7 +117,7 @@ describe("reconciling a stock count", () => {
     const { service, bolt } = await countFile();
     await expect(
       mutate(service, "inventory.reconcileStockCount", {
-        syncId: "CNT-AAAA1111",
+        id: "CNT-AAAA1111",
         items: [{ itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: -1 }],
       }),
     ).rejects.toMatchObject({ status: 400 });
@@ -129,10 +129,10 @@ describe("a stock count's location", () => {
     const { service, path, add, bolt } = await countFile();
     const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
     const shelf = await add("WASH", "Washer", 3, { locationId: shop.publicId });
-    const count = (syncId: string, itemId: string, extra: Record<string, unknown> = {}) =>
+    const count = (id: string, itemId: string, extra: Record<string, unknown> = {}) =>
       mutate(service, "inventory.reconcileStockCount", {
-        syncId,
-        items: [{ itemId, countItemId: syncId.replace("CNT", "CTI"), countedQuantity: 1 }],
+        id,
+        items: [{ itemId, countItemId: id.replace("CNT", "CTI"), countedQuantity: 1 }],
         ...extra,
       });
 
@@ -153,10 +153,10 @@ describe("the count-due list", () => {
     await add("LBL", "Label", 0, { trackStock: false });
     await add("OLD", "Old gasket", 1, { status: "inactive" });
     await add("CAM", "Camera", 0, { trackingMode: "serial" });
-    const count = (syncId: string, itemId: string) =>
+    const count = (id: string, itemId: string) =>
       mutate(service, "inventory.reconcileStockCount", {
-        syncId,
-        items: [{ itemId, countItemId: syncId.replace("CNT", "CTI"), countedQuantity: 1 }],
+        id,
+        items: [{ itemId, countItemId: id.replace("CNT", "CTI"), countedQuantity: 1 }],
       });
     await count("CNT-AAAA1111", bolt.id);
     await count("CNT-BBBB2222", nut.id);

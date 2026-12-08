@@ -95,8 +95,8 @@ describe("undoing a customer change from History", () => {
       expect.objectContaining({ publicId: id, fullName: "Gamma Ltd", email: "info@gamma.example", isActive: true }),
     ]);
     const db = await inspect(path);
-    expect(db.all("SELECT deleted_at, deleted_by_user_id, version FROM customers")).toEqual([
-      { deleted_at: null, deleted_by_user_id: null, version: 3 },
+    expect(db.all("SELECT deleted_at, version FROM customers")).toEqual([
+      { deleted_at: null, version: 3 },
     ]);
   });
 
@@ -144,26 +144,25 @@ describe("undoing a customer change from History", () => {
     const [created] = await history();
     const seed = await inspect(path, { writable: true });
     seed.run(
-      "INSERT INTO customer_sales (id, organization_id, created_at, public_id, customer_id, customer_public_id) VALUES (?, 'local', ?, 'SAL-AAAA0001', ?, ?)",
-      crypto.randomUUID(),
-      Date.now(),
-      id,
-      id,
-    );
-    seed.run(
-      "INSERT INTO vehicles (id, organization_id, created_at, public_id, ownership, customer_public_id, make, model) VALUES (?, 'local', ?, 'VEH-AAAA0001', 'customer', ?, 'Fiat', 'Panda')",
+      "INSERT INTO customer_sales (id, created_at, public_id, customer_id) VALUES (?, ?, 'SAL-AAAA0001', ?)",
       crypto.randomUUID(),
       Date.now(),
       id,
     );
     seed.run(
-      "INSERT INTO quotes (id, organization_id, created_at, public_id, customer_public_id, status) VALUES (?, 'local', ?, 'QUO-AAAA0001', ?, 'draft')",
+      "INSERT INTO vehicles (id, created_at, public_id, ownership, customer_id, make, model) VALUES (?, ?, 'VEH-AAAA0001', 'customer', ?, 'Fiat', 'Panda')",
       crypto.randomUUID(),
       Date.now(),
       id,
     );
     seed.run(
-      "INSERT INTO vehicle_check_ins (id, organization_id, created_at, public_id, vehicle_plate, customer_public_id, entry_type, checked_in_at) VALUES (?, 'local', ?, 'VCI-AAAA0001', 'TMP-0001', ?, 'parking', ?)",
+      "INSERT INTO quotes (id, created_at, public_id, customer_public_id, status) VALUES (?, ?, 'QUO-AAAA0001', ?, 'draft')",
+      crypto.randomUUID(),
+      Date.now(),
+      id,
+    );
+    seed.run(
+      "INSERT INTO vehicle_check_ins (id, created_at, public_id, vehicle_plate, customer_public_id, entry_type, checked_in_at) VALUES (?, ?, 'VCI-AAAA0001', 'TMP-0001', ?, 'parking', ?)",
       crypto.randomUUID(),
       Date.now(),
       id,
@@ -182,7 +181,7 @@ describe("undoing a customer change from History", () => {
 
     // A tombstoned sale and an unlinked vehicle no longer block.
     seed.run("UPDATE customer_sales SET deleted_at = ?", Date.now());
-    seed.run("UPDATE vehicles SET customer_public_id = NULL");
+    seed.run("UPDATE vehicles SET customer_id = NULL");
     seed.run("UPDATE quotes SET deleted_at = ?", Date.now());
     seed.run("UPDATE vehicle_check_ins SET customer_public_id = NULL");
     expect(await undo(created.id)).toEqual({ reversed: true });
@@ -196,7 +195,7 @@ describe("undoing a customer change from History", () => {
     const seed = await inspect(path, { writable: true });
     const entryId = crypto.randomUUID();
     seed.run(
-      "INSERT INTO activity_log (id, organization_id, created_at, change_source, action, entity_type, entity_public_id, before, after) VALUES (?, 'local', ?, 'mcp:Test agent', 'update', 'customer', ?, ?, ?)",
+      "INSERT INTO activity_log (id, created_at, change_source, action, entity_type, entity_public_id, before, after) VALUES (?, ?, 'mcp:Test agent', 'update', 'customer', ?, ?, ?)",
       entryId,
       Date.now(),
       id,

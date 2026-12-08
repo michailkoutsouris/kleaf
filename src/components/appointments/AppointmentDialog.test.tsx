@@ -27,7 +27,7 @@ beforeAll(() => {
 const diagnosis: ServiceAppointmentRecord = {
   id: "APT-AAAABBBB",
   publicId: "APT-AAAABBBB",
-  vehiclePublicId: "VEH-AAAABBBB",
+  vehicleId: "VEH-AAAABBBB",
   personnelPublicId: "PER-AAAABBBB",
   servicePublicId: "PSV-AAAABBBB",
   locationId: "LOC-AAAABBBB",

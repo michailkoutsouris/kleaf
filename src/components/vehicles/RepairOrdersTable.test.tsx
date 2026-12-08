@@ -53,7 +53,7 @@ const vehicle: VehicleRecord = {
 const repairOrder: RepairOrderRecord = {
   id: "ROR-STK00001",
   publicId: "ROR-STK00001",
-  vehiclePublicId: "VEH-ROVE0001",
+  vehicleId: "VEH-ROVE0001",
   status: "in_progress",
   openedAt: "2026-05-08",
   totalAmount: 20,
@@ -62,7 +62,7 @@ const repairOrder: RepairOrderRecord = {
       id: "ROI-ROITM001",
       publicId: "ROI-ROITM001",
       lineType: "part",
-      inventoryItemPublicId: "ITM-ROITM001",
+      inventoryItemId: "ITM-ROITM001",
       description: "Oil filter",
       quantity: 2,
       unitPrice: 10,

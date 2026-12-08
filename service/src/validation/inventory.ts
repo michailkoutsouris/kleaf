@@ -124,12 +124,6 @@ const upsertInventoryItem = z
     taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
     notes: longText.optional().nullable(),
     status: boundedStatus,
-    // Catalog linking is deferred server-side; only `.enabled` is read today.
-    sellable: z
-      .object({ enabled: z.boolean().optional() })
-      .passthrough()
-      .optional()
-      .nullable(),
     suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
   })
   .passthrough();
@@ -195,7 +189,7 @@ const reconcileStockCount = z
     ...mutationBase,
     locationId: optionalIdArg,
     // The count's publicId — handler 400s when empty, so require it here.
-    syncId: z.union([z.string().min(1).max(200), z.number()]),
+    id: idArg,
     countNumber: shortText.optional().nullable(),
     countType: z.string().max(50).optional().nullable(),
     status: boundedStatus,
@@ -215,25 +209,6 @@ const listSuppliers = z
   })
   .passthrough();
 
-const listSuppliersPage = z
-  .object({
-    search: shortText.optional().nullable(),
-    sortField: z.string().max(50).optional().nullable(),
-    sortOrder: z.string().max(10).optional().nullable(),
-    status: boundedStatus,
-    supplierType: z.string().max(50).optional().nullable(),
-    ratingMin: quantity.optional().nullable(),
-    paginationOpts: z
-      .object({
-        numItems: z.number().finite().optional().nullable(),
-        cursor: z.union([z.string().max(64), z.number()]).optional().nullable(),
-      })
-      .passthrough()
-      .optional()
-      .nullable(),
-  })
-  .passthrough();
-
 const listItems = z
   .object({
     q: shortText.optional().nullable(),
@@ -242,13 +217,11 @@ const listItems = z
     supplierId: optionalIdArg,
     status: boundedStatus,
     lowStock: z.boolean().optional().nullable(),
-    sellable: z.boolean().optional(),
   })
   .passthrough();
 
 export const inventorySchemas: Record<string, z.ZodTypeAny> = {
   "inventory.listInventorySuppliers": listSuppliers,
-  "inventory.listInventorySuppliersPage": listSuppliersPage,
   "inventory.updateInventorySupplierAvatar": z
     .object({
       ...mutationBase,
@@ -256,7 +229,6 @@ export const inventorySchemas: Record<string, z.ZodTypeAny> = {
       file: avatarUpload,
     })
     .passthrough(),
-  "inventory.listCoreSuppliers": noArgs,
   "inventory.getInventorySupplier": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventorySupplier": upsertInventorySupplier,
   "inventory.getSupplierImportPreview": supplierImport.preview,

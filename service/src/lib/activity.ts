@@ -33,8 +33,8 @@ export interface EntityDescriptor {
   blockRefs: EntityRef[];
   cascadeRefs: EntityRef[];
   /** How the reversal engine finds the row: by public_id (default) or by the
-   *  organization_id singleton (settings has no publicId). */
-  lookup?: "publicId" | "organizationId";
+   *  singleton row (settings has no publicId). */
+  lookup?: "publicId" | "singleton";
   /** Block reversal when the entity's own column holds one of these values
    *  (e.g. a received PO, an invoiced RO). For update entries it only blocks
    *  when the entry itself changed that column into/out of a blocked value. */
@@ -78,18 +78,12 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(customerDisplayName(r), r.email, r.publicId),
     blockRefs: [
       { table: "customer_sales", column: "customer_id", label: "sale" },
-      { table: "customer_sales", column: "customer_public_id", label: "sale" },
       { table: "invoices", column: "source_public_id", label: "invoice" },
       { table: "vehicles", column: "customer_id", label: "vehicle" },
-      { table: "vehicles", column: "customer_public_id", label: "vehicle" },
       { table: "repair_orders", column: "customer_id", label: "repair order" },
-      { table: "repair_orders", column: "customer_public_id", label: "repair order" },
       { table: "service_appointments", column: "customer_id", label: "appointment" },
-      { table: "service_appointments", column: "customer_public_id", label: "appointment" },
       { table: "vehicle_sales_listings", column: "sold_to_customer_id", label: "vehicle sale" },
-      { table: "vehicle_sales_listings", column: "sold_to_customer_public_id", label: "vehicle sale" },
       { table: "rental_agreements", column: "customer_id", label: "rental" },
-      { table: "rental_agreements", column: "customer_public_id", label: "rental" },
       { table: "leads", column: "customer_public_id", label: "lead" },
       { table: "quotes", column: "customer_public_id", label: "quote" },
       { table: "vehicle_check_ins", column: "customer_public_id", label: "check-in entry" },
@@ -103,14 +97,10 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf([str(r.make), str(r.model)].filter(Boolean).join(" "), r.licensePlate, r.publicId),
     blockRefs: [
       { table: "repair_orders", column: "vehicle_id", label: "repair order" },
-      { table: "repair_orders", column: "vehicle_public_id", label: "repair order" },
       { table: "service_appointments", column: "vehicle_id", label: "appointment" },
-      { table: "service_appointments", column: "vehicle_public_id", label: "appointment" },
       { table: "vehicle_sales_listings", column: "vehicle_id", label: "vehicle sale" },
-      { table: "vehicle_sales_listings", column: "vehicle_public_id", label: "vehicle sale" },
       { table: "vehicle_sales_listings", column: "trade_in_vehicle_id", label: "trade-in" },
       { table: "rental_agreements", column: "vehicle_id", label: "rental" },
-      { table: "rental_agreements", column: "vehicle_public_id", label: "rental" },
     ],
     cascadeRefs: [],
   },
@@ -192,9 +182,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.customName, r.name, r.templateName, r.publicId),
     blockRefs: [
       { table: "customer_sale_items", column: "product_service_id", label: "sale line" },
-      { table: "customer_sale_items", column: "product_service_public_id", label: "sale line" },
       { table: "repair_order_items", column: "product_service_id", label: "repair line" },
-      { table: "repair_order_items", column: "product_service_public_id", label: "repair line" },
       { table: "product_service_bundle_components", column: "child_product_service_id", label: "bundle" },
     ],
     cascadeRefs: [
@@ -412,13 +400,13 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   settings: {
     type: "settings",
     table: "settings",
-    // Org config singleton (no publicId) — the engine finds it by
-    // organization_id, so update entries field-restore normally.
+    // The one settings row (no publicId): the engine reads it as the
+    // table's only row, so update entries field-restore normally.
     reversible: true,
     label: () => "Organization settings",
     blockRefs: [],
     cascadeRefs: [],
-    lookup: "organizationId",
+    lookup: "singleton",
   },
 };
 

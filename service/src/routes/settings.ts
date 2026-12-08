@@ -19,8 +19,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import {
   atomicVersionIncrement,
-  lockMutationResources,
-  runOrgMutation,
+  runMutation,
   type LocalMutationExecutionContext,
 } from "../local/mutations";
 import { settings, type Settings } from "../local/schema";
@@ -28,8 +27,8 @@ import { HttpError } from "../session";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 
-async function findForOrg(db: Db, organizationId: string) {
-  const rows = await db.select().from(settings).where(eq(settings.organizationId, organizationId)).limit(1);
+async function findForOrg(db: Db) {
+  const rows = await db.select().from(settings).limit(1);
   return rows[0] ?? null;
 }
 
@@ -39,16 +38,16 @@ const readTimeZone = (row: { data?: unknown } | null): string => {
 };
 
 /** The business time zone: what "today", this month and a business date mean for this business file. */
-export const readBusinessTimeZone = async (db: Db, organizationId: string): Promise<string> =>
-  readTimeZone(await findForOrg(db, organizationId));
+export const readBusinessTimeZone = async (db: Db): Promise<string> =>
+  readTimeZone(await findForOrg(db));
 
 /** The business country as ISO alpha-3 (a customer's country format), or null for Other or a file from before setup asked. */
-export const readBusinessCountry = async (db: Db, organizationId: string): Promise<string | null> =>
-  normalizeCountryToAlpha3(((await findForOrg(db, organizationId))?.data as { country?: string } | null)?.country) ?? null;
+export const readBusinessCountry = async (db: Db): Promise<string | null> =>
+  normalizeCountryToAlpha3(((await findForOrg(db))?.data as { country?: string } | null)?.country) ?? null;
 
 /** The business currency (ISO 4217), or null while none is chosen. */
-export const readBusinessCurrency = async (db: Db, organizationId: string): Promise<string | null> =>
-  normalizeCurrencyCode((await findForOrg(db, organizationId))?.currency);
+export const readBusinessCurrency = async (db: Db): Promise<string | null> =>
+  normalizeCurrencyCode((await findForOrg(db))?.currency);
 
 const COUNTRY_PRESETS = presetFile.presets as Record<string, CountryPreset>;
 
@@ -73,8 +72,8 @@ const readCountrySettings = (row: { data?: unknown } | null) => {
 };
 
 /** The business file's tax codes, tax groups and default group (empty in a file from before setup asked). */
-export const readTaxSettings = async (db: Db, organizationId: string): Promise<TaxSettings> => {
-  const { taxCodes, taxGroups, defaultTaxGroup } = readCountrySettings(await findForOrg(db, organizationId)) as TaxSettings;
+export const readTaxSettings = async (db: Db): Promise<TaxSettings> => {
+  const { taxCodes, taxGroups, defaultTaxGroup } = readCountrySettings(await findForOrg(db)) as TaxSettings;
   return { taxCodes: taxCodes ?? [], taxGroups: taxGroups ?? [], defaultTaxGroup };
 };
 
@@ -83,8 +82,8 @@ export const readTaxSettings = async (db: Db, organizationId: string): Promise<T
  * preset seeded. A business file from before setup asked keeps them
  * tax-included, as sales always treated them.
  */
-export const readPricesIncludeTax = async (db: Db, organizationId: string): Promise<boolean> =>
-  readCountrySettings(await findForOrg(db, organizationId)).pricesIncludeTax !== false;
+export const readPricesIncludeTax = async (db: Db): Promise<boolean> =>
+  readCountrySettings(await findForOrg(db)).pricesIncludeTax !== false;
 
 /**
  * One business document line through the tax engine: its group is the first
@@ -101,9 +100,9 @@ export function taxLine(settings: TaxSettings, amount: number, pricesIncludeTax:
 export type TaxedLine = ReturnType<typeof taxLine>;
 
 /** A record's tax group as saved: null for none (blank), else a group the business file has (400 otherwise). */
-export async function requireTaxGroup(db: Db, organizationId: string, id: unknown): Promise<string | null> {
+export async function requireTaxGroup(db: Db, id: unknown): Promise<string | null> {
   if (id == null || String(id).trim() === "") return null;
-  const group = findTaxGroup(await readTaxSettings(db, organizationId), String(id));
+  const group = findTaxGroup(await readTaxSettings(db), String(id));
   if (!group) throw new HttpError(400, `The tax group does not exist: ${String(id)}`);
   return group.id;
 }
@@ -149,10 +148,9 @@ export function countrySettings({ country, currency }: CountrySetup) {
  * A new business file's settings row: the defaults, with the computer's time
  * zone as the business time zone and, from setup, the country preset's settings.
  */
-export async function createSettings(db: Db, organizationId: string, seeded?: ReturnType<typeof countrySettings>) {
+export async function createSettings(db: Db, seeded?: ReturnType<typeof countrySettings>) {
   const now = Date.now();
   await db.insert(settings).values({
-    organizationId,
     baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
     currency: seeded?.currency ?? null,
     data: { timeZone: computerTimeZone(), ...seeded?.data },
@@ -176,8 +174,8 @@ function readProcurementSettings(row: { data?: unknown } | null): { poApprovalTh
 }
 
 /** The purchase-order approval threshold (procurement settings), or null when approvals are off. */
-export const readApprovalThreshold = async (db: Db, organizationId: string): Promise<number | null> =>
-  readProcurementSettings(await findForOrg(db, organizationId)).poApprovalThreshold;
+export const readApprovalThreshold = async (db: Db): Promise<number | null> =>
+  readProcurementSettings(await findForOrg(db)).poApprovalThreshold;
 
 function readPaymentSettings(row: { data?: unknown } | null): PaymentSettings {
   const data = (row?.data ?? {}) as { payment?: PaymentSettings };
@@ -204,7 +202,7 @@ function isValidIban(raw: string): boolean {
 }
 
 export const getSettings: RpcHandler = async ({ db, session }) => {
-  const row = await findForOrg(db, session.organizationId);
+  const row = await findForOrg(db);
   if (!row || typeof row.deletedAt === "number") {
     return {
       baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
@@ -234,18 +232,15 @@ export const getSettings: RpcHandler = async ({ db, session }) => {
 /** The mutation boundary's arguments for a settings write (receipt, optional expected version). */
 const settingsMutation = ({ pool, session, args }: LocalRpcCtx, operationName: string) => ({
   pool,
-  organizationId: session.organizationId,
   operationName,
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
-  deviceId: args.deviceId,
-  actorUserId: session.userId,
-  policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } as const,
+  versionPolicy: "optional" as const,
 });
 
 /**
- * One settings write, run inside runOrgMutation: an optionally version-checked
+ * One settings write, run inside runMutation: an optionally version-checked
  * update of the business file's settings row (created on the first save),
  * recorded in History. `change` gives the columns to set from the current row;
  * `result` shapes the reply.
@@ -257,9 +252,7 @@ const writeSettings =
     result: (after: Settings) => Record<string, unknown>,
   ) =>
   async ({ tx, expectedVersion }: LocalMutationExecutionContext) => {
-    const { organizationId, userId } = session;
-    await lockMutationResources(tx, [{ table: "settings", publicId: organizationId }]);
-    const existing = await findForOrg(tx, organizationId);
+    const existing = await findForOrg(tx);
     const now = Date.now();
     const values = change(existing);
     if (existing) {
@@ -268,10 +261,8 @@ const writeSettings =
         .set({
           ...values,
           deletedAt: null,
-          deletedByUserId: null,
           version: atomicVersionIncrement(settings.version),
           updatedAt: now,
-          updatedByUserId: userId,
         })
         .where(and(eq(settings.id, existing.id), expectedVersion == null ? undefined : eq(settings.version, expectedVersion)))
         .returning();
@@ -279,25 +270,22 @@ const writeSettings =
         await resolveConditionalWrite({
           updated,
           expectedVersion,
-          loadCurrent: () => findForOrg(tx, organizationId),
+          loadCurrent: () => findForOrg(tx),
           safeCurrent: (row) => ({ ...result(row), version: row.version, deletedAt: row.deletedAt }),
         });
       }
     } else {
       await tx.insert(settings).values({
-        organizationId,
         baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
         ...values,
         createdAt: now,
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
+        ...buildCreateSyncFields({ now }),
       });
     }
-    const after = (await findForOrg(tx, organizationId))!;
+    const after = (await findForOrg(tx))!;
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
     return {
       result: { ...result(after), version: after.version },
-      entityKinds: ["settings"],
-      touchedSyncIds: [existing?.syncId ?? args.syncId ?? `settings:${organizationId}`],
     };
   };
 
@@ -312,7 +300,7 @@ const updateSettings: RpcHandler = async (ctx) => {
   }
   // The schema refuses a code that is not ISO 4217; none given keeps the business currency.
   const currency = normalizeCurrencyCode(ctx.args.currency);
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.updateSettings"),
     writeSettings(
       ctx,
@@ -332,7 +320,7 @@ const updatePaymentSettings: RpcHandler = async (ctx) => {
   const payment: PaymentSettings = iban
     ? { iban, beneficiary, bic: bic || null }
     : { iban: null, beneficiary: null, bic: null };
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.updatePaymentSettings"),
     writeSettings(
       ctx,
@@ -349,7 +337,7 @@ const updateProcurementSettings: RpcHandler = async (ctx) => {
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.updateProcurementSettings"),
     writeSettings(
       ctx,
@@ -361,7 +349,7 @@ const updateProcurementSettings: RpcHandler = async (ctx) => {
 
 /** The business time zone (an IANA zone; the schema refuses an unknown one). */
 const updateTimeZone: RpcHandler = async (ctx) =>
-  runOrgMutation(
+  runMutation(
     settingsMutation(ctx, "settings.updateTimeZone"),
     writeSettings(
       ctx,
@@ -418,7 +406,7 @@ const updateScheduleSettings: RpcHandler = async (ctx) => {
       hours,
     };
   };
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.updateScheduleSettings"),
     writeSettings(
       ctx,
@@ -442,7 +430,7 @@ const updateCountrySettings: RpcHandler = async (ctx) => {
   const change = Object.fromEntries(
     COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
   );
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.updateCountrySettings"),
     writeSettings(
       ctx,
@@ -462,7 +450,7 @@ const readSeries = (row: { data?: unknown } | null) =>
 /** One kind's document series: its prefix and whether it restarts each year. The next number uses them. */
 const saveDocumentSeries: RpcHandler = async (ctx) => {
   const { kind, prefix, yearlyReset } = ctx.args;
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.saveDocumentSeries"),
     writeSettings(
       ctx,
@@ -491,7 +479,7 @@ const readTaxes = (row: Settings) => {
 /** Adds a tax code, or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
 const saveTaxCode: RpcHandler = async (ctx) => {
   const { id, label, rate, kind, note, applyOnTop } = ctx.args;
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.saveTaxCode"),
     writeSettings(
       ctx,
@@ -507,7 +495,7 @@ const saveTaxCode: RpcHandler = async (ctx) => {
 /** Adds a tax group, or replaces the one with its id; `isDefault` makes it the business default. */
 const saveTaxGroup: RpcHandler = async (ctx) => {
   const { id, label, codes, isDefault } = ctx.args;
-  return runOrgMutation(
+  return runMutation(
     settingsMutation(ctx, "settings.saveTaxGroup"),
     writeSettings(
       ctx,

@@ -107,12 +107,12 @@ describe("repair orders on the business file", () => {
 
     const invoiced = await mutate(service, "repairOrders.invoiceRepairOrder", { id: order.id, paymentMethod: "cash" });
     expect(invoiced.status).toBe("invoiced");
-    expect(invoiced.customerSalePublicId).toMatch(/^SAL-/);
+    expect(invoiced.customerSaleId).toMatch(/^SAL-/);
     expect(stock()).toBe(18);
     expect(partsTaken()).toBe(1);
     const [sale] = await call(service, "customerSales.listCustomerSales");
     // Changed for #45: the sale has the order's total with its VAT. It used to record the net (70).
-    expect(sale).toMatchObject({ id: invoiced.customerSalePublicId, amount: 86.8, netAmount: 70, taxAmount: 16.8 });
+    expect(sale).toMatchObject({ id: invoiced.customerSaleId, amount: 86.8, netAmount: 70, taxAmount: 16.8 });
 
     await mutate(service, "repairOrders.invoiceRepairOrder", { id: order.id, paymentMethod: "cash" });
     expect(count("customer_sales")).toBe(1);

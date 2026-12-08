@@ -14,7 +14,7 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import {
   customers,
   priceListItems,
@@ -57,23 +57,22 @@ export function resolveUnitPrice(opts: {
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-async function findList(db: LocalDb, organizationId: string, publicId: string) {
+async function findList(db: LocalDb, publicId: string) {
   const rows = await db
     .select()
     .from(priceLists)
-    .where(and(eq(priceLists.organizationId, organizationId), eq(priceLists.publicId, publicId)))
+    .where(and(eq(priceLists.publicId, publicId)))
     .limit(1);
   return rows[0] ?? null;
 }
 
-async function listTiers(db: LocalDb, organizationId: string, listPublicIds: string[]) {
+async function listTiers(db: LocalDb, listPublicIds: string[]) {
   if (listPublicIds.length === 0) return [] as PriceListItem[];
   return db
     .select()
     .from(priceListItems)
     .where(
       and(
-        eq(priceListItems.organizationId, organizationId),
         inArray(priceListItems.priceListPublicId, listPublicIds),
         isNull(priceListItems.deletedAt),
       ),
@@ -112,15 +111,14 @@ const listPriceLists: LocalRpcHandler = async ({ db, session }) => {
   const rows = await db
     .select()
     .from(priceLists)
-    .where(and(eq(priceLists.organizationId, session.organizationId), isNull(priceLists.deletedAt)));
-  const tiers = await listTiers(db, session.organizationId, rows.map((r) => r.publicId));
+    .where(and(isNull(priceLists.deletedAt)));
+  const tiers = await listTiers(db, rows.map((r) => r.publicId));
   return rows
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((r) => listResponse(r, tiers));
 };
 
 const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Price list name is required");
   const adjustmentPercent = money(args.adjustmentPercent ?? 0) || 0;
@@ -128,7 +126,7 @@ const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
     throw new HttpError(400, "Adjustment percent must be between -100 and 1000");
   }
 
-  // Validate every tier's catalog item is a real org-scoped PSV- row, and
+  // Validate every tier's catalog item is a real PSV- row, and
   // (item, minQuantity) tiers don't collide.
   const rawItems = Array.isArray(args.items) ? args.items : [];
   const catalogIds = [...new Set(rawItems.map((i: any) => normalizePublicId(String(i.catalogItemId ?? ""))))] as string[];
@@ -140,11 +138,10 @@ const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
   };
 
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "priceLists.upsertPriceList", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+  return runMutation(
+    { pool, operationName: "priceLists.upsertPriceList", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [...(requestedId ? [{ table: "price_lists", publicId: requestedId }] : []), ...catalogIds.map((publicId) => ({ table: "products_services", publicId }))]);
-      const catRows = catalogIds.length ? await tx.select({ publicId: productsServices.publicId }).from(productsServices).where(and(eq(productsServices.organizationId, orgId), inArray(productsServices.publicId, catalogIds), isNull(productsServices.deletedAt))) : [];
+      const catRows = catalogIds.length ? await tx.select({ publicId: productsServices.publicId }).from(productsServices).where(and(inArray(productsServices.publicId, catalogIds), isNull(productsServices.deletedAt))) : [];
       const known = new Set(catRows.map((row) => row.publicId));
       const seen = new Set<string>();
       const tiers = rawItems.map((item: any) => {
@@ -159,52 +156,50 @@ const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
         return { catalogItemId, minQuantity, unitPrice };
       });
       const now = Date.now();
-      const existing = requestedId ? await findList(tx, orgId, requestedId) : null;
+      const existing = requestedId ? await findList(tx, requestedId) : null;
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Price list not found");
       const pricesIncludeTax: boolean =
-        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? (await readPricesIncludeTax(tx, orgId));
-      const publicId = existing?.publicId ?? await allocatePublicId("priceLists", async (candidate) => (await findList(tx, orgId, candidate)) !== null);
+        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? (await readPricesIncludeTax(tx));
+      const publicId = existing?.publicId ?? await allocatePublicId("priceLists", async (candidate) => (await findList(tx, candidate)) !== null);
       // History keeps the tiers with the list, so undoing an edit puts them back (local/reverse.ts).
-      const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, orgId, [publicId])).items } : null;
+      const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
       if (existing) {
         const version = expectedVersion ?? existing.version;
-        const rows = await tx.update(priceLists).set({ ...fields, pricesIncludeTax, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.organizationId, orgId), eq(priceLists.publicId, publicId), eq(priceLists.version, version), isNull(priceLists.deletedAt))).returning();
-        await resolveConditionalWrite({ updated: rows, expectedVersion: version, loadCurrent: () => findList(tx, orgId, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-        await tx.update(priceListItems).set({ deletedAt: now, deletedByUserId: userId, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.organizationId, orgId), eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
+        const rows = await tx.update(priceLists).set({ ...fields, pricesIncludeTax, updatedAt: now, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.publicId, publicId), eq(priceLists.version, version), isNull(priceLists.deletedAt))).returning();
+        await resolveConditionalWrite({ updated: rows, expectedVersion: version, loadCurrent: () => findList(tx, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
+        await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
       } else {
-        await tx.insert(priceLists).values({ organizationId: orgId, publicId, ...fields, pricesIncludeTax, createdByUserId: userId, createdAt: now, ...buildCreateSyncFields({ now, userId, syncId: args.syncId }) });
+        await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, createdAt: now, ...buildCreateSyncFields({ now }) });
       }
       for (const tier of tiers) {
         const tierPublicId = await allocatePublicId("priceListItems", async () => false);
-        await tx.insert(priceListItems).values({ organizationId: orgId, publicId: tierPublicId, priceListPublicId: publicId, catalogItemPublicId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, createdAt: now, ...buildCreateSyncFields({ now, userId }) });
+        await tx.insert(priceListItems).values({ publicId: tierPublicId, priceListPublicId: publicId, catalogItemPublicId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, createdAt: now, ...buildCreateSyncFields({ now }) });
       }
-      const saved = (await findList(tx, orgId, publicId))!;
-      const result = listResponse(saved, await listTiers(tx, orgId, [publicId]));
+      const saved = (await findList(tx, publicId))!;
+      const result = listResponse(saved, await listTiers(tx, [publicId]));
       const after = { ...saved, items: result.items };
       await logEntityActivity({ db: tx, session, args }, before ? { action: "update", entityType: "price_list", before, after } : { action: "create", entityType: "price_list", before: null, after });
-      return { result, entityKinds: ["price_lists", "price_list_items"], touchedSyncIds: [String(saved.syncId ?? publicId)] };
+      return { result};
     },
   );
 };
 
 const deletePriceList: LocalRpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const id = safeNormalizePublicId(args.id);
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "priceLists.deletePriceList", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+  return runMutation(
+    { pool, operationName: "priceLists.deletePriceList", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      if (id) await lockMutationResources(tx, [{ table: "customers:price_list", publicId: id }, { table: "price_lists", publicId: id }]);
-      const existing = id ? await findList(tx, orgId, id) : null;
+      const existing = id ? await findList(tx, id) : null;
       const result = { success: true };
-      if (!existing || existing.deletedAt != null) return { result, entityKinds: ["price_lists"], touchedSyncIds: [String(existing?.syncId ?? args.id ?? "")] };
-      const assigned = await tx.select({ publicId: customers.publicId }).from(customers).where(and(eq(customers.organizationId, orgId), eq(customers.priceListId, existing.publicId), isNull(customers.deletedAt)));
+      if (!existing || existing.deletedAt != null) return { result};
+      const assigned = await tx.select({ publicId: customers.publicId }).from(customers).where(and(eq(customers.priceListId, existing.publicId), isNull(customers.deletedAt)));
       if (assigned.length > 0) throw new HttpError(409, `Price list is assigned to ${assigned.length} customer(s) — unassign them first`);
       const now = Date.now();
-      const rows = await tx.update(priceLists).set({ deletedAt: now, deletedByUserId: userId, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.organizationId, orgId), eq(priceLists.publicId, existing.publicId), eq(priceLists.version, expectedVersion ?? existing.version), isNull(priceLists.deletedAt))).returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => findList(tx, orgId, existing.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      await tx.update(priceListItems).set({ deletedAt: now, deletedByUserId: userId, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.organizationId, orgId), eq(priceListItems.priceListPublicId, existing.publicId), isNull(priceListItems.deletedAt)));
+      const rows = await tx.update(priceLists).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.publicId, existing.publicId), eq(priceLists.version, expectedVersion ?? existing.version), isNull(priceLists.deletedAt))).returning();
+      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => findList(tx, existing.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
+      await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.priceListPublicId, existing.publicId), isNull(priceListItems.deletedAt)));
       await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "price_list", before: existing, after: null });
-      return { result, entityKinds: ["price_lists", "price_list_items"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result};
     },
   );
 };
@@ -217,7 +212,6 @@ const deletePriceList: LocalRpcHandler = async ({ pool, session, args }) => {
  */
 export async function resolveCustomerPrices(
   db: LocalDb,
-  orgId: string,
   rawCustomerId: unknown,
   lines: Array<{ catalogItemId?: unknown; quantity?: unknown }>,
 ) {
@@ -230,11 +224,11 @@ export async function resolveCustomerPrices(
     const custRows = await db
       .select({ priceListId: customers.priceListId })
       .from(customers)
-      .where(and(eq(customers.organizationId, orgId), eq(customers.publicId, customerId)))
+      .where(and(eq(customers.publicId, customerId)))
       .limit(1);
     const assigned = custRows[0]?.priceListId;
     if (assigned) {
-      const row = await findList(db, orgId, assigned);
+      const row = await findList(db, assigned);
       if (row && row.deletedAt == null) list = row;
     }
   }
@@ -243,11 +237,11 @@ export async function resolveCustomerPrices(
     ? await db
         .select({ publicId: productsServices.publicId, defaultPrice: productsServices.defaultPrice })
         .from(productsServices)
-        .where(and(eq(productsServices.organizationId, orgId), inArray(productsServices.publicId, itemIds)))
+        .where(and(inArray(productsServices.publicId, itemIds)))
     : [];
   const defaults = new Map(catRows.map((r) => [r.publicId, r.defaultPrice == null ? null : Number(r.defaultPrice)]));
 
-  const tiers = list ? await listTiers(db, orgId, [list.publicId]) : [];
+  const tiers = list ? await listTiers(db, [list.publicId]) : [];
   const tiersByItem = new Map<string, Array<{ minQuantity: number; unitPrice: number }>>();
   for (const t of tiers) {
     const arr = tiersByItem.get(t.catalogItemPublicId) ?? [];
@@ -255,7 +249,7 @@ export async function resolveCustomerPrices(
     tiersByItem.set(t.catalogItemPublicId, arr);
   }
 
-  const catalogPricesIncludeTax = await readPricesIncludeTax(db, orgId);
+  const catalogPricesIncludeTax = await readPricesIncludeTax(db);
   const prices = lines.map((l) => {
     const catalogItemId = safeNormalizePublicId(l.catalogItemId) ?? "";
     const quantity = Number(l.quantity) || 1;
@@ -278,7 +272,7 @@ export async function resolveCustomerPrices(
 
 /** Price oracle for the sale/quote dialogs. */
 const resolvePrices: LocalRpcHandler = async ({ db, session, args }) =>
-  resolveCustomerPrices(db, session.organizationId, args.customerId, Array.isArray(args.lines) ? args.lines : []);
+  resolveCustomerPrices(db, args.customerId, Array.isArray(args.lines) ? args.lines : []);
 
 export const priceListHandlers: Record<string, LocalRpcHandler> = {
   "priceLists.listPriceLists": listPriceLists,

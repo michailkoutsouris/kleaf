@@ -144,12 +144,12 @@ const VehiclesTable = ({
       {
         id: "customer",
         accessorFn: (row) => {
-          const customer = row.customerPublicId ? customerByPublicId.get(row.customerPublicId) : undefined;
+          const customer = row.customerId ? customerByPublicId.get(row.customerId) : undefined;
           return customer ? customerLabel(customer) : "";
         },
         cell: ({ row }) => {
-          const customer = row.original.customerPublicId
-            ? customerByPublicId.get(row.original.customerPublicId)
+          const customer = row.original.customerId
+            ? customerByPublicId.get(row.original.customerId)
             : undefined;
           return customer ? (
             customerLabel(customer)

@@ -1,7 +1,6 @@
 // The delete guard on a business file. It keeps the fixed allow-list in
 // ../lib/deleteGuard.ts (DELETE_GUARDS): every table, column and WHERE fragment
-// comes from it, and only the entity's publicId and the organization are bound
-// as values. With one writer there is nothing to lock.
+// comes from it, and only the entity's publicId is bound as a value. With one writer there is nothing to lock.
 import { sql } from "drizzle-orm";
 
 import {
@@ -25,21 +24,13 @@ export const hasTable = (db: LocalDb, table: string) =>
   db.get(sql`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ${table}`) !== undefined;
 
 /** Which dependents block deleting this entity, classified cascade or manual. No writes. */
-export function analyzeDelete(db: LocalDb, orgId: string, entityType: string, publicId: string): DeleteAnalysis {
+export function analyzeDelete(db: LocalDb, entityType: string, publicId: string): DeleteAnalysis {
   const guard = DELETE_GUARDS[entityType];
   const blockers: DeleteBlocker[] = [];
-  if (guard?.selfBlocker && hasTable(db, guard.table)) {
-    const entity = db.get<Record<string, unknown>>(sql`
-      SELECT ${identifier(guard.selfBlocker.column)} AS value FROM ${identifier(guard.table)}
-      WHERE organization_id = ${orgId} AND public_id = ${publicId} LIMIT 1`);
-    if (entity && entity.value != null) {
-      blockers.push({ key: guard.selfBlocker.key, label: guard.selfBlocker.label, kind: "manual", count: 1 });
-    }
-  }
   for (const rule of guard?.blockers ?? []) {
     if (!hasTable(db, rule.table)) continue;
     const row = db.get<{ n: number }>(sql`
-      SELECT count(*) AS n FROM ${identifier(rule.table)} WHERE ${guardWhereSql(rule.where, publicId, orgId)}`);
+      SELECT count(*) AS n FROM ${identifier(rule.table)} WHERE ${guardWhereSql(rule.where, publicId)}`);
     const count = Number(row?.n ?? 0);
     if (count > 0) blockers.push({ key: rule.key, label: rule.label, kind: rule.kind, count });
   }
@@ -67,32 +58,28 @@ const blocked = (message: string, analysis: DeleteAnalysis) =>
  */
 export function guardDelete(
   tx: LocalDb,
-  orgId: string,
   entityType: string,
   publicId: string,
   cascade: boolean,
-  actor: { userId?: string | null },
   now = Date.now(),
 ): DeleteAnalysis {
-  const analysis = analyzeDelete(tx, orgId, entityType, publicId);
+  const analysis = analyzeDelete(tx, entityType, publicId);
   if (!cascade) {
     if (!analysis.canDelete) throw blocked(deleteBlockerMessage(analysis), analysis);
     return analysis;
   }
   if (analysis.manual.length > 0) throw blocked(manualBlockerMessage(analysis), analysis);
   if (analysis.cascadeable.length === 0) return analysis;
-
-  const userId = actor.userId ?? null;
   for (const rule of DELETE_GUARDS[entityType].blockers) {
     if (!rule.cascade || !hasTable(tx, rule.table)) continue;
-    const where = guardWhereSql(rule.where, publicId, orgId);
+    const where = guardWhereSql(rule.where, publicId);
     const set =
       rule.cascade.op === "delete"
-        ? sql`deleted_at = ${now}, deleted_by_user_id = ${userId}`
+        ? sql`deleted_at = ${now}`
         : sql.join(rule.cascade.columns.map((column) => sql`${identifier(column)} = NULL`), sql.raw(", "));
     tx.run(sql`
       UPDATE ${identifier(rule.table)}
-      SET ${set}, version = COALESCE(version, 1) + 1, updated_at = ${now}, updated_by_user_id = ${userId}
+      SET ${set}, version = COALESCE(version, 1) + 1, updated_at = ${now}
       WHERE ${where}`);
   }
   return analysis;

@@ -13,7 +13,7 @@ describe("customer handlers write History (parity)", () => {
     const db = await inspect(path);
     const acts = (action: string) =>
       db
-        .all("SELECT * FROM activity_log WHERE organization_id = ? AND action = ? ORDER BY created_at", "local", action)
+        .all("SELECT * FROM activity_log WHERE action = ? ORDER BY created_at", action)
         .map((row) => ({ ...row, before: JSON.parse(row.before), after: JSON.parse(row.after) }));
 
     // create
@@ -27,8 +27,7 @@ describe("customer handlers write History (parity)", () => {
     let createRows = acts("create");
     expect(createRows).toHaveLength(1);
     expect(createRows[0].entity_type).toBe("customer");
-    // was: actor_user_id === "user-123"; a business file records the change source.
-    expect(createRows[0]).toMatchObject({ actor_user_id: null, change_source: "desktop", entity_label: "Nikos Test" });
+    expect(createRows[0]).toMatchObject({ change_source: "desktop", entity_label: "Nikos Test" });
     expect(createRows[0].after.full_name).toBe("Nikos Test"); // snapshot is snake_case
     expect(createRows[0].before).toBeNull();
 

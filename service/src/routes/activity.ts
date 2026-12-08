@@ -3,7 +3,7 @@
 // submit, replayed on retry) attributed to the caller's change source.
 import { and, desc, eq, sql } from "drizzle-orm";
 import { analyzeReverse, applyReverse, isReversible } from "../local/reverse";
-import { runOrgMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { activityLog } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler } from "./types";
@@ -18,7 +18,6 @@ const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
     .from(activityLog)
     .where(
       and(
-        eq(activityLog.organizationId, session.organizationId),
         entityPublicId
           ? eq(activityLog.entityPublicId, entityPublicId)
           : undefined,
@@ -32,8 +31,6 @@ const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
     entries: rows.map((r) => ({
       id: r.id,
       createdAt: r.createdAt,
-      actorUserId: r.actorUserId,
-      actorName: r.actorName,
       changeSource: r.changeSource,
       action: r.action,
       entityType: r.entityType,
@@ -42,7 +39,6 @@ const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
       before: r.before,
       after: r.after,
       reversedAt: r.reversedAt,
-      reversedByUserId: r.reversedByUserId,
       reversalOfId: r.reversalOfId,
       // Type-level eligibility for the Reverse action (the real dependency check
       // runs on demand via activity.reverseAnalyze).
@@ -55,7 +51,7 @@ const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
 const reverseAnalyze: LocalRpcHandler = async ({ db, session, args }) => {
   const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
-  return analyzeReverse(db, session.organizationId, id);
+  return analyzeReverse(db, id);
 };
 
 // activity.reverse — apply the inverse. Returns a structured result so the
@@ -63,20 +59,16 @@ const reverseAnalyze: LocalRpcHandler = async ({ db, session, args }) => {
 const reverse: LocalRpcHandler = async ({ pool, session, args }) => {
   const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
-  return runOrgMutation(
+  return runMutation(
     {
       pool,
-      organizationId: session.organizationId,
       operationName: "activity.reverse",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
-      deviceId: args.deviceId,
-      actorUserId: session.userId,
-      policy: { isolation: "serializable", versionPolicy: "not-applicable", externalEffects: "none" },
+      versionPolicy: "not-applicable",
     },
     async ({ tx }) => ({
-      result: applyReverse(tx, session.organizationId, id, session.changeSource),
-      entityKinds: ["activity_log"],
+      result: applyReverse(tx, id, session.changeSource),
     }),
   );
 };

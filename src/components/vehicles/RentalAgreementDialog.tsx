@@ -105,8 +105,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   useFormFill(open, [rental], () => {
     setErrors({});
     if (rental) {
-      setVehicleId(rental.vehiclePublicId ?? "");
-      setCustomerId(rental.customerPublicId ?? "");
+      setVehicleId(rental.vehicleId ?? "");
+      setCustomerId(rental.customerId ?? "");
       setPickupAt(dateTimeValueOf(rental.pickupAt));
       setExpectedReturnAt(dateTimeValueOf(rental.expectedReturnAt));
       setPickupMileage(typeof rental.pickupMileage === "number" ? String(rental.pickupMileage) : "");

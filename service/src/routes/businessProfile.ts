@@ -1,12 +1,11 @@
 // The business profile: the optional issuer details printed on business
-// documents. They used to live in the sign-in organization's metadata; a
-// business file keeps them in one business_profile row.
+// documents. A business file keeps them in one business_profile row.
 import { and, eq } from "drizzle-orm";
 
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
-import { atomicVersionIncrement, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { businessProfile, type BusinessProfile } from "../local/schema";
 import type { LocalRpcHandler } from "./types";
 
@@ -32,37 +31,32 @@ function profileResponse(row: BusinessProfile | null | undefined): BusinessProfi
   return { ...(fields as Record<IssuerField, string>), version: row?.version ?? 0 };
 }
 
-async function findProfile(db: LocalDb, organizationId: string) {
+async function findProfile(db: LocalDb) {
   const [row] = await db
     .select()
     .from(businessProfile)
-    .where(eq(businessProfile.organizationId, organizationId))
     .limit(1);
   return row ?? null;
 }
 
 const getBusinessProfile: LocalRpcHandler = async ({ db, session }) =>
-  profileResponse(await findProfile(db, session.organizationId));
+  profileResponse(await findProfile(db));
 
 const saveBusinessProfile: LocalRpcHandler = async ({ pool, session, args }) => {
-  const { organizationId, userId } = session;
-  return runOrgMutation(
+  return runMutation(
     {
       pool,
-      organizationId,
       operationName: "businessProfile.saveBusinessProfile",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
       const values = Object.fromEntries(
         ISSUER_FIELDS.map((field) => [field, String(args[field] ?? "").trim() || null]),
       ) as Record<IssuerField, string | null>;
-      const before = await findProfile(tx, organizationId);
+      const before = await findProfile(tx);
       const now = Date.now();
       if (before) {
         const updated = await tx
@@ -71,7 +65,6 @@ const saveBusinessProfile: LocalRpcHandler = async ({ pool, session, args }) => 
             ...values,
             version: atomicVersionIncrement(businessProfile.version),
             updatedAt: now,
-            updatedByUserId: userId,
           })
           .where(
             and(
@@ -84,19 +77,19 @@ const saveBusinessProfile: LocalRpcHandler = async ({ pool, session, args }) => 
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findProfile(tx, organizationId),
+            loadCurrent: () => findProfile(tx),
             safeCurrent: profileResponse,
           });
         }
       } else {
-        await tx.insert(businessProfile).values({ organizationId, createdAt: now, updatedByUserId: userId, ...values });
+        await tx.insert(businessProfile).values({ createdAt: now, ...values });
       }
-      const saved = await findProfile(tx, organizationId);
+      const saved = await findProfile(tx);
       await logEntityActivity(
         { db: tx, session, args },
         { action: before ? "update" : "create", entityType: "business_profile", before, after: saved },
       );
-      return { result: profileResponse(saved), entityKinds: ["business_profile"] };
+      return { result: profileResponse(saved)};
     },
   );
 };

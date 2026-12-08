@@ -174,39 +174,6 @@ describe("the supplier lists", () => {
     expect(names(await list({ limit: 2 }))).toEqual(["Acme", "Beta Parts"]);
     expect((await list())[0]).toMatchObject({ itemCount: 0, productCount: 0, openOrderCount: 0, avatarUrl: null });
   });
-
-  it("page through suppliers with filters and sorting", async () => {
-    const { service } = await freshBusinessFile();
-    await seedSuppliers(service);
-    const page = (args: Record<string, unknown>) => call(service, "inventory.listInventorySuppliersPage", args);
-
-    const first = await page({ paginationOpts: { numItems: 2, cursor: null } });
-    expect([names(first.page), first.isDone, first.continueCursor]).toEqual([["Acme", "Beta Parts"], false, "2"]);
-    const second = await page({ paginationOpts: { numItems: 2, cursor: first.continueCursor } });
-    expect([names(second.page), second.isDone, second.continueCursor]).toEqual([["Gamma Oils"], true, ""]);
-
-    expect(names((await page({ supplierType: "manufacturer" })).page)).toEqual(["Acme", "Gamma Oils"]);
-    expect(names((await page({ status: "inactive" })).page)).toEqual(["Beta Parts"]);
-    expect(names((await page({ ratingMin: 4, sortField: "rating", sortOrder: "desc" })).page)).toEqual([
-      "Gamma Oils",
-      "Acme",
-    ]);
-    expect(names((await page({ search: "oils" })).page)).toEqual(["Gamma Oils"]);
-  });
-
-  it("list the suppliers a bill can name, with their id, name and tax id", async () => {
-    const { service } = await freshBusinessFile();
-    const { acme, beta } = await seedSuppliers(service);
-
-    const rows = await call(service, "inventory.listCoreSuppliers");
-
-    expect(rows.map((r: any) => [r.id, r.name, r.taxId, r.version])).toEqual([
-      [acme.id, "Acme", "", 1],
-      [beta.id, "Beta Parts", "EL094019245", 1],
-      [expect.stringMatching(/^SUP-/), "Gamma Oils", "", 1],
-    ]);
-    expect(rows[0]).toMatchObject({ email: "sales@acme.test", createdAt: expect.any(Number) });
-  });
 });
 
 describe("supplier changes in History", () => {

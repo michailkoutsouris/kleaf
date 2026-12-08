@@ -87,7 +87,7 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
 
   const recurring = (await rpc("recurringExpenses.listRecurringExpenses")) as Recurring[];
   expect(recurring.find((r) => r.name === "Office rent")!.nextDueDate > today).toBe(true);
-  const { bills } = (await rpc("pageData.getCorePageData")) as { bills: Expense[] };
+  const { bills } = (await rpc("pageData.getExpensesPageData")) as { bills: Expense[] };
   expect(bills.map(({ name, amount, date }) => ({ name, amount, date })).sort((a, b) => a.name.localeCompare(b.name))).toEqual([
     { name: "Electricity, October (corrected)", amount: 131.75, date: today },
     { name: "Office rent", amount: 800, date: today },

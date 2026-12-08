@@ -37,7 +37,7 @@ describe("purchase orders (scripts/po-test.ts)", () => {
       status: "draft",
       items: [{ itemId: item.id, quantityOrdered: 5, unitPrice: 10 }],
       clientMutationId: "po1",
-      syncId: "POR-AAAA1111",
+      id: "POR-AAAA1111",
     };
     const po = await call(service, "purchaseOrders.upsertPurchaseOrder", created);
     expect(po.id).toMatch(/^POR-/);
@@ -127,15 +127,15 @@ describe("purchase orders (scripts/po-test.ts)", () => {
     expect(bill).toMatchObject({ total: 500, items: [] });
 
     // The Expenses tab's supplier order.
-    const core = await mutate(service, "purchaseOrders.upsertCoreSupplierOrder", {
+    const core = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
-      date: "2026-01-15",
-      amount: 300,
+      orderDate: "2026-01-15",
+      subtotal: 300,
       paidAmount: 100,
-      status: "partial",
+      paymentStatus: "partial",
     });
     expect(core).toMatchObject({ total: 300, paidAmount: 100, paymentStatus: "partial" });
-    expect(await call(service, "purchaseOrders.listCoreSupplierOrders")).toContainEqual(
+    expect((await call(service, "pageData.getExpensesPageData")).bills).toContainEqual(
       expect.objectContaining({ id: core.id, status: "partial" }),
     );
     expect(await stockOf(service, item.id)).toBe(15);
@@ -303,7 +303,7 @@ describe("approval (scripts/po-approval-test.ts)", () => {
     );
     const approval = entries.find((e) => e.before && !JSON.parse(e.before).approved_at && JSON.parse(e.after).approved_at);
     expect(approval).toMatchObject({ action: "update", change_source: "desktop" });
-    expect(JSON.parse(approval.after)).toMatchObject({ status: "approved", approved_by_user_id: null });
+    expect(JSON.parse(approval.after)).toMatchObject({ status: "approved" });
     expect((await call(service, "activity.list")).entries).toContainEqual(
       expect.objectContaining({ entityType: "purchase_order", entityPublicId: po.id, changeSource: "desktop" }),
     );
@@ -510,11 +510,11 @@ describe("purchase orders in History", () => {
 
   it("undo a draft's creation, but not while the order has received stock", async () => {
     const { service, path, supplier } = await procurementFile();
-    const po = await mutate(service, "purchaseOrders.upsertCoreSupplierOrder", {
+    const po = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
-      amount: 50,
-      status: "unpaid",
-      date: "2026-07-04",
+      subtotal: 50,
+      paymentStatus: "unpaid",
+      orderDate: "2026-07-04",
     });
     const [created] = await entriesFor(service, po.id);
     expect(created).toMatchObject({ action: "create", entityType: "purchase_order" });
@@ -562,7 +562,7 @@ describe("tracked items", () => {
     const db = await inspect(path, { writable: true });
     const tracked = (publicId: string, mode: string) =>
       db.run(
-        "INSERT INTO inventory_items (id, organization_id, created_at, public_id, sku, item_name, location_id, current_stock, tracking_mode) VALUES (?, 'local', 1, ?, ?, ?, ?, 0, ?)",
+        "INSERT INTO inventory_items (id, created_at, public_id, sku, item_name, location_id, current_stock, tracking_mode) VALUES (?, 1, ?, ?, ?, ?, 0, ?)",
         crypto.randomUUID(),
         publicId,
         publicId,

@@ -12,7 +12,7 @@ const deleteAnalyze: LocalRpcHandler = async ({ db, session, args }) => {
   const entityType = String(args.entityType ?? "").trim();
   const id = String(args.id ?? "").trim();
   if (!entityType || !id) throw new HttpError(400, "Missing entityType or id");
-  return analyzeDelete(db, session.organizationId, entityType, id);
+  return analyzeDelete(db, entityType, id);
 };
 
 export const deletesHandlers: Record<string, LocalRpcHandler> = {

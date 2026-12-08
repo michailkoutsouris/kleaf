@@ -48,7 +48,6 @@ async function salesFile() {
 
 const widgetSale = (widget: { id: string }, customerId: string | undefined, quantity: number, extra: Record<string, unknown> = {}) => ({
   id: "SAL-AAAA1111",
-  syncId: "SAL-AAAA1111",
   customerId,
   date: "2026-02-01",
   paymentMethod: "cash",

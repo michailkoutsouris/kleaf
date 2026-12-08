@@ -108,26 +108,6 @@ describe("the quotes parity fixture", () => {
     expect((await call(service, "quotes.listQuotes")).map((q: any) => [q.id, q.itemNames])).toEqual([[keep.id, ["Consulting"]]]);
     expect(await call(service, "quotes.getQuote", { id: drop.id })).toBeNull();
   });
-
-  it("links a line to a catalog item whose public id predates the strict format (a regression from the hosted version)", async () => {
-    const { service, path, customer } = await quotesFile();
-    const legacyId = "PSV-LEGACY7";
-    const raw = await inspect(path, { writable: true });
-    raw.run(
-      `INSERT INTO products_services (id, organization_id, public_id, template_public_id, custom_name, default_price, vat_rate, created_at)
-       VALUES (?, 'local', ?, 'TMPL-LEGACY1', 'Legacy Item', 30, 24, ?)`,
-      crypto.randomUUID(),
-      legacyId,
-      Date.now(),
-    );
-    raw.close();
-
-    const quote = await mutate(service, "quotes.upsertQuote", {
-      customerId: customer.publicId,
-      items: [{ catalogItemId: legacyId, quantity: 1, unitPrice: 30 }],
-    });
-    expect(quote.items[0]).toMatchObject({ catalogItemId: legacyId, name: "Legacy Item" });
-  });
 });
 
 /** A sent quote for 3 made-in-house Widgets, each taking 2 Steel out of the 100 in stock. */

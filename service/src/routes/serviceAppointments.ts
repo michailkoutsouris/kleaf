@@ -33,7 +33,7 @@ import {
 import { addDays, appointmentUtcRange, businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
 import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, settings, vehicles } from "../local/schema";
@@ -56,16 +56,15 @@ function versionConflict(expectedVersion: number, current: Appointment | null): 
     details: {
       expectedVersion,
       currentVersion: current?.version ?? null,
-      tombstone: !current || current.deletedAt != null || current.isActive === false,
       current: current ? buildResponse(current) : null,
     },
   });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
+const existsPublicId = (db: Db, table: any, c: string) =>
   db.select({ id: table.id }).from(table)
-    .where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
+    .where(and(eq(table.publicId, c))).limit(1).then((r) => r.length > 0);
 // The UTC instants as ISO text, as they cross the wire (and as a replayed receipt returns them).
 const buildResponse = (r: Appointment) => ({
   ...r,
@@ -74,50 +73,49 @@ const buildResponse = (r: Appointment) => ({
   scheduledEndUtc: r.scheduledEndUtc?.toISOString() ?? null,
 });
 
-async function getRow(db: Db, orgId: string, pid: string): Promise<Appointment | null> {
+async function getRow(db: Db, pid: string): Promise<Appointment | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(serviceAppointments)
-    .where(and(eq(serviceAppointments.organizationId, orgId), eq(serviceAppointments.publicId, norm))).limit(1);
+    .where(and(eq(serviceAppointments.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
-async function getVehicle(db: Db, orgId: string, pid: string) {
+async function getVehicle(db: Db, pid: string) {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(vehicles)
-    .where(and(eq(vehicles.organizationId, orgId), eq(vehicles.publicId, norm))).limit(1);
+    .where(and(eq(vehicles.publicId, norm))).limit(1);
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
-async function getCustomer(db: Db, orgId: string, pid: string) {
+async function getCustomer(db: Db, pid: string) {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(customers)
-    .where(and(eq(customers.organizationId, orgId), eq(customers.publicId, norm))).limit(1);
+    .where(and(eq(customers.publicId, norm))).limit(1);
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
-async function getPersonnel(db: Db, orgId: string, pid: string) {
+async function getPersonnel(db: Db, pid: string) {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(personnel)
-    .where(and(eq(personnel.organizationId, orgId), eq(personnel.publicId, norm))).limit(1);
+    .where(and(eq(personnel.publicId, norm))).limit(1);
   return rows[0] && rows[0].deletedAt == null && rows[0].isActive !== false ? rows[0] : null;
 }
-async function getService(db: Db, orgId: string, pid: string) {
+async function getService(db: Db, pid: string) {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(productsServices)
-    .where(and(eq(productsServices.organizationId, orgId), eq(productsServices.publicId, norm))).limit(1);
+    .where(and(eq(productsServices.publicId, norm))).limit(1);
   return rows[0] && rows[0].deletedAt == null && rows[0].isActive !== false ? rows[0] : null;
 }
-async function readSchedule(db: Db, orgId: string): Promise<ScheduleSettings> {
-  const rows = await db.select({ data: settings.data }).from(settings).where(eq(settings.organizationId, orgId)).limit(1);
+async function readSchedule(db: Db): Promise<ScheduleSettings> {
+  const rows = await db.select({ data: settings.data }).from(settings).limit(1);
   return readScheduleSettings(rows[0] ?? null);
 }
 
 /** A staff member's live appointments (closures included); cancelled, no-show and deleted ones free their time. */
-async function staffAppointments(db: Db, orgId: string, personnelPublicId: string) {
+async function staffAppointments(db: Db, personnelPublicId: string) {
   const rows = await db.select().from(serviceAppointments).where(and(
-    eq(serviceAppointments.organizationId, orgId),
     eq(serviceAppointments.personnelPublicId, personnelPublicId),
     isNull(serviceAppointments.deletedAt),
   ));
@@ -147,7 +145,7 @@ function assertStaffNotClosed(
 }
 
 const listServiceAppointments: RpcHandler = async ({ db, session, args }) => {
-  const rows = await db.select().from(serviceAppointments).where(eq(serviceAppointments.organizationId, session.organizationId));
+  const rows = await db.select().from(serviceAppointments);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.status ? r.status === args.status : true))
@@ -156,7 +154,7 @@ const listServiceAppointments: RpcHandler = async ({ db, session, args }) => {
 };
 
 const getServiceAppointment: RpcHandler = async ({ db, session, args }) => {
-  const r = await getRow(db, session.organizationId, String(args.id));
+  const r = await getRow(db, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
 };
@@ -192,13 +190,12 @@ const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
  * staff member's override, rounded as the schedule says), or `durationMinutes`.
  */
 const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
-  const orgId = session.organizationId;
-  const schedule = await readSchedule(db, orgId);
-  const staff = await getPersonnel(db, orgId, String(args.staffId));
+  const schedule = await readSchedule(db);
+  const staff = await getPersonnel(db, String(args.staffId));
   if (!staff) throw new HttpError(404, "Staff member not found");
   let duration = appointmentMinutes(args.durationMinutes);
   if (args.serviceId) {
-    const topic = await getService(db, orgId, String(args.serviceId));
+    const topic = await getService(db, String(args.serviceId));
     if (!topic) throw new HttpError(404, "Appointment topic not found");
     const offered = staff.bookableServiceIds ?? [];
     if (
@@ -217,7 +214,7 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
   const from = typeof args.from === "string" ? args.from : businessToday(session);
   const to = typeof args.to === "string" && args.to >= from ? args.to : addDays(from, 13);
   const last = to < addDays(from, 92) ? to : addDays(from, 92); // at most a quarter at once
-  const existing: ExistingAppointment[] = (await staffAppointments(db, orgId, staff.publicId)).filter(
+  const existing: ExistingAppointment[] = (await staffAppointments(db, staff.publicId)).filter(
     (appointment) =>
       appointment.publicId !== args.excludeAppointmentId &&
       appointment.scheduledStart >= from &&
@@ -266,44 +263,35 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
 };
 
 const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return runOrgMutation(
+  return runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "serviceAppointments.upsertServiceAppointment",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
       const db = tx;
-      const appointmentLockId = args.id ? normalizePublicId(String(args.id)) : String(args.syncId ?? args.clientMutationId);
-      await lockMutationResources(tx, [
-        { table: "service_appointments", publicId: appointmentLockId },
-        ...(args.personnelId ? [{ table: "personnel", publicId: String(args.personnelId) }] : []),
-      ]);
 
-      const existing = args.id ? await getRow(db, orgId, String(args.id)) : null;
+      const existing = args.id ? await getRow(db, String(args.id)) : null;
       const vehicleWasProvided = args.vehicleId !== undefined;
-      const vehicle = args.vehicleId ? await getVehicle(db, orgId, String(args.vehicleId)) : null;
+      const vehicle = args.vehicleId ? await getVehicle(db, String(args.vehicleId)) : null;
       if (args.vehicleId && !vehicle) throw new HttpError(404, "Vehicle not found");
-      const assignedPerson = args.personnelId ? await getPersonnel(db, orgId, String(args.personnelId)) : null;
+      const assignedPerson = args.personnelId ? await getPersonnel(db, String(args.personnelId)) : null;
       if (args.personnelId && !assignedPerson) throw new HttpError(404, "Staff member not found");
-      const service = args.serviceId ? await getService(db, orgId, String(args.serviceId)) : null;
+      const service = args.serviceId ? await getService(db, String(args.serviceId)) : null;
       if (args.serviceId && !service) throw new HttpError(404, "Appointment topic not found");
       let customerPublicId: string | null = null;
       let selectedCustomer: Awaited<ReturnType<typeof getCustomer>> = null;
       if (args.customerId) {
-        const c = await getCustomer(db, orgId, String(args.customerId));
+        const c = await getCustomer(db, String(args.customerId));
         if (!c) throw new HttpError(404, "Customer not found");
         selectedCustomer = c;
         customerPublicId = c.publicId;
-      } else if (vehicle?.customerPublicId) {
-        customerPublicId = vehicle.customerPublicId;
+      } else if (vehicle?.customerId) {
+        customerPublicId = vehicle.customerId;
       }
 
       const scheduledStart = String(args.scheduledStart ?? "").trim();
@@ -325,10 +313,10 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
         ? existing.publicId
         : args.id
           ? normalizePublicId(String(args.id))
-          : await allocatePublicId("serviceAppointments", (c) => existsPublicId(db, serviceAppointments, orgId, c));
+          : await allocatePublicId("serviceAppointments", (c) => existsPublicId(db, serviceAppointments, c));
       const status = String(args.status ?? "scheduled");
       const source = toOptionalString(args.source) ?? "internal";
-      assertStaffNotClosed(await readSchedule(db, orgId), {
+      assertStaffNotClosed(await readSchedule(db), {
         personnelPublicId: assignedPerson?.publicId ?? null,
         source,
         status,
@@ -336,7 +324,6 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
         durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / 60_000),
       });
       assertStaffSlotFree(db, {
-        organizationId: orgId,
         publicId,
         personnelPublicId: assignedPerson?.publicId ?? null,
         status,
@@ -346,11 +333,10 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
       const now = Date.now();
       const providedLocationId =
         args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(db, orgId, args.locationId)
+          ? await requireLocation(db, args.locationId)
           : undefined;
       const payload = {
         vehicleId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehicleId ?? null,
-        vehiclePublicId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehiclePublicId ?? null,
         customerId: customerPublicId,
         customerPublicId,
         customerName: selectedCustomer ? customerDisplayName(selectedCustomer) : toOptionalString(args.customerName),
@@ -380,70 +366,58 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
         const updated = await db.update(serviceAppointments).set({
           ...payload,
           ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-          ...(args.syncId ? { syncId: args.syncId } : {}),
           version: atomicVersionIncrement(serviceAppointments.version),
           updatedAt: now,
-          updatedByUserId: userId,
         }).where(and(
           eq(serviceAppointments.id, existing.id),
-          eq(serviceAppointments.organizationId, orgId),
           isNull(serviceAppointments.deletedAt),
           ...(expectedVersion == null ? [] : [eq(serviceAppointments.version, expectedVersion)]),
         )).returning({ id: serviceAppointments.id });
         if (updated.length === 0) {
-          versionConflict(expectedVersion ?? existing.version, await getRow(db, orgId, existing.publicId));
+          versionConflict(expectedVersion ?? existing.version, await getRow(db, existing.publicId));
         }
       } else {
         await db.insert(serviceAppointments).values({
-          organizationId: orgId, publicId, createdByUserId: userId, createdAt: now,
+publicId, createdAt: now,
           // New appointments follow the assigned staff member's schedule and use their location.
           locationId:
             providedLocationId ??
             assignedPerson?.locationId ??
             vehicle?.locationId ??
-            (await resolveRequiredLocation(db, orgId, undefined)),
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload,
+            (await resolveRequiredLocation(db, undefined)),
+          ...buildCreateSyncFields({ now }), ...payload,
         });
       }
-      const saved = (await getRow(db, orgId, publicId))!;
+      const saved = (await getRow(db, publicId))!;
       await logEntityActivity(
         { db, session, args },
         { action: existing ? "update" : "create", entityType: "service_appointment", before: existing, after: saved },
       );
       return {
         result: buildResponse(saved),
-        entityKinds: ["serviceAppointments"],
-        touchedSyncIds: [String(saved.syncId ?? args.syncId ?? saved.publicId)],
       };
     },
   );
 };
 
 const deleteServiceAppointment: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const id = normalizePublicId(String(args.id));
-  return runOrgMutation(
+  return runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "serviceAppointments.deleteServiceAppointment",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "service_appointments", publicId: id }]);
-      const existing = await getRow(tx, orgId, id);
+      const existing = await getRow(tx, id);
       if (!existing) throw new HttpError(404, "Appointment not found");
       if (existing.isActive === false || existing.deletedAt != null) {
         if (expectedVersion != null) versionConflict(expectedVersion, existing);
         return {
           result: { success: true },
-          entityKinds: ["serviceAppointments"],
-          touchedSyncIds: [String(existing.syncId ?? args.syncId ?? id)],
         };
       }
       const now = Date.now();
@@ -452,20 +426,17 @@ const deleteServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
         .set({
           isActive: false,
           deletedAt: now,
-          deletedByUserId: userId,
           version: atomicVersionIncrement(serviceAppointments.version),
           updatedAt: now,
-          updatedByUserId: userId,
         })
         .where(and(
           eq(serviceAppointments.id, existing.id),
-          eq(serviceAppointments.organizationId, orgId),
           isNull(serviceAppointments.deletedAt),
           ...(expectedVersion == null ? [] : [eq(serviceAppointments.version, expectedVersion)]),
         ))
         .returning({ id: serviceAppointments.id });
       if (deleted.length === 0) {
-        versionConflict(expectedVersion ?? existing.version, await getRow(tx, orgId, existing.publicId));
+        versionConflict(expectedVersion ?? existing.version, await getRow(tx, existing.publicId));
       }
       await logEntityActivity(
         { db: tx, session, args },
@@ -473,32 +444,25 @@ const deleteServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
       );
       return {
         result: { success: true },
-        entityKinds: ["serviceAppointments"],
-        touchedSyncIds: [String(existing.syncId ?? args.syncId ?? existing.publicId)],
       };
     },
   );
 };
 
 const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const id = normalizePublicId(String(args.id));
   const status = String(args.status);
-  return runOrgMutation(
+  return runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "serviceAppointments.updateServiceAppointmentStatus",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "service_appointments", publicId: id }]);
-      const existing = await getRow(tx, orgId, id);
+      const existing = await getRow(tx, id);
       if (!existing || existing.deletedAt != null || existing.isActive === false) {
         throw new HttpError(404, "Appointment not found");
       }
@@ -508,14 +472,11 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
       if (existing.status === status) {
         return {
           result: buildResponse(existing),
-          entityKinds: ["serviceAppointments"],
-          touchedSyncIds: [String(existing.syncId ?? args.syncId ?? existing.publicId)],
         };
       }
       // Reopening a cancelled or no-show appointment takes its slot back, if it is still free.
       if (existing.scheduledStartUtc && existing.scheduledEndUtc) {
         assertStaffSlotFree(tx, {
-          organizationId: orgId,
           publicId: existing.publicId,
           personnelPublicId: existing.personnelPublicId,
           status,
@@ -530,27 +491,23 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
           status,
           version: atomicVersionIncrement(serviceAppointments.version),
           updatedAt: now,
-          updatedByUserId: userId,
         })
         .where(and(
           eq(serviceAppointments.id, existing.id),
-          eq(serviceAppointments.organizationId, orgId),
           isNull(serviceAppointments.deletedAt),
           ...(expectedVersion == null ? [] : [eq(serviceAppointments.version, expectedVersion)]),
         ))
         .returning({ id: serviceAppointments.id });
       if (updatedRows.length === 0) {
-        versionConflict(expectedVersion ?? existing.version, await getRow(tx, orgId, existing.publicId));
+        versionConflict(expectedVersion ?? existing.version, await getRow(tx, existing.publicId));
       }
-      const updated = (await getRow(tx, orgId, existing.publicId))!;
+      const updated = (await getRow(tx, existing.publicId))!;
       await logEntityActivity(
         { db: tx, session, args },
         { action: "update", entityType: "service_appointment", before: existing, after: updated },
       );
       return {
         result: buildResponse(updated),
-        entityKinds: ["serviceAppointments"],
-        touchedSyncIds: [String(updated.syncId ?? args.syncId ?? updated.publicId)],
       };
     },
   );
@@ -564,21 +521,17 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
  * returns that same order.
  */
 const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId } = session;
-  return runOrgMutation(
+  return runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "serviceAppointments.convertAppointmentToRepairOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: session.userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const existing = await getRow(tx, orgId, String(args.id));
+      const existing = await getRow(tx, String(args.id));
       if (!existing || existing.deletedAt != null || existing.isActive === false) {
         throw new HttpError(404, "Appointment not found");
       }
@@ -587,29 +540,24 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
       if (existing.repairOrderId) {
         return {
           result: { repairOrderPublicId: existing.repairOrderId },
-          entityKinds: kinds,
-          touchedSyncIds: [String(existing.syncId ?? existing.publicId)],
         };
       }
       if (!existing.vehicleId) throw new HttpError(409, "Appointment vehicle missing");
-      const vehicle = await getVehicle(tx, orgId, existing.vehicleId);
+      const vehicle = await getVehicle(tx, existing.vehicleId);
       const now = Date.now();
       // The window proposes the new order's id; a taken one gets a fresh id instead.
       const proposed = safeNormalizePublicId(args.repairOrderId);
-      const repairOrderPublicId = proposed && !(await existsPublicId(tx, repairOrders, orgId, proposed))
+      const repairOrderPublicId = proposed && !(await existsPublicId(tx, repairOrders, proposed))
         ? proposed
-        : await allocatePublicId("repairOrders", (c) => existsPublicId(tx, repairOrders, orgId, c));
+        : await allocatePublicId("repairOrders", (c) => existsPublicId(tx, repairOrders, c));
       await tx.insert(repairOrders).values({
-        organizationId: orgId,
         publicId: repairOrderPublicId,
-        currency: await readBusinessCurrency(tx, orgId),
+        currency: await readBusinessCurrency(tx),
         createdAt: now,
-        ...buildCreateSyncFields({ now, syncId: args.syncId ?? repairOrderPublicId }),
+        ...buildCreateSyncFields({ now }),
         vehicleId: existing.vehicleId,
-        vehiclePublicId: vehicle?.publicId ?? existing.vehiclePublicId,
         customerId: existing.customerId,
-        customerPublicId: existing.customerPublicId,
-        locationId: existing.locationId ?? vehicle?.locationId ?? (await resolveRequiredLocation(tx, orgId, undefined)),
+        locationId: existing.locationId ?? vehicle?.locationId ?? (await resolveRequiredLocation(tx, undefined)),
         status: "draft",
         openedAt: businessToday(session),
         mileageAtService: vehicle?.mileage ?? null,
@@ -623,7 +571,6 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
       });
       const updated = await tx.update(serviceAppointments).set({
         repairOrderId: repairOrderPublicId,
-        repairOrderPublicId,
         status: "in_progress",
         version: atomicVersionIncrement(serviceAppointments.version),
         updatedAt: now,
@@ -632,28 +579,26 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
         eq(serviceAppointments.version, existing.version),
         isNull(serviceAppointments.deletedAt),
       )).returning({ id: serviceAppointments.id });
-      if (updated.length === 0) versionConflict(existing.version, await getRow(tx, orgId, existing.publicId));
+      if (updated.length === 0) versionConflict(existing.version, await getRow(tx, existing.publicId));
       if (vehicle) {
         await openCheckInFor(tx, session, {
           vehiclePlate: vehicle.licensePlate,
           vehiclePublicId: vehicle.publicId,
-          customerPublicId: existing.customerPublicId,
+          customerPublicId: existing.customerId,
           entryType: "service",
           relatedEntityType: "repair_order",
           relatedPublicId: repairOrderPublicId,
         });
       }
       const repairOrder = (await tx.select().from(repairOrders)
-        .where(and(eq(repairOrders.organizationId, orgId), eq(repairOrders.publicId, repairOrderPublicId))).limit(1))[0]!;
+        .where(and(eq(repairOrders.publicId, repairOrderPublicId))).limit(1))[0]!;
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "repair_order", before: null, after: { ...repairOrder, items: [] } });
       await logEntityActivity(
         { db: tx, session, args },
-        { action: "update", entityType: "service_appointment", before: existing, after: (await getRow(tx, orgId, existing.publicId))! },
+        { action: "update", entityType: "service_appointment", before: existing, after: (await getRow(tx, existing.publicId))! },
       );
       return {
         result: { repairOrderPublicId },
-        entityKinds: kinds,
-        touchedSyncIds: [String(existing.syncId ?? existing.publicId), String(repairOrder.syncId ?? repairOrderPublicId)],
       };
     },
   );

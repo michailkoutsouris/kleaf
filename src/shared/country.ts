@@ -1,4 +1,4 @@
-import * as countries from "i18n-iso-countries";
+import countries from "i18n-iso-countries";
 import elLocale from "i18n-iso-countries/langs/el.json";
 import enLocale from "i18n-iso-countries/langs/en.json";
 

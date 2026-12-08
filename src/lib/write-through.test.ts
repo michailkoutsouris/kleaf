@@ -113,17 +113,17 @@ describe("write-through cache priming", () => {
   });
 
   it("upserts into an array FIELD of a cached pageData object", () => {
-    queryClient.setQueryData(listKey("pageData.getCorePageData"), {
+    queryClient.setQueryData(listKey("pageData.getExpensesPageData"), {
       suppliers: [{ id: "SUP-1", name: "Alpha" }],
       bills: [],
       metrics: { supplierCount: 1 },
     });
-    upsertRpcPageRow("pageData.getCorePageData", "suppliers", {
+    upsertRpcPageRow("pageData.getExpensesPageData", "suppliers", {
       id: "SUP-2",
       name: "Beta",
     });
     const page = queryClient.getQueryData(
-      listKey("pageData.getCorePageData"),
+      listKey("pageData.getExpensesPageData"),
     ) as { suppliers: Array<{ id: string }>; metrics: unknown };
     expect(page.suppliers.map((s) => s.id)).toEqual(["SUP-2", "SUP-1"]);
     // Other fields (server-computed metrics) are left untouched for the refetch.
@@ -131,30 +131,30 @@ describe("write-through cache priming", () => {
   });
 
   it("removes from an array FIELD of a cached pageData object", () => {
-    queryClient.setQueryData(listKey("pageData.getCorePageData"), {
+    queryClient.setQueryData(listKey("pageData.getExpensesPageData"), {
       suppliers: [{ id: "SUP-1" }, { id: "SUP-2" }],
     });
-    removeRpcPageRow("pageData.getCorePageData", "suppliers", "SUP-1");
+    removeRpcPageRow("pageData.getExpensesPageData", "suppliers", "SUP-1");
     const page = queryClient.getQueryData(
-      listKey("pageData.getCorePageData"),
+      listKey("pageData.getExpensesPageData"),
     ) as { suppliers: Array<{ id: string }> };
     expect(page.suppliers.map((s) => s.id)).toEqual(["SUP-2"]);
   });
 
   it("primes every arg-variant of the same query (setQueriesData by prefix)", () => {
-    queryClient.setQueryData(listKey("pageData.getCorePageData", {}), {
+    queryClient.setQueryData(listKey("pageData.getExpensesPageData", {}), {
       suppliers: [],
     });
     queryClient.setQueryData(
-      listKey("pageData.getCorePageData", { includeInventoryItems: false }),
+      listKey("pageData.getExpensesPageData", { includeInventoryItems: false }),
       { suppliers: [] },
     );
-    upsertRpcPageRow("pageData.getCorePageData", "suppliers", { id: "SUP-9" });
+    upsertRpcPageRow("pageData.getExpensesPageData", "suppliers", { id: "SUP-9" });
     const a = queryClient.getQueryData(
-      listKey("pageData.getCorePageData", {}),
+      listKey("pageData.getExpensesPageData", {}),
     ) as { suppliers: Array<{ id: string }> };
     const b = queryClient.getQueryData(
-      listKey("pageData.getCorePageData", { includeInventoryItems: false }),
+      listKey("pageData.getExpensesPageData", { includeInventoryItems: false }),
     ) as { suppliers: Array<{ id: string }> };
     expect(a.suppliers).toHaveLength(1);
     expect(b.suppliers).toHaveLength(1);
@@ -164,12 +164,12 @@ describe("write-through cache priming", () => {
     expect(() =>
       upsertRpcPageRow("pageData.notCached", "suppliers", { id: "X" }),
     ).not.toThrow();
-    queryClient.setQueryData(listKey("pageData.getCorePageData"), {
+    queryClient.setQueryData(listKey("pageData.getExpensesPageData"), {
       bills: [],
     });
-    upsertRpcPageRow("pageData.getCorePageData", "suppliers", { id: "X" });
+    upsertRpcPageRow("pageData.getExpensesPageData", "suppliers", { id: "X" });
     const page = queryClient.getQueryData(
-      listKey("pageData.getCorePageData"),
+      listKey("pageData.getExpensesPageData"),
     ) as Record<string, unknown>;
     expect(page.suppliers).toBeUndefined();
   });

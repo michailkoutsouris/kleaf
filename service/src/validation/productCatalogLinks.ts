@@ -63,10 +63,6 @@ export const productCatalogLinksSchemas: Record<string, z.ZodTypeAny> = {
   "productComponents.deleteProductComponent": z
     .object({ ...mutationBase, productId: idArg, componentId: idArg })
     .passthrough(),
-  "productComponents.getProductComponentCost": productIdArgs,
-  "productComponents.getInventoryItemUsage": z
-    .object({ itemId: idArg })
-    .passthrough(),
   "productBundles.listBundleComponents": productIdArgs,
   "productBundles.upsertBundleComponent": upsertBundleComponent,
   "productBundles.deleteBundleComponent": z

@@ -29,7 +29,7 @@ const deleteCustomer = (service: LocalService, id: string, extra: Record<string,
 async function seedDependents(path: string, customerId: string, which: { cascade?: boolean; manual?: boolean }) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: Date.now(), public_id: publicId, ...values };
+    const all = { id: crypto.randomUUID(), created_at: Date.now(), public_id: publicId, ...values };
     const columns = Object.keys(all);
     db.run(
       `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
@@ -49,7 +49,6 @@ async function seedDependents(path: string, customerId: string, which: { cascade
     row("vehicles", "VEH-LINKED01", {
       ownership: "customer",
       customer_id: customerId,
-      customer_public_id: customerId,
       make: "Toyota",
       model: "Yaris",
     });
@@ -110,8 +109,8 @@ describe("deleting a customer", () => {
       { public_id: "APT-DONE0001", deleted_at: null },
       { public_id: "APT-UPCOMING", deleted_at: null },
     ]);
-    expect(db.all("SELECT customer_id, customer_public_id FROM vehicles")).toEqual([
-      { customer_id: id, customer_public_id: id },
+    expect(db.all("SELECT customer_id FROM vehicles")).toEqual([
+      { customer_id: id },
     ]);
     expect(db.all("SELECT action FROM activity_log")).toEqual([{ action: "create" }]);
     expect(db.all("SELECT operation_name FROM mutation_receipts")).toEqual([
@@ -138,8 +137,8 @@ describe("deleting a customer", () => {
       { public_id: "APT-DONE0001", deleted: 0, version: 1 },
       { public_id: "APT-UPCOMING", deleted: 1, version: 2 },
     ]);
-    expect(db.all("SELECT customer_id, customer_public_id, deleted_at, version FROM vehicles")).toEqual([
-      { customer_id: null, customer_public_id: null, deleted_at: null, version: 2 },
+    expect(db.all("SELECT customer_id, deleted_at, version FROM vehicles")).toEqual([
+      { customer_id: null, deleted_at: null, version: 2 },
     ]);
     expect(db.all("SELECT action FROM activity_log ORDER BY rowid")).toEqual([{ action: "create" }, { action: "delete" }]);
   });
@@ -207,7 +206,7 @@ const deleteSupplier = (service: LocalService, id: string, extra: Record<string,
 async function seedSupplierDependents(path: string, supplierId: string) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: Date.now(), public_id: publicId, ...values };
+    const all = { id: crypto.randomUUID(), created_at: Date.now(), public_id: publicId, ...values };
     const columns = Object.keys(all);
     db.run(
       `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
@@ -381,9 +380,8 @@ describe("deleting a supplier", () => {
 
 describe("deleting an inventory item", () => {
   const COMPONENTS = { key: "components", label: "product component link", kind: "cascade", count: 1 };
-  const CATALOG_LINK = { key: "catalog_link", label: "linked catalog product", kind: "cascade", count: 1 };
 
-  /** An item used as a product's component and sold through a linked catalog product. */
+  /** An item used as a product's component. */
   async function usedItem() {
     const file = await freshBusinessFile();
     const { service, path } = file;
@@ -399,25 +397,17 @@ describe("deleting an inventory item", () => {
       inventoryItemId: item.id,
       quantityRequired: 2,
     });
-    const sold = await product("Bolt (sold)");
-    // No RPC links a catalog product to an inventory item yet: seeded as the old scripts did.
     const db = await inspect(path, { writable: true });
-    db.run(
-      "UPDATE products_services SET linked_inventory_item_id = ?, linked_inventory_item_public_id = ? WHERE public_id = ?",
-      item.id,
-      item.id,
-      sold.id,
-    );
-    return { ...file, item, assembled, sold, db };
+    return { ...file, item, assembled, db };
   }
 
-  it("reports its product components and linked catalog product, and removes nothing without cascade", async () => {
+  it("reports its product components, and removes nothing without cascade", async () => {
     const { service, item, db } = await usedItem();
     const analysis = {
       entityType: "inventory_item",
       publicId: item.id,
-      blockers: [COMPONENTS, CATALOG_LINK],
-      cascadeable: [COMPONENTS, CATALOG_LINK],
+      blockers: [COMPONENTS],
+      cascadeable: [COMPONENTS],
       manual: [],
       canDelete: false,
       canCascade: true,
@@ -429,7 +419,7 @@ describe("deleting an inventory item", () => {
     ).rejects.toMatchObject({
       status: 409,
       code: "DELETE_BLOCKED",
-      message: "Cannot delete — still referenced by 1 product component link, 1 linked catalog product",
+      message: "Cannot delete — still referenced by 1 product component link",
       details: analysis,
     });
 
@@ -437,8 +427,8 @@ describe("deleting an inventory item", () => {
     expect(db.all("SELECT deleted_at FROM product_inventory_components")).toEqual([{ deleted_at: null }]);
   });
 
-  it("with cascade, removes its product components and unlinks the catalog product, which stays", async () => {
-    const { service, item, assembled, sold, db } = await usedItem();
+  it("with cascade, removes its product components", async () => {
+    const { service, item, assembled } = await usedItem();
 
     expect(
       await call(service, "inventory.deleteInventoryItem", { id: item.id, cascade: true, clientMutationId: crypto.randomUUID() }),
@@ -446,18 +436,14 @@ describe("deleting an inventory item", () => {
 
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toBeNull();
     expect((await call(service, "productComponents.listProductComponents", { productId: assembled.id })).components).toEqual([]);
-    expect(await call(service, "catalog.getCatalogItem", { id: sold.id })).toMatchObject({ managedFromInventory: false });
-    expect(db.all("SELECT linked_inventory_item_id, deleted_at FROM products_services WHERE public_id = ?", sold.id)).toEqual([
-      { linked_inventory_item_id: null, deleted_at: null },
-    ]);
   });
 
   it("is refused while a sale stock-impact record refers to it, even with cascade", async () => {
-    const { service, item, sold } = await usedItem();
+    const { service, item, assembled } = await usedItem();
     await call(service, "customerSales.upsertCustomerSale", {
       date: "2026-02-01",
       paymentMethod: "cash",
-      items: [{ catalogItemId: sold.id, quantity: 2, unitPrice: 3 }],
+      items: [{ catalogItemId: assembled.id, quantity: 1, unitPrice: 3 }],
       clientMutationId: crypto.randomUUID(),
     });
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });

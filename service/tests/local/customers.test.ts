@@ -62,28 +62,21 @@ describe("customer saves", () => {
     const db = await inspect(path);
     expect(
       db.all(
-        "SELECT action, change_source, actor_user_id, actor_name, entity_public_id, entity_label FROM activity_log ORDER BY rowid",
+        "SELECT action, change_source, entity_public_id, entity_label FROM activity_log ORDER BY rowid",
       ),
     ).toEqual([
       {
         action: "create",
         change_source: "desktop",
-        actor_user_id: null,
-        actor_name: null,
         entity_public_id: created.publicId,
         entity_label: "Sofia Alexiou",
       },
       {
         action: "update",
         change_source: "mcp:Test agent",
-        actor_user_id: null,
-        actor_name: null,
         entity_public_id: created.publicId,
         entity_label: "Sofia Alexiou-Makri",
       },
-    ]);
-    expect(db.all("SELECT created_by_user_id, updated_by_user_id, organization_id FROM customers")).toEqual([
-      { created_by_user_id: null, updated_by_user_id: null, organization_id: "local" },
     ]);
   });
 

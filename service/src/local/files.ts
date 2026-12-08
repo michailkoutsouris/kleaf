@@ -19,18 +19,16 @@ export const fileUrl = (id: string | null | undefined) => (id ? `/api/files/${id
  */
 export async function replaceFile(
   tx: LocalDb,
-  organizationId: string,
   previousId: string | null,
   upload: FileUpload | null,
 ): Promise<string | null> {
   if (previousId) {
-    await tx.delete(files).where(and(eq(files.organizationId, organizationId), eq(files.id, previousId)));
+    await tx.delete(files).where(and(eq(files.id, previousId)));
   }
   if (!upload) return null;
   const [stored] = await tx
     .insert(files)
     .values({
-      organizationId,
       createdAt: Date.now(),
       mimeType: upload.mimeType,
       data: Buffer.from(upload.data, "base64"),
@@ -39,11 +37,11 @@ export async function replaceFile(
   return stored.id;
 }
 
-export async function readFile(db: LocalDb, organizationId: string, id: string) {
+export async function readFile(db: LocalDb, id: string) {
   const [row] = await db
     .select({ mimeType: files.mimeType, data: files.data })
     .from(files)
-    .where(and(eq(files.organizationId, organizationId), eq(files.id, id)))
+    .where(and(eq(files.id, id)))
     .limit(1);
   return row ?? null;
 }

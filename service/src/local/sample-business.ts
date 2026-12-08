@@ -260,7 +260,7 @@ async function writeSampleRecords(service: LocalService, path: string, seed: num
   });
 
   await write("inventory.reconcileStockCount", {
-    syncId: sid("CNT", 1),
+    id: sid("CNT", 1),
     locationId: warehouse.publicId,
     countType: "cycle",
     items: [

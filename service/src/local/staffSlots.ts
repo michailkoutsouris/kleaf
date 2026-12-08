@@ -13,7 +13,6 @@ import type { LocalDb } from "./database";
 export function assertStaffSlotFree(
   tx: LocalDb,
   appointment: {
-    organizationId: string;
     publicId: string;
     personnelPublicId: string | null;
     status: string;
@@ -24,8 +23,7 @@ export function assertStaffSlotFree(
   if (!appointment.personnelPublicId || FREEING_APPOINTMENT_STATUSES.includes(appointment.status)) return;
   const clash = tx.get(sql`
     SELECT 1 AS clash FROM service_appointments
-    WHERE organization_id = ${appointment.organizationId}
-      AND personnel_public_id = ${appointment.personnelPublicId}
+    WHERE personnel_public_id = ${appointment.personnelPublicId}
       AND public_id <> ${appointment.publicId}
       AND deleted_at IS NULL AND COALESCE(is_active, 1) = 1
       AND status NOT IN (${sql.join(FREEING_APPOINTMENT_STATUSES.map((status) => sql`${status}`), sql`, `)})

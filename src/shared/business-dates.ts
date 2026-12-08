@@ -144,11 +144,11 @@ export function dateInTimeZone(timeZone: string, at: Date | number = Date.now())
  * The caller's business time zone. The local service's dispatch puts it on
  * the session; a session without one uses the computer's.
  */
-export const sessionTimeZone = (session: { organizationId: string; timeZone?: string }): string =>
+export const sessionTimeZone = (session: { timeZone?: string }): string =>
   session.timeZone ?? computerTimeZone();
 
 /** Today in the caller's business time zone. */
-export const businessToday = (session: { organizationId: string; timeZone?: string }): string =>
+export const businessToday = (session: { timeZone?: string }): string =>
   dateInTimeZone(sessionTimeZone(session));
 
 /**

@@ -24,7 +24,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, sessionTimeZone, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
@@ -76,8 +76,7 @@ const COUNT_METRIC = "__count";
 // An expense is a purchase order with no lines (GLOSSARY.md), as the Expenses tab lists it.
 const EXPENSE_WHERE = `coalesce(status, '') <> 'cancelled' AND NOT EXISTS (
   SELECT 1 FROM purchase_order_items
-  WHERE purchase_order_items.organization_id = purchase_orders.organization_id
-    AND purchase_order_items.purchase_order_id = purchase_orders.public_id)`;
+  WHERE purchase_order_items.purchase_order_id = purchase_orders.public_id)`;
 
 const SOURCE_REGISTRY: Record<string, SourceDef> = {
   purchase_orders: {
@@ -292,7 +291,7 @@ const dayStartMs = (d: string, timeZone: string) => startOfDayInTimeZone(d, time
 const dayEndMs = (d: string, timeZone: string) => startOfDayInTimeZone(addDays(d, 1), timeZone) - 1;
 
 // ── FK label resolution ──────────────────────────────────────────────────────
-async function resolveFkLabels(db: Db, orgId: string, kind: DimKind, ids: string[]): Promise<Map<string, string>> {
+async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const unique = [...new Set(ids.filter(Boolean))];
   if (unique.length === 0) return out;
@@ -300,13 +299,13 @@ async function resolveFkLabels(db: Db, orgId: string, kind: DimKind, ids: string
     const rows = await db
       .select({ publicId: inventorySuppliers.publicId, companyName: inventorySuppliers.companyName, tradeName: inventorySuppliers.tradeName })
       .from(inventorySuppliers)
-      .where(and(eq(inventorySuppliers.organizationId, orgId), inArray(inventorySuppliers.publicId, unique)));
+      .where(and(inArray(inventorySuppliers.publicId, unique)));
     for (const r of rows) out.set(r.publicId, r.companyName || r.tradeName || r.publicId);
   } else if (kind === "fk-customer") {
     const rows = await db
       .select({ publicId: customers.publicId, customerType: customers.customerType, fullName: customers.fullName, companyName: customers.companyName })
       .from(customers)
-      .where(and(eq(customers.organizationId, orgId), inArray(customers.publicId, unique)));
+      .where(and(inArray(customers.publicId, unique)));
     for (const r of rows) out.set(r.publicId, customerDisplayName(r) || r.publicId);
   }
   return out;
@@ -347,11 +346,11 @@ const getFilterOptions: RpcHandler = async ({ db, session, args }) => {
   const column = sql.raw(dim.column);
   const rows = db.all<{ value: string | number | null }>(sql`
     SELECT DISTINCT ${column} AS value FROM ${sql.raw(src.table)}
-    WHERE organization_id = ${session.organizationId} AND ${sql.raw(NOT_DELETED_SQL)} AND ${column} IS NOT NULL
+    WHERE ${sql.raw(NOT_DELETED_SQL)} AND ${column} IS NOT NULL
       ${src.baseWhere ? sql.raw(`AND ${src.baseWhere}`) : sql``}
     ORDER BY value LIMIT 500`);
   const values = rows.map((r) => (r.value == null ? "" : String(r.value))).filter(Boolean);
-  const labels = await resolveFkLabels(db, session.organizationId, dim.kind, values);
+  const labels = await resolveFkLabels(db, dim.kind, values);
   return {
     options: values.map((value) => ({ value, label: labels.get(value) ?? value })),
   };
@@ -366,7 +365,7 @@ const getReportData: RpcHandler = async ({ db, session, args }) => {
   const metric = resolveMetric(src, metricArg.field, metricArg.agg);
   const group = resolveGroupBy(src, args.groupBy, timeZone);
 
-  const where: SQL[] = [sql`organization_id = ${session.organizationId}`, sql.raw(NOT_DELETED_SQL)];
+  const where: SQL[] = [sql.raw(NOT_DELETED_SQL)];
   if (src.baseWhere) where.push(sql.raw(`(${src.baseWhere})`));
 
   // Date range on the primary date column.
@@ -392,7 +391,7 @@ const getReportData: RpcHandler = async ({ db, session, args }) => {
   }
 
   // Money is grouped by currency as well, so amounts in two currencies are never added together.
-  const businessCurrency = metric.money ? await readBusinessCurrency(db, session.organizationId) : null;
+  const businessCurrency = metric.money ? await readBusinessCurrency(db) : null;
   const currency = !metric.money
     ? sql`NULL`
     : src.currencyColumn
@@ -420,7 +419,7 @@ const getReportData: RpcHandler = async ({ db, session, args }) => {
   // Resolve FK dimension keys to display names in one batch.
   const labels =
     group.kind === "fk-supplier" || group.kind === "fk-customer"
-      ? await resolveFkLabels(db, session.organizationId, group.kind, raw.map((r) => String(r.report_dim ?? "")))
+      ? await resolveFkLabels(db, group.kind, raw.map((r) => String(r.report_dim ?? "")))
       : new Map<string, string>();
 
   // Stored money is REAL rounded to the cent, so aggregates are rounded after SQL: 0.10 + 0.20 is 0.30.
@@ -463,16 +462,15 @@ function savedReportResponse(row: SavedReport) {
     config: row.config,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    createdByUserId: row.createdByUserId,
     version: row.version,
   };
 }
 
-async function findReport(db: Db, organizationId: string, publicId: string) {
+async function findReport(db: Db, publicId: string) {
   const rows = await db
     .select()
     .from(savedReports)
-    .where(and(eq(savedReports.organizationId, organizationId), eq(savedReports.publicId, publicId)))
+    .where(and(eq(savedReports.publicId, publicId)))
     .limit(1);
   return rows[0] ?? null;
 }
@@ -481,7 +479,7 @@ const listReports: RpcHandler = async ({ db, session }) => {
   const rows = await db
     .select()
     .from(savedReports)
-    .where(and(eq(savedReports.organizationId, session.organizationId), isNull(savedReports.deletedAt)))
+    .where(and(isNull(savedReports.deletedAt)))
     .orderBy(desc(savedReports.updatedAt), desc(savedReports.createdAt));
   return rows.map(savedReportResponse);
 };
@@ -489,36 +487,30 @@ const listReports: RpcHandler = async ({ db, session }) => {
 const getReport: RpcHandler = async ({ db, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) return null;
-  const row = await findReport(db, session.organizationId, id);
+  const row = await findReport(db, id);
   if (!row || row.deletedAt != null) return null;
   return savedReportResponse(row);
 };
 
 const saveReport: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId, userId } = session;
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Report name is required");
   const config = args.config ?? {};
   // Validate the stored definition names a real source (fail fast on garbage).
   resolveSource((config as { source?: unknown }).source);
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId,
       operationName: "reports.saveReport",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const lockId = args.id ? normalizePublicId(String(args.id)) : String(args.syncId ?? args.clientMutationId);
-      await lockMutationResources(tx, [{ table: "saved_reports", publicId: lockId }]);
       const now = Date.now();
       let publicId: string;
-      const existing = args.id ? await findReport(tx, organizationId, normalizePublicId(String(args.id))) : null;
+      const existing = args.id ? await findReport(tx, normalizePublicId(String(args.id))) : null;
       if (existing) {
         publicId = existing.publicId;
         const updated = await tx
@@ -526,10 +518,8 @@ const saveReport: RpcHandler = async ({ pool, session, args }) => {
           .set({
             name,
             config,
-            ...(args.syncId ? { syncId: String(args.syncId) } : {}),
             version: atomicVersionIncrement(savedReports.version),
             updatedAt: now,
-            updatedByUserId: userId,
           })
           .where(
             and(
@@ -543,63 +533,52 @@ const saveReport: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findReport(tx, organizationId, publicId),
+            loadCurrent: () => findReport(tx, publicId),
             safeCurrent: savedReportResponse,
           });
         }
       } else {
         publicId = args.id
           ? normalizePublicId(String(args.id))
-          : await allocatePublicId("savedReports", async (candidate) => (await findReport(tx, organizationId, candidate)) !== null);
+          : await allocatePublicId("savedReports", async (candidate) => (await findReport(tx, candidate)) !== null);
         await tx.insert(savedReports).values({
-          organizationId,
           publicId,
           name,
           config,
-          createdByUserId: userId,
           createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? args.id }),
+          ...buildCreateSyncFields({ now }),
         });
       }
-      const saved = (await findReport(tx, organizationId, publicId))!;
+      const saved = (await findReport(tx, publicId))!;
       return {
         result: savedReportResponse(saved),
-        entityKinds: ["saved_reports"],
-        touchedSyncIds: [String(saved.syncId ?? args.syncId ?? saved.publicId)],
       };
     },
   );
 };
 
 const deleteReport: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId, userId } = session;
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A report is required");
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId,
       operationName: "reports.deleteReport",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "saved_reports", publicId: id }]);
-      const existing = await findReport(tx, organizationId, id);
+      const existing = await findReport(tx, id);
       if (existing && existing.deletedAt == null) {
         const now = Date.now();
         const updated = await tx
           .update(savedReports)
           .set({
             deletedAt: now,
-            deletedByUserId: userId,
             version: atomicVersionIncrement(savedReports.version),
             updatedAt: now,
-            updatedByUserId: userId,
           })
           .where(
             and(
@@ -613,7 +592,7 @@ const deleteReport: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findReport(tx, organizationId, id),
+            loadCurrent: () => findReport(tx, id),
             safeCurrent: savedReportResponse,
           });
         }
@@ -627,8 +606,6 @@ const deleteReport: RpcHandler = async ({ pool, session, args }) => {
       }
       return {
         result: { success: true },
-        entityKinds: ["saved_reports"],
-        touchedSyncIds: [String(existing?.syncId ?? args.syncId ?? id)],
       };
     },
   );

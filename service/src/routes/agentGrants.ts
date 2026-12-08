@@ -9,7 +9,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import type { LocalDb } from "../local/database";
-import { runOrgMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { agentGrants } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
@@ -53,14 +53,13 @@ const permissionsIn = (args: Record<string, unknown>) =>
       .map((name) => [name, args[name]]),
   ) as Partial<Pick<GrantRow, "enabled" | "canRead" | "canChange" | "canSeePrices" | "areas">>;
 
-const POLICY = { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } as const;
 
-const getGrant = async (db: LocalDb, orgId: string, publicId: string) =>
+const getGrant = async (db: LocalDb, publicId: string) =>
   (
     await db
       .select()
       .from(agentGrants)
-      .where(and(eq(agentGrants.organizationId, orgId), eq(agentGrants.publicId, publicId)))
+      .where(and(eq(agentGrants.publicId, publicId)))
       .limit(1)
   )[0] ?? null;
 
@@ -70,7 +69,7 @@ const listGrants: RpcHandler = async ({ db, session }) =>
     await db
       .select()
       .from(agentGrants)
-      .where(and(eq(agentGrants.organizationId, session.organizationId), isNull(agentGrants.revokedAt)))
+      .where(and(isNull(agentGrants.revokedAt)))
       .orderBy(asc(agentGrants.createdAt), asc(agentGrants.agentName))
   ).map((row) => mapGrant(row, session.today, session));
 
@@ -85,26 +84,22 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
   if (!agentName) throw new HttpError(400, "Name the agent.");
   const token = `kleaf_${randomBytes(32).toString("base64url")}`;
   let created = false;
-  const grant = await runOrgMutation(
+  const grant = await runMutation(
     {
       pool,
-      organizationId: session.organizationId,
       operationName: "agentGrants.createGrant",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
-      deviceId: args.deviceId,
-      actorUserId: session.userId,
-      policy: POLICY,
+      versionPolicy: "optional",
     },
     async ({ tx }) => {
       const publicId = await allocatePublicId(
         "agentGrants",
-        async (candidate) => (await getGrant(tx, session.organizationId, candidate)) !== null,
+        async (candidate) => (await getGrant(tx, candidate)) !== null,
       );
       const [row] = await tx
         .insert(agentGrants)
         .values({
-          organizationId: session.organizationId,
           publicId,
           agentName,
           icon: (args.icon as string | null | undefined) ?? null,
@@ -114,7 +109,7 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
         })
         .returning();
       created = true;
-      return { result: mapGrant(row!, session.today), entityKinds: ["agentGrants"], touchedSyncIds: [publicId] };
+      return { result: mapGrant(row!, session.today)};
     },
   );
   return created ? { ...grant, token } : grant;
@@ -122,20 +117,17 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
 
 /** Changes a grant's switches and limits: the agent's next call follows them. */
 const updateGrant: RpcHandler = async ({ pool, session, args }) =>
-  runOrgMutation(
+  runMutation(
     {
       pool,
-      organizationId: session.organizationId,
       operationName: "agentGrants.updateGrant",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
-      deviceId: args.deviceId,
-      actorUserId: session.userId,
-      policy: POLICY,
+      versionPolicy: "optional",
     },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
-      const grant = await getGrant(tx, session.organizationId, publicId);
+      const grant = await getGrant(tx, publicId);
       if (!grant || grant.revokedAt != null) throw new HttpError(404, "Agent grant not found");
       const [row] = await tx
         .update(agentGrants)
@@ -144,34 +136,29 @@ const updateGrant: RpcHandler = async ({ pool, session, args }) =>
         .returning();
       return {
         result: mapGrant(row!, session.today, session),
-        entityKinds: ["agentGrants"],
-        touchedSyncIds: [publicId],
       };
     },
   );
 
 /** Revokes a grant: the agent's next call is refused. Revoking it again changes nothing. */
 const revokeGrant: RpcHandler = async ({ pool, session, args }) =>
-  runOrgMutation(
+  runMutation(
     {
       pool,
-      organizationId: session.organizationId,
       operationName: "agentGrants.revokeGrant",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
-      deviceId: args.deviceId,
-      actorUserId: session.userId,
-      policy: POLICY,
+      versionPolicy: "optional",
     },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
-      const grant = await getGrant(tx, session.organizationId, publicId);
+      const grant = await getGrant(tx, publicId);
       if (!grant) throw new HttpError(404, "Agent grant not found");
       if (grant.revokedAt == null) {
         const now = Date.now();
         await tx.update(agentGrants).set({ revokedAt: now, updatedAt: now }).where(eq(agentGrants.id, grant.id));
       }
-      return { result: { id: publicId, revoked: true }, entityKinds: ["agentGrants"], touchedSyncIds: [publicId] };
+      return { result: { id: publicId, revoked: true } };
     },
   );
 

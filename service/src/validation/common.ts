@@ -11,22 +11,17 @@ import { z } from "zod";
 import { DATE_RE, TIME_RE } from "../../../src/shared/schedule";
 import { IMPORT_LIMITS } from "../../../src/shared/import-limits";
 
-/** A publicId-style identifier ("CUS-…"). Also tolerates numbers because a few
- *  legacy callers send numeric ids that handlers String() themselves. */
-export const idArg = z.union([z.string().min(1).max(64), z.number()]);
+/** A publicId-style identifier ("CUS-…"). */
+export const idArg = z.string().min(1).max(64);
 export const optionalIdArg = idArg.optional().nullable();
 
 export const clientMutationId = z.string().max(200).optional();
-export const deviceId = z.string().max(200).optional();
-export const syncId = z.union([z.string().max(200), z.number()]).optional();
 export const expectedVersion = z.number().int().positive().optional();
 
 /** Fields every mutation may carry. Extend module schemas with `.extend()`
  *  or spread `...mutationBase` into the object shape. */
 export const mutationBase = {
   clientMutationId,
-  deviceId,
-  syncId,
   expectedVersion,
 };
 

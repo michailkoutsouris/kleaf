@@ -27,8 +27,8 @@ const FALLBACK_TITLES: DocumentTitles = presetFile.presets.OTHER.documentTitles;
  * The business file's document series, document titles, the validity notice a
  * document issued now carries, business country and whether it has a tax ID.
  */
-export async function readDocumentSettings(db: Db, organizationId: string) {
-  const [row] = await db.select({ data: settings.data }).from(settings).where(eq(settings.organizationId, organizationId)).limit(1);
+export async function readDocumentSettings(db: Db) {
+  const [row] = await db.select({ data: settings.data }).from(settings).limit(1);
   const data = (row?.data ?? {}) as {
     documentSeries?: unknown;
     documentTitles?: DocumentTitles | null;
@@ -47,17 +47,17 @@ export async function readDocumentSettings(db: Db, organizationId: string) {
 }
 
 /** The next number in `kind`'s series for a document dated `issueDate` ("YYYY-MM-DD"). */
-export async function allocateDocumentNumber(db: Db, organizationId: string, kind: BusinessDocumentKind, issueDate: string) {
-  const { series } = await readDocumentSettings(db, organizationId);
+export async function allocateDocumentNumber(db: Db, kind: BusinessDocumentKind, issueDate: string) {
+  const { series } = await readDocumentSettings(db);
   const { prefix, yearlyReset } = series.find((entry) => entry.kind === kind)!;
   const year = yearlyReset ? issueDate.slice(0, 4) : null;
   const key = year ? `${kind}/${year}` : kind;
   const now = Date.now();
   const [row] = await db
     .insert(invoiceSequences)
-    .values({ organizationId, series: key, lastNumber: 1, createdAt: now })
+    .values({ series: key, lastNumber: 1, createdAt: now })
     .onConflictDoUpdate({
-      target: [invoiceSequences.organizationId, invoiceSequences.series],
+      target: [invoiceSequences.series],
       set: { lastNumber: sql`${invoiceSequences.lastNumber} + 1`, updatedAt: now },
     })
     .returning({ lastNumber: invoiceSequences.lastNumber });

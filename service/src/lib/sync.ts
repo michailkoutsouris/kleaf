@@ -41,47 +41,22 @@ export function receiptReplay<T>(receipt: {
   return { kind: "replay", result: receipt.result as T };
 }
 
-export function createSyncId(provided?: string | null) {
-  const next = provided?.trim();
-  if (next) return next;
-  return crypto.randomUUID();
+/** A new row's version and update stamp. */
+export function buildCreateSyncFields(args: { now: number }) {
+  return { version: 1, updatedAt: args.now };
 }
 
-export function buildCreateSyncFields(args: {
-  now: number;
-  userId?: string | null;
-  syncId?: string | null;
-}) {
-  return {
-    syncId: createSyncId(args.syncId),
-    version: 1,
-    updatedByUserId: args.userId || undefined,
-    updatedAt: args.now,
-  };
-}
-
-export function buildUpdateSyncFields(args: {
-  now: number;
-  currentVersion?: number | null;
-  userId?: string | null;
-}) {
+export function buildUpdateSyncFields(args: { now: number; currentVersion?: number | null }) {
   return {
     version: Math.max(1, Number(args.currentVersion ?? 0)) + 1,
-    updatedByUserId: args.userId || undefined,
     updatedAt: args.now,
   };
 }
 
-export function buildDeleteSyncFields(args: {
-  now: number;
-  currentVersion?: number | null;
-  userId?: string | null;
-}) {
+export function buildDeleteSyncFields(args: { now: number; currentVersion?: number | null }) {
   return {
     deletedAt: args.now,
-    deletedByUserId: args.userId || undefined,
     version: Math.max(1, Number(args.currentVersion ?? 0)) + 1,
-    updatedByUserId: args.userId || undefined,
     updatedAt: args.now,
   };
 }

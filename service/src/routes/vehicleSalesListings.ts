@@ -14,7 +14,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
@@ -28,10 +28,10 @@ type Customer = typeof customers.$inferSelect;
 
 const money = (v: unknown, f = 0) => roundMoney(Number.isFinite(Number(v)) ? Number(v) : f);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
-  db.select({ id: table.id }).from(table).where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
+const existsPublicId = (db: Db, table: any, c: string) =>
+  db.select({ id: table.id }).from(table).where(and(eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const alloc = (db: Db, table: any, name: any, orgId: string) => allocatePublicId(name, (c) => existsPublicId(db, table, orgId, c));
+const alloc = (db: Db, table: any, name: any) => allocatePublicId(name, (c) => existsPublicId(db, table, c));
 const buildResponse = (r: Listing) => ({ ...r, id: r.publicId });
 
 export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
@@ -39,32 +39,29 @@ export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | nu
 
 export async function getActive<T extends { deletedAt: number | null }>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  db: Db, table: any, orgId: string, pid: string,
+  db: Db, table: any, pid: string,
 ): Promise<T | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
-  const rows = await db.select().from(table).where(and(eq(table.organizationId, orgId), eq(table.publicId, norm))).limit(1);
+  const rows = await db.select().from(table).where(and(eq(table.publicId, norm))).limit(1);
   return rows[0] && rows[0].deletedAt == null ? (rows[0] as T) : null;
 }
-export async function getListing(db: Db, orgId: string, pid: string): Promise<Listing | null> {
+export async function getListing(db: Db, pid: string): Promise<Listing | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(vehicleSalesListings)
-    .where(and(eq(vehicleSalesListings.organizationId, orgId), eq(vehicleSalesListings.publicId, norm))).limit(1);
+    .where(and(eq(vehicleSalesListings.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
 
 const safeListing = (record: Listing) => ({ publicId: record.publicId, version: record.version, listingStatus: record.listingStatus, deletedAt: record.deletedAt });
 
-const mutation = (session: LocalSession, operationName: string, args: Record<string, any>, isolation: "serializable" | "read-committed") => ({
-  organizationId: session.organizationId,
+const mutation = (operationName: string, args: Record<string, any>) => ({
   operationName,
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
-  deviceId: args.deviceId,
-  actorUserId: session.userId,
-  policy: { isolation, versionPolicy: "optional", externalEffects: "none" } as const,
+  versionPolicy: "optional" as const,
 });
 
 /**
@@ -78,36 +75,32 @@ const mutation = (session: LocalSession, operationName: string, args: Record<str
 export async function sellListing(db: Db, session: LocalSession, args: Record<string, any>, a: {
   listing: Listing; vehicle: Vehicle; customer: Customer; soldPrice: number; soldAt: string; paymentMethod: string; expectedVersion?: number;
 }): Promise<Listing> {
-  const orgId = session.organizationId;
-  const userId = session.userId;
   const now = Date.now();
   const { listing: existing, vehicle, customer } = a;
-  const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, orgId, args.taxGroupId) : existing.taxGroupId;
-  const { gross, ...line } = taxLine(await readTaxSettings(db, orgId), a.soldPrice, await readPricesIncludeTax(db, orgId), taxGroupId, customer.taxGroupId);
-  const salePublicId = await alloc(db, customerSales, "customerSales", orgId);
+  const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
+  const { gross, ...line } = taxLine(await readTaxSettings(db), a.soldPrice, await readPricesIncludeTax(db), taxGroupId, customer.taxGroupId);
+  const salePublicId = await alloc(db, customerSales, "customerSales");
   await db.insert(customerSales).values({
-    organizationId: orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
-    customerId: customer.publicId, customerPublicId: customer.publicId, saleDate: a.soldAt, amount: gross,
-    currency: await readBusinessCurrency(db, orgId),
+    publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
+    customerId: customer.publicId, saleDate: a.soldAt, amount: gross,
+    currency: await readBusinessCurrency(db),
     paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
   });
-  const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", orgId);
+  const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems");
   await db.insert(customerSaleItems).values({
-    organizationId: orgId, publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
+    publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerSaleId: salePublicId, quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line,
     name: vehicleHeadline(vehicle),
     notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
   });
-  await addSaleToCustomer(db, orgId, customer.publicId, gross, a.soldAt);
+  await addSaleToCustomer(db, customer.publicId, gross, a.soldAt);
   const listingRows = await db.update(vehicleSalesListings).set({
     listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
-    soldToCustomerId: customer.publicId, soldToCustomerPublicId: customer.publicId,
-    customerSaleId: salePublicId, customerSalePublicId: salePublicId,
+    soldToCustomerId: customer.publicId, 
+    customerSaleId: salePublicId, 
     updatedAt: now,
-    updatedByUserId: userId,
     version: atomicVersionIncrement(vehicleSalesListings.version),
   }).where(and(
-    eq(vehicleSalesListings.organizationId, orgId),
     eq(vehicleSalesListings.publicId, existing.publicId),
     eq(vehicleSalesListings.version, a.expectedVersion ?? existing.version),
     isNull(vehicleSalesListings.deletedAt),
@@ -115,16 +108,14 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const listing = await resolveConditionalWrite({
     updated: listingRows,
     expectedVersion: a.expectedVersion ?? existing.version,
-    loadCurrent: () => getListing(db, orgId, existing.publicId),
+    loadCurrent: () => getListing(db, existing.publicId),
     safeCurrent: safeListing,
   });
   const vehicleRows = await db.update(vehicles).set({
-    ownership: "customer", customerId: customer.publicId, customerPublicId: customer.publicId,
+    ownership: "customer", customerId: customer.publicId, 
     updatedAt: now,
-    updatedByUserId: userId,
     version: atomicVersionIncrement(vehicles.version),
   }).where(and(
-    eq(vehicles.organizationId, orgId),
     eq(vehicles.publicId, vehicle.publicId),
     eq(vehicles.version, vehicle.version),
     isNull(vehicles.deletedAt),
@@ -132,7 +123,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   await resolveConditionalWrite({
     updated: vehicleRows,
     expectedVersion: vehicle.version,
-    loadCurrent: () => getActive<Vehicle>(db, vehicles, orgId, vehicle.publicId),
+    loadCurrent: () => getActive<Vehicle>(db, vehicles, vehicle.publicId),
     safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, ownership: record.ownership }),
   });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: listing });
@@ -140,7 +131,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
 }
 
 const listVehicleSalesListings: RpcHandler = async ({ db, session, args }) => {
-  const rows = await db.select().from(vehicleSalesListings).where(eq(vehicleSalesListings.organizationId, session.organizationId));
+  const rows = await db.select().from(vehicleSalesListings);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.listingStatus ? r.listingStatus === args.listingStatus : true))
@@ -149,34 +140,28 @@ const listVehicleSalesListings: RpcHandler = async ({ db, session, args }) => {
 };
 
 const getVehicleSalesListing: RpcHandler = async ({ db, session, args }) => {
-  const r = await getListing(db, session.organizationId, String(args.id));
+  const r = await getListing(db, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
 };
 
 const upsertVehicleSalesListing: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runOrgMutation({ pool, ...mutation(session, "vehicleSalesListings.upsertVehicleSalesListing", args, "serializable") }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [
-      ...(requestedPublicId ? [{ table: "vehicle_sales_listings", publicId: requestedPublicId }] : []),
-      { table: "vehicles", publicId: String(args.vehicleId) },
-    ]);
-    const vehicle = await getActive<Vehicle>(tx, vehicles, orgId, String(args.vehicleId));
+  return runMutation({ pool, ...mutation("vehicleSalesListings.upsertVehicleSalesListing", args) }, async ({ tx, expectedVersion }) => {
+    const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     if (vehicle.ownership !== "dealer_stock") throw new HttpError(409, "Only dealer-stock vehicles can have sales listings");
 
     const now = Date.now();
-    const existing = requestedPublicId ? await getListing(tx, orgId, requestedPublicId) : null;
+    const existing = requestedPublicId ? await getListing(tx, requestedPublicId) : null;
     // Selling is its own action: an edit only makes a plain status change.
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
     const listingStatus = String(args.listingStatus ?? existing?.listingStatus ?? "draft");
-    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, vehicleSalesListings, "vehicleSalesListings", orgId);
+    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, vehicleSalesListings, "vehicleSalesListings");
     const payload = {
       // An edit that leaves the tax group out keeps the listing's.
-      taxGroupId: args.taxGroupId !== undefined ? await requireTaxGroup(tx, orgId, args.taxGroupId) : existing?.taxGroupId ?? null,
+      taxGroupId: args.taxGroupId !== undefined ? await requireTaxGroup(tx, args.taxGroupId) : existing?.taxGroupId ?? null,
       vehicleId: vehicle.publicId,
-      vehiclePublicId: vehicle.publicId,
       acquisitionCost: args.acquisitionCost ?? null,
       acquisitionDate: toOptionalString(args.acquisitionDate),
       acquisitionSource: toOptionalString(args.acquisitionSource),
@@ -192,12 +177,9 @@ const upsertVehicleSalesListing: RpcHandler = async ({ pool, session, args }) =>
     if (existing) {
       const rows = await tx.update(vehicleSalesListings).set({
         ...payload,
-        ...(args.syncId ? { syncId: args.syncId } : {}),
         updatedAt: now,
-        updatedByUserId: userId,
         version: atomicVersionIncrement(vehicleSalesListings.version),
       }).where(and(
-        eq(vehicleSalesListings.organizationId, orgId),
         eq(vehicleSalesListings.publicId, publicId),
         eq(vehicleSalesListings.version, expectedVersion ?? existing.version),
         isNull(vehicleSalesListings.deletedAt),
@@ -205,15 +187,15 @@ const upsertVehicleSalesListing: RpcHandler = async ({ pool, session, args }) =>
       saved = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getListing(tx, orgId, publicId),
+        loadCurrent: () => getListing(tx, publicId),
         safeCurrent: safeListing,
       });
     } else {
       await tx.insert(vehicleSalesListings).values({
-        organizationId: orgId, publicId, createdByUserId: userId, createdAt: now,
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload,
+publicId, createdAt: now,
+        ...buildCreateSyncFields({ now }), ...payload,
       });
-      saved = (await getListing(tx, orgId, publicId))!;
+      saved = (await getListing(tx, publicId))!;
     }
     await logEntityActivity(
       { db: tx, session, args },
@@ -221,31 +203,26 @@ const upsertVehicleSalesListing: RpcHandler = async ({ pool, session, args }) =>
         ? { action: "update", entityType: "vehicle_sales_listing", before: existing, after: saved }
         : { action: "create", entityType: "vehicle_sales_listing", before: null, after: saved },
     );
-    return { result: buildResponse(saved), entityKinds: ["vehicleSalesListings"], touchedSyncIds: [String(saved.syncId ?? args.syncId ?? publicId)] };
+    return { result: buildResponse(saved)};
   });
 };
 
 const deleteVehicleSalesListing: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return runOrgMutation({ pool, ...mutation(session, "vehicleSalesListings.deleteVehicleSalesListing", args, "read-committed") }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [{ table: "vehicle_sales_listings", publicId: String(args.id) }]);
-    const existing = await getListing(tx, orgId, String(args.id));
+  return runMutation({ pool, ...mutation("vehicleSalesListings.deleteVehicleSalesListing", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getListing(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Listing not found");
     const result = { success: true };
     if (existing.deletedAt != null || existing.isActive === false) {
-      return { result, entityKinds: ["vehicleSalesListings"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result};
     }
     if (existing.listingStatus === "sold") throw new HttpError(409, "Sold listings cannot be deleted");
     const now = Date.now();
     const rows = await tx.update(vehicleSalesListings).set({
       isActive: false,
       deletedAt: now,
-      deletedByUserId: userId,
       updatedAt: now,
-      updatedByUserId: userId,
       version: atomicVersionIncrement(vehicleSalesListings.version),
     }).where(and(
-      eq(vehicleSalesListings.organizationId, orgId),
       eq(vehicleSalesListings.publicId, existing.publicId),
       eq(vehicleSalesListings.version, expectedVersion ?? existing.version),
       isNull(vehicleSalesListings.deletedAt),
@@ -253,19 +230,17 @@ const deleteVehicleSalesListing: RpcHandler = async ({ pool, session, args }) =>
     await resolveConditionalWrite({
       updated: rows,
       expectedVersion: expectedVersion ?? existing.version,
-      loadCurrent: () => getListing(tx, orgId, existing.publicId),
+      loadCurrent: () => getListing(tx, existing.publicId),
       safeCurrent: safeListing,
     });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "vehicle_sales_listing", before: existing, after: null });
-    return { result, entityKinds: ["vehicleSalesListings"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+    return { result};
   });
 };
 
 const updateVehicleSalesListingStatus: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return runOrgMutation({ pool, ...mutation(session, "vehicleSalesListings.updateVehicleSalesListingStatus", args, "read-committed") }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [{ table: "vehicle_sales_listings", publicId: String(args.id) }]);
-    const existing = await getListing(tx, orgId, String(args.id));
+  return runMutation({ pool, ...mutation("vehicleSalesListings.updateVehicleSalesListingStatus", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getListing(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
     const status = String(args.listingStatus);
     assertStatusChange(LISTING_MACHINE, existing.listingStatus, status, "listing");
@@ -275,10 +250,8 @@ const updateVehicleSalesListingStatus: RpcHandler = async ({ pool, session, args
         listingStatus: status,
         listedAt: status === "available" && !existing.listedAt ? businessToday(session) : existing.listedAt,
         updatedAt: Date.now(),
-        updatedByUserId: userId,
         version: atomicVersionIncrement(vehicleSalesListings.version),
       }).where(and(
-        eq(vehicleSalesListings.organizationId, orgId),
         eq(vehicleSalesListings.publicId, existing.publicId),
         eq(vehicleSalesListings.version, expectedVersion ?? existing.version),
         isNull(vehicleSalesListings.deletedAt),
@@ -286,34 +259,28 @@ const updateVehicleSalesListingStatus: RpcHandler = async ({ pool, session, args
       updated = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getListing(tx, orgId, existing.publicId),
+        loadCurrent: () => getListing(tx, existing.publicId),
         safeCurrent: safeListing,
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: updated });
     }
-    return { result: buildResponse(updated), entityKinds: ["vehicleSalesListings"], touchedSyncIds: [String(updated.syncId ?? updated.publicId)] };
+    return { result: buildResponse(updated)};
   });
 };
 
 const markVehicleSalesListingSold: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
-  return runOrgMutation({ pool, ...mutation(session, "vehicleSalesListings.markVehicleSalesListingSold", args, "serializable") }, async ({ tx, expectedVersion }) => {
-    const initial = await getListing(tx, orgId, String(args.id));
+  return runMutation({ pool, ...mutation("vehicleSalesListings.markVehicleSalesListingSold", args) }, async ({ tx, expectedVersion }) => {
+    const initial = await getListing(tx, String(args.id));
     if (!initial) throw new HttpError(404, "Listing not found");
-    await lockMutationResources(tx, [
-      { table: "customers", publicId: String(args.soldToCustomerId) },
-      { table: "vehicle_sales_listings", publicId: initial.publicId },
-      { table: "vehicles", publicId: String(initial.vehicleId ?? "") },
-    ]);
-    const existing = await getListing(tx, orgId, initial.publicId);
+    const existing = await getListing(tx, initial.publicId);
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
     // A listing with a sale is sold once, whatever its status says now.
     if (existing.listingStatus === "sold" || existing.customerSaleId) {
-      return { result: buildResponse(existing), entityKinds: ["vehicleSalesListings"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result: buildResponse(existing)};
     }
-    const customer = await getActive<Customer>(tx, customers, orgId, String(args.soldToCustomerId));
+    const customer = await getActive<Customer>(tx, customers, String(args.soldToCustomerId));
     if (!customer) throw new HttpError(404, "Customer not found");
-    const vehicle = existing.vehicleId ? await getActive<Vehicle>(tx, vehicles, orgId, existing.vehicleId) : null;
+    const vehicle = existing.vehicleId ? await getActive<Vehicle>(tx, vehicles, existing.vehicleId) : null;
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
 
     const listing = await sellListing(tx, session, args, {
@@ -322,8 +289,6 @@ const markVehicleSalesListingSold: RpcHandler = async ({ pool, session, args }) 
     });
     return {
       result: buildResponse(listing),
-      entityKinds: ["vehicleSalesListings", "vehicles", "customerSales", "customerSaleItems"],
-      touchedSyncIds: [String(listing.syncId ?? existing.publicId), String(vehicle.syncId ?? vehicle.publicId), String(listing.customerSalePublicId)],
     };
   });
 };

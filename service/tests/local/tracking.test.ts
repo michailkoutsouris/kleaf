@@ -394,7 +394,6 @@ describe("a customer sale of tracked items", () => {
     const stock = () => Object.fromEntries(db.all("SELECT sku, current_stock FROM inventory_items ORDER BY sku").map((i) => [i.sku, i.current_stock]));
     const sale = (items: Array<Record<string, unknown>>) => ({
       id: "SAL-TRKT0001",
-      syncId: "SAL-TRKT0001",
       date: "2026-07-12",
       paymentMethod: "cash",
       items: items.map((line, index) => ({ id: `SLI-TRKT000${index + 1}`, quantity: 1, unitPrice: 50, ...line })),
@@ -512,7 +511,6 @@ describe("a customer sale of tracked items", () => {
     await mutate(service, "customerSales.upsertCustomerSale", {
       ...lines,
       id: "SAL-TRKT0002",
-      syncId: "SAL-TRKT0002",
       items: lines.items.map(({ id, ...line }) => line),
     });
     await mutate(service, "customerSales.deleteCustomerSale", { id: "SAL-TRKT0002" });

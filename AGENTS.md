@@ -172,7 +172,10 @@ later browser view are thin adapters over it. Its interface is
   per applied migration of `service/drizzle-local/`; the table Drizzle's
   migrator kept, so every business file has it). Every open (create, unlock,
   restore) first refuses, writing nothing, a file from a newer version
-  (`BUSINESS_FILE_TOO_NEW`, asks for an update) and one that fails SQLite's
+  (`BUSINESS_FILE_TOO_NEW`, asks for an update), one whose first migration is
+  not this version's `0000_baseline` (`BUSINESS_FILE_TOO_OLD`: a file from
+  before the migrations were squashed into one baseline, which this version
+  can't upgrade; open it with the version that made it) and one that fails SQLite's
   `quick_check` or can't be read (`BUSINESS_FILE_DAMAGED`, points to
   restoring a backup). Pending migrations then run in order in one write
   transaction with foreign keys off (SQLite's schema-change procedure),
@@ -223,8 +226,8 @@ later browser view are thin adapters over it. Its interface is
   `removeKeyringSlot()` drops it and needs no proof. The secret only unlocks:
   it proves nothing to the key lifecycle operations, and backups never carry
   the slot. A secret that does not open the slot is `WRONG_KEYRING_SECRET`.
-- `dispatch(name, args, changeSource)` runs one RPC as the fixed local owner
-  (organization `"local"`, user ids null). It refuses names missing from
+- `dispatch(name, args, changeSource)` runs one RPC as the one local owner.
+  It refuses names missing from
   `routes/registry.ts`, validates `args` with `rpcSchemas`, and uses
   `MUTATION_NAMES` to tell reads from mutations: handlers get `db` (a read
   connection that refuses writes) and `pool` (write transactions, mutations
@@ -244,9 +247,9 @@ later browser view are thin adapters over it. Its interface is
   notification center's two reads (`src/lib/query-client.ts`), and it does not
   count as a change for the automatic backup.
 - Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
-  `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`,
+  `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`, `BUSINESS_FILE_TOO_OLD`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
-  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
+  `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `AGENT_NOT_ALLOWED` (an agent tool asked for something its grant does not allow), `CONNECTOR_PIPE_REFUSED` (the local connector could not open its private socket, so it stays off), `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
   renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
@@ -256,8 +259,8 @@ later browser view are thin adapters over it. Its interface is
   `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),
   `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read).
   Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
-  `READ_CANNOT_WRITE` (a read tried to write), `MUTATION_SCOPE_REQUIRED`,
-  `INVALID_MUTATION_POLICY`, `UNEXPECTED_VERSION_PRECONDITION` (an
+  `READ_CANNOT_WRITE` (a read tried to write),
+  `UNEXPECTED_VERSION_PRECONDITION` (an
   `expectedVersion` sent to an RPC that takes none), `PRECONDITION_REQUIRED`
   (one that needs it got none), `INVALID_EXPECTED_VERSION`,
   `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
@@ -390,7 +393,7 @@ business file: categories (CTG-), items (ITM-) with their item suppliers
 (`inventory_item_suppliers`, replaced by a save that sends `suppliers`) and
 mandatory location, stock movements (MOV-), transfers between locations and
 the low-stock list (active items that track stock, at or below their reorder
-point). A movement whose id (`syncId`) is already stored returns that
+point). A movement whose id is already stored returns that
 movement and changes nothing. A transfer takes the quantity off the item and
 adds it to the item with the same SKU at the destination, creating it there
 when there is none, with linked `transfer_out` / `transfer_in` movements, in
@@ -418,7 +421,7 @@ tracked item is refused by undo. `tracking.lookupSerial` is a read. The
 register helpers are synchronous so History undo can call them.
 Stock counts (`inventory.reconcileStockCount`, `listStockCounts`) write one
 adjustment movement per changed item, replay nothing for a repeated client
-mutation id or count id (`syncId`), refuse tracked items and take the counted
+mutation id or count id (`id`), refuse tracked items and take the counted
 item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
 90 days. Tests: `service/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
@@ -426,8 +429,7 @@ item's location when none is given; `inventory.listCountDueItems` (Inventory
 `src/lib/sales-invoicing-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
 
 Purchase orders (`routes/purchaseOrders.ts`, POR- with lines POI-) run on the
-business file with their receipts, the Expenses tab's header-only orders
-(`upsertCoreSupplierOrder`, `listCoreSupplierOrders`), replenishment drafts
+business file with their receipts, replenishment drafts
 (`createReplenishmentDraft`: one draft per primary supplier from the low-stock
 items) and the Suppliers & Orders page's read (`pageData.getProcurementPageData`).
 Only `receivePurchaseOrder` changes stock: a receipt adds what it received with
@@ -444,7 +446,7 @@ History. A serial- or lot-tracked item's receipt line must carry its
 An expense is a header-only purchase order: no lines, its amount the subtotal
 it is saved with (`upsertPurchaseOrder` with `items: []`, also on an edit),
 its title in the notes; it never changes stock. The Expenses tab reads
-`pageData.getCorePageData` (`routes/purchaseOrders.ts`: the suppliers and every
+`pageData.getExpensesPageData` (`routes/purchaseOrders.ts`: the suppliers and every
 live order as an expense). Recurring expenses (`routes/recurringExpenses.ts`,
 REX-) keep an amount, a cadence (weekly, monthly, quarterly, yearly) and a
 calendar-date `nextDueDate` (its schema refuses one that does not exist).
@@ -1033,7 +1035,7 @@ the app, and the dashboard and module pages show it).
    end: never edit or reorder a migration that has shipped, since a file's
    schema version is how many it has applied.
 2. In the route file, import the schema from `../local/schema`, `Db` from
-   `../local/database`, `runOrgMutation`, `lockMutationResources` and
+   `../local/database`, `runMutation`, `lockMutationResources` and
    `atomicVersionIncrement` from `../local/mutations`, `logEntityActivity` from
    `../local/activity`, `guardDelete` from `../local/deleteGuard` (delete
    handlers), `requireLocation` / `resolveRequiredLocation` from `./locations`,
@@ -1448,7 +1450,7 @@ The client trusts the server. A correct flow:
 ## Server idempotency standards
 
 Every mutation is idempotent via `clientMutationId` receipts
-(`service/src/lib/sync.ts`), stable public IDs and organization-scoped lookups.
+(`service/src/lib/sync.ts`) and stable public IDs.
 Handle: repeated mutation (same clientMutationId), repeated with same publicId +
 fresh clientMutationId, retries after partial success, already-deleted rows,
 existing side-effect rows. Never create duplicate entity/item/movement/sale/

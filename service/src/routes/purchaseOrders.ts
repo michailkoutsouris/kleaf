@@ -23,7 +23,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import {
   inventoryItems,
   inventoryStockMovements,
@@ -54,46 +54,46 @@ const money = (v: unknown, f = 0) => roundTo(finite(v, f), 2);
 const qty = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function publicIdExists(db: Db, table: any, orgId: string, candidate: string) {
+async function publicIdExists(db: Db, table: any, candidate: string) {
   const rows = await db
     .select({ id: table.id })
     .from(table)
-    .where(and(eq(table.organizationId, orgId), eq(table.publicId, candidate)))
+    .where(and(eq(table.publicId, candidate)))
     .limit(1);
   return rows.length > 0;
 }
-const alloc = (db: Db, table: any, name: any, orgId: string) =>
-  allocatePublicId(name, (c) => publicIdExists(db, table, orgId, c));
+const alloc = (db: Db, table: any, name: any) =>
+  allocatePublicId(name, (c) => publicIdExists(db, table, c));
 
-async function getSupplier(db: Db, orgId: string, publicId: string) {
+async function getSupplier(db: Db, publicId: string) {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const rows = await db.select().from(inventorySuppliers).where(
-    and(eq(inventorySuppliers.organizationId, orgId), eq(inventorySuppliers.publicId, norm)),
+    and(eq(inventorySuppliers.publicId, norm)),
   ).limit(1);
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
-async function getItem(db: Db, orgId: string, publicId: string) {
+async function getItem(db: Db, publicId: string) {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const rows = await db.select().from(inventoryItems).where(
-    and(eq(inventoryItems.organizationId, orgId), eq(inventoryItems.publicId, norm)),
+    and(eq(inventoryItems.publicId, norm)),
   ).limit(1);
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
-async function getOrder(db: Db, orgId: string, publicId: string) {
+async function getOrder(db: Db, publicId: string) {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const rows = await db.select().from(purchaseOrders).where(
-    and(eq(purchaseOrders.organizationId, orgId), eq(purchaseOrders.publicId, norm)),
+    and(eq(purchaseOrders.publicId, norm)),
   ).limit(1);
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
-async function getReceipt(db: Db, orgId: string, publicId?: string | null) {
+async function getReceipt(db: Db, publicId?: string | null) {
   const norm = safeNormalizePublicId(publicId ?? "");
   if (!norm) return null;
   const rows = await db.select().from(purchaseOrderReceipts).where(
-    and(eq(purchaseOrderReceipts.organizationId, orgId), eq(purchaseOrderReceipts.publicId, norm)),
+    and(eq(purchaseOrderReceipts.publicId, norm)),
   ).limit(1);
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
@@ -114,8 +114,8 @@ function computePaidAmount(
 
 // ── mappers ─────────────────────────────────────────────────────────────────
 
-async function mapOrderItem(db: Db, orgId: string, item: OrderItem) {
-  const inv = item.inventoryItemId ? await getItem(db, orgId, item.inventoryItemId) : null;
+async function mapOrderItem(db: Db, item: OrderItem) {
+  const inv = item.inventoryItemId ? await getItem(db, item.inventoryItemId) : null;
   return {
     id: item.publicId,
     itemId: inv?.publicId ?? "",
@@ -155,11 +155,10 @@ async function mapReceipt(db: Db, receipt: Receipt) {
 
 async function mapPurchaseOrder(
   db: Db,
-  orgId: string,
   order: Order,
   opts?: { includeItems?: boolean; includeReceipts?: boolean },
 ) {
-  const supplier = order.supplierId ? await getSupplier(db, orgId, order.supplierId) : null;
+  const supplier = order.supplierId ? await getSupplier(db, order.supplierId) : null;
   const allItems = (
     await db.select().from(purchaseOrderItems)
       .where(eq(purchaseOrderItems.purchaseOrderId, order.publicId))
@@ -169,7 +168,7 @@ async function mapPurchaseOrder(
     ? await Promise.all(
         allItems
           .sort((l, r) => l.publicId.localeCompare(r.publicId))
-          .map((i) => mapOrderItem(db, orgId, i)),
+          .map((i) => mapOrderItem(db, i)),
       )
     : undefined;
 
@@ -228,16 +227,13 @@ async function mapPurchaseOrder(
  */
 async function replaceOrderItems(
   db: Db,
-  orgId: string,
   order: Order,
-  userId: string | null,
   items: Array<Record<string, any>>,
 ) {
   const now = Date.now();
   const existing = await db.select().from(purchaseOrderItems)
     .where(
       and(
-        eq(purchaseOrderItems.organizationId, orgId),
         eq(purchaseOrderItems.purchaseOrderId, order.publicId),
       ),
     );
@@ -250,21 +246,19 @@ async function replaceOrderItems(
     await db.update(purchaseOrderItems)
       .set({
         deletedAt: now,
-        deletedByUserId: userId,
         version: atomicVersionIncrement(purchaseOrderItems.version),
-        updatedByUserId: userId,
         updatedAt: now,
       })
       .where(eq(purchaseOrderItems.id, it.id));
   }
 
-  const taxSettings = await readTaxSettings(db, orgId);
-  const pricesIncludeTax = await readPricesIncludeTax(db, orgId);
+  const taxSettings = await readTaxSettings(db);
+  const pricesIncludeTax = await readPricesIncludeTax(db);
   let subtotal = 0;
   let taxAmount = 0;
   let total = 0;
   for (const it of items) {
-    const inv = await getItem(db, orgId, String(it.itemId));
+    const inv = await getItem(db, String(it.itemId));
     if (!inv) throw new HttpError(404, `Inventory item ${it.itemId} not found`);
     const quantityOrdered = qty(it.quantityOrdered, 0);
     const unitPrice = money(it.unitPrice, 0);
@@ -277,7 +271,7 @@ async function replaceOrderItems(
 
     const publicId = it.id
       ? normalizePublicId(String(it.id))
-      : await alloc(db, purchaseOrderItems, "purchaseOrderItems", orgId);
+      : await alloc(db, purchaseOrderItems, "purchaseOrderItems");
     const payload = {
       description: toOptionalString(it.description),
       quantityOrdered,
@@ -297,19 +291,16 @@ async function replaceOrderItems(
         status: received <= 0 ? "pending" : received >= quantityOrdered ? "received" : "partial",
         inventoryItemId: inv.publicId,
         deletedAt: null,
-        deletedByUserId: null,
         version: atomicVersionIncrement(purchaseOrderItems.version),
-        updatedByUserId: userId,
         updatedAt: now,
       }).where(eq(purchaseOrderItems.id, found.id));
     } else {
       await db.insert(purchaseOrderItems).values({
-        organizationId: orgId,
         publicId,
         purchaseOrderId: order.publicId,
         inventoryItemId: inv.publicId,
         createdAt: now,
-        ...buildCreateSyncFields({ now, userId }),
+        ...buildCreateSyncFields({ now }),
         ...payload,
         quantityReceived: 0,
         status: "pending",
@@ -323,20 +314,18 @@ async function replaceOrderItems(
 // ── queries ─────────────────────────────────────────────────────────────────
 
 const listPurchaseOrders: RpcHandler = async ({ db, session, args }) => {
-  const orgId = session.organizationId;
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 200)), 1), 500);
   const q = String(args.q ?? "").trim().toLowerCase();
-  const supplier = args.supplierId ? await getSupplier(db, orgId, String(args.supplierId)) : null;
+  const supplier = args.supplierId ? await getSupplier(db, String(args.supplierId)) : null;
 
-  let orders = (await db.select().from(purchaseOrders)
-    .where(eq(purchaseOrders.organizationId, orgId))).filter((o) => o.deletedAt == null);
+  let orders = (await db.select().from(purchaseOrders)).filter((o) => o.deletedAt == null);
   if (supplier) orders = orders.filter((o) => o.supplierId === supplier.publicId);
   if (args.status) orders = orders.filter((o) => o.status === args.status);
   if (args.from) orders = orders.filter((o) => (o.orderDate ?? "") >= String(args.from));
   if (args.to) orders = orders.filter((o) => (o.orderDate ?? "") <= String(args.to));
   if (q) {
     const sups = new Map(
-      (await db.select().from(inventorySuppliers).where(eq(inventorySuppliers.organizationId, orgId)))
+      (await db.select().from(inventorySuppliers))
         .map((s) => [s.publicId, s]),
     );
     orders = orders.filter((o) =>
@@ -351,32 +340,24 @@ const listPurchaseOrders: RpcHandler = async ({ db, session, args }) => {
         r.publicId.localeCompare(l.publicId),
       )
       .slice(0, limit)
-      .map((o) => mapPurchaseOrder(db, orgId, o)),
+      .map((o) => mapPurchaseOrder(db, o)),
   );
 };
 
-const listPurchaseOrdersPage: RpcHandler = async (ctx) => {
-  // Simple non-cursor pagination for now (full list); shape matches the
-  // Convex paginate result the client expects.
-  const page = await listPurchaseOrders(ctx);
-  return { page, isDone: true, continueCursor: null };
-};
-
 const getPurchaseOrder: RpcHandler = async ({ db, session, args }) => {
-  const order = await getOrder(db, session.organizationId, String(args.id));
+  const order = await getOrder(db, String(args.id));
   if (!order) return null;
-  return mapPurchaseOrder(db, session.organizationId, order, {
+  return mapPurchaseOrder(db, order, {
     includeItems: true,
     includeReceipts: true,
   });
 };
 
-export const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
-  const orgId = session.organizationId;
+export const listExpenses: RpcHandler = async ({ db, session }) => {
   const [orders, suppliers, defaultCurrency] = await Promise.all([
-    db.select().from(purchaseOrders).where(eq(purchaseOrders.organizationId, orgId)),
-    db.select().from(inventorySuppliers).where(eq(inventorySuppliers.organizationId, orgId)),
-    businessCurrency(db, orgId),
+    db.select().from(purchaseOrders),
+    db.select().from(inventorySuppliers),
+    businessCurrency(db),
   ]);
   const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
   const visible = orders.filter((o) => o.deletedAt == null && o.status !== "cancelled");
@@ -418,7 +399,6 @@ export const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
 // ── mutations ───────────────────────────────────────────────────────────────
 
 const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const now = Date.now();
   const hasLineItems = Array.isArray(args.items) && args.items.length > 0;
   const headerOnlySubtotal =
@@ -429,54 +409,25 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
   if (!args.id && !hasLineItems && !isHeaderOnlyBill) {
     throw new HttpError(400, "At least one item or a subtotal is required");
   }
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "purchaseOrders.upsertPurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: "none",
-      },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const initial = args.id ? await getOrder(tx, orgId, String(args.id)) : null;
+      const initial = args.id ? await getOrder(tx, String(args.id)) : null;
       const initialItems = initial
         ? await tx.select().from(purchaseOrderItems).where(
             and(
-              eq(purchaseOrderItems.organizationId, orgId),
               eq(purchaseOrderItems.purchaseOrderId, initial.publicId),
             ),
           )
         : [];
-      await lockMutationResources(tx, [
-        {
-          table: "purchase_orders",
-          publicId: initial?.publicId ?? String(args.id ?? args.syncId ?? args.clientMutationId),
-        },
-        ...(args.supplierId
-          ? [{ table: "inventory_suppliers", publicId: String(args.supplierId) }]
-          : []),
-        ...initialItems.map((item) => ({
-          table: "purchase_order_items",
-          publicId: item.publicId,
-        })),
-        ...(Array.isArray(args.items)
-          ? args.items.flatMap((item: Record<string, any>) => [
-              ...(item.id
-                ? [{ table: "purchase_order_items", publicId: String(item.id) }]
-                : []),
-              { table: "inventory_items", publicId: String(item.itemId) },
-            ])
-          : []),
-      ]);
-      const existing = args.id ? await getOrder(tx, orgId, String(args.id)) : null;
+      const existing = args.id ? await getOrder(tx, String(args.id)) : null;
 
       if (!existing) {
         if (expectedVersion != null) {
@@ -487,23 +438,22 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
             safeCurrent: (current) => current,
           });
         }
-        const supplier = await getSupplier(tx, orgId, String(args.supplierId));
+        const supplier = await getSupplier(tx, String(args.supplierId));
         if (!supplier) throw new HttpError(404, "Supplier not found");
         const publicId = args.id
           ? normalizePublicId(String(args.id))
-          : await alloc(tx, purchaseOrders, "purchaseOrders", orgId);
-        const stableExisting = await getOrder(tx, orgId, publicId);
+          : await alloc(tx, purchaseOrders, "purchaseOrders");
+        const stableExisting = await getOrder(tx, publicId);
         if (stableExisting) {
           throw new HttpError(409, "Purchase order ID already exists");
         }
         const paymentStatus = paymentStatusOf(args.paymentStatus);
         const status = toOptionalString(args.status) ?? "draft";
         await tx.insert(purchaseOrders).values({
-          organizationId: orgId,
           publicId,
           supplierId: supplier.publicId,
           status,
-          locationId: await resolveRequiredLocation(tx, orgId, args.locationId),
+          locationId: await resolveRequiredLocation(tx, args.locationId),
           orderDate: toOptionalString(args.orderDate) ?? businessToday(session),
           expectedDeliveryDate: toOptionalString(args.expectedDate),
           notes: toOptionalString(args.notes),
@@ -515,37 +465,34 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           shippingAddress: toOptionalString(args.shippingAddress),
           shippingCost: money(args.shippingCost, 0),
           discountAmount: money(args.discountAmount, 0),
-          currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx, orgId)),
+          currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx)),
           subtotal: 0,
           taxAmount: 0,
           totalAmount: 0,
           createdAt: now,
           ...buildCreateSyncFields({
             now,
-            userId,
-            syncId: args.syncId ?? publicId,
           }),
         });
-        const order = (await getOrder(tx, orgId, publicId))!;
+        const order = (await getOrder(tx, publicId))!;
         const totals = isHeaderOnlyBill
           ? { subtotal: headerOnlySubtotal, taxAmount: 0, total: headerOnlySubtotal }
-          : await replaceOrderItems(tx, orgId, order, userId, args.items);
+          : await replaceOrderItems(tx, order, args.items);
         const total = money(
           totals.total + money(args.shippingCost, 0) - money(args.discountAmount, 0),
           0,
         );
-        await assertOrderStatusChange(tx, orgId, null, status, total);
+        await assertOrderStatusChange(tx, null, status, total);
         await tx.update(purchaseOrders).set({
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
           totalAmount: total,
           paidAmount: computePaidAmount(paymentStatus, total, args.paidAmount),
           version: atomicVersionIncrement(purchaseOrders.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(eq(purchaseOrders.id, order.id));
-        const created = (await getOrder(tx, orgId, publicId))!;
-        const result = await mapPurchaseOrder(tx, orgId, created, {
+        const created = (await getOrder(tx, publicId))!;
+        const result = await mapPurchaseOrder(tx, created, {
           includeItems: true,
           includeReceipts: true,
         });
@@ -560,8 +507,6 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         );
         return {
           result,
-          touchedSyncIds: [String(created.syncId ?? args.syncId ?? publicId)],
-          entityKinds: ["purchaseOrders", "purchaseOrderItems"],
         };
       }
 
@@ -587,14 +532,14 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         set.shippingAddress = toOptionalString(args.shippingAddress);
       }
       if (args.locationId !== undefined && String(args.locationId).trim() !== "") {
-        set.locationId = await requireLocation(tx, orgId, args.locationId);
+        set.locationId = await requireLocation(tx, args.locationId);
       }
       if (args.notes !== undefined) set.notes = toOptionalString(args.notes);
       if (args.internalNotes !== undefined) {
         set.internalNotes = toOptionalString(args.internalNotes);
       }
       if (args.supplierId !== undefined) {
-        const supplier = await getSupplier(tx, orgId, String(args.supplierId));
+        const supplier = await getSupplier(tx, String(args.supplierId));
         if (!supplier) throw new HttpError(404, "Supplier not found");
         set.supplierId = supplier.publicId;
       }
@@ -614,9 +559,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       if (hasLineItems) {
         const totals = await replaceOrderItems(
           tx,
-          orgId,
           existing,
-          userId,
           args.items,
         );
         set.subtotal = totals.subtotal;
@@ -624,7 +567,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         set.totalAmount = money(totals.total + shippingCost - discountAmount, 0);
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), 0);
-      if (args.status != null) await assertOrderStatusChange(tx, orgId, existing, String(args.status), nextTotal);
+      if (args.status != null) await assertOrderStatusChange(tx, existing, String(args.status), nextTotal);
       set.paidAmount = computePaidAmount(
         nextPaymentStatus,
         nextTotal,
@@ -634,10 +577,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       const updatedRows = await tx.update(purchaseOrders).set({
         ...set,
         deletedAt: null,
-        deletedByUserId: null,
-        ...(args.syncId ? { syncId: args.syncId } : {}),
         version: atomicVersionIncrement(purchaseOrders.version),
-        updatedByUserId: userId,
         updatedAt: now,
       }).where(
         expectedVersion == null
@@ -651,7 +591,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: updatedRows,
           expectedVersion,
-          loadCurrent: () => getOrder(tx, orgId, existing.publicId),
+          loadCurrent: () => getOrder(tx, existing.publicId),
           safeCurrent: (current) => ({
             id: current.publicId,
             status: current.status,
@@ -660,8 +600,8 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           }),
         });
       }
-      const updated = (await getOrder(tx, orgId, existing.publicId))!;
-      const result = await mapPurchaseOrder(tx, orgId, updated, {
+      const updated = (await getOrder(tx, existing.publicId))!;
+      const result = await mapPurchaseOrder(tx, updated, {
         includeItems: true,
         includeReceipts: true,
       });
@@ -676,10 +616,6 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       );
       return {
         result,
-        touchedSyncIds: [
-          String(existing.syncId ?? args.syncId ?? existing.publicId),
-        ],
-        entityKinds: ["purchaseOrders", "purchaseOrderItems"],
       };
     },
   );
@@ -702,7 +638,6 @@ const APPROVAL_REQUIRED = "This purchase order requires approval first";
  */
 async function assertOrderStatusChange(
   tx: Db,
-  orgId: string,
   order: Order | null,
   next: string,
   totalAmount: number,
@@ -711,45 +646,32 @@ async function assertOrderStatusChange(
   if (
     next !== order?.status &&
     APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(next as PurchaseOrderStatus) &&
-    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, await readApprovalThreshold(tx, orgId))
+    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, await readApprovalThreshold(tx))
   ) {
     throw new HttpError(409, APPROVAL_REQUIRED);
   }
 }
 
 const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "purchaseOrders.approvePurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: "none",
-      },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [
-        { table: "purchase_orders", publicId: String(args.id) },
-      ]);
-      const order = await getOrder(tx, orgId, String(args.id));
+      const order = await getOrder(tx, String(args.id));
       if (!order) throw new HttpError(404, "Purchase order not found");
       if (order.approvedAt == null) {
         const updated = await tx.update(purchaseOrders).set({
           approvedAt: Date.now(),
-          approvedByUserId: userId,
           ...(order.status === "draft" || order.status === "pending"
             ? { status: "approved" }
             : {}),
           version: atomicVersionIncrement(purchaseOrders.version),
-          updatedByUserId: userId,
           updatedAt: Date.now(),
         }).where(
           expectedVersion == null
@@ -763,7 +685,7 @@ const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getOrder(tx, orgId, order.publicId),
+            loadCurrent: () => getOrder(tx, order.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               status: current.status,
@@ -774,8 +696,8 @@ const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           });
         }
       }
-      const after = (await getOrder(tx, orgId, order.publicId))!;
-      const result = await mapPurchaseOrder(tx, orgId, after);
+      const after = (await getOrder(tx, order.publicId))!;
+      const result = await mapPurchaseOrder(tx, after);
       await logEntityActivity(
         { db: tx, session, args },
         {
@@ -787,42 +709,28 @@ const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       );
       return {
         result,
-        touchedSyncIds: [String(order.syncId ?? order.publicId)],
-        entityKinds: ["purchaseOrders"],
       };
     },
   );
 };
 
 const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "purchaseOrders.updatePurchaseOrderStatus",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: "none",
-      },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [
-        { table: "purchase_orders", publicId: String(args.id) },
-      ]);
-      const order = await getOrder(tx, orgId, String(args.id));
+      const order = await getOrder(tx, String(args.id));
       if (!order) throw new HttpError(404, "Purchase order not found");
-      await assertOrderStatusChange(tx, orgId, order, String(args.status), Number(order.totalAmount ?? 0));
+      await assertOrderStatusChange(tx, order, String(args.status), Number(order.totalAmount ?? 0));
       const updated = await tx.update(purchaseOrders).set({
         status: String(args.status),
         version: atomicVersionIncrement(purchaseOrders.version),
-        updatedByUserId: userId,
         updatedAt: Date.now(),
       }).where(
         expectedVersion == null
@@ -836,7 +744,7 @@ const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) =>
         await resolveConditionalWrite({
           updated,
           expectedVersion,
-          loadCurrent: () => getOrder(tx, orgId, order.publicId),
+          loadCurrent: () => getOrder(tx, order.publicId),
           safeCurrent: (current) => ({
             id: current.publicId,
             status: current.status,
@@ -845,8 +753,8 @@ const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) =>
           }),
         });
       }
-      const after = (await getOrder(tx, orgId, order.publicId))!;
-      const result = await mapPurchaseOrder(tx, orgId, after);
+      const after = (await getOrder(tx, order.publicId))!;
+      const result = await mapPurchaseOrder(tx, after);
       await logEntityActivity(
         { db: tx, session, args },
         {
@@ -858,62 +766,41 @@ const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) =>
       );
       return {
         result,
-        touchedSyncIds: [String(order.syncId ?? args.syncId ?? order.publicId)],
-        entityKinds: ["purchaseOrders"],
       };
     },
   );
 };
 
 const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
-  const received = await runOrgMutation(
+  const received = await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "purchaseOrders.receivePurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: "none",
-      },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const initialOrder = await getOrder(tx, orgId, String(args.id));
+      const initialOrder = await getOrder(tx, String(args.id));
       if (!initialOrder) throw new HttpError(404, "Purchase order not found");
       const initialItems = await tx
         .select()
         .from(purchaseOrderItems)
         .where(
           and(
-            eq(purchaseOrderItems.organizationId, orgId),
             eq(purchaseOrderItems.purchaseOrderId, initialOrder.publicId),
           ),
         );
-      await lockMutationResources(tx, [
-        { table: "purchase_orders", publicId: initialOrder.publicId },
-        ...(args.receiptId
-          ? [{ table: "purchase_order_receipts", publicId: String(args.receiptId) }]
-          : []),
-        ...initialItems.flatMap((item) => [
-          { table: "purchase_order_items", publicId: item.publicId },
-          { table: "inventory_items", publicId: item.inventoryItemId },
-        ]),
-      ]);
 
-      const order = await getOrder(tx, orgId, initialOrder.publicId);
+      const order = await getOrder(tx, initialOrder.publicId);
       if (!order) throw new HttpError(404, "Purchase order not found");
-      if (orderNeedsApproval(order, await readApprovalThreshold(tx, orgId))) {
+      if (orderNeedsApproval(order, await readApprovalThreshold(tx))) {
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
 
-      const existingReceipt = await getReceipt(tx, orgId, args.receiptId);
+      const existingReceipt = await getReceipt(tx, args.receiptId);
       if (existingReceipt) {
         if (existingReceipt.purchaseOrderId !== order.publicId) {
           throw new HttpError(409, "Receipt ID belongs to another purchase order");
@@ -923,8 +810,6 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
             receiptId: existingReceipt.publicId,
             orderStatus: order.status ?? "partial",
           },
-          touchedSyncIds: [String(order.syncId ?? args.syncId ?? order.publicId)],
-          entityKinds: ["purchaseOrders", "purchaseOrderReceipts"],
         };
       }
 
@@ -949,7 +834,6 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         .from(purchaseOrderItems)
         .where(
           and(
-            eq(purchaseOrderItems.organizationId, orgId),
             eq(purchaseOrderItems.purchaseOrderId, order.publicId),
           ),
         );
@@ -959,7 +843,7 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       for (const input of inputItems) {
         const oi = byPublic.get(safeNormalizePublicId(input.orderItemId) ?? "");
         if (!oi) throw new HttpError(404, `Order item ${input.orderItemId} not found`);
-        const inv = await getItem(tx, orgId, oi.inventoryItemId);
+        const inv = await getItem(tx, oi.inventoryItemId);
         if (!inv) throw new HttpError(404, "Inventory item not found");
         const receivedSoFar = Number(oi.quantityReceived ?? 0);
         const toReceive = qty(input.quantityReceived, 0);
@@ -972,7 +856,6 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           status: nextReceived >= Number(oi.quantityOrdered ?? 0) ? "received" : "partial",
           notes: toOptionalString(input.notes) ?? oi.notes,
           version: atomicVersionIncrement(purchaseOrderItems.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(eq(purchaseOrderItems.id, oi.id));
 
@@ -983,7 +866,6 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         // serial numbers / lot allocations on the receive line.
         const trackingDetail = toReceive > 0 && itemTrackingMode(inv)
           ? applyTrackedIncrease(tx, {
-              organizationId: orgId,
               item: inv,
               quantity: toReceive,
               detail: requestedDetail(input),
@@ -995,13 +877,11 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         await tx.update(inventoryItems).set({
           currentStock: stockAfter,
           version: atomicVersionIncrement(inventoryItems.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(eq(inventoryItems.id, inv.id));
 
         await tx.insert(inventoryStockMovements).values({
-          organizationId: orgId,
-          publicId: await alloc(tx, inventoryStockMovements, "inventoryStockMovements", orgId),
+          publicId: await alloc(tx, inventoryStockMovements, "inventoryStockMovements"),
           inventoryItemId: inv.publicId,
           movementType: "in",
           quantity: toReceive,
@@ -1013,14 +893,13 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           notes: toOptionalString(input.notes) ?? "Purchase order receipt",
           trackingDetail: trackingDetail?.serials || trackingDetail?.lots ? trackingDetail : null,
           createdAt: now,
-          ...buildCreateSyncFields({ now, userId }),
+          ...buildCreateSyncFields({ now }),
         });
       }
 
       const refreshed = await tx.select().from(purchaseOrderItems)
         .where(
           and(
-            eq(purchaseOrderItems.organizationId, orgId),
             eq(purchaseOrderItems.purchaseOrderId, order.publicId),
           ),
         );
@@ -1032,7 +911,6 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         status: nextStatus,
         receivedDate: isComplete ? businessToday(session) : order.receivedDate,
         version: atomicVersionIncrement(purchaseOrders.version),
-        updatedByUserId: userId,
         updatedAt: now,
       }).where(
         expectedVersion == null
@@ -1046,7 +924,7 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: updatedOrder,
           expectedVersion,
-          loadCurrent: () => getOrder(tx, orgId, order.publicId),
+          loadCurrent: () => getOrder(tx, order.publicId),
           safeCurrent: (current) => ({
             id: current.publicId,
             status: current.status,
@@ -1058,9 +936,8 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
 
       const receiptPublicId = args.receiptId
         ? normalizePublicId(String(args.receiptId))
-        : await alloc(tx, purchaseOrderReceipts, "purchaseOrderReceipts", orgId);
+        : await alloc(tx, purchaseOrderReceipts, "purchaseOrderReceipts");
       await tx.insert(purchaseOrderReceipts).values({
-        organizationId: orgId,
         publicId: receiptPublicId,
         purchaseOrderId: order.publicId,
         status: "received",
@@ -1068,16 +945,15 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         receiptDate: businessToday(session),
         notes: toOptionalString(args.notes),
         createdAt: now,
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? receiptPublicId }),
+        ...buildCreateSyncFields({ now }),
       });
       for (const input of inputItems) {
         const oi = byPublic.get(safeNormalizePublicId(input.orderItemId) ?? "");
         if (!oi) continue;
         const receiptItemPublicId = input.receiptItemId
           ? normalizePublicId(String(input.receiptItemId))
-          : await alloc(tx, purchaseOrderReceiptItems, "purchaseOrderReceiptItems", orgId);
+          : await alloc(tx, purchaseOrderReceiptItems, "purchaseOrderReceiptItems");
         await tx.insert(purchaseOrderReceiptItems).values({
-          organizationId: orgId,
           publicId: receiptItemPublicId,
           receiptId: receiptPublicId,
           purchaseOrderItemId: oi.publicId,
@@ -1085,7 +961,7 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           quantityReceived: qty(input.quantityReceived, 0),
           notes: toOptionalString(input.notes),
           createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: receiptItemPublicId }),
+          ...buildCreateSyncFields({ now }),
         });
       }
       await logEntityActivity(
@@ -1094,20 +970,11 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           action: "update",
           entityType: "purchase_order",
           before: order,
-          after: await getOrder(tx, orgId, order.publicId),
+          after: await getOrder(tx, order.publicId),
         },
       );
       return {
         result: { receiptId: receiptPublicId, orderStatus: nextStatus },
-        touchedSyncIds: [String(order.syncId ?? args.syncId ?? order.publicId)],
-        entityKinds: [
-          "purchaseOrders",
-          "purchaseOrderItems",
-          "purchaseOrderReceipts",
-          "purchaseOrderReceiptItems",
-          "inventoryItems",
-          "inventoryStockMovements",
-        ],
       };
     },
   );
@@ -1115,36 +982,26 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
 };
 
 const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "purchaseOrders.deletePurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: "none",
-      },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const initialOrder = await getOrder(tx, orgId, String(args.id));
+      const initialOrder = await getOrder(tx, String(args.id));
       if (!initialOrder) throw new HttpError(404, "Purchase order not found");
       const [initialItems, initialReceipts] = await Promise.all([
         tx.select().from(purchaseOrderItems).where(
           and(
-            eq(purchaseOrderItems.organizationId, orgId),
             eq(purchaseOrderItems.purchaseOrderId, initialOrder.publicId),
           ),
         ),
         tx.select().from(purchaseOrderReceipts).where(
           and(
-            eq(purchaseOrderReceipts.organizationId, orgId),
             eq(purchaseOrderReceipts.purchaseOrderId, initialOrder.publicId),
           ),
         ),
@@ -1153,36 +1010,16 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         await Promise.all(initialReceipts.map((receipt) =>
           tx.select().from(purchaseOrderReceiptItems).where(
             and(
-              eq(purchaseOrderReceiptItems.organizationId, orgId),
               eq(purchaseOrderReceiptItems.receiptId, receipt.publicId),
             ),
           ),
         ))
       ).flat();
-      await lockMutationResources(tx, [
-        { table: "purchase_orders", publicId: initialOrder.publicId },
-        ...initialItems.map((item) => ({
-          table: "purchase_order_items",
-          publicId: item.publicId,
-        })),
-        ...initialReceipts.map((receipt) => ({
-          table: "purchase_order_receipts",
-          publicId: receipt.publicId,
-        })),
-        ...initialReceiptItems.map((item) => ({
-          table: "purchase_order_receipt_items",
-          publicId: item.publicId,
-        })),
-      ]);
-      const order = await getOrder(tx, orgId, initialOrder.publicId);
+      const order = await getOrder(tx, initialOrder.publicId);
       if (!order) throw new HttpError(404, "Purchase order not found");
       if (order.deletedAt != null) {
         return {
           result: { success: true, status: "deleted" },
-          touchedSyncIds: [
-            String(order.syncId ?? args.syncId ?? order.publicId),
-          ],
-          entityKinds: ["purchaseOrders"],
         };
       }
       const now = Date.now();
@@ -1193,35 +1030,27 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         for (const receiptItem of initialReceiptItems) {
           await tx.update(purchaseOrderReceiptItems).set({
             deletedAt: now,
-            deletedByUserId: userId,
             version: atomicVersionIncrement(purchaseOrderReceiptItems.version),
-            updatedByUserId: userId,
             updatedAt: now,
           }).where(eq(purchaseOrderReceiptItems.id, receiptItem.id));
         }
         for (const receipt of initialReceipts) {
           await tx.update(purchaseOrderReceipts).set({
             deletedAt: now,
-            deletedByUserId: userId,
             version: atomicVersionIncrement(purchaseOrderReceipts.version),
-            updatedByUserId: userId,
             updatedAt: now,
           }).where(eq(purchaseOrderReceipts.id, receipt.id));
         }
         for (const item of initialItems) {
           await tx.update(purchaseOrderItems).set({
             deletedAt: now,
-            deletedByUserId: userId,
             version: atomicVersionIncrement(purchaseOrderItems.version),
-            updatedByUserId: userId,
             updatedAt: now,
           }).where(eq(purchaseOrderItems.id, item.id));
         }
         const deleted = await tx.update(purchaseOrders).set({
           deletedAt: now,
-          deletedByUserId: userId,
           version: atomicVersionIncrement(purchaseOrders.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(
           expectedVersion == null
@@ -1235,7 +1064,7 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated: deleted,
             expectedVersion,
-            loadCurrent: () => getOrder(tx, orgId, order.publicId),
+            loadCurrent: () => getOrder(tx, order.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               status: current.status,
@@ -1263,7 +1092,6 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         const cancelled = await tx.update(purchaseOrders).set({
           status: "cancelled",
           version: atomicVersionIncrement(purchaseOrders.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(
           expectedVersion == null
@@ -1277,7 +1105,7 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated: cancelled,
             expectedVersion,
-            loadCurrent: () => getOrder(tx, orgId, order.publicId),
+            loadCurrent: () => getOrder(tx, order.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               status: current.status,
@@ -1293,128 +1121,12 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
             action: "update",
             entityType: "purchase_order",
             before: order,
-            after: await getOrder(tx, orgId, order.publicId),
+            after: await getOrder(tx, order.publicId),
           },
         );
       }
       return {
         result,
-        touchedSyncIds: [String(order.syncId ?? args.syncId ?? order.publicId)],
-        entityKinds,
-      };
-    },
-  );
-};
-
-const upsertCoreSupplierOrder: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation(
-    {
-      pool,
-      organizationId: orgId,
-      operationName: "purchaseOrders.upsertCoreSupplierOrder",
-      clientMutationId: String(args.clientMutationId ?? ""),
-      request: args,
-      expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: args.id ? "optional" : "not-applicable",
-        externalEffects: "none",
-      },
-    },
-    async ({ tx, expectedVersion }) => {
-      const orderId = args.id ? normalizePublicId(String(args.id)) : null;
-      await lockMutationResources(tx, [
-        { table: "inventory_suppliers", publicId: normalizePublicId(String(args.supplierId)) },
-        { table: "purchase_orders", publicId: orderId ?? String(args.syncId ?? args.clientMutationId) },
-      ]);
-      const supplier = await getSupplier(tx, orgId, String(args.supplierId));
-      if (!supplier) throw new HttpError(404, "Supplier not found");
-      const now = Date.now();
-      const amount = money(args.amount, 0);
-      const paymentStatus = paymentStatusOf(args.status);
-      const date = String(args.date);
-
-      if (orderId) {
-        const order = await getOrder(tx, orgId, orderId);
-        if (!order) throw new HttpError(404, "Purchase order not found");
-        const itemCount = (await tx.select({ id: purchaseOrderItems.id }).from(purchaseOrderItems)
-          .where(and(
-            eq(purchaseOrderItems.organizationId, orgId),
-            eq(purchaseOrderItems.purchaseOrderId, order.publicId),
-          ))).length;
-        const existingTotal = money(order.totalAmount, 0);
-        if (itemCount > 0 && amount !== existingTotal) {
-          throw new HttpError(409, "This supplier order includes line items. Update its amount from Suppliers & Orders.");
-        }
-        const nextTotal = itemCount > 0 ? existingTotal : amount;
-        const set: Record<string, any> = {
-          supplierId: supplier.publicId,
-          orderDate: date,
-          paymentStatus,
-          paidAmount: computePaidAmount(paymentStatus, nextTotal, args.paidAmount, Number(order.paidAmount ?? 0)),
-          updatedAt: now,
-        };
-        if (itemCount === 0) {
-          set.subtotal = nextTotal; set.taxAmount = 0; set.shippingCost = 0;
-          set.discountAmount = 0; set.totalAmount = nextTotal;
-          set.currency = normalizeCurrencyCode(order.currency) ?? (await businessCurrency(tx, orgId));
-        }
-        const updated = await tx.update(purchaseOrders).set({
-          ...set,
-          deletedAt: null,
-          deletedByUserId: null,
-          ...(args.syncId ? { syncId: args.syncId } : {}),
-          updatedByUserId: userId,
-          version: atomicVersionIncrement(purchaseOrders.version),
-        }).where(and(
-          eq(purchaseOrders.organizationId, orgId),
-          eq(purchaseOrders.id, order.id),
-          isNull(purchaseOrders.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(purchaseOrders.version, expectedVersion)]),
-        )).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => getOrder(tx, orgId, order.publicId),
-            safeCurrent: (current) => ({ id: current.publicId, version: current.version, status: current.status }),
-          });
-        }
-        const updatedOrder = (await getOrder(tx, orgId, order.publicId))!;
-        const result = await mapPurchaseOrder(tx, orgId, updatedOrder, { includeItems: true, includeReceipts: true });
-        await logEntityActivity(
-          { db: tx, session, args },
-          { action: "update", entityType: "purchase_order", before: order, after: updatedOrder },
-        );
-        return {
-          result,
-          touchedSyncIds: [String(order.syncId ?? args.syncId ?? order.publicId)],
-          entityKinds: ["purchaseOrders"],
-        };
-      }
-
-      const publicId = await alloc(tx, purchaseOrders, "purchaseOrders", orgId);
-      await tx.insert(purchaseOrders).values({
-        organizationId: orgId, publicId, supplierId: supplier.publicId, status: "draft",
-        orderDate: date, paymentStatus,
-        paidAmount: computePaidAmount(paymentStatus, amount, args.paidAmount),
-        shippingCost: 0, discountAmount: 0, subtotal: amount, taxAmount: 0, totalAmount: amount,
-        currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx, orgId)), createdAt: now,
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
-      });
-      const createdOrder = (await getOrder(tx, orgId, publicId))!;
-      const result = await mapPurchaseOrder(tx, orgId, createdOrder, { includeItems: true, includeReceipts: true });
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "create", entityType: "purchase_order", before: null, after: createdOrder },
-      );
-      return {
-        result,
-        touchedSyncIds: [String(args.syncId ?? publicId)],
-        entityKinds: ["purchaseOrders"],
       };
     },
   );
@@ -1428,27 +1140,17 @@ const upsertCoreSupplierOrder: RpcHandler = async ({ pool, session, args }) => {
  * here — the drafts are editable before sending.
  */
 const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "purchaseOrders.createReplenishmentDraft",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "not-applicable",
-        externalEffects: "none",
-      },
+      versionPolicy: "not-applicable",
     },
     async ({ tx }) => {
       const candidates = (
-        await tx.select().from(inventoryItems).where(
-          eq(inventoryItems.organizationId, orgId),
-        )
+        await tx.select().from(inventoryItems)
       ).filter(
         (item) =>
           item.deletedAt == null &&
@@ -1463,19 +1165,6 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
       const lowStock = scoped
         ? candidates.filter((item) => scoped.has(item.publicId))
         : candidates;
-      await lockMutationResources(tx, [
-        {
-          table: "purchase_order_replenishment_runs",
-          publicId: String(args.clientMutationId),
-        },
-        ...lowStock.map((item) => ({
-          table: "inventory_items",
-          publicId: item.publicId,
-        })),
-        ...lowStock.flatMap((item) => item.primarySupplierId
-          ? [{ table: "inventory_suppliers", publicId: item.primarySupplierId }]
-          : []),
-      ]);
 
       const bySupplier = new Map<string, typeof lowStock>();
       const skipped: Array<{ itemId: string; itemName: string }> = [];
@@ -1496,7 +1185,7 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
       }> = [];
       const explicitLocation =
         args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(tx, orgId, args.locationId)
+          ? await requireLocation(tx, args.locationId)
           : null;
       let fallbackLocation: string | null = explicitLocation;
       const resolveGroupLocation = async (group: typeof lowStock) => {
@@ -1505,7 +1194,7 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
         if (fromItem) return fromItem;
         if (!fallbackLocation) {
           try {
-            fallbackLocation = await resolveRequiredLocation(tx, orgId, undefined);
+            fallbackLocation = await resolveRequiredLocation(tx, undefined);
           } catch {
             fallbackLocation = candidates.find((item) => item.locationId)?.locationId ?? null;
           }
@@ -1515,16 +1204,15 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
       };
 
       for (const [supplierPublicId, group] of bySupplier) {
-        const supplier = await getSupplier(tx, orgId, supplierPublicId);
+        const supplier = await getSupplier(tx, supplierPublicId);
         if (!supplier) {
           for (const item of group) {
             skipped.push({ itemId: item.publicId, itemName: item.itemName });
           }
           continue;
         }
-        const publicId = await alloc(tx, purchaseOrders, "purchaseOrders", orgId);
+        const publicId = await alloc(tx, purchaseOrders, "purchaseOrders");
         await tx.insert(purchaseOrders).values({
-          organizationId: orgId,
           publicId,
           supplierId: supplier.publicId,
           status: "draft",
@@ -1533,14 +1221,14 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
           notes: "Auto-replenishment draft",
           paymentStatus: "unpaid",
           paidAmount: 0,
-          currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx, orgId)),
+          currency: normalizeCurrencyCode(args.currency) ?? (await businessCurrency(tx)),
           subtotal: 0,
           taxAmount: 0,
           totalAmount: 0,
           createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: publicId }),
+          ...buildCreateSyncFields({ now }),
         });
-        const order = (await getOrder(tx, orgId, publicId))!;
+        const order = (await getOrder(tx, publicId))!;
         const lines = group.map((item) => {
           const shortfall = Number(item.minimumStock ?? 0) -
             Number(item.currentStock ?? 0);
@@ -1554,16 +1242,15 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
             description: item.itemName,
           };
         });
-        const totals = await replaceOrderItems(tx, orgId, order, userId, lines);
+        const totals = await replaceOrderItems(tx, order, lines);
         await tx.update(purchaseOrders).set({
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
           totalAmount: totals.total,
           version: atomicVersionIncrement(purchaseOrders.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(eq(purchaseOrders.id, order.id));
-        const savedOrder = (await getOrder(tx, orgId, publicId))!;
+        const savedOrder = (await getOrder(tx, publicId))!;
         await logEntityActivity(
           { db: tx, session, args },
           {
@@ -1586,8 +1273,6 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
       };
       return {
         result,
-        entityKinds: ["purchaseOrders", "purchaseOrderItems"],
-        touchedSyncIds: createdOrders.map((order) => order.purchaseOrderId),
       };
     },
   );
@@ -1617,27 +1302,24 @@ const getProcurementPageData: RpcHandler = async (ctx) => {
 };
 
 /** The Expenses tab: the suppliers and every live order as an expense, header-only ones by their title. */
-const getCorePageData: RpcHandler = async (ctx) => {
+const getExpensesPageData: RpcHandler = async (ctx) => {
   const [suppliers, bills] = await Promise.all([
     supplierHandlers["inventory.listInventorySuppliers"]({ ...ctx, args: {} }),
-    listCoreSupplierOrders({ ...ctx, args: {} }),
+    listExpenses({ ...ctx, args: {} }),
   ]);
   return { suppliers, bills };
 };
 
 export const purchaseOrderHandlers: Record<string, RpcHandler> = {
   "pageData.getProcurementPageData": getProcurementPageData,
-  "pageData.getCorePageData": getCorePageData,
+  "pageData.getExpensesPageData": getExpensesPageData,
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
-  "purchaseOrders.listPurchaseOrdersPage": listPurchaseOrdersPage,
   "purchaseOrders.getPurchaseOrder": getPurchaseOrder,
-  "purchaseOrders.listCoreSupplierOrders": listCoreSupplierOrders,
   "purchaseOrders.upsertPurchaseOrder": upsertPurchaseOrder,
   "purchaseOrders.updatePurchaseOrderStatus": updatePurchaseOrderStatus,
   "purchaseOrders.approvePurchaseOrder": approvePurchaseOrder,
   "purchaseOrders.receivePurchaseOrder": receivePurchaseOrder,
   "purchaseOrders.deletePurchaseOrder": deletePurchaseOrder,
-  "purchaseOrders.upsertCoreSupplierOrder": upsertCoreSupplierOrder,
   "purchaseOrders.createReplenishmentDraft": createReplenishmentDraft,
 };
 
@@ -1647,6 +1329,5 @@ export const purchaseOrderMutations = [
   "purchaseOrders.approvePurchaseOrder",
   "purchaseOrders.receivePurchaseOrder",
   "purchaseOrders.deletePurchaseOrder",
-  "purchaseOrders.upsertCoreSupplierOrder",
   "purchaseOrders.createReplenishmentDraft",
 ];

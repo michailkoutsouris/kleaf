@@ -18,7 +18,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const round = (v: number) => roundTo(v, 2);
 
 type SaleRow = {
-  customerPublicId: string | null;
+  customerId: string | null;
   saleDate: string | null;
   amount: number | null;
   paymentStatus: string | null;
@@ -74,10 +74,10 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
     if (outstanding <= 0) continue;
     const age = ageDays(sale.saleDate, today);
     const bucket = agingBucketOf(age);
-    const key = sale.customerPublicId ?? "__walkin__";
-    const customer = sale.customerPublicId ? byPublicId.get(sale.customerPublicId) : undefined;
+    const key = sale.customerId ?? "__walkin__";
+    const customer = sale.customerId ? byPublicId.get(sale.customerId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
-      customerPublicId: sale.customerPublicId ?? null,
+      customerPublicId: sale.customerId ?? null,
       customerName: customer ? customerDisplayName(customer) || "—" : "Walk-in customer",
       customerEmail: customer?.email ?? null,
       outstanding: 0,
@@ -100,16 +100,15 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
 }
 
 const getAging: RpcHandler = async ({ db, session }) => {
-  const orgId = session.organizationId;
   const [sales, customerRows] = await Promise.all([
-    db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
-    db.select().from(customers).where(eq(customers.organizationId, orgId)),
+    db.select().from(customerSales),
+    db.select().from(customers),
   ]);
   return agingOf(sales, customerRows, businessToday(session));
 };
 
-async function businessCurrency(db: Db, orgId: string) {
-  const [row] = await db.select({ currency: settings.currency }).from(settings).where(eq(settings.organizationId, orgId)).limit(1);
+async function businessCurrency(db: Db) {
+  const [row] = await db.select({ currency: settings.currency }).from(settings).limit(1);
   return row?.currency ?? null;
 }
 
@@ -119,13 +118,12 @@ async function businessCurrency(db: Db, orgId: string) {
  * customer and what they owe now. A read: it writes nothing and sends nothing.
  */
 const getReminder: RpcHandler = async ({ db, session, args }) => {
-  const orgId = session.organizationId;
   const customerPublicId = safeNormalizePublicId(args.customerId);
   const [customer] = customerPublicId
     ? await db
         .select()
         .from(customers)
-        .where(and(eq(customers.organizationId, orgId), eq(customers.publicId, customerPublicId)))
+        .where(and(eq(customers.publicId, customerPublicId)))
         .limit(1)
     : [];
   if (!customer || customer.deletedAt != null) throw new HttpError(404, "Customer not found");
@@ -133,13 +131,13 @@ const getReminder: RpcHandler = async ({ db, session, args }) => {
   const sales = await db
     .select()
     .from(customerSales)
-    .where(and(eq(customerSales.organizationId, orgId), eq(customerSales.customerPublicId, customer.publicId)));
+    .where(and(eq(customerSales.customerId, customer.publicId)));
   const outstanding = round(sales.reduce((sum, sale) => sum + outstandingOf(sale), 0));
   if (outstanding <= 0) throw new HttpError(409, "This customer has no outstanding balance");
 
   const language = args.language as DocumentLanguage;
   const wording = documentWording(language).reminder;
-  const currency = await businessCurrency(db, orgId);
+  const currency = await businessCurrency(db);
   // As formatMoney (src/shared/currency.ts) formats a document amount, which the
   // worker can't import (it reads the UI's locale): the currency's own decimals, two without one.
   const amount = new Intl.NumberFormat(

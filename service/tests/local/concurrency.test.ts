@@ -172,7 +172,7 @@ describe("two windows moving the same item's stock", () => {
   it("create no duplicate when both send the same movement", async () => {
     const { service, path, item } = await bolt();
     const send = () =>
-      mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5, syncId: "MOV-SHARED01" });
+      mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5, id: "MOV-SHARED01" });
 
     const [first, second] = await Promise.all([send(), send()]);
 

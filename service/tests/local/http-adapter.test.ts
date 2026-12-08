@@ -40,8 +40,8 @@ describe("dev HTTP adapter", () => {
     expect(await listed.json()).toEqual([expect.objectContaining({ fullName: "Maria Example" })]);
 
     const db = await inspect(path);
-    expect(db.all("SELECT change_source, actor_user_id FROM activity_log")).toEqual([
-      { change_source: "desktop", actor_user_id: null },
+    expect(db.all("SELECT change_source FROM activity_log")).toEqual([
+      { change_source: "desktop" },
     ]);
   });
 

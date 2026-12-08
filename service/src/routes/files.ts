@@ -5,7 +5,7 @@ import { HttpError } from "../session";
 import type { LocalRpcHandler } from "./types";
 
 const getFile: LocalRpcHandler = async ({ db, session, args }) => {
-  const file = await readFile(db, session.organizationId, String(args.id));
+  const file = await readFile(db, String(args.id));
   if (!file) throw new HttpError(404, "File not found");
   return { mimeType: file.mimeType, data: file.data.toString("base64") };
 };

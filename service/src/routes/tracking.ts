@@ -26,7 +26,7 @@ import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { addMonths, businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import {
   inventoryItems,
   inventoryLots,
@@ -112,26 +112,24 @@ export function fefoSort<T extends { expiryDate: string | null; receivedAt: numb
   });
 }
 
-const activeSerials = (db: Db, orgId: string, itemPublicId: string) =>
+const activeSerials = (db: Db, itemPublicId: string) =>
   db
     .select()
     .from(inventorySerials)
     .where(
       and(
-        eq(inventorySerials.organizationId, orgId),
         eq(inventorySerials.inventoryItemId, itemPublicId),
         isNull(inventorySerials.deletedAt),
       ),
     )
     .all();
 
-const activeLots = (db: Db, orgId: string, itemPublicId: string) =>
+const activeLots = (db: Db, itemPublicId: string) =>
   db
     .select()
     .from(inventoryLots)
     .where(
       and(
-        eq(inventoryLots.organizationId, orgId),
         eq(inventoryLots.inventoryItemId, itemPublicId),
         isNull(inventoryLots.deletedAt),
       ),
@@ -146,7 +144,6 @@ const activeLots = (db: Db, orgId: string, itemPublicId: string) =>
 export function applyTrackedIncrease(
   db: Db,
   args: {
-    organizationId: string;
     item: TrackedItem;
     quantity: number;
     detail: TrackingDetail | undefined;
@@ -170,7 +167,7 @@ export function applyTrackedIncrease(
         `"${args.item.itemName}" is serial-tracked — provide exactly ${quantity} serial number(s) (got ${serials.length})`,
       );
     }
-    const byNumber = new Map(activeSerials(db, args.organizationId, args.item.publicId).map((s) => [s.serialNumber, s]));
+    const byNumber = new Map(activeSerials(db, args.item.publicId).map((s) => [s.serialNumber, s]));
     for (const serialNumber of serials) {
       const prior = byNumber.get(serialNumber);
       if (prior && prior.status === "in_stock") {
@@ -192,7 +189,6 @@ export function applyTrackedIncrease(
       } else {
         db.insert(inventorySerials)
           .values({
-            organizationId: args.organizationId,
             publicId: generatePublicIdCandidate("inventorySerials"),
             inventoryItemId: args.item.publicId,
             serialNumber,
@@ -218,7 +214,7 @@ export function applyTrackedIncrease(
       `"${args.item.itemName}" is lot-tracked — provide lot allocations totalling ${quantity} (got ${total})`,
     );
   }
-  const byNumber = new Map(activeLots(db, args.organizationId, args.item.publicId).map((l) => [l.lotNumber, l]));
+  const byNumber = new Map(activeLots(db, args.item.publicId).map((l) => [l.lotNumber, l]));
   for (const alloc of lots) {
     const prior = byNumber.get(alloc.lotNumber);
     if (prior) {
@@ -234,7 +230,6 @@ export function applyTrackedIncrease(
     } else {
       db.insert(inventoryLots)
         .values({
-          organizationId: args.organizationId,
           publicId: generatePublicIdCandidate("inventoryLots"),
           inventoryItemId: args.item.publicId,
           lotNumber: alloc.lotNumber,
@@ -261,7 +256,6 @@ export function applyTrackedIncrease(
 export function applyTrackedDecrease(
   db: Db,
   args: {
-    organizationId: string;
     item: TrackedItem;
     quantity: number;
     detail: TrackingDetail | undefined;
@@ -282,7 +276,7 @@ export function applyTrackedDecrease(
     if (!Number.isInteger(quantity)) {
       throw new HttpError(400, `"${args.item.itemName}" is serial-tracked — quantities must be whole units`);
     }
-    const inStock = activeSerials(db, args.organizationId, args.item.publicId)
+    const inStock = activeSerials(db, args.item.publicId)
       .filter((s) => s.status === "in_stock")
       .sort((a, b) => a.receivedAt - b.receivedAt);
     let picked: InventorySerial[];
@@ -322,7 +316,7 @@ export function applyTrackedDecrease(
     return { serials: picked.map((s) => s.serialNumber) };
   }
 
-  const lots = activeLots(db, args.organizationId, args.item.publicId).filter((l) => l.quantityRemaining > 0);
+  const lots = activeLots(db, args.item.publicId).filter((l) => l.quantityRemaining > 0);
   let allocations: Array<{ row: InventoryLot; quantity: number }>;
   const requested = cleanLots(args.detail?.lots);
   if (requested.length > 0) {
@@ -374,7 +368,6 @@ export function applyTrackedDecrease(
 export function invertTrackedDetail(
   db: Db,
   args: {
-    organizationId: string;
     item: TrackedItem;
     detail: TrackingDetail;
     direction: "restock" | "unreceive";
@@ -391,7 +384,6 @@ export function invertTrackedDetail(
   if (quantity <= 0) return;
   if (args.direction === "restock") {
     applyTrackedIncrease(db, {
-      organizationId: args.organizationId,
       item: args.item,
       quantity,
       detail: args.detail,
@@ -400,7 +392,6 @@ export function invertTrackedDetail(
     });
   } else {
     applyTrackedDecrease(db, {
-      organizationId: args.organizationId,
       item: args.item,
       quantity,
       detail: args.detail,
@@ -416,7 +407,6 @@ export function invertTrackedDetail(
 export function transferTracked(
   db: Db,
   args: {
-    organizationId: string;
     sourceItem: TrackedItem;
     destItem: TrackedItem;
     quantity: number;
@@ -428,7 +418,6 @@ export function transferTracked(
   // Consume at the source with the explicit detail (strict), then register the
   // exact same units at the destination.
   const consumed = applyTrackedDecrease(db, {
-    organizationId: args.organizationId,
     item: args.sourceItem,
     quantity: args.quantity,
     detail: args.detail,
@@ -438,7 +427,6 @@ export function transferTracked(
     refId: args.refId ?? null,
   });
   applyTrackedIncrease(db, {
-    organizationId: args.organizationId,
     item: args.destItem,
     quantity: args.quantity,
     detail: consumed,
@@ -489,7 +477,7 @@ const listSerials: RpcHandler = async ({ db, session, args }) => {
   if (!itemId) throw new HttpError(400, "An item is required");
   const status = typeof args.status === "string" && args.status ? args.status : null;
   const today = businessToday(session);
-  return activeSerials(db, session.organizationId, itemId)
+  return activeSerials(db, itemId)
     .filter((r) => !status || r.status === status)
     .sort((a, b) => b.receivedAt - a.receivedAt)
     .map((row) => serialResponse(row, today));
@@ -498,14 +486,13 @@ const listSerials: RpcHandler = async ({ db, session, args }) => {
 const listLots: RpcHandler = async ({ db, session, args }) => {
   const itemId = safeNormalizePublicId(args.itemId);
   if (!itemId) throw new HttpError(400, "An item is required");
-  const rows = activeLots(db, session.organizationId, itemId);
+  const rows = activeLots(db, itemId);
   return fefoSort(rows.filter((r) => args.includeEmpty === true || r.quantityRemaining > 0)).map(lotResponse);
 };
 
 /** Serial search across every item — the warranty lookup ("customer walks in
  *  with a unit: is it under warranty?"). A read, though not named list/get. */
 const lookupSerial: RpcHandler = async ({ db, session, args }) => {
-  const orgId = session.organizationId;
   const search = String(args.serialNumber ?? "").trim();
   if (!search) throw new HttpError(400, "A serial number is required");
   const rows = db
@@ -513,7 +500,6 @@ const lookupSerial: RpcHandler = async ({ db, session, args }) => {
     .from(inventorySerials)
     .where(
       and(
-        eq(inventorySerials.organizationId, orgId),
         eq(inventorySerials.serialNumber, search),
         isNull(inventorySerials.deletedAt),
       ),
@@ -523,7 +509,6 @@ const lookupSerial: RpcHandler = async ({ db, session, args }) => {
   const items = db
     .select({ publicId: inventoryItems.publicId, itemName: inventoryItems.itemName, sku: inventoryItems.sku })
     .from(inventoryItems)
-    .where(eq(inventoryItems.organizationId, orgId))
     .all();
   const itemById = new Map(items.map((i) => [i.publicId, i]));
   const today = businessToday(session);
@@ -540,27 +525,23 @@ const lookupSerial: RpcHandler = async ({ db, session, args }) => {
 /** Edit a serial's warranty or notes. It never changes stock: a lost or
  *  scrapped unit leaves through a stock movement carrying its serial. */
 const updateSerial: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A serial is required");
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "tracking.updateSerial",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: null,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
       const loadCurrent = async () =>
         tx
           .select()
           .from(inventorySerials)
-          .where(and(eq(inventorySerials.organizationId, orgId), eq(inventorySerials.publicId, id)))
+          .where(and(eq(inventorySerials.publicId, id)))
           .get() ?? null;
       const existing = await loadCurrent();
       if (!existing || existing.deletedAt != null) throw new HttpError(404, "Serial not found");
@@ -599,8 +580,6 @@ const updateSerial: RpcHandler = async ({ pool, session, args }) => {
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_serial", before: existing, after: current });
       return {
         result: serialResponse(current, today),
-        entityKinds: ["inventorySerials"],
-        touchedSyncIds: [String(current.syncId ?? current.publicId)],
       };
     },
   );

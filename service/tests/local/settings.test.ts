@@ -46,8 +46,8 @@ describe("business file settings", () => {
       version: 4,
     });
     const db = await inspect(path);
-    expect(db.all("SELECT organization_id, base_register_amount, updated_by_user_id FROM settings")).toEqual([
-      { organization_id: "local", base_register_amount: 150.56, updated_by_user_id: null },
+    expect(db.all("SELECT base_register_amount FROM settings")).toEqual([
+      { base_register_amount: 150.56 },
     ]);
     expect(db.all("SELECT action, entity_type, change_source FROM activity_log ORDER BY rowid")).toEqual([
       { action: "update", entity_type: "settings", change_source: "desktop" },

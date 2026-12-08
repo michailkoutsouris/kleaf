@@ -1,12 +1,12 @@
 import { localRpcHandlers, MUTATION_NAMES } from "../src/routes/registry";
 
 // Every mutation handler goes through the fail-closed executor
-// (runOrgMutation in src/local/mutations.ts, or runImport, which calls it),
+// (runMutation in src/local/mutations.ts, or runImport, which calls it),
 // which owns its idempotency receipt.
 const missing: string[] = [];
 for (const name of MUTATION_NAMES) {
   const source = String(localRpcHandlers[name]);
-  if (!["runOrgMutation", "runImport"].some((marker) => source.includes(marker))) missing.push(name);
+  if (!["runMutation", "runImport"].some((marker) => source.includes(marker))) missing.push(name);
 }
 
 if (missing.length > 0) {

@@ -67,7 +67,6 @@ describe("the dashboard's page data", () => {
       allTimeIncome: 100,
       todaySales: 20,
     });
-    expect(dashboard.suppliers).toEqual([expect.objectContaining({ id: supplier.id, name: "Acme" })]);
     expect(dashboard.bills).toEqual([expect.objectContaining({ id: order.id, amount: 62, currency: null, status: "unpaid" })]);
     expect(dashboard.sales).toEqual([
       expect.objectContaining({ date: today, totalAmount: 20, posAmount: 0, registerAmount: 120, openingCash: 100 }),
@@ -111,7 +110,7 @@ describe("the dashboard's unpaid bills", () => {
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
     const bill = (amount: number, currency?: string) =>
-      mutate(service, "purchaseOrders.upsertCoreSupplierOrder", { supplierId: supplier.id, date: "2026-11-04", amount, status: "unpaid", currency });
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, orderDate: "2026-11-04", subtotal: amount, paymentStatus: "unpaid", ...(currency ? { currency } : {}) });
     await bill(100);
     await bill(40, "EUR");
     await bill(10);

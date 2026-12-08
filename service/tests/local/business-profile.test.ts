@@ -43,14 +43,12 @@ describe("business profile", () => {
       version: 2,
     });
     const db = await inspect(path);
-    expect(db.all("SELECT organization_id, updated_by_user_id FROM business_profile")).toEqual([
-      { organization_id: "local", updated_by_user_id: null },
-    ]);
+    expect(db.all("SELECT count(*) AS n FROM business_profile")).toEqual([{ n: 1 }]);
     expect(
-      db.all("SELECT action, entity_type, change_source, actor_user_id FROM activity_log ORDER BY rowid"),
+      db.all("SELECT action, entity_type, change_source FROM activity_log ORDER BY rowid"),
     ).toEqual([
-      { action: "create", entity_type: "business_profile", change_source: "desktop", actor_user_id: null },
-      { action: "update", entity_type: "business_profile", change_source: "mcp:Test agent", actor_user_id: null },
+      { action: "create", entity_type: "business_profile", change_source: "desktop" },
+      { action: "update", entity_type: "business_profile", change_source: "mcp:Test agent" },
     ]);
   });
 

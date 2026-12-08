@@ -74,7 +74,7 @@ describe("vehicles on the business file", () => {
       model: "Corolla",
       clientMutationId: "v1-upd",
     });
-    expect(owned.customerPublicId).toBe(customerId);
+    expect(owned.customerId).toBe(customerId);
     const replay = await call(service, "vehicles.upsertVehicle", {
       id: vehicle.id,
       ownership: "customer",
@@ -167,7 +167,7 @@ describe("converting an appointment to a repair order", () => {
       appointmentType: "service",
       notes: "Brake check",
     });
-    expect(appointment.customerPublicId).toBe(customerId);
+    expect(appointment.customerId).toBe(customerId);
     await mutate(service, "serviceAppointments.upsertServiceAppointment", {
       id: appointment.id,
       vehicleId: vehicle.id,
@@ -182,10 +182,10 @@ describe("converting an appointment to a repair order", () => {
     const converted = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id });
     expect(converted.repairOrderPublicId).toMatch(/^ROR-/);
     const after = await call(service, "serviceAppointments.getServiceAppointment", { id: appointment.id });
-    expect(after).toMatchObject({ repairOrderPublicId: converted.repairOrderPublicId, status: "in_progress" });
+    expect(after).toMatchObject({ repairOrderId: converted.repairOrderPublicId, status: "in_progress" });
     expect(await call(service, "repairOrders.getRepairOrder", { id: converted.repairOrderPublicId })).toMatchObject({
       vehicleId: vehicle.id,
-      customerPublicId: customerId,
+      customerId: customerId,
       status: "draft",
       mileageAtService: 50000,
       complaint: "Brake check, front",

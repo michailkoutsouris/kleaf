@@ -60,7 +60,7 @@ export type VehicleRecord = {
   id: string;
   publicId: string;
   ownership: VehicleOwnership;
-  customerPublicId?: string;
+  customerId?: string;
   vin?: string;
   licensePlate?: string;
   make: string;
@@ -93,8 +93,8 @@ type RepairOrderLine = {
   id: string;
   publicId: string;
   lineType: RepairOrderLineType;
-  productServicePublicId?: string;
-  inventoryItemPublicId?: string;
+  productServiceId?: string;
+  inventoryItemId?: string;
   description?: string;
   quantity: number;
   unitPrice: number;
@@ -111,8 +111,8 @@ type RepairOrderLine = {
 export type RepairOrderRecord = {
   id: string;
   publicId: string;
-  vehiclePublicId?: string;
-  customerPublicId?: string;
+  vehicleId?: string;
+  customerId?: string;
   status: RepairOrderStatus;
   openedAt?: string;
   closedAt?: string;
@@ -123,7 +123,7 @@ export type RepairOrderRecord = {
   technicianName?: string;
   serialNumber?: string | null;
   isWarrantyWork?: boolean;
-  customerSalePublicId?: string;
+  customerSaleId?: string;
   subtotalAmount?: number;
   discountAmount?: number;
   vatAmount?: number;
@@ -140,8 +140,8 @@ export type RepairOrderRecord = {
 export type ServiceAppointmentRecord = {
   id: string;
   publicId: string;
-  vehiclePublicId?: string;
-  customerPublicId?: string;
+  vehicleId?: string;
+  customerId?: string;
   customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
@@ -157,7 +157,7 @@ export type ServiceAppointmentRecord = {
   status: ServiceAppointmentStatus;
   appointmentType: ServiceAppointmentType;
   notes?: string;
-  repairOrderPublicId?: string;
+  repairOrderId?: string;
   locationId?: string | null;
   isActive?: boolean;
   createdAt: number;
@@ -168,7 +168,7 @@ export type ServiceAppointmentRecord = {
 export type VehicleSalesListingRecord = {
   id: string;
   publicId: string;
-  vehiclePublicId?: string;
+  vehicleId?: string;
   acquisitionCost?: number;
   acquisitionDate?: string;
   acquisitionSource?: VehicleAcquisitionSource;
@@ -180,8 +180,8 @@ export type VehicleSalesListingRecord = {
   listedAt?: string;
   soldAt?: string;
   soldPrice?: number;
-  soldToCustomerPublicId?: string;
-  customerSalePublicId?: string;
+  soldToCustomerId?: string;
+  customerSaleId?: string;
   description?: string;
   featurePoints?: string[];
   isActive?: boolean;
@@ -193,8 +193,8 @@ export type VehicleSalesListingRecord = {
 export type RentalAgreementRecord = {
   id: string;
   publicId: string;
-  vehiclePublicId?: string;
-  customerPublicId?: string;
+  vehicleId?: string;
+  customerId?: string;
   pickupAt: string;
   expectedReturnAt: string;
   actualReturnAt?: string;
@@ -213,7 +213,7 @@ export type RentalAgreementRecord = {
   pickupLocation?: string;
   returnLocation?: string;
   damageNotes?: string;
-  customerSalePublicId?: string;
+  customerSaleId?: string;
   notes?: string;
   isActive?: boolean;
   createdAt: number;
@@ -392,8 +392,8 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
       id: publicId,
       publicId,
       lineType: item.lineType,
-      productServicePublicId: item.productServiceId,
-      inventoryItemPublicId: item.inventoryItemId,
+      productServiceId: item.productServiceId,
+      inventoryItemId: item.inventoryItemId,
       description: item.description,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
@@ -431,8 +431,8 @@ export async function saveRepairOrder(
       stripUndefined({
         id: item.publicId,
         lineType: item.lineType,
-        productServiceId: item.productServicePublicId,
-        inventoryItemId: item.inventoryItemPublicId,
+        productServiceId: item.productServiceId,
+        inventoryItemId: item.inventoryItemId,
         description: item.description,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
@@ -551,8 +551,8 @@ export type ServiceAppointmentSavePayload = {
  */
 export function appointmentSaveFields(appointment: ServiceAppointmentRecord): ServiceAppointmentSavePayload {
   return {
-    vehicleId: appointment.vehiclePublicId ?? null,
-    customerId: appointment.customerPublicId ?? null,
+    vehicleId: appointment.vehicleId ?? null,
+    customerId: appointment.customerId ?? null,
     personnelId: appointment.personnelPublicId ?? null,
     serviceId: appointment.servicePublicId ?? null,
     customerName: appointment.customerName,
@@ -664,7 +664,6 @@ export async function convertAppointmentToRepairOrder(
     {
       id,
       repairOrderId: repairOrderPublicId,
-      syncId: repairOrderPublicId,
       clientMutationId: createClientMutationId(),
     },
   );

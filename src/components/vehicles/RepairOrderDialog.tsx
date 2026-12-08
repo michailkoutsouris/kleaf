@@ -253,8 +253,8 @@ const RepairOrderDialog = ({
   useFormFill(open, [repairOrder], () => {
     setVehicleError(false);
     if (repairOrder) {
-      setVehicleId(repairOrder.vehiclePublicId ?? "");
-      setCustomerId(repairOrder.customerPublicId ?? "");
+      setVehicleId(repairOrder.vehicleId ?? "");
+      setCustomerId(repairOrder.customerId ?? "");
       setStatus(repairOrder.status);
       setOpenedAt(repairOrder.openedAt ?? "");
       setMileageAtService(typeof repairOrder.mileageAtService === "number" ? String(repairOrder.mileageAtService) : "");
@@ -274,8 +274,8 @@ const RepairOrderDialog = ({
           : repairOrder.items.map((item) => ({
               publicId: item.publicId,
               lineType: item.lineType,
-              productServiceId: item.productServicePublicId ?? "",
-              inventoryItemId: item.inventoryItemPublicId ?? "",
+              productServiceId: item.productServiceId ?? "",
+              inventoryItemId: item.inventoryItemId ?? "",
               description: item.description ?? "",
               quantity: String(item.quantity ?? 1),
               unitPrice: String(item.unitPrice ?? 0),
@@ -308,8 +308,8 @@ const RepairOrderDialog = ({
   useEffect(() => {
     if (!vehicleId || repairOrder) return;
     const vehicle = allVehicles.find((v) => v.publicId === vehicleId);
-    if (vehicle?.customerPublicId && !customerId) {
-      setCustomerId(vehicle.customerPublicId);
+    if (vehicle?.customerId && !customerId) {
+      setCustomerId(vehicle.customerId);
     }
     if (vehicle?.mileage && !mileageAtService) {
       setMileageAtService(String(vehicle.mileage));

@@ -174,7 +174,7 @@ describe("a grant's switches", () => {
     ).rejects.toMatchObject({ code: "AGENT_NOT_ALLOWED", message: expect.stringContaining("unitCost") });
     // Without the price the same movement goes through, at the item's own cost.
     await run(service, token, "change_records", "inventory.createStockMovement", { itemId: bolt.id, movementType: "in", quantity: 1 });
-    await expect(run(service, token, "read_records", "productComponents.getProductComponentCost", { productId: "ITM-1" })).rejects.toMatchObject({
+    await expect(run(service, token, "change_records", "productComponents.upsertProductComponent", { productId: "PSV-1", inventoryItemId: bolt.id, quantityRequired: 1 })).rejects.toMatchObject({
       message: expect.stringContaining("does not allow seeing prices"),
     });
 

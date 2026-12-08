@@ -61,7 +61,7 @@ describe("recurring expenses", () => {
 
     const posted = await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthly.id });
     expect(posted).toEqual({ billId: expect.stringMatching(/^POR-/), generatedForDate: "2026-12-01" });
-    expect(await call(service, "purchaseOrders.listCoreSupplierOrders")).toEqual([
+    expect((await call(service, "pageData.getExpensesPageData")).bills).toEqual([
       expect.objectContaining({
         id: posted.billId,
         supplierId: supplier.id,
@@ -103,7 +103,7 @@ describe("recurring expenses", () => {
 
     const first = await call(service, "recurringExpenses.generateRecurringExpenseBill", post);
     expect(await call(service, "recurringExpenses.generateRecurringExpenseBill", post)).toEqual(first);
-    expect(await call(service, "purchaseOrders.listCoreSupplierOrders")).toEqual([
+    expect((await call(service, "pageData.getExpensesPageData")).bills).toEqual([
       expect.objectContaining({ id: first.billId }),
     ]);
     expect(await call(service, "recurringExpenses.listRecurringExpenses")).toEqual([
@@ -132,7 +132,7 @@ describe("recurring expenses", () => {
     await expect(
       mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: expense.id, expectedVersion: 7 }),
     ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
-    expect(await call(service, "purchaseOrders.listCoreSupplierOrders")).toEqual([]);
+    expect((await call(service, "pageData.getExpensesPageData")).bills).toEqual([]);
     expect(await call(service, "recurringExpenses.listRecurringExpenses")).toEqual([
       expect.objectContaining({ nextDueDate: "2026-12-01", version: 1 }),
     ]);

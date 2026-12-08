@@ -28,7 +28,7 @@ vi.mock("@/lib/query-client", () => ({
 const calls = () => rpcMutationMock.mock.calls.map(([name, args]) => ({ name, args }));
 const invalidated = () => invalidateRpcMock.mock.calls.flatMap(([queries]) => queries as string[]);
 
-const EXPENSE_QUERIES = ["pageData.getCorePageData", "pageData.getProcurementPageData", "purchaseOrders.listPurchaseOrders"];
+const EXPENSE_QUERIES = ["pageData.getExpensesPageData", "pageData.getProcurementPageData", "purchaseOrders.listPurchaseOrders"];
 const RECURRING_QUERIES = ["recurringExpenses.listRecurringExpenses"];
 
 describe("expense writes", () => {

@@ -309,8 +309,8 @@ describe("price list references", () => {
 
     const tier = (listId: string, itemId: string) =>
       db.run(
-        `INSERT INTO price_list_items (id, organization_id, public_id, price_list_public_id, catalog_item_public_id, min_quantity, unit_price, created_at)
-         VALUES (?, 'local', ?, ?, ?, 1, 5, 0)`,
+        `INSERT INTO price_list_items (id, public_id, price_list_public_id, catalog_item_public_id, min_quantity, unit_price, created_at)
+         VALUES (?, ?, ?, ?, 1, 5, 0)`,
         crypto.randomUUID(),
         `PLI-${crypto.randomUUID().slice(0, 8)}`,
         listId,

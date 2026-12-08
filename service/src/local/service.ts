@@ -62,9 +62,6 @@ export const BUSINESS_FILE = {
 /** How many automatic backups are kept; older ones are deleted. */
 export const AUTOMATIC_BACKUPS_KEPT = 14;
 
-/** The one organization every business file holds, so org-scoped handlers run unchanged. */
-export const LOCAL_ORGANIZATION_ID = "local";
-
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle-local", import.meta.url).href);
 const CHANGE_SOURCE = /^(desktop|mcp:.+)$/;
 
@@ -422,7 +419,7 @@ export function createLocalService(
       await writeEnvelope(path, envelope);
       file = { path, envelope, backups: noBackups() };
       await openDatabase(path, dataKey);
-      await createSettings(open!.writer.db, LOCAL_ORGANIZATION_ID, seeded);
+      await createSettings(open!.writer.db, seeded);
       await markFolder(path);
       return { recoveryKey };
     },
@@ -638,7 +635,6 @@ export function createLocalService(
             .from(agentGrants)
             .where(
               and(
-                eq(agentGrants.organizationId, LOCAL_ORGANIZATION_ID),
                 eq(agentGrants.tokenHash, agentTokenHash(token)),
                 isNull(agentGrants.revokedAt),
               ),
@@ -670,7 +666,7 @@ export function createLocalService(
         await current.writer.db
           .update(agentGrants)
           .set({ lastUsedAt: usedAt })
-          .where(and(eq(agentGrants.organizationId, LOCAL_ORGANIZATION_ID), eq(agentGrants.publicId, grant.publicId)));
+          .where(and(eq(agentGrants.publicId, grant.publicId)));
       }
       const changeSource: ChangeSource = `mcp:${grant.agentName}`;
       const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
@@ -712,7 +708,7 @@ export function createLocalService(
     async noteAgentChange(grantId: string) {
       const current = open;
       if (!current) return;
-      const today = dateInTimeZone(await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID), now());
+      const today = dateInTimeZone(await readBusinessTimeZone(current.reader.db), now());
       await current.writer.db
         .update(agentGrants)
         .set({
@@ -720,7 +716,7 @@ export function createLocalService(
           changesOn: today,
           changesTotal: sql`${agentGrants.changesTotal} + 1`,
         })
-        .where(and(eq(agentGrants.organizationId, LOCAL_ORGANIZATION_ID), eq(agentGrants.publicId, grantId)));
+        .where(and(eq(agentGrants.publicId, grantId)));
       announce({ rpc: "agentGrants.listGrants", changeSource: "desktop" });
     },
 
@@ -766,10 +762,8 @@ export function createLocalService(
       const isMutation = MUTATION_NAMES.has(name);
       if (isMutation) requireClientMutationId(validArgs);
 
-      const timeZone = await readBusinessTimeZone(current.reader.db, LOCAL_ORGANIZATION_ID);
+      const timeZone = await readBusinessTimeZone(current.reader.db);
       const session: LocalSession = {
-        organizationId: LOCAL_ORGANIZATION_ID,
-        userId: null,
         changeSource,
         timeZone,
         today: dateInTimeZone(timeZone, now()),

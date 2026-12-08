@@ -25,13 +25,13 @@ async function purchaseOrdersFile() {
   const db = await inspect(file.path, { writable: true });
   const supplier = (publicId: string, name: string) =>
     db.run(
-      `INSERT INTO inventory_suppliers (id, organization_id, created_at, public_id, company_name) VALUES (?, 'local', 0, ?, ?)`,
+      `INSERT INTO inventory_suppliers (id, created_at, public_id, company_name) VALUES (?, 0, ?, ?)`,
       crypto.randomUUID(), publicId, name,
     );
   const order = (publicId: string, supplierId: string, orderDate: string, total: number, status: string, deleted = false) =>
     db.run(
-      `INSERT INTO purchase_orders (id, organization_id, created_at, public_id, supplier_id, order_date, total_amount, status, deleted_at)
-       VALUES (?, 'local', 0, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, order_date, total_amount, status, deleted_at)
+       VALUES (?, 0, ?, ?, ?, ?, ?, ?)`,
       crypto.randomUUID(), publicId, supplierId, orderDate, total, status, deleted ? 1 : null,
     );
   supplier("SUP-AAAA1111", "Acme Ltd");
@@ -102,8 +102,8 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "total_amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO purchase_orders (id, organization_id, created_at, public_id, supplier_id, order_date, total_amount)
-         VALUES (?, 'local', 0, ?, 'SUP-MATRIX01', ?, ?)`,
+        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, order_date, total_amount)
+         VALUES (?, 0, ?, 'SUP-MATRIX01', ?, ?)`,
         crypto.randomUUID(), `POR-M000000${n}`, date, amount,
       ),
   },
@@ -112,7 +112,7 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO customer_sales (id, organization_id, created_at, public_id, sale_date, amount) VALUES (?, 'local', 0, ?, ?, ?)`,
+        `INSERT INTO customer_sales (id, created_at, public_id, sale_date, amount) VALUES (?, 0, ?, ?, ?)`,
         crypto.randomUUID(), `SAL-M000000${n}`, date, amount,
       ),
   },
@@ -121,8 +121,8 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "total_amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO purchase_orders (id, organization_id, created_at, public_id, supplier_id, order_date, total_amount, notes)
-         VALUES (?, 'local', 0, ?, 'SUP-MATRIX01', ?, ?, 'Rent')`,
+        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, order_date, total_amount, notes)
+         VALUES (?, 0, ?, 'SUP-MATRIX01', ?, ?, 'Rent')`,
         crypto.randomUUID(), `POR-E000000${n}`, date, amount,
       ),
   },
@@ -131,9 +131,9 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "gross", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO invoices (id, organization_id, created_at, public_id, source_type, source_public_id, document_number,
-           document_kind, template, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
-         VALUES (?, 'local', 0, ?, 'manual', ?, ?, 'invoice', 'vercel_light', 'en', ?, 'EUR', '{}', '{}', '[]', ?, '{}')`,
+        `INSERT INTO invoices (id, created_at, public_id, source_type, source_public_id, document_number,
+           document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
+         VALUES (?, 0, ?, 'manual', ?, ?, 'invoice', 'en', ?, 'EUR', '{}', '{}', '[]', ?, '{}')`,
         crypto.randomUUID(), `INV-M000000${n}`, `INV-M000000${n}`, `A-${n}`, date,
         JSON.stringify({ netAmount: amount, vatAmount: 0, grossAmount: amount }),
       ),
@@ -143,8 +143,8 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "total_amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO repair_orders (id, organization_id, created_at, public_id, vehicle_id, status, opened_at, total_amount)
-         VALUES (?, 'local', 0, ?, 'VEH-MATRIX01', 'open', ?, ?)`,
+        `INSERT INTO repair_orders (id, created_at, public_id, vehicle_id, status, opened_at, total_amount)
+         VALUES (?, 0, ?, 'VEH-MATRIX01', 'open', ?, ?)`,
         crypto.randomUUID(), `ROR-M000000${n}`, date, amount,
       ),
   },
@@ -154,9 +154,9 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     // Picked up at a local date and time, as the rental dialog saves it.
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO rental_agreements (id, organization_id, created_at, public_id, vehicle_id, pickup_at, expected_return_at,
+        `INSERT INTO rental_agreements (id, created_at, public_id, vehicle_id, pickup_at, expected_return_at,
            daily_rate, total_amount, payment_status, agreement_status)
-         VALUES (?, 'local', 0, ?, 'VEH-MATRIX01', ?, ?, 10, ?, 'unpaid', 'active')`,
+         VALUES (?, 0, ?, 'VEH-MATRIX01', ?, ?, 10, ?, 'unpaid', 'active')`,
         crypto.randomUUID(), `RNT-M000000${n}`, `${date}T23:30`, `${date}T23:45`, amount,
       ),
   },
@@ -169,8 +169,8 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     // A moment at 01:00 on that business day, which is still the day before in UTC.
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO inventory_stock_movements (id, organization_id, created_at, public_id, inventory_item_id, movement_type, quantity, unit_cost)
-         VALUES (?, 'local', ?, ?, 'ITM-MATRIX01', 'in', ?, ?)`,
+        `INSERT INTO inventory_stock_movements (id, created_at, public_id, inventory_item_id, movement_type, quantity, unit_cost)
+         VALUES (?, ?, ?, 'ITM-MATRIX01', 'in', ?, ?)`,
         crypto.randomUUID(), startOfDayInTimeZone(date, ZONE) + 3_600_000, `MOV-M000000${n}`, amount, amount,
       ),
   },
@@ -179,8 +179,8 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "total_sales", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO register_closures (id, organization_id, created_at, public_id, date, cash_sales, card_sales, total_sales, closing_cash)
-         VALUES (?, 'local', 0, ?, ?, 0, 0, ?, 0)`,
+        `INSERT INTO register_closures (id, created_at, public_id, date, cash_sales, card_sales, total_sales, closing_cash)
+         VALUES (?, 0, ?, ?, 0, 0, ?, 0)`,
         crypto.randomUUID(), `RCL-M000000${n}`, date, amount,
       ),
   },
@@ -277,8 +277,8 @@ describe("the whitelist", () => {
     // The same text stored as a value is found as that value.
     const writable = await inspect(path, { writable: true });
     writable.run(
-      `INSERT INTO purchase_orders (id, organization_id, created_at, public_id, supplier_id, order_date, total_amount, status)
-       VALUES (?, 'local', 0, 'POR-I0000005', 'SUP-AAAA1111', '2026-06-01', 7, ?)`,
+      `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, order_date, total_amount, status)
+       VALUES (?, 0, 'POR-I0000005', 'SUP-AAAA1111', '2026-06-01', 7, ?)`,
       crypto.randomUUID(), injected,
     );
     expect(values(await report(service, { ...SUM_TOTAL, groupBy: "status", filters: [{ field: "status", value: injected }] }))).toEqual({ [injected]: 7 });
@@ -291,7 +291,7 @@ describe("money totals", () => {
     const db = await inspect(path, { writable: true });
     const sale = (n: number, date: string, amount: number) =>
       db.run(
-        `INSERT INTO customer_sales (id, organization_id, created_at, public_id, sale_date, amount, payment_method) VALUES (?, 'local', 0, ?, ?, ?, 'cash')`,
+        `INSERT INTO customer_sales (id, created_at, public_id, sale_date, amount, payment_method) VALUES (?, 0, ?, ?, ?, 'cash')`,
         crypto.randomUUID(), `SAL-R000000${n}`, date, amount,
       );
     sale(1, "2026-04-01", 0.1);
@@ -317,20 +317,20 @@ describe("what a source counts", () => {
     const db = await inspect(path, { writable: true });
     // POR-A0000002 gets a line, so it is a purchase order but no expense; POR-C… is cancelled.
     db.run(
-      `INSERT INTO purchase_order_items (id, organization_id, created_at, public_id, purchase_order_id, inventory_item_id, quantity_ordered)
-       VALUES (?, 'local', 0, 'POI-A0000001', 'POR-A0000002', 'ITM-AAAA1111', 1)`,
+      `INSERT INTO purchase_order_items (id, created_at, public_id, purchase_order_id, inventory_item_id, quantity_ordered)
+       VALUES (?, 0, 'POI-A0000001', 'POR-A0000002', 'ITM-AAAA1111', 1)`,
       crypto.randomUUID(),
     );
     db.run(
-      `INSERT INTO purchase_orders (id, organization_id, created_at, public_id, supplier_id, order_date, total_amount, status)
-       VALUES (?, 'local', 0, 'POR-C0000005', 'SUP-BBBB2222', '2026-06-21', 40, 'cancelled')`,
+      `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, order_date, total_amount, status)
+       VALUES (?, 0, 'POR-C0000005', 'SUP-BBBB2222', '2026-06-21', 40, 'cancelled')`,
       crypto.randomUUID(),
     );
     const invoice = (id: string, gross: number, cancelledAt: number | null) =>
       db.run(
-        `INSERT INTO invoices (id, organization_id, created_at, public_id, source_type, source_public_id, document_number,
-           document_kind, template, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels, cancelled_at)
-         VALUES (?, 'local', 0, ?, 'manual', ?, ?, 'invoice', 'vercel_light', 'en', '2026-06-10', 'EUR', '{}', '{}', '[]', ?, '{}', ?)`,
+        `INSERT INTO invoices (id, created_at, public_id, source_type, source_public_id, document_number,
+           document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels, cancelled_at)
+         VALUES (?, 0, ?, 'manual', ?, ?, 'invoice', 'en', '2026-06-10', 'EUR', '{}', '{}', '[]', ?, '{}', ?)`,
         crypto.randomUUID(), id, id, id, JSON.stringify({ netAmount: gross, vatAmount: 0, grossAmount: gross }), cancelledAt,
       );
     invoice("INV-LIVE0001", 120, null);

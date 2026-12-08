@@ -34,17 +34,13 @@ export interface BlockerRule {
   label: string;
   kind: BlockerKind;
   table: string;
-  // WHERE fragment selecting the rows that BLOCK the delete. $1 = entity publicId,
-  // $2 = organizationId.
+  // WHERE fragment selecting the rows that BLOCK the delete. $1 = entity publicId.
   where: string;
   cascade?: CascadeOp;
 }
 
 export interface EntityDeleteGuard {
   table: string; // the entity's own table
-  // Optional self-blocker: a column on the entity row that, when set, blocks the
-  // delete (e.g. an inventory-managed catalog item). Always "manual".
-  selfBlocker?: { column: string; label: string; key: string };
   blockers: BlockerRule[];
 }
 
@@ -67,7 +63,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "calendar event",
         kind: "manual",
         table: "calendar_events",
-        where: "organization_id = $2 AND calendar_id = $1 AND deleted_at IS NULL",
+        where: "calendar_id = $1 AND deleted_at IS NULL",
       },
     ],
   },
@@ -80,7 +76,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "inventory item",
         kind: "cascade",
         table: "inventory_items",
-        where: "organization_id = $2 AND primary_supplier_id = $1 AND deleted_at IS NULL",
+        where: "primary_supplier_id = $1 AND deleted_at IS NULL",
         cascade: { op: "unlink", columns: ["primary_supplier_id"] },
       },
       {
@@ -88,7 +84,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "catalog product link",
         kind: "cascade",
         table: "product_service_suppliers",
-        where: "organization_id = $2 AND supplier_id = $1 AND deleted_at IS NULL",
+        where: "supplier_id = $1 AND deleted_at IS NULL",
         cascade: { op: "delete" },
       },
       {
@@ -96,7 +92,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "open purchase order",
         kind: "cascade",
         table: "purchase_orders",
-        where: `organization_id = $2 AND supplier_id = $1 AND ${PO_OPEN}`,
+        where: `supplier_id = $1 AND ${PO_OPEN}`,
         cascade: { op: "delete" },
       },
     ],
@@ -110,7 +106,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "inventory item",
         kind: "cascade",
         table: "inventory_items",
-        where: "organization_id = $2 AND category_id = $1 AND deleted_at IS NULL",
+        where: "category_id = $1 AND deleted_at IS NULL",
         cascade: { op: "unlink", columns: ["category_id"] },
       },
     ],
@@ -124,7 +120,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "product component link",
         kind: "cascade",
         table: "product_inventory_components",
-        where: "organization_id = $2 AND inventory_item_id = $1 AND deleted_at IS NULL",
+        where: "inventory_item_id = $1 AND deleted_at IS NULL",
         cascade: { op: "delete" },
       },
       {
@@ -132,23 +128,15 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "open purchase order",
         kind: "cascade",
         table: "purchase_order_items",
-        where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE organization_id = $2 AND ${PO_OPEN})`,
+        where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE ${PO_OPEN})`,
         cascade: { op: "delete" },
-      },
-      {
-        key: "catalog_link",
-        label: "linked catalog product",
-        kind: "cascade",
-        table: "products_services",
-        where: "organization_id = $2 AND linked_inventory_item_id = $1 AND deleted_at IS NULL",
-        cascade: { op: "unlink", columns: ["linked_inventory_item_id"] },
       },
       {
         key: "serials",
         label: "serial register entry",
         kind: "cascade",
         table: "inventory_serials",
-        where: "organization_id = $2 AND inventory_item_id = $1 AND deleted_at IS NULL",
+        where: "inventory_item_id = $1 AND deleted_at IS NULL",
         cascade: { op: "delete" },
       },
       {
@@ -156,7 +144,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "lot register entry",
         kind: "cascade",
         table: "inventory_lots",
-        where: "organization_id = $2 AND inventory_item_id = $1 AND deleted_at IS NULL",
+        where: "inventory_item_id = $1 AND deleted_at IS NULL",
         cascade: { op: "delete" },
       },
       {
@@ -164,32 +152,27 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "sale stock-impact record",
         kind: "manual",
         table: "customer_sale_item_stock_impacts",
-        where: "organization_id = $2 AND inventory_item_id = $1 AND deleted_at IS NULL",
+        where: "inventory_item_id = $1 AND deleted_at IS NULL",
       },
     ],
   },
 
   product_service: {
     table: "products_services",
-    selfBlocker: {
-      column: "linked_inventory_item_id",
-      label: "inventory-managed item",
-      key: "inventory_managed",
-    },
     blockers: [
       {
         key: "sales",
         label: "sale line",
         kind: "manual",
         table: "customer_sale_items",
-        where: "organization_id = $2 AND product_service_id = $1 AND deleted_at IS NULL",
+        where: "product_service_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "supplier_links",
         label: "supplier link",
         kind: "cascade",
         table: "product_service_suppliers",
-        where: "organization_id = $2 AND product_service_id = $1 AND deleted_at IS NULL",
+        where: "product_service_id = $1 AND deleted_at IS NULL",
         cascade: { op: "delete" },
       },
       {
@@ -197,7 +180,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "bundle link",
         kind: "cascade",
         table: "product_service_bundle_components",
-        where: "organization_id = $2 AND (parent_product_service_id = $1 OR child_product_service_id = $1) AND deleted_at IS NULL",
+        where: "(parent_product_service_id = $1 OR child_product_service_id = $1) AND deleted_at IS NULL",
         cascade: { op: "delete" },
       },
       {
@@ -205,14 +188,14 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "sale stock-impact record",
         kind: "manual",
         table: "customer_sale_item_stock_impacts",
-        where: "organization_id = $2 AND source_product_service_id = $1 AND deleted_at IS NULL",
+        where: "source_product_service_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "price_list_tiers",
         label: "price list tier",
         kind: "cascade",
         table: "price_list_items",
-        where: "organization_id = $2 AND catalog_item_public_id = $1 AND deleted_at IS NULL",
+        where: "catalog_item_public_id = $1 AND deleted_at IS NULL",
         cascade: { op: "delete" },
       },
     ],
@@ -226,7 +209,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "upcoming appointment",
         kind: "cascade",
         table: "service_appointments",
-        where: `organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
+        where: `customer_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
         cascade: { op: "delete" },
       },
       {
@@ -234,22 +217,22 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "linked vehicle",
         kind: "cascade",
         table: "vehicles",
-        where: "organization_id = $2 AND customer_public_id = $1 AND deleted_at IS NULL",
-        cascade: { op: "unlink", columns: ["customer_id", "customer_public_id"] },
+        where: "customer_id = $1 AND deleted_at IS NULL",
+        cascade: { op: "unlink", columns: ["customer_id"] },
       },
       {
         key: "open_ros",
         label: "open repair order",
         kind: "manual",
         table: "repair_orders",
-        where: `organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
+        where: `customer_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
       },
       {
         key: "active_rental",
         label: "active rental agreement",
         kind: "manual",
         table: "rental_agreements",
-        where: `organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
+        where: `customer_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
       },
     ],
   },
@@ -265,63 +248,63 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "inventory item",
         kind: "manual",
         table: "inventory_items",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "catalog",
         label: "catalog product/service",
         kind: "manual",
         table: "products_services",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "personnel",
         label: "personnel record",
         kind: "manual",
         table: "personnel",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "vehicles",
         label: "vehicle",
         kind: "manual",
         table: "vehicles",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "repair_orders",
         label: "repair order",
         kind: "manual",
         table: "repair_orders",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "appointments",
         label: "appointment",
         kind: "manual",
         table: "service_appointments",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "purchase_orders",
         label: "purchase order",
         kind: "manual",
         table: "purchase_orders",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "stock_counts",
         label: "stock count",
         kind: "manual",
         table: "inventory_stock_counts",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
       {
         key: "register_closures",
         label: "register closure",
         kind: "manual",
         table: "register_closures",
-        where: "organization_id = $2 AND location_id = $1 AND deleted_at IS NULL",
+        where: "location_id = $1 AND deleted_at IS NULL",
       },
     ],
   },
@@ -334,7 +317,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "open repair order",
         kind: "cascade",
         table: "repair_orders",
-        where: `organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
+        where: `vehicle_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
         cascade: { op: "delete" },
       },
       {
@@ -342,7 +325,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "upcoming appointment",
         kind: "cascade",
         table: "service_appointments",
-        where: `organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
+        where: `vehicle_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
         cascade: { op: "delete" },
       },
       {
@@ -350,7 +333,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "active rental agreement",
         kind: "manual",
         table: "rental_agreements",
-        where: `organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
+        where: `vehicle_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
       },
       // A sold listing (like a completed rental) is history that can't be
       // deleted, so it never blocks: the vehicle is then the buyer's.
@@ -359,7 +342,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "vehicle sales listing",
         kind: "manual",
         table: "vehicle_sales_listings",
-        where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND listing_status <> 'sold'",
+        where: "vehicle_id = $1 AND deleted_at IS NULL AND listing_status <> 'sold'",
       },
     ],
   },
@@ -382,12 +365,10 @@ export interface DeleteAnalysis {
   canCascade: boolean; // has cascadeable blockers AND no manual blockers
 }
 
-export function guardWhereSql(where: string, publicId: string, orgId: string): SQL {
-  const chunks = where.split(/(\$1|\$2)/g).filter(Boolean).map((chunk) => {
-    if (chunk === "$1") return sql`${publicId}`;
-    if (chunk === "$2") return sql`${orgId}`;
-    return sql.raw(chunk);
-  });
+export function guardWhereSql(where: string, publicId: string): SQL {
+  const chunks = where.split(/(\$1)/g).filter(Boolean).map((chunk) =>
+    chunk === "$1" ? sql`${publicId}` : sql.raw(chunk),
+  );
   return sql.join(chunks, sql.raw(""));
 }
 

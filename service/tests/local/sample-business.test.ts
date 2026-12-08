@@ -72,7 +72,7 @@ async function moduleRows(service: LocalService) {
     stockCounts: await call(service, "inventory.listStockCounts"),
     purchaseOrders: await call(service, "purchaseOrders.listPurchaseOrders"),
     receivedOrders: (await call(service, "purchaseOrders.listPurchaseOrders")).filter((po: any) => ["partial", "received"].includes(po.status)),
-    expenses: (await call(service, "pageData.getCorePageData")).bills,
+    expenses: (await call(service, "pageData.getExpensesPageData")).bills,
     recurringExpenses: await call(service, "recurringExpenses.listRecurringExpenses"),
     sales: await call(service, "customerSales.listCustomerSales"),
     receivables: (await call(service, "receivables.getAging")).rows,

@@ -76,7 +76,7 @@ const SuppliersAndOrdersService = () => {
   } = useRpcQuery<{
     suppliers?: CoreSupplierRow[];
     bills?: Bill[];
-  }>(api.pageData.getCorePageData, {}, {
+  }>(api.pageData.getExpensesPageData, {}, {
     enabled: activeTab === "bills",
   });
   const coreBills = useMemo(() => coreData?.bills ?? [], [coreData?.bills]);

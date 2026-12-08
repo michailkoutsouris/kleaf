@@ -14,7 +14,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
@@ -189,35 +189,34 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   return events;
 }
 
-async function getEvent(db: Db, orgId: string, pid: string): Promise<CalendarEvent | null> {
+async function getEvent(db: Db, pid: string): Promise<CalendarEvent | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(calendarEvents)
-    .where(and(eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, norm))).limit(1);
+    .where(and(eq(calendarEvents.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
-async function getCalendar(db: Db, orgId: string, pid: string): Promise<CalendarSourceRow | null> {
+async function getCalendar(db: Db, pid: string): Promise<CalendarSourceRow | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(calendarSources)
-    .where(and(eq(calendarSources.organizationId, orgId), eq(calendarSources.publicId, norm))).limit(1);
+    .where(and(eq(calendarSources.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
 const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource(row), deletedAt: row.deletedAt });
 
 const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
-  const orgId = session.organizationId;
   const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, rentalRows, listingRows, customCalendarRows, customEventRows] = await Promise.all([
-    db.select().from(customers).where(eq(customers.organizationId, orgId)),
-    db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
-    db.select().from(registerClosures).where(eq(registerClosures.organizationId, orgId)),
-    db.select().from(bookings).where(eq(bookings.organizationId, orgId)),
-    db.select().from(serviceAppointments).where(eq(serviceAppointments.organizationId, orgId)),
-    db.select().from(vehicles).where(eq(vehicles.organizationId, orgId)),
-    db.select().from(rentalAgreements).where(eq(rentalAgreements.organizationId, orgId)),
-    db.select().from(vehicleSalesListings).where(eq(vehicleSalesListings.organizationId, orgId)),
-    db.select().from(calendarSources).where(eq(calendarSources.organizationId, orgId)),
-    db.select().from(calendarEvents).where(eq(calendarEvents.organizationId, orgId)),
+    db.select().from(customers),
+    db.select().from(customerSales),
+    db.select().from(registerClosures),
+    db.select().from(bookings),
+    db.select().from(serviceAppointments),
+    db.select().from(vehicles),
+    db.select().from(rentalAgreements),
+    db.select().from(vehicleSalesListings),
+    db.select().from(calendarSources),
+    db.select().from(calendarEvents),
   ]);
 
   const calendars = [...CALENDAR_SOURCES, ...customCalendarRows.filter(activeRow).map(buildCustomCalendarSource)];
@@ -233,7 +232,7 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   }
   const customerByPublicId = new Map(customerRows.map((c) => [c.publicId, c] as const));
   for (const sale of saleRows.filter(activeRow)) {
-    const customer = sale.customerPublicId ? customerByPublicId.get(sale.customerPublicId) : undefined;
+    const customer = sale.customerId ? customerByPublicId.get(sale.customerId) : undefined;
     pushEvent(events, { id: `customer-sale:${sale.publicId}`, calendarId: "sales", title: `Sale: ${(customer && customerDisplayName(customer)) || sale.publicId}`, start: sale.saleDate ?? "", allDay: true, editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales", sourceRoute: "/operations/sales", amount: sale.amount ?? undefined });
   }
   for (const closure of closureRows.filter(activeRow)) {
@@ -245,7 +244,7 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
   const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
   // A closure only blocks a staff member's time, so the calendar leaves it out.
   for (const appointment of appointmentRows.filter((row) => activeRow(row) && row.source !== "closure")) {
-    const vehicle = appointment.vehiclePublicId ? vehicleByPublicId.get(appointment.vehiclePublicId) : undefined;
+    const vehicle = appointment.vehicleId ? vehicleByPublicId.get(appointment.vehicleId) : undefined;
     const who = vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : appointment.customerName;
     pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", title: who ? `Appointment · ${who}` : "Appointment", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", sourceRoute: "/operations/appointments", status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
   }
@@ -254,10 +253,10 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
     return vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : "Vehicle";
   };
   for (const rental of rentalRows.filter(activeRow)) {
-    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", title: `Rental · ${vehicleTitle(rental.vehiclePublicId)}`, start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", sourceRoute: "/operations/vehicles?tab=rentals", status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
+    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", title: `Rental · ${vehicleTitle(rental.vehicleId)}`, start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", sourceRoute: "/operations/vehicles?tab=rentals", status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
   }
   for (const listing of listingRows.filter(activeRow)) {
-    const title = vehicleTitle(listing.vehiclePublicId);
+    const title = vehicleTitle(listing.vehicleId);
     const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=listings", status: listing.listingStatus ?? undefined };
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:acquisition`, calendarId: "vehicles", title: `Acquired · ${title}`, start: listing.acquisitionDate ?? "", amount: listing.acquisitionCost ?? undefined });
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:listed`, calendarId: "vehicles", title: `Listed · ${title}`, start: listing.listedAt ?? "", amount: listing.askingPrice ?? undefined });
@@ -287,7 +286,6 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
 };
 
 const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const title = String(args.title ?? "").trim();
   if (!title) throw new HttpError(400, "Title is required");
   const startAt = normalizeDateInput(String(args.startAt ?? ""), "Start date");
@@ -296,35 +294,29 @@ const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
   const recurrence = normalizeRecurrence(args.recurrence as CalendarRecurrenceRule | undefined, startAt);
 
   const newCalendarTitle = toOptionalString(args.newCalendarTitle);
-  return await runOrgMutation({
-    pool, organizationId: orgId, operationName: "calendar.upsertCalendarEvent",
+  return await runMutation({
+    pool, operationName: "calendar.upsertCalendarEvent",
     clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    expectedVersion: args.expectedVersion, 
+    versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [{
-      table: "calendar_events",
-      publicId: args.id
-        ? normalizePublicId(String(args.id))
-        : String(args.syncId ?? args.clientMutationId),
-    }]);
-    const existing = args.id ? await getEvent(tx, orgId, String(args.id)) : null;
+    const existing = args.id ? await getEvent(tx, String(args.id)) : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Calendar event was deleted");
     const now = Date.now();
     let createdCalendar: CalendarSourceRow | null = null;
     let calendarId = toOptionalString(args.calendarId) ?? existing?.calendarId ?? "custom";
     if (newCalendarTitle) {
-      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, orgId, candidate)) !== null);
+      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, candidate)) !== null);
       createdCalendar = (await tx.insert(calendarSources).values({
-        organizationId: orgId, publicId, title: normalizeCalendarTitle(newCalendarTitle),
+publicId, title: normalizeCalendarTitle(newCalendarTitle),
         color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR,
-        defaultVisible: true, isActive: true, createdByUserId: userId, createdAt: now,
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ? `${args.syncId}:calendar-source` : undefined }),
+        defaultVisible: true, isActive: true, createdAt: now,
+        ...buildCreateSyncFields({ now }),
       }).returning())[0]!;
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "calendar_source", before: null, after: createdCalendar });
       calendarId = publicId;
     } else if (!BUILT_IN_CALENDAR_SOURCE_IDS.has(calendarId)) {
-      const custom = await getCalendar(tx, orgId, calendarId);
+      const custom = await getCalendar(tx, calendarId);
       if (!custom || !activeRow(custom)) throw new HttpError(404, "Calendar not found");
     }
     const payload = {
@@ -335,20 +327,20 @@ const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
     let saved: CalendarEvent;
     if (existing) {
       const updated = await tx.update(calendarEvents).set({
-        ...payload, version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, updatedByUserId: userId,
+        ...payload, version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, 
       }).where(and(
-        eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, existing.publicId), isNull(calendarEvents.deletedAt),
+        eq(calendarEvents.publicId, existing.publicId), isNull(calendarEvents.deletedAt),
         ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
       )).returning();
       saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => getEvent(tx, orgId, existing.publicId),
+        updated, expectedVersion, loadCurrent: () => getEvent(tx, existing.publicId),
         safeCurrent: (row) => ({ id: row.publicId, title: row.title, startAt: row.startAt, endAt: row.endAt, version: row.version, deletedAt: row.deletedAt }),
       });
     } else {
-      const publicId = args.id ? normalizePublicId(String(args.id)) : await allocatePublicId("calendarEvents", async (candidate) => (await getEvent(tx, orgId, candidate)) !== null);
+      const publicId = args.id ? normalizePublicId(String(args.id)) : await allocatePublicId("calendarEvents", async (candidate) => (await getEvent(tx, candidate)) !== null);
       saved = (await tx.insert(calendarEvents).values({
-        organizationId: orgId, publicId, createdByUserId: userId, createdAt: now,
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload,
+publicId, createdAt: now,
+        ...buildCreateSyncFields({ now }), ...payload,
       }).returning())[0]!;
     }
     await logEntityActivity({ db: tx, session, args }, existing
@@ -357,30 +349,26 @@ const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
     const resultCalendars = createdCalendar ? [...CALENDAR_SOURCES, buildCustomCalendarSource(createdCalendar)] : CALENDAR_SOURCES;
     return {
       result: buildCustomEvent(saved, resultCalendars),
-      entityKinds: createdCalendar ? ["calendarEvents", "calendarSources"] : ["calendarEvents"],
-      touchedSyncIds: [String(saved.syncId ?? saved.publicId), ...(createdCalendar ? [String(createdCalendar.syncId ?? createdCalendar.publicId)] : [])],
     };
   });
 };
 
 const deleteCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation({
-    pool, organizationId: orgId, operationName: "calendar.deleteCalendarEvent",
+  return await runMutation({
+    pool, operationName: "calendar.deleteCalendarEvent",
     clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    expectedVersion: args.expectedVersion, 
+    versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
-    await lockMutationResources(tx, [{ table: "calendar_events", publicId }]);
-    const existing = await getEvent(tx, orgId, publicId);
+    const existing = await getEvent(tx, publicId);
     if (!existing) throw new HttpError(404, "Calendar event not found");
     if (existing.deletedAt != null) {
       if (expectedVersion != null) {
         await resolveConditionalWrite({
           updated: [],
           expectedVersion,
-          loadCurrent: () => getEvent(tx, orgId, publicId),
+          loadCurrent: () => getEvent(tx, publicId),
           safeCurrent: (row) => ({
             id: row.publicId,
             title: row.title,
@@ -393,86 +381,84 @@ const deleteCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
     }
     const now = Date.now();
     const updated = await tx.update(calendarEvents).set({
-      isActive: false, deletedAt: now, deletedByUserId: userId,
-      version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, updatedByUserId: userId,
+      isActive: false, deletedAt: now, 
+      version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, 
     }).where(and(
-      eq(calendarEvents.organizationId, orgId), eq(calendarEvents.publicId, publicId), isNull(calendarEvents.deletedAt),
+      eq(calendarEvents.publicId, publicId), isNull(calendarEvents.deletedAt),
       ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
     )).returning();
     if (expectedVersion != null) await resolveConditionalWrite({
-      updated, expectedVersion, loadCurrent: () => getEvent(tx, orgId, publicId),
+      updated, expectedVersion, loadCurrent: () => getEvent(tx, publicId),
       safeCurrent: (row) => ({ id: row.publicId, title: row.title, version: row.version, deletedAt: row.deletedAt }),
     });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_event", before: existing, after: null });
-    return { result: { id: publicId }, entityKinds: ["calendarEvents"], touchedSyncIds: [String(existing.syncId ?? publicId)] };
+    return { result: { id: publicId } };
   });
 };
 
 const upsertCalendar: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const title = normalizeCalendarTitle(args.title);
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
-  return await runOrgMutation({
-    pool, organizationId: orgId, operationName: "calendar.upsertCalendar",
+  return await runMutation({
+    pool, operationName: "calendar.upsertCalendar",
     clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    expectedVersion: args.expectedVersion, 
+    versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
-    const existing = args.id ? await getCalendar(tx, orgId, String(args.id)) : null;
+    const existing = args.id ? await getCalendar(tx, String(args.id)) : null;
     if (args.id && (!existing || !activeRow(existing))) throw new HttpError(404, "Calendar not found");
     const now = Date.now();
     const payload = { title, color, defaultVisible: args.defaultVisible ?? existing?.defaultVisible ?? true };
     let saved: CalendarSourceRow;
     if (existing) {
       const updated = await tx.update(calendarSources).set({
-        ...payload, version: atomicVersionIncrement(calendarSources.version), updatedAt: now, updatedByUserId: userId,
+        ...payload, version: atomicVersionIncrement(calendarSources.version), updatedAt: now, 
       }).where(and(
-        eq(calendarSources.organizationId, orgId), eq(calendarSources.publicId, existing.publicId), isNull(calendarSources.deletedAt),
+        eq(calendarSources.publicId, existing.publicId), isNull(calendarSources.deletedAt),
         ...(expectedVersion == null ? [] : [eq(calendarSources.version, expectedVersion)]),
       )).returning();
       saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => getCalendar(tx, orgId, existing.publicId), safeCurrent: safeCalendar,
+        updated, expectedVersion, loadCurrent: () => getCalendar(tx, existing.publicId), safeCurrent: safeCalendar,
       });
     } else {
-      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, orgId, candidate)) !== null);
+      const publicId = await allocatePublicId("calendarSources", async (candidate) => (await getCalendar(tx, candidate)) !== null);
       saved = (await tx.insert(calendarSources).values({
-        organizationId: orgId, publicId, isActive: true, createdByUserId: userId, createdAt: now,
-        ...buildCreateSyncFields({ now, userId }), ...payload,
+publicId, isActive: true, createdAt: now,
+        ...buildCreateSyncFields({ now }), ...payload,
       }).returning())[0]!;
     }
     await logEntityActivity({ db: tx, session, args }, existing
       ? { action: "update", entityType: "calendar_source", before: existing, after: saved }
       : { action: "create", entityType: "calendar_source", before: null, after: saved });
-    return { result: buildCustomCalendarSource(saved), entityKinds: ["calendarSources"], touchedSyncIds: [String(saved.syncId ?? saved.publicId)] };
+    return { result: buildCustomCalendarSource(saved)};
   });
 };
 
 /** Deletes a local calendar. Its live events block it (DELETE_BLOCKED): the owner moves or deletes them first. */
 const deleteCalendar: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation({
-    pool, organizationId: orgId, operationName: "calendar.deleteCalendar",
+  return await runMutation({
+    pool, operationName: "calendar.deleteCalendar",
     clientMutationId: String(args.clientMutationId ?? ""), request: args,
-    expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId,
-    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    expectedVersion: args.expectedVersion, 
+    versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
-    const existing = await getCalendar(tx, orgId, publicId);
+    const existing = await getCalendar(tx, publicId);
     if (!existing || !activeRow(existing)) throw new HttpError(404, "Calendar not found");
     const now = Date.now();
-    guardDelete(tx, orgId, "calendar_source", publicId, false, { userId }, now);
+    guardDelete(tx, "calendar_source", publicId, false, now);
     const updated = await tx.update(calendarSources).set({
-      isActive: false, deletedAt: now, deletedByUserId: userId,
-      version: atomicVersionIncrement(calendarSources.version), updatedAt: now, updatedByUserId: userId,
+      isActive: false, deletedAt: now, 
+      version: atomicVersionIncrement(calendarSources.version), updatedAt: now, 
     }).where(and(
-      eq(calendarSources.organizationId, orgId), eq(calendarSources.publicId, publicId), isNull(calendarSources.deletedAt),
+      eq(calendarSources.publicId, publicId), isNull(calendarSources.deletedAt),
       ...(expectedVersion == null ? [] : [eq(calendarSources.version, expectedVersion)]),
     )).returning();
     if (expectedVersion != null) await resolveConditionalWrite({
-      updated, expectedVersion, loadCurrent: () => getCalendar(tx, orgId, publicId), safeCurrent: safeCalendar,
+      updated, expectedVersion, loadCurrent: () => getCalendar(tx, publicId), safeCurrent: safeCalendar,
     });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_source", before: existing, after: null });
-    return { result: { id: publicId }, entityKinds: ["calendarSources"], touchedSyncIds: [String(existing.syncId ?? publicId)] };
+    return { result: { id: publicId } };
   });
 };
 

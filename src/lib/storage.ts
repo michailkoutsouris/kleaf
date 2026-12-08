@@ -204,9 +204,8 @@ interface CustomerSaleItemStockImpact {
   customerSaleItemId: string;
   inventoryItemId: string;
   quantityConsumed: number;
-  impactSource: "linked_inventory" | "made_in_house_component" | "bundle_child";
+  impactSource: "made_in_house_component" | "bundle_child";
   sourceProductServiceId?: string;
-  sourceProductServicePublicId?: string;
   stockMovementId?: string;
   reversalMovementId?: string;
   notes?: string;
@@ -625,13 +624,6 @@ export interface ProductInventoryComponent {
   totalCost?: number;
 }
 
-interface ProductComponentCost {
-  productId: string;
-  productName?: string;
-  totalComponentCost: number;
-  componentCount: number;
-}
-
 type ApiRow = Record<string, unknown>;
 
 const isNumericId = (value: string | number) => /^\d+$/.test(String(value));
@@ -680,21 +672,21 @@ const mapInventorySupplierToCoreSupplier = (
 // Core page mutations are server-authoritative: direct RPC, then invalidate
 // the TanStack queries that display the affected rows.
 const CORE_SUPPLIER_RPC_QUERIES = [
-  "pageData.getCorePageData",
+  "pageData.getExpensesPageData",
   "pageData.getDashboardPageData",
   "pageData.getProcurementPageData",
   "inventory.listInventorySuppliers",
 ] as const;
 
 const CORE_BILL_RPC_QUERIES = [
-  "pageData.getCorePageData",
+  "pageData.getExpensesPageData",
   "pageData.getDashboardPageData",
   "pageData.getProcurementPageData",
   "purchaseOrders.listPurchaseOrders",
 ] as const;
 
 const CORE_SALE_RPC_QUERIES = [
-  "pageData.getCorePageData",
+  "pageData.getExpensesPageData",
   "pageData.getDashboardPageData",
   "pageData.getRegisterClosurePageData",
 ] as const;
@@ -722,7 +714,7 @@ export const saveSupplier = async (supplier: Supplier): Promise<Supplier> => {
   const mapped = mapInventorySupplierToCoreSupplier(saved);
   // Write-through: show the confirmed row immediately; the invalidation
   // refetch reconciles ordering/metrics in the background.
-  upsertRpcPageRow("pageData.getCorePageData", "suppliers", mapped);
+  upsertRpcPageRow("pageData.getExpensesPageData", "suppliers", mapped);
   upsertRpcPageRow("pageData.getDashboardPageData", "suppliers", mapped);
   invalidateRpc(CORE_SUPPLIER_RPC_QUERIES);
   return mapped;
@@ -787,7 +779,7 @@ export const saveBill = async (bill: BillHeader): Promise<Bill> => {
     orderStatus: saved.status,
     version: 1,
   };
-  upsertRpcPageRow("pageData.getCorePageData", "bills", mappedBill);
+  upsertRpcPageRow("pageData.getExpensesPageData", "bills", mappedBill);
   upsertRpcPageRow("pageData.getDashboardPageData", "bills", mappedBill);
   invalidateRpc(CORE_BILL_RPC_QUERIES);
   return mappedBill;
@@ -798,7 +790,7 @@ export const deleteBill = async (id: string | number): Promise<void> => {
     id: String(id),
     clientMutationId: createClientMutationId(),
   });
-  removeRpcPageRow("pageData.getCorePageData", "bills", id);
+  removeRpcPageRow("pageData.getExpensesPageData", "bills", id);
   removeRpcPageRow("pageData.getDashboardPageData", "bills", id);
   invalidateRpc(CORE_BILL_RPC_QUERIES);
 };
@@ -847,7 +839,7 @@ type RegisterClosureMutationOptions = {
 const REGISTER_CLOSURE_RPC_QUERIES = [
   "registerClosures.listRegisterClosures",
   "pageData.getRegisterClosurePageData",
-  "pageData.getCorePageData",
+  "pageData.getExpensesPageData",
   "pageData.getDashboardPageData",
   "calendar.listCalendarPageData",
   "activity.list",
@@ -2500,7 +2492,7 @@ const INVENTORY_SUPPLIER_RPC_QUERIES = [
   "inventory.listInventorySuppliers",
   "inventory.getInventorySupplier",
   "pageData.getProcurementPageData",
-  "pageData.getCorePageData",
+  "pageData.getExpensesPageData",
   "pageData.getDashboardPageData",
 ] as const;
 
@@ -2976,7 +2968,7 @@ const PURCHASE_ORDER_RPC_QUERIES = [
   "purchaseOrders.listPurchaseOrders",
   "purchaseOrders.getPurchaseOrder",
   "pageData.getProcurementPageData",
-  "pageData.getCorePageData",
+  "pageData.getExpensesPageData",
   "pageData.getDashboardPageData",
 ] as const;
 
@@ -3244,51 +3236,6 @@ export const removeProductComponent = async (
   } catch (error) {
     console.error("Error removing product component:", error);
     throw error;
-  }
-};
-
-const getProductComponentCost = async (
-  productId: string
-): Promise<ProductComponentCost | null> => {
-  try {
-    const cachedComponents = await getProductComponents(productId);
-    if (cachedComponents.components.length > 0) {
-      return {
-        productId,
-        totalComponentCost: cachedComponents.totalComponentCost,
-        componentCount: cachedComponents.components.length,
-      };
-    }
-    return await rpcQuery<ProductComponentCost | null>(
-      rpcApi.productComponents.getProductComponentCost,
-      { productId },
-    );
-  } catch (error) {
-    console.error("Error fetching product component cost from Convex:", error);
-    return null;
-  }
-};
-
-const getInventoryItemUsage = async (
-  itemId: string
-): Promise<{
-  inventoryItemId: string;
-  inventoryItemName: string;
-  usedInProducts: unknown[];
-}> => {
-  try {
-    return await rpcQuery<{
-      inventoryItemId: string;
-      inventoryItemName: string;
-      usedInProducts: unknown[];
-    }>(rpcApi.productComponents.getInventoryItemUsage, { itemId });
-  } catch (error) {
-    console.error("Error fetching inventory item usage from Convex:", error);
-    return {
-      inventoryItemId: itemId,
-      inventoryItemName: "",
-      usedInProducts: [],
-    };
   }
 };
 

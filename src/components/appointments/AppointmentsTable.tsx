@@ -250,7 +250,7 @@ export default function AppointmentsTable({
           return (
             <>
               {/* The one way an appointment becomes a repair order. */}
-              {workshop && !closed && appointment.vehiclePublicId && !appointment.repairOrderPublicId ? (
+              {workshop && !closed && appointment.vehicleId && !appointment.repairOrderId ? (
                 <IconActionButton
                   aria-label={t("Convert to Repair Order")}
                   onClick={() => convert(appointment)}

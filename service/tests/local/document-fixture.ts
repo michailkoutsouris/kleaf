@@ -47,7 +47,6 @@ export async function documentsFile({ profile = true, setup = { country: "GR" } 
     const id = `SAL-SER${String(++sales).padStart(5, "0")}`;
     await mutate(service, "customerSales.upsertCustomerSale", {
       id,
-      syncId: id,
       customerId: customer.publicId,
       date,
       paymentMethod: "cash",

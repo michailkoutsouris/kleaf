@@ -1,6 +1,9 @@
 // Seam 1: upgrading business files written by older versions of kleaf
-// (spec stories 19, 141 and 142). An older version is its migration chain: the
-// first migrations of service/drizzle-local, which only ever grows at the end.
+// (spec stories 19, 141 and 142). A version is its migration chain: the
+// baseline of service/drizzle-local, then migrations that only ever add at the
+// end. This build's chain is the oldest one, so the tests play "the next
+// version" with this chain plus a migration written for the test. A file from
+// before the baseline is refused: there is no upgrade from that format.
 import { createHash } from "node:crypto";
 import { chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -17,20 +20,6 @@ const fsHooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: s
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
   return { ...actual, rename: (from: string, to: string) => (fsHooks.rename ?? actual.rename)(from, to) };
-});
-
-// A version whose chain predates the settings table made no settings row and read no business time zone.
-vi.mock("../../src/routes/settings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/routes/settings")>();
-  const { hasTable } = await import("../../src/local/deleteGuard");
-  return {
-    ...actual,
-    createSettings: async (db: Parameters<typeof actual.createSettings>[0], organizationId: string) => {
-      if (hasTable(db, "settings")) await actual.createSettings(db, organizationId);
-    },
-    readBusinessTimeZone: async (db: Parameters<typeof actual.readBusinessTimeZone>[0], organizationId: string) =>
-      hasTable(db, "settings") ? actual.readBusinessTimeZone(db, organizationId) : "UTC",
-  };
 });
 
 const CHAIN = fileURLToPath(new URL("../../drizzle-local", import.meta.url));
@@ -60,6 +49,9 @@ async function migrationChain(count: number, extra: Array<{ tag: string; sql: st
   return folder;
 }
 
+/** The next version of kleaf: this build's chain and one more migration. */
+const nextVersion = () => migrationChain(LATEST, [{ tag: "0100_next", sql: "CREATE TABLE `next_things` (`id` text);" }]);
+
 /** A service as `migrationsFolder`'s version of kleaf runs it (the shipped chain by default). */
 function service(migrationsFolder?: string) {
   const created = createLocalService({ argon2: ARGON2_FLOOR, migrationsFolder });
@@ -71,20 +63,18 @@ const call = (svc: LocalService, name: string, args: Record<string, unknown> = {
   svc.dispatch(name, args, "desktop") as Promise<any>;
 
 /**
- * A business file as the version with schema `version` left it: created by that
- * version's chain, with records written by raw SQL into the tables it had
- * (that version's handlers are not this build's). Returns what it holds.
+ * A business file this build left, for the next version to open: records
+ * written by raw SQL, as a version's own handlers are not the next one's.
  */
-async function olderBusinessFile(version: number) {
-  const path = join(await tempFolder(), `Version ${version}.kleaf`);
-  const older = service(await migrationChain(version));
+async function olderBusinessFile() {
+  const path = join(await tempFolder(), "Older.kleaf");
+  const older = service();
   await older.create(path, PASSPHRASE);
   await older.lock();
 
   const db = await inspect(path, { writable: true });
-  const tables = new Set(db.all("SELECT name FROM sqlite_master WHERE type = 'table'").map((t) => t.name));
   const row = (table: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: 1_790_000_000_000, ...values };
+    const all = { id: crypto.randomUUID(), created_at: 1_790_000_000_000, ...values };
     const columns = Object.keys(all);
     db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...Object.values(all));
   };
@@ -98,16 +88,14 @@ async function olderBusinessFile(version: number) {
     entity_label: "Eleni Upgrade",
     after: JSON.stringify({ fullName: "Eleni Upgrade" }),
   });
-  if (tables.has("vehicles")) {
-    row("vehicles", { public_id: "VEH-UPGRADE1", ownership: "customer", customer_id: "CUS-UPGRADE1", customer_public_id: "CUS-UPGRADE1", make: "Fiat", model: "Panda" });
-    row("repair_orders", { public_id: "ROR-UPGRADE1", vehicle_id: "VEH-UPGRADE1", customer_id: "CUS-UPGRADE1", status: "open" });
-  }
-  if (tables.has("business_profile")) row("business_profile", { company_name: "Upgrade Workshop" });
+  row("vehicles", { public_id: "VEH-UPGRADE1", ownership: "customer", customer_id: "CUS-UPGRADE1", make: "Fiat", model: "Panda" });
+  row("repair_orders", { public_id: "ROR-UPGRADE1", vehicle_id: "VEH-UPGRADE1", customer_id: "CUS-UPGRADE1", status: "open" });
+  row("business_profile", { company_name: "Upgrade Workshop" });
   db.close();
-  return { path, tables };
+  return { path };
 }
 
-/** The customers' names in a business file, by SQL: this build's handlers read columns an older chain lacks. */
+/** The customers' names in a business file, by SQL, whichever version can open it. */
 const customerNames = async (path: string) =>
   (await inspect(path)).all("SELECT full_name FROM customers ORDER BY full_name").map((row) => row.full_name);
 
@@ -142,29 +130,23 @@ const readFileBytes = async (svc: LocalService, url: string) =>
   (await handleApiRequest(svc, { method: "GET", path: url, body: "" })).body as Uint8Array;
 
 describe("opening a business file from an older version", () => {
-  const older = Array.from({ length: LATEST - 1 }, (_, i) => i + 1);
-
-  it.each(older)("upgrades schema version %i through every migration, keeping its records and History", async (version) => {
-    const { path, tables } = await olderBusinessFile(version);
-    const svc = service();
+  it("upgrades it through the next version's migrations, keeping its records and History", async () => {
+    const { path } = await olderBusinessFile();
+    const svc = service(await nextVersion());
     await svc.open(path);
     await svc.unlock({ passphrase: PASSPHRASE });
 
-    expect(svc.status().schemaVersion).toBe(LATEST);
+    expect(svc.status().schemaVersion).toBe(LATEST + 1);
     const customers = await call(svc, "customers.listCustomers");
     expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
     const { entries } = await call(svc, "activity.list");
     expect(entries).toEqual([expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" })]);
-    if (tables.has("vehicles")) {
-      const analysis = await call(svc, "entities.deleteAnalyze", { entityType: "customer", id: "CUS-UPGRADE1" });
-      expect(analysis.blockers.map(({ key, count }: { key: string; count: number }) => [key, count])).toEqual([
-        ["linked_vehicles", 1],
-        ["open_ros", 1],
-      ]);
-    }
-    if (tables.has("business_profile")) {
-      expect(await call(svc, "businessProfile.getBusinessProfile")).toMatchObject({ companyName: "Upgrade Workshop" });
-    }
+    const analysis = await call(svc, "entities.deleteAnalyze", { entityType: "customer", id: "CUS-UPGRADE1" });
+    expect(analysis.blockers.map(({ key, count }: { key: string; count: number }) => [key, count])).toEqual([
+      ["linked_vehicles", 1],
+      ["open_ros", 1],
+    ]);
+    expect(await call(svc, "businessProfile.getBusinessProfile")).toMatchObject({ companyName: "Upgrade Workshop" });
   });
 
   it("keeps records, attachments and History through migrations that rebuild a table other records point at", async () => {
@@ -182,12 +164,11 @@ describe("opening a business file from an older version", () => {
         tag: "0101_rebuild_files",
         sql: [
           "PRAGMA foreign_keys=OFF;",
-          "CREATE TABLE `__new_files` (`id` text PRIMARY KEY NOT NULL, `organization_id` text NOT NULL, `created_at` integer NOT NULL, `mime_type` text NOT NULL, `data` blob NOT NULL, `name` text);",
-          "INSERT INTO `__new_files`(`id`, `organization_id`, `created_at`, `mime_type`, `data`) SELECT `id`, `organization_id`, `created_at`, `mime_type`, `data` FROM `files`;",
+          "CREATE TABLE `__new_files` (`id` text PRIMARY KEY NOT NULL, `created_at` integer NOT NULL, `mime_type` text NOT NULL, `data` blob NOT NULL, `name` text);",
+          "INSERT INTO `__new_files`(`id`, `created_at`, `mime_type`, `data`) SELECT `id`, `created_at`, `mime_type`, `data` FROM `files`;",
           "DROP TABLE `files`;",
           "ALTER TABLE `__new_files` RENAME TO `files`;",
           "PRAGMA foreign_keys=ON;",
-          "CREATE INDEX `files_org` ON `files` (`organization_id`);",
         ].join("\n--> statement-breakpoint\n"),
       },
     ]);
@@ -203,7 +184,7 @@ describe("opening a business file from an older version", () => {
   });
 
   it("leaves the file at its previous schema version, unchanged and still opening there, when a migration fails part-way", async () => {
-    const { path } = await olderBusinessFile(1);
+    const { path } = await olderBusinessFile();
     const before = await records(path);
     // Every shipped migration succeeds, then a later one changes records and fails.
     const failing = await migrationChain(LATEST, [
@@ -222,22 +203,22 @@ describe("opening a business file from an older version", () => {
     await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
       code: "BUSINESS_FILE_UPGRADE_FAILED",
       message: expect.stringContaining("Nothing in it was changed"),
-      details: { schemaVersion: 1, appSchemaVersion: LATEST + 1 },
+      details: { schemaVersion: LATEST, appSchemaVersion: LATEST + 1 },
     });
     expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
     expect(await records(path)).toEqual(before);
 
     // The version that wrote it still opens it, with every record.
-    const previous = service(await migrationChain(1));
+    const previous = service();
     await previous.open(path);
     await previous.unlock({ passphrase: PASSPHRASE });
-    expect(previous.status().schemaVersion).toBe(1);
+    expect(previous.status().schemaVersion).toBe(LATEST);
     expect(await customerNames(path)).toEqual(["Eleni Upgrade", "Nikos Upgrade"]);
     expect((await call(previous, "activity.list")).entries).toHaveLength(1);
   });
 
   it("refuses an upgrade that would leave a record pointing at nothing, and changes nothing", async () => {
-    const { path } = await olderBusinessFile(LATEST);
+    const { path } = await olderBusinessFile();
     const before = await records(path);
     const dangling = await migrationChain(LATEST, [
       {
@@ -274,6 +255,25 @@ describe("a business file kleaf can't use", () => {
       code: "BUSINESS_FILE_TOO_NEW",
       message: expect.stringContaining("Update kleaf to open it"),
       details: { schemaVersion: LATEST + 1, appSchemaVersion: LATEST },
+    });
+    expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
+    expect(await fingerprint(path)).toEqual(before);
+  });
+
+  it("from before the baseline is refused with a pointer to the version that made it, and stays byte-identical", async () => {
+    const { path } = await currentBusinessFile();
+    // A file of the earlier format records a different first migration.
+    const db = await inspect(path, { writable: true });
+    db.run("UPDATE __drizzle_migrations SET hash = 'an earlier format' WHERE rowid = (SELECT min(rowid) FROM __drizzle_migrations)");
+    db.close();
+    const before = await fingerprint(path);
+
+    const svc = service();
+    await svc.open(path);
+    await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
+      code: "BUSINESS_FILE_TOO_OLD",
+      message: expect.stringContaining("Open it with the version that made it"),
+      details: { schemaVersion: LATEST },
     });
     expect(svc.status()).toMatchObject({ path, locked: true, connections: null });
     expect(await fingerprint(path)).toEqual(before);
@@ -324,58 +324,6 @@ describe("a business file kleaf can't use", () => {
   });
 });
 
-describe("upgrading to records that keep their currency", () => {
-  it("gives the sales and register closures made before it the business currency they were made in (SPE-12)", async () => {
-    const before = journal.entries.findIndex((entry) => entry.tag === "0034_record_currency"); // the chain before it
-    const path = join(await tempFolder(), "Pounds.kleaf");
-    const older = service(await migrationChain(before));
-    await older.create(path, PASSPHRASE);
-    await older.lock();
-    const db = await inspect(path, { writable: true });
-    db.run("UPDATE settings SET currency = 'GBP'");
-    db.run(
-      `INSERT INTO register_closures (id, organization_id, created_at, public_id, date, cash_sales, card_sales, total_sales, closing_cash)
-       VALUES ('c1', 'local', 0, 'RCL-POUNDS01', '2026-06-01', 10, 0, 10, 10)`,
-    );
-    db.run("INSERT INTO customer_sales (id, organization_id, created_at, public_id, sale_date, amount) VALUES ('s1', 'local', 0, 'SAL-POUNDS01', '2026-06-01', 10)");
-    db.close();
-
-    const svc = service();
-    await svc.open(path);
-    await svc.unlock({ passphrase: PASSPHRASE });
-    await svc.lock();
-    const upgraded = await inspect(path);
-    expect(upgraded.all("SELECT currency FROM register_closures UNION ALL SELECT currency FROM customer_sales")).toEqual([
-      { currency: "GBP" },
-      { currency: "GBP" },
-    ]);
-  });
-});
-
-describe("upgrading to the notification center", () => {
-  it("backs up a file from before it, then keeps its records and records notifications in it", async () => {
-    const before = journal.entries.findIndex((entry) => entry.tag === "0036_notifications"); // the chain before it
-    const { path } = await olderBusinessFile(before);
-    const svc = service();
-    await svc.open(path);
-
-    expect(await svc.unlock({ passphrase: PASSPHRASE })).toMatchObject({ ok: true, path: expect.stringMatching(/ before upgrade\.kleaf-backup$/) });
-    expect(svc.status().schemaVersion).toBe(LATEST);
-    expect(await call(svc, "notifications.list")).toEqual([]);
-    const saved = await call(svc, "notifications.record", {
-      source: "toast",
-      kind: "success",
-      title: "Customer saved",
-      clientMutationId: crypto.randomUUID(),
-    });
-    expect(await call(svc, "notifications.list")).toMatchObject([{ id: saved.id, title: "Customer saved" }]);
-    expect((await call(svc, "customers.listCustomers")).map((c: { publicId: string }) => c.publicId).sort()).toEqual([
-      "CUS-UPGRADE1",
-      "CUS-UPGRADE2",
-    ]);
-  });
-});
-
 describe("restoring a backup from another version", () => {
   /** A backup the service `svc` writes of the unlocked business file at `path`. */
   async function backUp(svc: LocalService) {
@@ -383,32 +331,29 @@ describe("restoring a backup from another version", () => {
     return (await svc.backUp()).path!;
   }
 
-  it.each(Array.from({ length: LATEST - 1 }, (_, i) => i + 1))(
-    "restores a backup written at schema version %i as a new business file, upgraded the same way",
-    async (version) => {
-      const { path } = await olderBusinessFile(version);
-      const older = service(await migrationChain(version));
-      await older.open(path);
-      await older.unlock({ passphrase: PASSPHRASE });
-      const backup = await backUp(older);
-      await older.lock();
+  it("restores a backup this version wrote as a new business file in the next version, upgraded the same way", async () => {
+    const { path } = await olderBusinessFile();
+    const older = service();
+    await older.open(path);
+    await older.unlock({ passphrase: PASSPHRASE });
+    const backup = await backUp(older);
+    await older.lock();
 
-      const svc = service();
-      const restored = join(await tempFolder(), "Restored.kleaf");
-      await svc.restore(backup, { passphrase: PASSPHRASE }, restored);
+    const svc = service(await nextVersion());
+    const restored = join(await tempFolder(), "Restored.kleaf");
+    await svc.restore(backup, { passphrase: PASSPHRASE }, restored);
 
-      expect(svc.status()).toMatchObject({ path: restored, locked: false, schemaVersion: LATEST });
-      const customers = await call(svc, "customers.listCustomers");
-      expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
-      expect((await call(svc, "activity.list")).entries).toEqual([
-        expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" }),
-      ]);
-    },
-  );
+    expect(svc.status()).toMatchObject({ path: restored, locked: false, schemaVersion: LATEST + 1 });
+    const customers = await call(svc, "customers.listCustomers");
+    expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
+    expect((await call(svc, "activity.list")).entries).toEqual([
+      expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" }),
+    ]);
+  });
 
   it("refuses a backup from a newer version before creating anything", async () => {
     const path = join(await tempFolder(), "Newer.kleaf");
-    const newer = service(await migrationChain(LATEST, [{ tag: "0100_newer", sql: "CREATE TABLE `newer_things` (`id` text);" }]));
+    const newer = service(await nextVersion());
     await newer.create(path, PASSPHRASE);
     const backup = await backUp(newer);
 
@@ -424,32 +369,32 @@ describe("restoring a backup from another version", () => {
 
 describe("the backup before an upgrade", () => {
   it("is written into the backup folder before the migrations run, and restores at the old schema version", async () => {
-    const { path } = await olderBusinessFile(1);
-    const older = service(await migrationChain(1));
+    const { path } = await olderBusinessFile();
+    const older = service();
     await older.open(path);
     await older.unlock({ passphrase: PASSPHRASE });
     const folder = await tempFolder();
     await older.setBackupFolder(folder);
     await older.lock();
 
-    const svc = service();
+    const svc = service(await nextVersion());
     await svc.open(path);
     const record = await svc.unlock({ passphrase: PASSPHRASE });
     expect(record).toMatchObject({ ok: true, automatic: false, path: expect.stringMatching(/ before upgrade\.kleaf-backup$/) });
     expect(svc.status().backup?.last).toEqual(record);
-    expect(svc.status().schemaVersion).toBe(LATEST);
+    expect(svc.status().schemaVersion).toBe(LATEST + 1);
 
     // The version that wrote the business file restores the backup as it was.
-    const restorer = service(await migrationChain(1));
+    const restorer = service();
     const restored = join(await tempFolder(), "Before.kleaf");
     await restorer.restore(record!.path!, { passphrase: PASSPHRASE }, restored);
-    expect(restorer.status().schemaVersion).toBe(1);
+    expect(restorer.status().schemaVersion).toBe(LATEST);
     expect(await customerNames(restored)).toEqual(["Eleni Upgrade", "Nikos Upgrade"]);
   });
 
   it("loses to a lock that comes while it is written: the business file stays locked, at its old version", async () => {
-    const { path } = await olderBusinessFile(1);
-    const older = service(await migrationChain(1));
+    const { path } = await olderBusinessFile();
+    const older = service();
     await older.open(path);
     await older.unlock({ passphrase: PASSPHRASE });
     await older.setBackupFolder(await tempFolder());
@@ -467,7 +412,7 @@ describe("the backup before an upgrade", () => {
     };
     onTestFinished(() => void (fsHooks.rename = null));
 
-    const svc = service();
+    const svc = service(await nextVersion());
     await svc.open(path);
     const unlocking = svc.unlock({ passphrase: PASSPHRASE });
     await reachedRename; // the backup before the upgrade is being written
@@ -476,30 +421,30 @@ describe("the backup before an upgrade", () => {
     await expect(unlocking).rejects.toMatchObject({ code: "LOCKED" });
     expect(svc.status()).toMatchObject({ locked: true, connections: null });
 
-    const previous = service(await migrationChain(1));
+    const previous = service();
     await previous.open(path);
     await previous.unlock({ passphrase: PASSPHRASE });
-    expect(previous.status().schemaVersion).toBe(1);
+    expect(previous.status().schemaVersion).toBe(LATEST);
   });
 
   it("is written beside the business file when no backup folder is chosen (SPE-8)", async () => {
-    const { path } = await olderBusinessFile(1);
-    const svc = service();
+    const { path } = await olderBusinessFile();
+    const svc = service(await nextVersion());
     await svc.open(path);
     const record = await svc.unlock({ passphrase: PASSPHRASE });
     expect(record).toMatchObject({ ok: true, path: expect.stringMatching(/ before upgrade\.kleaf-backup$/) });
     expect(dirname(record!.path!)).toBe(dirname(path));
-    expect(svc.status().schemaVersion).toBe(LATEST);
+    expect(svc.status().schemaVersion).toBe(LATEST + 1);
 
-    const restorer = service(await migrationChain(1));
+    const restorer = service();
     const restored = join(await tempFolder(), "Before.kleaf");
     await restorer.restore(record!.path!, { passphrase: PASSPHRASE }, restored);
-    expect(restorer.status().schemaVersion).toBe(1);
+    expect(restorer.status().schemaVersion).toBe(LATEST);
   });
 
   it("goes beside the business file when the backup folder can't be reached (SPE-8)", async () => {
-    const { path } = await olderBusinessFile(1);
-    const older = service(await migrationChain(1));
+    const { path } = await olderBusinessFile();
+    const older = service();
     await older.open(path);
     await older.unlock({ passphrase: PASSPHRASE });
     const folder = join(await tempFolder(), "External drive");
@@ -508,7 +453,7 @@ describe("the backup before an upgrade", () => {
     await older.lock();
     await rm(folder, { recursive: true }); // the drive is gone
 
-    const svc = service();
+    const svc = service(await nextVersion());
     await svc.open(path);
     const record = await svc.unlock({ passphrase: PASSPHRASE });
     expect(record).toMatchObject({ ok: true });
@@ -518,12 +463,12 @@ describe("the backup before an upgrade", () => {
   it.skipIf(process.platform === "win32")(
     "refuses the upgrade when no backup can be written, and the business file stays at its old version (SPE-8)",
     async () => {
-      const { path } = await olderBusinessFile(1);
+      const { path } = await olderBusinessFile();
       const before = await records(path);
       await chmod(dirname(path), 0o555); // nowhere to write the backup
       onTestFinished(() => chmod(dirname(path), 0o755));
 
-      const svc = service();
+      const svc = service(await nextVersion());
       await svc.open(path);
       await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
         code: "BUSINESS_FILE_UPGRADE_FAILED",
@@ -533,10 +478,10 @@ describe("the backup before an upgrade", () => {
       await chmod(dirname(path), 0o755);
       expect(await records(path)).toEqual(before);
 
-      const previous = service(await migrationChain(1));
+      const previous = service();
       await previous.open(path);
       await previous.unlock({ passphrase: PASSPHRASE });
-      expect(previous.status().schemaVersion).toBe(1);
+      expect(previous.status().schemaVersion).toBe(LATEST);
     },
   );
 

@@ -49,21 +49,20 @@ const LOT_EXPIRY_HORIZON_DAYS = 30;
 const EXPENSES: NotificationAction = { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" };
 
 export const listReminders: RpcHandler = async ({ db, session }) => {
-  const orgId = session.organizationId;
   const today = businessToday(session);
   const daysFromNow = (n: number) => addDays(today, n);
 
   const [items, sales, orders, appts, recurring, customerRows, lots, followUps, orderLines] = await Promise.all([
-    db.select().from(inventoryItems).where(and(eq(inventoryItems.organizationId, orgId), isNull(inventoryItems.deletedAt))),
-    db.select().from(customerSales).where(and(eq(customerSales.organizationId, orgId), isNull(customerSales.deletedAt))),
-    db.select().from(purchaseOrders).where(and(eq(purchaseOrders.organizationId, orgId), isNull(purchaseOrders.deletedAt))),
-    db.select().from(serviceAppointments).where(and(eq(serviceAppointments.organizationId, orgId), isNull(serviceAppointments.deletedAt))),
-    db.select().from(recurringExpenses).where(and(eq(recurringExpenses.organizationId, orgId), isNull(recurringExpenses.deletedAt))),
-    db.select().from(customers).where(and(eq(customers.organizationId, orgId), isNull(customers.deletedAt))),
-    db.select().from(inventoryLots).where(and(eq(inventoryLots.organizationId, orgId), isNull(inventoryLots.deletedAt))),
-    listDueFollowUps(db, orgId, today),
+    db.select().from(inventoryItems).where(and(isNull(inventoryItems.deletedAt))),
+    db.select().from(customerSales).where(and(isNull(customerSales.deletedAt))),
+    db.select().from(purchaseOrders).where(and(isNull(purchaseOrders.deletedAt))),
+    db.select().from(serviceAppointments).where(and(isNull(serviceAppointments.deletedAt))),
+    db.select().from(recurringExpenses).where(and(isNull(recurringExpenses.deletedAt))),
+    db.select().from(customers).where(and(isNull(customers.deletedAt))),
+    db.select().from(inventoryLots).where(and(isNull(inventoryLots.deletedAt))),
+    listDueFollowUps(db, today),
     db.selectDistinct({ orderId: purchaseOrderItems.purchaseOrderId }).from(purchaseOrderItems)
-      .where(and(eq(purchaseOrderItems.organizationId, orgId), isNull(purchaseOrderItems.deletedAt))),
+      .where(and(isNull(purchaseOrderItems.deletedAt))),
   ]);
 
   const customerName = new Map(customerRows.map((c) => [c.publicId, customerDisplayName(c)]));
@@ -102,14 +101,14 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
       id: `receivable:${sale.publicId}`,
       category: "receivable",
       severity: "warning",
-      title: customerName.get(sale.customerPublicId ?? "") ?? "Customer",
+      title: customerName.get(sale.customerId ?? "") ?? "Customer",
       detail: `Owes ${outstanding.toFixed(2)} since ${saleDate}`,
       entityId: sale.publicId,
       amount: outstanding,
       date: saleDate,
-      meta: { customerId: sale.customerPublicId ?? "" },
-      action: sale.customerPublicId
-        ? { label: "Open customer", to: `/operations/customers/customer/${sale.customerPublicId}` }
+      meta: { customerId: sale.customerId ?? "" },
+      action: sale.customerId
+        ? { label: "Open customer", to: `/operations/customers/customer/${sale.customerId}` }
         : { label: "View sales", to: "/operations/sales" },
     });
   }

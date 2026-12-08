@@ -3,25 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   requireExpectedVersion,
   resolveConditionalWrite,
-  sortMutationLocks,
 } from "../src/lib/mutation-races";
 import { RpcError } from "../src/lib/rpc-error";
 
 describe("mutation race helpers", () => {
-  it("sorts locks by table and public id", () => {
-    expect(
-      sortMutationLocks([
-        { table: "stock", publicId: "ITM-2" },
-        { table: "appointments", publicId: "APT-1" },
-        { table: "stock", publicId: "ITM-1" },
-      ]),
-    ).toEqual([
-      { table: "appointments", publicId: "APT-1" },
-      { table: "stock", publicId: "ITM-1" },
-      { table: "stock", publicId: "ITM-2" },
-    ]);
-  });
-
   it("requires and validates optimistic-concurrency preconditions", () => {
     expect(requireExpectedVersion(3)).toBe(3);
     expect(requireExpectedVersion(undefined, { required: false })).toBeUndefined();
@@ -53,7 +38,6 @@ describe("mutation race helpers", () => {
       expect((error as RpcError).details).toEqual({
         expectedVersion: 2,
         currentVersion: 3,
-        tombstone: false,
         current: { version: 3 },
       });
     }

@@ -105,7 +105,6 @@ describe("over the sample business", () => {
       "crm.listDueFollowUps": { onOrBefore: "2027-01-01" },
       "locations.getLocation": { id: location.id },
       "productBundles.listBundleComponents": { productId: product.id },
-      "productComponents.getInventoryItemUsage": { itemId: item.id },
       "productComponents.listProductComponents": { productId: product.id },
       "productSuppliers.listProductSuppliers": { productId: product.id },
       "productSuppliers.listSupplierProducts": { supplierId: supplier.id },

@@ -86,7 +86,7 @@ const VehicleDetailPage = () => {
 
   const vehicle = useMemo(() => data?.vehicles.find((candidate) => candidate.publicId === vehicleId), [data, vehicleId]);
   const linkedRepairOrders = useMemo(
-    () => (data?.repairOrders ?? []).filter((order) => order.vehiclePublicId === vehicleId),
+    () => (data?.repairOrders ?? []).filter((order) => order.vehicleId === vehicleId),
     [data, vehicleId],
   );
   const openRepairOrders = useMemo(
@@ -94,7 +94,7 @@ const VehicleDetailPage = () => {
     [linkedRepairOrders],
   );
   const linkedAppointments = useMemo(
-    () => (data?.appointments ?? []).filter((appointment) => appointment.vehiclePublicId === vehicleId),
+    () => (data?.appointments ?? []).filter((appointment) => appointment.vehicleId === vehicleId),
     [data, vehicleId],
   );
   const upcomingAppointments = linkedAppointments.filter(
@@ -103,15 +103,15 @@ const VehicleDetailPage = () => {
       Date.parse(appointment.scheduledStart) >= Date.now(),
   ).length;
   const linkedListings = useMemo(
-    () => (data?.listings ?? []).filter((listing) => listing.vehiclePublicId === vehicleId),
+    () => (data?.listings ?? []).filter((listing) => listing.vehicleId === vehicleId),
     [data, vehicleId],
   );
   const linkedRentals = useMemo(
-    () => (data?.rentals ?? []).filter((rental) => rental.vehiclePublicId === vehicleId),
+    () => (data?.rentals ?? []).filter((rental) => rental.vehicleId === vehicleId),
     [data, vehicleId],
   );
   const owner = useMemo(
-    () => (vehicle?.customerPublicId ? data?.customers.find((customer) => customer.id === vehicle.customerPublicId) : undefined),
+    () => (vehicle?.customerId ? data?.customers.find((customer) => customer.id === vehicle.customerId) : undefined),
     [data, vehicle],
   );
 

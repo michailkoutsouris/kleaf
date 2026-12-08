@@ -7,7 +7,7 @@ import { activityLog } from "./schema";
 
 /**
  * Logs a create/update/delete from inside a mutation handler. Idempotent on
- * (organization, clientMutationId, entity, action). It writes in the change's
+ * (clientMutationId, entity, action). It writes in the change's
  * own transaction and a failure throws, so no change is saved without the
  * History entry that can undo it (as imports.ts writes its summary entry).
  */
@@ -24,7 +24,6 @@ export async function logEntityActivity(
   await ctx.db
     .insert(activityLog)
     .values({
-      organizationId: ctx.session.organizationId,
       createdAt: Date.now(),
       changeSource: ctx.session.changeSource,
       action: input.action,

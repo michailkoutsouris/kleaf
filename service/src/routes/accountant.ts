@@ -138,9 +138,9 @@ interface JournalEntry {
 }
 
 /** The live recorded fiscal documents, oldest first, by the business document or sale they cover. */
-async function loadRecordedFiscalDocuments(db: Db, orgId: string) {
+async function loadRecordedFiscalDocuments(db: Db) {
   const rows = await db.select().from(fiscalDocuments)
-    .where(and(eq(fiscalDocuments.organizationId, orgId), isNull(fiscalDocuments.deletedAt)));
+    .where(and(isNull(fiscalDocuments.deletedAt)));
   rows.sort((a, b) => a.createdAt - b.createdAt || a.publicId.localeCompare(b.publicId));
   const byInvoice = new Map<string, RecordedFiscalDocument[]>();
   const bySale = new Map<string, RecordedFiscalDocument[]>();
@@ -159,14 +159,12 @@ async function loadRecordedFiscalDocuments(db: Db, orgId: string) {
  */
 async function undocumentedSales(
   db: Db,
-  orgId: string,
   from: string,
   to: string,
   bySale: Map<string, RecordedFiscalDocument[]>,
   currency: string,
 ): Promise<JournalEntry[]> {
   const sales = (await db.select().from(customerSales).where(and(
-    eq(customerSales.organizationId, orgId),
     isNull(customerSales.deletedAt),
     gte(customerSales.saleDate, from),
     lte(customerSales.saleDate, to),
@@ -175,23 +173,21 @@ async function undocumentedSales(
   if (saleIds.length === 0) return [];
   const [documented, items] = await Promise.all([
     db.select({ saleId: invoices.sourceSalePublicId, kind: invoices.documentKind }).from(invoices).where(and(
-      eq(invoices.organizationId, orgId),
       inArray(invoices.sourceSalePublicId, saleIds),
       isNull(invoices.deletedAt),
       isNull(invoices.cancelledAt),
       isNotNull(invoices.documentNumber),
     )),
     db.select().from(customerSaleItems).where(and(
-      eq(customerSaleItems.organizationId, orgId),
       inArray(customerSaleItems.customerSaleId, saleIds),
       isNull(customerSaleItems.deletedAt),
     )),
   ]);
   const hasDocument = new Set(documented.filter((d) => d.kind !== "delivery_note").map((d) => d.saleId));
   const open = sales.filter((sale) => !hasDocument.has(sale.publicId));
-  const customerIds = open.map((sale) => sale.customerPublicId).filter((id): id is string => Boolean(id));
+  const customerIds = open.map((sale) => sale.customerId).filter((id): id is string => Boolean(id));
   const customerRows = customerIds.length === 0 ? [] : await db.select().from(customers)
-    .where(and(eq(customers.organizationId, orgId), inArray(customers.publicId, customerIds)));
+    .where(and(inArray(customers.publicId, customerIds)));
   const customerById = new Map(customerRows.map((c) => [c.publicId, c]));
   return open.map((sale) => {
     const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId));
@@ -199,7 +195,7 @@ async function undocumentedSales(
       issueDate: sale.saleDate!,
       documentNumber: sale.publicId,
       kind: "sale",
-      customer: buildCustomerSnapshot(customerById.get(sale.customerPublicId ?? "") ?? null, "Walk-in customer"),
+      customer: buildCustomerSnapshot(customerById.get(sale.customerId ?? "") ?? null, "Walk-in customer"),
       lines,
       totals: calculateTotals(lines, { totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount) }),
       currency: sale.currency ?? currency,
@@ -219,17 +215,15 @@ function parseRange(args: Record<string, unknown>): { from: string; to: string }
 }
 
 /** The period's journals. A record that names no currency is in the business currency. */
-export async function computeExport(db: Db, orgId: string, from: string, to: string) {
+export async function computeExport(db: Db, from: string, to: string) {
   const [shifts, docs, orders, suppliers, businessCurrency] = await Promise.all([
-    listShiftsInRange(db, orgId, from, to),
+    listShiftsInRange(db, from, to),
     db.select().from(invoices).where(and(
-      eq(invoices.organizationId, orgId),
       isNull(invoices.deletedAt),
       gte(invoices.issueDate, from),
       lte(invoices.issueDate, to),
     )),
     db.select().from(purchaseOrders).where(and(
-      eq(purchaseOrders.organizationId, orgId),
       isNull(purchaseOrders.deletedAt),
       gte(purchaseOrders.orderDate, from),
       lte(purchaseOrders.orderDate, to),
@@ -238,8 +232,8 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
       publicId: inventorySuppliers.publicId,
       companyName: inventorySuppliers.companyName,
       taxId: inventorySuppliers.taxId,
-    }).from(inventorySuppliers).where(eq(inventorySuppliers.organizationId, orgId)),
-    readBusinessCurrency(db, orgId),
+    }).from(inventorySuppliers),
+    readBusinessCurrency(db),
   ]);
   const supById = new Map(suppliers.map((s) => [s.publicId, s]));
 
@@ -256,7 +250,7 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
     return entry;
   };
 
-  const recorded = await loadRecordedFiscalDocuments(db, orgId);
+  const recorded = await loadRecordedFiscalDocuments(db);
   const entries: JournalEntry[] = [];
   for (const doc of docs) {
     // Drafts, delivery notes and voided documents stay out of the books.
@@ -275,7 +269,7 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
       ],
     });
   }
-  entries.push(...(await undocumentedSales(db, orgId, from, to, recorded.bySale, businessCurrency ?? "")));
+  entries.push(...(await undocumentedSales(db, from, to, recorded.bySale, businessCurrency ?? "")));
 
   const salesRows: SalesJournalRow[] = [];
   for (const entry of entries) {
@@ -373,7 +367,7 @@ export async function computeExport(db: Db, orgId: string, from: string, to: str
 
 const getExport: RpcHandler = async ({ db, session, args }) => {
   const { from, to } = parseRange(args);
-  return computeExport(db, session.organizationId, from, to);
+  return computeExport(db, from, to);
 };
 
 export const accountantHandlers: Record<string, RpcHandler> = {

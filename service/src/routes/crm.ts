@@ -14,7 +14,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCountry } from "./settings";
@@ -54,25 +54,22 @@ function activityResponse(row: LeadActivity) {
     kind: row.kind,
     body: row.body,
     happenedAt: row.happenedAt,
-    createdByUserId: row.createdByUserId,
     createdAt: row.createdAt,
     version: row.version ?? 1,
   };
 }
 
-async function findLead(db: Db, orgId: string, publicId: string) {
+async function findLead(db: Db, publicId: string) {
   const rows = await db
     .select()
     .from(leads)
-    .where(and(eq(leads.organizationId, orgId), eq(leads.publicId, publicId)))
+    .where(and(eq(leads.publicId, publicId)))
     .limit(1);
   return rows[0] ?? null;
 }
 
 async function insertActivity(
   db: Db,
-  orgId: string,
-  userId: string | null,
   leadPublicId: string,
   kind: string,
   body: string | null,
@@ -81,35 +78,31 @@ async function insertActivity(
   const now = Date.now();
   const publicId = await allocatePublicId("leadActivities", async (candidate) => {
     const rows = await db.select({ id: leadActivities.id }).from(leadActivities).where(and(
-      eq(leadActivities.organizationId, orgId),
       eq(leadActivities.publicId, candidate),
     )).limit(1);
     return rows.length > 0;
   });
   await db.insert(leadActivities).values({
-    organizationId: orgId,
     publicId,
     leadPublicId,
     kind,
     body,
     happenedAt,
-    createdByUserId: userId,
     createdAt: now,
-    ...buildCreateSyncFields({ now, userId }),
+    ...buildCreateSyncFields({ now }),
   });
   const rows = await db.select().from(leadActivities).where(and(
-    eq(leadActivities.organizationId, orgId),
     eq(leadActivities.publicId, publicId),
   )).limit(1);
   return rows[0]!;
 }
 
 /** Open leads whose next follow-up falls on or before `onOrBefore` (YYYY-MM-DD), soonest first. */
-export async function listDueFollowUps(db: Db, orgId: string, onOrBefore: string) {
+export async function listDueFollowUps(db: Db, onOrBefore: string) {
   const rows = await db
     .select()
     .from(leads)
-    .where(and(eq(leads.organizationId, orgId), isNull(leads.deletedAt)));
+    .where(and(isNull(leads.deletedAt)));
   return rows
     .filter(
       (l) =>
@@ -127,7 +120,7 @@ const listLeads: RpcHandler = async ({ db, session, args }) => {
   const rows = await db
     .select()
     .from(leads)
-    .where(and(eq(leads.organizationId, session.organizationId), isNull(leads.deletedAt)));
+    .where(and(isNull(leads.deletedAt)));
   const stage = isEnumValue(LEAD_STAGES, args.stage) ? args.stage : null;
   return rows
     .filter((l) => !stage || l.stage === stage)
@@ -136,7 +129,7 @@ const listLeads: RpcHandler = async ({ db, session, args }) => {
 };
 
 const listDueFollowUpsHandler: RpcHandler = async ({ db, session, args }) =>
-  listDueFollowUps(db, session.organizationId, String(args.onOrBefore));
+  listDueFollowUps(db, String(args.onOrBefore));
 
 const listActivities: RpcHandler = async ({ db, session, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
@@ -146,7 +139,6 @@ const listActivities: RpcHandler = async ({ db, session, args }) => {
     .from(leadActivities)
     .where(
       and(
-        eq(leadActivities.organizationId, session.organizationId),
         eq(leadActivities.leadPublicId, leadId),
         isNull(leadActivities.deletedAt),
       ),
@@ -155,7 +147,6 @@ const listActivities: RpcHandler = async ({ db, session, args }) => {
 };
 
 const upsertLead: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const title = String(args.title ?? "").trim();
   if (!title) throw new HttpError(400, "A lead title is required");
   const value = args.valueEstimate == null || args.valueEstimate === "" ? null : Number(args.valueEstimate);
@@ -183,50 +174,36 @@ const upsertLead: RpcHandler = async ({ pool, session, args }) => {
         : null,
     notes: String(args.notes ?? "").trim() || null,
   };
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "crm.upsertLead",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: args.id ? "optional" : "not-applicable",
-        externalEffects: "none",
-      },
+      versionPolicy: args.id ? "optional" : "not-applicable",
     },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-      await lockMutationResources(tx, [
-        { table: "leads", publicId: requestedId ?? String(args.syncId ?? args.clientMutationId) },
-        ...(customerPublicId ? [{ table: "customers", publicId: customerPublicId }] : []),
-      ]);
       if (customerPublicId) {
         const linkedCustomers = await tx.select({ publicId: customers.publicId }).from(customers).where(and(
-          eq(customers.organizationId, orgId),
           eq(customers.publicId, customerPublicId),
           isNull(customers.deletedAt),
         )).limit(1);
         if (!linkedCustomers[0]) throw new HttpError(400, "The selected customer was not found");
       }
-      const existing = requestedId ? await findLead(tx, orgId, requestedId) : null;
+      const existing = requestedId ? await findLead(tx, requestedId) : null;
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Lead not found");
       const now = Date.now();
       const publicId = existing?.publicId ?? await allocatePublicId("leads", async (candidate) =>
-        (await findLead(tx, orgId, candidate)) !== null,
+        (await findLead(tx, candidate)) !== null,
       );
       if (existing) {
         const updated = await tx.update(leads).set({
           ...fields,
           updatedAt: now,
-          updatedByUserId: userId,
           version: atomicVersionIncrement(leads.version),
         }).where(and(
-          eq(leads.organizationId, orgId),
           eq(leads.id, existing.id),
           isNull(leads.deletedAt),
           ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
@@ -235,22 +212,20 @@ const upsertLead: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findLead(tx, orgId, publicId),
+            loadCurrent: () => findLead(tx, publicId),
             safeCurrent: (current) => leadResponse(current),
           });
         }
       } else {
         await tx.insert(leads).values({
-          organizationId: orgId,
           publicId,
           ...fields,
           stage: "new",
-          createdByUserId: userId,
           createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: args.syncId }),
+          ...buildCreateSyncFields({ now }),
         });
       }
-      const saved = (await findLead(tx, orgId, publicId))!;
+      const saved = (await findLead(tx, publicId))!;
       const result = leadResponse(saved);
       await logEntityActivity(
         { db: tx, session, args },
@@ -260,34 +235,27 @@ const upsertLead: RpcHandler = async ({ pool, session, args }) => {
       );
       return {
         result,
-        entityKinds: ["leads"],
-        touchedSyncIds: [String(saved.syncId ?? publicId)],
       };
     },
   );
 };
 
 const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const id = safeNormalizePublicId(args.id);
   const stage = String(args.stage ?? "");
   if (!isEnumValue(LEAD_STAGES, stage)) throw new HttpError(400, "Unknown pipeline stage");
   if (!id) throw new HttpError(400, "A lead is required");
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "crm.updateLeadStage",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "leads", publicId: id }]);
-      const existing = await findLead(tx, orgId, id);
+      const existing = await findLead(tx, id);
       if (!existing || existing.deletedAt != null) throw new HttpError(404, "Lead not found");
       if (stage !== existing.stage) {
         const now = Date.now();
@@ -297,10 +265,8 @@ const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
           lostAt: stage === "lost" ? now : null,
           lostReason: stage === "lost" ? String(args.lostReason ?? "").trim() || null : null,
           updatedAt: now,
-          updatedByUserId: userId,
           version: atomicVersionIncrement(leads.version),
         }).where(and(
-          eq(leads.organizationId, orgId),
           eq(leads.id, existing.id),
           isNull(leads.deletedAt),
           ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
@@ -309,20 +275,20 @@ const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findLead(tx, orgId, id),
+            loadCurrent: () => findLead(tx, id),
             safeCurrent: (current) => leadResponse(current),
           });
         }
-        await insertActivity(tx, orgId, userId, existing.publicId, "stage_change", `${existing.stage} → ${stage}`);
+        await insertActivity(tx, existing.publicId, "stage_change", `${existing.stage} → ${stage}`);
       } else if (expectedVersion != null && Number(existing.version ?? 1) !== expectedVersion) {
         await resolveConditionalWrite({
           updated: [],
           expectedVersion,
-          loadCurrent: () => findLead(tx, orgId, id),
+          loadCurrent: () => findLead(tx, id),
           safeCurrent: (current) => leadResponse(current),
         });
       }
-      const saved = (await findLead(tx, orgId, existing.publicId))!;
+      const saved = (await findLead(tx, existing.publicId))!;
       const result = leadResponse(saved);
       await logEntityActivity(
         { db: tx, session, args },
@@ -330,15 +296,12 @@ const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
       );
       return {
         result,
-        entityKinds: ["leads", "leadActivities"],
-        touchedSyncIds: [String(saved.syncId ?? saved.publicId)],
       };
     },
   );
 };
 
 const addActivity: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const leadId = safeNormalizePublicId(args.leadId);
   const kind = String(args.kind ?? "note");
   if (!(LOGGED_LEAD_ACTIVITY_KINDS as readonly string[]).includes(kind)) {
@@ -347,29 +310,23 @@ const addActivity: RpcHandler = async ({ pool, session, args }) => {
   const body = String(args.body ?? "").trim();
   if (!body) throw new HttpError(400, "The activity needs a description");
   if (!leadId) throw new HttpError(400, "A lead is required");
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "crm.addActivity",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "leads", publicId: leadId }]);
-      const lead = await findLead(tx, orgId, leadId);
+      const lead = await findLead(tx, leadId);
       if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
       const now = Date.now();
       const bumped = await tx.update(leads).set({
         updatedAt: now,
-        updatedByUserId: userId,
         version: atomicVersionIncrement(leads.version),
       }).where(and(
-        eq(leads.organizationId, orgId),
         eq(leads.id, lead.id),
         isNull(leads.deletedAt),
         ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
@@ -378,14 +335,12 @@ const addActivity: RpcHandler = async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: bumped,
           expectedVersion,
-          loadCurrent: () => findLead(tx, orgId, leadId),
+          loadCurrent: () => findLead(tx, leadId),
           safeCurrent: (current) => leadResponse(current),
         });
       }
       const activity = await insertActivity(
         tx,
-        orgId,
-        userId,
         lead.publicId,
         kind,
         body,
@@ -397,8 +352,6 @@ const addActivity: RpcHandler = async ({ pool, session, args }) => {
       );
       return {
         result: activityResponse(activity),
-        entityKinds: ["leads", "leadActivities"],
-        touchedSyncIds: [String(lead.syncId ?? lead.publicId)],
       };
     },
   );
@@ -406,31 +359,24 @@ const addActivity: RpcHandler = async ({ pool, session, args }) => {
 
 /** Convert a lead into a customer atomically with the lead linkage. */
 const convertLead: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "crm.convertLead",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "leads", publicId: id }]);
-      const lead = await findLead(tx, orgId, id);
+      const lead = await findLead(tx, id);
       if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
       let customerId = lead.customerPublicId;
       let createdCustomer: typeof customers.$inferSelect | null = null;
       if (customerId) {
-        await lockMutationResources(tx, [{ table: "customers", publicId: customerId }]);
         const existingCustomer = await tx.select().from(customers).where(and(
-          eq(customers.organizationId, orgId),
           eq(customers.publicId, customerId),
           isNull(customers.deletedAt),
         )).limit(1);
@@ -438,21 +384,18 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
       } else {
         customerId = await allocatePublicId("customers", async (candidate) =>
           (await tx.select({ id: customers.id }).from(customers).where(and(
-            eq(customers.organizationId, orgId),
             eq(customers.publicId, candidate),
           )).limit(1)).length > 0,
         );
-        await lockMutationResources(tx, [{ table: "customers", publicId: customerId }]);
         const now = Date.now();
         const inserted = await tx.insert(customers).values({
-          organizationId: orgId,
           publicId: customerId,
           customerType: lead.companyName ? "business" : "individual",
           fullName: lead.contactName || lead.companyName || lead.title,
           companyName: lead.companyName,
           phone: lead.phone,
           email: lead.email,
-          country: await readBusinessCountry(tx, orgId),
+          country: await readBusinessCountry(tx),
           customerSegment: "new",
           preferredContactMethod: "phone",
           marketingConsent: false,
@@ -460,9 +403,8 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
           totalVisits: 0,
           averagePurchaseValue: 0,
           isActive: true,
-          createdByUserId: userId,
           createdAt: now,
-          ...buildCreateSyncFields({ now, userId, syncId: customerId }),
+          ...buildCreateSyncFields({ now }),
         }).returning();
         createdCustomer = inserted[0] ?? null;
         if (!createdCustomer) throw new HttpError(500, "Could not create the customer");
@@ -479,10 +421,8 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
         lostAt: null,
         lostReason: null,
         updatedAt: now,
-        updatedByUserId: userId,
         version: atomicVersionIncrement(leads.version),
       }).where(and(
-        eq(leads.organizationId, orgId),
         eq(leads.id, lead.id),
         isNull(leads.deletedAt),
         ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
@@ -491,14 +431,14 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated,
           expectedVersion,
-          loadCurrent: () => findLead(tx, orgId, id),
+          loadCurrent: () => findLead(tx, id),
           safeCurrent: (current) => leadResponse(current),
         });
       }
       if (lead.stage !== "won") {
-        await insertActivity(tx, orgId, userId, lead.publicId, "stage_change", `${lead.stage} → won (converted)`);
+        await insertActivity(tx, lead.publicId, "stage_change", `${lead.stage} → won (converted)`);
       }
-      const saved = (await findLead(tx, orgId, lead.publicId))!;
+      const saved = (await findLead(tx, lead.publicId))!;
       const result = { ...leadResponse(saved), customerId };
       await logEntityActivity(
         { db: tx, session, args },
@@ -506,68 +446,48 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
       );
       return {
         result,
-        entityKinds: ["leads", "leadActivities", "customers"],
-        touchedSyncIds: [String(saved.syncId ?? saved.publicId), customerId],
       };
     },
   );
 };
 
 const deleteLead: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "crm.deleteLead",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "leads", publicId: id }]);
-      const existing = await findLead(tx, orgId, id);
+      const existing = await findLead(tx, id);
       if (!existing || existing.deletedAt != null) {
         return {
           result: { success: true },
-          entityKinds: ["leads", "leadActivities"],
-          touchedSyncIds: [String(args.syncId ?? args.id)],
         };
       }
       const activities = await tx.select().from(leadActivities).where(and(
-        eq(leadActivities.organizationId, orgId),
         eq(leadActivities.leadPublicId, existing.publicId),
         isNull(leadActivities.deletedAt),
       ));
-      await lockMutationResources(tx, activities.map((activity) => ({
-        table: "lead_activities",
-        publicId: activity.publicId,
-      })));
       const now = Date.now();
       await tx.update(leadActivities).set({
         deletedAt: now,
-        deletedByUserId: userId,
         updatedAt: now,
-        updatedByUserId: userId,
         version: atomicVersionIncrement(leadActivities.version),
       }).where(and(
-        eq(leadActivities.organizationId, orgId),
         eq(leadActivities.leadPublicId, existing.publicId),
         isNull(leadActivities.deletedAt),
       ));
       const deleted = await tx.update(leads).set({
         deletedAt: now,
-        deletedByUserId: userId,
         updatedAt: now,
-        updatedByUserId: userId,
         version: atomicVersionIncrement(leads.version),
       }).where(and(
-        eq(leads.organizationId, orgId),
         eq(leads.id, existing.id),
         isNull(leads.deletedAt),
         ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
@@ -576,7 +496,7 @@ const deleteLead: RpcHandler = async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: deleted,
           expectedVersion,
-          loadCurrent: () => findLead(tx, orgId, id),
+          loadCurrent: () => findLead(tx, id),
           safeCurrent: (current) => leadResponse(current),
         });
       }
@@ -586,8 +506,6 @@ const deleteLead: RpcHandler = async ({ pool, session, args }) => {
       );
       return {
         result: { success: true },
-        entityKinds: ["leads", "leadActivities"],
-        touchedSyncIds: [String(existing.syncId ?? args.id)],
       };
     },
   );

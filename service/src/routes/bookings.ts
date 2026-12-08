@@ -11,7 +11,7 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, type Booking } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
@@ -22,7 +22,7 @@ const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined)
 const optNum = (v: unknown) => (v === undefined || v === null ? undefined : num(v));
 const buildResponse = (r: Booking) => ({ ...r, id: r.publicId });
 
-// Defensive normalization (parity with convex/bookings.ts via service/lib/geo).
+// Country and phone normalization (service/lib/geo).
 function toOptionalAlpha3Country(value: unknown, label: string) {
   const next = opt(value);
   if (!next) return undefined;
@@ -38,11 +38,11 @@ function toOptionalE164Phone(value: unknown, ctx: { country?: string }, label: s
   return normalized;
 }
 
-async function getBookingRow(db: Db, orgId: string, pid: string): Promise<Booking | null> {
+async function getBookingRow(db: Db, pid: string): Promise<Booking | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(bookings)
-    .where(and(eq(bookings.organizationId, orgId), eq(bookings.publicId, norm))).limit(1);
+    .where(and(eq(bookings.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
 
@@ -89,12 +89,12 @@ function buildPayload(args: Record<string, unknown>) {
 }
 
 const listBookings: RpcHandler = async ({ db, session }) => {
-  const rows = await db.select().from(bookings).where(and(eq(bookings.organizationId, session.organizationId), isNull(bookings.deletedAt)));
+  const rows = await db.select().from(bookings).where(and(isNull(bookings.deletedAt)));
   return sortBookings(rows).map(buildResponse);
 };
 
 const getBooking: RpcHandler = async ({ db, session, args }) => {
-  const row = await getBookingRow(db, session.organizationId, String(args.id));
+  const row = await getBookingRow(db, String(args.id));
   return row && row.deletedAt == null ? buildResponse(row) : null;
 };
 
@@ -110,47 +110,43 @@ const getAccommodationPageData: RpcHandler = async (ctx) => {
 };
 
 const upsertBooking: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const payload = buildPayload(args);
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "bookings.upsertBooking", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+  return runMutation(
+    { pool, operationName: "bookings.upsertBooking", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      if (requestedId) await lockMutationResources(tx, [{ table: "bookings", publicId: requestedId }]);
-      const existing = requestedId ? await getBookingRow(tx, orgId, requestedId) : null;
-      const publicId = existing?.publicId ?? requestedId ?? await allocatePublicId("bookings", async (c) => (await getBookingRow(tx, orgId, c)) !== null);
+      const existing = requestedId ? await getBookingRow(tx, requestedId) : null;
+      const publicId = existing?.publicId ?? requestedId ?? await allocatePublicId("bookings", async (c) => (await getBookingRow(tx, c)) !== null);
       const now = Date.now();
       // A booking that names no currency keeps its own, or takes the business currency.
-      const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx, orgId));
+      const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx));
       let after: Booking;
       if (existing) {
-        const rows = await tx.update(bookings).set({ ...payload, currency, ...(args.syncId ? { syncId: args.syncId } : {}), updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.organizationId, orgId), eq(bookings.publicId, publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
-        after = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getBookingRow(tx, orgId, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, bookingStatus: record.bookingStatus, deletedAt: record.deletedAt }) });
+        const rows = await tx.update(bookings).set({ ...payload, currency, updatedAt: now, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.publicId, publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
+        after = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getBookingRow(tx, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, bookingStatus: record.bookingStatus, deletedAt: record.deletedAt }) });
       } else {
-        await tx.insert(bookings).values({ organizationId: orgId, publicId, createdAt: now, ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }), ...payload, currency });
-        after = (await getBookingRow(tx, orgId, publicId))!;
+        await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency });
+        after = (await getBookingRow(tx, publicId))!;
       }
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
-      return { result: buildResponse(after), entityKinds: ["bookings"], touchedSyncIds: [String(after.syncId ?? publicId)] };
+      return { result: buildResponse(after)};
     },
   );
 };
 
 const deleteBooking: RpcHandler = async ({ session, args, pool }) => {
-  const { organizationId: orgId, userId } = session;
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "bookings.deleteBooking", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: userId, policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } },
+  return runMutation(
+    { pool, operationName: "bookings.deleteBooking", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "bookings", publicId: String(args.id) }]);
-      const existing = await getBookingRow(tx, orgId, String(args.id));
+      const existing = await getBookingRow(tx, String(args.id));
       if (!existing) throw new HttpError(404, "Booking not found");
       const result = { success: true };
-      if (existing.deletedAt != null) return { result, entityKinds: ["bookings"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      if (existing.deletedAt != null) return { result};
       const now = Date.now();
-      const rows = await tx.update(bookings).set({ deletedAt: now, deletedByUserId: userId, updatedAt: now, updatedByUserId: userId, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.organizationId, orgId), eq(bookings.publicId, existing.publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getBookingRow(tx, orgId, existing.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
+      const rows = await tx.update(bookings).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.publicId, existing.publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
+      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getBookingRow(tx, existing.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
       await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "booking", before: existing, after: null });
-      return { result, entityKinds: ["bookings"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result};
     },
   );
 };

@@ -15,7 +15,7 @@ import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import {
   customers,
   customerSaleItems,
@@ -40,33 +40,32 @@ export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
+const existsPublicId = (db: Db, table: any, c: string) =>
   db.select({ id: table.id }).from(table)
-    .where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
+    .where(and(eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const alloc = (db: Db, table: any, name: PublicIdTableName, orgId: string) =>
-  allocatePublicId(name, (c) => existsPublicId(db, table, orgId, c));
+const alloc = (db: Db, table: any, name: PublicIdTableName) =>
+  allocatePublicId(name, (c) => existsPublicId(db, table, c));
 
-async function getRO(db: Db, orgId: string, pid: string): Promise<RepairOrder | null> {
+async function getRO(db: Db, pid: string): Promise<RepairOrder | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(repairOrders)
-    .where(and(eq(repairOrders.organizationId, orgId), eq(repairOrders.publicId, norm))).limit(1);
+    .where(and(eq(repairOrders.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
 async function getActive<T extends { deletedAt: number | null }>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  db: Db, table: any, orgId: string, pid: string,
+  db: Db, table: any, pid: string,
 ): Promise<T | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(table)
-    .where(and(eq(table.organizationId, orgId), eq(table.publicId, norm))).limit(1);
+    .where(and(eq(table.publicId, norm))).limit(1);
   return rows[0] && rows[0].deletedAt == null ? (rows[0] as T) : null;
 }
-export async function listLineItems(db: Db, organizationId: string, roPublicId: string): Promise<RepairOrderItem[]> {
+export async function listLineItems(db: Db, roPublicId: string): Promise<RepairOrderItem[]> {
   return (await db.select().from(repairOrderItems).where(and(
-    eq(repairOrderItems.organizationId, organizationId),
     eq(repairOrderItems.repairOrderId, roPublicId),
   )))
     .filter((r) => r.deletedAt == null)
@@ -74,12 +73,12 @@ export async function listLineItems(db: Db, organizationId: string, roPublicId: 
 }
 
 async function buildResponse(db: Db, ro: RepairOrder) {
-  const items = await listLineItems(db, ro.organizationId, ro.publicId);
+  const items = await listLineItems(db, ro.publicId);
   return { ...ro, id: ro.publicId, items: items.map((i) => ({ ...i, id: i.publicId })) };
 }
 
 /** The order with its lines, as History keeps it so undoing an edit puts the lines back. */
-const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await listLineItems(db, ro.organizationId, ro.publicId) });
+const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await listLineItems(db, ro.publicId) });
 
 /**
  * Rewrites the order's lines. Each runs through the tax engine: its group is
@@ -90,13 +89,12 @@ const withItems = async (db: Db, ro: RepairOrder) => ({ ...ro, items: await list
  * stores what is left of it and its tax on that.
  */
 async function replaceLineItems(db: Db, args: {
-  organizationId: string; roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
+  roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
   discountAmount: number;
 }) {
-  const taxSettings = await readTaxSettings(db, args.organizationId);
-  const pricesIncludeTax = await readPricesIncludeTax(db, args.organizationId);
+  const taxSettings = await readTaxSettings(db);
+  const pricesIncludeTax = await readPricesIncludeTax(db);
   const existing = await db.select().from(repairOrderItems).where(and(
-    eq(repairOrderItems.organizationId, args.organizationId),
     eq(repairOrderItems.repairOrderId, args.roPublicId),
   ));
   const existingByPublic = new Map(existing.map((r) => [r.publicId, r]));
@@ -114,11 +112,11 @@ async function replaceLineItems(db: Db, args: {
   const shares = spreadDiscount(args.items.map(lineAmount), args.discountAmount);
   for (const [index, item] of args.items.entries()) {
     const product = item.lineType === "labor" && item.productServiceId
-      ? await getActive<typeof productsServices.$inferSelect>(db, productsServices, args.organizationId, String(item.productServiceId))
+      ? await getActive<typeof productsServices.$inferSelect>(db, productsServices, String(item.productServiceId))
       : null;
     if (item.lineType === "labor" && item.productServiceId && !product) throw new HttpError(404, "Product or service not found");
     const inv = item.lineType === "part" && item.inventoryItemId
-      ? await getActive<typeof inventoryItems.$inferSelect>(db, inventoryItems, args.organizationId, String(item.inventoryItemId))
+      ? await getActive<typeof inventoryItems.$inferSelect>(db, inventoryItems, String(item.inventoryItemId))
       : null;
     if (item.lineType === "part" && item.inventoryItemId && !inv) throw new HttpError(404, "Inventory item not found");
 
@@ -126,14 +124,12 @@ async function replaceLineItems(db: Db, args: {
     const amount = roundMoney(lineAmount(item) - shares[index]!);
     const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
 
-    const publicId = item.id ? normalizePublicId(String(item.id)) : await alloc(db, repairOrderItems, "repairOrderItems", args.organizationId);
+    const publicId = item.id ? normalizePublicId(String(item.id)) : await alloc(db, repairOrderItems, "repairOrderItems");
     const found = existingByPublic.get(publicId);
     const payload = {
       lineType: String(item.lineType),
       productServiceId: product?.publicId ?? null,
-      productServicePublicId: product?.publicId ?? null,
       inventoryItemId: inv?.publicId ?? null,
-      inventoryItemPublicId: inv?.publicId ?? null,
       description,
       quantity: Number(item.quantity ?? 0),
       unitPrice: Number(item.unitPrice ?? 0),
@@ -147,16 +143,16 @@ async function replaceLineItems(db: Db, args: {
     };
     if (found) {
       await db.update(repairOrderItems).set({
-        ...payload, deletedAt: null, deletedByUserId: null,
+        ...payload, deletedAt: null, 
         ...buildUpdateSyncFields({ now: args.now, currentVersion: found.version }),
       }).where(eq(repairOrderItems.id, found.id));
     } else {
       const claimed = await db.select().from(repairOrderItems)
-        .where(and(eq(repairOrderItems.organizationId, args.organizationId), eq(repairOrderItems.publicId, publicId))).limit(1);
+        .where(and(eq(repairOrderItems.publicId, publicId))).limit(1);
       if (claimed[0] && claimed[0].repairOrderId !== args.roPublicId) throw new HttpError(409, "Repair order item ID collision");
       await db.insert(repairOrderItems).values({
-        organizationId: args.organizationId, publicId, repairOrderId: args.roPublicId, createdAt: args.now,
-        ...buildCreateSyncFields({ now: args.now, syncId: publicId }), ...payload,
+publicId, repairOrderId: args.roPublicId, createdAt: args.now,
+        ...buildCreateSyncFields({ now: args.now }), ...payload,
       });
     }
   }
@@ -164,7 +160,7 @@ async function replaceLineItems(db: Db, args: {
 
 /** The order's totals are the sums of its rounded lines, which already carry its own discount (replaceLineItems). */
 async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number, now: number) {
-  const items = await listLineItems(db, ro.organizationId, ro.publicId);
+  const items = await listLineItems(db, ro.publicId);
   const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + Number(pick(item) ?? 0), 0);
   const subtotal = sum((item) => item.netAmount);
   const vat = sum((item) => item.taxAmount);
@@ -184,7 +180,7 @@ async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number
   return resolveConditionalWrite({
     updated: rows,
     expectedVersion: ro.version,
-    loadCurrent: () => getRO(db, ro.organizationId, ro.publicId),
+    loadCurrent: () => getRO(db, ro.publicId),
     safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, status: record.status, deletedAt: record.deletedAt }),
   });
 }
@@ -196,10 +192,10 @@ async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number
  * order marks its line consumed and writes nothing.
  */
 export async function consumePartStock(db: Db, args: {
-  organizationId: string; ro: RepairOrder; now: number;
+  ro: RepairOrder; now: number;
   stockMovements?: Array<{ repairOrderItemId: string; movementId: string }>;
 }) {
-  const items = (await listLineItems(db, args.organizationId, args.ro.publicId)).sort(
+  const items = (await listLineItems(db, args.ro.publicId)).sort(
     (left, right) =>
       String(left.inventoryItemId ?? "").localeCompare(String(right.inventoryItemId ?? "")) ||
       left.publicId.localeCompare(right.publicId),
@@ -216,7 +212,7 @@ export async function consumePartStock(db: Db, args: {
     if (requestedMovementId) {
       const norm = safeNormalizePublicId(requestedMovementId);
       const existingMovement = norm
-        ? (await db.select().from(inventoryStockMovements).where(and(eq(inventoryStockMovements.organizationId, args.organizationId), eq(inventoryStockMovements.publicId, norm))).limit(1))[0]
+        ? (await db.select().from(inventoryStockMovements).where(and(eq(inventoryStockMovements.publicId, norm))).limit(1))[0]
         : undefined;
       if (existingMovement && existingMovement.deletedAt == null) {
         if (existingMovement.referenceType !== "repairOrder" || existingMovement.referenceId !== args.ro.publicId) {
@@ -226,7 +222,7 @@ export async function consumePartStock(db: Db, args: {
         continue;
       }
     }
-    const inv = await getActive<typeof inventoryItems.$inferSelect>(db, inventoryItems, args.organizationId, item.inventoryItemId);
+    const inv = await getActive<typeof inventoryItems.$inferSelect>(db, inventoryItems, item.inventoryItemId);
     if (!inv) continue;
     if (inv.trackStock === false) {
       await markConsumed(item);
@@ -239,7 +235,6 @@ export async function consumePartStock(db: Db, args: {
     let trackingDetail: TrackingDetail = {};
     if (itemTrackingMode(inv)) {
       trackingDetail = applyTrackedDecrease(db, {
-        organizationId: args.organizationId,
         item: inv,
         quantity,
         detail: undefined,
@@ -256,13 +251,13 @@ export async function consumePartStock(db: Db, args: {
     await resolveConditionalWrite({
       updated: inventoryRows,
       expectedVersion: inv.version,
-      loadCurrent: () => getActive<typeof inventoryItems.$inferSelect>(db, inventoryItems, args.organizationId, inv.publicId),
+      loadCurrent: () => getActive<typeof inventoryItems.$inferSelect>(db, inventoryItems, inv.publicId),
       safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, currentStock: record.currentStock }),
     });
     const movementPublicId = (requestedMovementId ? normalizePublicId(requestedMovementId) : null)
-      ?? await alloc(db, inventoryStockMovements, "inventoryStockMovements", args.organizationId);
+      ?? await alloc(db, inventoryStockMovements, "inventoryStockMovements");
     await db.insert(inventoryStockMovements).values({
-      organizationId: args.organizationId, publicId: movementPublicId, createdAt: args.now,
+      publicId: movementPublicId, createdAt: args.now,
       ...buildCreateSyncFields({ now: args.now }),
       inventoryItemId: inv.publicId, movementType: "out", quantity,
       stockBefore: previous, stockAfter: next, unitCost: Number(inv.costPrice ?? 0),
@@ -288,7 +283,7 @@ async function updateHeader(db: Db, ro: RepairOrder, expectedVersion: number | u
   return resolveConditionalWrite({
     updated: rows,
     expectedVersion: expectedVersion ?? ro.version,
-    loadCurrent: () => getRO(db, ro.organizationId, ro.publicId),
+    loadCurrent: () => getRO(db, ro.publicId),
     safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, status: record.status, deletedAt: record.deletedAt }),
   });
 }
@@ -299,26 +294,25 @@ async function updateHeader(db: Db, ro: RepairOrder, expectedVersion: number | u
  * invoices.createRepairOrderInvoice, which issues the document beside it.
  */
 export async function insertRepairOrderSale(db: Db, a: {
-  orgId: string; ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: string; items: RepairOrderItem[];
+  ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: string; items: RepairOrderItem[];
 }) {
   const now = Date.now();
-  const salePublicId = await alloc(db, customerSales, "customerSales", a.orgId);
+  const salePublicId = await alloc(db, customerSales, "customerSales");
   await db.insert(customerSales).values({
-    organizationId: a.orgId, publicId: salePublicId, createdAt: now,
+    publicId: salePublicId, createdAt: now,
     ...buildCreateSyncFields({ now }),
-    customerId: a.customerPublicId, customerPublicId: a.customerPublicId,
+    customerId: a.customerPublicId,
     saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), paymentMethod: a.paymentMethod,
-    currency: a.ro.currency ?? (await readBusinessCurrency(db, a.orgId)),
+    currency: a.ro.currency ?? (await readBusinessCurrency(db)),
     notes: `Repair order ${a.ro.publicId}`,
   });
   for (const item of a.items) {
-    const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", a.orgId);
+    const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems");
     await db.insert(customerSaleItems).values({
-      organizationId: a.orgId, publicId: linePublicId, createdAt: now,
+      publicId: linePublicId, createdAt: now,
       ...buildCreateSyncFields({ now }),
       customerSaleId: salePublicId,
-      productServiceId: item.productServicePublicId,
-      productServicePublicId: item.productServicePublicId,
+      productServiceId: item.productServiceId,
       quantity: Number(item.quantity ?? 0),
       unitPrice: Number(item.unitPrice ?? 0),
       discountAmount: Number(item.discountAmount ?? 0),
@@ -333,25 +327,22 @@ export async function insertRepairOrderSale(db: Db, a: {
       unitLabel: item.lineType === "labor" ? "hour" : "pcs",
     });
   }
-  await addSaleToCustomer(db, a.orgId, a.customerPublicId, Number(a.ro.totalAmount ?? 0), a.saleDate);
+  await addSaleToCustomer(db, a.customerPublicId, Number(a.ro.totalAmount ?? 0), a.saleDate);
   return salePublicId;
 }
 
-const mutation = (session: { organizationId: string; userId: null }, operationName: string, args: Record<string, any>) => ({
-  organizationId: session.organizationId,
+const mutation = (operationName: string, args: Record<string, any>) => ({
   operationName,
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
-  deviceId: args.deviceId,
-  actorUserId: session.userId,
-  policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" } as const,
+  versionPolicy: "optional" as const,
 });
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
 const listRepairOrders: RpcHandler = async ({ db, session, args }) => {
-  const orders = await db.select().from(repairOrders).where(eq(repairOrders.organizationId, session.organizationId));
+  const orders = await db.select().from(repairOrders);
   const filtered = orders
     .filter((o) => o.isActive !== false && o.deletedAt == null)
     .filter((o) => (args.status ? o.status === args.status : true))
@@ -360,31 +351,26 @@ const listRepairOrders: RpcHandler = async ({ db, session, args }) => {
 };
 
 const getRepairOrder: RpcHandler = async ({ db, session, args }) => {
-  const o = await getRO(db, session.organizationId, String(args.id));
+  const o = await getRO(db, String(args.id));
   if (!o || o.deletedAt != null || o.isActive === false) return null;
   return buildResponse(db, o);
 };
 
 const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId } = session;
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   const items = (Array.isArray(args.items) ? args.items : []).map((item: Record<string, unknown>) => ({ ...item }));
-  return runOrgMutation({ pool, ...mutation(session, "repairOrders.upsertRepairOrder", args) }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [
-      ...(requestedPublicId ? [{ table: "repair_orders", publicId: requestedPublicId }] : []),
-      { table: "vehicles", publicId: String(args.vehicleId) },
-    ]);
-    const vehicle = await getActive<typeof vehicles.$inferSelect>(tx, vehicles, orgId, String(args.vehicleId));
+  return runMutation({ pool, ...mutation("repairOrders.upsertRepairOrder", args) }, async ({ tx, expectedVersion }) => {
+    const vehicle = await getActive<typeof vehicles.$inferSelect>(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     let customer: Customer | null = null;
     if (args.customerId) {
-      customer = await getActive<Customer>(tx, customers, orgId, String(args.customerId));
+      customer = await getActive<Customer>(tx, customers, String(args.customerId));
       if (!customer) throw new HttpError(404, "Customer not found");
     }
-    const customerPublicId = customer?.publicId ?? vehicle.customerPublicId ?? null;
-    customer ??= customerPublicId ? await getActive<Customer>(tx, customers, orgId, customerPublicId) : null;
+    const customerPublicId = customer?.publicId ?? vehicle.customerId ?? null;
+    customer ??= customerPublicId ? await getActive<Customer>(tx, customers, customerPublicId) : null;
 
-    const existing = requestedPublicId ? await getRO(tx, orgId, requestedPublicId) : null;
+    const existing = requestedPublicId ? await getRO(tx, requestedPublicId) : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Repair order was deleted");
     if (existing?.status === "invoiced") throw new HttpError(409, "Invoiced repair orders cannot be edited");
     // Completing and invoicing are their own actions: an edit only makes a plain status change.
@@ -392,11 +378,10 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
     const now = Date.now();
     const providedLocationId =
       args.locationId != null && String(args.locationId).trim() !== ""
-        ? await requireLocation(tx, orgId, args.locationId)
+        ? await requireLocation(tx, args.locationId)
         : undefined;
     const header = {
       vehicleId: vehicle.publicId,
-      vehiclePublicId: vehicle.publicId,
       customerId: customerPublicId,
       customerPublicId,
       status: String(args.status ?? existing?.status ?? "draft"),
@@ -412,24 +397,23 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
       isActive: true as const,
     };
     const before = existing && (await withItems(tx, existing));
-    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, repairOrders, "repairOrders", orgId);
+    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, repairOrders, "repairOrders");
     let ro: RepairOrder;
     if (existing) {
       ro = await updateHeader(tx, existing, expectedVersion, {
         ...header,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-        ...(args.syncId ? { syncId: args.syncId } : {}),
-      });
+        });
     } else {
       await tx.insert(repairOrders).values({
-        organizationId: orgId, publicId, createdAt: now, currency: await readBusinessCurrency(tx, orgId),
+publicId, createdAt: now, currency: await readBusinessCurrency(tx),
         // A new order is worked on where its vehicle is, unless told otherwise.
-        locationId: providedLocationId ?? vehicle.locationId ?? (await resolveRequiredLocation(tx, orgId, undefined)),
-        ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header,
+        locationId: providedLocationId ?? vehicle.locationId ?? (await resolveRequiredLocation(tx, undefined)),
+        ...buildCreateSyncFields({ now }), ...header,
       });
-      ro = (await getRO(tx, orgId, publicId))!;
+      ro = (await getRO(tx, publicId))!;
     }
-    await replaceLineItems(tx, { organizationId: orgId, roPublicId: publicId, items, now, customer, discountAmount: Number(args.discountAmount ?? 0) });
+    await replaceLineItems(tx, { roPublicId: publicId, items, now, customer, discountAmount: Number(args.discountAmount ?? 0) });
     const savedRo = await recalculateTotals(tx, ro, Number(args.discountAmount ?? 0), now);
     if (!existing) {
       await openCheckInFor(tx, session, {
@@ -448,29 +432,27 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
     const result = await buildResponse(tx, savedRo);
     return {
       result,
-      entityKinds: ["repairOrders", "repairOrderItems", ...(existing ? [] : ["vehicleCheckIns"])],
-      touchedSyncIds: [String(result.syncId ?? publicId)],
     };
   });
 };
 
 const deleteRepairOrder: RpcHandler = async ({ pool, session, args }) =>
-  runOrgMutation({ pool, ...mutation(session, "repairOrders.deleteRepairOrder", args) }, async ({ tx, expectedVersion }) => {
-    const existing = await getRO(tx, session.organizationId, String(args.id));
+  runMutation({ pool, ...mutation("repairOrders.deleteRepairOrder", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getRO(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Repair order not found");
     const result = { success: true };
     if (existing.deletedAt != null || existing.isActive === false) {
-      return { result, entityKinds: ["repairOrders"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result};
     }
     if (existing.status === "invoiced") throw new HttpError(409, "Invoiced repair orders cannot be deleted");
     await updateHeader(tx, existing, expectedVersion, { isActive: false, deletedAt: Date.now() });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "repair_order", before: existing, after: null });
-    return { result, entityKinds: ["repairOrders"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+    return { result};
   });
 
 const updateRepairOrderStatus: RpcHandler = async ({ pool, session, args }) =>
-  runOrgMutation({ pool, ...mutation(session, "repairOrders.updateRepairOrderStatus", args) }, async ({ tx, expectedVersion }) => {
-    const existing = await getRO(tx, session.organizationId, String(args.id));
+  runMutation({ pool, ...mutation("repairOrders.updateRepairOrderStatus", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getRO(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Repair order not found");
     const status = String(args.status);
     assertStatusChange(REPAIR_ORDER_MACHINE, existing.status, status, "repair order");
@@ -480,54 +462,53 @@ const updateRepairOrderStatus: RpcHandler = async ({ pool, session, args }) =>
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: updated });
     }
     const result = await buildResponse(tx, updated);
-    return { result, entityKinds: ["repairOrders"], touchedSyncIds: [String(updated.syncId ?? updated.publicId)] };
+    return { result};
   });
 
 const completeRepairOrder: RpcHandler = async ({ session, args, pool }) => {
   const kinds = ["repairOrders", "repairOrderItems", "inventoryItems", "inventoryStockMovements", "vehicleCheckIns"];
-  return runOrgMutation({ pool, ...mutation(session, "repairOrders.completeRepairOrder", args) }, async ({ tx, expectedVersion }) => {
-    const existing = await getRO(tx, session.organizationId, String(args.id));
+  return runMutation({ pool, ...mutation("repairOrders.completeRepairOrder", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getRO(tx, String(args.id));
     if (!existing || existing.deletedAt != null || existing.isActive === false) {
       throw new HttpError(404, "Repair order not found");
     }
     if (existing.status === "invoiced" || existing.status === "completed") {
-      return { result: await buildResponse(tx, existing), entityKinds: kinds, touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result: await buildResponse(tx, existing)};
     }
-    await consumePartStock(tx, { organizationId: session.organizationId, ro: existing, now: Date.now(), stockMovements: args.stockMovements });
+    await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
     const completed = await updateHeader(tx, existing, expectedVersion, { status: "completed", closedAt: businessToday(session) });
     await closeCheckInFor(tx, session, { relatedEntityType: "repair_order", relatedPublicId: existing.publicId });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
-    return { result: await buildResponse(tx, completed), entityKinds: kinds, touchedSyncIds: [String(completed.syncId ?? completed.publicId)] };
+    return { result: await buildResponse(tx, completed)};
   });
 };
 
 const invoiceRepairOrder: RpcHandler = async ({ session, args, pool }) => {
-  const orgId = session.organizationId;
   const kinds = ["repairOrders", "repairOrderItems", "customerSales", "customerSaleItems", "inventoryItems", "inventoryStockMovements"];
-  return runOrgMutation({ pool, ...mutation(session, "repairOrders.invoiceRepairOrder", args) }, async ({ tx, expectedVersion }) => {
-    const existing = await getRO(tx, orgId, String(args.id));
+  return runMutation({ pool, ...mutation("repairOrders.invoiceRepairOrder", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getRO(tx, String(args.id));
     if (!existing || existing.deletedAt != null || existing.isActive === false) throw new HttpError(404, "Repair order not found");
     if (existing.status === "invoiced" && existing.customerSaleId) {
-      return { result: await buildResponse(tx, existing), entityKinds: kinds, touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result: await buildResponse(tx, existing)};
     }
-    if (!existing.customerPublicId) throw new HttpError(409, "Repair order must have a customer to invoice");
-    const customer = await getActive<typeof customers.$inferSelect>(tx, customers, orgId, existing.customerPublicId);
+    if (!existing.customerId) throw new HttpError(409, "Repair order must have a customer to invoice");
+    const customer = await getActive<typeof customers.$inferSelect>(tx, customers, existing.customerId);
     if (!customer) throw new HttpError(404, "Customer not found");
     const saleDate = toOptionalString(args.saleDate) ?? businessToday(session);
     // Completing took the parts already; an order invoiced straight away takes them now.
     if (existing.status !== "completed") {
-      await consumePartStock(tx, { organizationId: orgId, ro: existing, now: Date.now() });
+      await consumePartStock(tx, { ro: existing, now: Date.now() });
     }
     const salePublicId = await insertRepairOrderSale(tx, {
-      orgId, ro: existing, customerPublicId: customer.publicId, saleDate, paymentMethod: String(args.paymentMethod),
-      items: await listLineItems(tx, orgId, existing.publicId),
+      ro: existing, customerPublicId: customer.publicId, saleDate, paymentMethod: String(args.paymentMethod),
+      items: await listLineItems(tx, existing.publicId),
     });
     const invoiced = await updateHeader(tx, existing, expectedVersion, {
       status: "invoiced", closedAt: existing.closedAt ?? saleDate,
-      customerSaleId: salePublicId, customerSalePublicId: salePublicId,
+      customerSaleId: salePublicId, 
     });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: invoiced });
-    return { result: await buildResponse(tx, invoiced), entityKinds: kinds, touchedSyncIds: [String(existing.syncId ?? existing.publicId), salePublicId] };
+    return { result: await buildResponse(tx, invoiced)};
   });
 };
 

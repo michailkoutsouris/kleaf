@@ -26,7 +26,7 @@ async function expensesFile() {
 const saveExpense = (service: LocalService, fields: Record<string, unknown>, source = "desktop") =>
   mutate(service, "purchaseOrders.upsertPurchaseOrder", { status: "draft", shippingCost: 0, discountAmount: 0, items: [], ...fields }, source);
 
-const expensesTab = async (service: LocalService) => (await call(service, "pageData.getCorePageData")) as {
+const expensesTab = async (service: LocalService) => (await call(service, "pageData.getExpensesPageData")) as {
   suppliers: Array<{ id: string; name: string }>;
   bills: Array<Record<string, unknown>>;
 };
@@ -84,12 +84,7 @@ describe("expenses", () => {
     const expense = await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 50, notes: "Water" });
     await saveExpense(service, { id: expense.id, supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 55, notes: "Water" });
     await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: expense.id, paymentStatus: "paid", paidAmount: 55 });
-    await mutate(service, "purchaseOrders.upsertCoreSupplierOrder", {
-      supplierId: supplier.id,
-      date: "2026-11-04",
-      amount: 30,
-      status: "unpaid",
-    });
+    await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-04", subtotal: 30, notes: "Parts", paymentStatus: "unpaid" });
     const recurring = await mutate(service, "recurringExpenses.upsertRecurringExpense", {
       name: "Internet",
       amount: 40,

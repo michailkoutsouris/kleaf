@@ -10,7 +10,7 @@ import { RpcError } from "../lib/rpc-error";
 import type { LocalSession } from "../routes/types";
 import { HttpError } from "../session";
 import type { LocalDb, LocalPool } from "./database";
-import { runOrgMutation } from "./mutations";
+import { runMutation } from "./mutations";
 import { activityLog } from "./schema";
 
 export type ImportRowError = { row: number; field: string | null; message: string };
@@ -93,29 +93,23 @@ export async function runImport<T>(
   {
     operationName,
     entityType,
-    entityKinds,
     check,
     write,
   }: {
     operationName: string;
     /** The History entry type that stands for the whole import, e.g. "supplier_import". */
     entityType: string;
-    entityKinds: string[];
     check: (tx: LocalDb) => Promise<CheckedRows<T>>;
     write: (tx: LocalDb, record: T) => Promise<string>;
   },
 ) {
-  const { organizationId, userId } = session;
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId,
       operationName,
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: { isolation: "serializable", versionPolicy: "not-applicable", externalEffects: "none" },
+      versionPolicy: "not-applicable",
     },
     async ({ tx }) => {
       const { records, errors } = await check(tx);
@@ -143,7 +137,6 @@ export async function runImport<T>(
         }
       }
       await tx.insert(activityLog).values({
-        organizationId,
         createdAt: Date.now(),
         changeSource: session.changeSource,
         action: "create",
@@ -152,7 +145,7 @@ export async function runImport<T>(
         after: { imported: publicIds.length, public_ids: publicIds },
         clientMutationId: String(args.clientMutationId),
       });
-      return { result: { imported: publicIds.length, publicIds }, entityKinds, touchedSyncIds: publicIds };
+      return { result: { imported: publicIds.length, publicIds } };
     },
   );
 }

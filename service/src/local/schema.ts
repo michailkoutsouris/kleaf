@@ -57,17 +57,9 @@ const timestamps = () => ({
   updatedAt: integer(),
 });
 
-const orgTimestamps = () => ({
-  organizationId: text().notNull(),
-  ...timestamps(),
-});
-
 const syncState = () => ({
-  syncId: text(),
   version: integer().notNull().default(1),
-  updatedByUserId: text(),
   deletedAt: integer(),
-  deletedByUserId: text(),
 });
 
 const bool = () => integer({ mode: "boolean" });
@@ -83,7 +75,7 @@ export const priceLists = sqliteTable(
   "price_lists",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // PLS-XXXXXXXX
     ...syncState(),
     name: text().notNull(),
@@ -92,11 +84,9 @@ export const priceLists = sqliteTable(
     pricesIncludeTax: bool().notNull().default(true),
     notes: text(),
     isActive: bool(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("price_lists_org").on(t.organizationId),
-    uniqueIndex("price_lists_public").on(t.organizationId, t.publicId),
+    uniqueIndex("price_lists_public").on(t.publicId),
   ],
 );
 
@@ -106,7 +96,7 @@ export const customers = sqliteTable(
   "customers",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     customerType: text(),
@@ -135,17 +125,15 @@ export const customers = sqliteTable(
     priceListId: text(), // PLS- publicId (FK-by-publicId)
     creditLimit: money(),
     taxGroupId: text(), // a tax group id from settings; overrides the items' groups (e.g. exempt)
-    createdByUserId: text(),
   },
   (t) => [
-    index("customers_org").on(t.organizationId),
-    uniqueIndex("customers_public").on(t.organizationId, t.publicId),
-    index("customers_full_name").on(t.organizationId, t.fullName),
-    index("customers_email").on(t.organizationId, t.email),
+    uniqueIndex("customers_public").on(t.publicId),
+    index("customers_full_name").on(t.fullName),
+    index("customers_email").on(t.email),
     foreignKey({
       name: "customers_price_list_fk",
-      columns: [t.organizationId, t.priceListId],
-      foreignColumns: [priceLists.organizationId, priceLists.publicId],
+      columns: [t.priceListId],
+      foreignColumns: [priceLists.publicId],
     }),
   ],
 );
@@ -159,11 +147,10 @@ export const customerSales = sqliteTable(
   "customer_sales",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     customerId: text(),
-    customerPublicId: text(),
     saleDate: text(),
     amount: money(),
     paymentMethod: text(),
@@ -174,8 +161,7 @@ export const customerSales = sqliteTable(
     currency: text(),
   },
   (t) => [
-    index("cust_sales_org").on(t.organizationId),
-    uniqueIndex("cust_sales_public").on(t.organizationId, t.publicId),
+    uniqueIndex("cust_sales_public").on(t.publicId),
     index("cust_sales_customer").on(t.customerId),
   ],
 );
@@ -191,7 +177,7 @@ export const locations = sqliteTable(
   "locations",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // LOC-XXXXXXXX
     ...syncState(),
     name: text().notNull(),
@@ -209,20 +195,19 @@ export const locations = sqliteTable(
     isActive: bool(),
   },
   (t) => [
-    index("locations_org").on(t.organizationId),
-    uniqueIndex("locations_public").on(t.organizationId, t.publicId),
-    index("locations_name").on(t.organizationId, t.name),
+    uniqueIndex("locations_public").on(t.publicId),
+    index("locations_name").on(t.name),
   ],
 );
 
 export type Location = typeof locations.$inferSelect;
 
-/** A record's `location_id` refers to a location of its organization by LOC- publicId. */
-const locationReference = (name: string, t: { organizationId: SQLiteColumn; locationId: SQLiteColumn }) =>
+/** A record's `location_id` refers to a location by LOC- publicId. */
+const locationReference = (name: string, t: { locationId: SQLiteColumn }) =>
   foreignKey({
     name,
-    columns: [t.organizationId, t.locationId],
-    foreignColumns: [locations.organizationId, locations.publicId],
+    columns: [t.locationId],
+    foreignColumns: [locations.publicId],
   });
 
 // Vehicles, repair orders, appointments, rental agreements and vehicle sales
@@ -232,12 +217,11 @@ export const vehicles = sqliteTable(
   "vehicles",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     ownership: text().notNull(),
     customerId: text(),
-    customerPublicId: text(),
     vin: text(),
     licensePlate: text(),
     locationId: text(), // LOC- publicId; mandatory on create
@@ -262,15 +246,13 @@ export const vehicles = sqliteTable(
     notes: text(),
     photoKeys: text({ mode: "json" }).$type<string[]>(),
     isActive: bool(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("vehicles_org").on(t.organizationId),
-    uniqueIndex("vehicles_public").on(t.organizationId, t.publicId),
+    uniqueIndex("vehicles_public").on(t.publicId),
     index("vehicles_customer").on(t.customerId),
-    index("vehicles_vin").on(t.organizationId, t.vin),
-    index("vehicles_plate").on(t.organizationId, t.licensePlate),
-    index("vehicles_ownership").on(t.organizationId, t.ownership),
+    index("vehicles_vin").on(t.vin),
+    index("vehicles_plate").on(t.licensePlate),
+    index("vehicles_ownership").on(t.ownership),
     locationReference("vehicles_location_fk", t),
   ],
 );
@@ -279,13 +261,11 @@ export const repairOrders = sqliteTable(
   "repair_orders",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     vehicleId: text().notNull(),
-    vehiclePublicId: text(),
     customerId: text(),
-    customerPublicId: text(),
     status: text().notNull(),
     locationId: text(), // LOC- publicId; mandatory on create
     openedAt: text(),
@@ -297,7 +277,6 @@ export const repairOrders = sqliteTable(
     technicianUserId: text(),
     technicianName: text(),
     customerSaleId: text(),
-    customerSalePublicId: text(),
     subtotalAmount: money(),
     discountAmount: money(),
     vatAmount: money(),
@@ -306,16 +285,14 @@ export const repairOrders = sqliteTable(
     isWarrantyWork: bool(),
     notes: text(),
     isActive: bool(),
-    createdByUserId: text(),
     // The business currency when the record was made (ISO 4217): a later change never relabels it.
     currency: text(),
   },
   (t) => [
-    index("ro_org").on(t.organizationId),
-    uniqueIndex("ro_public").on(t.organizationId, t.publicId),
+    uniqueIndex("ro_public").on(t.publicId),
     index("ro_vehicle").on(t.vehicleId),
     index("ro_customer").on(t.customerId),
-    index("ro_status").on(t.organizationId, t.status),
+    index("ro_status").on(t.status),
     locationReference("ro_location_fk", t),
   ],
 );
@@ -324,15 +301,13 @@ export const repairOrderItems = sqliteTable(
   "repair_order_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // ROI-XXXXXXXX
     ...syncState(),
     repairOrderId: text().notNull(), // ROR- publicId
     lineType: text().notNull(), // labor | part | misc
     productServiceId: text(),
-    productServicePublicId: text(),
     inventoryItemId: text(),
-    inventoryItemPublicId: text(),
     description: text(),
     quantity: quantity().notNull(),
     unitPrice: money().notNull(),
@@ -347,8 +322,7 @@ export const repairOrderItems = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("roi_org").on(t.organizationId),
-    uniqueIndex("roi_public").on(t.organizationId, t.publicId),
+    uniqueIndex("roi_public").on(t.publicId),
     index("roi_ro").on(t.repairOrderId),
     index("roi_item").on(t.inventoryItemId),
     index("roi_ps").on(t.productServiceId),
@@ -366,7 +340,7 @@ export const vehicleCheckIns = sqliteTable(
   "vehicle_check_ins",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // VCI-XXXXXXXX
     ...syncState(),
     vehiclePlate: text().notNull(),
@@ -381,10 +355,9 @@ export const vehicleCheckIns = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("vehicle_check_ins_org").on(t.organizationId),
-    uniqueIndex("vehicle_check_ins_public").on(t.organizationId, t.publicId),
-    index("vehicle_check_ins_plate").on(t.organizationId, t.vehiclePlate),
-    index("vehicle_check_ins_related").on(t.organizationId, t.relatedEntityType, t.relatedPublicId),
+    uniqueIndex("vehicle_check_ins_public").on(t.publicId),
+    index("vehicle_check_ins_plate").on(t.vehiclePlate),
+    index("vehicle_check_ins_related").on(t.relatedEntityType, t.relatedPublicId),
   ],
 );
 
@@ -392,13 +365,11 @@ export const serviceAppointments = sqliteTable(
   "service_appointments",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     vehicleId: text(),
-    vehiclePublicId: text(),
     customerId: text(),
-    customerPublicId: text(),
     customerName: text(),
     customerPhone: text(),
     customerEmail: text(),
@@ -419,18 +390,15 @@ export const serviceAppointments = sqliteTable(
     appointmentType: text().notNull(),
     notes: text(),
     repairOrderId: text(),
-    repairOrderPublicId: text(),
     isActive: bool(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("appt_org").on(t.organizationId),
-    uniqueIndex("appt_public").on(t.organizationId, t.publicId),
+    uniqueIndex("appt_public").on(t.publicId),
     index("appt_vehicle").on(t.vehicleId),
-    index("appt_personnel").on(t.organizationId, t.personnelPublicId),
-    index("appt_service").on(t.organizationId, t.servicePublicId),
-    index("appt_start").on(t.organizationId, t.scheduledStart),
-    index("appt_status").on(t.organizationId, t.status),
+    index("appt_personnel").on(t.personnelPublicId),
+    index("appt_service").on(t.servicePublicId),
+    index("appt_start").on(t.scheduledStart),
+    index("appt_status").on(t.status),
     locationReference("appt_location_fk", t),
   ],
 );
@@ -439,13 +407,11 @@ export const rentalAgreements = sqliteTable(
   "rental_agreements",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     vehicleId: text().notNull(),
-    vehiclePublicId: text(),
     customerId: text(),
-    customerPublicId: text(),
     pickupAt: text().notNull(),
     expectedReturnAt: text().notNull(),
     actualReturnAt: text(),
@@ -464,19 +430,16 @@ export const rentalAgreements = sqliteTable(
     returnLocation: text(),
     damageNotes: text(),
     customerSaleId: text(),
-    customerSalePublicId: text(),
     notes: text(),
     isActive: bool(),
-    createdByUserId: text(),
     // The business currency when the record was made (ISO 4217): a later change never relabels it.
     currency: text(),
   },
   (t) => [
-    index("rental_org").on(t.organizationId),
-    uniqueIndex("rental_public").on(t.organizationId, t.publicId),
+    uniqueIndex("rental_public").on(t.publicId),
     index("rental_vehicle").on(t.vehicleId),
     index("rental_customer").on(t.customerId),
-    index("rental_status").on(t.organizationId, t.agreementStatus),
+    index("rental_status").on(t.agreementStatus),
   ],
 );
 
@@ -484,11 +447,10 @@ export const vehicleSalesListings = sqliteTable(
   "vehicle_sales_listings",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     vehicleId: text().notNull(),
-    vehiclePublicId: text(),
     acquisitionCost: money(),
     acquisitionDate: text(),
     acquisitionSource: text(),
@@ -501,19 +463,15 @@ export const vehicleSalesListings = sqliteTable(
     soldPrice: money(), // in the business default's pricing basis, like a catalog price
     taxGroupId: text(), // the listing's own tax group; none means the buyer's, else the business default (its sale line keeps the taxes)
     soldToCustomerId: text(),
-    soldToCustomerPublicId: text(),
     customerSaleId: text(),
-    customerSalePublicId: text(),
     description: text(),
     featurePoints: text({ mode: "json" }).$type<string[]>(),
     isActive: bool(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("vsl_org").on(t.organizationId),
-    uniqueIndex("vsl_public").on(t.organizationId, t.publicId),
+    uniqueIndex("vsl_public").on(t.publicId),
     index("vsl_vehicle").on(t.vehicleId),
-    index("vsl_status").on(t.organizationId, t.listingStatus),
+    index("vsl_status").on(t.listingStatus),
   ],
 );
 
@@ -523,7 +481,7 @@ export const inventorySuppliers = sqliteTable(
   "inventory_suppliers",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     companyName: text().notNull(),
@@ -551,9 +509,8 @@ export const inventorySuppliers = sqliteTable(
     isActive: bool(),
   },
   (t) => [
-    index("inv_sup_org").on(t.organizationId),
-    uniqueIndex("inv_sup_public").on(t.organizationId, t.publicId),
-    index("inv_sup_company").on(t.organizationId, t.companyName),
+    uniqueIndex("inv_sup_public").on(t.publicId),
+    index("inv_sup_company").on(t.companyName),
   ],
 );
 
@@ -563,7 +520,7 @@ export const inventorySupplierContacts = sqliteTable(
   "inventory_supplier_contacts",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     supplierId: text().notNull(), // SUP- publicId (FK-by-publicId)
@@ -576,8 +533,7 @@ export const inventorySupplierContacts = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("inv_sup_contact_org").on(t.organizationId),
-    uniqueIndex("inv_sup_contact_public").on(t.organizationId, t.publicId),
+    uniqueIndex("inv_sup_contact_public").on(t.publicId),
     index("inv_sup_contact_supplier").on(t.supplierId),
   ],
 );
@@ -594,7 +550,6 @@ export const productServiceTemplates = sqliteTable(
   {
     id: pk(),
     publicId: text().notNull(), // TPL-XXXXXXXX
-    organizationId: text().notNull(),
     ...syncState(),
     categoryCode: text(), // optional classification code; never decides the item type
     categoryLabel: text(),
@@ -611,7 +566,6 @@ export const productServiceTemplates = sqliteTable(
   },
   (t) => [
     uniqueIndex("pst_public").on(t.publicId),
-    index("pst_org").on(t.organizationId),
     index("pst_category").on(t.categoryCode),
     index("pst_name").on(t.templateName),
   ],
@@ -622,10 +576,9 @@ export const productsServices = sqliteTable(
   "products_services",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // PSV-XXXXXXXX
     ...syncState(),
-    templateId: text(),
     templatePublicId: text().notNull(),
     customName: text().notNull(),
     defaultPrice: money(),
@@ -634,8 +587,6 @@ export const productsServices = sqliteTable(
     itemType: text(), // product | service | bundle, chosen by the owner
     unitLabel: text(), // a unit code ("pcs", "hour", …) the UI shows in its language
     locationId: text(), // LOC- publicId; mandatory on create
-    linkedInventoryItemId: text(),
-    linkedInventoryItemPublicId: text(),
     isMadeInHouse: bool(),
     isActive: bool(),
     isPotentialSale: bool(),
@@ -647,11 +598,8 @@ export const productsServices = sqliteTable(
     templateName: text(),
   },
   (t) => [
-    index("ps_org").on(t.organizationId),
-    uniqueIndex("ps_public").on(t.organizationId, t.publicId),
-    index("ps_template").on(t.templateId),
-    index("ps_template_public").on(t.organizationId, t.templatePublicId),
-    index("ps_linked_item").on(t.linkedInventoryItemId),
+    uniqueIndex("ps_public").on(t.publicId),
+    index("ps_template").on(t.templatePublicId),
     locationReference("ps_location_fk", t),
   ],
 );
@@ -661,7 +609,7 @@ export const priceListItems = sqliteTable(
   "price_list_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // PLI-XXXXXXXX
     ...syncState(),
     priceListPublicId: text().notNull(), // PLS-
@@ -670,19 +618,18 @@ export const priceListItems = sqliteTable(
     unitPrice: money().notNull(),
   },
   (t) => [
-    index("pli_org").on(t.organizationId),
-    uniqueIndex("pli_public").on(t.organizationId, t.publicId),
+    uniqueIndex("pli_public").on(t.publicId),
     index("pli_list").on(t.priceListPublicId),
     index("pli_list_item").on(t.priceListPublicId, t.catalogItemPublicId),
     foreignKey({
       name: "pli_price_list_fk",
-      columns: [t.organizationId, t.priceListPublicId],
-      foreignColumns: [priceLists.organizationId, priceLists.publicId],
+      columns: [t.priceListPublicId],
+      foreignColumns: [priceLists.publicId],
     }),
     foreignKey({
       name: "pli_catalog_item_fk",
-      columns: [t.organizationId, t.catalogItemPublicId],
-      foreignColumns: [productsServices.organizationId, productsServices.publicId],
+      columns: [t.catalogItemPublicId],
+      foreignColumns: [productsServices.publicId],
     }),
   ],
 );
@@ -694,7 +641,7 @@ export const productInventoryComponents = sqliteTable(
   "product_inventory_components",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     productServiceId: text().notNull(),
@@ -706,8 +653,7 @@ export const productInventoryComponents = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("pic_org").on(t.organizationId),
-    uniqueIndex("pic_public").on(t.organizationId, t.publicId),
+    uniqueIndex("pic_public").on(t.publicId),
     index("pic_ps").on(t.productServiceId),
     index("pic_item").on(t.inventoryItemId),
   ],
@@ -717,7 +663,7 @@ export const productServiceSuppliers = sqliteTable(
   "product_service_suppliers",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     productServiceId: text().notNull(),
@@ -730,8 +676,7 @@ export const productServiceSuppliers = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("pss_org").on(t.organizationId),
-    uniqueIndex("pss_public").on(t.organizationId, t.publicId),
+    uniqueIndex("pss_public").on(t.publicId),
     index("pss_ps").on(t.productServiceId),
     index("pss_supplier").on(t.supplierId),
   ],
@@ -741,7 +686,7 @@ export const productServiceBundleComponents = sqliteTable(
   "product_service_bundle_components",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     parentProductServiceId: text().notNull(),
@@ -750,8 +695,7 @@ export const productServiceBundleComponents = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("psbc_org").on(t.organizationId),
-    uniqueIndex("psbc_public").on(t.organizationId, t.publicId),
+    uniqueIndex("psbc_public").on(t.publicId),
     index("psbc_parent").on(t.parentProductServiceId),
     index("psbc_child").on(t.childProductServiceId),
   ],
@@ -763,7 +707,7 @@ export const inventoryCategories = sqliteTable(
   "inventory_categories",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // CTG-XXXXXXXX
     ...syncState(),
     name: text().notNull(),
@@ -774,9 +718,8 @@ export const inventoryCategories = sqliteTable(
     isActive: bool(),
   },
   (t) => [
-    index("inv_cat_org").on(t.organizationId),
-    uniqueIndex("inv_cat_public").on(t.organizationId, t.publicId),
-    index("inv_cat_name").on(t.organizationId, t.name),
+    uniqueIndex("inv_cat_public").on(t.publicId),
+    index("inv_cat_name").on(t.name),
   ],
 );
 
@@ -784,7 +727,7 @@ export const inventoryItems = sqliteTable(
   "inventory_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     sku: text().notNull(),
@@ -816,9 +759,8 @@ export const inventoryItems = sqliteTable(
     taxGroupId: text(),
   },
   (t) => [
-    index("inv_items_org").on(t.organizationId),
-    uniqueIndex("inv_items_public").on(t.organizationId, t.publicId),
-    index("inv_items_sku").on(t.organizationId, t.sku),
+    uniqueIndex("inv_items_public").on(t.publicId),
+    index("inv_items_sku").on(t.sku),
     index("inv_items_category").on(t.categoryId),
     locationReference("inv_items_location_fk", t),
   ],
@@ -830,7 +772,7 @@ export const inventoryItemSuppliers = sqliteTable(
   "inventory_item_suppliers",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     ...syncState(),
     publicId: text().notNull(), // IAS-XXXXXXXX
     inventoryItemId: text().notNull(), // ITM- publicId
@@ -842,8 +784,7 @@ export const inventoryItemSuppliers = sqliteTable(
     isPrimary: bool(),
   },
   (t) => [
-    index("inv_item_sup_org").on(t.organizationId),
-    uniqueIndex("inv_item_sup_public").on(t.organizationId, t.publicId),
+    uniqueIndex("inv_item_sup_public").on(t.publicId),
     index("inv_item_sup_item").on(t.inventoryItemId),
     index("inv_item_sup_supplier").on(t.supplierId),
   ],
@@ -853,7 +794,7 @@ export const inventoryStockMovements = sqliteTable(
   "inventory_stock_movements",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // MOV-XXXXXXXX
     ...syncState(),
     inventoryItemId: text().notNull(), // ITM- publicId
@@ -873,13 +814,11 @@ export const inventoryStockMovements = sqliteTable(
       lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
     }>(),
     notes: text(),
-    performedByUserId: text(),
   },
   (t) => [
-    index("inv_mov_org").on(t.organizationId),
-    uniqueIndex("inv_mov_public").on(t.organizationId, t.publicId),
+    uniqueIndex("inv_mov_public").on(t.publicId),
     index("inv_mov_item").on(t.inventoryItemId),
-    index("inv_mov_type").on(t.organizationId, t.movementType),
+    index("inv_mov_type").on(t.movementType),
   ],
 );
 
@@ -890,12 +829,11 @@ export const customerSaleItems = sqliteTable(
   "customer_sale_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // SLI-XXXXXXXX
     ...syncState(),
     customerSaleId: text().notNull(), // SAL- publicId
     productServiceId: text(),
-    productServicePublicId: text(),
     templatePublicId: text(),
     quantity: quantity(),
     unitPrice: money(),
@@ -913,19 +851,18 @@ export const customerSaleItems = sqliteTable(
     categoryLabel: text(),
   },
   (t) => [
-    index("csi_org").on(t.organizationId),
-    uniqueIndex("csi_public").on(t.organizationId, t.publicId),
+    uniqueIndex("csi_public").on(t.publicId),
     index("csi_sale").on(t.customerSaleId),
     index("csi_ps").on(t.productServiceId),
     foreignKey({
       name: "csi_sale_fk",
-      columns: [t.organizationId, t.customerSaleId],
-      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+      columns: [t.customerSaleId],
+      foreignColumns: [customerSales.publicId],
     }),
     foreignKey({
       name: "csi_product_service_fk",
-      columns: [t.organizationId, t.productServicePublicId],
-      foreignColumns: [productsServices.organizationId, productsServices.publicId],
+      columns: [t.productServiceId],
+      foreignColumns: [productsServices.publicId],
     }),
   ],
 );
@@ -935,7 +872,7 @@ export const customerSaleItemStockImpacts = sqliteTable(
   "customer_sale_item_stock_impacts",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // SSI-XXXXXXXX
     ...syncState(),
     customerSaleId: text().notNull(), // SAL- publicId
@@ -944,7 +881,6 @@ export const customerSaleItemStockImpacts = sqliteTable(
     quantityConsumed: quantity().notNull(),
     impactSource: text().notNull(), // linked_inventory | made_in_house_component | bundle_child
     sourceProductServiceId: text(),
-    sourceProductServicePublicId: text(),
     stockMovementId: text(),
     stockReversalMovementId: text(),
     // The serials or lots this impact took of a tracked item, so giving the
@@ -956,20 +892,19 @@ export const customerSaleItemStockImpacts = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("csisi_org").on(t.organizationId),
-    uniqueIndex("csisi_public").on(t.organizationId, t.publicId),
+    uniqueIndex("csisi_public").on(t.publicId),
     index("csisi_sale").on(t.customerSaleId),
     index("csisi_sale_item").on(t.customerSaleItemId),
     index("csisi_item").on(t.inventoryItemId),
     foreignKey({
       name: "csisi_sale_fk",
-      columns: [t.organizationId, t.customerSaleId],
-      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+      columns: [t.customerSaleId],
+      foreignColumns: [customerSales.publicId],
     }),
     foreignKey({
       name: "csisi_inventory_item_fk",
-      columns: [t.organizationId, t.inventoryItemId],
-      foreignColumns: [inventoryItems.organizationId, inventoryItems.publicId],
+      columns: [t.inventoryItemId],
+      foreignColumns: [inventoryItems.publicId],
     }),
   ],
 );
@@ -989,7 +924,7 @@ export const quotes = sqliteTable(
   "quotes",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     customerPublicId: text(),
@@ -1008,26 +943,24 @@ export const quotes = sqliteTable(
     documentNumber: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }),
-    createdByUserId: text(),
     // The language the quote is written in (src/shared/document-wording.ts); null reads as Greek.
     language: text(),
   },
   (t) => [
-    index("quotes_org").on(t.organizationId),
-    uniqueIndex("quotes_public").on(t.organizationId, t.publicId),
+    uniqueIndex("quotes_public").on(t.publicId),
     uniqueIndex("quotes_series_number")
-      .on(t.organizationId, t.series, t.sequenceNumber)
+      .on(t.series, t.sequenceNumber)
       .where(sql`series is not null`),
-    index("quotes_customer").on(t.organizationId, t.customerPublicId),
+    index("quotes_customer").on(t.customerPublicId),
     foreignKey({
       name: "quotes_customer_fk",
-      columns: [t.organizationId, t.customerPublicId],
-      foreignColumns: [customers.organizationId, customers.publicId],
+      columns: [t.customerPublicId],
+      foreignColumns: [customers.publicId],
     }),
     foreignKey({
       name: "quotes_accepted_sale_fk",
-      columns: [t.organizationId, t.acceptedSalePublicId],
-      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+      columns: [t.acceptedSalePublicId],
+      foreignColumns: [customerSales.publicId],
     }),
   ],
 );
@@ -1036,7 +969,7 @@ export const quoteItems = sqliteTable(
   "quote_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // QUI-XXXXXXXX
     ...syncState(),
     quotePublicId: text().notNull(),
@@ -1054,18 +987,17 @@ export const quoteItems = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("quote_items_org").on(t.organizationId),
-    uniqueIndex("quote_items_public").on(t.organizationId, t.publicId),
-    index("quote_items_quote").on(t.organizationId, t.quotePublicId),
+    uniqueIndex("quote_items_public").on(t.publicId),
+    index("quote_items_quote").on(t.quotePublicId),
     foreignKey({
       name: "quote_items_quote_fk",
-      columns: [t.organizationId, t.quotePublicId],
-      foreignColumns: [quotes.organizationId, quotes.publicId],
+      columns: [t.quotePublicId],
+      foreignColumns: [quotes.publicId],
     }),
     foreignKey({
       name: "quote_items_catalog_item_fk",
-      columns: [t.organizationId, t.catalogItemPublicId],
-      foreignColumns: [productsServices.organizationId, productsServices.publicId],
+      columns: [t.catalogItemPublicId],
+      foreignColumns: [productsServices.publicId],
     }),
   ],
 );
@@ -1086,7 +1018,7 @@ export const invoices = sqliteTable(
   "invoices",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // INV-XXXXXXXX
     ...syncState(),
     sourceType: text().notNull(),
@@ -1096,14 +1028,12 @@ export const invoices = sqliteTable(
     sequenceNumber: integer(),
     documentNumber: text(),
     cancelledAt: integer(),
-    cancelledByUserId: text(),
     documentKind: text().notNull(),
     // The kind's tax-authority document-type code; never printed on the document.
     mydataDocType: text(),
     // Delivery notes: { vehiclePlate, loadingAddress, unloadingAddress, purpose, dispatchDate, dispatchTime, status, deliveredAt }.
     deliveryDetails: text({ mode: "json" }),
     relatedInvoicePublicId: text(), // credit notes: the credited INV- publicId
-    template: text().notNull(),
     language: text().notNull(),
     issueDate: text().notNull(),
     dueDate: text(),
@@ -1118,23 +1048,21 @@ export const invoices = sqliteTable(
     notes: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }),
-    createdByUserId: text(),
   },
   (t) => [
-    index("invoices_org").on(t.organizationId),
-    uniqueIndex("invoices_public").on(t.organizationId, t.publicId),
-    index("invoices_source").on(t.organizationId, t.sourceType, t.sourcePublicId),
+    uniqueIndex("invoices_public").on(t.publicId),
+    index("invoices_source").on(t.sourceType, t.sourcePublicId),
     uniqueIndex("invoices_source_live")
-      .on(t.organizationId, t.sourceType, t.sourcePublicId)
+      .on(t.sourceType, t.sourcePublicId)
       .where(sql`deleted_at is null`),
-    index("invoices_issue_date").on(t.organizationId, t.issueDate),
+    index("invoices_issue_date").on(t.issueDate),
     uniqueIndex("invoices_series_number")
-      .on(t.organizationId, t.series, t.sequenceNumber)
+      .on(t.series, t.sequenceNumber)
       .where(sql`series is not null`),
     foreignKey({
       name: "invoices_related_invoice_fk",
-      columns: [t.organizationId, t.relatedInvoicePublicId],
-      foreignColumns: [t.organizationId, t.publicId],
+      columns: [t.relatedInvoicePublicId],
+      foreignColumns: [t.publicId],
     }),
   ],
 );
@@ -1144,13 +1072,12 @@ export const invoiceSequences = sqliteTable(
   "invoice_sequences",
   {
     id: pk(),
-    organizationId: text().notNull(),
     series: text().notNull(),
     lastNumber: integer().notNull(),
     createdAt: integer().notNull(),
     updatedAt: integer(),
   },
-  (t) => [uniqueIndex("invoice_sequences_org_series").on(t.organizationId, t.series)],
+  (t) => [uniqueIndex("invoice_sequences_org_series").on(t.series)],
 );
 
 export type Invoice = typeof invoices.$inferSelect;
@@ -1168,7 +1095,7 @@ export const fiscalDocuments = sqliteTable(
   "fiscal_documents",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // FDC-XXXXXXXX
     ...syncState(),
     channel: text().notNull(), // authority_app | provider | fiscal_device
@@ -1178,19 +1105,18 @@ export const fiscalDocuments = sqliteTable(
     invoicePublicId: text(),
   },
   (t) => [
-    index("fiscal_documents_org").on(t.organizationId),
-    uniqueIndex("fiscal_documents_public").on(t.organizationId, t.publicId),
-    index("fiscal_documents_sale").on(t.organizationId, t.customerSalePublicId),
-    index("fiscal_documents_invoice").on(t.organizationId, t.invoicePublicId),
+    uniqueIndex("fiscal_documents_public").on(t.publicId),
+    index("fiscal_documents_sale").on(t.customerSalePublicId),
+    index("fiscal_documents_invoice").on(t.invoicePublicId),
     foreignKey({
       name: "fiscal_documents_sale_fk",
-      columns: [t.organizationId, t.customerSalePublicId],
-      foreignColumns: [customerSales.organizationId, customerSales.publicId],
+      columns: [t.customerSalePublicId],
+      foreignColumns: [customerSales.publicId],
     }),
     foreignKey({
       name: "fiscal_documents_invoice_fk",
-      columns: [t.organizationId, t.invoicePublicId],
-      foreignColumns: [invoices.organizationId, invoices.publicId],
+      columns: [t.invoicePublicId],
+      foreignColumns: [invoices.publicId],
     }),
   ],
 );
@@ -1204,7 +1130,7 @@ export const registerClosures = sqliteTable(
   "register_closures",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     ...syncState(),
     publicId: text().notNull(),
     date: text().notNull(),
@@ -1219,13 +1145,11 @@ export const registerClosures = sqliteTable(
     currency: text(),
   },
   (t) => [
-    index("reg_closures_org").on(t.organizationId),
-    uniqueIndex("reg_closures_public").on(t.organizationId, t.publicId),
-    index("reg_closures_sync").on(t.organizationId, t.syncId),
-    index("reg_closures_date").on(t.organizationId, t.date),
+    uniqueIndex("reg_closures_public").on(t.publicId),
+    index("reg_closures_date").on(t.date),
     // One live closure per location per day.
-    uniqueIndex("reg_closures_org_date_loc_live")
-      .on(t.organizationId, t.date, t.locationId)
+    uniqueIndex("reg_closures_date_loc_live")
+      .on(t.date, t.locationId)
       .where(sql`deleted_at is null`),
     locationReference("reg_closures_location_fk", t),
   ],
@@ -1246,7 +1170,7 @@ export const bookings = sqliteTable(
   "bookings",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     platform: text(),
@@ -1273,11 +1197,10 @@ export const bookings = sqliteTable(
     bookingDate: text(),
   },
   (t) => [
-    index("bookings_org").on(t.organizationId),
-    uniqueIndex("bookings_public").on(t.organizationId, t.publicId),
-    index("bookings_platform_booking").on(t.organizationId, t.platformBookingId),
-    index("bookings_confirmation").on(t.organizationId, t.platformConfirmationCode),
-    index("bookings_checkin").on(t.organizationId, t.checkInDate),
+    uniqueIndex("bookings_public").on(t.publicId),
+    index("bookings_platform_booking").on(t.platformBookingId),
+    index("bookings_confirmation").on(t.platformConfirmationCode),
+    index("bookings_checkin").on(t.checkInDate),
   ],
 );
 
@@ -1288,7 +1211,7 @@ export const inventorySerials = sqliteTable(
   "inventory_serials",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // SER-XXXXXXXX
     ...syncState(),
     inventoryItemId: text().notNull(), // ITM- publicId
@@ -1305,14 +1228,13 @@ export const inventorySerials = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("inv_serials_org").on(t.organizationId),
-    uniqueIndex("inv_serials_public").on(t.organizationId, t.publicId),
-    index("inv_serials_item").on(t.organizationId, t.inventoryItemId),
+    uniqueIndex("inv_serials_public").on(t.publicId),
+    index("inv_serials_item").on(t.inventoryItemId),
     // A serial number is unique per item while not deleted.
     uniqueIndex("inv_serials_number")
-      .on(t.organizationId, t.inventoryItemId, t.serialNumber)
+      .on(t.inventoryItemId, t.serialNumber)
       .where(sql`deleted_at is null`),
-    index("inv_serials_status").on(t.organizationId, t.status),
+    index("inv_serials_status").on(t.status),
   ],
 );
 
@@ -1323,7 +1245,7 @@ export const inventoryLots = sqliteTable(
   "inventory_lots",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // LTN-XXXXXXXX
     ...syncState(),
     inventoryItemId: text().notNull(), // ITM- publicId
@@ -1337,13 +1259,12 @@ export const inventoryLots = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("inv_lots_org").on(t.organizationId),
-    uniqueIndex("inv_lots_public").on(t.organizationId, t.publicId),
-    index("inv_lots_item").on(t.organizationId, t.inventoryItemId),
+    uniqueIndex("inv_lots_public").on(t.publicId),
+    index("inv_lots_item").on(t.inventoryItemId),
     uniqueIndex("inv_lots_number")
-      .on(t.organizationId, t.inventoryItemId, t.lotNumber)
+      .on(t.inventoryItemId, t.lotNumber)
       .where(sql`deleted_at is null`),
-    index("inv_lots_expiry").on(t.organizationId, t.expiryDate),
+    index("inv_lots_expiry").on(t.expiryDate),
   ],
 );
 
@@ -1354,7 +1275,7 @@ export const inventoryStockCounts = sqliteTable(
   "inventory_stock_counts",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     ...syncState(),
     publicId: text().notNull(),
     countNumber: text(),
@@ -1364,12 +1285,10 @@ export const inventoryStockCounts = sqliteTable(
     scheduledAt: integer(),
     completedAt: integer(),
     notes: text(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("inv_count_org").on(t.organizationId),
-    uniqueIndex("inv_count_public").on(t.organizationId, t.publicId),
-    index("inv_count_status").on(t.organizationId, t.status),
+    uniqueIndex("inv_count_public").on(t.publicId),
+    index("inv_count_status").on(t.status),
     locationReference("inv_count_location_fk", t),
   ],
 );
@@ -1378,7 +1297,7 @@ export const inventoryStockCountItems = sqliteTable(
   "inventory_stock_count_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     ...syncState(),
     publicId: text().notNull(),
     stockCountId: text().notNull(), // the count's public id
@@ -1390,8 +1309,7 @@ export const inventoryStockCountItems = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("inv_count_item_org").on(t.organizationId),
-    uniqueIndex("inv_count_item_public").on(t.organizationId, t.publicId),
+    uniqueIndex("inv_count_item_public").on(t.publicId),
     index("inv_count_item_count").on(t.stockCountId),
     index("inv_count_item_item").on(t.inventoryItemId),
   ],
@@ -1404,7 +1322,7 @@ export const purchaseOrders = sqliteTable(
   "purchase_orders",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // POR-XXXXXXXX
     ...syncState(),
     supplierId: text().notNull(), // SUP- publicId
@@ -1426,13 +1344,10 @@ export const purchaseOrders = sqliteTable(
     currency: text(),
     totalAmount: money(),
     paidAmount: money(),
-    createdByUserId: text(),
-    approvedByUserId: text(),
     approvedAt: integer(),
   },
   (t) => [
-    index("po_org").on(t.organizationId),
-    uniqueIndex("po_public").on(t.organizationId, t.publicId),
+    uniqueIndex("po_public").on(t.publicId),
     index("po_supplier").on(t.supplierId),
     locationReference("po_location_fk", t),
   ],
@@ -1442,7 +1357,7 @@ export const purchaseOrderItems = sqliteTable(
   "purchase_order_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // POI-XXXXXXXX
     ...syncState(),
     purchaseOrderId: text().notNull(), // POR- publicId
@@ -1463,8 +1378,7 @@ export const purchaseOrderItems = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("poi_org").on(t.organizationId),
-    uniqueIndex("poi_public").on(t.organizationId, t.publicId),
+    uniqueIndex("poi_public").on(t.publicId),
     index("poi_po").on(t.purchaseOrderId),
     index("poi_item").on(t.inventoryItemId),
   ],
@@ -1474,7 +1388,7 @@ export const purchaseOrderReceipts = sqliteTable(
   "purchase_order_receipts",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     purchaseOrderId: text().notNull(), // POR- publicId
@@ -1482,11 +1396,9 @@ export const purchaseOrderReceipts = sqliteTable(
     receivedAt: integer(),
     receiptDate: text(),
     notes: text(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("por_org").on(t.organizationId),
-    uniqueIndex("por_public").on(t.organizationId, t.publicId),
+    uniqueIndex("por_public").on(t.publicId),
     index("por_po").on(t.purchaseOrderId),
   ],
 );
@@ -1495,7 +1407,7 @@ export const purchaseOrderReceiptItems = sqliteTable(
   "purchase_order_receipt_items",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
     receiptId: text().notNull(), // receipt publicId
@@ -1506,8 +1418,7 @@ export const purchaseOrderReceiptItems = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("pori_org").on(t.organizationId),
-    uniqueIndex("pori_public").on(t.organizationId, t.publicId),
+    uniqueIndex("pori_public").on(t.publicId),
     index("pori_receipt").on(t.receiptId),
     index("pori_po_item").on(t.purchaseOrderItemId),
   ],
@@ -1524,7 +1435,7 @@ export const recurringExpenses = sqliteTable(
   "recurring_expenses",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // REX-XXXXXXXX
     ...syncState(),
     name: text().notNull(),
@@ -1536,9 +1447,8 @@ export const recurringExpenses = sqliteTable(
     notes: text(),
   },
   (t) => [
-    index("recurring_expenses_org").on(t.organizationId),
-    uniqueIndex("recurring_expenses_public").on(t.organizationId, t.publicId),
-    index("recurring_expenses_next_due").on(t.organizationId, t.nextDueDate),
+    uniqueIndex("recurring_expenses_public").on(t.publicId),
+    index("recurring_expenses_next_due").on(t.nextDueDate),
   ],
 );
 
@@ -1553,7 +1463,7 @@ export const personnel = sqliteTable(
   "personnel",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // PER-XXXXXXXX
     ...syncState(),
     firstName: text().notNull(),
@@ -1567,7 +1477,7 @@ export const personnel = sqliteTable(
     iscoCode: text(),
     iscoGroup: text(),
     department: text(),
-    workLocation: text(), // legacy free text; superseded by locationId
+    workLocation: text(), // free text the owner types, beside the required locationId
     locationId: text(), // LOC- publicId; mandatory on create
     employmentType: text().notNull(),
     employmentStatus: text().notNull(),
@@ -1593,14 +1503,12 @@ export const personnel = sqliteTable(
     emergencyContactPhone: text(),
     notes: text(),
     isActive: bool(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("personnel_org").on(t.organizationId),
-    uniqueIndex("personnel_public").on(t.organizationId, t.publicId),
-    index("personnel_full_name").on(t.organizationId, t.fullName),
-    index("personnel_status").on(t.organizationId, t.employmentStatus),
-    index("personnel_title").on(t.organizationId, t.officialTitleCode),
+    uniqueIndex("personnel_public").on(t.publicId),
+    index("personnel_full_name").on(t.fullName),
+    index("personnel_status").on(t.employmentStatus),
+    index("personnel_title").on(t.officialTitleCode),
     locationReference("personnel_location_fk", t),
   ],
 );
@@ -1612,7 +1520,7 @@ export const workShifts = sqliteTable(
   "work_shifts",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // WSH-XXXXXXXX
     ...syncState(),
     personnelPublicId: text().notNull(), // PER-
@@ -1622,13 +1530,11 @@ export const workShifts = sqliteTable(
     breakMinutes: integer(),
     hours: real().notNull(), // computed, 2dp
     notes: text(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("work_shifts_org").on(t.organizationId),
-    uniqueIndex("work_shifts_public").on(t.organizationId, t.publicId),
-    index("work_shifts_person").on(t.organizationId, t.personnelPublicId, t.date),
-    index("work_shifts_date").on(t.organizationId, t.date),
+    uniqueIndex("work_shifts_public").on(t.publicId),
+    index("work_shifts_person").on(t.personnelPublicId, t.date),
+    index("work_shifts_date").on(t.date),
   ],
 );
 
@@ -1641,7 +1547,7 @@ export const calendarEvents = sqliteTable(
   "calendar_events",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // CAL-XXXXXXXX
     ...syncState(),
     calendarId: text(),
@@ -1655,12 +1561,10 @@ export const calendarEvents = sqliteTable(
     notes: text(),
     recurrence: text({ mode: "json" }), // { frequency, interval, until?, count? }
     isActive: bool(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("cal_events_org").on(t.organizationId),
-    uniqueIndex("cal_events_public").on(t.organizationId, t.publicId),
-    index("cal_events_start").on(t.organizationId, t.startAt),
+    uniqueIndex("cal_events_public").on(t.publicId),
+    index("cal_events_start").on(t.startAt),
   ],
 );
 
@@ -1669,18 +1573,16 @@ export const calendarSources = sqliteTable(
   "calendar_sources",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // CLS-XXXXXXXX
     ...syncState(),
     title: text().notNull(),
     color: text().notNull(),
     defaultVisible: bool(),
     isActive: bool(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("cal_sources_org").on(t.organizationId),
-    uniqueIndex("cal_sources_public").on(t.organizationId, t.publicId),
+    uniqueIndex("cal_sources_public").on(t.publicId),
   ],
 );
 
@@ -1690,7 +1592,7 @@ export const leads = sqliteTable(
   "leads",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // LED-XXXXXXXX
     ...syncState(),
     title: text().notNull(),
@@ -1708,17 +1610,15 @@ export const leads = sqliteTable(
     lostAt: integer(),
     lostReason: text(),
     notes: text(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("leads_org").on(t.organizationId),
-    uniqueIndex("leads_public").on(t.organizationId, t.publicId),
-    index("leads_stage").on(t.organizationId, t.stage),
-    index("leads_followup").on(t.organizationId, t.nextFollowUpAt),
+    uniqueIndex("leads_public").on(t.publicId),
+    index("leads_stage").on(t.stage),
+    index("leads_followup").on(t.nextFollowUpAt),
     foreignKey({
       name: "leads_customer_fk",
-      columns: [t.organizationId, t.customerPublicId],
-      foreignColumns: [customers.organizationId, customers.publicId],
+      columns: [t.customerPublicId],
+      foreignColumns: [customers.publicId],
     }),
   ],
 );
@@ -1727,23 +1627,21 @@ export const leadActivities = sqliteTable(
   "lead_activities",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // LDA-XXXXXXXX
     ...syncState(),
     leadPublicId: text().notNull(),
     kind: text().notNull(), // note | call | email | meeting | stage_change
     body: text(),
     happenedAt: integer().notNull(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("lead_act_org").on(t.organizationId),
-    uniqueIndex("lead_act_public").on(t.organizationId, t.publicId),
-    index("lead_act_lead").on(t.organizationId, t.leadPublicId),
+    uniqueIndex("lead_act_public").on(t.publicId),
+    index("lead_act_lead").on(t.leadPublicId),
     foreignKey({
       name: "lead_act_lead_fk",
-      columns: [t.organizationId, t.leadPublicId],
-      foreignColumns: [leads.organizationId, leads.publicId],
+      columns: [t.leadPublicId],
+      foreignColumns: [leads.publicId],
     }),
   ],
 );
@@ -1762,13 +1660,12 @@ export const settings = sqliteTable(
   "settings",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     ...syncState(),
     baseRegisterAmount: money(),
     currency: text(),
     data: text({ mode: "json" }),
   },
-  (t) => [uniqueIndex("settings_org").on(t.organizationId)],
 );
 
 export type Settings = typeof settings.$inferSelect;
@@ -1783,9 +1680,8 @@ export const businessProfile = sqliteTable(
   "business_profile",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     version: integer().notNull().default(1),
-    updatedByUserId: text(),
     companyName: text(),
     taxId: text(),
     taxOffice: text(),
@@ -1798,7 +1694,6 @@ export const businessProfile = sqliteTable(
     postalCode: text(),
     region: text(),
   },
-  (t) => [uniqueIndex("business_profile_org").on(t.organizationId)],
 );
 
 export type BusinessProfile = typeof businessProfile.$inferSelect;
@@ -1813,12 +1708,10 @@ export const files = sqliteTable(
   "files",
   {
     id: pk(),
-    organizationId: text().notNull(),
     createdAt: integer().notNull(),
     mimeType: text().notNull(),
     data: blob({ mode: "buffer" }).notNull(),
   },
-  (t) => [index("files_org").on(t.organizationId)],
 );
 
 // ── History ─────────────────────────────────────────────────────────────────
@@ -1827,11 +1720,7 @@ export const activityLog = sqliteTable(
   "activity_log",
   {
     id: pk(),
-    organizationId: text().notNull(),
     createdAt: integer().notNull(),
-    // Always null in a business file: History shows the change source instead.
-    actorUserId: text(),
-    actorName: text(),
     // Where the change came from: "desktop" or "mcp:<agent name>".
     changeSource: text(),
     action: text().notNull(), // create | update | delete | reverse
@@ -1842,15 +1731,12 @@ export const activityLog = sqliteTable(
     after: text({ mode: "json" }),
     clientMutationId: text(),
     reversedAt: integer(),
-    reversedByUserId: text(),
     reversalOfId: text(),
   },
   (t) => [
-    index("activity_log_org").on(t.organizationId, t.createdAt),
-    index("activity_log_entity").on(t.organizationId, t.entityType, t.entityPublicId),
-    index("activity_log_actor").on(t.organizationId, t.actorUserId),
+    index("activity_log_org").on(t.createdAt),
+    index("activity_log_entity").on(t.entityType, t.entityPublicId),
     uniqueIndex("activity_log_cmid").on(
-      t.organizationId,
       t.clientMutationId,
       t.entityPublicId,
       t.action,
@@ -1879,7 +1765,7 @@ export const agentGrants = sqliteTable(
   "agent_grants",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // AGT-XXXXXXXX
     agentName: text().notNull(),
     tokenHash: text().notNull(),
@@ -1901,7 +1787,7 @@ export const agentGrants = sqliteTable(
     icon: text(),
   },
   (t) => [
-    uniqueIndex("agent_grants_public").on(t.organizationId, t.publicId),
+    uniqueIndex("agent_grants_public").on(t.publicId),
     uniqueIndex("agent_grants_token").on(t.tokenHash),
   ],
 );
@@ -1916,17 +1802,15 @@ export const savedReports = sqliteTable(
   "saved_reports",
   {
     id: pk(),
-    ...orgTimestamps(),
+    ...timestamps(),
     publicId: text().notNull(), // RPT-XXXXXXXX
     ...syncState(),
     name: text().notNull(),
     // { source, metric: { field, agg }, groupBy, filters: [{ field, value }], dateRange: { from, to }, chartType, sort }
     config: text({ mode: "json" }).notNull(),
-    createdByUserId: text(),
   },
   (t) => [
-    index("saved_reports_org").on(t.organizationId),
-    uniqueIndex("saved_reports_public").on(t.organizationId, t.publicId),
+    uniqueIndex("saved_reports_public").on(t.publicId),
   ],
 );
 
@@ -1949,7 +1833,6 @@ export const notifications = sqliteTable(
   "notifications",
   {
     id: pk(),
-    organizationId: text().notNull(),
     createdAt: integer().notNull(),
     source: text().notNull(), // toast | update | attention
     kind: text().notNull(), // success | error | warning | info
@@ -1963,8 +1846,8 @@ export const notifications = sqliteTable(
     dedupeKey: text(),
   },
   (t) => [
-    index("notifications_org_created").on(t.organizationId, t.createdAt),
-    uniqueIndex("notifications_dedupe").on(t.organizationId, t.dedupeKey),
+    index("notifications_org_created").on(t.createdAt),
+    uniqueIndex("notifications_dedupe").on(t.dedupeKey),
   ],
 );
 
@@ -1976,23 +1859,17 @@ export const mutationReceipts = sqliteTable(
   "mutation_receipts",
   {
     id: pk(),
-    organizationId: text().notNull(),
     clientMutationId: text().notNull(),
-    operationName: text().notNull().default("legacy"),
+    operationName: text().notNull(),
     requestHash: text(),
     status: text().notNull().default("completed"),
     claimedAt: integer(),
     completedAt: integer(),
-    deviceId: text(),
     result: text({ mode: "json" }),
-    touchedSyncIds: text({ mode: "json" }).$type<string[]>(),
-    entityKinds: text({ mode: "json" }).$type<string[]>(),
-    appliedAt: integer().notNull(),
   },
   (t) => [
-    index("mutation_receipts_org_cmid").on(t.organizationId, t.clientMutationId),
+    index("mutation_receipts_org_cmid").on(t.clientMutationId),
     uniqueIndex("mutation_receipts_org_operation_cmid").on(
-      t.organizationId,
       t.operationName,
       t.clientMutationId,
     ),

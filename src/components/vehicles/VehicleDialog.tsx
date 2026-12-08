@@ -176,7 +176,7 @@ const VehicleDialog = ({
     setErrors({});
     if (vehicle) {
       setOwnership(vehicle.ownership);
-      setCustomerId(vehicle.customerPublicId ?? "");
+      setCustomerId(vehicle.customerId ?? "");
       setVin(vehicle.vin ?? "");
       setLicensePlate(vehicle.licensePlate ?? "");
       setMake(vehicle.make);

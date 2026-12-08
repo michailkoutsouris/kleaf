@@ -66,7 +66,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await dialog.getByRole("button", { name: "Add Vehicle" }).click();
   await expect(dialog).toBeHidden();
   const [vehicle] = await rpc(page, "vehicles.listVehicles");
-  expect(vehicle).toMatchObject({ make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerPublicId: customer.publicId });
+  expect(vehicle).toMatchObject({ make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerId: customer.publicId });
 
   // Its repair order: the brake service and one pad.
   await page.getByRole("tab", { name: /^Repair Orders/ }).click();
@@ -82,7 +82,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await expect(dialog).toBeHidden();
   let [order] = await rpc(page, "repairOrders.listRepairOrders");
   // The Greek preset's catalog prices include its 24% VAT: 50 + 10 is the total, and the subtotal is its net.
-  expect(order).toMatchObject({ vehicleId: vehicle.id, customerPublicId: customer.publicId, subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
+  expect(order).toMatchObject({ vehicleId: vehicle.id, customerId: customer.publicId, subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
   expect(order.items.map((item: { lineType: string }) => item.lineType)).toEqual(["labor", "part"]);
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "ABX-1234", relatedPublicId: order.id, checkedOutAt: null }]);
 

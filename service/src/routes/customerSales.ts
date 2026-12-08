@@ -22,7 +22,7 @@ import {
   resolveCustomerSaleStockImpacts,
 } from "../local/customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { businessToday } from "../../../src/shared/business-dates";
 import {
   customers,
@@ -58,44 +58,44 @@ const saleQty = (v: unknown) => {
   return !Number.isFinite(n) || n <= 0 ? 1 : roundTo(n, 3);
 };
 
-const publicIdTaken = (db: Db, table: typeof customerSales | typeof customerSaleItems, orgId: string) => async (candidate: string) =>
+const publicIdTaken = (db: Db, table: typeof customerSales | typeof customerSaleItems) => async (candidate: string) =>
   (
     await db
       .select({ id: table.id })
       .from(table)
-      .where(and(eq(table.organizationId, orgId), eq(table.publicId, candidate)))
+      .where(and(eq(table.publicId, candidate)))
       .limit(1)
   ).length > 0;
 
-async function getCustomer(db: Db, orgId: string, publicId: string): Promise<Customer | null> {
+async function getCustomer(db: Db, publicId: string): Promise<Customer | null> {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const [row] = await db
     .select()
     .from(customers)
-    .where(and(eq(customers.organizationId, orgId), eq(customers.publicId, norm)))
+    .where(and(eq(customers.publicId, norm)))
     .limit(1);
   return row ?? null;
 }
 
-async function getProduct(db: Db, orgId: string, publicId: string): Promise<Product | null> {
+async function getProduct(db: Db, publicId: string): Promise<Product | null> {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const [row] = await db
     .select()
     .from(productsServices)
-    .where(and(eq(productsServices.organizationId, orgId), eq(productsServices.publicId, norm)))
+    .where(and(eq(productsServices.publicId, norm)))
     .limit(1);
   return row && row.deletedAt == null ? row : null;
 }
 
-async function getSaleRow(db: Db, orgId: string, publicId: string): Promise<Sale | null> {
+async function getSaleRow(db: Db, publicId: string): Promise<Sale | null> {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const [row] = await db
     .select()
     .from(customerSales)
-    .where(and(eq(customerSales.organizationId, orgId), eq(customerSales.publicId, norm)))
+    .where(and(eq(customerSales.publicId, norm)))
     .limit(1);
   return row ?? null;
 }
@@ -123,9 +123,9 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
  * an invoiced repair order) counts in its customer's purchases and visits,
  * as a sale saved here does, so deleting it later takes off what was added.
  */
-export async function addSaleToCustomer(db: Db, organizationId: string, customerPublicId: string, amount: number, saleDate: string) {
+export async function addSaleToCustomer(db: Db, customerPublicId: string, amount: number, saleDate: string) {
   const [customer] = await db.select().from(customers)
-    .where(and(eq(customers.organizationId, organizationId), eq(customers.publicId, customerPublicId))).limit(1);
+    .where(and(eq(customers.publicId, customerPublicId))).limit(1);
   await applyCustomerDelta(db, customer && customer.deletedAt == null ? customer : null, amount, 1, saleDate);
 }
 
@@ -156,18 +156,17 @@ interface PreparedItem {
  */
 async function prepareSaleItems(
   db: Db,
-  orgId: string,
   rawItems: any[],
   customer: Customer | null,
 ): Promise<{ items: PreparedItem[]; total: number }> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new HttpError(400, "At least one product/service item is required");
   }
-  const taxSettings = await readTaxSettings(db, orgId);
-  const { prices } = await resolveCustomerPrices(db, orgId, customer?.publicId, rawItems);
+  const taxSettings = await readTaxSettings(db);
+  const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems);
   const items: PreparedItem[] = [];
   for (const [index, raw] of rawItems.entries()) {
-    const catalog = await getProduct(db, orgId, String(raw.catalogItemId));
+    const catalog = await getProduct(db, String(raw.catalogItemId));
     if (!catalog) throw new HttpError(404, `Catalog item ${raw.catalogItemId} is not available`);
     if (catalog.isActive === false) throw new HttpError(409, `Catalog item "${catalog.customName}" is currently inactive`);
     const quantity = saleQty(raw.quantity);
@@ -202,17 +201,16 @@ async function prepareSaleItems(
 }
 
 /** Writes the lines; a line id already stored (a line the edit kept) is reused, since public ids are unique. */
-async function createSaleItems(db: Db, orgId: string, salePublicId: string, items: PreparedItem[]) {
+async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem[]) {
   const now = Date.now();
   const created: Array<SaleItem & { prepared: PreparedItem }> = [];
   for (const item of items) {
     const publicId = item.requestedItemId
       ? normalizePublicId(item.requestedItemId)
-      : await allocatePublicId("customerSaleItems", publicIdTaken(db, customerSaleItems, orgId));
+      : await allocatePublicId("customerSaleItems", publicIdTaken(db, customerSaleItems));
     const values = {
       customerSaleId: salePublicId,
       productServiceId: item.catalog.publicId,
-      productServicePublicId: item.catalog.publicId,
       templatePublicId: item.catalog.templatePublicId,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
@@ -232,7 +230,7 @@ async function createSaleItems(db: Db, orgId: string, salePublicId: string, item
     const [prior] = await db
       .select()
       .from(customerSaleItems)
-      .where(and(eq(customerSaleItems.organizationId, orgId), eq(customerSaleItems.publicId, publicId)))
+      .where(and(eq(customerSaleItems.publicId, publicId)))
       .limit(1);
     if (prior && prior.customerSaleId !== salePublicId) {
       throw new HttpError(409, `Sale line ${publicId} belongs to another sale`);
@@ -240,29 +238,29 @@ async function createSaleItems(db: Db, orgId: string, salePublicId: string, item
     const [row] = prior
       ? await db
           .update(customerSaleItems)
-          .set({ ...values, deletedAt: null, deletedByUserId: null, ...buildUpdateSyncFields({ now, currentVersion: prior.version }) })
+          .set({ ...values, deletedAt: null, ...buildUpdateSyncFields({ now, currentVersion: prior.version }) })
           .where(eq(customerSaleItems.id, prior.id))
           .returning()
       : await db
           .insert(customerSaleItems)
-          .values({ organizationId: orgId, publicId, ...values, createdAt: now, ...buildCreateSyncFields({ now }) })
+          .values({ publicId, ...values, createdAt: now, ...buildCreateSyncFields({ now }) })
           .returning();
     created.push({ ...row, prepared: item });
   }
   return created;
 }
 
-async function loadActiveSaleItems(db: Db, orgId: string, salePublicId: string) {
+async function loadActiveSaleItems(db: Db, salePublicId: string) {
   return (
     await db
       .select()
       .from(customerSaleItems)
-      .where(and(eq(customerSaleItems.organizationId, orgId), eq(customerSaleItems.customerSaleId, salePublicId)))
+      .where(and(eq(customerSaleItems.customerSaleId, salePublicId)))
   ).filter((i) => i.deletedAt == null);
 }
 
 type SaleFields = {
-  customerPublicId?: string;
+  customerId?: string;
   saleDate: string;
   amount: number;
   paymentMethod: string;
@@ -274,7 +272,7 @@ type SaleFields = {
 
 function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) {
   if (
-    (existing.customerPublicId ?? undefined) !== a.customerPublicId ||
+    (existing.customerId ?? undefined) !== a.customerId ||
     (existing.saleDate ?? "") !== a.saleDate ||
     Number(existing.amount ?? 0) !== a.amount ||
     (existing.paymentMethod ?? "cash") !== a.paymentMethod ||
@@ -289,7 +287,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
     const ex = item.requestedItemId ? byPublicId.get(normalizePublicId(item.requestedItemId)) : undefined;
     return (
       ex !== undefined &&
-      ex.productServicePublicId === item.catalog.publicId &&
+      ex.productServiceId === item.catalog.publicId &&
       Number(ex.quantity ?? 0) === item.quantity &&
       Number(ex.unitPrice ?? 0) === item.unitPrice &&
       Number(ex.discountAmount ?? 0) === item.discountAmount &&
@@ -305,10 +303,10 @@ const pickKey = (detail: TrackingDetail) =>
   JSON.stringify([[...(detail.serials ?? [])].sort(), (detail.lots ?? []).map((l) => `${l.lotNumber}:${l.quantity}`).sort()]);
 
 /** Whether every line that chose serials or lots already holds exactly those. */
-async function samePicks(db: Db, orgId: string, salePublicId: string, items: PreparedItem[]) {
+async function samePicks(db: Db, salePublicId: string, items: PreparedItem[]) {
   const picking = items.filter((item) => item.detail);
   if (picking.length === 0) return true;
-  const impacts = await loadCustomerSaleStockImpacts(db, orgId, salePublicId);
+  const impacts = await loadCustomerSaleStockImpacts(db, salePublicId);
   return picking.every((item) => {
     const lineId = item.requestedItemId ? normalizePublicId(item.requestedItemId) : undefined;
     const held = mergeTrackingDetails(impacts.filter((i) => i.customerSaleItemId === lineId).map((i) => i.trackingDetail));
@@ -321,7 +319,6 @@ async function samePicks(db: Db, orgId: string, salePublicId: string, items: Pre
 const snapshotItem = (i: SaleItem) => ({
   publicId: i.publicId,
   productServiceId: i.productServiceId,
-  productServicePublicId: i.productServicePublicId,
   templatePublicId: i.templatePublicId,
   quantity: i.quantity,
   unitPrice: i.unitPrice,
@@ -345,21 +342,19 @@ const snapshotImpact = (i: CustomerSaleItemStockImpact) => ({
   quantityConsumed: i.quantityConsumed,
   impactSource: i.impactSource,
   sourceProductServiceId: i.sourceProductServiceId,
-  sourceProductServicePublicId: i.sourceProductServicePublicId,
   trackingDetail: i.trackingDetail,
   notes: i.notes,
 });
-const snapshot = async (db: Db, orgId: string, sale: Sale) => ({
+const snapshot = async (db: Db, sale: Sale) => ({
   ...sale,
-  items: (await loadActiveSaleItems(db, orgId, sale.publicId)).map(snapshotItem),
-  stockImpacts: (await loadCustomerSaleStockImpacts(db, orgId, sale.publicId)).map(snapshotImpact),
+  items: (await loadActiveSaleItems(db, sale.publicId)).map(snapshotItem),
+  stockImpacts: (await loadCustomerSaleStockImpacts(db, sale.publicId)).map(snapshotImpact),
 });
 
 /** Resolves, checks and applies the stock the lines take, and records each impact. */
-async function takeStock(db: Db, orgId: string, salePublicId: string, lines: Array<SaleItem & { prepared: PreparedItem }>, today: string) {
+async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & { prepared: PreparedItem }>, today: string) {
   const impacts = await resolveCustomerSaleStockImpacts(
     db,
-    orgId,
     lines.map((line) => ({
       customerSaleItemId: line.publicId,
       quantity: Number(line.quantity ?? 0),
@@ -371,17 +366,17 @@ async function takeStock(db: Db, orgId: string, salePublicId: string, lines: Arr
       stockReversalMovementId: line.prepared.requestedStockReversalMovementId,
     })),
   );
-  await assertCustomerSaleStockAvailability(db, orgId, impacts);
+  await assertCustomerSaleStockAvailability(db, impacts);
   if (impacts.length === 0) return;
-  await applyCustomerSaleStockImpacts(db, { organizationId: orgId, salePublicId, impacts, today });
-  await persistCustomerSaleStockImpacts(db, { organizationId: orgId, customerSalePublicId: salePublicId, impacts });
+  await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, today });
+  await persistCustomerSaleStockImpacts(db, { customerSalePublicId: salePublicId, impacts });
 }
 
 /** Gives back the stock the sale's current impacts took and retires them. */
-async function returnStock(db: Db, orgId: string, salePublicId: string, notes: string) {
-  const impacts = await loadCustomerSaleStockImpacts(db, orgId, salePublicId);
+async function returnStock(db: Db, salePublicId: string, notes: string) {
+  const impacts = await loadCustomerSaleStockImpacts(db, salePublicId);
   if (impacts.length === 0) return;
-  await applyCustomerSaleStockImpacts(db, { organizationId: orgId, salePublicId, impacts, reverse: true, notes });
+  await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, reverse: true, notes });
   await deleteCustomerSaleStockImpacts(db, impacts);
 }
 
@@ -390,24 +385,22 @@ async function retireSaleItems(db: Db, items: SaleItem[]) {
   for (const item of items) {
     await db
       .update(customerSaleItems)
-      .set({ deletedAt: now, deletedByUserId: null, version: atomicVersionIncrement(customerSaleItems.version), updatedAt: now })
+      .set({ deletedAt: now, version: atomicVersionIncrement(customerSaleItems.version), updatedAt: now })
       .where(eq(customerSaleItems.id, item.id));
   }
 }
 
-const touchedSyncIds = (sale: Sale, args: Record<string, any>) => [String(sale.syncId ?? args.syncId ?? sale.publicId)];
-
-async function readSaleFields(tx: Db, orgId: string, args: Record<string, any>) {
+async function readSaleFields(tx: Db, args: Record<string, any>) {
   const customerPid = args.customerId ? String(args.customerId) : null;
-  const customer = customerPid ? await getCustomer(tx, orgId, customerPid) : null;
+  const customer = customerPid ? await getCustomer(tx, customerPid) : null;
   if (customerPid && !customer) throw new HttpError(400, "Invalid customerId");
-  const prepared = await prepareSaleItems(tx, orgId, Array.isArray(args.items) ? args.items : [], customer);
+  const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer);
   // Receivables: fully paid by default; a partial payment is clamped to [0, total].
   const paymentStatus: PaymentStatus = isEnumValue(PAYMENT_STATUSES, args.paymentStatus) ? args.paymentStatus : "paid";
   const paidAmount =
     paymentStatus === "paid" ? prepared.total : paymentStatus === "unpaid" ? 0 : Math.max(0, Math.min(prepared.total, money(args.paidAmount)));
   const fields: SaleFields = {
-    customerPublicId: customer?.publicId,
+    customerId: customer?.publicId,
     saleDate: String(args.date),
     amount: prepared.total,
     paymentMethod: String(args.paymentMethod),
@@ -421,66 +414,62 @@ async function readSaleFields(tx: Db, orgId: string, args: Record<string, any>) 
 
 /** Saves a new sale inside the caller's write transaction (quotes.convertToSale runs it in its own). */
 export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, expectedVersion?: number) {
-  const orgId = session.organizationId;
   if (expectedVersion != null) {
     await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: async () => null, safeCurrent: (current) => current });
   }
-  const { customer, fields } = await readSaleFields(tx, orgId, args);
+  const { customer, fields } = await readSaleFields(tx, args);
   const publicId = args.id
     ? normalizePublicId(String(args.id))
-    : (safeNormalizePublicId(args.syncId) ?? (await allocatePublicId("customerSales", publicIdTaken(tx, customerSales, orgId))));
+    : await allocatePublicId("customerSales", publicIdTaken(tx, customerSales));
 
   // The same sale id sent again with a fresh client mutation id: the same sale is fine, a different one is refused.
-  const existing = await getSaleRow(tx, orgId, publicId);
+  const existing = await getSaleRow(tx, publicId);
   if (existing) {
-    if (!isEquivalent(existing, await loadActiveSaleItems(tx, orgId, publicId), fields) || !(await samePicks(tx, orgId, publicId, fields.items))) {
+    if (!isEquivalent(existing, await loadActiveSaleItems(tx, publicId), fields) || !(await samePicks(tx, publicId, fields.items))) {
       throw new HttpError(409, "Sale ID already exists with different details");
     }
-    return { result: { success: true }, touchedSyncIds: touchedSyncIds(existing, args) };
+    return { result: { success: true } };
   }
 
   const now = Date.now();
   const [sale] = await tx
     .insert(customerSales)
     .values({
-      organizationId: orgId,
       publicId,
-      customerId: fields.customerPublicId,
-      customerPublicId: fields.customerPublicId,
+      customerId: fields.customerId,
       saleDate: fields.saleDate,
       amount: fields.amount,
-      currency: await readBusinessCurrency(tx, orgId),
+      currency: await readBusinessCurrency(tx),
       paymentMethod: fields.paymentMethod,
       paymentStatus: fields.paymentStatus,
       paidAmount: fields.paidAmount,
       notes: fields.notes,
       createdAt: now,
-      ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }),
+      ...buildCreateSyncFields({ now }),
     })
     .returning();
-  await takeStock(tx, orgId, publicId, await createSaleItems(tx, orgId, publicId, fields.items), businessToday(session));
+  await takeStock(tx, publicId, await createSaleItems(tx, publicId, fields.items), businessToday(session));
   await applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
   await logEntityActivity(
     { db: tx, session, args },
-    { action: "create", entityType: "customer_sale", before: null, after: await snapshot(tx, orgId, sale) },
+    { action: "create", entityType: "customer_sale", before: null, after: await snapshot(tx, sale) },
   );
-  return { result: { success: true }, touchedSyncIds: touchedSyncIds(sale, args) };
+  return { result: { success: true } };
 }
 
 async function updateSale(tx: Db, session: LocalSession, args: Record<string, any>, current: Sale, expectedVersion?: number) {
-  const orgId = session.organizationId;
   if (current.deletedAt != null) {
-    return { result: { success: true, id: current.publicId }, touchedSyncIds: touchedSyncIds(current, args) };
+    return { result: { success: true, id: current.publicId } };
   }
-  const { customer, fields } = await readSaleFields(tx, orgId, args);
-  const currentItems = await loadActiveSaleItems(tx, orgId, current.publicId);
-  if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, orgId, current.publicId, fields.items))) {
-    return { result: { success: true, id: current.publicId }, touchedSyncIds: touchedSyncIds(current, args) };
+  const { customer, fields } = await readSaleFields(tx, args);
+  const currentItems = await loadActiveSaleItems(tx, current.publicId);
+  if (isEquivalent(current, currentItems, fields) && (await samePicks(tx, current.publicId, fields.items))) {
+    return { result: { success: true, id: current.publicId } };
   }
-  const before = await snapshot(tx, orgId, current);
+  const before = await snapshot(tx, current);
 
   // Customer totals: move the sale between customers, or change its amount.
-  const oldCustomer = current.customerPublicId ? await getCustomer(tx, orgId, current.customerPublicId) : null;
+  const oldCustomer = current.customerId ? await getCustomer(tx, current.customerId) : null;
   if (oldCustomer && oldCustomer.publicId !== customer?.publicId) {
     await applyCustomerDelta(tx, oldCustomer, -Number(current.amount ?? 0), -1);
   } else if (oldCustomer) {
@@ -491,20 +480,18 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   }
 
   // Stock: give back what the sale took, then take what the edited lines need.
-  await returnStock(tx, orgId, current.publicId, "Customer sale reversal before update");
+  await returnStock(tx, current.publicId, "Customer sale reversal before update");
   const now = Date.now();
   const updated = await tx
     .update(customerSales)
     .set({
-      customerId: fields.customerPublicId ?? null,
-      customerPublicId: fields.customerPublicId ?? null,
+      customerId: fields.customerId ?? null,
       saleDate: fields.saleDate,
       amount: fields.amount,
       paymentMethod: fields.paymentMethod,
       paymentStatus: fields.paymentStatus,
       paidAmount: fields.paidAmount,
       notes: fields.notes ?? null,
-      ...(args.syncId ? { syncId: args.syncId } : {}),
       version: atomicVersionIncrement(customerSales.version),
       updatedAt: now,
     })
@@ -518,29 +505,28 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
     await resolveConditionalWrite({
       updated,
       expectedVersion,
-      loadCurrent: () => getSaleRow(tx, orgId, current.publicId),
+      loadCurrent: () => getSaleRow(tx, current.publicId),
       safeCurrent: (record) => ({ id: record.publicId, version: record.version, deletedAt: record.deletedAt }),
     });
   }
   await retireSaleItems(tx, currentItems);
-  await takeStock(tx, orgId, current.publicId, await createSaleItems(tx, orgId, current.publicId, fields.items), businessToday(session));
+  await takeStock(tx, current.publicId, await createSaleItems(tx, current.publicId, fields.items), businessToday(session));
   await logEntityActivity(
     { db: tx, session, args },
-    { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, orgId, updated[0]) },
+    { action: "update", entityType: "customer_sale", before, after: await snapshot(tx, updated[0]) },
   );
-  return { result: { success: true }, touchedSyncIds: touchedSyncIds(current, args) };
+  return { result: { success: true } };
 }
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
 const listCustomerSales: RpcHandler = async ({ db, session }) => {
-  const orgId = session.organizationId;
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
-    db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
+    db.select().from(customerSales),
     // In the order the lines were written (rowid), which is the order they were entered.
-    db.select().from(customerSaleItems).where(eq(customerSaleItems.organizationId, orgId)).orderBy(sql`rowid`),
-    db.select().from(customers).where(eq(customers.organizationId, orgId)),
-    db.select().from(customerSaleItemStockImpacts).where(eq(customerSaleItemStockImpacts.organizationId, orgId)),
+    db.select().from(customerSaleItems).orderBy(sql`rowid`),
+    db.select().from(customers),
+    db.select().from(customerSaleItemStockImpacts),
   ]);
   const customersByPublicId = new Map(allCustomers.map((c) => [c.publicId, c]));
   // The serials or lots each line took, for the sale dialog to show and keep on an edit.
@@ -562,11 +548,11 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
       return ld !== rd ? rd.localeCompare(ld) : Number(r.createdAt) - Number(l.createdAt) || r.publicId.localeCompare(l.publicId);
     })
     .map((sale) => {
-      const customer = sale.customerPublicId ? customersByPublicId.get(sale.customerPublicId) : undefined;
+      const customer = sale.customerId ? customersByPublicId.get(sale.customerId) : undefined;
       const lines = itemsBySale.get(sale.publicId) ?? [];
       return {
         id: sale.publicId,
-        customerId: sale.customerPublicId ?? null,
+        customerId: sale.customerId ?? null,
         customerName: customer?.fullName ?? "",
         companyName: customer?.companyName ?? undefined,
         date: sale.saleDate ?? "",
@@ -581,7 +567,7 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
         items: lines
           .map((i) => ({
             id: i.publicId,
-            catalogItemId: i.productServicePublicId ?? "",
+            catalogItemId: i.productServiceId ?? "",
             templateId: i.templatePublicId,
             quantity: Number(i.quantity ?? 0),
             unitPrice: Number(i.unitPrice ?? 0),
@@ -603,52 +589,45 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
 };
 
 const upsertCustomerSale: RpcHandler = async ({ pool, session, args }) =>
-  runOrgMutation<{ success: boolean; id?: string }>(
+  runMutation<{ success: boolean; id?: string }>(
     {
       pool,
-      organizationId: session.organizationId,
       operationName: "customerSales.upsertCustomerSale",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: null,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const existing = args.id ? await getSaleRow(tx, session.organizationId, String(args.id)) : null;
+      const existing = args.id ? await getSaleRow(tx, String(args.id)) : null;
       return existing ? updateSale(tx, session, args, existing, expectedVersion) : createSale(tx, session, args, expectedVersion);
     },
   );
 
 const deleteCustomerSale: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
-  return runOrgMutation<{ success: boolean; id?: string }>(
+  return runMutation<{ success: boolean; id?: string }>(
     {
       pool,
-      organizationId: orgId,
       operationName: "customerSales.deleteCustomerSale",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: null,
-      policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const sale = await getSaleRow(tx, orgId, String(args.id));
+      const sale = await getSaleRow(tx, String(args.id));
       if (!sale) throw new HttpError(404, "Sale not found");
-      if (sale.deletedAt != null) return { result: { success: true, id: sale.publicId }, touchedSyncIds: touchedSyncIds(sale, args) };
+      if (sale.deletedAt != null) return { result: { success: true, id: sale.publicId } };
 
-      const before = await snapshot(tx, orgId, sale);
-      const customer = sale.customerPublicId ? await getCustomer(tx, orgId, sale.customerPublicId) : null;
+      const before = await snapshot(tx, sale);
+      const customer = sale.customerId ? await getCustomer(tx, sale.customerId) : null;
       await applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
-      await returnStock(tx, orgId, sale.publicId, "Customer sale reversal on delete");
-      await retireSaleItems(tx, await loadActiveSaleItems(tx, orgId, sale.publicId));
+      await returnStock(tx, sale.publicId, "Customer sale reversal on delete");
+      await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
       const now = Date.now();
       const deleted = await tx
         .update(customerSales)
-        .set({ deletedAt: now, deletedByUserId: null, version: atomicVersionIncrement(customerSales.version), updatedAt: now })
+        .set({ deletedAt: now, version: atomicVersionIncrement(customerSales.version), updatedAt: now })
         .where(
           expectedVersion == null
             ? eq(customerSales.id, sale.id)
@@ -659,12 +638,12 @@ const deleteCustomerSale: RpcHandler = async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: deleted,
           expectedVersion,
-          loadCurrent: () => getSaleRow(tx, orgId, sale.publicId),
+          loadCurrent: () => getSaleRow(tx, sale.publicId),
           safeCurrent: (current) => ({ id: current.publicId, version: current.version, deletedAt: current.deletedAt }),
         });
       }
       await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "customer_sale", before, after: null });
-      return { result: { success: true }, touchedSyncIds: touchedSyncIds(sale, args) };
+      return { result: { success: true } };
     },
   );
 };

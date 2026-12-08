@@ -69,7 +69,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await dialog.getByRole("button", { name: "Add Rental" }).click();
   await expect(dialog).toBeHidden();
   let [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");
-  expect(rental).toMatchObject({ vehicleId: fleet.id, customerPublicId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
+  expect(rental).toMatchObject({ vehicleId: fleet.id, customerId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "KHO-5678", relatedPublicId: rental.id, checkedOutAt: null }]);
 
   // Picked up, then returned and invoiced: the rental closes and the car is checked out.
@@ -112,8 +112,8 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   listing = await rpc(page, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });
-  expect(listing).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerPublicId: customer.publicId });
-  expect(await rpc(page, "vehicles.getVehicle", { id: stock.id })).toMatchObject({ ownership: "customer", customerPublicId: customer.publicId });
+  expect(listing).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerId: customer.publicId });
+  expect(await rpc(page, "vehicles.getVehicle", { id: stock.id })).toMatchObject({ ownership: "customer", customerId: customer.publicId });
   const invoices = await rpc(page, "invoices.listInvoices");
   expect(invoices.map((invoice: { sourceType: string; sourcePublicId: string; documentKind: string }) => [invoice.sourceType, invoice.sourcePublicId, invoice.documentKind]).sort()).toEqual([
     ["vehicle_rental", rental.id, "invoice"],

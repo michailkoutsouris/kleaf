@@ -16,7 +16,7 @@ import { buildCreateSyncFields, buildDeleteSyncFields } from "../lib/sync";
 import { businessToday } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../session";
 import { assertStatusChange } from "../lib/status-change";
@@ -36,39 +36,27 @@ const qty = (v: unknown, f = 1) => {
   const n = Number(v);
   return Math.max(0, roundTo(Number.isFinite(n) ? n : f, 3));
 };
-const POLICY = { versionPolicy: "optional", externalEffects: "none" } as const;
 
-// Resolve a client-supplied id to the string to match against a stored
-// publicId. Prefer the normalized form, but fall back to the trimmed raw value
-// so LEGACY publicIds (rows whose ids don't fit the strict [A-Z]{3}-[A-Z0-9]{8}
-// pattern) still resolve instead of throwing. A genuinely empty id yields null.
-const lookupId = (value: unknown): string | null => {
-  const normalized = safeNormalizePublicId(value);
-  if (normalized) return normalized;
-  const raw = typeof value === "string" ? value.trim() : "";
-  return raw || null;
-};
-
-const alloc = (db: Db, table: typeof quotes | typeof quoteItems, name: "quotes" | "quoteItems", orgId: string) =>
+const alloc = (db: Db, table: typeof quotes | typeof quoteItems, name: "quotes" | "quoteItems") =>
   allocatePublicId(name, async (candidate) =>
     (
       await db
         .select({ id: table.id })
         .from(table)
-        .where(and(eq(table.organizationId, orgId), eq(table.publicId, candidate)))
+        .where(and(eq(table.publicId, candidate)))
         .limit(1)
     ).length > 0,
   );
 
-async function getQuote(db: Db, orgId: string, id: string): Promise<Quote | null> {
+async function getQuote(db: Db, id: string): Promise<Quote | null> {
   const norm = safeNormalizePublicId(id);
   if (!norm) return null;
-  const rows = await db.select().from(quotes).where(and(eq(quotes.organizationId, orgId), eq(quotes.publicId, norm))).limit(1);
+  const rows = await db.select().from(quotes).where(and(eq(quotes.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
 
-async function itemsForQuote(db: Db, orgId: string, quotePublicId: string): Promise<QuoteItem[]> {
-  return (await db.select().from(quoteItems).where(and(eq(quoteItems.organizationId, orgId), eq(quoteItems.quotePublicId, quotePublicId))))
+async function itemsForQuote(db: Db, quotePublicId: string): Promise<QuoteItem[]> {
+  return (await db.select().from(quoteItems).where(and(eq(quoteItems.quotePublicId, quotePublicId))))
     .filter((i) => i.deletedAt == null)
     .sort((a, b) => a.publicId.localeCompare(b.publicId));
 }
@@ -83,7 +71,6 @@ const safeCurrent = (record: Quote) => ({
 
 async function mapQuote(
   db: Db,
-  orgId: string,
   quote: Quote,
   withItems = false,
   /** Pre-batched product names for the list view (avoids an N+1 per quote). */
@@ -95,7 +82,7 @@ async function mapQuote(
     const [c] = await db
       .select()
       .from(customers)
-      .where(and(eq(customers.organizationId, orgId), eq(customers.publicId, quote.customerPublicId)))
+      .where(and(eq(customers.publicId, quote.customerPublicId)))
       .limit(1);
     if (c && c.deletedAt == null) {
       customerName = customerDisplayName(c) || undefined;
@@ -103,7 +90,7 @@ async function mapQuote(
     }
   }
   const items = withItems
-    ? (await itemsForQuote(db, orgId, quote.publicId)).map((i) => ({
+    ? (await itemsForQuote(db, quote.publicId)).map((i) => ({
         id: i.publicId,
         catalogItemId: i.catalogItemPublicId ?? undefined,
         name: i.name,
@@ -148,28 +135,28 @@ async function mapQuote(
  * is the line's, else the customer's, else the catalog item's, else the
  * business default, and its price includes tax or not as the price oracle says.
  */
-async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawItems: any[], customer: Customer | null) {
+async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], customer: Customer | null) {
   const now = Date.now();
-  for (const it of await itemsForQuote(db, orgId, quotePublicId)) {
+  for (const it of await itemsForQuote(db, quotePublicId)) {
     await db
       .update(quoteItems)
       .set(buildDeleteSyncFields({ now, currentVersion: it.version }))
       .where(eq(quoteItems.id, it.id));
   }
   const lines = Array.isArray(rawItems) ? rawItems : [];
-  const taxSettings = await readTaxSettings(db, orgId);
-  const { prices } = await resolveCustomerPrices(db, orgId, customer?.publicId, lines);
+  const taxSettings = await readTaxSettings(db);
+  const { prices } = await resolveCustomerPrices(db, customer?.publicId, lines);
   let subtotal = 0;
   let vatAmount = 0;
   let discountTotal = 0;
   let total = 0;
   for (const [index, raw] of lines.entries()) {
-    const catId = lookupId(raw.catalogItemId);
+    const catId = safeNormalizePublicId(raw.catalogItemId);
     const [catRow] = catId
       ? await db
           .select()
           .from(productsServices)
-          .where(and(eq(productsServices.organizationId, orgId), eq(productsServices.publicId, catId)))
+          .where(and(eq(productsServices.publicId, catId)))
           .limit(1)
       : [];
     const cat = catRow && catRow.deletedAt == null ? catRow : null;
@@ -182,12 +169,11 @@ async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawIte
     vatAmount += taxed.taxAmount;
     total += gross;
     discountTotal += discountAmount;
-    const publicId = await alloc(db, quoteItems, "quoteItems", orgId);
+    const publicId = await alloc(db, quoteItems, "quoteItems");
     await db.insert(quoteItems).values({
-      organizationId: orgId,
       publicId,
       createdAt: now,
-      ...buildCreateSyncFields({ now, syncId: publicId }),
+      ...buildCreateSyncFields({ now }),
       quotePublicId,
       catalogItemPublicId: cat?.publicId ?? null,
       name: toOptionalString(raw.name) ?? cat?.customName ?? "Item",
@@ -211,51 +197,48 @@ async function replaceItems(db: Db, orgId: string, quotePublicId: string, rawIte
 // ── handlers ────────────────────────────────────────────────────────────────
 
 const listQuotes: RpcHandler = async ({ db, session }) => {
-  const orgId = session.organizationId;
-  const rows = await db.select().from(quotes).where(eq(quotes.organizationId, orgId));
+  const rows = await db.select().from(quotes);
   const active = rows
     .filter((r) => r.deletedAt == null)
     .sort((a, b) => (b.issueDate ?? "").localeCompare(a.issueDate ?? "") || Number(b.createdAt) - Number(a.createdAt));
   // Every quote's line names in one query, so the list's Products column needs no query per row.
-  const allItems = await db.select().from(quoteItems).where(eq(quoteItems.organizationId, orgId));
+  const allItems = await db.select().from(quoteItems);
   const namesByQuote = new Map<string, string[]>();
   for (const it of allItems.filter((i) => i.deletedAt == null).sort((a, b) => a.publicId.localeCompare(b.publicId))) {
     namesByQuote.set(it.quotePublicId, [...(namesByQuote.get(it.quotePublicId) ?? []), it.name]);
   }
-  return Promise.all(active.map((q) => mapQuote(db, orgId, q, false, namesByQuote.get(q.publicId) ?? [])));
+  return Promise.all(active.map((q) => mapQuote(db, q, false, namesByQuote.get(q.publicId) ?? [])));
 };
 
 const getQuoteHandler: RpcHandler = async ({ db, session, args }) => {
-  const q = await getQuote(db, session.organizationId, String(args.id));
+  const q = await getQuote(db, String(args.id));
   if (!q || q.deletedAt != null) return null;
-  return mapQuote(db, session.organizationId, q, true);
+  return mapQuote(db, q, true);
 };
 
 const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
-  const customerId = lookupId(args.customerId);
-  const requestedId = args.id ? lookupId(args.id) : null;
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "quotes.upsertQuote", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: null, policy: { isolation: "serializable", ...POLICY } },
+  const customerId = safeNormalizePublicId(args.customerId);
+  const requestedId = args.id ? safeNormalizePublicId(args.id) : null;
+  return runMutation(
+    { pool, operationName: "quotes.upsertQuote", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [...(requestedId ? [{ table: "quotes", publicId: requestedId }] : []), ...(customerId ? [{ table: "customers", publicId: customerId }] : [])]);
       let customer: Customer | null = null;
       if (customerId) {
-        [customer = null] = await tx.select().from(customers).where(and(eq(customers.organizationId, orgId), eq(customers.publicId, customerId), isNull(customers.deletedAt))).limit(1);
+        [customer = null] = await tx.select().from(customers).where(and(eq(customers.publicId, customerId), isNull(customers.deletedAt))).limit(1);
         if (!customer) throw new HttpError(404, "Customer not found");
       }
       const customerPublicId = customer?.publicId ?? null;
-      const existing = requestedId ? await getQuote(tx, orgId, requestedId) : null;
+      const existing = requestedId ? await getQuote(tx, requestedId) : null;
       if (existing?.deletedAt != null) throw new HttpError(404, "Quote not found");
       if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
-      const publicId = existing?.publicId ?? requestedId ?? (await alloc(tx, quotes, "quotes", orgId));
+      const publicId = existing?.publicId ?? requestedId ?? (await alloc(tx, quotes, "quotes"));
       const header = {
         customerPublicId,
         status: existing ? existing.status : "draft",
         issueDate: toOptionalString(args.issueDate) ?? businessToday(session),
         validUntil: toOptionalString(args.validUntil),
-        currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await readBusinessCurrency(tx, orgId)),
+        currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await readBusinessCurrency(tx)),
         language: documentLanguage(args.language ?? existing?.language, "el"),
         notes: toOptionalString(args.notes),
       };
@@ -263,40 +246,38 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
       if (existing) {
         const rows = await tx
           .update(quotes)
-          .set({ ...header, ...(args.syncId ? { syncId: args.syncId } : {}), updatedAt: now, version: atomicVersionIncrement(quotes.version) })
+          .set({ ...header, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
           .where(and(eq(quotes.id, existing.id), eq(quotes.version, expectedVersion ?? existing.version), isNull(quotes.deletedAt)))
           .returning();
-        base = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getQuote(tx, orgId, publicId), safeCurrent });
+        base = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getQuote(tx, publicId), safeCurrent });
       } else {
         // Issued when first saved: numbered, with the validity notice it keeps from then on.
-        const numbering = await allocateDocumentNumber(tx, orgId, "quote", header.issueDate);
-        const { notice } = await readDocumentSettings(tx, orgId);
-        await tx.insert(quotes).values({ organizationId: orgId, publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now, syncId: args.syncId ?? publicId }), ...header, ...numbering, notice });
-        base = (await getQuote(tx, orgId, publicId))!;
+        const numbering = await allocateDocumentNumber(tx, "quote", header.issueDate);
+        const { notice } = await readDocumentSettings(tx);
+        await tx.insert(quotes).values({ publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now }), ...header, ...numbering, notice });
+        base = (await getQuote(tx, publicId))!;
       }
-      const totals = await replaceItems(tx, orgId, publicId, args.items as unknown[], customer);
+      const totals = await replaceItems(tx, publicId, args.items as unknown[], customer);
       const parentRows = await tx
         .update(quotes)
         .set({ ...totals, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
         .where(and(eq(quotes.id, base.id), eq(quotes.version, base.version), isNull(quotes.deletedAt)))
         .returning();
-      const saved = await resolveConditionalWrite({ updated: parentRows, expectedVersion: base.version, loadCurrent: () => getQuote(tx, orgId, publicId), safeCurrent });
+      const saved = await resolveConditionalWrite({ updated: parentRows, expectedVersion: base.version, loadCurrent: () => getQuote(tx, publicId), safeCurrent });
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "quote", before: existing, after: saved } : { action: "create", entityType: "quote", before: null, after: saved });
-      const result = await mapQuote(tx, orgId, saved, true);
-      return { result, entityKinds: ["quotes", "quoteItems"], touchedSyncIds: [String(saved.syncId ?? publicId)] };
+      const result = await mapQuote(tx, saved, true);
+      return { result};
     },
   );
 };
 
 const updateQuoteStatus: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
   const status = args.status;
   if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "quotes.updateQuoteStatus", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: null, policy: { isolation: "read-committed", ...POLICY } },
+  return runMutation(
+    { pool, operationName: "quotes.updateQuoteStatus", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "quotes", publicId: String(args.id) }]);
-      const quote = await getQuote(tx, orgId, String(args.id));
+      const quote = await getQuote(tx, String(args.id));
       if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
       assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
       const rows = await tx
@@ -304,23 +285,21 @@ const updateQuoteStatus: RpcHandler = async ({ pool, session, args }) => {
         .set({ status, updatedAt: Date.now(), version: atomicVersionIncrement(quotes.version) })
         .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
         .returning();
-      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, orgId, quote.publicId), safeCurrent });
+      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
-      const result = await mapQuote(tx, orgId, saved);
-      return { result, entityKinds: ["quotes"], touchedSyncIds: [String(saved.syncId ?? saved.publicId)] };
+      const result = await mapQuote(tx, saved);
+      return { result};
     },
   );
 };
 
 const deleteQuote: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "quotes.deleteQuote", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: null, policy: { isolation: "read-committed", ...POLICY } },
+  return runMutation(
+    { pool, operationName: "quotes.deleteQuote", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [{ table: "quotes", publicId: String(args.id) }]);
-      const quote = await getQuote(tx, orgId, String(args.id));
+      const quote = await getQuote(tx, String(args.id));
       const result = { success: true };
-      if (!quote || quote.deletedAt != null) return { result, entityKinds: ["quotes"], touchedSyncIds: [String(quote?.syncId ?? args.id)] };
+      if (!quote || quote.deletedAt != null) return { result};
       if (quote.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be deleted");
       const now = Date.now();
       const rows = await tx
@@ -328,9 +307,9 @@ const deleteQuote: RpcHandler = async ({ pool, session, args }) => {
         .set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
         .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
         .returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, orgId, quote.publicId), safeCurrent });
+      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
       await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "quote", before: quote, after: null });
-      return { result, entityKinds: ["quotes"], touchedSyncIds: [String(quote.syncId ?? quote.publicId)] };
+      return { result};
     },
   );
 };
@@ -343,27 +322,23 @@ const SALE_ENTITY_KINDS = ["customerSales", "customerSaleItems", "customerSaleIt
  * its sale, whatever the client mutation id.
  */
 const convertToSale: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
-  return runOrgMutation(
-    { pool, organizationId: orgId, operationName: "quotes.convertToSale", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: null, policy: { isolation: "serializable", ...POLICY } },
+  return runMutation(
+    { pool, operationName: "quotes.convertToSale", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
-      const requestedId = lookupId(args.id);
+      const requestedId = safeNormalizePublicId(args.id);
       if (!requestedId) throw new HttpError(404, "Quote not found");
-      await lockMutationResources(tx, [{ table: "quotes", publicId: requestedId }]);
-      const quote = await getQuote(tx, orgId, requestedId);
+      const quote = await getQuote(tx, requestedId);
       if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
       if (expectedVersion != null && expectedVersion !== quote.version) {
-        await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: () => getQuote(tx, orgId, quote.publicId), safeCurrent });
+        await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
       }
       if (quote.status === "accepted" && quote.acceptedSalePublicId) {
         return {
           result: { quoteId: quote.publicId, saleId: quote.acceptedSalePublicId, status: "accepted" },
-          entityKinds: ["quotes", "customerSales"],
-          touchedSyncIds: [String(quote.syncId ?? quote.publicId)],
         };
       }
 
-      const lineItems = (await itemsForQuote(tx, orgId, quote.publicId)).filter((item) => item.catalogItemPublicId);
+      const lineItems = (await itemsForQuote(tx, quote.publicId)).filter((item) => item.catalogItemPublicId);
       if (lineItems.length === 0) throw new HttpError(409, "The quote has no catalog-linked items to sell");
 
       // The canonical sale save, inside this transaction, so stock, the
@@ -372,7 +347,6 @@ const convertToSale: RpcHandler = async ({ pool, session, args }) => {
       const salePublicId = `SAL-${quoteSuffix}`;
       const sale = await createSale(tx, session, {
         id: salePublicId,
-        syncId: salePublicId,
         clientMutationId: args.clientMutationId,
         customerId: quote.customerPublicId ?? undefined,
         date: toOptionalString(args.saleDate) ?? businessToday(session),
@@ -394,12 +368,10 @@ const convertToSale: RpcHandler = async ({ pool, session, args }) => {
         .set({ status: "accepted", acceptedSalePublicId: salePublicId, updatedAt: Date.now(), version: atomicVersionIncrement(quotes.version) })
         .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
         .returning();
-      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, orgId, quote.publicId), safeCurrent });
+      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       return {
         result: { quoteId: quote.publicId, saleId: salePublicId, status: "accepted" },
-        entityKinds: ["quotes", ...SALE_ENTITY_KINDS],
-        touchedSyncIds: [String(saved.syncId ?? quote.publicId), ...sale.touchedSyncIds],
       };
     },
   );

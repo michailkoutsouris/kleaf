@@ -6,7 +6,7 @@
 import { and, desc, eq, isNotNull, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 
 import type { LocalDb } from "../local/database";
-import { runOrgMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { notifications, type NotificationAction, type NotificationRow } from "../local/schema";
 import { listReminders, type Reminder } from "./reminders";
 import { readBusinessTimeZone } from "./settings";
@@ -42,30 +42,26 @@ const notificationResponse = (row: NotificationRow) => ({
 /** The receipt arguments every notification write shares: no version, nothing outside the computer. */
 const receipt = ({ pool, session, args }: LocalRpcCtx, operationName: string) => ({
   pool,
-  organizationId: session.organizationId,
   operationName,
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
-  deviceId: args.deviceId,
-  actorUserId: session.userId,
-  policy: { isolation: "serializable", versionPolicy: "not-applicable", externalEffects: "none" } as const,
+  versionPolicy: "not-applicable" as const,
 });
 
-const ofOrg = (organizationId: string) => eq(notifications.organizationId, organizationId);
-const shown = (organizationId: string) => and(ofOrg(organizationId), isNull(notifications.dismissedAt));
+const shown = () => isNull(notifications.dismissedAt);
 
 /** Inserts a notification, or returns the one already holding its dedupe key. `created` says which. */
-async function insertNotification(tx: LocalDb, organizationId: string, value: NewNotification, now: number) {
+async function insertNotification(tx: LocalDb, value: NewNotification, now: number) {
   if (value.dedupeKey) {
     const [existing] = await tx
       .select()
       .from(notifications)
-      .where(and(ofOrg(organizationId), eq(notifications.dedupeKey, value.dedupeKey)));
+      .where(eq(notifications.dedupeKey, value.dedupeKey));
     if (existing) return { row: existing, created: false };
   }
   const [row] = await tx
     .insert(notifications)
-    .values({ organizationId, createdAt: now, ...value, body: value.body ?? null, dedupeKey: value.dedupeKey ?? null })
+    .values({ createdAt: now, ...value, body: value.body ?? null, dedupeKey: value.dedupeKey ?? null })
     .returning();
   return { row, created: true };
 }
@@ -75,34 +71,33 @@ async function insertNotification(tx: LocalDb, organizationId: string, value: Ne
  * (rowid breaks a same-millisecond tie). A Needs attention item that still
  * applies keeps its row, or the next sync would record it again as new.
  */
-async function prune(tx: LocalDb, organizationId: string, now: number) {
+async function prune(tx: LocalDb, now: number) {
   await tx
     .delete(notifications)
     .where(
       and(
-        ofOrg(organizationId),
         or(isNull(notifications.dedupeKey), ne(notifications.source, "attention")),
         or(
           lt(notifications.createdAt, now - NOTIFICATION_RETENTION.days * DAY_MS),
-          sql`rowid NOT IN (SELECT rowid FROM ${notifications} WHERE ${ofOrg(organizationId)} ORDER BY ${notifications.createdAt} DESC, rowid DESC LIMIT ${NOTIFICATION_RETENTION.rows})`,
+          sql`rowid NOT IN (SELECT rowid FROM ${notifications} ORDER BY ${notifications.createdAt} DESC, rowid DESC LIMIT ${NOTIFICATION_RETENTION.rows})`,
         ),
       ),
     );
 }
 
-const visibleHistory = (db: LocalDb, organizationId: string) =>
+const visibleHistory = (db: LocalDb) =>
   db
     .select()
     .from(notifications)
-    .where(shown(organizationId))
+    .where(shown())
     .orderBy(desc(notifications.createdAt), sql`rowid DESC`)
     .limit(NOTIFICATION_RETENTION.rows);
 
 const list: RpcHandler = async ({ db, session }) =>
-  (await visibleHistory(db, session.organizationId)).map(notificationResponse);
+  (await visibleHistory(db)).map(notificationResponse);
 
 const unreadCount: RpcHandler = async ({ db, session }) => {
-  const history = visibleHistory(db, session.organizationId).as("visible_history");
+  const history = visibleHistory(db).as("visible_history");
   const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(history).where(isNull(history.readAt));
   return { count };
 };
@@ -114,11 +109,10 @@ const unreadCount: RpcHandler = async ({ db, session }) => {
  */
 const record: RpcHandler = async (ctx) => {
   const { args, session } = ctx;
-  return await runOrgMutation(receipt(ctx, "notifications.record"), async ({ tx }) => {
+  return await runMutation(receipt(ctx, "notifications.record"), async ({ tx }) => {
     const now = Date.now();
     const { row } = await insertNotification(
       tx,
-      session.organizationId,
       {
         source: args.source,
         kind: args.kind,
@@ -129,40 +123,40 @@ const record: RpcHandler = async (ctx) => {
       },
       now,
     );
-    await prune(tx, session.organizationId, now);
-    return { result: { id: row.id }, entityKinds: ["notifications"] };
+    await prune(tx, now);
+    return { result: { id: row.id } };
   });
 };
 
 /** Marks one notification read (`id`), or every unread one. */
 const markRead: RpcHandler = async (ctx) => {
   const { args, session } = ctx;
-  return await runOrgMutation(receipt(ctx, "notifications.markRead"), async ({ tx }) => {
+  return await runMutation(receipt(ctx, "notifications.markRead"), async ({ tx }) => {
     const updated = await tx
       .update(notifications)
       .set({ readAt: Date.now() })
       .where(
         and(
-          shown(session.organizationId),
+          shown(),
           isNull(notifications.readAt),
           ...(args.id ? [eq(notifications.id, String(args.id))] : []),
         ),
       )
       .returning({ id: notifications.id });
-    return { result: { updated: updated.length }, entityKinds: ["notifications"] };
+    return { result: { updated: updated.length } };
   });
 };
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
 const hide = (operationName: string, one: boolean): RpcHandler => async (ctx) => {
   const { args, session } = ctx;
-  return await runOrgMutation(receipt(ctx, operationName), async ({ tx }) => {
+  return await runMutation(receipt(ctx, operationName), async ({ tx }) => {
     const hidden = await tx
       .update(notifications)
       .set({ dismissedAt: Date.now() })
-      .where(and(shown(session.organizationId), ...(one ? [eq(notifications.id, String(args.id))] : [])))
+      .where(and(shown(), ...(one ? [eq(notifications.id, String(args.id))] : [])))
       .returning({ id: notifications.id });
-    return { result: { dismissed: hidden.length }, entityKinds: ["notifications"] };
+    return { result: { dismissed: hidden.length } };
   });
 };
 
@@ -187,9 +181,9 @@ export const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.ca
  */
 const syncAttention: RpcHandler = async (ctx) => {
   const { session } = ctx;
-  return await runOrgMutation(receipt(ctx, "notifications.syncAttention"), async ({ tx }) => {
+  return await runMutation(receipt(ctx, "notifications.syncAttention"), async ({ tx }) => {
     const now = Date.now();
-    const timeZone = await readBusinessTimeZone(tx, session.organizationId);
+    const timeZone = await readBusinessTimeZone(tx);
     const { reminders } = (await listReminders({ ...ctx, db: tx, session: { ...session, timeZone }, args: {} })) as { reminders: Reminder[] };
     const keys = reminders.map(attentionKey);
     const released = await tx
@@ -197,8 +191,7 @@ const syncAttention: RpcHandler = async (ctx) => {
       .set({ dedupeKey: null })
       .where(
         and(
-          ofOrg(session.organizationId),
-          eq(notifications.source, "attention"),
+            eq(notifications.source, "attention"),
           isNotNull(notifications.dedupeKey),
           notInArray(notifications.dedupeKey, keys),
         ),
@@ -208,7 +201,6 @@ const syncAttention: RpcHandler = async (ctx) => {
     for (const [i, r] of reminders.entries()) {
       const { created } = await insertNotification(
         tx,
-        session.organizationId,
         {
           source: "attention",
           kind: r.severity === "warning" ? "warning" : "info",
@@ -222,8 +214,8 @@ const syncAttention: RpcHandler = async (ctx) => {
       );
       if (created) recorded += 1;
     }
-    if (recorded || released.length) await prune(tx, session.organizationId, now);
-    return { result: { recorded }, entityKinds: ["notifications"] };
+    if (recorded || released.length) await prune(tx, now);
+    return { result: { recorded } };
   });
 };
 

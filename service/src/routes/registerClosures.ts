@@ -4,11 +4,11 @@ import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { resolveConditionalWrite, sqlState } from "../lib/mutation-races";
+import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
@@ -20,45 +20,17 @@ import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 // The money columns round to the cent on save; a missing amount is 0.
 const amount = (v: unknown) => (v == null ? 0 : Number(v));
 
-async function getClosureByPublicId(db: Db, orgId: string, pid: string): Promise<Closure | null> {
+async function getClosureByPublicId(db: Db, pid: string): Promise<Closure | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(registerClosures)
-    .where(and(eq(registerClosures.organizationId, orgId), eq(registerClosures.publicId, norm))).limit(1);
+    .where(and(eq(registerClosures.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
-async function getClosureBySyncId(db: Db, orgId: string, syncId?: string): Promise<Closure | null> {
-  const next = syncId?.trim();
-  if (!next) return null;
-  const rows = await db.select().from(registerClosures)
-    .where(and(eq(registerClosures.organizationId, orgId), eq(registerClosures.syncId, next))).limit(1);
-  return rows[0] ?? null;
-}
-
-/**
- * Map a unique-index violation on the per-day closure constraint to the same
- * friendly 409 as the handler's own duplicate check.
- */
-const insertMappingDuplicate = async <T>(run: () => Promise<T>): Promise<T> => {
-  try {
-    return await run();
-  } catch (error) {
-    // sqlState walks the cause chain (Drizzle wraps the driver's error) and
-    // reads a SQLite unique violation as 23505 too.
-    if (sqlState(error) === "23505") {
-      throw new HttpError(
-        409,
-        "A register closure already exists for this date and location",
-      );
-    }
-    throw error;
-  }
-};
-
 /** The closure fields the views read. */
 type ClosureLike = Pick<
   Closure,
-  "publicId" | "date" | "locationId" | "openingCash" | "cashSales" | "cardSales" | "totalSales" | "closingCash" | "notes" | "syncId" | "version" | "deletedAt" | "createdAt" | "updatedAt"
+  "publicId" | "date" | "locationId" | "openingCash" | "cashSales" | "cardSales" | "totalSales" | "closingCash" | "notes" | "version" | "deletedAt" | "createdAt" | "updatedAt"
 >;
 type SaleLike = {
   deletedAt?: number | null;
@@ -128,7 +100,6 @@ export function buildRegisterClosureViews(
       expectedCashSales,
       expectedCardSales,
       warnings,
-      syncId: closure.syncId ?? closure.publicId,
       version: closure.version ?? 1,
       deletedAt: closure.deletedAt,
       createdAt: closure.createdAt,
@@ -140,16 +111,14 @@ export function buildRegisterClosureViews(
 }
 
 export const listRegisterClosures: RpcHandler = async ({ db, session }) => {
-  const orgId = session.organizationId;
   const [closures, sales] = await Promise.all([
-    db.select().from(registerClosures).where(eq(registerClosures.organizationId, orgId)),
-    db.select().from(customerSales).where(eq(customerSales.organizationId, orgId)),
+    db.select().from(registerClosures),
+    db.select().from(customerSales),
   ]);
   return buildRegisterClosureViews(closures, sales);
 };
 
 const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const date = String(args.date);
   if (!date) throw new HttpError(400, "Date is required");
   const payload = {
@@ -161,52 +130,30 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
     notes: toOptionalString(args.notes),
     openingCash: args.openingCash !== undefined ? amount(args.openingCash) : undefined,
   };
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "registerClosures.upsertRegisterClosure",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: "none",
-      },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      const existingEarly =
-        (args.id ? await getClosureByPublicId(tx, orgId, String(args.id)) : null) ??
-        (await getClosureBySyncId(tx, orgId, args.syncId));
+      const existing = args.id ? await getClosureByPublicId(tx, String(args.id)) : null;
       // Resolve the target location BEFORE the conflict check: the rule is
       // one live closure per LOCATION per day (each register closes its own
       // Z), so the lock and the duplicate check are both location-scoped.
       const providedLocationId =
         args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(tx, orgId, args.locationId)
+          ? await requireLocation(tx, args.locationId)
           : undefined;
       const targetLocationId =
         providedLocationId ??
-        existingEarly?.locationId ??
-        (existingEarly ? null : await resolveRequiredLocation(tx, orgId, undefined));
-      await lockMutationResources(tx, [
-        {
-          table: "register_closure_dates",
-          publicId: `${orgId}:${date}:${targetLocationId ?? "none"}`,
-        },
-        ...(args.id
-          ? [{ table: "register_closures", publicId: String(args.id) }]
-          : []),
-        ...(args.syncId
-          ? [{ table: "register_closure_sync", publicId: String(args.syncId) }]
-          : []),
-      ]);
-      const existing = existingEarly;
+        existing?.locationId ??
+        (existing ? null : await resolveRequiredLocation(tx, undefined));
       const sameDate = await tx.select().from(registerClosures)
-        .where(and(eq(registerClosures.organizationId, orgId), eq(registerClosures.date, date)));
+        .where(and(eq(registerClosures.date, date)));
       if (sameDate.some(
         (row) =>
           row.deletedAt == null &&
@@ -220,16 +167,12 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
       }
 
       const now = Date.now();
-      let touchedId: string;
       if (existing) {
-        const updated = await insertMappingDuplicate(() => tx.update(registerClosures).set({
+        const updated = await tx.update(registerClosures).set({
           ...payload,
           deletedAt: null,
-          deletedByUserId: null,
           ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-          syncId: args.syncId ?? existing.syncId ?? existing.publicId,
           version: atomicVersionIncrement(registerClosures.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(
           expectedVersion == null
@@ -238,12 +181,12 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
                 eq(registerClosures.id, existing.id),
                 eq(registerClosures.version, expectedVersion),
               ),
-        ).returning());
+        ).returning();
         if (expectedVersion != null) {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getClosureByPublicId(tx, orgId, existing.publicId),
+            loadCurrent: () => getClosureByPublicId(tx, existing.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               date: current.date,
@@ -258,30 +201,26 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
             action: "update",
             entityType: "register_closure",
             before: existing,
-            after: await getClosureByPublicId(tx, orgId, existing.publicId),
+            after: await getClosureByPublicId(tx, existing.publicId),
           },
         );
-        touchedId = String(existing.syncId ?? args.syncId ?? existing.publicId);
       } else {
         const publicId = args.id
           ? normalizePublicId(String(args.id))
           : await allocatePublicId(
               "registerClosures",
-              async (candidate) => Boolean(await getClosureByPublicId(tx, orgId, candidate)),
+              async (candidate) => Boolean(await getClosureByPublicId(tx, candidate)),
             );
-        const currency = await readBusinessCurrency(tx, orgId);
-        await insertMappingDuplicate(() =>
-          tx.insert(registerClosures).values({
-            organizationId: orgId,
-            publicId,
-            createdAt: now,
-            currency,
-            locationId: targetLocationId,
-            ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
-            ...payload,
-          }),
-        );
-        const created = await getClosureByPublicId(tx, orgId, publicId);
+        const currency = await readBusinessCurrency(tx);
+        await tx.insert(registerClosures).values({
+          publicId,
+          createdAt: now,
+          currency,
+          locationId: targetLocationId,
+          ...buildCreateSyncFields({ now }),
+          ...payload,
+        });
+        const created = await getClosureByPublicId(tx, publicId);
         await logEntityActivity(
           { db: tx, session, args },
           {
@@ -291,49 +230,33 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
             after: created,
           },
         );
-        touchedId = String(args.syncId ?? publicId);
       }
 
       return {
         result: { success: true },
-        entityKinds: ["registerClosures"],
-        touchedSyncIds: [touchedId],
       };
     },
   );
 };
 
 const deleteRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation(
+  return await runMutation(
     {
       pool,
-      organizationId: orgId,
       operationName: "registerClosures.deleteRegisterClosure",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
-      deviceId: args.deviceId,
-      actorUserId: userId,
-      policy: {
-        isolation: "serializable",
-        versionPolicy: "optional",
-        externalEffects: "none",
-      },
+      versionPolicy: "optional",
     },
     async ({ tx, expectedVersion }) => {
-      await lockMutationResources(tx, [
-        { table: "register_closures", publicId: String(args.id) },
-      ]);
-      const closure = await getClosureByPublicId(tx, orgId, String(args.id));
+      const closure = await getClosureByPublicId(tx, String(args.id));
       if (!closure) throw new HttpError(404, "Register closure not found");
       if (closure.deletedAt == null) {
         const now = Date.now();
         const updated = await tx.update(registerClosures).set({
           deletedAt: now,
-          deletedByUserId: userId,
           version: atomicVersionIncrement(registerClosures.version),
-          updatedByUserId: userId,
           updatedAt: now,
         }).where(
           expectedVersion == null
@@ -347,7 +270,7 @@ const deleteRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getClosureByPublicId(tx, orgId, closure.publicId),
+            loadCurrent: () => getClosureByPublicId(tx, closure.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               date: current.date,
@@ -368,10 +291,6 @@ const deleteRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
       }
       return {
         result: { success: true },
-        entityKinds: ["registerClosures"],
-        touchedSyncIds: [
-          String(closure.syncId ?? args.syncId ?? closure.publicId),
-        ],
       };
     },
   );

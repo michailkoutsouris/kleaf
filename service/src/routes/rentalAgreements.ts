@@ -15,7 +15,7 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, rentalAgreements, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
@@ -31,10 +31,10 @@ type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const existsPublicId = (db: Db, table: any, orgId: string, c: string) =>
-  db.select({ id: table.id }).from(table).where(and(eq(table.organizationId, orgId), eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
+const existsPublicId = (db: Db, table: any, c: string) =>
+  db.select({ id: table.id }).from(table).where(and(eq(table.publicId, c))).limit(1).then((r: unknown[]) => r.length > 0);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const alloc = (db: Db, table: any, name: any, orgId: string) => allocatePublicId(name, (c) => existsPublicId(db, table, orgId, c));
+const alloc = (db: Db, table: any, name: any) => allocatePublicId(name, (c) => existsPublicId(db, table, c));
 const buildResponse = (r: Rental) => ({ ...r, id: r.publicId });
 
 /** A wall-clock date or date-time as if it were UTC, so a day is always 24 hours (no daylight-saving change in between). */
@@ -49,25 +49,22 @@ export function dayCount(pickup: string, expectedReturn: string) {
   return Math.max(1, Math.ceil((end - start) / (24 * 60 * 60 * 1000)));
 }
 
-export async function getRental(db: Db, orgId: string, pid: string): Promise<Rental | null> {
+export async function getRental(db: Db, pid: string): Promise<Rental | null> {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
   const rows = await db.select().from(rentalAgreements)
-    .where(and(eq(rentalAgreements.organizationId, orgId), eq(rentalAgreements.publicId, norm))).limit(1);
+    .where(and(eq(rentalAgreements.publicId, norm))).limit(1);
   return rows[0] ?? null;
 }
 
 const safeRental = (record: Rental) => ({ publicId: record.publicId, version: record.version, agreementStatus: record.agreementStatus, deletedAt: record.deletedAt });
 
-const mutation = (session: LocalSession, operationName: string, args: Record<string, any>, isolation: "serializable" | "read-committed") => ({
-  organizationId: session.organizationId,
+const mutation = (operationName: string, args: Record<string, any>) => ({
   operationName,
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
-  deviceId: args.deviceId,
-  actorUserId: session.userId,
-  policy: { isolation, versionPolicy: "optional", externalEffects: "none" } as const,
+  versionPolicy: "optional" as const,
 });
 
 /**
@@ -75,8 +72,8 @@ const mutation = (session: LocalSession, operationName: string, args: Record<str
  * amount): its own tax group, else the customer's, else the business default,
  * on the business default for whether prices include tax.
  */
-const rentalTaxes = async (db: Db, orgId: string, amount: number, taxGroupId: string | null, customer: Customer) =>
-  taxLine(await readTaxSettings(db, orgId), round(amount), await readPricesIncludeTax(db, orgId), taxGroupId, customer.taxGroupId);
+const rentalTaxes = async (db: Db, amount: number, taxGroupId: string | null, customer: Customer) =>
+  taxLine(await readTaxSettings(db), round(amount), await readPricesIncludeTax(db), taxGroupId, customer.taxGroupId);
 
 /** What the rental keeps: its own tax group (null follows the customer), the gross as its total, and the taxes. */
 const rentalTotals = ({ gross, taxGroupId: _used, ...taxed }: TaxedLine, taxGroupId: string | null) => ({ ...taxed, taxGroupId, totalAmount: gross });
@@ -91,37 +88,33 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   rental: Rental; vehicle: Vehicle; customer: Customer; actualReturnAt: string;
   returnMileage?: number; finalAmount?: number; damageNotes?: string; paymentMethod: string; expectedVersion?: number;
 }): Promise<Rental> {
-  const orgId = session.organizationId;
-  const userId = session.userId;
   const { rental: existing, vehicle, customer } = a;
   const now = Date.now();
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
   const amount = typeof a.finalAmount === "number" ? a.finalAmount
     : dayCount(existing.pickupAt, existing.expectedReturnAt) * Number(existing.dailyRate ?? 0);
-  const { gross, ...line } = await rentalTaxes(db, orgId, amount, existing.taxGroupId, customer);
+  const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
 
-  const salePublicId = await alloc(db, customerSales, "customerSales", orgId);
+  const salePublicId = await alloc(db, customerSales, "customerSales");
   await db.insert(customerSales).values({
-    organizationId: orgId, publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
-    customerId: customer.publicId, customerPublicId: customer.publicId,
-    saleDate: returnDate, amount: gross, currency: existing.currency ?? (await readBusinessCurrency(db, orgId)),
+    publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
+    customerId: customer.publicId,
+    saleDate: returnDate, amount: gross, currency: existing.currency ?? (await readBusinessCurrency(db)),
     paymentMethod: a.paymentMethod, notes: `Rental ${existing.publicId} (${vehicleHeadline(vehicle)})`,
   });
-  const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems", orgId);
+  const linePublicId = await alloc(db, customerSaleItems, "customerSaleItems");
   await db.insert(customerSaleItems).values({
-    organizationId: orgId, publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now, userId }),
+    publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerSaleId: salePublicId, quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line,
     name: `${vehicleHeadline(vehicle)} rental`, notes: existing.publicId,
   });
-  await addSaleToCustomer(db, orgId, customer.publicId, gross, returnDate);
+  await addSaleToCustomer(db, customer.publicId, gross, returnDate);
   if (typeof a.returnMileage === "number") {
     const vehicleRows = await db.update(vehicles).set({
       mileage: a.returnMileage, mileageUpdatedAt: returnDate,
       updatedAt: now,
-      updatedByUserId: userId,
       version: atomicVersionIncrement(vehicles.version),
     }).where(and(
-      eq(vehicles.organizationId, orgId),
       eq(vehicles.publicId, vehicle.publicId),
       eq(vehicles.version, vehicle.version),
       isNull(vehicles.deletedAt),
@@ -129,7 +122,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     await resolveConditionalWrite({
       updated: vehicleRows,
       expectedVersion: vehicle.version,
-      loadCurrent: () => getActive<Vehicle>(db, vehicles, orgId, vehicle.publicId),
+      loadCurrent: () => getActive<Vehicle>(db, vehicles, vehicle.publicId),
       safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, mileage: record.mileage }),
     });
   }
@@ -137,12 +130,10 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     agreementStatus: "completed", paymentStatus: "paid", actualReturnAt: a.actualReturnAt,
     returnMileage: a.returnMileage ?? null, ...rentalTotals({ gross, ...line }, existing.taxGroupId),
     damageNotes: toOptionalString(a.damageNotes) ?? existing.damageNotes,
-    customerSaleId: salePublicId, customerSalePublicId: salePublicId,
+    customerSaleId: salePublicId, 
     updatedAt: now,
-    updatedByUserId: userId,
     version: atomicVersionIncrement(rentalAgreements.version),
   }).where(and(
-    eq(rentalAgreements.organizationId, orgId),
     eq(rentalAgreements.publicId, existing.publicId),
     eq(rentalAgreements.version, a.expectedVersion ?? existing.version),
     isNull(rentalAgreements.deletedAt),
@@ -150,7 +141,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const rental = await resolveConditionalWrite({
     updated: rentalRows,
     expectedVersion: a.expectedVersion ?? existing.version,
-    loadCurrent: () => getRental(db, orgId, existing.publicId),
+    loadCurrent: () => getRental(db, existing.publicId),
     safeCurrent: safeRental,
   });
   await closeCheckInFor(db, session, { relatedEntityType: "rental_agreement", relatedPublicId: existing.publicId });
@@ -159,7 +150,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
 }
 
 const listRentalAgreements: RpcHandler = async ({ db, session, args }) => {
-  const rows = await db.select().from(rentalAgreements).where(eq(rentalAgreements.organizationId, session.organizationId));
+  const rows = await db.select().from(rentalAgreements);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.agreementStatus ? r.agreementStatus === args.agreementStatus : true))
@@ -168,43 +159,35 @@ const listRentalAgreements: RpcHandler = async ({ db, session, args }) => {
 };
 
 const getRentalAgreement: RpcHandler = async ({ db, session, args }) => {
-  const r = await getRental(db, session.organizationId, String(args.id));
+  const r = await getRental(db, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
 };
 
 const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runOrgMutation({ pool, ...mutation(session, "rentalAgreements.upsertRentalAgreement", args, "serializable") }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [
-      ...(requestedPublicId ? [{ table: "rental_agreements", publicId: requestedPublicId }] : []),
-      { table: "vehicles", publicId: String(args.vehicleId) },
-      { table: "customers", publicId: String(args.customerId) },
-    ]);
-    const vehicle = await getActive<Vehicle>(tx, vehicles, orgId, String(args.vehicleId));
+  return runMutation({ pool, ...mutation("rentalAgreements.upsertRentalAgreement", args) }, async ({ tx, expectedVersion }) => {
+    const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     if (vehicle.ownership !== "rental_fleet") throw new HttpError(409, "Only rental-fleet vehicles can be rented");
-    const customer = await getActive<Customer>(tx, customers, orgId, String(args.customerId));
+    const customer = await getActive<Customer>(tx, customers, String(args.customerId));
     if (!customer) throw new HttpError(404, "Customer not found");
 
     const pickupAt = String(args.pickupAt ?? "");
     const expectedReturnAt = String(args.expectedReturnAt ?? "");
     const dailyRate = Number(args.dailyRate ?? 0);
-    const existing = requestedPublicId ? await getRental(tx, orgId, requestedPublicId) : null;
+    const existing = requestedPublicId ? await getRental(tx, requestedPublicId) : null;
     const currentStatus = existing && existing.deletedAt == null ? existing.agreementStatus : null;
     if (currentStatus === "completed") throw new HttpError(409, "Completed rentals cannot be edited");
     // Returning the vehicle is its own action: an edit only makes a plain status change.
     if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, String(args.agreementStatus), "rental");
     // An edit that leaves the tax group out keeps the rental's.
-    const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(tx, orgId, args.taxGroupId) : existing?.taxGroupId ?? null;
-    const taxes = rentalTotals(await rentalTaxes(tx, orgId, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer), taxGroupId);
+    const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(tx, args.taxGroupId) : existing?.taxGroupId ?? null;
+    const taxes = rentalTotals(await rentalTaxes(tx, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer), taxGroupId);
     const now = Date.now();
     const payload = {
       vehicleId: vehicle.publicId,
-      vehiclePublicId: vehicle.publicId,
       customerId: customer.publicId,
-      customerPublicId: customer.publicId,
       pickupAt,
       expectedReturnAt,
       pickupMileage: args.pickupMileage ?? null,
@@ -219,17 +202,14 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       notes: toOptionalString(args.notes),
       isActive: true as const,
     };
-    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, rentalAgreements, "rentalAgreements", orgId);
+    const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, rentalAgreements, "rentalAgreements");
     let after: Rental;
     if (existing) {
       const rows = await tx.update(rentalAgreements).set({
         ...payload,
-        ...(args.syncId ? { syncId: args.syncId } : {}),
         updatedAt: now,
-        updatedByUserId: userId,
         version: atomicVersionIncrement(rentalAgreements.version),
       }).where(and(
-        eq(rentalAgreements.organizationId, orgId),
         eq(rentalAgreements.publicId, publicId),
         eq(rentalAgreements.version, expectedVersion ?? existing.version),
         isNull(rentalAgreements.deletedAt),
@@ -237,20 +217,18 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       after = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getRental(tx, orgId, publicId),
+        loadCurrent: () => getRental(tx, publicId),
         safeCurrent: safeRental,
       });
     } else {
       await tx.insert(rentalAgreements).values({
-        organizationId: orgId,
         publicId,
-        currency: await readBusinessCurrency(tx, orgId),
-        createdByUserId: userId,
+        currency: await readBusinessCurrency(tx),
         createdAt: now,
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
+        ...buildCreateSyncFields({ now }),
         ...payload,
       });
-      after = (await getRental(tx, orgId, publicId))!;
+      after = (await getRental(tx, publicId))!;
       await openCheckInFor(tx, session, {
         vehiclePlate: vehicle.licensePlate,
         vehiclePublicId: vehicle.publicId,
@@ -268,33 +246,26 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
     );
     return {
       result: buildResponse(after),
-      entityKinds: ["rentalAgreements", ...(existing ? [] : ["vehicleCheckIns"])],
-      touchedSyncIds: [String(after.syncId ?? args.syncId ?? publicId)],
     };
   });
 };
 
 const deleteRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return runOrgMutation({ pool, ...mutation(session, "rentalAgreements.deleteRentalAgreement", args, "read-committed") }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [{ table: "rental_agreements", publicId: String(args.id) }]);
-    const existing = await getRental(tx, orgId, String(args.id));
+  return runMutation({ pool, ...mutation("rentalAgreements.deleteRentalAgreement", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getRental(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Rental agreement not found");
     const result = { success: true };
     if (existing.deletedAt != null || existing.isActive === false) {
-      return { result, entityKinds: ["rentalAgreements"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result};
     }
     if (existing.agreementStatus === "completed") throw new HttpError(409, "Completed rentals cannot be deleted");
     const now = Date.now();
     const rows = await tx.update(rentalAgreements).set({
       isActive: false,
       deletedAt: now,
-      deletedByUserId: userId,
       updatedAt: now,
-      updatedByUserId: userId,
       version: atomicVersionIncrement(rentalAgreements.version),
     }).where(and(
-      eq(rentalAgreements.organizationId, orgId),
       eq(rentalAgreements.publicId, existing.publicId),
       eq(rentalAgreements.version, expectedVersion ?? existing.version),
       isNull(rentalAgreements.deletedAt),
@@ -302,19 +273,17 @@ const deleteRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
     await resolveConditionalWrite({
       updated: rows,
       expectedVersion: expectedVersion ?? existing.version,
-      loadCurrent: () => getRental(tx, orgId, existing.publicId),
+      loadCurrent: () => getRental(tx, existing.publicId),
       safeCurrent: safeRental,
     });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "rental_agreement", before: existing, after: null });
-    return { result, entityKinds: ["rentalAgreements"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+    return { result};
   });
 };
 
 const updateRentalAgreementStatus: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
-  return runOrgMutation({ pool, ...mutation(session, "rentalAgreements.updateRentalAgreementStatus", args, "read-committed") }, async ({ tx, expectedVersion }) => {
-    await lockMutationResources(tx, [{ table: "rental_agreements", publicId: String(args.id) }]);
-    const existing = await getRental(tx, orgId, String(args.id));
+  return runMutation({ pool, ...mutation("rentalAgreements.updateRentalAgreementStatus", args) }, async ({ tx, expectedVersion }) => {
+    const existing = await getRental(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
     const status = String(args.agreementStatus);
     assertStatusChange(RENTAL_MACHINE, existing.agreementStatus, status, "rental");
@@ -323,10 +292,8 @@ const updateRentalAgreementStatus: RpcHandler = async ({ pool, session, args }) 
       const rows = await tx.update(rentalAgreements).set({
         agreementStatus: status,
         updatedAt: Date.now(),
-        updatedByUserId: userId,
         version: atomicVersionIncrement(rentalAgreements.version),
       }).where(and(
-        eq(rentalAgreements.organizationId, orgId),
         eq(rentalAgreements.publicId, existing.publicId),
         eq(rentalAgreements.version, expectedVersion ?? existing.version),
         isNull(rentalAgreements.deletedAt),
@@ -334,35 +301,29 @@ const updateRentalAgreementStatus: RpcHandler = async ({ pool, session, args }) 
       updated = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getRental(tx, orgId, existing.publicId),
+        loadCurrent: () => getRental(tx, existing.publicId),
         safeCurrent: safeRental,
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: updated });
     }
-    return { result: buildResponse(updated), entityKinds: ["rentalAgreements"], touchedSyncIds: [String(updated.syncId ?? updated.publicId)] };
+    return { result: buildResponse(updated)};
   });
 };
 
 const closeRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
-  const orgId = session.organizationId;
-  return runOrgMutation({ pool, ...mutation(session, "rentalAgreements.closeRentalAgreement", args, "serializable") }, async ({ tx, expectedVersion }) => {
-    const initial = await getRental(tx, orgId, String(args.id));
+  return runMutation({ pool, ...mutation("rentalAgreements.closeRentalAgreement", args) }, async ({ tx, expectedVersion }) => {
+    const initial = await getRental(tx, String(args.id));
     if (!initial) throw new HttpError(404, "Rental agreement not found");
-    await lockMutationResources(tx, [
-      { table: "customers", publicId: String(initial.customerPublicId ?? "") },
-      { table: "rental_agreements", publicId: initial.publicId },
-      { table: "vehicles", publicId: String(initial.vehicleId ?? "") },
-    ]);
-    const existing = await getRental(tx, orgId, initial.publicId);
+    const existing = await getRental(tx, initial.publicId);
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
     // A rental with a sale is closed once, whatever its status says now.
     if (existing.agreementStatus === "completed" || existing.customerSaleId) {
-      return { result: buildResponse(existing), entityKinds: ["rentalAgreements"], touchedSyncIds: [String(existing.syncId ?? existing.publicId)] };
+      return { result: buildResponse(existing)};
     }
-    if (!existing.customerPublicId) throw new HttpError(409, "Rental missing customer");
-    const customer = await getActive<Customer>(tx, customers, orgId, existing.customerPublicId);
+    if (!existing.customerId) throw new HttpError(409, "Rental missing customer");
+    const customer = await getActive<Customer>(tx, customers, existing.customerId);
     if (!customer) throw new HttpError(404, "Customer not found");
-    const vehicle = existing.vehicleId ? await getActive<Vehicle>(tx, vehicles, orgId, existing.vehicleId) : null;
+    const vehicle = existing.vehicleId ? await getActive<Vehicle>(tx, vehicles, existing.vehicleId) : null;
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
 
     const rental = await returnRental(tx, session, args, {
@@ -375,8 +336,6 @@ const closeRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
     });
     return {
       result: buildResponse(rental),
-      entityKinds: ["rentalAgreements", "vehicles", "customerSales", "customerSaleItems", "vehicleCheckIns"],
-      touchedSyncIds: [String(rental.syncId ?? existing.publicId), String(vehicle.syncId ?? vehicle.publicId), String(rental.customerSalePublicId)],
     };
   });
 };

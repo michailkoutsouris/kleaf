@@ -14,7 +14,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
-import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
+import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import {
   inventoryItems,
   productInventoryComponents,
@@ -83,9 +83,9 @@ const STARTER_TEMPLATES: Template[] = starterCatalog
 const STARTER_BY_ID = new Map(STARTER_TEMPLATES.map((t) => [t.publicId, t]));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function publicIdExists(db: Db, table: any, orgId: string, candidate: string) {
+async function publicIdExists(db: Db, table: any, candidate: string) {
   const rows = await db.select({ id: table.id }).from(table)
-    .where(and(eq(table.organizationId, orgId), eq(table.publicId, candidate))).limit(1);
+    .where(and(eq(table.publicId, candidate))).limit(1);
   return rows.length > 0;
 }
 async function templateExists(db: Db, candidate: string) {
@@ -95,33 +95,26 @@ async function templateExists(db: Db, candidate: string) {
   return rows.length > 0;
 }
 
-async function getTemplate(db: Db, orgId: string, publicId: string): Promise<Template | null> {
+async function getTemplate(db: Db, publicId: string): Promise<Template | null> {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const starter = STARTER_BY_ID.get(norm);
   if (starter) return starter;
   const rows = await db.select().from(productServiceTemplates)
-    .where(and(eq(productServiceTemplates.organizationId, orgId), eq(productServiceTemplates.publicId, norm))).limit(1);
+    .where(and(eq(productServiceTemplates.publicId, norm))).limit(1);
   const t = rows[0];
   return t && t.deletedAt == null ? t : null;
 }
-async function getProduct(db: Db, orgId: string, publicId: string): Promise<Product | null> {
-  const product = await getProductAny(db, orgId, publicId);
+async function getProduct(db: Db, publicId: string): Promise<Product | null> {
+  const product = await getProductAny(db, publicId);
   return product?.deletedAt == null ? product : null;
 }
-async function getProductAny(db: Db, orgId: string, publicId: string): Promise<Product | null> {
+async function getProductAny(db: Db, publicId: string): Promise<Product | null> {
   const norm = safeNormalizePublicId(publicId);
   if (!norm) return null;
   const rows = await db.select().from(productsServices)
-    .where(and(eq(productsServices.organizationId, orgId), eq(productsServices.publicId, norm))).limit(1);
+    .where(and(eq(productsServices.publicId, norm))).limit(1);
   return rows[0] ?? null;
-}
-async function getInvItem(db: Db, orgId: string, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const rows = await db.select().from(inventoryItems)
-    .where(and(eq(inventoryItems.organizationId, orgId), eq(inventoryItems.publicId, norm))).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
 
 function mapTemplate(t: Template) {
@@ -139,24 +132,20 @@ function mapTemplate(t: Template) {
   };
 }
 
-async function mapProduct(db: Db, orgId: string, item: Product) {
-  const linked = item.linkedInventoryItemId ? await getInvItem(db, orgId, item.linkedInventoryItemId) : null;
+async function mapProduct(db: Db, item: Product) {
   const supplierLinks = (await db.select().from(productServiceSuppliers)
     .where(and(
-      eq(productServiceSuppliers.organizationId, orgId),
       eq(productServiceSuppliers.productServiceId, item.publicId),
     ))).filter((l) => l.deletedAt == null);
   const itemType = itemTypeOf(item.itemType);
   const componentCount = itemType === "bundle"
     ? (await db.select({ id: productServiceBundleComponents.id }).from(productServiceBundleComponents)
         .where(and(
-          eq(productServiceBundleComponents.organizationId, orgId),
           eq(productServiceBundleComponents.parentProductServiceId, item.publicId),
         )))
         .length
     : (await db.select().from(productInventoryComponents)
         .where(and(
-          eq(productInventoryComponents.organizationId, orgId),
           eq(productInventoryComponents.productServiceId, item.publicId),
         )))
         .filter((c) => c.deletedAt == null).length;
@@ -181,9 +170,6 @@ async function mapProduct(db: Db, orgId: string, item: Product) {
     categoryCode: item.categoryCode ?? "",
     categoryLabel: item.categoryLabel ?? "",
     templateName: item.templateName ?? "",
-    managedFromInventory: Boolean(item.linkedInventoryItemId),
-    linkedInventoryItemId: linked ? linked.publicId : item.linkedInventoryItemPublicId ?? null,
-    linkedInventoryItemName: linked ? linked.itemName : null,
     isMadeInHouse: Boolean(item.isMadeInHouse),
     supplierCount: supplierLinks.length,
     compositionType: itemType === "bundle" ? "bundle" : item.isMadeInHouse ? "inventory_components" : "none",
@@ -192,11 +178,10 @@ async function mapProduct(db: Db, orgId: string, item: Product) {
 }
 
 /** The template a manual item with this code and name reuses: a starter template or an earlier one of the owner's. */
-async function findManualTemplate(db: Db, orgId: string, categoryCode: string | null, templateName: string) {
+async function findManualTemplate(db: Db, categoryCode: string | null, templateName: string) {
   const starter = STARTER_TEMPLATES.find((t) => t.categoryCode === categoryCode && t.templateName === templateName);
   if (starter) return starter;
   const [dup] = await db.select().from(productServiceTemplates).where(and(
-    eq(productServiceTemplates.organizationId, orgId),
     eq(productServiceTemplates.templateName, templateName),
     categoryCode == null ? isNull(productServiceTemplates.categoryCode) : eq(productServiceTemplates.categoryCode, categoryCode),
     isNull(productServiceTemplates.deletedAt),
@@ -205,9 +190,8 @@ async function findManualTemplate(db: Db, orgId: string, categoryCode: string | 
 }
 
 /** Whether a live catalog item already uses this template: a template is added to the catalog once. */
-async function templateInCatalog(db: Db, orgId: string, templatePublicId: string) {
+async function templateInCatalog(db: Db, templatePublicId: string) {
   const rows = await db.select({ id: productsServices.id }).from(productsServices).where(and(
-    eq(productsServices.organizationId, orgId),
     eq(productsServices.templatePublicId, templatePublicId),
     isNull(productsServices.deletedAt),
   )).limit(1);
@@ -219,11 +203,11 @@ async function templateInCatalog(db: Db, orgId: string, templatePublicId: string
  * classification code and label. A starter template or an earlier one of the
  * owner's with the same code and name is reused.
  */
-async function createManualTemplate(db: Db, orgId: string, mt: Record<string, any>): Promise<Template> {
+async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Template> {
   const categoryCode = toOptionalString(mt.categoryCode) ?? null;
   const templateName = String(mt.templateName ?? "").trim();
   if (!templateName) throw new HttpError(400, "Manual template requires a name");
-  const existing = await findManualTemplate(db, orgId, categoryCode, templateName);
+  const existing = await findManualTemplate(db, categoryCode, templateName);
   if (existing) return existing;
 
   const sector = naceSectionOf(categoryCode);
@@ -231,7 +215,6 @@ async function createManualTemplate(db: Db, orgId: string, mt: Record<string, an
   const now = Date.now();
   const [saved] = await db.insert(productServiceTemplates).values({
     publicId,
-    organizationId: orgId,
     categoryCode,
     categoryLabel: toOptionalString(mt.categoryLabel) ?? null,
     templateName,
@@ -252,7 +235,6 @@ async function createManualTemplate(db: Db, orgId: string, mt: Record<string, an
 /** What a catalog item save stores from its arguments, its template and the owner's item type. */
 function catalogFields(args: Record<string, any>, template: Template, itemType: string) {
   return {
-    templateId: template.publicId,
     templatePublicId: template.publicId,
     customName: String(args.customName ?? "").trim(),
     defaultPrice: money(args.defaultPrice, 0),
@@ -289,13 +271,12 @@ const listTemplates: RpcHandler = async ({ args }) => {
 };
 
 const listCatalogItems: RpcHandler = async ({ db, session }) => {
-  const orgId = session.organizationId;
   const [items, supplierLinks, invComponents, bundleComponents, invItems] = await Promise.all([
-    db.select().from(productsServices).where(eq(productsServices.organizationId, orgId)),
-    db.select().from(productServiceSuppliers).where(eq(productServiceSuppliers.organizationId, orgId)),
-    db.select().from(productInventoryComponents).where(eq(productInventoryComponents.organizationId, orgId)),
-    db.select().from(productServiceBundleComponents).where(eq(productServiceBundleComponents.organizationId, orgId)),
-    db.select().from(inventoryItems).where(eq(inventoryItems.organizationId, orgId)),
+    db.select().from(productsServices),
+    db.select().from(productServiceSuppliers),
+    db.select().from(productInventoryComponents),
+    db.select().from(productServiceBundleComponents),
+    db.select().from(inventoryItems),
   ]);
   const active = items
     .filter((i) => i.deletedAt == null)
@@ -307,8 +288,7 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
   const invByPublic = new Map(invItems.map((i) => [i.publicId, i]));
   const supCount = new Map<string, number>();
   // Buy/cost price per product: the PRIMARY supplier link wins, else the first
-  // active supplier link, else (for inventory-managed items) the linked
-  // inventory item's cost. Surfaced so sale/quote dialogs can show buy vs sell.
+  // active supplier link. Surfaced so sale/quote dialogs can show buy vs sell.
   const primaryCost = new Map<string, number>();
   const anySupplierCost = new Map<string, number>();
   for (const l of supplierLinks) {
@@ -332,7 +312,6 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
   for (const c of bundleComponents) if (c.deletedAt == null) bundleCount.set(c.parentProductServiceId, (bundleCount.get(c.parentProductServiceId) ?? 0) + 1);
 
   return active.map((item) => {
-    const linked = item.linkedInventoryItemId ? invByPublic.get(item.linkedInventoryItemId) : null;
     const itemType = itemTypeOf(item.itemType);
     return {
       id: item.publicId,
@@ -342,9 +321,7 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
       costPrice:
         primaryCost.get(item.publicId) ??
         anySupplierCost.get(item.publicId) ??
-        (linked && linked.deletedAt == null && linked.costPrice != null
-          ? Number(linked.costPrice)
-          : null),
+        null,
       vatRate: Number(item.vatRate ?? 0),
       taxGroupId: item.taxGroupId ?? null,
       itemType,
@@ -360,19 +337,14 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
       categoryCode: item.categoryCode ?? "",
       categoryLabel: item.categoryLabel ?? "",
       templateName: item.templateName ?? "",
-      managedFromInventory: Boolean(item.linkedInventoryItemId),
-      linkedInventoryItemId: linked && linked.deletedAt == null ? linked.publicId : item.linkedInventoryItemPublicId ?? null,
-      linkedInventoryItemName: linked && linked.deletedAt == null ? linked.itemName : null,
       isMadeInHouse: Boolean(item.isMadeInHouse),
       supplierCount: supCount.get(item.publicId) ?? 0,
       compositionType: itemType === "bundle" ? "bundle" : item.isMadeInHouse ? "inventory_components" : "none",
       componentCount: itemType === "bundle" ? bundleCount.get(item.publicId) ?? 0 : compCount.get(item.publicId) ?? 0,
       // Whether a sale line of it names serials or lots: the one tracked item it takes, if exactly one.
-      trackingMode: linked
-        ? itemTrackingMode(linked)
-        : item.isMadeInHouse && trackedComponents.get(item.publicId)?.length === 1
-          ? trackedComponents.get(item.publicId)![0]
-          : null,
+      trackingMode: item.isMadeInHouse && trackedComponents.get(item.publicId)?.length === 1
+        ? trackedComponents.get(item.publicId)![0]
+        : null,
     };
   });
 };
@@ -390,7 +362,7 @@ const searchCatalog: RpcHandler = async ({ db, session, args }) => {
   const items = await db
     .select()
     .from(productsServices)
-    .where(and(eq(productsServices.organizationId, session.organizationId), isNull(productsServices.deletedAt)));
+    .where(and(isNull(productsServices.deletedAt)));
   return items
     .filter((item) => !query || fold([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(query))
     .sort((l, r) => Number(r.isActive !== false) - Number(l.isActive !== false) || l.customName.localeCompare(r.customName))
@@ -406,60 +378,40 @@ const searchCatalog: RpcHandler = async ({ db, session, args }) => {
 };
 
 const getCatalogItem: RpcHandler = async ({ db, session, args }) => {
-  const item = await getProduct(db, session.organizationId, String(args.id));
-  return item ? mapProduct(db, session.organizationId, item) : null;
+  const item = await getProduct(db, String(args.id));
+  return item ? mapProduct(db, item) : null;
 };
 
 const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   const customName = String(args.customName ?? "").trim();
   if (!customName) throw new HttpError(400, "Name is required");
-  return await runOrgMutation({
+  return await runMutation({
     pool,
-    organizationId: orgId,
     operationName: "catalog.upsertCatalogItem",
     clientMutationId: String(args.clientMutationId ?? ""),
     request: args,
     expectedVersion: args.expectedVersion,
-    deviceId: args.deviceId,
-    actorUserId: userId,
-    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
     const manualTemplate = args.manualTemplate as Record<string, any> | undefined;
     const manualTemplateIdentity = manualTemplate
       ? `${String(manualTemplate.categoryCode ?? "").trim()}:${String(manualTemplate.templateName ?? "").trim()}`
       : null;
     if (manualTemplateIdentity) {
-      await lockMutationResources(tx, [{
-        table: "product_service_templates_manual",
-        publicId: manualTemplateIdentity,
-      }]);
     }
 
     let template: Template | null = null;
     if (manualTemplate) {
-      template = await createManualTemplate(tx, orgId, manualTemplate);
+      template = await createManualTemplate(tx, manualTemplate);
     } else if (args.templateId !== undefined) {
-      template = await getTemplate(tx, orgId, String(args.templateId));
+      template = await getTemplate(tx, String(args.templateId));
     }
     if (!template || template.isActive === false) {
       throw new HttpError(404, "Template not found or inactive");
     }
 
-    await lockMutationResources(tx, [
-      {
-        table: "products_services",
-        publicId: args.id
-          ? normalizePublicId(String(args.id))
-          : String(args.syncId ?? args.clientMutationId),
-      },
-      {
-        table: "products_services_template",
-        publicId: `${orgId}:${template.publicId}`,
-      },
-    ]);
     const existing = args.id
-      ? await getProductAny(tx, orgId, String(args.id))
+      ? await getProductAny(tx, String(args.id))
       : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Catalog item was deleted");
     // The owner's choice, else what the item or its template already says.
@@ -467,11 +419,11 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
     const now = Date.now();
     const providedLocationId =
       args.locationId != null && String(args.locationId).trim() !== ""
-        ? await requireLocation(tx, orgId, args.locationId)
+        ? await requireLocation(tx, args.locationId)
         : undefined;
     const payload = {
       ...catalogFields(args, template, itemType),
-      ...(args.taxGroupId !== undefined ? { taxGroupId: await requireTaxGroup(tx, orgId, args.taxGroupId) } : {}),
+      ...(args.taxGroupId !== undefined ? { taxGroupId: await requireTaxGroup(tx, args.taxGroupId) } : {}),
     };
 
     let saved: Product;
@@ -480,14 +432,9 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
         ...payload,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
         isPotentialSale: args.isPotentialSale === undefined ? existing.isPotentialSale ?? true : Boolean(args.isPotentialSale),
-        linkedInventoryItemId: existing.linkedInventoryItemId,
-        linkedInventoryItemPublicId: existing.linkedInventoryItemPublicId,
-        ...(args.syncId ? { syncId: args.syncId } : {}),
         version: atomicVersionIncrement(productsServices.version),
         updatedAt: now,
-        updatedByUserId: userId,
       }).where(and(
-        eq(productsServices.organizationId, orgId),
         eq(productsServices.publicId, existing.publicId),
         isNull(productsServices.deletedAt),
         ...(expectedVersion == null ? [] : [eq(productsServices.version, expectedVersion)]),
@@ -497,7 +444,7 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
         : await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getProductAny(tx, orgId, existing.publicId),
+            loadCurrent: () => getProductAny(tx, existing.publicId),
             safeCurrent: (row) => ({
               id: row.publicId,
               customName: row.customName,
@@ -507,24 +454,23 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
             }),
           });
     } else {
-      if (await templateInCatalog(tx, orgId, template.publicId)) throw new HttpError(409, "Template already added to catalog");
+      if (await templateInCatalog(tx, template.publicId)) throw new HttpError(409, "Template already added to catalog");
 
       const publicId = args.id
         ? normalizePublicId(String(args.id))
         : await allocatePublicId("productsServices", (candidate) =>
-            publicIdExists(tx, productsServices, orgId, candidate));
+            publicIdExists(tx, productsServices, candidate));
       const inserted = await tx.insert(productsServices).values({
-        organizationId: orgId,
         publicId,
         createdAt: now,
-        locationId: providedLocationId ?? (await resolveRequiredLocation(tx, orgId, undefined)),
-        ...buildCreateSyncFields({ now, userId, syncId: args.syncId ?? publicId }),
+        locationId: providedLocationId ?? (await resolveRequiredLocation(tx, undefined)),
+        ...buildCreateSyncFields({ now }),
         ...payload,
       }).returning();
       saved = inserted[0]!;
     }
 
-    const result = await mapProduct(tx, orgId, saved);
+    const result = await mapProduct(tx, saved);
     await logEntityActivity(
       { db: tx, session, args },
       {
@@ -536,34 +482,27 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
     );
     return {
       result,
-      touchedSyncIds: [String(saved.syncId ?? args.syncId ?? saved.publicId)],
-      entityKinds: ["productsServices"],
     };
   });
 };
 
 const deleteCatalogItem: RpcHandler = async ({ session, args, pool }) => {
-  const { organizationId: orgId, userId } = session;
-  return await runOrgMutation({
+  return await runMutation({
     pool,
-    organizationId: orgId,
     operationName: "catalog.deleteCatalogItem",
     clientMutationId: String(args.clientMutationId ?? ""),
     request: args,
     expectedVersion: args.expectedVersion,
-    deviceId: args.deviceId,
-    actorUserId: userId,
-    policy: { isolation: "serializable", versionPolicy: "optional", externalEffects: "none" },
+    versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
-    await lockMutationResources(tx, [{ table: "products_services", publicId }]);
-    const existing = await getProductAny(tx, orgId, publicId);
+    const existing = await getProductAny(tx, publicId);
     if (!existing || existing.deletedAt != null) {
       if (existing && expectedVersion != null) {
         await resolveConditionalWrite({
           updated: [],
           expectedVersion,
-          loadCurrent: () => getProductAny(tx, orgId, publicId),
+          loadCurrent: () => getProductAny(tx, publicId),
           safeCurrent: (row) => ({
             id: row.publicId,
             customName: row.customName,
@@ -578,21 +517,16 @@ const deleteCatalogItem: RpcHandler = async ({ session, args, pool }) => {
     const now = Date.now();
     guardDelete(
       tx,
-      orgId,
       "product_service",
       publicId,
       args.cascade === true,
-      { userId },
       now,
     );
     const updated = await tx.update(productsServices).set({
       deletedAt: now,
-      deletedByUserId: userId,
       version: atomicVersionIncrement(productsServices.version),
       updatedAt: now,
-      updatedByUserId: userId,
     }).where(and(
-      eq(productsServices.organizationId, orgId),
       eq(productsServices.publicId, publicId),
       isNull(productsServices.deletedAt),
       ...(expectedVersion == null ? [] : [eq(productsServices.version, expectedVersion)]),
@@ -601,7 +535,7 @@ const deleteCatalogItem: RpcHandler = async ({ session, args, pool }) => {
       await resolveConditionalWrite({
         updated,
         expectedVersion,
-        loadCurrent: () => getProductAny(tx, orgId, publicId),
+        loadCurrent: () => getProductAny(tx, publicId),
         safeCurrent: (row) => ({
           id: row.publicId,
           customName: row.customName,
@@ -617,8 +551,6 @@ const deleteCatalogItem: RpcHandler = async ({ session, args, pool }) => {
     );
     return {
       result,
-      touchedSyncIds: [String(existing.syncId ?? args.syncId ?? publicId)],
-      entityKinds: ["productsServices"],
     };
   });
 };
@@ -652,8 +584,8 @@ const IMPORT_FIELDS = ["name", "itemType", "categoryCode", "defaultPrice", "vatR
  * the row names, else the default. A template goes into the catalog once, so a
  * row repeating one in the file or the catalog is refused.
  */
-async function checkCatalogImport(db: Db, orgId: string, args: Record<string, any>) {
-  const location = await importLocationMatcher(db, orgId);
+async function checkCatalogImport(db: Db, args: Record<string, any>) {
+  const location = await importLocationMatcher(db);
   const seen = new Set<string>();
   return checkRows(args as ImportRequest, IMPORT_FIELDS, catalogImportCells, async (values) => {
     if (!values.name) throw new FieldError("name", "Name is required");
@@ -674,8 +606,8 @@ async function checkCatalogImport(db: Db, orgId: string, args: Record<string, an
     const identity = JSON.stringify([record.categoryCode, record.name]);
     if (seen.has(identity)) throw new FieldError("name", "This item is in the file more than once");
     seen.add(identity);
-    const template = await findManualTemplate(db, orgId, record.categoryCode, record.name);
-    if (template && (await templateInCatalog(db, orgId, template.publicId))) {
+    const template = await findManualTemplate(db, record.categoryCode, record.name);
+    if (template && (await templateInCatalog(db, template.publicId))) {
       throw new FieldError("name", "This item is already in the catalog");
     }
     return record;
@@ -684,31 +616,28 @@ async function checkCatalogImport(db: Db, orgId: string, args: Record<string, an
 
 /** catalog.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
 const getImportPreview: RpcHandler = async ({ db, session, args }) => {
-  const { records, errors } = await checkCatalogImport(db, session.organizationId, args);
+  const { records, errors } = await checkCatalogImport(db, args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 };
 
 /** catalog.importCatalogItems: every row as a catalog item, each in History, in one write transaction, or none. */
 const importCatalogItems: RpcHandler = async ({ pool, session, args }) => {
-  const { organizationId: orgId, userId } = session;
   return await runImport(
     { pool, session, args },
     {
       operationName: "catalog.importCatalogItems",
       entityType: "catalog_import",
-      entityKinds: ["productsServices"],
-      check: (tx) => checkCatalogImport(tx, orgId, args),
+      check: (tx) => checkCatalogImport(tx, args),
       write: async (tx, { name, categoryCode, itemType, locationId, locationName: _shown, ...rest }) => {
-        const template = await createManualTemplate(tx, orgId, { templateName: name, categoryCode, itemType, ...rest });
+        const template = await createManualTemplate(tx, { templateName: name, categoryCode, itemType, ...rest });
         const publicId = await allocatePublicId("productsServices", (candidate) =>
-          publicIdExists(tx, productsServices, orgId, candidate));
+          publicIdExists(tx, productsServices, candidate));
         const now = Date.now();
         const [saved] = await tx.insert(productsServices).values({
-          organizationId: orgId,
           publicId,
           createdAt: now,
           locationId,
-          ...buildCreateSyncFields({ now, userId, syncId: publicId }),
+          ...buildCreateSyncFields({ now }),
           ...catalogFields({ customName: name, ...rest }, template, itemType),
         }).returning();
         await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "product_service", after: saved });

@@ -1,12 +1,11 @@
 // The dashboard's page data on the business file (spec story 110): the
-// Expenses tab's suppliers and expenses, the register closures as the days'
+// Expenses tab's expenses, the register closures as the days'
 // takings, and the settings, with today's, this month's and all-time totals.
 // The Needs attention list beside it is reminders.listReminders.
 import { addDays, addMonths, businessToday } from "../../../src/shared/business-dates";
-import { listCoreSupplierOrders } from "./purchaseOrders";
+import { listExpenses } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { getSettings } from "./settings";
-import { listCoreSuppliers } from "./suppliers";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 
@@ -67,15 +66,13 @@ function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, bus
 const read = <T>(handler: RpcHandler, ctx: LocalRpcCtx) => handler({ ...ctx, args: {} }) as Promise<T>;
 
 const getDashboardPageData: RpcHandler = async (ctx) => {
-  const [suppliers, bills, closures, settings] = await Promise.all([
-    read<unknown[]>(listCoreSuppliers, ctx),
-    read<Expense[]>(listCoreSupplierOrders, ctx),
+  const [bills, closures, settings] = await Promise.all([
+    read<Expense[]>(listExpenses, ctx),
     read<{ items: ClosureView[] }>(listRegisterClosures, ctx),
     read<{ baseRegisterAmount: number; currency: string | null }>(getSettings, ctx),
   ]);
   const sales = closures.items.map(mapSale);
   return {
-    suppliers,
     bills,
     sales,
     settings: { baseRegisterAmount: settings.baseRegisterAmount, currency: settings.currency },

@@ -72,8 +72,8 @@ describe("locations", () => {
     ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 1, currentVersion: 2 } });
 
     const db = await inspect(path);
-    expect(db.all("SELECT name, version, organization_id, updated_by_user_id FROM locations")).toEqual([
-      { name: "Central Warehouse 2", version: 2, organization_id: "local", updated_by_user_id: null },
+    expect(db.all("SELECT name, version FROM locations")).toEqual([
+      { name: "Central Warehouse 2", version: 2 },
     ]);
   });
 });
@@ -82,7 +82,7 @@ describe("the location of a new record", () => {
   it("is the explicit one, else the default, and is refused when the business file has none", async () => {
     const { service, path } = await freshBusinessFile();
     const { db } = await inspect(path);
-    await expect(resolveRequiredLocation(db, "local", undefined)).rejects.toMatchObject({
+    await expect(resolveRequiredLocation(db, undefined)).rejects.toMatchObject({
       status: 400,
       message: "Location is required",
     });
@@ -92,18 +92,18 @@ describe("the location of a new record", () => {
     const gone = await save(service, { name: "Closed Site", type: "site" });
     await call(service, "locations.deleteLocation", { id: gone.publicId, clientMutationId: crypto.randomUUID() });
 
-    expect(await resolveRequiredLocation(db, "local", undefined)).toBe(first.publicId);
-    expect(await resolveRequiredLocation(db, "local", "")).toBe(first.publicId);
-    expect(await resolveRequiredLocation(db, "local", second.publicId.toLowerCase())).toBe(second.publicId);
-    expect(await requireLocation(db, "local", second.publicId)).toBe(second.publicId);
+    expect(await resolveRequiredLocation(db, undefined)).toBe(first.publicId);
+    expect(await resolveRequiredLocation(db, "")).toBe(first.publicId);
+    expect(await resolveRequiredLocation(db, second.publicId.toLowerCase())).toBe(second.publicId);
+    expect(await requireLocation(db, second.publicId)).toBe(second.publicId);
     for (const [id, message] of [
       [undefined, "Location is required"],
       ["LOC-NOPE0000", "Location not found"],
       [gone.publicId, "Location not found"],
       ["not an id", "Location is invalid"],
     ]) {
-      await expect(requireLocation(db, "local", id), String(id)).rejects.toMatchObject({ status: 400, message });
-      if (id) await expect(resolveRequiredLocation(db, "local", id)).rejects.toMatchObject({ status: 400, message });
+      await expect(requireLocation(db, id), String(id)).rejects.toMatchObject({ status: 400, message });
+      if (id) await expect(resolveRequiredLocation(db, id)).rejects.toMatchObject({ status: 400, message });
     }
     // Organization-scoped, like every lookup.
     await expect(requireLocation(db, "another-organization", first.publicId)).rejects.toMatchObject({ status: 400 });
@@ -161,7 +161,7 @@ describe("the location of a new record", () => {
 async function seedReferences(path: string, locationId: string) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), organization_id: "local", created_at: Date.now(), public_id: publicId, location_id: locationId, ...values };
+    const all = { id: crypto.randomUUID(), created_at: Date.now(), public_id: publicId, location_id: locationId, ...values };
     const columns = Object.keys(all);
     db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...Object.values(all));
   };
@@ -246,21 +246,17 @@ describe("location references", () => {
     ]);
 
     for (const [table, values] of [
-      ["vehicles", "ownership, make, model) VALUES (?, 'local', 1, 'VEH-NOWHERE1', 'LOC-NOPE0000', 'business', 'Fiat', 'Panda')"],
-      ["repair_orders", "vehicle_id, status) VALUES (?, 'local', 1, 'ROR-NOWHERE1', 'LOC-NOPE0000', 'VEH-LOCATED1', 'open')"],
+      ["vehicles", "ownership, make, model) VALUES (?, 1, 'VEH-NOWHERE1', 'LOC-NOPE0000', 'business', 'Fiat', 'Panda')"],
+      ["repair_orders", "vehicle_id, status) VALUES (?, 1, 'ROR-NOWHERE1', 'LOC-NOPE0000', 'VEH-LOCATED1', 'open')"],
       [
         "service_appointments",
-        "status, appointment_type, scheduled_start) VALUES (?, 'local', 1, 'APT-NOWHERE1', 'LOC-NOPE0000', 'scheduled', 'service', '2026-12-02T09:00')",
+        "status, appointment_type, scheduled_start) VALUES (?, 1, 'APT-NOWHERE1', 'LOC-NOPE0000', 'scheduled', 'service', '2026-12-02T09:00')",
       ],
     ]) {
       expect(() =>
-        db.run(`INSERT INTO ${table} (id, organization_id, created_at, public_id, location_id, ${values}`, crypto.randomUUID()),
+        db.run(`INSERT INTO ${table} (id, created_at, public_id, location_id, ${values}`, crypto.randomUUID()),
       ).toThrow(expect.objectContaining({ code: "SQLITE_CONSTRAINT_FOREIGNKEY" }));
     }
-    // The reference is to this business file's location, by organization and public id.
-    expect(() => db.run("UPDATE vehicles SET organization_id = 'elsewhere'")).toThrow(
-      expect.objectContaining({ code: "SQLITE_CONSTRAINT_FOREIGNKEY" }),
-    );
   });
 });
 

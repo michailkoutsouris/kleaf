@@ -47,9 +47,8 @@ export interface ResolvedStockImpact {
   customerSaleItemId: string;
   inventoryItemId: string; // ITM- publicId
   quantityConsumed: number;
-  impactSource: "linked_inventory" | "made_in_house_component" | "bundle_child";
+  impactSource: "made_in_house_component" | "bundle_child";
   sourceProductServiceId?: string;
-  sourceProductServicePublicId?: string;
   stockImpactId?: string;
   stockMovementId?: string;
   stockReversalMovementId?: string;
@@ -63,32 +62,32 @@ const qty = (v: unknown) => {
 };
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
-async function getInventoryItem(db: Db, orgId: string, publicId: string) {
+async function getInventoryItem(db: Db, publicId: string) {
   const [row] = await db
     .select()
     .from(inventoryItems)
-    .where(and(eq(inventoryItems.organizationId, orgId), eq(inventoryItems.publicId, publicId)))
+    .where(and(eq(inventoryItems.publicId, publicId)))
     .limit(1);
   return row && row.deletedAt == null ? row : null;
 }
 
-async function getProduct(db: Db, orgId: string, publicId: string) {
+async function getProduct(db: Db, publicId: string) {
   const [row] = await db
     .select()
     .from(productsServices)
-    .where(and(eq(productsServices.organizationId, orgId), eq(productsServices.publicId, publicId)))
+    .where(and(eq(productsServices.publicId, publicId)))
     .limit(1);
   return row && row.deletedAt == null ? row : null;
 }
 
 const publicIdTaken =
-  (db: Db, table: typeof inventoryStockMovements | typeof customerSaleItemStockImpacts, orgId: string) =>
+  (db: Db, table: typeof inventoryStockMovements | typeof customerSaleItemStockImpacts) =>
   async (candidate: string) =>
     (
       await db
         .select({ id: table.id })
         .from(table)
-        .where(and(eq(table.organizationId, orgId), eq(table.publicId, candidate)))
+        .where(and(eq(table.publicId, candidate)))
         .limit(1)
     ).length > 0;
 
@@ -99,7 +98,6 @@ function deriveEffectId(baseId: string | undefined, index: number, total: number
 
 async function resolveProductImpacts(
   db: Db,
-  orgId: string,
   args: { product: Product; quantity: number; notes?: string; trail?: string[] },
 ): Promise<Array<Omit<ResolvedStockImpact, "customerSaleItemId">>> {
   const { product } = args;
@@ -107,20 +105,6 @@ async function resolveProductImpacts(
   const trail = [...(args.trail ?? []), product.customName];
   if (quantity <= 0) return [];
 
-  if (product.linkedInventoryItemId) {
-    const item = await getInventoryItem(db, orgId, product.linkedInventoryItemId);
-    if (!item) throw new HttpError(409, `Linked inventory item is missing for "${product.customName}"`);
-    return [
-      {
-        inventoryItemId: item.publicId,
-        quantityConsumed: quantity,
-        impactSource: "linked_inventory",
-        sourceProductServiceId: product.publicId,
-        sourceProductServicePublicId: product.publicId,
-        notes: opt(args.notes) ?? trail.join(" -> "),
-      },
-    ];
-  }
   if (product.itemType === "service") return [];
 
   if (product.itemType === "bundle") {
@@ -130,19 +114,18 @@ async function resolveProductImpacts(
         .from(productServiceBundleComponents)
         .where(
           and(
-            eq(productServiceBundleComponents.organizationId, orgId),
             eq(productServiceBundleComponents.parentProductServiceId, product.publicId),
           ),
         )
     ).filter((c) => c.deletedAt == null);
     const impacts: Array<Omit<ResolvedStockImpact, "customerSaleItemId">> = [];
     for (const component of components) {
-      const child = await getProduct(db, orgId, component.childProductServiceId);
+      const child = await getProduct(db, component.childProductServiceId);
       if (!child) throw new HttpError(409, `Bundle component is missing for "${product.customName}"`);
       if (child.itemType === "bundle") {
         throw new HttpError(409, `Nested bundles are not supported yet ("${product.customName}" -> "${child.customName}")`);
       }
-      const childImpacts = await resolveProductImpacts(db, orgId, {
+      const childImpacts = await resolveProductImpacts(db, {
         product: child,
         quantity: quantity * qty(component.quantityRequired),
         notes: opt(component.notes) ?? `${trail.join(" -> ")} -> ${child.customName}`,
@@ -160,7 +143,6 @@ async function resolveProductImpacts(
         .from(productInventoryComponents)
         .where(
           and(
-            eq(productInventoryComponents.organizationId, orgId),
             eq(productInventoryComponents.productServiceId, product.publicId),
           ),
         )
@@ -173,7 +155,6 @@ async function resolveProductImpacts(
         quantityConsumed: qty(quantity * Number(c.quantityRequired ?? 0) * (1 + Number(c.wastagePercent ?? 0) / 100)),
         impactSource: "made_in_house_component" as const,
         sourceProductServiceId: product.publicId,
-        sourceProductServicePublicId: product.publicId,
         notes: opt(c.notes) ?? `${trail.join(" -> ")} (${product.customName})`,
       }))
       .filter((i) => i.quantityConsumed > 0);
@@ -206,10 +187,10 @@ function aggregate<T extends StockImpact>(impacts: T[]) {
 
 const chosen = (detail: TrackingDetail | null | undefined) => Boolean(detail?.serials?.length || detail?.lots?.length);
 
-export async function resolveCustomerSaleStockImpacts(db: Db, orgId: string, inputs: SaleStockInput[]): Promise<ResolvedStockImpact[]> {
+export async function resolveCustomerSaleStockImpacts(db: Db, inputs: SaleStockInput[]): Promise<ResolvedStockImpact[]> {
   const impacts: ResolvedStockImpact[] = [];
   for (const input of inputs) {
-    const productImpacts: Array<Omit<ResolvedStockImpact, "customerSaleItemId">> = await resolveProductImpacts(db, orgId, {
+    const productImpacts: Array<Omit<ResolvedStockImpact, "customerSaleItemId">> = await resolveProductImpacts(db, {
       product: input.product,
       quantity: input.quantity,
       notes: input.notes,
@@ -218,7 +199,7 @@ export async function resolveCustomerSaleStockImpacts(db: Db, orgId: string, inp
       // The line's serials or lots belong to the one tracked item it takes.
       const tracked: typeof productImpacts = [];
       for (const impact of productImpacts) {
-        if (itemTrackingMode((await getInventoryItem(db, orgId, impact.inventoryItemId)) ?? {})) tracked.push(impact);
+        if (itemTrackingMode((await getInventoryItem(db, impact.inventoryItemId)) ?? {})) tracked.push(impact);
       }
       if (tracked.length !== 1) {
         throw new HttpError(400, `Serials or lots can only be chosen for a line that takes one tracked item ("${input.product.customName}")`);
@@ -238,10 +219,10 @@ export async function resolveCustomerSaleStockImpacts(db: Db, orgId: string, inp
   return impacts;
 }
 
-export async function assertCustomerSaleStockAvailability(db: Db, orgId: string, impacts: ResolvedStockImpact[]) {
+export async function assertCustomerSaleStockAvailability(db: Db, impacts: ResolvedStockImpact[]) {
   const shortages: string[] = [];
   for (const [publicId, total] of aggregate(impacts)) {
-    const item = await getInventoryItem(db, orgId, publicId);
+    const item = await getInventoryItem(db, publicId);
     if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
     if (item.trackStock === false || item.allowNegativeStock) continue;
     const available = Number(item.currentStock ?? 0);
@@ -256,7 +237,6 @@ export async function assertCustomerSaleStockAvailability(db: Db, orgId: string,
 export async function applyCustomerSaleStockImpacts(
   db: Db,
   args: {
-    organizationId: string;
     salePublicId: string;
     impacts: Array<ResolvedStockImpact | CustomerSaleItemStockImpact>;
     reverse?: boolean;
@@ -267,7 +247,7 @@ export async function applyCustomerSaleStockImpacts(
 ) {
   const now = Date.now();
   for (const [publicId, total] of aggregate<StockImpact>(args.impacts)) {
-    const item = await getInventoryItem(db, args.organizationId, publicId);
+    const item = await getInventoryItem(db, publicId);
     if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
     const stockBefore = Number(item.currentStock ?? 0);
     const stockDelta = args.reverse ? total.quantityConsumed : -total.quantityConsumed;
@@ -277,11 +257,11 @@ export async function applyCustomerSaleStockImpacts(
     }
     const movementPublicId =
       (args.reverse ? total.stockReversalMovementId : total.stockMovementId) ??
-      (await allocatePublicId("inventoryStockMovements", publicIdTaken(db, inventoryStockMovements, args.organizationId)));
+      (await allocatePublicId("inventoryStockMovements", publicIdTaken(db, inventoryStockMovements)));
     const [existing] = await db
       .select({ deletedAt: inventoryStockMovements.deletedAt })
       .from(inventoryStockMovements)
-      .where(and(eq(inventoryStockMovements.organizationId, args.organizationId), eq(inventoryStockMovements.publicId, movementPublicId)))
+      .where(and(eq(inventoryStockMovements.publicId, movementPublicId)))
       .limit(1);
     if (existing && existing.deletedAt == null) continue;
 
@@ -290,7 +270,6 @@ export async function applyCustomerSaleStockImpacts(
       if (args.reverse) {
         trackingDetail = mergeTrackingDetails(total.impacts.map((i) => i.trackingDetail));
         invertTrackedDetail(db, {
-          organizationId: args.organizationId,
           item,
           detail: trackingDetail,
           direction: "restock",
@@ -301,7 +280,6 @@ export async function applyCustomerSaleStockImpacts(
         // Chosen units go first, so the oldest-first picks for the other impacts cannot take them.
         for (const impact of [...total.impacts].sort((a, b) => Number(!chosen(a.trackingDetail)) - Number(!chosen(b.trackingDetail)))) {
           impact.trackingDetail = applyTrackedDecrease(db, {
-            organizationId: args.organizationId,
             item,
             quantity: impact.quantityConsumed,
             detail: impact.trackingDetail ?? undefined,
@@ -321,7 +299,6 @@ export async function applyCustomerSaleStockImpacts(
       .set({ currentStock: stockAfter, ...buildUpdateSyncFields({ now, currentVersion: item.version }) })
       .where(eq(inventoryItems.id, item.id));
     await db.insert(inventoryStockMovements).values({
-      organizationId: args.organizationId,
       publicId: movementPublicId,
       inventoryItemId: item.publicId,
       movementType: "sale",
@@ -341,17 +318,17 @@ export async function applyCustomerSaleStockImpacts(
 
 export async function persistCustomerSaleStockImpacts(
   db: Db,
-  args: { organizationId: string; customerSalePublicId: string; impacts: ResolvedStockImpact[] },
+  args: { customerSalePublicId: string; impacts: ResolvedStockImpact[] },
 ) {
   const now = Date.now();
   for (const impact of args.impacts) {
     const publicId =
       impact.stockImpactId ??
-      (await allocatePublicId("customerSaleItemStockImpacts", publicIdTaken(db, customerSaleItemStockImpacts, args.organizationId)));
+      (await allocatePublicId("customerSaleItemStockImpacts", publicIdTaken(db, customerSaleItemStockImpacts)));
     const [existing] = await db
       .select()
       .from(customerSaleItemStockImpacts)
-      .where(and(eq(customerSaleItemStockImpacts.organizationId, args.organizationId), eq(customerSaleItemStockImpacts.publicId, publicId)))
+      .where(and(eq(customerSaleItemStockImpacts.publicId, publicId)))
       .limit(1);
     if (existing && existing.deletedAt == null) continue;
     const values = {
@@ -363,7 +340,6 @@ export async function persistCustomerSaleStockImpacts(
       quantityConsumed: qty(impact.quantityConsumed),
       impactSource: impact.impactSource,
       sourceProductServiceId: impact.sourceProductServiceId,
-      sourceProductServicePublicId: impact.sourceProductServicePublicId,
       trackingDetail: impact.trackingDetail ?? null,
       notes: opt(impact.notes),
     };
@@ -371,11 +347,10 @@ export async function persistCustomerSaleStockImpacts(
       // A save that re-sends the same impact id brings the soft-deleted row back.
       await db
         .update(customerSaleItemStockImpacts)
-        .set({ ...values, deletedAt: null, deletedByUserId: null, ...buildUpdateSyncFields({ now, currentVersion: existing.version }) })
+        .set({ ...values, deletedAt: null, ...buildUpdateSyncFields({ now, currentVersion: existing.version }) })
         .where(eq(customerSaleItemStockImpacts.id, existing.id));
     } else {
       await db.insert(customerSaleItemStockImpacts).values({
-        organizationId: args.organizationId,
         publicId,
         ...values,
         createdAt: now,
@@ -385,14 +360,13 @@ export async function persistCustomerSaleStockImpacts(
   }
 }
 
-export async function loadCustomerSaleStockImpacts(db: Db, organizationId: string, customerSalePublicId: string) {
+export async function loadCustomerSaleStockImpacts(db: Db, customerSalePublicId: string) {
   return (
     await db
       .select()
       .from(customerSaleItemStockImpacts)
       .where(
         and(
-          eq(customerSaleItemStockImpacts.organizationId, organizationId),
           eq(customerSaleItemStockImpacts.customerSaleId, customerSalePublicId),
         ),
       )

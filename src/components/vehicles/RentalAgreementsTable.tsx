@@ -104,12 +104,12 @@ const RentalAgreementsTable = ({
       // The toolbar's search reads the rental, its vehicle, plate and customer.
       ...vehicleColumns<RentalAgreementRecord>(vehiclesByPublicId, (rental) => [
         rental.publicId,
-        rental.customerPublicId ? customerNames.get(rental.customerPublicId) : undefined,
+        rental.customerId ? customerNames.get(rental.customerId) : undefined,
       ]),
       {
         id: "customer",
         accessorFn: (row) =>
-          (row.customerPublicId ? customerNames.get(row.customerPublicId) : undefined) ?? "",
+          (row.customerId ? customerNames.get(row.customerId) : undefined) ?? "",
         cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
         meta: { label: t("Customer") },
       },
