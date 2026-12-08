@@ -9,7 +9,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
 import { LISTING_MACHINE } from "../../../src/shared/vocabularies";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
@@ -21,6 +21,7 @@ import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTax
 import { addSaleToCustomer } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
+import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
@@ -31,23 +32,6 @@ const buildResponse = (r: Listing) => ({ ...r, id: r.publicId });
 
 export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
   v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
-
-export async function getActive<T extends { deletedAt: number | null }>(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  db: Db, table: any, pid: string,
-): Promise<T | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(table).where(and(eq(table.publicId, norm))).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? (rows[0] as T) : null;
-}
-export async function getListing(db: Db, pid: string): Promise<Listing | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(vehicleSalesListings)
-    .where(and(eq(vehicleSalesListings.publicId, norm))).limit(1);
-  return rows[0] ?? null;
-}
 
 const safeListing = (record: Listing) => ({ publicId: record.publicId, version: record.version, listingStatus: record.listingStatus, deletedAt: record.deletedAt });
 
@@ -95,7 +79,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const listing = await resolveConditionalWrite({
     updated: listingRows,
     expectedVersion: a.expectedVersion ?? existing.version,
-    loadCurrent: () => getListing(db, existing.publicId),
+    loadCurrent: () => findByPublicId(db, vehicleSalesListings, existing.publicId),
     safeCurrent: safeListing,
   });
   const vehicleRows = await db.update(vehicles).set({
@@ -110,7 +94,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   await resolveConditionalWrite({
     updated: vehicleRows,
     expectedVersion: vehicle.version,
-    loadCurrent: () => getActive<Vehicle>(db, vehicles, vehicle.publicId),
+    loadCurrent: () => findLive(db, vehicles, vehicle.publicId),
     safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, ownership: record.ownership }),
   });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: listing });
@@ -127,7 +111,7 @@ const listVehicleSalesListings = defineHandler(async ({ db, session, args }) => 
 });
 
 const getVehicleSalesListing = defineHandler(async ({ db, session, args }) => {
-  const r = await getListing(db, String(args.id));
+  const r = await findByPublicId(db, vehicleSalesListings, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
 });
@@ -135,12 +119,12 @@ const getVehicleSalesListing = defineHandler(async ({ db, session, args }) => {
 const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
+    const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     if (vehicle.ownership !== "dealer_stock") throw new HttpError(409, "Only dealer-stock vehicles can have sales listings");
 
     const now = Date.now();
-    const existing = requestedPublicId ? await getListing(tx, requestedPublicId) : null;
+    const existing = requestedPublicId ? await findByPublicId(tx, vehicleSalesListings, requestedPublicId) : null;
     // Selling is its own action: an edit only makes a plain status change.
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
     const listingStatus = String(args.listingStatus ?? existing?.listingStatus ?? "draft");
@@ -174,7 +158,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
       saved = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getListing(tx, publicId),
+        loadCurrent: () => findByPublicId(tx, vehicleSalesListings, publicId),
         safeCurrent: safeListing,
       });
     } else {
@@ -182,7 +166,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
 publicId, createdAt: now,
         ...buildCreateSyncFields({ now }), ...payload,
       });
-      saved = (await getListing(tx, publicId))!;
+      saved = (await findByPublicId(tx, vehicleSalesListings, publicId))!;
     }
     await logEntityActivity(
       { db: tx, session, args },
@@ -194,40 +178,17 @@ publicId, createdAt: now,
   });
 });
 
-const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await getListing(tx, String(args.id));
-    if (!existing) throw new HttpError(404, "Listing not found");
-    const result = { success: true };
-    if (existing.deletedAt != null || existing.isActive === false) {
-      return { result};
-    }
-    if (existing.listingStatus === "sold") throw new HttpError(409, "Sold listings cannot be deleted");
-    const now = Date.now();
-    const rows = await tx.update(vehicleSalesListings).set({
-      isActive: false,
-      deletedAt: now,
-      updatedAt: now,
-      version: atomicVersionIncrement(vehicleSalesListings.version),
-    }).where(and(
-      eq(vehicleSalesListings.publicId, existing.publicId),
-      eq(vehicleSalesListings.version, expectedVersion ?? existing.version),
-      isNull(vehicleSalesListings.deletedAt),
-    )).returning();
-    await resolveConditionalWrite({
-      updated: rows,
-      expectedVersion: expectedVersion ?? existing.version,
-      loadCurrent: () => getListing(tx, existing.publicId),
-      safeCurrent: safeListing,
-    });
-    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "vehicle_sales_listing", before: existing, after: null });
-    return { result};
-  });
-});
+const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const listing = await findLive(tx, vehicleSalesListings, args.id);
+    if (listing?.listingStatus === "sold") throw new HttpError(409, "Sold listings cannot be deleted");
+    await softDelete({ db: tx, session, args }, vehicleSalesListings, { id: args.id, expectedVersion, what: "Listing", entityType: "vehicle_sales_listing" });
+    return { result: { success: true } };
+  }));
 
 const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await getListing(tx, String(args.id));
+    const existing = await findByPublicId(tx, vehicleSalesListings, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
     const status = String(args.listingStatus);
     assertStatusChange(LISTING_MACHINE, existing.listingStatus, status, "listing");
@@ -246,7 +207,7 @@ const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, ar
       updated = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getListing(tx, existing.publicId),
+        loadCurrent: () => findByPublicId(tx, vehicleSalesListings, existing.publicId),
         safeCurrent: safeListing,
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: updated });
@@ -257,17 +218,17 @@ const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, ar
 
 const markVehicleSalesListingSold = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const initial = await getListing(tx, String(args.id));
+    const initial = await findByPublicId(tx, vehicleSalesListings, String(args.id));
     if (!initial) throw new HttpError(404, "Listing not found");
-    const existing = await getListing(tx, initial.publicId);
+    const existing = await findByPublicId(tx, vehicleSalesListings, initial.publicId);
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
     // A listing with a sale is sold once, whatever its status says now.
     if (existing.listingStatus === "sold" || existing.customerSaleId) {
       return { result: buildResponse(existing)};
     }
-    const customer = await getActive<Customer>(tx, customers, String(args.soldToCustomerId));
+    const customer = await findLive(tx, customers, String(args.soldToCustomerId));
     if (!customer) throw new HttpError(404, "Customer not found");
-    const vehicle = existing.vehicleId ? await getActive<Vehicle>(tx, vehicles, existing.vehicleId) : null;
+    const vehicle = existing.vehicleId ? await findLive(tx, vehicles, existing.vehicleId) : null;
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
 
     const listing = await sellListing(tx, session, args, {

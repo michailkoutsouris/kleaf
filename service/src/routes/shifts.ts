@@ -14,6 +14,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {
@@ -39,15 +40,6 @@ export function shiftResponse(row: WorkShift, personName?: string) {
     updatedAt: row.updatedAt,
     version: row.version,
   };
-}
-
-async function findShift(db: Db, publicId: string) {
-  const rows = await db
-    .select()
-    .from(workShifts)
-    .where(and(eq(workShifts.publicId, publicId)))
-    .limit(1);
-  return rows[0] ?? null;
 }
 
 async function personNames(db: Db): Promise<Map<string, string>> {
@@ -126,7 +118,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
       let existing: WorkShift | null = null;
       if (args.id) {
         publicId = normalizePublicId(String(args.id));
-        existing = await findShift(tx, publicId);
+        existing = await findByPublicId(tx, workShifts, publicId);
         if (!existing || existing.deletedAt != null) {
           throw new HttpError(404, "Shift not found");
         }
@@ -151,7 +143,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findShift(tx, publicId),
+            loadCurrent: () => findByPublicId(tx, workShifts, publicId),
             safeCurrent: (row) => ({
               ...shiftResponse(row, person.fullName),
               version: row.version,
@@ -168,7 +160,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
           ...buildCreateSyncFields({ now }),
         });
       }
-      const saved = (await findShift(tx, publicId))!;
+      const saved = (await findByPublicId(tx, workShifts, publicId))!;
       await logEntityActivity(
         { db: tx, session, args },
         existing
@@ -182,61 +174,11 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteShift = defineHandler(async ({ pool, session, args }) => {
-  const id = safeNormalizePublicId(args.id);
-  if (!id) throw new HttpError(400, "A shift is required");
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const existing = await findShift(tx, id);
-      if (existing && existing.deletedAt == null) {
-        const updated = await tx
-          .update(workShifts)
-          .set({
-            deletedAt: Date.now(),
-            version: atomicVersionIncrement(workShifts.version),
-            updatedAt: Date.now(),
-          })
-          .where(
-            expectedVersion == null
-              ? and(eq(workShifts.id, existing.id), isNull(workShifts.deletedAt))
-              : and(
-                  eq(workShifts.id, existing.id),
-                  eq(workShifts.version, expectedVersion),
-                  isNull(workShifts.deletedAt),
-                ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findShift(tx, id),
-            safeCurrent: (row) => ({
-              id: row.publicId,
-              version: row.version,
-              deletedAt: row.deletedAt,
-            }),
-          });
-        }
-        await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "work_shift", before: existing, after: null });
-      } else if (existing && expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: [],
-          expectedVersion,
-          loadCurrent: async () => existing,
-          safeCurrent: (row) => ({
-            id: row.publicId,
-            version: row.version,
-            deletedAt: row.deletedAt,
-          }),
-        });
-      }
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteShift = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, workShifts, { id: args.id, expectedVersion, what: "Shift", entityType: "work_shift" });
+    return { result: { success: true } };
+  }));
 
 export const shiftHandlers = {
   "shifts.listShifts": listShifts,

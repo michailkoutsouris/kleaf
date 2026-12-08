@@ -14,6 +14,7 @@ import { personnel, type Person } from "../local/schema";
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { softDelete } from "../local/entity-store";
 
 async function findByPublicId(
   db: Db,
@@ -175,44 +176,11 @@ const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deletePersonnel = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const publicId = normalizePublicId(String(args.id));
-    const existing = await findByPublicId(tx, publicId);
-    if (!existing) throw new HttpError(404, "Staff member not found");
-    if (existing.deletedAt != null) {
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: [],
-          expectedVersion,
-          loadCurrent: () => findByPublicId(tx, publicId),
-          safeCurrent: (row) => ({
-            id: row.publicId,
-            fullName: row.fullName,
-            version: row.version,
-            deletedAt: row.deletedAt,
-          }),
-        });
-      }
-      return { result: { success: true } };
-    }
-    const now = Date.now();
-    const updated = await tx.update(personnel).set({
-      isActive: false,
-      deletedAt: now, 
-      version: atomicVersionIncrement(personnel.version), updatedAt: now, 
-    }).where(and(
-      eq(personnel.publicId, publicId), isNull(personnel.deletedAt),
-      ...(expectedVersion == null ? [] : [eq(personnel.version, expectedVersion)]),
-    )).returning();
-    if (expectedVersion != null) await resolveConditionalWrite({
-      updated, expectedVersion, loadCurrent: () => findByPublicId(tx, publicId),
-      safeCurrent: (row) => ({ id: row.publicId, fullName: row.fullName, version: row.version, deletedAt: row.deletedAt }),
-    });
-    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "personnel", before: existing, after: null });
+const deletePersonnel = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, personnel, { id: args.id, expectedVersion, what: "Staff member", entityType: "personnel" });
     return { result: { success: true } };
-  });
-});
+  }));
 
 export const personnelHandlers = {
   "personnel.listPersonnel": listPersonnel,

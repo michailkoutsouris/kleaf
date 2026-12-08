@@ -21,8 +21,7 @@ import { readBusinessCountry } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
-import { softDelete } from "../local/entity-store";
-
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 function leadResponse(row: Lead) {
   return {
@@ -58,15 +57,6 @@ function activityResponse(row: LeadActivity) {
     createdAt: row.createdAt,
     version: row.version ?? 1,
   };
-}
-
-async function findLead(db: Db, publicId: string) {
-  const rows = await db
-    .select()
-    .from(leads)
-    .where(and(eq(leads.publicId, publicId)))
-    .limit(1);
-  return rows[0] ?? null;
 }
 
 async function insertActivity(
@@ -180,7 +170,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
         )).limit(1);
         if (!linkedCustomers[0]) throw new HttpError(400, "The selected customer was not found");
       }
-      const existing = requestedId ? await findLead(tx, requestedId) : null;
+      const existing = requestedId ? await findByPublicId(tx, leads, requestedId) : null;
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Lead not found");
       const now = Date.now();
       const publicId = existing?.publicId ?? allocatePublicId(tx, "leads");
@@ -198,7 +188,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findLead(tx, publicId),
+            loadCurrent: () => findByPublicId(tx, leads, publicId),
             safeCurrent: (current) => leadResponse(current),
           });
         }
@@ -211,7 +201,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
           ...buildCreateSyncFields({ now }),
         });
       }
-      const saved = (await findLead(tx, publicId))!;
+      const saved = (await findByPublicId(tx, leads, publicId))!;
       const result = leadResponse(saved);
       await logEntityActivity(
         { db: tx, session, args },
@@ -233,7 +223,7 @@ const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await findLead(tx, id);
+      const existing = await findByPublicId(tx, leads, id);
       if (!existing || existing.deletedAt != null) throw new HttpError(404, "Lead not found");
       if (stage !== existing.stage) {
         const now = Date.now();
@@ -253,7 +243,7 @@ const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findLead(tx, id),
+            loadCurrent: () => findByPublicId(tx, leads, id),
             safeCurrent: (current) => leadResponse(current),
           });
         }
@@ -262,11 +252,11 @@ const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: [],
           expectedVersion,
-          loadCurrent: () => findLead(tx, id),
+          loadCurrent: () => findByPublicId(tx, leads, id),
           safeCurrent: (current) => leadResponse(current),
         });
       }
-      const saved = (await findLead(tx, existing.publicId))!;
+      const saved = (await findByPublicId(tx, leads, existing.publicId))!;
       const result = leadResponse(saved);
       await logEntityActivity(
         { db: tx, session, args },
@@ -290,7 +280,7 @@ const addActivity = defineHandler(async ({ pool, session, args }) => {
   if (!leadId) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const lead = await findLead(tx, leadId);
+      const lead = await findByPublicId(tx, leads, leadId);
       if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
       const now = Date.now();
       const bumped = await tx.update(leads).set({
@@ -305,7 +295,7 @@ const addActivity = defineHandler(async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: bumped,
           expectedVersion,
-          loadCurrent: () => findLead(tx, leadId),
+          loadCurrent: () => findByPublicId(tx, leads, leadId),
           safeCurrent: (current) => leadResponse(current),
         });
       }
@@ -333,7 +323,7 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const lead = await findLead(tx, id);
+      const lead = await findByPublicId(tx, leads, id);
       if (!lead || lead.deletedAt != null) throw new HttpError(404, "Lead not found");
       let customerId = lead.customerPublicId;
       let createdCustomer: typeof customers.$inferSelect | null = null;
@@ -389,14 +379,14 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated,
           expectedVersion,
-          loadCurrent: () => findLead(tx, id),
+          loadCurrent: () => findByPublicId(tx, leads, id),
           safeCurrent: (current) => leadResponse(current),
         });
       }
       if (lead.stage !== "won") {
         await insertActivity(tx, lead.publicId, "stage_change", `${lead.stage} → won (converted)`);
       }
-      const saved = (await findLead(tx, lead.publicId))!;
+      const saved = (await findByPublicId(tx, leads, lead.publicId))!;
       const result = { ...leadResponse(saved), customerId };
       await logEntityActivity(
         { db: tx, session, args },

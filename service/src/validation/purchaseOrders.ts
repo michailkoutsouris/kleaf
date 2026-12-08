@@ -9,7 +9,6 @@ import {
   mediumText,
   money,
   mutationBase,
-  noArgs,
   optionalIdArg,
   quantity,
   shortText,

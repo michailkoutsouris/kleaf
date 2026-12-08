@@ -2,7 +2,7 @@
 // demand from live records (nothing runs on a timer): low stock, overdue
 // customer receivables, unpaid supplier bills, upcoming appointments, due
 // recurring expenses, lots expiring with stock left and due CRM follow-ups.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, isNull } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { addDays } from "../../../src/shared/business-dates";

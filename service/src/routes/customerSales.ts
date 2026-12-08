@@ -10,7 +10,7 @@ import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import {
@@ -44,9 +44,9 @@ import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } fr
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
+import { findByPublicId, findLive } from "../local/entity-store";
 
 type Product = typeof productsServices.$inferSelect;
-
 
 const money = (v: unknown, fallback = 0) => {
   const n = Number(v);
@@ -56,39 +56,6 @@ const saleQty = (v: unknown) => {
   const n = Number(v);
   return !Number.isFinite(n) || n <= 0 ? 1 : roundTo(n, 3);
 };
-
-async function getCustomer(db: Db, publicId: string): Promise<Customer | null> {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [row] = await db
-    .select()
-    .from(customers)
-    .where(and(eq(customers.publicId, norm)))
-    .limit(1);
-  return row ?? null;
-}
-
-async function getProduct(db: Db, publicId: string): Promise<Product | null> {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [row] = await db
-    .select()
-    .from(productsServices)
-    .where(and(eq(productsServices.publicId, norm)))
-    .limit(1);
-  return row && row.deletedAt == null ? row : null;
-}
-
-async function getSaleRow(db: Db, publicId: string): Promise<Sale | null> {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [row] = await db
-    .select()
-    .from(customerSales)
-    .where(and(eq(customerSales.publicId, norm)))
-    .limit(1);
-  return row ?? null;
-}
 
 /** Adds a sale's amount and visit to the customer's running totals (negative to take them off). */
 async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta: number, visitDelta: number, saleDate?: string) {
@@ -156,7 +123,7 @@ async function prepareSaleItems(
   const { prices } = await resolveCustomerPrices(db, customer?.publicId, rawItems);
   const items: PreparedItem[] = [];
   for (const [index, raw] of rawItems.entries()) {
-    const catalog = await getProduct(db, String(raw.catalogItemId));
+    const catalog = await findLive(db, productsServices, String(raw.catalogItemId));
     if (!catalog) throw new HttpError(404, `Catalog item ${raw.catalogItemId} is not available`);
     if (catalog.isActive === false) throw new HttpError(409, `Catalog item "${catalog.customName}" is currently inactive`);
     const quantity = saleQty(raw.quantity);
@@ -382,7 +349,7 @@ async function retireSaleItems(db: Db, items: SaleItem[]) {
 
 async function readSaleFields(tx: Db, args: Record<string, any>) {
   const customerPid = args.customerId ? String(args.customerId) : null;
-  const customer = customerPid ? await getCustomer(tx, customerPid) : null;
+  const customer = customerPid ? await findByPublicId(tx, customers, customerPid) : null;
   if (customerPid && !customer) throw new HttpError(400, "Invalid customerId");
   const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer);
   // Receivables: fully paid by default; a partial payment is clamped to [0, total].
@@ -413,7 +380,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
     : allocatePublicId(tx, "customerSales");
 
   // The same sale id sent again with a fresh client mutation id: the same sale is fine, a different one is refused.
-  const existing = await getSaleRow(tx, publicId);
+  const existing = await findByPublicId(tx, customerSales, publicId);
   if (existing) {
     if (!isEquivalent(existing, await loadActiveSaleItems(tx, publicId), fields) || !(await samePicks(tx, publicId, fields.items))) {
       throw new HttpError(409, "Sale ID already exists with different details");
@@ -459,7 +426,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   const before = await snapshot(tx, current);
 
   // Customer totals: move the sale between customers, or change its amount.
-  const oldCustomer = current.customerId ? await getCustomer(tx, current.customerId) : null;
+  const oldCustomer = current.customerId ? await findByPublicId(tx, customers, current.customerId) : null;
   if (oldCustomer && oldCustomer.publicId !== customer?.publicId) {
     await applyCustomerDelta(tx, oldCustomer, -Number(current.amount ?? 0), -1);
   } else if (oldCustomer) {
@@ -495,7 +462,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
     await resolveConditionalWrite({
       updated,
       expectedVersion,
-      loadCurrent: () => getSaleRow(tx, current.publicId),
+      loadCurrent: () => findByPublicId(tx, customerSales, current.publicId),
       safeCurrent: (record) => ({ id: record.publicId, version: record.version, deletedAt: record.deletedAt }),
     });
   }
@@ -581,7 +548,7 @@ const listCustomerSales = defineHandler(async ({ db, session }) => {
 const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
   runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = args.id ? await getSaleRow(tx, String(args.id)) : null;
+      const existing = args.id ? await findByPublicId(tx, customerSales, String(args.id)) : null;
       return existing ? updateSale(tx, session, args, existing, expectedVersion) : createSale(tx, session, args, expectedVersion);
     },
   ));
@@ -589,12 +556,12 @@ const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
 const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
   return runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const sale = await getSaleRow(tx, String(args.id));
+      const sale = await findByPublicId(tx, customerSales, String(args.id));
       if (!sale) throw new HttpError(404, "Sale not found");
       if (sale.deletedAt != null) return { result: { success: true, id: sale.publicId } };
 
       const before = await snapshot(tx, sale);
-      const customer = sale.customerId ? await getCustomer(tx, sale.customerId) : null;
+      const customer = sale.customerId ? await findByPublicId(tx, customers, sale.customerId) : null;
       await applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
       await returnStock(tx, sale.publicId, "Customer sale reversal on delete");
       await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
@@ -612,7 +579,7 @@ const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: deleted,
           expectedVersion,
-          loadCurrent: () => getSaleRow(tx, sale.publicId),
+          loadCurrent: () => findByPublicId(tx, customerSales, sale.publicId),
           safeCurrent: (current) => ({ id: current.publicId, version: current.version, deletedAt: current.deletedAt }),
         });
       }

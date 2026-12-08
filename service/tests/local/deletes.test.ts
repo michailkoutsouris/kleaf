@@ -252,13 +252,13 @@ describe("deleting a supplier", () => {
     ]);
   });
 
-  it("is idempotent: a repeated client mutation id replays, and an already-deleted supplier is not found", async () => {
+  it("is idempotent: a repeated client mutation id replays, and deleting a deleted supplier changes nothing", async () => {
     const { service, path } = await freshBusinessFile();
     const id = await createSupplier(service, "Acme");
 
     const first = await deleteSupplier(service, id, { clientMutationId: "cmid-delete" });
     expect(await deleteSupplier(service, id, { clientMutationId: "cmid-delete" })).toEqual(first);
-    await expect(deleteSupplier(service, id)).rejects.toMatchObject({ status: 404, message: "Supplier not found" });
+    expect(await deleteSupplier(service, id)).toEqual({ success: true });
 
     const db = await inspect(path);
     expect(db.all("SELECT version FROM inventory_suppliers")).toEqual([{ version: 2 }]);

@@ -33,15 +33,18 @@ import {
   type CustomerSale,
   type CustomerSaleItem,
   type Invoice,
+  rentalAgreements,
+  vehicleSalesListings,
 } from "../local/schema";
 import { HttpError } from "../session";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
-import { dayCount, getRental, returnRental } from "./rentalAgreements";
+import { dayCount, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readBusinessCurrency } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { getActive, getListing, sellListing, vehicleHeadline } from "./vehicleSalesListings";
+import { sellListing, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
+import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
 export type Language = DocumentLanguage;
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
@@ -224,13 +227,6 @@ async function loadCurrency(db: Db, recorded?: string | null) {
   return currency;
 }
 
-async function getInvoiceByPublicId(db: Db, pid: unknown): Promise<Invoice | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const [row] = await db.select().from(invoices).where(and(eq(invoices.publicId, norm))).limit(1);
-  return row ?? null;
-}
-
 async function findActiveInvoiceBySource(db: Db, sourceType: string, sourcePublicId: string) {
   const rows = await db.select().from(invoices).where(
     and(eq(invoices.sourceType, sourceType), eq(invoices.sourcePublicId, sourcePublicId)),
@@ -375,7 +371,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     notes: opt(args.notes),
     deliveryDetails: args.deliveryDetails,
   });
-  const created = (await getInvoiceByPublicId(db, publicId))!;
+  const created = (await findByPublicId(db, invoices, publicId))!;
   await logEntityActivity(
     { db, session: args.session, args: { clientMutationId: args.clientMutationId } },
     { action: "create", entityType: "invoice", before: null, after: created },
@@ -402,7 +398,7 @@ async function updateInvoice(db: Db, session: LocalSession, args: Record<string,
   const updated = await resolveConditionalWrite({
     updated: rows,
     expectedVersion: expectedVersion ?? inv.version,
-    loadCurrent: () => getInvoiceByPublicId(db, inv.publicId),
+    loadCurrent: () => findByPublicId(db, invoices, inv.publicId),
     safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }),
   });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "invoice", before: inv, after: updated });
@@ -420,39 +416,19 @@ const listInvoices = defineHandler(async ({ db, session }) => {
 });
 
 const getInvoice = defineHandler(async ({ db, session, args }) => {
-  const inv = await getInvoiceByPublicId(db, args.id);
+  const inv = await findByPublicId(db, invoices, args.id);
   return inv && inv.deletedAt == null ? buildResponse(inv) : null;
 });
 
 const deleteInvoice = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await getInvoiceByPublicId(tx, args.id);
-    if (!inv) throw new HttpError(404, "Invoice not found");
-    const result = { success: true };
-    if (inv.deletedAt != null) return { result};
-    const now = Date.now();
-    const rows = await tx.update(invoices).set({
-      deletedAt: now,
-      updatedAt: now,
-      version: atomicVersionIncrement(invoices.version),
-    }).where(and(
-      eq(invoices.publicId, inv.publicId),
-      eq(invoices.version, expectedVersion ?? inv.version),
-      isNull(invoices.deletedAt),
-    )).returning();
-    await resolveConditionalWrite({
-      updated: rows,
-      expectedVersion: expectedVersion ?? inv.version,
-      loadCurrent: () => getInvoiceByPublicId(tx, inv.publicId),
-      safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }),
-    });
-    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "invoice", before: inv, after: null });
-    return { result};
+    await softDelete({ db: tx, session, args }, invoices, { id: args.id, expectedVersion, what: "Invoice", entityType: "invoice" });
+    return { result: { success: true } };
   }));
 
 const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await getInvoiceByPublicId(tx, args.id);
+    const inv = await findByPublicId(tx, invoices, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
     const language = documentLanguage(args.language);
     const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata as Array<{ label: string; value: string }> | undefined, language);
@@ -618,8 +594,6 @@ const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) =
 
 // ── vehicle sales and rentals ──────────────────────────────────────────────
 
-type Vehicle = typeof vehicles.$inferSelect;
-
 const versionConflict = (what: string, expectedVersion: number, currentVersion: number) =>
   new RpcError({
     status: 409, code: "VERSION_CONFLICT", message: `The ${what} changed since it was loaded.`,
@@ -633,22 +607,22 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_sale_listing", listingNorm);
     if (active) return issued(buildResponse(active));
-    let listing = await getListing(tx, listingNorm);
+    let listing = await findByPublicId(tx, vehicleSalesListings, listingNorm);
     if (!listing || listing.deletedAt != null || listing.isActive === false) throw new HttpError(404, "Listing not found");
     if (expectedVersion !== undefined && listing.version !== expectedVersion) throw versionConflict("vehicle listing", expectedVersion, listing.version);
-    const vehicle = await getActive<Vehicle>(tx, vehicles, listing.vehicleId);
+    const vehicle = await findLive(tx, vehicles, listing.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_sale_listing) as PaymentMethod;
     if (!listing.customerSaleId) {
       if (!args.soldToCustomerId || typeof args.soldPrice !== "number") throw new HttpError(409, "Customer and sold price are required to invoice this listing");
-      const buyer = await getActive<Customer>(tx, customers, String(args.soldToCustomerId));
+      const buyer = await findLive(tx, customers, String(args.soldToCustomerId));
       if (!buyer) throw new HttpError(404, "Customer not found");
       listing = await sellListing(tx, session, args, {
         listing, vehicle, customer: buyer, paymentMethod,
         soldPrice: roundMoney(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
       });
     }
-    const customer = listing.soldToCustomerId ? await getActive<Customer>(tx, customers, listing.soldToCustomerId) : null;
+    const customer = listing.soldToCustomerId ? await findLive(tx, customers, listing.soldToCustomerId) : null;
     const currency = await loadCurrency(tx);
     const soldPrice = Number(listing.soldPrice ?? 0);
     const sold = await recordedSaleLine(tx, listing.customerSaleId);
@@ -687,12 +661,12 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_rental", rentalNorm);
     if (active) return issued(buildResponse(active));
-    let rental = await getRental(tx, rentalNorm);
+    let rental = await findByPublicId(tx, rentalAgreements, rentalNorm);
     if (!rental || rental.deletedAt != null || rental.isActive === false) throw new HttpError(404, "Rental agreement not found");
     if (expectedVersion !== undefined && rental.version !== expectedVersion) throw versionConflict("rental agreement", expectedVersion, rental.version);
-    const vehicle = await getActive<Vehicle>(tx, vehicles, rental.vehicleId);
+    const vehicle = await findLive(tx, vehicles, rental.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
-    const customer = rental.customerId ? await getActive<Customer>(tx, customers, rental.customerId) : null;
+    const customer = rental.customerId ? await findLive(tx, customers, rental.customerId) : null;
     if (!customer) throw new HttpError(409, "Rental agreement must have a customer");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_rental) as PaymentMethod;
     if (!rental.customerSaleId) {
@@ -746,7 +720,7 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
  */
 const createCreditNote = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const original = await getInvoiceByPublicId(tx, args.id);
+    const original = await findByPublicId(tx, invoices, args.id);
     if (!original || original.deletedAt != null) throw new HttpError(404, "Invoice not found");
     if (expectedVersion !== undefined && original.version !== expectedVersion) {
       throw new RpcError({
@@ -843,7 +817,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
 /** Issues a draft: numbers it in its kind's series and copies the issuer details onto it. An issued document comes back unchanged. */
 const issueInvoice = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await getInvoiceByPublicId(tx, args.id);
+    const inv = await findByPublicId(tx, invoices, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
     if (inv.documentNumber != null) return issued(buildResponse(inv));
     if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
@@ -853,7 +827,7 @@ const issueInvoice = defineHandler(async ({ pool, session, args }) =>
 
 const updateDeliveryStatus = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await getInvoiceByPublicId(tx, args.id);
+    const inv = await findByPublicId(tx, invoices, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");
     const current = (inv.deliveryDetails as Record<string, unknown>) ?? {};

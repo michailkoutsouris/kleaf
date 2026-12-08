@@ -27,6 +27,7 @@ import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
@@ -36,13 +37,6 @@ const qty = (v: unknown, f = 1) => {
   const n = Number(v);
   return Math.max(0, roundTo(Number.isFinite(n) ? n : f, 3));
 };
-
-async function getQuote(db: Db, id: string): Promise<Quote | null> {
-  const norm = safeNormalizePublicId(id);
-  if (!norm) return null;
-  const rows = await db.select().from(quotes).where(and(eq(quotes.publicId, norm))).limit(1);
-  return rows[0] ?? null;
-}
 
 async function itemsForQuote(db: Db, quotePublicId: string): Promise<QuoteItem[]> {
   return (await db.select().from(quoteItems).where(and(eq(quoteItems.quotePublicId, quotePublicId))))
@@ -200,7 +194,7 @@ const listQuotes = defineHandler(async ({ db, session }) => {
 });
 
 const getQuoteHandler = defineHandler(async ({ db, session, args }) => {
-  const q = await getQuote(db, String(args.id));
+  const q = await findByPublicId(db, quotes, String(args.id));
   if (!q || q.deletedAt != null) return null;
   return mapQuote(db, q, true);
 });
@@ -216,7 +210,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
         if (!customer) throw new HttpError(404, "Customer not found");
       }
       const customerPublicId = customer?.publicId ?? null;
-      const existing = requestedId ? await getQuote(tx, requestedId) : null;
+      const existing = requestedId ? await findByPublicId(tx, quotes, requestedId) : null;
       if (existing?.deletedAt != null) throw new HttpError(404, "Quote not found");
       if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
@@ -237,13 +231,13 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
           .set({ ...header, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
           .where(and(eq(quotes.id, existing.id), eq(quotes.version, expectedVersion ?? existing.version), isNull(quotes.deletedAt)))
           .returning();
-        base = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getQuote(tx, publicId), safeCurrent });
+        base = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => findByPublicId(tx, quotes, publicId), safeCurrent });
       } else {
         // Issued when first saved: numbered, with the validity notice it keeps from then on.
         const numbering = await allocateDocumentNumber(tx, "quote", header.issueDate);
         const { notice } = await readDocumentSettings(tx);
         await tx.insert(quotes).values({ publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now }), ...header, ...numbering, notice });
-        base = (await getQuote(tx, publicId))!;
+        base = (await findByPublicId(tx, quotes, publicId))!;
       }
       const totals = await replaceItems(tx, publicId, args.items as unknown[], customer);
       const parentRows = await tx
@@ -251,7 +245,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
         .set({ ...totals, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
         .where(and(eq(quotes.id, base.id), eq(quotes.version, base.version), isNull(quotes.deletedAt)))
         .returning();
-      const saved = await resolveConditionalWrite({ updated: parentRows, expectedVersion: base.version, loadCurrent: () => getQuote(tx, publicId), safeCurrent });
+      const saved = await resolveConditionalWrite({ updated: parentRows, expectedVersion: base.version, loadCurrent: () => findByPublicId(tx, quotes, publicId), safeCurrent });
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "quote", before: existing, after: saved } : { action: "create", entityType: "quote", before: null, after: saved });
       const result = await mapQuote(tx, saved, true);
       return { result};
@@ -264,7 +258,7 @@ const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
   if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const quote = await getQuote(tx, String(args.id));
+      const quote = await findByPublicId(tx, quotes, String(args.id));
       if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
       assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
       const rows = await tx
@@ -272,7 +266,7 @@ const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
         .set({ status, updatedAt: Date.now(), version: atomicVersionIncrement(quotes.version) })
         .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
         .returning();
-      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
+      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => findByPublicId(tx, quotes, quote.publicId), safeCurrent });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       const result = await mapQuote(tx, saved);
       return { result};
@@ -280,27 +274,13 @@ const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteQuote = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const quote = await getQuote(tx, String(args.id));
-      const result = { success: true };
-      if (!quote || quote.deletedAt != null) return { result};
-      if (quote.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be deleted");
-      const now = Date.now();
-      const rows = await tx
-        .update(quotes)
-        .set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
-        .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
-        .returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "quote", before: quote, after: null });
-      return { result};
-    },
-  );
-});
-
-const SALE_ENTITY_KINDS = ["customerSales", "customerSaleItems", "customerSaleItemStockImpacts", "customers", "inventoryItems", "inventoryStockMovements"];
+const deleteQuote = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const quote = await findLive(tx, quotes, args.id);
+    if (quote?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be deleted");
+    await softDelete({ db: tx, session, args }, quotes, { id: args.id, expectedVersion, what: "Quote", entityType: "quote" });
+    return { result: { success: true } };
+  }));
 
 /**
  * Accept a quote: create a customer sale from its lines and stamp the quote
@@ -312,10 +292,10 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       const requestedId = safeNormalizePublicId(args.id);
       if (!requestedId) throw new HttpError(404, "Quote not found");
-      const quote = await getQuote(tx, requestedId);
+      const quote = await findByPublicId(tx, quotes, requestedId);
       if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
       if (expectedVersion != null && expectedVersion !== quote.version) {
-        await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
+        await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: () => findByPublicId(tx, quotes, quote.publicId), safeCurrent });
       }
       if (quote.status === "accepted" && quote.acceptedSalePublicId) {
         return {
@@ -330,7 +310,7 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
       // customer's totals, the sale and the quote's link commit or roll back together.
       const quoteSuffix = quote.publicId.includes("-") ? quote.publicId.slice(quote.publicId.indexOf("-") + 1) : quote.publicId;
       const salePublicId = `SAL-${quoteSuffix}`;
-      const sale = await createSale(tx, session, {
+      await createSale(tx, session, {
         id: salePublicId,
         clientMutationId: args.clientMutationId,
         customerId: quote.customerPublicId ?? undefined,
@@ -353,7 +333,7 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
         .set({ status: "accepted", acceptedSalePublicId: salePublicId, updatedAt: Date.now(), version: atomicVersionIncrement(quotes.version) })
         .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
         .returning();
-      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => getQuote(tx, quote.publicId), safeCurrent });
+      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => findByPublicId(tx, quotes, quote.publicId), safeCurrent });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       return {
         result: { quoteId: quote.publicId, saleId: salePublicId, status: "accepted" },

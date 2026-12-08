@@ -8,11 +8,10 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { OPEN_PURCHASE_ORDER_STATUSES, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
-import { guardDelete } from "../local/deleteGuard";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
@@ -21,21 +20,11 @@ import { HttpError } from "../session";
 import { inventorySchemas } from "../validation/inventory";
 import { readBusinessCurrency } from "./settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
+import { findLive, softDelete } from "../local/entity-store";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
 
 const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
-
-async function getSupplier(db: LocalDb, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [row] = await db
-    .select()
-    .from(inventorySuppliers)
-    .where(and(eq(inventorySuppliers.publicId, norm)))
-    .limit(1);
-  return row && row.deletedAt == null ? row : null;
-}
 
 function mapContact(c: Contact) {
   return {
@@ -187,7 +176,7 @@ function supplierFields(args: Record<string, any>) {
 }
 
 const getInventorySupplier = defineHandler(async ({ db, session, args }) => {
-  const s = await getSupplier(db, String(args.id));
+  const s = await findLive(db, inventorySuppliers, String(args.id));
   return s ? mapSupplier(db, s) : null;
 });
 
@@ -198,7 +187,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-      const existing = requestedId ? await getSupplier(tx, requestedId) : null;
+      const existing = requestedId ? await findLive(tx, inventorySuppliers, requestedId) : null;
       const publicId =
         existing?.publicId ??
         requestedId ??
@@ -227,7 +216,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getSupplier(tx, publicId),
+            loadCurrent: () => findLive(tx, inventorySuppliers, publicId),
             safeCurrent: (current) => ({ id: current.publicId, name: current.companyName, version: current.version }),
           });
         }
@@ -272,7 +261,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
           });
         }
       }
-      const supplier = await getSupplier(tx, publicId);
+      const supplier = await findLive(tx, inventorySuppliers, publicId);
       if (!supplier) throw new HttpError(500, "Supplier could not be saved");
       await logEntityActivity(
         { db: tx, session, args },
@@ -287,66 +276,17 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
   );
 });
 
-const deleteInventorySupplier = defineHandler(async ({ pool, session, args }) => {
-  const publicId = normalizePublicId(String(args.id));
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const supplier = await getSupplier(tx, publicId);
-      if (!supplier) throw new HttpError(404, "Supplier not found");
-      const now = Date.now();
-      guardDelete(tx, "inventory_supplier", supplier.publicId, args.cascade === true, now);
-      await tx
-        .update(inventorySupplierContacts)
-        .set({
-          deletedAt: now,
-          updatedAt: now,
-          version: atomicVersionIncrement(inventorySupplierContacts.version),
-        })
-        .where(
-          and(
-            eq(inventorySupplierContacts.supplierId, supplier.publicId),
-            isNull(inventorySupplierContacts.deletedAt),
-          ),
-        );
-      const deleted = await tx
-        .update(inventorySuppliers)
-        .set({
-          deletedAt: now,
-          updatedAt: now,
-          version: atomicVersionIncrement(inventorySuppliers.version),
-        })
-        .where(
-          and(
-            eq(inventorySuppliers.id, supplier.id),
-            isNull(inventorySuppliers.deletedAt),
-            ...(expectedVersion == null ? [] : [eq(inventorySuppliers.version, expectedVersion)]),
-          ),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: deleted,
-          expectedVersion,
-          loadCurrent: async () => supplier,
-          safeCurrent: (current) => ({ id: current.publicId, version: current.version, deletedAt: current.deletedAt }),
-        });
-      }
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "delete", entityType: "inventory_supplier", before: supplier, after: null },
-      );
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteInventorySupplier = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, inventorySuppliers, { id: args.id, expectedVersion, what: "Supplier", entityType: "inventory_supplier" });
+    return { result: { success: true } };
+  }));
 
 const updateInventorySupplierAvatar = defineHandler(async ({ pool, session, args }) => {
   const publicId = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const supplier = await getSupplier(tx, publicId);
+      const supplier = await findLive(tx, inventorySuppliers, publicId);
       if (!supplier) throw new HttpError(404, "Supplier not found");
       // The new file and the superseded one's removal commit with the supplier row.
       const nextKey = await replaceFile(tx, supplier.avatarKey, args.file);
@@ -369,11 +309,11 @@ const updateInventorySupplierAvatar = defineHandler(async ({ pool, session, args
         await resolveConditionalWrite({
           updated: updatedRows,
           expectedVersion,
-          loadCurrent: () => getSupplier(tx, publicId),
+          loadCurrent: () => findLive(tx, inventorySuppliers, publicId),
           safeCurrent: (current) => ({ id: current.publicId, avatarKey: current.avatarKey, version: current.version }),
         });
       }
-      const updated = (await getSupplier(tx, publicId))!;
+      const updated = (await findLive(tx, inventorySuppliers, publicId))!;
       return {
         result: supplierBase(updated),
       };
@@ -439,7 +379,7 @@ const importSuppliers = defineHandler(async ({ pool, session, args }) => {
           ...fields,
           currency: fields.currency ?? (await readBusinessCurrency(tx)),
         });
-        const supplier = await getSupplier(tx, publicId);
+        const supplier = await findLive(tx, inventorySuppliers, publicId);
         await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "inventory_supplier", after: supplier });
         return publicId;
       },

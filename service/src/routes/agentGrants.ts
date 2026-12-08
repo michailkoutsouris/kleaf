@@ -8,7 +8,6 @@ import { randomBytes } from "node:crypto";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { agentGrants } from "../local/schema";
 import { HttpError } from "../session";
@@ -44,16 +43,6 @@ const permissionsIn = (args: Record<string, unknown>) =>
       .filter((name) => args[name] !== undefined)
       .map((name) => [name, args[name]]),
   ) as Partial<Pick<GrantRow, "enabled" | "canRead" | "canChange" | "canSeePrices" | "areas">>;
-
-
-const getGrant = async (db: LocalDb, publicId: string) =>
-  (
-    await db
-      .select()
-      .from(agentGrants)
-      .where(and(eq(agentGrants.publicId, publicId)))
-      .limit(1)
-  )[0] ?? null;
 
 /** The grants that still work, oldest first. */
 const listGrants = defineHandler(async ({ db, session }) =>
@@ -102,7 +91,7 @@ const updateGrant = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
-      const grant = await getGrant(tx, publicId);
+      const grant = tx.select().from(agentGrants).where(eq(agentGrants.publicId, publicId)).get();
       if (!grant || grant.revokedAt != null) throw new HttpError(404, "Agent grant not found");
       const [row] = await tx
         .update(agentGrants)
@@ -120,7 +109,7 @@ const revokeGrant = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
-      const grant = await getGrant(tx, publicId);
+      const grant = tx.select().from(agentGrants).where(eq(agentGrants.publicId, publicId)).get();
       if (!grant) throw new HttpError(404, "Agent grant not found");
       if (grant.revokedAt == null) {
         const now = Date.now();

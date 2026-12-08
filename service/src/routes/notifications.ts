@@ -9,7 +9,7 @@ import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { notifications, type NotificationAction, type NotificationRow } from "../local/schema";
 import { remindersOn, type Reminder } from "./reminders";
-import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
 
@@ -98,7 +98,7 @@ const unreadCount = defineHandler(async ({ db, session }) => {
  * receipts are never pruned, so it must carry no notification text.
  */
 const record = defineHandler(async (ctx) => {
-  const { args, session } = ctx;
+  const { args } = ctx;
   return await runMutation(ctx, async ({ tx }) => {
     const now = Date.now();
     const { row } = await insertNotification(
@@ -120,7 +120,7 @@ const record = defineHandler(async (ctx) => {
 
 /** Marks one notification read (`id`), or every unread one. */
 const markRead = defineHandler(async (ctx) => {
-  const { args, session } = ctx;
+  const { args } = ctx;
   return await runMutation(ctx, async ({ tx }) => {
     const updated = await tx
       .update(notifications)
@@ -139,7 +139,7 @@ const markRead = defineHandler(async (ctx) => {
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
 const hide = (one: boolean): RpcHandler => async (ctx) => {
-  const { args, session } = ctx;
+  const { args } = ctx;
   return await runMutation(ctx, async ({ tx }) => {
     const hidden = await tx
       .update(notifications)

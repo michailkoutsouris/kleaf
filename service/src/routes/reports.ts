@@ -29,6 +29,7 @@ import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport 
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 // ── registry types (server-only; hold SQL fragments) ─────────────────────────
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
@@ -466,15 +467,6 @@ function savedReportResponse(row: SavedReport) {
   };
 }
 
-async function findReport(db: Db, publicId: string) {
-  const rows = await db
-    .select()
-    .from(savedReports)
-    .where(and(eq(savedReports.publicId, publicId)))
-    .limit(1);
-  return rows[0] ?? null;
-}
-
 const listReports = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
@@ -487,7 +479,7 @@ const listReports = defineHandler(async ({ db, session }) => {
 const getReport = defineHandler(async ({ db, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) return null;
-  const row = await findReport(db, id);
+  const row = await findByPublicId(db, savedReports, id);
   if (!row || row.deletedAt != null) return null;
   return savedReportResponse(row);
 });
@@ -502,7 +494,7 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       const now = Date.now();
       let publicId: string;
-      const existing = args.id ? await findReport(tx, normalizePublicId(String(args.id))) : null;
+      const existing = args.id ? await findByPublicId(tx, savedReports, normalizePublicId(String(args.id))) : null;
       if (existing) {
         publicId = existing.publicId;
         const updated = await tx
@@ -525,7 +517,7 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => findReport(tx, publicId),
+            loadCurrent: () => findByPublicId(tx, savedReports, publicId),
             safeCurrent: savedReportResponse,
           });
         }
@@ -541,7 +533,7 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
           ...buildCreateSyncFields({ now }),
         });
       }
-      const saved = (await findReport(tx, publicId))!;
+      const saved = (await findByPublicId(tx, savedReports, publicId))!;
       return {
         result: savedReportResponse(saved),
       };
@@ -549,51 +541,12 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteReport = defineHandler(async ({ pool, session, args }) => {
-  const id = safeNormalizePublicId(args.id);
-  if (!id) throw new HttpError(400, "A report is required");
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const existing = await findReport(tx, id);
-      if (existing && existing.deletedAt == null) {
-        const now = Date.now();
-        const updated = await tx
-          .update(savedReports)
-          .set({
-            deletedAt: now,
-            version: atomicVersionIncrement(savedReports.version),
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(savedReports.id, existing.id),
-              isNull(savedReports.deletedAt),
-              ...(expectedVersion == null ? [] : [eq(savedReports.version, expectedVersion)]),
-            ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findReport(tx, id),
-            safeCurrent: savedReportResponse,
-          });
-        }
-      } else if (existing && expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: [],
-          expectedVersion,
-          loadCurrent: async () => existing,
-          safeCurrent: savedReportResponse,
-        });
-      }
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteReport = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    // Saved reports are disposable configuration, outside History.
+    await softDelete({ db: tx, session, args }, savedReports, { id: args.id, expectedVersion, what: "Report", entityType: null });
+    return { result: { success: true } };
+  }));
 
 export const reportHandlers = {
   "reports.getReportSchema": getReportSchema,

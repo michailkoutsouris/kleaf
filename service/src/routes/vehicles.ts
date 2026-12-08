@@ -11,7 +11,6 @@ import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-date
 import { ON_RENT_STATUSES, OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, vehicles } from "../local/schema";
 import { HttpError } from "../session";
@@ -24,19 +23,12 @@ import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 type Vehicle = typeof vehicles.$inferSelect;
 
 function buildVehicleResponse(v: Vehicle) {
   return { ...v, id: v.publicId };
-}
-
-async function getVehicleRow(db: Db, pid: string): Promise<Vehicle | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(vehicles)
-    .where(and(eq(vehicles.publicId, norm))).limit(1);
-  return rows[0] ?? null;
 }
 
 async function resolveCustomer(db: Db, customerPublicId?: string | null) {
@@ -94,14 +86,14 @@ const listVehicles = defineHandler(async ({ db, session, args }) => {
 });
 
 const getVehicle = defineHandler(async ({ db, session, args }) => {
-  const v = await getVehicleRow(db, String(args.id));
+  const v = await findByPublicId(db, vehicles, String(args.id));
   if (!v || v.isActive === false || v.deletedAt != null) return null;
   return buildVehicleResponse(v);
 });
 
 const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = args.id ? await getVehicleRow(tx, String(args.id)) : null;
+    const existing = args.id ? await findByPublicId(tx, vehicles, String(args.id)) : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Vehicle was deleted");
     // A vehicle saved with no ownership is a customer's (buildPayload), so it keeps its customer.
     const customerPublicId = (args.ownership ?? "customer") === "customer" ? await resolveCustomer(tx, args.customerId) : null;
@@ -121,7 +113,7 @@ const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
         ...(expectedVersion == null ? [] : [eq(vehicles.version, expectedVersion)]),
       )).returning();
       saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => getVehicleRow(tx, existing.publicId),
+        updated, expectedVersion, loadCurrent: () => findByPublicId(tx, vehicles, existing.publicId),
         safeCurrent: (row) => ({ id: row.publicId, make: row.make, model: row.model, mileage: row.mileage, version: row.version, deletedAt: row.deletedAt }),
       });
     } else {
@@ -139,73 +131,11 @@ publicId, createdAt: now,
   });
 });
 
-const deleteVehicle = defineHandler(async ({ session, args, pool }) => {
-  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const publicId = normalizePublicId(String(args.id));
-    const existing = await getVehicleRow(tx, publicId);
-    if (!existing) throw new HttpError(404, "Vehicle not found");
-    const result = { success: true };
-    if (existing.isActive === false || existing.deletedAt != null) {
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: [],
-          expectedVersion,
-          loadCurrent: () => getVehicleRow(tx, publicId),
-          safeCurrent: (row) => ({
-            id: row.publicId,
-            make: row.make,
-            model: row.model,
-            version: row.version,
-            deletedAt: row.deletedAt,
-          }),
-        });
-      }
-      return {
-        result,
-      };
-    }
-
-    const now = Date.now();
-    guardDelete(
-      tx,
-      "vehicle",
-      publicId,
-      args.cascade === true,
-      now,
-    );
-    const updated = await tx.update(vehicles).set({
-      isActive: false,
-      deletedAt: now,
-      version: atomicVersionIncrement(vehicles.version),
-      updatedAt: now,
-    }).where(and(
-      eq(vehicles.publicId, publicId),
-      isNull(vehicles.deletedAt),
-      ...(expectedVersion == null ? [] : [eq(vehicles.version, expectedVersion)]),
-    )).returning();
-    if (expectedVersion != null) {
-      await resolveConditionalWrite({
-        updated,
-        expectedVersion,
-        loadCurrent: () => getVehicleRow(tx, publicId),
-        safeCurrent: (row) => ({
-          id: row.publicId,
-          make: row.make,
-          model: row.model,
-          version: row.version,
-          deletedAt: row.deletedAt,
-        }),
-      });
-    }
-    await logEntityActivity(
-      { db: tx, session, args },
-      { action: "delete", entityType: "vehicle", before: existing, after: null },
-    );
-    return {
-      result,
-    };
-  });
-});
+const deleteVehicle = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, vehicles, { id: args.id, expectedVersion, what: "Vehicle", entityType: "vehicle" });
+    return { result: { success: true } };
+  }));
 
 const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
   const mileage = Number(args.mileage);
@@ -214,7 +144,7 @@ const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
   }
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const publicId = normalizePublicId(String(args.id));
-    const existing = await getVehicleRow(tx, publicId);
+    const existing = await findByPublicId(tx, vehicles, publicId);
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Vehicle not found");
     const updatedRows = await tx.update(vehicles).set({
       mileage, mileageUpdatedAt: session.today, version: atomicVersionIncrement(vehicles.version),
@@ -224,7 +154,7 @@ const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
       ...(expectedVersion == null ? [] : [eq(vehicles.version, expectedVersion)]),
     )).returning();
     const updated = expectedVersion == null ? updatedRows[0]! : await resolveConditionalWrite({
-      updated: updatedRows, expectedVersion, loadCurrent: () => getVehicleRow(tx, publicId),
+      updated: updatedRows, expectedVersion, loadCurrent: () => findByPublicId(tx, vehicles, publicId),
       safeCurrent: (row) => ({ id: row.publicId, mileage: row.mileage, version: row.version, deletedAt: row.deletedAt }),
     });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle", before: existing, after: updated });

@@ -11,7 +11,6 @@ import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { guardDelete } from "../local/deleteGuard";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import {
@@ -23,7 +22,6 @@ import {
   inventoryStockMovements,
   inventorySuppliers,
   locations,
-  productsServices,
   roundTo,
   type InventoryItem as Item,
   type InventoryStockMovement as Movement,
@@ -41,35 +39,13 @@ import {
   type TrackingDetail,
 } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findLive, softDelete } from "../local/entity-store";
 
 type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
 type CountItem = typeof inventoryStockCountItems.$inferSelect;
 
 const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
-
-
-async function getSupplier(db: Db, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [s] = await db
-    .select()
-    .from(inventorySuppliers)
-    .where(and(eq(inventorySuppliers.publicId, norm)))
-    .limit(1);
-  return s && s.deletedAt == null ? s : null;
-}
-
-async function getCategory(db: Db, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [c] = await db
-    .select()
-    .from(inventoryCategories)
-    .where(and(eq(inventoryCategories.publicId, norm)))
-    .limit(1);
-  return c && c.deletedAt == null ? c : null;
-}
 
 // ── categories ──────────────────────────────────────────────────────────────
 
@@ -113,7 +89,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       const parentId = args.parentId ? normalizePublicId(String(args.parentId)) : null;
-      const parent = parentId ? await getCategory(tx, parentId) : null;
+      const parent = parentId ? await findLive(tx, inventoryCategories, parentId) : null;
       if (parentId && !parent) throw new HttpError(404, "Parent category not found");
       if (requestedId && parent?.publicId === requestedId) {
         throw new HttpError(409, "A category cannot be its own parent");
@@ -125,7 +101,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
         sortOrder: Number(args.sortOrder ?? 0),
         isActive: true as const,
       };
-      const existingCategory = requestedId ? await getCategory(tx, requestedId) : null;
+      const existingCategory = requestedId ? await findLive(tx, inventoryCategories, requestedId) : null;
       const publicId =
         existingCategory?.publicId ??
         requestedId ??
@@ -151,7 +127,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getCategory(tx, publicId),
+            loadCurrent: () => findLive(tx, inventoryCategories, publicId),
             safeCurrent: (current) => ({ id: current.publicId, name: current.name, version: current.version }),
           });
         }
@@ -164,7 +140,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
           ...payload,
         });
       }
-      const category = await getCategory(tx, publicId);
+      const category = await findLive(tx, inventoryCategories, publicId);
       if (!category) throw new HttpError(500, "Category could not be saved");
       const result = await mapCategory(tx, category);
       await logEntityActivity(
@@ -180,52 +156,11 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
   );
 });
 
-const deleteInventoryCategory = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const publicId = normalizePublicId(String(args.id));
-      const category = await getCategory(tx, publicId);
-      if (!category) throw new HttpError(404, "Category not found");
-      const now = Date.now();
-      guardDelete(tx, "inventory_category", category.publicId, args.cascade === true, now);
-      const deleted = await tx
-        .update(inventoryCategories)
-        .set({
-          deletedAt: now,
-          updatedAt: now,
-          version: atomicVersionIncrement(inventoryCategories.version),
-        })
-        .where(
-          and(
-            eq(inventoryCategories.id, category.id),
-            isNull(inventoryCategories.deletedAt),
-            ...(expectedVersion == null ? [] : [eq(inventoryCategories.version, expectedVersion)]),
-          ),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: deleted,
-          expectedVersion,
-          loadCurrent: async () => category,
-          safeCurrent: (current) => ({
-            id: current.publicId,
-            name: current.name,
-            version: current.version,
-            deletedAt: current.deletedAt,
-          }),
-        });
-      }
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "delete", entityType: "inventory_category", before: category, after: null },
-      );
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteInventoryCategory = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, inventoryCategories, { id: args.id, expectedVersion, what: "Category", entityType: "inventory_category" });
+    return { result: { success: true } };
+  }));
 
 // ── items + stock ─────────────────────────────────────────────────────────
 
@@ -236,17 +171,6 @@ const finite = (v: unknown, f: number) => {
 // The same rounding the money() and quantity() columns apply on save.
 const sanitizeMoney = (v: unknown, f = 0) => roundTo(finite(v, f), 2);
 const sanitizeQuantity = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
-
-async function getItem(db: Db, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [i] = await db
-    .select()
-    .from(inventoryItems)
-    .where(and(eq(inventoryItems.publicId, norm)))
-    .limit(1);
-  return i && i.deletedAt == null ? i : null;
-}
 
 function mapMovement(m: Movement, itemPublicId?: string) {
   return {
@@ -315,8 +239,8 @@ function itemBase(
 
 async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: boolean; includeMovements?: boolean }) {
   const [cat, sup] = await Promise.all([
-    item.categoryId ? getCategory(db, item.categoryId) : null,
-    item.primarySupplierId ? getSupplier(db, item.primarySupplierId) : null,
+    item.categoryId ? findLive(db, inventoryCategories, item.categoryId) : null,
+    item.primarySupplierId ? findLive(db, inventorySuppliers, item.primarySupplierId) : null,
   ]);
   const base = itemBase(item, {
     category: cat ? { publicId: cat.publicId, name: cat.name } : null,
@@ -469,7 +393,7 @@ const listInventoryItems = defineHandler(async ({ db, session, args }) => {
  * or other price leaves it. By name, then location.
  */
 const listStockLevels = defineHandler(async (ctx) => {
-  const { db, session, args } = ctx;
+  const { db, args } = ctx;
   const [items, places] = await Promise.all([
     listInventoryItems({ ...ctx, args: { q: args.query } }) as Promise<ReturnType<typeof itemBase>[]>,
     db.select().from(locations),
@@ -489,7 +413,7 @@ const listStockLevels = defineHandler(async (ctx) => {
 });
 
 const getInventoryItem = defineHandler(async ({ db, session, args }) => {
-  const item = await getItem(db, String(args.id));
+  const item = await findLive(db, inventoryItems, String(args.id));
   if (!item) return null;
   return mapInventoryItem(db, item, { includeSuppliers: true, includeMovements: true });
 });
@@ -538,10 +462,10 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       const categoryId = args.categoryId ? normalizePublicId(String(args.categoryId)) : null;
       const primarySupplierId = args.primarySupplierId ? normalizePublicId(String(args.primarySupplierId)) : null;
-      const existing = requestedId ? await getItem(tx, requestedId) : null;
-      const category = categoryId ? await getCategory(tx, categoryId) : null;
+      const existing = requestedId ? await findLive(tx, inventoryItems, requestedId) : null;
+      const category = categoryId ? await findLive(tx, inventoryCategories, categoryId) : null;
       if (categoryId && !category) throw new HttpError(404, "Category not found");
-      const primarySupplier = primarySupplierId ? await getSupplier(tx, primarySupplierId) : null;
+      const primarySupplier = primarySupplierId ? await findLive(tx, inventorySuppliers, primarySupplierId) : null;
       if (primarySupplierId && !primarySupplier) throw new HttpError(404, "Primary supplier not found");
       const locationId =
         args.locationId != null && String(args.locationId).trim() !== ""
@@ -594,7 +518,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getItem(tx, publicId),
+            loadCurrent: () => findLive(tx, inventoryItems, publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               sku: current.sku,
@@ -629,7 +553,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
             ),
           );
         for (const supplierInput of args.suppliers) {
-          const linked = await getSupplier(tx, String(supplierInput.supplierId));
+          const linked = await findLive(tx, inventorySuppliers, String(supplierInput.supplierId));
           if (!linked) throw new HttpError(404, "Supplier not found");
           await tx.insert(inventoryItemSuppliers).values({ publicId: allocatePublicId(tx, "inventoryItemSuppliers"),
             inventoryItemId: publicId,
@@ -656,7 +580,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
           notes: "Initial stock",
         });
       }
-      const item = await getItem(tx, publicId);
+      const item = await findLive(tx, inventoryItems, publicId);
       if (!item) throw new HttpError(500, "Item could not be saved");
       const result = await mapInventoryItem(tx, item, { includeSuppliers: true, includeMovements: true });
       await logEntityActivity(
@@ -672,74 +596,17 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteInventoryItem = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const publicId = normalizePublicId(String(args.id));
-      const item = await getItem(tx, publicId);
-      if (!item) throw new HttpError(404, "Item not found");
-      const now = Date.now();
-      guardDelete(tx, "inventory_item", item.publicId, args.cascade === true, now);
-      const tombstone = (table: typeof inventoryItemSuppliers | typeof inventoryStockMovements) =>
-        tx
-          .update(table)
-          .set({
-            deletedAt: now,
-            updatedAt: now,
-            version: atomicVersionIncrement(table.version),
-          })
-          .where(
-            and(
-              eq(table.inventoryItemId, item.publicId),
-              isNull(table.deletedAt),
-            ),
-          );
-      await tombstone(inventoryItemSuppliers);
-      await tombstone(inventoryStockMovements);
-      const deleted = await tx
-        .update(inventoryItems)
-        .set({
-          deletedAt: now,
-          updatedAt: now,
-          version: atomicVersionIncrement(inventoryItems.version),
-        })
-        .where(
-          and(
-            eq(inventoryItems.id, item.id),
-            isNull(inventoryItems.deletedAt),
-            ...(expectedVersion == null ? [] : [eq(inventoryItems.version, expectedVersion)]),
-          ),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: deleted,
-          expectedVersion,
-          loadCurrent: async () => item,
-          safeCurrent: (current) => ({
-            id: current.publicId,
-            sku: current.sku,
-            version: current.version,
-            deletedAt: current.deletedAt,
-          }),
-        });
-      }
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "delete", entityType: "inventory_item", before: item, after: null },
-      );
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteInventoryItem = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, inventoryItems, { id: args.id, expectedVersion, what: "Item", entityType: "inventory_item" });
+    return { result: { success: true } };
+  }));
 
 const listStockMovements = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 200);
   let itemFilter: ReturnType<typeof eq> | undefined;
   if (args.itemId) {
-    const item = await getItem(db, String(args.itemId));
+    const item = await findLive(db, inventoryItems, String(args.itemId));
     if (!item) return [];
     itemFilter = eq(inventoryStockMovements.inventoryItemId, item.publicId);
   }
@@ -775,7 +642,7 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
         }
       }
 
-      const item = await getItem(tx, String(args.itemId));
+      const item = await findLive(tx, inventoryItems, String(args.itemId));
       if (!item) throw new HttpError(404, "Item not found");
       const movementType = String(args.movementType ?? "");
       const stockBefore = Number(item.currentStock ?? 0);
@@ -831,7 +698,7 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated,
           expectedVersion,
-          loadCurrent: () => getItem(tx, item.publicId),
+          loadCurrent: () => findLive(tx, inventoryItems, item.publicId),
           safeCurrent: (current) => ({
             id: current.publicId,
             currentStock: current.currentStock,
@@ -862,7 +729,7 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
           action: "update",
           entityType: "inventory_item",
           before: item,
-          after: await getItem(tx, item.publicId),
+          after: await findLive(tx, inventoryItems, item.publicId),
         },
       );
       return {
@@ -892,12 +759,12 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
   if (!Number.isFinite(quantity) || quantity <= 0) {
     throw new HttpError(400, "Quantity must be a positive number");
   }
-  const sourceHint = await getItem(db, String(args.itemId));
+  const sourceHint = await findLive(db, inventoryItems, String(args.itemId));
   if (!sourceHint) throw new HttpError(404, "Item not found");
   await requireLocation(db, args.toLocationId);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const source = await getItem(tx, sourceHint.publicId);
+      const source = await findLive(tx, inventoryItems, sourceHint.publicId);
       if (!source) throw new HttpError(404, "Item not found");
       const toLocationId = await requireLocation(tx, args.toLocationId);
       if (source.locationId === toLocationId) {
@@ -944,7 +811,7 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
         await resolveConditionalWrite({
           updated: sourceUpdated,
           expectedVersion,
-          loadCurrent: () => getItem(tx, source.publicId),
+          loadCurrent: () => findLive(tx, inventoryItems, source.publicId),
           safeCurrent: (current) => ({ id: current.publicId, version: current.version, stock: current.currentStock }),
         });
       }
@@ -1024,8 +891,8 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
         trackingDetail,
         notes,
       });
-      const updatedSource = (await getItem(tx, source.publicId))!;
-      const updatedDestination = (await getItem(tx, destinationPublicId))!;
+      const updatedSource = (await findLive(tx, inventoryItems, source.publicId))!;
+      const updatedDestination = (await findLive(tx, inventoryItems, destinationPublicId))!;
       await logEntityActivity(
         { db: tx, session, args },
         { action: "update", entityType: "inventory_item", before: source, after: updatedSource },
@@ -1045,17 +912,6 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
 });
 
 // ── stock counts ────────────────────────────────────────────────────────────
-
-async function getStockCount(db: Db, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [c] = await db
-    .select()
-    .from(inventoryStockCounts)
-    .where(and(eq(inventoryStockCounts.publicId, norm)))
-    .limit(1);
-  return c && c.deletedAt == null ? c : null;
-}
 
 function mapStockCountItem(ci: CountItem, countPublicId: string) {
   return {
@@ -1132,7 +988,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
   return await runMutation<Record<string, unknown>>(
     { pool, args },
     async ({ tx, expectedVersion }) => {
-      const existingCount = await getStockCount(tx, countPublicId);
+      const existingCount = await findLive(tx, inventoryStockCounts, countPublicId);
       if (existingCount) {
         const [countItems, movements] = await Promise.all([
           liveCountItems(tx, existingCount.publicId),
@@ -1173,7 +1029,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
       }
       const prepared: { input: any; item: Item }[] = [];
       for (const input of inputItems) {
-        const item = await getItem(tx, String(input.itemId));
+        const item = await findLive(tx, inventoryItems, String(input.itemId));
         if (!item) throw new HttpError(404, "Item not found");
         if (itemTrackingMode(item)) {
           throw new HttpError(
@@ -1201,7 +1057,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
         createdAt: now,
         ...buildCreateSyncFields({ now }),
       });
-      const count = (await getStockCount(tx, countPublicId))!;
+      const count = (await findLive(tx, inventoryStockCounts, countPublicId))!;
       const mappedMovements: ReturnType<typeof mapMovement>[] = [];
       const mappedInventoryItems: unknown[] = [];
 
@@ -1228,7 +1084,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion: Number(itemExpectedVersion),
-            loadCurrent: () => getItem(tx, item.publicId),
+            loadCurrent: () => findLive(tx, inventoryItems, item.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               currentStock: current.currentStock,
@@ -1263,7 +1119,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
           });
           if (movement) mappedMovements.push(mapMovement(movement, item.publicId));
         }
-        const patched = await getItem(tx, item.publicId);
+        const patched = await findLive(tx, inventoryItems, item.publicId);
         if (patched) {
           mappedInventoryItems.push(await mapInventoryItem(tx, patched, { includeSuppliers: true, includeMovements: true }));
         }
@@ -1363,7 +1219,7 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
       check: (tx) => checkOpeningStock(tx, args),
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
         const now = Date.now();
-        const existing = itemId ? await getItem(tx, itemId) : null;
+        const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
         const publicId =
           existing?.publicId ?? allocatePublicId(tx, "inventoryItems");
         if (existing) {
@@ -1390,7 +1246,7 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
           referenceId: String(args.clientMutationId),
           notes: "Opening stock",
         });
-        const item = await getItem(tx, publicId);
+        const item = await findLive(tx, inventoryItems, publicId);
         await logEntityActivity(
           { db: tx, session, args },
           existing

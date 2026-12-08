@@ -124,23 +124,34 @@ export type HistoryCtx = { db: LocalDb; session: LocalSession; args: Record<stri
 export async function softDelete<T extends EntityTable>(
   ctx: HistoryCtx,
   table: T,
-  { id, expectedVersion, what, entityType }: { id: unknown; expectedVersion: number | undefined; what: string; entityType: string },
+  {
+    id,
+    expectedVersion,
+    what,
+    entityType,
+  }: {
+    id: unknown;
+    expectedVersion: number | undefined;
+    what: string;
+    /** Its History type; null for a record outside History (a saved report), which has no guard or children either. */
+    entityType: string | null;
+  },
 ): Promise<{ row: Row<T>; deleted: boolean }> {
   const row = await findByPublicId(ctx.db, table, id);
   if (!row) throw new HttpError(404, `${what} not found`);
   if (row.deletedAt != null) return { row, deleted: false };
   // Cascaded dependents share the record's deletedAt: undoing the delete brings them back by it.
   const now = Date.now();
-  if (DELETE_GUARDS[entityType]) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
+  if (entityType && DELETE_GUARDS[entityType]) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
   await updateVersioned(ctx.db, table, row, expectedVersion, { deletedAt: now } as Partial<T["$inferInsert"]>);
   // Owned children (the History registry's cascadeRefs) go with it.
-  for (const child of descriptorFor(entityType)?.cascadeRefs ?? []) {
+  for (const child of (entityType && descriptorFor(entityType)?.cascadeRefs) || []) {
     ctx.db.run(sql`
       UPDATE ${sql.identifier(child.table)}
       SET deleted_at = ${now}, version = COALESCE(version, 1) + 1, updated_at = ${now}
       WHERE ${sql.identifier(child.column)} = ${row.publicId} AND deleted_at IS NULL`);
   }
-  await logEntityActivity(ctx, { action: "delete", entityType, before: row, after: null });
+  if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: row, after: null });
   return { row, deleted: true };
 }
 

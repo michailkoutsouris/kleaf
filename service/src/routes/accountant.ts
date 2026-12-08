@@ -18,7 +18,7 @@
 //  3. Tax summary: output tax per tax code against input tax, one block per
 //     currency: amounts in different currencies are never added together.
 //  4. Staff hours: the period's worked shifts and each staff member's total.
-import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 
 import type { LineTax, TaxKind, Wording } from "../../../src/shared/tax-engine";
 

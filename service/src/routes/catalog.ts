@@ -30,7 +30,7 @@ import { itemTrackingMode, type TrackingMode } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { appointmentMinutes } from "../../../src/shared/schedule";
 import { roundMoney } from "../../../src/shared/tax-engine";
-import { softDelete } from "../local/entity-store";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 type Product = typeof productsServices.$inferSelect;
 /** What a catalog item takes from its template: a starter template or one of the owner's own. */
@@ -93,15 +93,8 @@ async function getTemplate(db: Db, publicId: string): Promise<Template | null> {
   return t && t.deletedAt == null ? t : null;
 }
 async function getProduct(db: Db, publicId: string): Promise<Product | null> {
-  const product = await getProductAny(db, publicId);
+  const product = await findByPublicId(db, productsServices, publicId);
   return product?.deletedAt == null ? product : null;
-}
-async function getProductAny(db: Db, publicId: string): Promise<Product | null> {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const rows = await db.select().from(productsServices)
-    .where(and(eq(productsServices.publicId, norm))).limit(1);
-  return rows[0] ?? null;
 }
 
 function mapTemplate(t: Template) {
@@ -393,7 +386,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
     }
 
     const existing = args.id
-      ? await getProductAny(tx, String(args.id))
+      ? await findByPublicId(tx, productsServices, String(args.id))
       : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Catalog item was deleted");
     // The owner's choice, else what the item or its template already says.
@@ -426,7 +419,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
         : await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getProductAny(tx, existing.publicId),
+            loadCurrent: () => findByPublicId(tx, productsServices, existing.publicId),
             safeCurrent: (row) => ({
               id: row.publicId,
               customName: row.customName,

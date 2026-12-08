@@ -27,6 +27,7 @@ import { HttpError } from "../session";
 import { readPricesIncludeTax } from "./settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 const money = (v: unknown): number => roundMoney(Number(v));
 
@@ -56,15 +57,6 @@ export function resolveUnitPrice(opts: {
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
-
-async function findList(db: LocalDb, publicId: string) {
-  const rows = await db
-    .select()
-    .from(priceLists)
-    .where(and(eq(priceLists.publicId, publicId)))
-    .limit(1);
-  return rows[0] ?? null;
-}
 
 async function listTiers(db: LocalDb, listPublicIds: string[]) {
   if (listPublicIds.length === 0) return [] as PriceListItem[];
@@ -155,7 +147,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
         return { catalogItemId, minQuantity, unitPrice };
       });
       const now = Date.now();
-      const existing = requestedId ? await findList(tx, requestedId) : null;
+      const existing = requestedId ? await findByPublicId(tx, priceLists, requestedId) : null;
       if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Price list not found");
       const pricesIncludeTax: boolean =
         args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? (await readPricesIncludeTax(tx));
@@ -165,7 +157,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
       if (existing) {
         const version = expectedVersion ?? existing.version;
         const rows = await tx.update(priceLists).set({ ...fields, pricesIncludeTax, updatedAt: now, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.publicId, publicId), eq(priceLists.version, version), isNull(priceLists.deletedAt))).returning();
-        await resolveConditionalWrite({ updated: rows, expectedVersion: version, loadCurrent: () => findList(tx, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
+        await resolveConditionalWrite({ updated: rows, expectedVersion: version, loadCurrent: () => findByPublicId(tx, priceLists, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
         await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
       } else {
         await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, createdAt: now, ...buildCreateSyncFields({ now }) });
@@ -174,7 +166,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
         const tierPublicId = allocatePublicId(tx, "priceListItems");
         await tx.insert(priceListItems).values({ publicId: tierPublicId, priceListPublicId: publicId, catalogItemPublicId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, createdAt: now, ...buildCreateSyncFields({ now }) });
       }
-      const saved = (await findList(tx, publicId))!;
+      const saved = (await findByPublicId(tx, priceLists, publicId))!;
       const result = listResponse(saved, await listTiers(tx, [publicId]));
       const after = { ...saved, items: result.items };
       await logEntityActivity({ db: tx, session, args }, before ? { action: "update", entityType: "price_list", before, after } : { action: "create", entityType: "price_list", before: null, after });
@@ -183,24 +175,11 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deletePriceList = defineHandler(async ({ pool, session, args }) => {
-  const id = safeNormalizePublicId(args.id);
-  return runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const existing = id ? await findList(tx, id) : null;
-      const result = { success: true };
-      if (!existing || existing.deletedAt != null) return { result};
-      const assigned = await tx.select({ publicId: customers.publicId }).from(customers).where(and(eq(customers.priceListId, existing.publicId), isNull(customers.deletedAt)));
-      if (assigned.length > 0) throw new HttpError(409, `Price list is assigned to ${assigned.length} customer(s) — unassign them first`);
-      const now = Date.now();
-      const rows = await tx.update(priceLists).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.publicId, existing.publicId), eq(priceLists.version, expectedVersion ?? existing.version), isNull(priceLists.deletedAt))).returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => findList(tx, existing.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.priceListPublicId, existing.publicId), isNull(priceListItems.deletedAt)));
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "price_list", before: existing, after: null });
-      return { result};
-    },
-  );
-});
+const deletePriceList = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, priceLists, { id: args.id, expectedVersion, what: "Price list", entityType: "price_list" });
+    return { result: { success: true } };
+  }));
 
 /**
  * Unit prices for a customer's assigned list across a set of (item, quantity)
@@ -226,7 +205,7 @@ export async function resolveCustomerPrices(
       .limit(1);
     const assigned = custRows[0]?.priceListId;
     if (assigned) {
-      const row = await findList(db, assigned);
+      const row = await findByPublicId(db, priceLists, assigned);
       if (row && row.deletedAt == null) list = row;
     }
   }

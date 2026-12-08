@@ -69,14 +69,16 @@ describe("customer handlers write History (parity)", () => {
     await expect(save("Second")).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
   });
 
-  it("logs a delete once, and nothing for an absent row", async () => {
+  it("logs a delete once, and refuses an absent row writing nothing", async () => {
     const { service, path } = await freshBusinessFile();
     const call = (name: string, args: Record<string, unknown>) => service.dispatch(name, args, "desktop") as Promise<any>;
     const created = await call("customers.upsertCustomer", { fullName: "Nikos Test", country: "GR", clientMutationId: "cmid-1" });
 
     await call("customers.deleteCustomer", { id: created.publicId, clientMutationId: "cmid-del" });
     await call("customers.deleteCustomer", { id: created.publicId, clientMutationId: "cmid-del" });
-    await call("customers.deleteCustomer", { id: "CUS-ABSENT00", clientMutationId: "cmid-absent" });
+    await expect(call("customers.deleteCustomer", { id: "CUS-ABSENT00", clientMutationId: "cmid-absent" })).rejects.toMatchObject({
+      status: 404,
+    });
 
     const db = await inspect(path);
     const deletes = db.all("SELECT entity_public_id, before, after FROM activity_log WHERE action = 'delete'");

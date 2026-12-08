@@ -55,6 +55,18 @@ const APPOINTMENT_UPCOMING = notDone("status", APPOINTMENT_STATUSES.values, UPCO
 const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
 
 export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
+  price_list: {
+    table: "price_lists",
+    blockers: [
+      {
+        key: "customers",
+        label: "customer",
+        kind: "manual",
+        table: "customers",
+        where: "price_list_id = $1 AND deleted_at IS NULL",
+      },
+    ],
+  },
   calendar_source: {
     table: "calendar_sources",
     blockers: [

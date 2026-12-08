@@ -7,12 +7,11 @@
 // 1a8d00c.
 import { and, eq, isNull } from "drizzle-orm";
 
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
-import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
@@ -20,7 +19,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
-import { softDelete } from "../local/entity-store";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -189,20 +188,6 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   return events;
 }
 
-async function getEvent(db: Db, pid: string): Promise<CalendarEvent | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(calendarEvents)
-    .where(and(eq(calendarEvents.publicId, norm))).limit(1);
-  return rows[0] ?? null;
-}
-async function getCalendar(db: Db, pid: string): Promise<CalendarSourceRow | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(calendarSources)
-    .where(and(eq(calendarSources.publicId, norm))).limit(1);
-  return rows[0] ?? null;
-}
 const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource(row), deletedAt: row.deletedAt });
 
 const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
@@ -295,7 +280,7 @@ const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
 
   const newCalendarTitle = toOptionalString(args.newCalendarTitle);
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = args.id ? await getEvent(tx, String(args.id)) : null;
+    const existing = args.id ? await findByPublicId(tx, calendarEvents, String(args.id)) : null;
     if (existing?.deletedAt != null) throw new HttpError(409, "Calendar event was deleted");
     const now = Date.now();
     let createdCalendar: CalendarSourceRow | null = null;
@@ -311,7 +296,7 @@ publicId, title: normalizeCalendarTitle(newCalendarTitle),
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "calendar_source", before: null, after: createdCalendar });
       calendarId = publicId;
     } else if (!BUILT_IN_CALENDAR_SOURCE_IDS.has(calendarId)) {
-      const custom = await getCalendar(tx, calendarId);
+      const custom = await findByPublicId(tx, calendarSources, calendarId);
       if (!custom || !activeRow(custom)) throw new HttpError(404, "Calendar not found");
     }
     const payload = {
@@ -328,7 +313,7 @@ publicId, title: normalizeCalendarTitle(newCalendarTitle),
         ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
       )).returning();
       saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => getEvent(tx, existing.publicId),
+        updated, expectedVersion, loadCurrent: () => findByPublicId(tx, calendarEvents, existing.publicId),
         safeCurrent: (row) => ({ id: row.publicId, title: row.title, startAt: row.startAt, endAt: row.endAt, version: row.version, deletedAt: row.deletedAt }),
       });
     } else {
@@ -363,7 +348,7 @@ const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
   const title = normalizeCalendarTitle(args.title);
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = args.id ? await getCalendar(tx, String(args.id)) : null;
+    const existing = args.id ? await findByPublicId(tx, calendarSources, String(args.id)) : null;
     if (args.id && (!existing || !activeRow(existing))) throw new HttpError(404, "Calendar not found");
     const now = Date.now();
     const payload = { title, color, defaultVisible: args.defaultVisible ?? existing?.defaultVisible ?? true };
@@ -376,7 +361,7 @@ const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
         ...(expectedVersion == null ? [] : [eq(calendarSources.version, expectedVersion)]),
       )).returning();
       saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => getCalendar(tx, existing.publicId), safeCurrent: safeCalendar,
+        updated, expectedVersion, loadCurrent: () => findByPublicId(tx, calendarSources, existing.publicId), safeCurrent: safeCalendar,
       });
     } else {
       const publicId = allocatePublicId(tx, "calendarSources");

@@ -6,7 +6,7 @@
 // MANUAL blockers: a mandatory field must never be silently unlinked).
 import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
 
-import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
@@ -18,7 +18,7 @@ import { HttpError } from "../session";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { softDelete } from "../local/entity-store";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -33,15 +33,6 @@ const TYPE_CODE_PREFIX: Record<string, string> = {
 
 function locationResponse(row: Location, defaultId: string | undefined) {
   return { ...row, isDefault: row.publicId === defaultId };
-}
-
-async function findByPublicId(db: Db, publicId: string): Promise<Location | null> {
-  const rows = await db
-    .select()
-    .from(locations)
-    .where(and(eq(locations.publicId, normalizePublicId(publicId))))
-    .limit(1);
-  return rows[0] ?? null;
 }
 
 const NOT_DELETED = () =>
@@ -73,12 +64,8 @@ async function findDefault(db: Db): Promise<Location | null> {
 export async function requireLocation(db: Db, value: unknown): Promise<string> {
   const raw = typeof value === "string" ? value.trim() : "";
   if (!raw) throw new HttpError(400, "Location is required");
-  let row: Location | null = null;
-  try {
-    row = await findByPublicId(db, raw);
-  } catch {
-    throw new HttpError(400, "Location is invalid");
-  }
+  if (!safeNormalizePublicId(raw)) throw new HttpError(400, "Location is invalid");
+  const row = await findByPublicId(db, locations, raw);
   if (!row || row.deletedAt != null || row.isActive === false) {
     throw new HttpError(400, "Location not found");
   }
@@ -127,7 +114,7 @@ const listLocations = defineHandler(async ({ db, session }) => {
 const getLocation = defineHandler(async ({ db, session, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
-  const row = await findByPublicId(db, id);
+  const row = await findByPublicId(db, locations, id);
   if (!row || row.isActive === false || row.deletedAt != null) return null;
   return locationResponse(row, (await findDefault(db))?.publicId);
 });
@@ -147,7 +134,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
   if (!name) throw new HttpError(400, "Location name is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = args.id ? await findByPublicId(tx, String(args.id)) : null;
+      const existing = args.id ? await findByPublicId(tx, locations, String(args.id)) : null;
       if (existing?.deletedAt != null) throw new HttpError(409, "Location was deleted");
       let code = typeof args.code === "string" ? args.code.trim() : "";
       if (!code) {
@@ -201,7 +188,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
             : await resolveConditionalWrite({
                 updated,
                 expectedVersion,
-                loadCurrent: () => findByPublicId(tx, existing.publicId),
+                loadCurrent: () => findByPublicId(tx, locations, existing.publicId),
                 safeCurrent,
               });
       } else {

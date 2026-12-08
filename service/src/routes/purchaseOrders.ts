@@ -2,7 +2,7 @@
 // receipts (partial, full and receive-now), reorder-driven replenishment
 // drafts and approval. Only receiving changes stock. Approval has no role
 // gate: a business file has none, and its owner approves.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
@@ -41,6 +41,7 @@ import { readApprovalThreshold, readBusinessCurrency as businessCurrency, readPr
 import { supplierHandlers } from "./suppliers";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findLive } from "../local/entity-store";
 
 type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
@@ -52,39 +53,6 @@ const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
 const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
 const money = (v: unknown, f = 0) => roundTo(finite(v, f), 2);
 const qty = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
-
-async function getSupplier(db: Db, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const rows = await db.select().from(inventorySuppliers).where(
-    and(eq(inventorySuppliers.publicId, norm)),
-  ).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
-}
-async function getItem(db: Db, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const rows = await db.select().from(inventoryItems).where(
-    and(eq(inventoryItems.publicId, norm)),
-  ).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
-}
-async function getOrder(db: Db, publicId: string) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const rows = await db.select().from(purchaseOrders).where(
-    and(eq(purchaseOrders.publicId, norm)),
-  ).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
-}
-async function getReceipt(db: Db, publicId?: string | null) {
-  const norm = safeNormalizePublicId(publicId ?? "");
-  if (!norm) return null;
-  const rows = await db.select().from(purchaseOrderReceipts).where(
-    and(eq(purchaseOrderReceipts.publicId, norm)),
-  ).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
-}
 
 /** A stored or sent payment status; none (or an unknown one) is unpaid. */
 const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
@@ -103,7 +71,7 @@ function computePaidAmount(
 // ── mappers ─────────────────────────────────────────────────────────────────
 
 async function mapOrderItem(db: Db, item: OrderItem) {
-  const inv = item.inventoryItemId ? await getItem(db, item.inventoryItemId) : null;
+  const inv = item.inventoryItemId ? await findLive(db, inventoryItems, item.inventoryItemId) : null;
   return {
     id: item.publicId,
     itemId: inv?.publicId ?? "",
@@ -146,7 +114,7 @@ async function mapPurchaseOrder(
   order: Order,
   opts?: { includeItems?: boolean; includeReceipts?: boolean },
 ) {
-  const supplier = order.supplierId ? await getSupplier(db, order.supplierId) : null;
+  const supplier = order.supplierId ? await findLive(db, inventorySuppliers, order.supplierId) : null;
   const allItems = (
     await db.select().from(purchaseOrderItems)
       .where(eq(purchaseOrderItems.purchaseOrderId, order.publicId))
@@ -246,7 +214,7 @@ async function replaceOrderItems(
   let taxAmount = 0;
   let total = 0;
   for (const it of items) {
-    const inv = await getItem(db, String(it.itemId));
+    const inv = await findLive(db, inventoryItems, String(it.itemId));
     if (!inv) throw new HttpError(404, `Inventory item ${it.itemId} not found`);
     const quantityOrdered = qty(it.quantityOrdered, 0);
     const unitPrice = money(it.unitPrice, 0);
@@ -304,7 +272,7 @@ async function replaceOrderItems(
 const listPurchaseOrders = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 200)), 1), 500);
   const q = String(args.q ?? "").trim().toLowerCase();
-  const supplier = args.supplierId ? await getSupplier(db, String(args.supplierId)) : null;
+  const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
 
   let orders = (await db.select().from(purchaseOrders)).filter((o) => o.deletedAt == null);
   if (supplier) orders = orders.filter((o) => o.supplierId === supplier.publicId);
@@ -333,7 +301,7 @@ const listPurchaseOrders = defineHandler(async ({ db, session, args }) => {
 });
 
 const getPurchaseOrder = defineHandler(async ({ db, session, args }) => {
-  const order = await getOrder(db, String(args.id));
+  const order = await findLive(db, purchaseOrders, String(args.id));
   if (!order) return null;
   return mapPurchaseOrder(db, order, {
     includeItems: true,
@@ -399,7 +367,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   }
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const initial = args.id ? await getOrder(tx, String(args.id)) : null;
+      const initial = args.id ? await findLive(tx, purchaseOrders, String(args.id)) : null;
       const initialItems = initial
         ? await tx.select().from(purchaseOrderItems).where(
             and(
@@ -407,7 +375,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
             ),
           )
         : [];
-      const existing = args.id ? await getOrder(tx, String(args.id)) : null;
+      const existing = args.id ? await findLive(tx, purchaseOrders, String(args.id)) : null;
 
       if (!existing) {
         if (expectedVersion != null) {
@@ -418,12 +386,12 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
             safeCurrent: (current) => current,
           });
         }
-        const supplier = await getSupplier(tx, String(args.supplierId));
+        const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
         if (!supplier) throw new HttpError(404, "Supplier not found");
         const publicId = args.id
           ? normalizePublicId(String(args.id))
           : allocatePublicId(tx, "purchaseOrders");
-        const stableExisting = await getOrder(tx, publicId);
+        const stableExisting = await findLive(tx, purchaseOrders, publicId);
         if (stableExisting) {
           throw new HttpError(409, "Purchase order ID already exists");
         }
@@ -454,7 +422,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
             now,
           }),
         });
-        const order = (await getOrder(tx, publicId))!;
+        const order = (await findLive(tx, purchaseOrders, publicId))!;
         const totals = isHeaderOnlyBill
           ? { subtotal: headerOnlySubtotal, taxAmount: 0, total: headerOnlySubtotal }
           : await replaceOrderItems(tx, order, args.items);
@@ -471,7 +439,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           version: atomicVersionIncrement(purchaseOrders.version),
           updatedAt: now,
         }).where(eq(purchaseOrders.id, order.id));
-        const created = (await getOrder(tx, publicId))!;
+        const created = (await findLive(tx, purchaseOrders, publicId))!;
         const result = await mapPurchaseOrder(tx, created, {
           includeItems: true,
           includeReceipts: true,
@@ -519,7 +487,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         set.internalNotes = toOptionalString(args.internalNotes);
       }
       if (args.supplierId !== undefined) {
-        const supplier = await getSupplier(tx, String(args.supplierId));
+        const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
         if (!supplier) throw new HttpError(404, "Supplier not found");
         set.supplierId = supplier.publicId;
       }
@@ -571,7 +539,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: updatedRows,
           expectedVersion,
-          loadCurrent: () => getOrder(tx, existing.publicId),
+          loadCurrent: () => findLive(tx, purchaseOrders, existing.publicId),
           safeCurrent: (current) => ({
             id: current.publicId,
             status: current.status,
@@ -580,7 +548,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           }),
         });
       }
-      const updated = (await getOrder(tx, existing.publicId))!;
+      const updated = (await findLive(tx, purchaseOrders, existing.publicId))!;
       const result = await mapPurchaseOrder(tx, updated, {
         includeItems: true,
         includeReceipts: true,
@@ -635,7 +603,7 @@ async function assertOrderStatusChange(
 const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const order = await getOrder(tx, String(args.id));
+      const order = await findLive(tx, purchaseOrders, String(args.id));
       if (!order) throw new HttpError(404, "Purchase order not found");
       if (order.approvedAt == null) {
         const updated = await tx.update(purchaseOrders).set({
@@ -657,7 +625,7 @@ const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getOrder(tx, order.publicId),
+            loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               status: current.status,
@@ -668,7 +636,7 @@ const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           });
         }
       }
-      const after = (await getOrder(tx, order.publicId))!;
+      const after = (await findLive(tx, purchaseOrders, order.publicId))!;
       const result = await mapPurchaseOrder(tx, after);
       await logEntityActivity(
         { db: tx, session, args },
@@ -689,7 +657,7 @@ const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const order = await getOrder(tx, String(args.id));
+      const order = await findLive(tx, purchaseOrders, String(args.id));
       if (!order) throw new HttpError(404, "Purchase order not found");
       await assertOrderStatusChange(tx, order, String(args.status), Number(order.totalAmount ?? 0));
       const updated = await tx.update(purchaseOrders).set({
@@ -708,7 +676,7 @@ const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) 
         await resolveConditionalWrite({
           updated,
           expectedVersion,
-          loadCurrent: () => getOrder(tx, order.publicId),
+          loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
           safeCurrent: (current) => ({
             id: current.publicId,
             status: current.status,
@@ -717,7 +685,7 @@ const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) 
           }),
         });
       }
-      const after = (await getOrder(tx, order.publicId))!;
+      const after = (await findLive(tx, purchaseOrders, order.publicId))!;
       const result = await mapPurchaseOrder(tx, after);
       await logEntityActivity(
         { db: tx, session, args },
@@ -739,24 +707,15 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
   const received = await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const initialOrder = await getOrder(tx, String(args.id));
+      const initialOrder = await findLive(tx, purchaseOrders, String(args.id));
       if (!initialOrder) throw new HttpError(404, "Purchase order not found");
-      const initialItems = await tx
-        .select()
-        .from(purchaseOrderItems)
-        .where(
-          and(
-            eq(purchaseOrderItems.purchaseOrderId, initialOrder.publicId),
-          ),
-        );
-
-      const order = await getOrder(tx, initialOrder.publicId);
+      const order = await findLive(tx, purchaseOrders, initialOrder.publicId);
       if (!order) throw new HttpError(404, "Purchase order not found");
       if (orderNeedsApproval(order, await readApprovalThreshold(tx))) {
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
 
-      const existingReceipt = await getReceipt(tx, args.receiptId);
+      const existingReceipt = await findLive(tx, purchaseOrderReceipts, args.receiptId);
       if (existingReceipt) {
         if (existingReceipt.purchaseOrderId !== order.publicId) {
           throw new HttpError(409, "Receipt ID belongs to another purchase order");
@@ -799,7 +758,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       for (const input of inputItems) {
         const oi = byPublic.get(safeNormalizePublicId(input.orderItemId) ?? "");
         if (!oi) throw new HttpError(404, `Order item ${input.orderItemId} not found`);
-        const inv = await getItem(tx, oi.inventoryItemId);
+        const inv = await findLive(tx, inventoryItems, oi.inventoryItemId);
         if (!inv) throw new HttpError(404, "Inventory item not found");
         const receivedSoFar = Number(oi.quantityReceived ?? 0);
         const toReceive = qty(input.quantityReceived, 0);
@@ -880,7 +839,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         await resolveConditionalWrite({
           updated: updatedOrder,
           expectedVersion,
-          loadCurrent: () => getOrder(tx, order.publicId),
+          loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
           safeCurrent: (current) => ({
             id: current.publicId,
             status: current.status,
@@ -926,7 +885,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           action: "update",
           entityType: "purchase_order",
           before: order,
-          after: await getOrder(tx, order.publicId),
+          after: await findLive(tx, purchaseOrders, order.publicId),
         },
       );
       return {
@@ -940,7 +899,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const initialOrder = await getOrder(tx, String(args.id));
+      const initialOrder = await findLive(tx, purchaseOrders, String(args.id));
       if (!initialOrder) throw new HttpError(404, "Purchase order not found");
       const [initialItems, initialReceipts] = await Promise.all([
         tx.select().from(purchaseOrderItems).where(
@@ -963,7 +922,7 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           ),
         ))
       ).flat();
-      const order = await getOrder(tx, initialOrder.publicId);
+      const order = await findLive(tx, purchaseOrders, initialOrder.publicId);
       if (!order) throw new HttpError(404, "Purchase order not found");
       if (order.deletedAt != null) {
         return {
@@ -1011,7 +970,7 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated: deleted,
             expectedVersion,
-            loadCurrent: () => getOrder(tx, order.publicId),
+            loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               status: current.status,
@@ -1047,7 +1006,7 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated: cancelled,
             expectedVersion,
-            loadCurrent: () => getOrder(tx, order.publicId),
+            loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               status: current.status,
@@ -1063,7 +1022,7 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
             action: "update",
             entityType: "purchase_order",
             before: order,
-            after: await getOrder(tx, order.publicId),
+            after: await findLive(tx, purchaseOrders, order.publicId),
           },
         );
       }
@@ -1139,7 +1098,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
       };
 
       for (const [supplierPublicId, group] of bySupplier) {
-        const supplier = await getSupplier(tx, supplierPublicId);
+        const supplier = await findLive(tx, inventorySuppliers, supplierPublicId);
         if (!supplier) {
           for (const item of group) {
             skipped.push({ itemId: item.publicId, itemName: item.itemName });
@@ -1163,7 +1122,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           createdAt: now,
           ...buildCreateSyncFields({ now }),
         });
-        const order = (await getOrder(tx, publicId))!;
+        const order = (await findLive(tx, purchaseOrders, publicId))!;
         const lines = group.map((item) => {
           const shortfall = Number(item.minimumStock ?? 0) -
             Number(item.currentStock ?? 0);
@@ -1185,7 +1144,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           version: atomicVersionIncrement(purchaseOrders.version),
           updatedAt: now,
         }).where(eq(purchaseOrders.id, order.id));
-        const savedOrder = (await getOrder(tx, publicId))!;
+        const savedOrder = (await findLive(tx, purchaseOrders, publicId))!;
         await logEntityActivity(
           { db: tx, session, args },
           {

@@ -230,13 +230,14 @@ describe("deleting a price list", () => {
 
     await expect(mutate(service, "priceLists.deletePriceList", { id: list.id })).rejects.toMatchObject({
       status: 409,
-      message: "Price list is assigned to 2 customer(s) — unassign them first",
+      code: "DELETE_BLOCKED",
+      message: expect.stringContaining("2 customers"),
     });
     expect(await call(service, "priceLists.listPriceLists")).toHaveLength(1);
 
     await saveCustomer(service, { id: first.publicId, fullName: "First" });
     await expect(mutate(service, "priceLists.deletePriceList", { id: list.id })).rejects.toMatchObject({
-      message: expect.stringContaining("assigned to 1 customer"),
+      message: expect.stringContaining("1 customer"),
     });
     await saveCustomer(service, { id: second.publicId, fullName: "Second" });
 

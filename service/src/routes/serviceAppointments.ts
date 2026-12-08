@@ -43,9 +43,9 @@ import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency } from "./settings";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
-
 
 function versionConflict(expectedVersion: number, current: Appointment | null): never {
   throw new RpcError({
@@ -68,27 +68,6 @@ const buildResponse = (r: Appointment) => ({
   scheduledEndUtc: r.scheduledEndUtc?.toISOString() ?? null,
 });
 
-async function getRow(db: Db, pid: string): Promise<Appointment | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(serviceAppointments)
-    .where(and(eq(serviceAppointments.publicId, norm))).limit(1);
-  return rows[0] ?? null;
-}
-async function getVehicle(db: Db, pid: string) {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(vehicles)
-    .where(and(eq(vehicles.publicId, norm))).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
-}
-async function getCustomer(db: Db, pid: string) {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(customers)
-    .where(and(eq(customers.publicId, norm))).limit(1);
-  return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
-}
 async function getPersonnel(db: Db, pid: string) {
   const norm = safeNormalizePublicId(pid);
   if (!norm) return null;
@@ -149,7 +128,7 @@ const listServiceAppointments = defineHandler(async ({ db, session, args }) => {
 });
 
 const getServiceAppointment = defineHandler(async ({ db, session, args }) => {
-  const r = await getRow(db, String(args.id));
+  const r = await findByPublicId(db, serviceAppointments, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
 });
@@ -262,18 +241,18 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
     async ({ tx, expectedVersion }) => {
       const db = tx;
 
-      const existing = args.id ? await getRow(db, String(args.id)) : null;
+      const existing = args.id ? await findByPublicId(db, serviceAppointments, String(args.id)) : null;
       const vehicleWasProvided = args.vehicleId !== undefined;
-      const vehicle = args.vehicleId ? await getVehicle(db, String(args.vehicleId)) : null;
+      const vehicle = args.vehicleId ? await findLive(db, vehicles, String(args.vehicleId)) : null;
       if (args.vehicleId && !vehicle) throw new HttpError(404, "Vehicle not found");
       const assignedPerson = args.personnelId ? await getPersonnel(db, String(args.personnelId)) : null;
       if (args.personnelId && !assignedPerson) throw new HttpError(404, "Staff member not found");
       const service = args.serviceId ? await getService(db, String(args.serviceId)) : null;
       if (args.serviceId && !service) throw new HttpError(404, "Appointment topic not found");
       let customerPublicId: string | null = null;
-      let selectedCustomer: Awaited<ReturnType<typeof getCustomer>> = null;
+      let selectedCustomer: typeof customers.$inferSelect | null = null;
       if (args.customerId) {
-        const c = await getCustomer(db, String(args.customerId));
+        const c = await findLive(db, customers, String(args.customerId));
         if (!c) throw new HttpError(404, "Customer not found");
         selectedCustomer = c;
         customerPublicId = c.publicId;
@@ -361,7 +340,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
           ...(expectedVersion == null ? [] : [eq(serviceAppointments.version, expectedVersion)]),
         )).returning({ id: serviceAppointments.id });
         if (updated.length === 0) {
-          versionConflict(expectedVersion ?? existing.version, await getRow(db, existing.publicId));
+          versionConflict(expectedVersion ?? existing.version, await findByPublicId(db, serviceAppointments, existing.publicId));
         }
       } else {
         await db.insert(serviceAppointments).values({
@@ -375,7 +354,7 @@ publicId, createdAt: now,
           ...buildCreateSyncFields({ now }), ...payload,
         });
       }
-      const saved = (await getRow(db, publicId))!;
+      const saved = (await findByPublicId(db, serviceAppointments, publicId))!;
       await logEntityActivity(
         { db, session, args },
         { action: existing ? "update" : "create", entityType: "service_appointment", before: existing, after: saved },
@@ -387,53 +366,18 @@ publicId, createdAt: now,
   );
 });
 
-const deleteServiceAppointment = defineHandler(async ({ pool, session, args }) => {
-  const id = normalizePublicId(String(args.id));
-  return runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const existing = await getRow(tx, id);
-      if (!existing) throw new HttpError(404, "Appointment not found");
-      if (existing.isActive === false || existing.deletedAt != null) {
-        if (expectedVersion != null) versionConflict(expectedVersion, existing);
-        return {
-          result: { success: true },
-        };
-      }
-      const now = Date.now();
-      const deleted = await tx
-        .update(serviceAppointments)
-        .set({
-          isActive: false,
-          deletedAt: now,
-          version: atomicVersionIncrement(serviceAppointments.version),
-          updatedAt: now,
-        })
-        .where(and(
-          eq(serviceAppointments.id, existing.id),
-          isNull(serviceAppointments.deletedAt),
-          ...(expectedVersion == null ? [] : [eq(serviceAppointments.version, expectedVersion)]),
-        ))
-        .returning({ id: serviceAppointments.id });
-      if (deleted.length === 0) {
-        versionConflict(expectedVersion ?? existing.version, await getRow(tx, existing.publicId));
-      }
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "delete", entityType: "service_appointment", before: existing, after: null },
-      );
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteServiceAppointment = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, serviceAppointments, { id: args.id, expectedVersion, what: "Appointment", entityType: "service_appointment" });
+    return { result: { success: true } };
+  }));
 
 const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
   const status = String(args.status);
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await getRow(tx, id);
+      const existing = await findByPublicId(tx, serviceAppointments, id);
       if (!existing || existing.deletedAt != null || existing.isActive === false) {
         throw new HttpError(404, "Appointment not found");
       }
@@ -470,9 +414,9 @@ const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, arg
         ))
         .returning({ id: serviceAppointments.id });
       if (updatedRows.length === 0) {
-        versionConflict(expectedVersion ?? existing.version, await getRow(tx, existing.publicId));
+        versionConflict(expectedVersion ?? existing.version, await findByPublicId(tx, serviceAppointments, existing.publicId));
       }
-      const updated = (await getRow(tx, existing.publicId))!;
+      const updated = (await findByPublicId(tx, serviceAppointments, existing.publicId))!;
       await logEntityActivity(
         { db: tx, session, args },
         { action: "update", entityType: "service_appointment", before: existing, after: updated },
@@ -494,19 +438,18 @@ const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, arg
 const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await getRow(tx, String(args.id));
+      const existing = await findByPublicId(tx, serviceAppointments, String(args.id));
       if (!existing || existing.deletedAt != null || existing.isActive === false) {
         throw new HttpError(404, "Appointment not found");
       }
       if (expectedVersion != null && existing.version !== expectedVersion) versionConflict(expectedVersion, existing);
-      const kinds = ["serviceAppointments", "repairOrders", "vehicleCheckIns"];
       if (existing.repairOrderId) {
         return {
           result: { repairOrderPublicId: existing.repairOrderId },
         };
       }
       if (!existing.vehicleId) throw new HttpError(409, "Appointment vehicle missing");
-      const vehicle = await getVehicle(tx, existing.vehicleId);
+      const vehicle = await findLive(tx, vehicles, existing.vehicleId);
       const now = Date.now();
       // The window proposes the new order's id; a taken one gets a fresh id instead.
       const proposed = safeNormalizePublicId(args.repairOrderId);
@@ -542,7 +485,7 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
         eq(serviceAppointments.version, existing.version),
         isNull(serviceAppointments.deletedAt),
       )).returning({ id: serviceAppointments.id });
-      if (updated.length === 0) versionConflict(existing.version, await getRow(tx, existing.publicId));
+      if (updated.length === 0) versionConflict(existing.version, await findByPublicId(tx, serviceAppointments, existing.publicId));
       if (vehicle) {
         await openCheckInFor(tx, session, {
           vehiclePlate: vehicle.licensePlate,
@@ -558,7 +501,7 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "repair_order", before: null, after: { ...repairOrder, items: [] } });
       await logEntityActivity(
         { db: tx, session, args },
-        { action: "update", entityType: "service_appointment", before: existing, after: (await getRow(tx, existing.publicId))! },
+        { action: "update", entityType: "service_appointment", before: existing, after: (await findByPublicId(tx, serviceAppointments, existing.publicId))! },
       );
       return {
         result: { repairOrderPublicId },

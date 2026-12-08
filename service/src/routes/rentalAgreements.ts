@@ -11,7 +11,7 @@ import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
 import { RENTAL_MACHINE } from "../../../src/shared/vocabularies";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -22,9 +22,10 @@ import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine, type TaxedLine } from "./settings";
 import { addSaleToCustomer } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { getActive, vehicleHeadline } from "./vehicleSalesListings";
+import { vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
 export type Rental = typeof rentalAgreements.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
@@ -42,14 +43,6 @@ export function dayCount(pickup: string, expectedReturn: string) {
   const end = wallClockMs(expectedReturn);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 1;
   return Math.max(1, Math.ceil((end - start) / (24 * 60 * 60 * 1000)));
-}
-
-export async function getRental(db: Db, pid: string): Promise<Rental | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(rentalAgreements)
-    .where(and(eq(rentalAgreements.publicId, norm))).limit(1);
-  return rows[0] ?? null;
 }
 
 const safeRental = (record: Rental) => ({ publicId: record.publicId, version: record.version, agreementStatus: record.agreementStatus, deletedAt: record.deletedAt });
@@ -109,7 +102,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     await resolveConditionalWrite({
       updated: vehicleRows,
       expectedVersion: vehicle.version,
-      loadCurrent: () => getActive<Vehicle>(db, vehicles, vehicle.publicId),
+      loadCurrent: () => findLive(db, vehicles, vehicle.publicId),
       safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, mileage: record.mileage }),
     });
   }
@@ -128,7 +121,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const rental = await resolveConditionalWrite({
     updated: rentalRows,
     expectedVersion: a.expectedVersion ?? existing.version,
-    loadCurrent: () => getRental(db, existing.publicId),
+    loadCurrent: () => findByPublicId(db, rentalAgreements, existing.publicId),
     safeCurrent: safeRental,
   });
   await closeCheckInFor(db, session, { relatedEntityType: "rental_agreement", relatedPublicId: existing.publicId });
@@ -146,7 +139,7 @@ const listRentalAgreements = defineHandler(async ({ db, session, args }) => {
 });
 
 const getRentalAgreement = defineHandler(async ({ db, session, args }) => {
-  const r = await getRental(db, String(args.id));
+  const r = await findByPublicId(db, rentalAgreements, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
 });
@@ -154,16 +147,16 @@ const getRentalAgreement = defineHandler(async ({ db, session, args }) => {
 const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
+    const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     if (vehicle.ownership !== "rental_fleet") throw new HttpError(409, "Only rental-fleet vehicles can be rented");
-    const customer = await getActive<Customer>(tx, customers, String(args.customerId));
+    const customer = await findLive(tx, customers, String(args.customerId));
     if (!customer) throw new HttpError(404, "Customer not found");
 
     const pickupAt = String(args.pickupAt ?? "");
     const expectedReturnAt = String(args.expectedReturnAt ?? "");
     const dailyRate = Number(args.dailyRate ?? 0);
-    const existing = requestedPublicId ? await getRental(tx, requestedPublicId) : null;
+    const existing = requestedPublicId ? await findByPublicId(tx, rentalAgreements, requestedPublicId) : null;
     const currentStatus = existing && existing.deletedAt == null ? existing.agreementStatus : null;
     if (currentStatus === "completed") throw new HttpError(409, "Completed rentals cannot be edited");
     // Returning the vehicle is its own action: an edit only makes a plain status change.
@@ -204,7 +197,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
       after = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getRental(tx, publicId),
+        loadCurrent: () => findByPublicId(tx, rentalAgreements, publicId),
         safeCurrent: safeRental,
       });
     } else {
@@ -215,7 +208,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
         ...buildCreateSyncFields({ now }),
         ...payload,
       });
-      after = (await getRental(tx, publicId))!;
+      after = (await findByPublicId(tx, rentalAgreements, publicId))!;
       await openCheckInFor(tx, session, {
         vehiclePlate: vehicle.licensePlate,
         vehiclePublicId: vehicle.publicId,
@@ -237,40 +230,17 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) => {
-  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await getRental(tx, String(args.id));
-    if (!existing) throw new HttpError(404, "Rental agreement not found");
-    const result = { success: true };
-    if (existing.deletedAt != null || existing.isActive === false) {
-      return { result};
-    }
-    if (existing.agreementStatus === "completed") throw new HttpError(409, "Completed rentals cannot be deleted");
-    const now = Date.now();
-    const rows = await tx.update(rentalAgreements).set({
-      isActive: false,
-      deletedAt: now,
-      updatedAt: now,
-      version: atomicVersionIncrement(rentalAgreements.version),
-    }).where(and(
-      eq(rentalAgreements.publicId, existing.publicId),
-      eq(rentalAgreements.version, expectedVersion ?? existing.version),
-      isNull(rentalAgreements.deletedAt),
-    )).returning();
-    await resolveConditionalWrite({
-      updated: rows,
-      expectedVersion: expectedVersion ?? existing.version,
-      loadCurrent: () => getRental(tx, existing.publicId),
-      safeCurrent: safeRental,
-    });
-    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "rental_agreement", before: existing, after: null });
-    return { result};
-  });
-});
+const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const rental = await findLive(tx, rentalAgreements, args.id);
+    if (rental?.agreementStatus === "completed") throw new HttpError(409, "Completed rentals cannot be deleted");
+    await softDelete({ db: tx, session, args }, rentalAgreements, { id: args.id, expectedVersion, what: "Rental agreement", entityType: "rental_agreement" });
+    return { result: { success: true } };
+  }));
 
 const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await getRental(tx, String(args.id));
+    const existing = await findByPublicId(tx, rentalAgreements, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
     const status = String(args.agreementStatus);
     assertStatusChange(RENTAL_MACHINE, existing.agreementStatus, status, "rental");
@@ -288,7 +258,7 @@ const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }
       updated = await resolveConditionalWrite({
         updated: rows,
         expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => getRental(tx, existing.publicId),
+        loadCurrent: () => findByPublicId(tx, rentalAgreements, existing.publicId),
         safeCurrent: safeRental,
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: updated });
@@ -299,18 +269,18 @@ const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }
 
 const closeRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const initial = await getRental(tx, String(args.id));
+    const initial = await findByPublicId(tx, rentalAgreements, String(args.id));
     if (!initial) throw new HttpError(404, "Rental agreement not found");
-    const existing = await getRental(tx, initial.publicId);
+    const existing = await findByPublicId(tx, rentalAgreements, initial.publicId);
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
     // A rental with a sale is closed once, whatever its status says now.
     if (existing.agreementStatus === "completed" || existing.customerSaleId) {
       return { result: buildResponse(existing)};
     }
     if (!existing.customerId) throw new HttpError(409, "Rental missing customer");
-    const customer = await getActive<Customer>(tx, customers, existing.customerId);
+    const customer = await findLive(tx, customers, existing.customerId);
     if (!customer) throw new HttpError(404, "Customer not found");
-    const vehicle = existing.vehicleId ? await getActive<Vehicle>(tx, vehicles, existing.vehicleId) : null;
+    const vehicle = existing.vehicleId ? await findLive(tx, vehicles, existing.vehicleId) : null;
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
 
     const rental = await returnRental(tx, session, args, {

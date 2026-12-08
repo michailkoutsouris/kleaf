@@ -3,11 +3,10 @@
 import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
-import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
 import { HttpError } from "../session";
@@ -16,17 +15,11 @@ import { readBusinessCurrency, settingsHandlers } from "./settings";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings, type ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
+import { findByPublicId, softDelete } from "../local/entity-store";
 
 // The money columns round to the cent on save; a missing amount is 0.
 const amount = (v: unknown) => (v == null ? 0 : Number(v));
 
-async function getClosureByPublicId(db: Db, pid: string): Promise<Closure | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(registerClosures)
-    .where(and(eq(registerClosures.publicId, norm))).limit(1);
-  return rows[0] ?? null;
-}
 /** The closure fields the views read. */
 type ClosureLike = Pick<
   Closure,
@@ -132,7 +125,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
   };
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = args.id ? await getClosureByPublicId(tx, String(args.id)) : null;
+      const existing = args.id ? await findByPublicId(tx, registerClosures, String(args.id)) : null;
       // Resolve the target location BEFORE the conflict check: the rule is
       // one live closure per LOCATION per day (each register closes its own
       // Z), so the lock and the duplicate check are both location-scoped.
@@ -178,7 +171,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
           await resolveConditionalWrite({
             updated,
             expectedVersion,
-            loadCurrent: () => getClosureByPublicId(tx, existing.publicId),
+            loadCurrent: () => findByPublicId(tx, registerClosures, existing.publicId),
             safeCurrent: (current) => ({
               id: current.publicId,
               date: current.date,
@@ -193,7 +186,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
             action: "update",
             entityType: "register_closure",
             before: existing,
-            after: await getClosureByPublicId(tx, existing.publicId),
+            after: await findByPublicId(tx, registerClosures, existing.publicId),
           },
         );
       } else {
@@ -209,7 +202,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
           ...buildCreateSyncFields({ now }),
           ...payload,
         });
-        const created = await getClosureByPublicId(tx, publicId);
+        const created = await findByPublicId(tx, registerClosures, publicId);
         await logEntityActivity(
           { db: tx, session, args },
           {
@@ -228,54 +221,11 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteRegisterClosure = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const closure = await getClosureByPublicId(tx, String(args.id));
-      if (!closure) throw new HttpError(404, "Register closure not found");
-      if (closure.deletedAt == null) {
-        const now = Date.now();
-        const updated = await tx.update(registerClosures).set({
-          deletedAt: now,
-          version: atomicVersionIncrement(registerClosures.version),
-          updatedAt: now,
-        }).where(
-          expectedVersion == null
-            ? eq(registerClosures.id, closure.id)
-            : and(
-                eq(registerClosures.id, closure.id),
-                eq(registerClosures.version, expectedVersion),
-              ),
-        ).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => getClosureByPublicId(tx, closure.publicId),
-            safeCurrent: (current) => ({
-              id: current.publicId,
-              date: current.date,
-              version: current.version,
-              deletedAt: current.deletedAt,
-            }),
-          });
-        }
-        await logEntityActivity(
-          { db: tx, session, args },
-          {
-            action: "delete",
-            entityType: "register_closure",
-            before: closure,
-            after: null,
-          },
-        );
-      }
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteRegisterClosure = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, registerClosures, { id: args.id, expectedVersion, what: "Register closure", entityType: "register_closure" });
+    return { result: { success: true } };
+  }));
 
 /** The Register Closure page's read: the reconciled closures, the days to close, the opening float and the totals. */
 const getRegisterClosurePageData = defineHandler(async (ctx: LocalRpcCtx) => {

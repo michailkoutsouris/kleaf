@@ -28,6 +28,7 @@ import {
   roundTo,
   type CustomerSaleItemStockImpact,
 } from "./schema";
+import { findLive } from "./entity-store";
 
 type Product = typeof productsServices.$inferSelect;
 
@@ -62,24 +63,6 @@ const qty = (v: unknown) => {
 };
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
-async function getInventoryItem(db: Db, publicId: string) {
-  const [row] = await db
-    .select()
-    .from(inventoryItems)
-    .where(and(eq(inventoryItems.publicId, publicId)))
-    .limit(1);
-  return row && row.deletedAt == null ? row : null;
-}
-
-async function getProduct(db: Db, publicId: string) {
-  const [row] = await db
-    .select()
-    .from(productsServices)
-    .where(and(eq(productsServices.publicId, publicId)))
-    .limit(1);
-  return row && row.deletedAt == null ? row : null;
-}
-
 function deriveEffectId(baseId: string | undefined, index: number, total: number) {
   if (!baseId) return undefined;
   return total <= 1 ? baseId : `${baseId}-${index + 1}`;
@@ -109,7 +92,7 @@ async function resolveProductImpacts(
     ).filter((c) => c.deletedAt == null);
     const impacts: Array<Omit<ResolvedStockImpact, "customerSaleItemId">> = [];
     for (const component of components) {
-      const child = await getProduct(db, component.childProductServiceId);
+      const child = await findLive(db, productsServices, component.childProductServiceId);
       if (!child) throw new HttpError(409, `Bundle component is missing for "${product.customName}"`);
       if (child.itemType === "bundle") {
         throw new HttpError(409, `Nested bundles are not supported yet ("${product.customName}" -> "${child.customName}")`);
@@ -188,7 +171,7 @@ export async function resolveCustomerSaleStockImpacts(db: Db, inputs: SaleStockI
       // The line's serials or lots belong to the one tracked item it takes.
       const tracked: typeof productImpacts = [];
       for (const impact of productImpacts) {
-        if (itemTrackingMode((await getInventoryItem(db, impact.inventoryItemId)) ?? {})) tracked.push(impact);
+        if (itemTrackingMode((await findLive(db, inventoryItems, impact.inventoryItemId)) ?? {})) tracked.push(impact);
       }
       if (tracked.length !== 1) {
         throw new HttpError(400, `Serials or lots can only be chosen for a line that takes one tracked item ("${input.product.customName}")`);
@@ -211,7 +194,7 @@ export async function resolveCustomerSaleStockImpacts(db: Db, inputs: SaleStockI
 export async function assertCustomerSaleStockAvailability(db: Db, impacts: ResolvedStockImpact[]) {
   const shortages: string[] = [];
   for (const [publicId, total] of aggregate(impacts)) {
-    const item = await getInventoryItem(db, publicId);
+    const item = await findLive(db, inventoryItems, publicId);
     if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
     if (item.trackStock === false || item.allowNegativeStock) continue;
     const available = Number(item.currentStock ?? 0);
@@ -236,7 +219,7 @@ export async function applyCustomerSaleStockImpacts(
 ) {
   const now = Date.now();
   for (const [publicId, total] of aggregate<StockImpact>(args.impacts)) {
-    const item = await getInventoryItem(db, publicId);
+    const item = await findLive(db, inventoryItems, publicId);
     if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
     const stockBefore = Number(item.currentStock ?? 0);
     const stockDelta = args.reverse ? total.quantityConsumed : -total.quantityConsumed;

@@ -254,7 +254,10 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "repair_order_items", column: "inventory_item_id", label: "repair line" },
       { table: "product_inventory_components", column: "inventory_item_id", label: "product component" },
     ],
-    cascadeRefs: [{ table: "inventory_item_suppliers", column: "inventory_item_id" }],
+    cascadeRefs: [
+      { table: "inventory_item_suppliers", column: "inventory_item_id" },
+      { table: "inventory_stock_movements", column: "inventory_item_id" },
+    ],
   },
   customer_sale: {
     type: "customer_sale",

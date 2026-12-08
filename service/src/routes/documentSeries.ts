@@ -6,7 +6,7 @@
 // invoice_sequences, one row per series (`invoice`, or `invoice/2026` when it
 // restarts yearly), allocated in one statement inside the caller's write
 // transaction.
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import presetFile from "../../../data/country-presets.json";
 import {
