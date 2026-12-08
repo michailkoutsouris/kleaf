@@ -75,30 +75,30 @@ const BookingDialog = ({
   useFormFill(open, [booking?.id, organizationCurrency], () => {
     setErrors({});
     if (booking) {
-      setPropertyName(booking.property_name || "");
-      setPlatformBookingId(booking.platform_booking_id || "");
+      setPropertyName(booking.propertyName || "");
+      setPlatformBookingId(booking.platformBookingId || "");
       setPlatform(booking.platform || DEFAULT_BOOKING_PLATFORM);
-      setGuestName(booking.guest_name || "");
-      setGuestEmail(booking.guest_email || "");
-      setGuestPhone(booking.guest_phone || "");
-      // Handle guest_country explicitly - it can be null, undefined, or empty string
+      setGuestName(booking.guestName || "");
+      setGuestEmail(booking.guestEmail || "");
+      setGuestPhone(booking.guestPhone || "");
+      // Handle guestCountry explicitly - it can be null, undefined, or empty string
       // Use nullish coalescing to handle null/undefined, then fallback to empty string
-      const countryValue = booking.guest_country ?? "";
+      const countryValue = booking.guestCountry ?? "";
       setGuestCountry(countryValue);
-      setGuestTaxId(booking.guest_tax_id || "000000000");
+      setGuestTaxId(booking.guestTaxId || "000000000");
 
-      setCheckInDate(dateValueOf(booking.check_in_date));
-      setCheckOutDate(dateValueOf(booking.check_out_date));
+      setCheckInDate(dateValueOf(booking.checkInDate));
+      setCheckOutDate(dateValueOf(booking.checkOutDate));
 
-      setNumNights(booking.num_nights?.toString() || "");
-      setNumGuests(booking.num_guests?.toString() || "");
-      setTotalPrice(booking.total_price?.toString() || "");
+      setNumNights(booking.numNights?.toString() || "");
+      setNumGuests(booking.numGuests?.toString() || "");
+      setTotalPrice(booking.totalPrice?.toString() || "");
       setCurrency(booking.currency || organizationCurrency);
-      setTouristTax(booking.tourist_tax?.toString() || "");
-      setGuestServiceFee(booking.guest_service_fee?.toString() || "");
-      setHostServiceFee(booking.host_service_fee?.toString() || "");
-      setGrossRevenue(booking.gross_revenue?.toString() || "");
-      setNetAmount(booking.net_amount?.toString() || "");
+      setTouristTax(booking.touristTax?.toString() || "");
+      setGuestServiceFee(booking.guestServiceFee?.toString() || "");
+      setHostServiceFee(booking.hostServiceFee?.toString() || "");
+      setGrossRevenue(booking.grossRevenue?.toString() || "");
+      setNetAmount(booking.netAmount?.toString() || "");
     } else {
       // Reset for new booking
       setPropertyName("");
@@ -151,29 +151,29 @@ const BookingDialog = ({
 
     try {
       const validation = validateInput(bookingSchema, {
-        property_name: sanitizeText(propertyName, 200) || undefined,
-        platform_booking_id: sanitizeText(platformBookingId, 100) || undefined,
+        propertyName: sanitizeText(propertyName, 200) || undefined,
+        platformBookingId: sanitizeText(platformBookingId, 100) || undefined,
         platform: platform || DEFAULT_BOOKING_PLATFORM,
-        guest_name: sanitizeText(guestName, 200),
-        guest_email: sanitizeEmail(guestEmail, 255) || undefined,
-        guest_phone: sanitizeText(guestPhone, 30) || undefined,
-        guest_country: sanitizeText(guestCountry, 100) || undefined,
-        guest_tax_id: sanitizeText(guestTaxId, 30) || undefined,
-        check_in_date: checkInDate,
-        check_out_date: checkOutDate,
-        num_nights: numNights ? parseInt(numNights, 10) : 0,
-        num_guests: numGuests ? parseInt(numGuests, 10) : 1,
-        total_price: totalPrice ? parseFloat(totalPrice) : 0,
+        guestName: sanitizeText(guestName, 200),
+        guestEmail: sanitizeEmail(guestEmail, 255) || undefined,
+        guestPhone: sanitizeText(guestPhone, 30) || undefined,
+        guestCountry: sanitizeText(guestCountry, 100) || undefined,
+        guestTaxId: sanitizeText(guestTaxId, 30) || undefined,
+        checkInDate: checkInDate,
+        checkOutDate: checkOutDate,
+        numNights: numNights ? parseInt(numNights, 10) : 0,
+        numGuests: numGuests ? parseInt(numGuests, 10) : 1,
+        totalPrice: totalPrice ? parseFloat(totalPrice) : 0,
         currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
-        tourist_tax: touristTax ? parseFloat(touristTax) : 0,
-        guest_service_fee: guestServiceFee
+        touristTax: touristTax ? parseFloat(touristTax) : 0,
+        guestServiceFee: guestServiceFee
           ? parseFloat(guestServiceFee)
           : undefined,
-        host_service_fee: hostServiceFee
+        hostServiceFee: hostServiceFee
           ? parseFloat(hostServiceFee)
           : undefined,
-        gross_revenue: grossRevenue ? parseFloat(grossRevenue) : undefined,
-        net_amount: netAmount ? parseFloat(netAmount) : undefined,
+        grossRevenue: grossRevenue ? parseFloat(grossRevenue) : undefined,
+        netAmount: netAmount ? parseFloat(netAmount) : undefined,
       });
 
       if (!validation.success) {
@@ -187,25 +187,25 @@ const BookingDialog = ({
 
       const payload = {
         platform: validation.data.platform ?? DEFAULT_BOOKING_PLATFORM,
-        platform_booking_id: validation.data.platform_booking_id || "",
-        property_name: validation.data.property_name,
-        guest_name: validation.data.guest_name,
-        guest_email: validation.data.guest_email || "",
-        guest_phone: validation.data.guest_phone,
-        guest_country: validation.data.guest_country,
-        guest_tax_id: validation.data.guest_tax_id,
-        check_in_date: validation.data.check_in_date,
-        check_out_date: validation.data.check_out_date,
-        num_nights: validation.data.num_nights,
-        num_guests: validation.data.num_guests,
-        total_price: validation.data.total_price,
+        platformBookingId: validation.data.platformBookingId || "",
+        propertyName: validation.data.propertyName,
+        guestName: validation.data.guestName,
+        guestEmail: validation.data.guestEmail || "",
+        guestPhone: validation.data.guestPhone,
+        guestCountry: validation.data.guestCountry,
+        guestTaxId: validation.data.guestTaxId,
+        checkInDate: validation.data.checkInDate,
+        checkOutDate: validation.data.checkOutDate,
+        numNights: validation.data.numNights,
+        numGuests: validation.data.numGuests,
+        totalPrice: validation.data.totalPrice,
         currency: validation.data.currency,
-        tourist_tax: validation.data.tourist_tax,
-        guest_service_fee: validation.data.guest_service_fee,
-        host_service_fee: validation.data.host_service_fee,
-        gross_revenue: validation.data.gross_revenue,
-        net_amount: validation.data.net_amount,
-        booking_date: businessToday(),
+        touristTax: validation.data.touristTax,
+        guestServiceFee: validation.data.guestServiceFee,
+        hostServiceFee: validation.data.hostServiceFee,
+        grossRevenue: validation.data.grossRevenue,
+        netAmount: validation.data.netAmount,
+        bookingDate: businessToday(),
       } satisfies Partial<Booking>;
 
       setSaving(true);

@@ -28,18 +28,20 @@ const GREECE = {
 const BOOKING = {
   id: "BKG-AAAA1111",
   platform: "airbnb",
-  platform_booking_id: "",
-  guest_name: "Ann Guest",
-  guest_email: "",
-  check_in_date: "2026-08-01",
-  check_out_date: "2026-08-05",
-  num_nights: 4,
-  num_guests: 2,
-  total_price: 400,
+  platformBookingId: "",
+  guestName: "Ann Guest",
+  guestEmail: "",
+  checkInDate: "2026-08-01",
+  checkOutDate: "2026-08-05",
+  numNights: 4,
+  numGuests: 2,
+  totalPrice: 400,
   currency: "EUR",
-  tourist_tax: 8,
-  booking_date: "2026-07-01",
-  created_at: "2026-07-01T00:00:00.000Z",
+  netAmount: 400,
+  touristTax: 8,
+  bookingStatus: "confirmed",
+  bookingDate: "2026-07-01",
+  createdAt: Date.UTC(2026, 6, 1),
 };
 
 const NEUTRAL: Record<Language, string> = {
@@ -116,6 +118,6 @@ describe("the booking dialog's tourist tax field", () => {
     await user.type(field, "12.50");
     await user.click(screen.getByRole("button", { name: "Update Booking" }));
 
-    expect(updateBookingMock).toHaveBeenCalledWith("BKG-AAAA1111", expect.objectContaining({ tourist_tax: 12.5, total_price: 400 }));
+    expect(updateBookingMock).toHaveBeenCalledWith("BKG-AAAA1111", expect.objectContaining({ touristTax: 12.5, totalPrice: 400 }));
   });
 });

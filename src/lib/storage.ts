@@ -1238,107 +1238,36 @@ export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone
 
 // ============ BOOKINGS ============
 
+/** A booking as the service returns it (bookings.ts bookingResponse). */
 export interface Booking {
   id: string;
   platform: string;
-  platform_booking_id: string;
-  platform_confirmation_code?: string;
-  property_name?: string;
-  guest_name: string;
-  guest_email: string;
-  guest_phone?: string;
-  guest_country?: string; // Optional - can be null in database
-  guest_tax_id?: string;
-  check_in_date: string;
-  check_out_date: string;
-  num_nights: number;
-  num_guests: number;
-  total_price: number;
-  currency?: string;
-  net_amount?: number;
-  /** The per-stay tourist or city tax: one amount per booking. */
-  tourist_tax: number;
-  guest_service_fee?: number;
-  host_service_fee?: number;
-  gross_revenue?: number;
-  booking_status?: string;
-  booking_date: string;
-  created_at: string;
-  updated_at?: string;
-}
-
-
-type BookingRow = {
-  publicId: string;
-  platform?: string;
-  platformBookingId?: string;
-  platformConfirmationCode?: string;
-  propertyName?: string;
+  platformBookingId: string;
+  platformConfirmationCode?: string | null;
+  propertyName?: string | null;
   guestName: string;
   guestEmail: string;
-  guestPhone?: string;
-  guestCountry?: string;
-  guestTaxId?: string;
+  guestPhone?: string | null;
+  guestCountry?: string | null;
+  guestTaxId?: string | null;
   checkInDate: string;
   checkOutDate: string;
   numNights: number;
   numGuests: number;
   totalPrice: number;
-  currency?: string;
-  netAmount?: number;
-  touristTax?: number;
-  guestServiceFee?: number;
-  hostServiceFee?: number;
-  grossRevenue?: number;
-  bookingStatus?: string;
-  bookingDate?: string;
+  currency?: string | null;
+  netAmount: number;
+  /** The per-stay tourist or city tax: one amount per booking. */
+  touristTax: number;
+  guestServiceFee?: number | null;
+  hostServiceFee?: number | null;
+  grossRevenue?: number | null;
+  bookingStatus: string;
+  bookingDate: string;
   createdAt: number;
-  updatedAt?: number;
-};
-
-/** A booking as the local service returns it, in the window's shape. */
-export const mapBooking = (row: BookingRow): Booking => ({
-  id: row.publicId,
-  platform: row.platform ?? "",
-  platform_booking_id: row.platformBookingId ?? "",
-  platform_confirmation_code: row.platformConfirmationCode,
-  property_name: row.propertyName,
-  guest_name: row.guestName,
-  guest_email: row.guestEmail,
-  guest_phone:
-    toCompatiblePhone(row.guestPhone, { country: row.guestCountry }) || "",
-  guest_country: toCanonicalCountry(row.guestCountry, row.guestCountry || "") || "",
-  guest_tax_id: row.guestTaxId,
-  check_in_date: row.checkInDate,
-  check_out_date: row.checkOutDate,
-  num_nights: Number(row.numNights ?? 0),
-  num_guests: Number(row.numGuests ?? 1),
-  total_price: Number(row.totalPrice ?? 0),
-  currency: normalizeCurrencyCode(row.currency),
-  net_amount: Number(row.netAmount ?? row.totalPrice ?? 0),
-  tourist_tax: Number(row.touristTax ?? 0),
-  guest_service_fee: row.guestServiceFee,
-  host_service_fee: row.hostServiceFee,
-  gross_revenue: row.grossRevenue,
-  booking_status: row.bookingStatus ?? "confirmed",
-  booking_date:
-    row.bookingDate ?? businessDate(row.createdAt),
-  created_at: new Date(row.createdAt).toISOString(),
-  updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(),
-});
-
-const getBookings = async (): Promise<Booking[]> => {
-  try {
-    const rows = await rpcQuery<BookingRow[]>(
-      rpcApi.bookings.listBookings,
-      {},
-    );
-    return rows.map(mapBooking);
-  } catch (error) {
-    console.error("Error fetching bookings:", error);
-    throw error;
-  }
-};
+  updatedAt?: number | null;
+  version?: number;
+}
 
 // What a booking write changes: the booking list and page, the stay on the calendar, History.
 const BOOKING_RPC_QUERIES = [
@@ -1348,136 +1277,48 @@ const BOOKING_RPC_QUERIES = [
   "activity.list",
 ] as const;
 
-export const saveBooking = async (
-  bookingData: Partial<Booking>
-): Promise<void> => {
-  try {
-      const bookingId = bookingData.id
-        ? String(bookingData.id)
-        : createClientPublicId("BKG");
-      const saved = await rpcMutation<BookingRow>(rpcApi.bookings.upsertBooking, {
-        id: bookingId,
-        clientMutationId: createClientMutationId(),
-        platform: bookingData.platform || undefined,
-        platformBookingId: bookingData.platform_booking_id,
-        platformConfirmationCode: bookingData.platform_confirmation_code,
-        propertyName: bookingData.property_name,
-        guestName: bookingData.guest_name || "",
-        guestEmail: bookingData.guest_email || "",
-        guestPhone:
-          toOptionalCanonicalPhone(bookingData.guest_phone, {
-            country: bookingData.guest_country,
-          }) || undefined,
-        guestCountry: toOptionalCanonicalCountry(bookingData.guest_country),
-        guestTaxId: bookingData.guest_tax_id,
-        checkInDate: bookingData.check_in_date || "",
-        checkOutDate: bookingData.check_out_date || "",
-        numNights: Number(bookingData.num_nights || 0),
-        numGuests: Number(bookingData.num_guests || 1),
-        totalPrice: Number(bookingData.total_price || 0),
-        currency: normalizeCurrencyCode(bookingData.currency),
-        netAmount:
-          bookingData.net_amount !== undefined
-            ? Number(bookingData.net_amount)
-            : Number(bookingData.total_price || 0),
-        touristTax: Number(bookingData.tourist_tax || 0),
-        guestServiceFee:
-          bookingData.guest_service_fee !== undefined
-            ? Number(bookingData.guest_service_fee)
-            : undefined,
-        hostServiceFee:
-          bookingData.host_service_fee !== undefined
-            ? Number(bookingData.host_service_fee)
-            : undefined,
-        grossRevenue:
-          bookingData.gross_revenue !== undefined
-            ? Number(bookingData.gross_revenue)
-            : undefined,
-        bookingStatus: bookingData.booking_status || "confirmed",
-        bookingDate:
-          bookingData.booking_date || businessToday(),
-      });
-      // Write-through: upsertBooking returns the same shape as listBookings
-      // (both build via `{ ...row, id: publicId }`), so it matches the cached
-      // accommodation `bookings` field row directly.
-      upsertRpcPageRow("pageData.getAccommodationPageData", "bookings", saved);
-      invalidateRpc(BOOKING_RPC_QUERIES);
-      return;
-    } catch (error) {
-      console.error("Error saving booking:", error);
-      throw error;
-    }
+export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
+  const saved = await rpcMutation<Booking>(rpcApi.bookings.upsertBooking, {
+    id: booking.id || createClientPublicId("BKG"),
+    clientMutationId: createClientMutationId(),
+    platform: booking.platform || undefined,
+    platformBookingId: booking.platformBookingId,
+    platformConfirmationCode: booking.platformConfirmationCode,
+    propertyName: booking.propertyName,
+    guestName: booking.guestName || "",
+    guestEmail: booking.guestEmail || "",
+    guestPhone: toOptionalCanonicalPhone(booking.guestPhone, { country: booking.guestCountry }) || undefined,
+    guestCountry: toOptionalCanonicalCountry(booking.guestCountry),
+    guestTaxId: booking.guestTaxId,
+    checkInDate: booking.checkInDate || "",
+    checkOutDate: booking.checkOutDate || "",
+    numNights: Number(booking.numNights || 0),
+    numGuests: Number(booking.numGuests || 1),
+    totalPrice: Number(booking.totalPrice || 0),
+    currency: normalizeCurrencyCode(booking.currency),
+    netAmount: booking.netAmount != null ? Number(booking.netAmount) : Number(booking.totalPrice || 0),
+    touristTax: Number(booking.touristTax || 0),
+    guestServiceFee: booking.guestServiceFee ?? undefined,
+    hostServiceFee: booking.hostServiceFee ?? undefined,
+    grossRevenue: booking.grossRevenue ?? undefined,
+    bookingStatus: booking.bookingStatus || "confirmed",
+    bookingDate: booking.bookingDate || businessToday(),
+  });
+  // The accommodation page caches the service rows, so the saved one goes straight in.
+  upsertRpcPageRow("pageData.getAccommodationPageData", "bookings", saved);
+  invalidateRpc(BOOKING_RPC_QUERIES);
 };
 
-export const updateBooking = async (
-  id: number | string,
-  bookingData: Partial<Booking>
-): Promise<void> => {
-  try {
-      const saved = await rpcMutation<BookingRow>(rpcApi.bookings.upsertBooking, {
-        id: String(id),
-        clientMutationId: createClientMutationId(),
-        platform: bookingData.platform || undefined,
-        platformBookingId: bookingData.platform_booking_id,
-        platformConfirmationCode: bookingData.platform_confirmation_code,
-        propertyName: bookingData.property_name,
-        guestName: bookingData.guest_name || "",
-        guestEmail: bookingData.guest_email || "",
-        guestPhone:
-          toOptionalCanonicalPhone(bookingData.guest_phone, {
-            country: bookingData.guest_country,
-          }) || undefined,
-        guestCountry: toOptionalCanonicalCountry(bookingData.guest_country),
-        guestTaxId: bookingData.guest_tax_id,
-        checkInDate: bookingData.check_in_date || "",
-        checkOutDate: bookingData.check_out_date || "",
-        numNights: Number(bookingData.num_nights || 0),
-        numGuests: Number(bookingData.num_guests || 1),
-        totalPrice: Number(bookingData.total_price || 0),
-        currency: normalizeCurrencyCode(bookingData.currency),
-        netAmount:
-          bookingData.net_amount !== undefined
-            ? Number(bookingData.net_amount)
-            : Number(bookingData.total_price || 0),
-        touristTax: Number(bookingData.tourist_tax || 0),
-        guestServiceFee:
-          bookingData.guest_service_fee !== undefined
-            ? Number(bookingData.guest_service_fee)
-            : undefined,
-        hostServiceFee:
-          bookingData.host_service_fee !== undefined
-            ? Number(bookingData.host_service_fee)
-            : undefined,
-        grossRevenue:
-          bookingData.gross_revenue !== undefined
-            ? Number(bookingData.gross_revenue)
-            : undefined,
-        bookingStatus: bookingData.booking_status || "confirmed",
-        bookingDate:
-          bookingData.booking_date || businessToday(),
-      });
-      upsertRpcPageRow("pageData.getAccommodationPageData", "bookings", saved);
-      invalidateRpc(BOOKING_RPC_QUERIES);
-      return;
-    } catch (error) {
-      console.error("Error updating booking:", error);
-      throw error;
-    }
-};
+export const updateBooking = (id: string, booking: Partial<Booking>): Promise<void> =>
+  saveBooking({ ...booking, id });
 
-export const deleteBooking = async (id: number | string): Promise<void> => {
-  try {
-    await rpcMutation(rpcApi.bookings.deleteBooking, {
-      id: String(id),
-      clientMutationId: createClientMutationId(),
-    });
-    removeRpcPageRow("pageData.getAccommodationPageData", "bookings", id);
-    invalidateRpc(BOOKING_RPC_QUERIES);
-    return;
-  } catch (error) {
-    console.error("Error deleting booking:", error);
-    throw error;
-  }
+export const deleteBooking = async (id: string): Promise<void> => {
+  await rpcMutation(rpcApi.bookings.deleteBooking, {
+    id,
+    clientMutationId: createClientMutationId(),
+  });
+  removeRpcPageRow("pageData.getAccommodationPageData", "bookings", id);
+  invalidateRpc(BOOKING_RPC_QUERIES);
 };
 
 // ============ CUSTOMERS ============

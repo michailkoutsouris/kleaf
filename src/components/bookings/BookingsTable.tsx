@@ -52,7 +52,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
 
   const columns = useMemo<ColumnDef<Booking>[]>(() => {
     const listings = [
-      ...new Set(bookings.map((booking) => booking.property_name).filter(Boolean)),
+      ...new Set(bookings.map((booking) => booking.propertyName).filter(Boolean)),
     ]
       .sort()
       .map((name) => ({ value: name!, label: name! }));
@@ -73,25 +73,25 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
             "Search bookings (guest, listing, booking ID, dates, etc.)",
           ),
           search: (booking) => [
-            booking.property_name,
+            booking.propertyName,
             booking.id,
-            booking.platform_booking_id,
-            booking.platform_confirmation_code,
-            booking.guest_name,
-            booking.guest_tax_id,
+            booking.platformBookingId,
+            booking.platformConfirmationCode,
+            booking.guestName,
+            booking.guestTaxId,
             booking.platform,
-            formatDateValue(booking.check_in_date),
-            formatDateValue(booking.check_out_date),
-            booking.num_nights,
-            booking.num_guests,
+            formatDateValue(booking.checkInDate),
+            formatDateValue(booking.checkOutDate),
+            booking.numNights,
+            booking.numGuests,
           ],
           searchAmounts: (booking) => [
-            booking.total_price,
-            booking.tourist_tax,
-            booking.net_amount,
-            booking.guest_service_fee,
-            booking.host_service_fee,
-            booking.gross_revenue,
+            booking.totalPrice,
+            booking.touristTax,
+            booking.netAmount,
+            booking.guestServiceFee,
+            booking.hostServiceFee,
+            booking.grossRevenue,
           ],
         },
         enableSorting: false,
@@ -99,13 +99,13 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       },
       {
         id: "listing",
-        accessorFn: (booking) => booking.property_name || "",
+        accessorFn: (booking) => booking.propertyName || "",
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Listing Name")} />
         ),
         cell: ({ row }) =>
-          row.original.property_name ? (
-            <DataTablePrimaryText>{row.original.property_name}</DataTablePrimaryText>
+          row.original.propertyName ? (
+            <DataTablePrimaryText>{row.original.propertyName}</DataTablePrimaryText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -128,19 +128,19 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       },
       {
         id: "guest",
-        accessorFn: (booking) => booking.guest_name || "",
+        accessorFn: (booking) => booking.guestName || "",
         cell: ({ row }) => (
-          <DataTablePrimaryText>{row.original.guest_name}</DataTablePrimaryText>
+          <DataTablePrimaryText>{row.original.guestName}</DataTablePrimaryText>
         ),
         meta: { label: t("Guest Name") },
       },
       {
         id: "checkIn",
-        accessorFn: (booking) => parseDateString(booking.check_in_date) || "",
+        accessorFn: (booking) => parseDateString(booking.checkInDate) || "",
         cell: ({ row }) =>
-          parseDateString(row.original.check_in_date) ? (
+          parseDateString(row.original.checkInDate) ? (
             <DataTableDateText>
-              {formatDateValue(row.original.check_in_date)}
+              {formatDateValue(row.original.checkInDate)}
             </DataTableDateText>
           ) : (
             <DataTablePlaceholder />
@@ -149,11 +149,11 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       },
       {
         id: "checkOut",
-        accessorFn: (booking) => parseDateString(booking.check_out_date) || "",
+        accessorFn: (booking) => parseDateString(booking.checkOutDate) || "",
         cell: ({ row }) =>
-          parseDateString(row.original.check_out_date) ? (
+          parseDateString(row.original.checkOutDate) ? (
             <DataTableDateText>
-              {formatDateValue(row.original.check_out_date)}
+              {formatDateValue(row.original.checkOutDate)}
             </DataTableDateText>
           ) : (
             <DataTablePlaceholder />
@@ -162,19 +162,19 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       },
       {
         id: "nights",
-        accessorFn: (booking) => booking.num_nights || 0,
+        accessorFn: (booking) => booking.numNights || 0,
         cell: ({ row }) =>
-          row.original.num_nights ? (
-            <DataTableNumericText>{row.original.num_nights}</DataTableNumericText>
+          row.original.numNights ? (
+            <DataTableNumericText>{row.original.numNights}</DataTableNumericText>
           ) : (
             <DataTablePlaceholder />
           ),
         meta: { label: t("Nights"), align: "right" },
       },
       ...[
-        ["total", "total_price", t("Total Paid by Guest")],
-        ["tax", "tourist_tax", touristTaxLabel],
-        ["net", "net_amount", t("Host Earnings")],
+        ["total", "totalPrice", t("Total Paid by Guest")],
+        ["tax", "touristTax", touristTaxLabel],
+        ["net", "netAmount", t("Host Earnings")],
       ].map(([id, key, label]) => ({
         id,
         accessorFn: (booking: Booking) => Number(booking[key as keyof Booking] || 0),

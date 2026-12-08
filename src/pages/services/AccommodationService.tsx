@@ -5,7 +5,7 @@ import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { PlusIcon, FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
-import { type Booking, mapBooking } from "@/lib/storage";
+import { type Booking } from "@/lib/storage";
 import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -23,7 +23,7 @@ import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
 type AccommodationPageData = {
-  bookings?: Parameters<typeof mapBooking>[0][];
+  bookings?: Booking[];
   metrics?: { totalBookings: number; confirmedBookings: number };
 };
 
@@ -41,14 +41,13 @@ const AccommodationService = () => {
     {},
   );
 
-  // The local service returns its own rows; the table and dialog work in the window's shape.
-  const bookings = useMemo(() => (data?.bookings ?? []).map(mapBooking), [data?.bookings]);
+  const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings]);
   const metrics = data?.metrics ?? { totalBookings: bookings.length, confirmedBookings: 0 };
   const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const bookingSeries = useMemo(
     () => ({
-      byDay: dailySeries(bookings, (booking) => booking.booking_date),
-      byMonth: monthlySeries(bookings, (booking) => booking.booking_date),
+      byDay: dailySeries(bookings, (booking) => booking.bookingDate),
+      byMonth: monthlySeries(bookings, (booking) => booking.bookingDate),
     }),
     [bookings, businessTimeZone],
   );

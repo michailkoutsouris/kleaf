@@ -175,14 +175,14 @@ describe("bookingSchema", () => {
     expect(() =>
       bookingSchema.parse({
         platform: "airbnb",
-        guest_name: "Guest",
-        check_in_date: "2026-03-10",
-        check_out_date: "2026-03-09",
-        num_nights: 1,
-        num_guests: 2,
-        total_price: 150,
+        guestName: "Guest",
+        checkInDate: "2026-03-10",
+        checkOutDate: "2026-03-09",
+        numNights: 1,
+        numGuests: 2,
+        totalPrice: 150,
         currency: "EUR",
-        tourist_tax: 8,
+        touristTax: 8,
       }),
     ).toThrow("Check-out date must be after check-in date");
   });
@@ -190,19 +190,19 @@ describe("bookingSchema", () => {
   it("treats calling-code-only guest phones as empty optional values", () => {
     const parsed = bookingSchema.parse({
       platform: "airbnb",
-      guest_name: "Guest",
-      guest_phone: "+30",
-      guest_country: "GRC",
-      check_in_date: "2026-03-10",
-      check_out_date: "2026-03-12",
-      num_nights: 2,
-      num_guests: 2,
-      total_price: 150,
+      guestName: "Guest",
+      guestPhone: "+30",
+      guestCountry: "GRC",
+      checkInDate: "2026-03-10",
+      checkOutDate: "2026-03-12",
+      numNights: 2,
+      numGuests: 2,
+      totalPrice: 150,
       currency: "EUR",
-      tourist_tax: 8,
+      touristTax: 8,
     });
 
-    expect(parsed.guest_phone).toBeUndefined();
+    expect(parsed.guestPhone).toBeUndefined();
   });
 });
 

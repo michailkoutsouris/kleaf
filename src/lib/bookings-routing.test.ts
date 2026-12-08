@@ -37,20 +37,20 @@ const BOOKING_QUERIES = [
 
 const STAY = {
   platform: "booking",
-  platform_booking_id: "BC-77",
-  property_name: "Sea View",
-  guest_name: "Ann Guest",
-  guest_email: "ann@example.com",
-  guest_country: "DEU",
-  check_in_date: "2026-08-01",
-  check_out_date: "2026-08-05",
-  num_nights: 4,
-  num_guests: 2,
-  total_price: 400,
+  platformBookingId: "BC-77",
+  propertyName: "Sea View",
+  guestName: "Ann Guest",
+  guestEmail: "ann@example.com",
+  guestCountry: "DEU",
+  checkInDate: "2026-08-01",
+  checkOutDate: "2026-08-05",
+  numNights: 4,
+  numGuests: 2,
+  totalPrice: 400,
   currency: "EUR",
-  net_amount: 352,
-  tourist_tax: 8,
-  booking_date: "2026-07-01",
+  netAmount: 352,
+  touristTax: 8,
+  bookingDate: "2026-07-01",
 };
 
 describe("booking writes", () => {
@@ -65,7 +65,7 @@ describe("booking writes", () => {
     const { saveBooking, updateBooking } = await import("./storage");
 
     await saveBooking(STAY);
-    await updateBooking("BKG-1", { ...STAY, tourist_tax: 10, total_price: 420 });
+    await updateBooking("BKG-1", { ...STAY, touristTax: 10, totalPrice: 420 });
 
     const expected = {
       platform: "booking",

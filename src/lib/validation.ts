@@ -407,48 +407,48 @@ export const customerSchema = z.object({
 type CustomerInput = z.infer<typeof customerSchema>;
 
 const bookingObjectSchema = z.object({
-  property_name: z.string().max(200).trim().optional(),
-  platform_booking_id: z.string().max(100).trim().optional(),
+  propertyName: z.string().max(200).trim().optional(),
+  platformBookingId: z.string().max(100).trim().optional(),
   platform: bookingPlatformSchema,
-  guest_name: z.string().min(1, "Guest name is required").max(200).trim(),
-  guest_email: z
+  guestName: z.string().min(1, "Guest name is required").max(200).trim(),
+  guestEmail: z
     .string()
     .max(255)
     .trim()
     .optional()
     .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  guest_phone: z.string().max(30).trim().optional(),
-  guest_country: optionalCountrySchema,
-  guest_tax_id: z.string().max(30).trim().optional(),
-  check_in_date: z
+  guestPhone: z.string().max(30).trim().optional(),
+  guestCountry: optionalCountrySchema,
+  guestTaxId: z.string().max(30).trim().optional(),
+  checkInDate: z
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  check_out_date: z
+  checkOutDate: z
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  num_nights: z.number().int().min(1).max(3650),
-  num_guests: z.number().int().min(1).max(100),
-  total_price: z.number().min(0).max(MONEY_MAX),
+  numNights: z.number().int().min(1).max(3650),
+  numGuests: z.number().int().min(1).max(100),
+  totalPrice: z.number().min(0).max(MONEY_MAX),
   currency: currencyCodeSchema,
-  tourist_tax: z.number().min(0).max(MONEY_MAX),
-  guest_service_fee: z.number().min(0).max(MONEY_MAX).optional(),
-  host_service_fee: z.number().min(0).max(MONEY_MAX).optional(),
-  gross_revenue: z.number().min(0).max(MONEY_MAX).optional(),
-  net_amount: z.number().min(0).max(MONEY_MAX).optional(),
+  touristTax: z.number().min(0).max(MONEY_MAX),
+  guestServiceFee: z.number().min(0).max(MONEY_MAX).optional(),
+  hostServiceFee: z.number().min(0).max(MONEY_MAX).optional(),
+  grossRevenue: z.number().min(0).max(MONEY_MAX).optional(),
+  netAmount: z.number().min(0).max(MONEY_MAX).optional(),
 });
 
 function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
   return schema
-    .refine((data) => data.check_out_date >= data.check_in_date, {
+    .refine((data) => data.checkOutDate >= data.checkInDate, {
       message: "Check-out date must be after check-in date",
-      path: ["check_out_date"],
+      path: ["checkOutDate"],
     })
     .transform((data, ctx) => {
       const guestPhone = normalizeOptionalPhoneField(
-        data.guest_phone,
-        { country: data.guest_country },
+        data.guestPhone,
+        { country: data.guestCountry },
         ctx,
-        ["guest_phone"],
+        ["guestPhone"],
       );
 
       if (guestPhone === z.NEVER) {
@@ -457,7 +457,7 @@ function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
 
       return {
         ...data,
-        guest_phone: guestPhone,
+        guestPhone: guestPhone,
       };
     });
 }

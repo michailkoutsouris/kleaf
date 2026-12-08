@@ -20,7 +20,21 @@ import type { LocalRpcHandler as RpcHandler } from "./types";
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
 const optNum = (v: unknown) => (v === undefined || v === null ? undefined : num(v));
-const buildResponse = (r: Booking) => ({ ...r, id: r.publicId });
+/** A booking as every read and save returns it: the publicId is its id, the amounts and labels never null. */
+const bookingResponse = (r: Booking) => ({
+  ...r,
+  id: r.publicId,
+  platform: r.platform ?? "",
+  platformBookingId: r.platformBookingId ?? "",
+  guestName: r.guestName ?? "",
+  guestEmail: r.guestEmail ?? "",
+  numNights: r.numNights ?? 0,
+  numGuests: r.numGuests ?? 1,
+  totalPrice: r.totalPrice ?? 0,
+  netAmount: r.netAmount ?? r.totalPrice ?? 0,
+  touristTax: r.touristTax ?? 0,
+  bookingStatus: r.bookingStatus ?? "confirmed",
+});
 
 // Country and phone normalization (service/lib/geo).
 function toOptionalAlpha3Country(value: unknown, label: string) {
@@ -90,21 +104,21 @@ function buildPayload(args: Record<string, unknown>) {
 
 const listBookings: RpcHandler = async ({ db, session }) => {
   const rows = await db.select().from(bookings).where(and(isNull(bookings.deletedAt)));
-  return sortBookings(rows).map(buildResponse);
+  return sortBookings(rows).map(bookingResponse);
 };
 
 const getBooking: RpcHandler = async ({ db, session, args }) => {
   const row = await getBookingRow(db, String(args.id));
-  return row && row.deletedAt == null ? buildResponse(row) : null;
+  return row && row.deletedAt == null ? bookingResponse(row) : null;
 };
 
 const getAccommodationPageData: RpcHandler = async (ctx) => {
-  const rows = (await listBookings(ctx)) as ReturnType<typeof buildResponse>[];
+  const rows = (await listBookings(ctx)) as ReturnType<typeof bookingResponse>[];
   return {
     bookings: rows,
     metrics: {
       totalBookings: rows.length,
-      confirmedBookings: rows.filter((b) => (b.bookingStatus ?? "confirmed") === "confirmed").length,
+      confirmedBookings: rows.filter((b) => b.bookingStatus === "confirmed").length,
     },
   };
 };
@@ -129,7 +143,7 @@ const upsertBooking: RpcHandler = async ({ pool, session, args }) => {
         after = (await getBookingRow(tx, publicId))!;
       }
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
-      return { result: buildResponse(after)};
+      return { result: bookingResponse(after)};
     },
   );
 };

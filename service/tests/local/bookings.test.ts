@@ -42,7 +42,11 @@ describe("saving a booking", () => {
       totalPrice: 400,
       touristTax: 8,
       numNights: 4,
+      // With no net amount given, the window reads the total as the host's earnings.
+      netAmount: 400,
+      platformBookingId: "",
     });
+    expect(booking.id).toBe(booking.publicId);
   });
 
   it("refuses a guest country it does not know", async () => {
