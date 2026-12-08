@@ -19,7 +19,7 @@ const PopoverContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "kleaf-pop z-[70] w-72 max-w-[calc(100vw-1rem)] kleaf-popup p-4 outline-none",
+        "kleaf-pop z-popup w-72 max-w-[calc(100vw-1rem)] kleaf-popup p-4 outline-none",
         className
       )}
       {...props}

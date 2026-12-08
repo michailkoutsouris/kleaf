@@ -132,6 +132,17 @@ export default {
         lg: "var(--shadow-soft-lg)",
         xl: "var(--shadow-soft-xl)",
       },
+      // The stacking scale (--z-* in index.css); local order inside a component keeps z-[1]/z-10.
+      zIndex: {
+        shell: "var(--z-shell)",
+        titlebar: "var(--z-titlebar)",
+        dialog: "var(--z-dialog)",
+        "dialog-nav": "var(--z-dialog-nav)",
+        popup: "var(--z-popup)",
+        toast: "var(--z-toast)",
+        loader: "var(--z-loader)",
+        tooltip: "var(--z-tooltip)",
+      },
       transitionTimingFunction: {
         kleaf: "var(--ease)",
         "kleaf-in": "var(--ease-in)",

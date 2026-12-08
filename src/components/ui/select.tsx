@@ -77,7 +77,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "kleaf-pop relative z-[70] max-h-96 overflow-hidden kleaf-popup",
+        "kleaf-pop relative z-popup max-h-96 overflow-hidden kleaf-popup",
         position === "popper" &&
           // Size to the widest item (content), never narrower than the trigger,
           // capped at a logical max (and never past the viewport edge).

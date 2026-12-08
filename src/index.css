@@ -172,6 +172,19 @@
     --content-max: 100rem;
     --content-narrow: 64rem;
 
+    /* Stacking, lowest first: the shell's bars and panels, then everything
+       that floats over the page. Order inside one component (a pinned cell,
+       a label over its sliding indicator) stays local: z-[1], z-10. */
+    --z-shell: 30;
+    --z-titlebar: 40;
+    --z-dialog: 50;
+    --z-dialog-nav: 60;
+    --z-popup: 70;
+    --z-toast: 100;
+    --z-gate: 130;
+    --z-loader: 140;
+    --z-tooltip: 200;
+
     /* Compact density on a 4px grid. */
     --layout-pad: clamp(0.75rem, 1.8vw, 1.5rem);
     --section-gap: 1rem;
@@ -935,7 +948,7 @@
   .kleaf-page-head {
     position: sticky;
     top: calc(var(--page-strip-h) - var(--page-head-h));
-    z-index: 30;
+    z-index: var(--z-shell);
     display: flex;
     height: var(--page-head-h);
     flex-direction: column;
@@ -1838,7 +1851,7 @@ html[data-discreet] [data-chart] {
  * the popup radius, a solid badge in the status colour, the app's small
  * buttons for the related actions and a ghost Dismiss. */
 [data-sileo-viewport] {
-  z-index: 100;
+  z-index: var(--z-toast);
   --sileo-state-success: hsl(var(--toast-success));
   --sileo-state-warning: hsl(var(--toast-warning));
   --sileo-state-error: hsl(var(--toast-error));

@@ -123,7 +123,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
         tabIndex={-1}
         data-state={open ? "open" : "closed"}
         onKeyDown={onKeyDown}
-        className="kleaf-notifications kleaf-no-drag fixed bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--titlebar-h)] z-30 flex w-[var(--notifications-w)] flex-col overflow-hidden rounded-xl border-hairline border-border bg-card outline-none"
+        className="kleaf-notifications kleaf-no-drag fixed bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--titlebar-h)] z-shell flex w-[var(--notifications-w)] flex-col overflow-hidden rounded-xl border-hairline border-border bg-card outline-none"
       >
         <SectionHeader
           className="h-[var(--page-strip-h)] shrink-0 flex-nowrap border-b border-border px-[var(--radius-xl)]"

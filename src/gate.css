@@ -344,7 +344,7 @@
   .kleaf-gate[data-leaving] {
     position: fixed;
     inset: 0;
-    z-index: 130;
+    z-index: var(--z-gate);
     pointer-events: none;
     transform-origin: 50% 45%;
     animation: kleaf-gate-lift var(--dur-scene) var(--ease-in-out) var(--dur-med) forwards;
@@ -382,7 +382,7 @@
   .kleaf-gate[data-leaving] {
     position: fixed;
     inset: 0;
-    z-index: 130;
+    z-index: var(--z-gate);
     pointer-events: none;
     animation: kleaf-gate-dissolve var(--dur-fast) var(--ease-in) forwards !important;
   }

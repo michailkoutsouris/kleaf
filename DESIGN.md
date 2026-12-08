@@ -311,7 +311,7 @@ without asking:
 | Head pinning | `.kleaf-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
 | Popover, menu, select, tooltip | `.kleaf-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
 | Dialog | `.kleaf-dialog-pop` | `DialogContent`, the sidecar host (`.kleaf-dialog-flow`) | Opening: fades in over 150ms (ease-out) while it travels from up to 36px toward what opened it (`lib/opened-from.ts`, else 8px below) and scales from 0.95 on the spring over 220ms, landing with a slight overshoot. Closing, 150ms ease-in: swells to 1.008 in the first 30% (anticipation), then fades, shrinks to 0.96 and drifts half-way back toward its opener |
-| Alert | `.kleaf-dialog-pop.kleaf-dialog-firm` | `AlertDialogContent`, `ForceActionDialog` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
+| Alert | `.kleaf-dialog-pop.kleaf-dialog-firm` | `AlertDialogContent` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
 | Related pane | `.kleaf-sidecar-pane` | `DialogSidecarHost` | Slides 16px out from behind the host and scales from 0.97 on the spring, 220ms; leaves the way it came, 150ms ease-in, before it unmounts. The host glides to its new place each time (FLIP on the motion tokens) and the quick-add buttons (`.kleaf-sidecar-actions`) follow it in 60ms late |
 | Overlay | `.kleaf-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
 | Row added | `.kleaf-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |

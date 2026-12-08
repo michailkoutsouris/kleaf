@@ -22,7 +22,7 @@ const AlertDialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      DIALOG_OVERLAY_CLASS, "z-50",
+      DIALOG_OVERLAY_CLASS, "z-dialog",
       className
     )}
     {...props}
@@ -80,7 +80,7 @@ const AlertDialogContent = React.forwardRef<
           if (!event.defaultPrevented) returnFocus.restore(event);
         }}
         className={cn(
-          "kleaf-dialog-pop kleaf-dialog-firm fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none",
+          "kleaf-dialog-pop kleaf-dialog-firm fixed left-[50%] top-[50%] z-dialog grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] origin-center gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none",
           className
         )}
         {...props}

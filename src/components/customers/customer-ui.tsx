@@ -24,7 +24,6 @@ const CUSTOMER_SEGMENT_STYLES: Record<
   {
     tone: Tone;
     icon: PhosphorIcon;
-    className?: string;
   }
 > = {
   // Only VIP takes the accent; the other segments stay neutral.
@@ -139,7 +138,7 @@ function CustomerSegmentBadge({
     <Badge
       icon={badge.icon}
       tone={badge.tone}
-      className={cn("cursor-default", badge.className, className)}
+      className={cn("cursor-default", className)}
     >
       {badgeLabel}
     </Badge>
@@ -156,17 +155,9 @@ function CustomerSegmentBadge({
           {badgeNode}
         </span>
       </TooltipTrigger>
-      <TooltipContent
-        side="top"
-        align="center"
-        className="max-w-64 space-y-1.5 px-3 py-2 text-left font-normal tracking-normal"
-      >
-        <p className="text-xs font-semibold tracking-[0.02em] text-popover-foreground">
-          {badgeLabel}
-        </p>
-        <p className="text-[0.75rem] leading-5 text-popover-foreground/85">
-          {getCustomerSegmentCriteria(segment, formatAmount)}
-        </p>
+      <TooltipContent side="top" align="center" className="max-w-64 space-y-1 text-left">
+        <p className="font-medium">{badgeLabel}</p>
+        <p>{getCustomerSegmentCriteria(segment, formatAmount)}</p>
       </TooltipContent>
     </Tooltip>
   );

@@ -289,7 +289,7 @@ export function DialogSidecarHost({
             // fit side by side — but that overflow is navigated via the edge
             // arrows below, not a scrollbar. Panes keep their natural size.
             DIALOG_OVERLAY_CLASS,
-            "kleaf-scrollbar-hidden z-50 overflow-auto",
+            "kleaf-scrollbar-hidden z-dialog overflow-auto",
           )}
         >
           {/* `w-max min-w-full`: at least the viewport (so a single dialog that
@@ -352,7 +352,7 @@ export function DialogSidecarHost({
                 );
               }}
               className={cn(
-                "relative z-50 flex origin-center outline-none",
+                "relative z-dialog flex origin-center outline-none",
                 "w-auto max-w-full",
                 // Side by side from 1280px; narrower, the quick-add buttons sit
                 // above the host and a related dialog takes the host's place.
@@ -444,7 +444,7 @@ export function DialogSidecarHost({
             <div
               aria-hidden="true"
               className={cn(
-                "pointer-events-none fixed inset-y-0 left-0 z-[60] w-24 bg-gradient-to-r from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
+                "pointer-events-none fixed inset-y-0 left-0 z-dialog-nav w-24 bg-gradient-to-r from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
                 edges.left ? "opacity-100" : "opacity-0",
               )}
             />
@@ -453,7 +453,7 @@ export function DialogSidecarHost({
               aria-label={t("Scroll to the previous dialog")}
               onClick={() => scrollToSide("left")}
               className={cn(
-                "fixed left-3 top-1/2 z-[61] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
+                "fixed left-3 top-1/2 z-dialog-nav flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
                 edges.left
                   ? "pointer-events-auto scale-100 opacity-100"
                   : "pointer-events-none scale-90 opacity-0",
@@ -465,7 +465,7 @@ export function DialogSidecarHost({
             <div
               aria-hidden="true"
               className={cn(
-                "pointer-events-none fixed inset-y-0 right-0 z-[60] w-24 bg-gradient-to-l from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
+                "pointer-events-none fixed inset-y-0 right-0 z-dialog-nav w-24 bg-gradient-to-l from-overlay/25 to-transparent transition-opacity duration-med ease-kleaf",
                 edges.right ? "opacity-100" : "opacity-0",
               )}
             />
@@ -474,7 +474,7 @@ export function DialogSidecarHost({
               aria-label={t("Scroll to the next dialog")}
               onClick={() => scrollToSide("right")}
               className={cn(
-                "fixed right-3 top-1/2 z-[61] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
+                "fixed right-3 top-1/2 z-dialog-nav flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-hairline border-border-strong bg-popover text-foreground shadow-lg transition-[opacity,transform,background-color] duration-med ease-kleaf hover:bg-fill-hover",
                 edges.right
                   ? "pointer-events-auto scale-100 opacity-100"
                   : "pointer-events-none scale-90 opacity-0",

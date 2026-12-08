@@ -43,7 +43,7 @@ const UniversalLoaderOverlay = ({ visible }: { visible: boolean }) => {
 
   return createPortal(
     <div
-      className="dark fixed inset-0 z-[140] flex items-center justify-center bg-background"
+      className="dark fixed inset-0 z-loader flex items-center justify-center bg-background"
     >
       <div className="flex flex-col items-center gap-5">
         <div className="animate-pulse">

@@ -551,7 +551,7 @@ const Layout = ({ children }: LayoutProps) => {
     >
       <a
         href="#main"
-        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-2 focus-visible:top-2 focus-visible:z-[60] focus-visible:rounded-md focus-visible:bg-card focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:shadow-lg"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-2 focus-visible:top-2 focus-visible:z-popup focus-visible:rounded-md focus-visible:bg-card focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:shadow-lg"
       >
         {t("Skip to content")}
       </a>
@@ -565,7 +565,7 @@ const Layout = ({ children }: LayoutProps) => {
           window; its controls take their own clicks. */}
       <div
         data-topbar
-        className="kleaf-drag fixed inset-x-0 top-0 z-40 grid h-[var(--titlebar-h)] grid-cols-[1fr_minmax(12rem,min(32rem,calc(100vw-2*(var(--sidebar-w)+3rem))))_1fr] items-center gap-3"
+        className="kleaf-drag fixed inset-x-0 top-0 z-titlebar grid h-[var(--titlebar-h)] grid-cols-[1fr_minmax(12rem,min(32rem,calc(100vw-2*(var(--sidebar-w)+3rem))))_1fr] items-center gap-3"
       >
         <div className="flex min-w-0 items-center">
           {/* The bar's left part is the sidebar's top: as wide as the sidebar while it shows, so the
@@ -649,7 +649,7 @@ const Layout = ({ children }: LayoutProps) => {
         data-desktop-sidebar
         data-state={sidebarCollapsed ? "closed" : "open"}
         className={cn(
-          "fixed bottom-0 left-0 top-[var(--titlebar-h)] z-30 flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-kleaf-in-out",
+          "fixed bottom-0 left-0 top-[var(--titlebar-h)] z-shell flex w-[var(--sidebar-w)] flex-col transition-[transform,visibility] duration-slow ease-kleaf-in-out",
           sidebarCollapsed && "invisible -translate-x-full",
         )}
       >

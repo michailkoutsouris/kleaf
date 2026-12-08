@@ -243,7 +243,7 @@ const DialogOverlay = React.forwardRef<
     ref={ref}
     data-dialog-overlay=""
     className={cn(
-      DIALOG_OVERLAY_CLASS, "z-50",
+      DIALOG_OVERLAY_CLASS, "z-dialog",
       className,
     )}
     {...props}
@@ -294,7 +294,7 @@ const DialogContent = React.forwardRef<
           if (!event.defaultPrevented) returnFocus.restore(event);
         }}
         className={cn(
-          "kleaf-dialog-pop kleaf-scrollbar-hidden fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
+          "kleaf-dialog-pop kleaf-scrollbar-hidden fixed left-[50%] top-[50%] z-dialog grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
           className,
         )}
         {...props}

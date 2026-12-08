@@ -1,7 +1,6 @@
 import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
-import type { Tone } from "@/components/ui/tone";
 import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
 import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
@@ -26,18 +25,6 @@ const SUPPLIER_TYPE_META: Record<
   retailer: { icon: ShoppingBagIcon, label: () => t("Retailer") },
   service_provider: { icon: WrenchIcon, label: () => t("Service Provider") },
   other: { icon: HandshakeIcon, label: () => t("Other") },
-};
-
-const SUPPLIER_TYPE_BADGE_STYLES: Record<
-  InventorySupplierType,
-  { tone: Tone; className?: string }
-> = {
-  manufacturer: { tone: "neutral" },
-  distributor: { tone: "neutral" },
-  wholesaler: { tone: "neutral" },
-  retailer: { tone: "neutral" },
-  service_provider: { tone: "neutral" },
-  other: { tone: "neutral" },
 };
 
 const PAYMENT_TERMS_LABELS: Record<InventorySupplierPaymentTerms, () => string> = {
@@ -135,14 +122,13 @@ interface SupplierTypeBadgeProps {
 }
 
 function SupplierTypeBadge({ type, className }: SupplierTypeBadgeProps) {
-  const badge = SUPPLIER_TYPE_BADGE_STYLES[type] ?? SUPPLIER_TYPE_BADGE_STYLES.other;
   const meta = getSupplierTypeMeta(type);
 
   return (
     <Badge
       icon={meta.icon}
-      tone={badge.tone}
-      className={cn("cursor-default", badge.className, className)}
+      tone="neutral"
+      className={cn("cursor-default", className)}
     >
       {meta.label}
     </Badge>

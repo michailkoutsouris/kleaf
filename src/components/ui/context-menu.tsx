@@ -22,7 +22,7 @@ const ContextMenuContent = React.forwardRef<
     <ContextMenuPrimitive.Content
       ref={ref}
       className={cn(
-        "kleaf-glide kleaf-pop relative z-[70] min-w-[11rem] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
+        "kleaf-glide kleaf-pop relative z-popup min-w-[11rem] max-w-[calc(100vw-1rem)] overflow-hidden kleaf-popup p-1",
         className,
       )}
       {...props}

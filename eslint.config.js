@@ -27,6 +27,20 @@ const UI_STYLE_SELECTORS = [
   },
 ];
 
+// Tokens apply in the primitives too: no bare stacking layer, no hand-written
+// status colour (see AGENTS.md "Stacking" and "Tones").
+const TOKEN_SELECTORS = [
+  {
+    selector: "Literal[value=/(^|[\\s:])z-\\[[0-9]{2,}\\]/]",
+    message:
+      "Use a stacking token (z-shell, z-titlebar, z-dialog, z-dialog-nav, z-popup, z-toast, z-loader, z-tooltip; --z-* in src/index.css) instead of a bare z-[NN].",
+  },
+  {
+    selector: "Literal[value=/hsl\\(var\\(--warning-foreground\\)\\)/]",
+    message: "Warning text is text-warning-foreground (or TONE_TEXT.warning from src/components/ui/tone.ts).",
+  },
+];
+
 // Every date, time, number, percentage and amount in the UI goes through the
 // one formats helper, which follows the computer's locale or the override in
 // Settings, never the interface language.
@@ -88,7 +102,7 @@ export default tseslint.config(
           ],
         },
       ],
-      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS],
+      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...TOKEN_SELECTORS],
     },
   },
   {
@@ -97,7 +111,7 @@ export default tseslint.config(
     // cmdk surface that legitimately builds on the raw dialog parts.
     files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
     rules: {
-      "no-restricted-syntax": "off",
+      "no-restricted-syntax": ["error", ...TOKEN_SELECTORS],
       "no-restricted-imports": "off",
     },
   },
@@ -110,14 +124,14 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/lib/formats.ts", "src/**/*.test.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...FORMATS_SELECTORS],
+      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...TOKEN_SELECTORS, ...FORMATS_SELECTORS],
     },
   },
   {
     // The primitives keep their style literals but format through the helper too.
     files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
     ignores: ["src/**/*.test.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...FORMATS_SELECTORS] },
+    rules: { "no-restricted-syntax": ["error", ...TOKEN_SELECTORS, ...FORMATS_SELECTORS] },
   },
   {
     files: [
