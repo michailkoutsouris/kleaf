@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { AddressFields } from "@/components/ui/address-fields";
+import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,7 +37,6 @@ import { PlusIcon, TrashIcon, StarIcon, XIcon, FloppyDiskIcon } from "@/componen
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
-import { taxIdWarning } from "@/lib/tax-id-warning";
 import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
@@ -193,7 +193,6 @@ const SupplierDialog = ({
     setContacts(contacts.map((contact, i) => (i === index ? { ...contact, [field]: value } : contact)));
   };
 
-  const taxIdHint = taxIdWarning(country, taxId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,7 +209,7 @@ const SupplierDialog = ({
       const validation = validateInput(inventorySupplierProfileSchema, {
         name: sanitizeText(name, 100),
         legalName: sanitizeText(legalName, 200) || undefined,
-        // Saved as typed: the tax-ID check only warns (taxIdHint).
+        // Saved as typed: the tax-ID check only warns (TaxIdFields).
         taxId: taxId.trim() || undefined,
         taxOffice: sanitizeText(taxOffice, 100) || undefined,
         supplierType,
@@ -400,31 +399,15 @@ const SupplierDialog = ({
             />
           </Field>
 
-          <FieldRow>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-taxId`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
-              <Input
-                id={`${uid}-taxId`}
-                value={taxId}
-                onChange={(e) => setTaxId(e.target.value)}
-                placeholder={t("Enter tax ID")}
-                maxLength={30}
-                aria-describedby={taxIdHint ? `${uid}-taxId-warning` : undefined}
-              />
-              {taxIdHint && <FieldWarning id={`${uid}-taxId-warning`}>{taxIdHint}</FieldWarning>}
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
-              <Input
-                id={`${uid}-taxOffice`}
-                value={taxOffice}
-                onChange={(e) => setTaxOffice(e.target.value)}
-                placeholder={t("Enter tax office")}
-                maxLength={100}
-              />
-            </Field>
-          </FieldRow>
+          <TaxIdFields
+            country={country}
+            taxId={taxId}
+            taxOffice={taxOffice}
+            onChange={(patch) => {
+              if (patch.taxId !== undefined) setTaxId(patch.taxId);
+              if (patch.taxOffice !== undefined) setTaxOffice(patch.taxOffice);
+            }}
+          />
         </FieldSection>
 
         <FieldSection title={t("Contact Details")}>

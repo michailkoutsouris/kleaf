@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
+import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -24,7 +25,6 @@ import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
-import { taxIdWarning } from "@/lib/tax-id-warning";
 import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { customerSchema, validateInput } from "@/lib/validation";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
@@ -140,7 +140,6 @@ const CustomerDialog = ({
     }
   });
 
-  const taxIdHint = taxIdWarning(country, taxId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +161,7 @@ const CustomerDialog = ({
       customer_type: customerType,
       full_name: sanitizeText(fullName, 200),
       company_name: sanitizeText(companyName, 200) || undefined,
-      // Saved as typed: the tax-ID check only warns (taxIdHint).
+      // Saved as typed: the tax-ID check only warns (TaxIdFields).
       tax_id: taxId.trim() || undefined,
       tax_office: sanitizeText(taxOffice, 100) || undefined,
       email: sanitizeEmail(email, 255) || undefined,
@@ -306,31 +305,15 @@ const CustomerDialog = ({
             </Field>
           )}
 
-          <FieldRow>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-taxId`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
-              <Input
-                id={`${uid}-taxId`}
-                value={taxId}
-                onChange={(e) => setTaxId(e.target.value)}
-                placeholder={t("Enter tax ID")}
-                maxLength={30}
-                aria-describedby={taxIdHint ? `${uid}-taxId-warning` : undefined}
-              />
-              {taxIdHint && <FieldWarning id={`${uid}-taxId-warning`}>{taxIdHint}</FieldWarning>}
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
-              <Input
-                id={`${uid}-taxOffice`}
-                value={taxOffice}
-                onChange={(e) => setTaxOffice(e.target.value)}
-                placeholder={t("Enter tax office")}
-                maxLength={100}
-              />
-            </Field>
-          </FieldRow>
+          <TaxIdFields
+            country={country}
+            taxId={taxId}
+            taxOffice={taxOffice}
+            onChange={(patch) => {
+              if (patch.taxId !== undefined) setTaxId(patch.taxId);
+              if (patch.taxOffice !== undefined) setTaxOffice(patch.taxOffice);
+            }}
+          />
         </FieldSection>
 
         <FieldSection title={t("Contact Details")}>
