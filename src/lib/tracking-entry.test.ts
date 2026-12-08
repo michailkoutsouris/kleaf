@@ -15,4 +15,16 @@ describe("tracked-unit entry", () => {
       { lotNumber: "LOT-D", quantity: 3 },
     ]);
   });
+
+  // The receipt's one-line field asks for "number x qty, comma-separated".
+  it("splits lots on a comma that is not a decimal comma", () => {
+    expect(parseLots("LOT-A x 5, LOT-B x 3", 8)).toEqual([
+      { lotNumber: "LOT-A", quantity: 5 },
+      { lotNumber: "LOT-B", quantity: 3 },
+    ]);
+    expect(parseLots("LOT-A,LOT-B 1,5", 2)).toEqual([
+      { lotNumber: "LOT-A", quantity: 2 },
+      { lotNumber: "LOT-B", quantity: 1.5 },
+    ]);
+  });
 });

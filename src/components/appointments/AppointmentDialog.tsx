@@ -56,6 +56,14 @@ function defaultStart(): Date {
   return next;
 }
 
+/** A workshop visit is booked ahead: tomorrow at 09:00, with no end until one is set. */
+function workshopStart(): Date {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(9, 0, 0, 0);
+  return tomorrow;
+}
+
 type ErrorKey = "service" | "staff" | "location" | "start";
 
 /** THE service appointment dialog: one form for the Appointments schedule and the Vehicles workshop. */
@@ -125,7 +133,9 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   );
 
   useFormFill(open, [appointment?.publicId, initial?.start], () => {
-    const start = parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? defaultStart();
+    const newWorkshopVisit = workshop && !appointment && !initial;
+    const start =
+      parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart() : defaultStart());
     const duration = appointment?.durationMinutes ?? 30;
     setCustomerId(appointment?.customerPublicId ?? "");
     setVehicleId(appointment?.vehiclePublicId ?? "");
@@ -133,7 +143,11 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     setLocationId(appointment?.locationId ?? initial?.locationId ?? "");
     setServiceId(appointment?.servicePublicId ?? "");
     setStartAt(start);
-    setEndAt(parseDateTimeValue(appointment?.scheduledEnd) ?? initial?.end ?? new Date(start.getTime() + duration * 60_000));
+    setEndAt(
+      parseDateTimeValue(appointment?.scheduledEnd) ??
+        initial?.end ??
+        (newWorkshopVisit ? undefined : new Date(start.getTime() + duration * 60_000)),
+    );
     setResource(appointment?.bayLabel ?? "");
     setTechnicianName(appointment?.assignedTechnicianName ?? "");
     setStatus(appointment?.status ?? "scheduled");

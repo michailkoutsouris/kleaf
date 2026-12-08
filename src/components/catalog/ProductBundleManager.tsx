@@ -79,7 +79,7 @@ export default function ProductBundleManager({
     );
   }, [catalogItems, components, product.id]);
 
-  /** Picking an item adds it with a quantity of one, as a component is added; the quantity is edited in its row. */
+  /** Picking an item adds it with a quantity of one, as a component is added; the quantity and note are edited in its row. */
   const save = async (component: Pick<ProductBundleComponent, "childProductId" | "quantityRequired" | "notes"> & { id?: string }) => {
     setIsSaving(true);
     try {
@@ -129,7 +129,7 @@ export default function ProductBundleManager({
   }
 
   return (
-    // The quantities save as they are left: a handled Enter tells the dialog's keys to leave Save alone.
+    // The quantities and notes save as they are left: a handled Enter tells the dialog's keys to leave Save alone.
     <div
       className="space-y-4"
       onKeyDown={(event) => {
@@ -162,6 +162,7 @@ export default function ProductBundleManager({
               <TableHead>{t("Item")}</TableHead>
               <TableHead>{t("Type")}</TableHead>
               <TableHead align="right">{t("Quantity")}</TableHead>
+              <TableHead>{t("Notes")}</TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">{t("Actions")}</span>
               </TableHead>
@@ -187,6 +188,18 @@ export default function ProductBundleManager({
                     className="ml-auto w-20"
                     disabled={isSaving}
                     aria-label={`${t("Quantity")}: ${component.childProductName}`}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    value={component.notes ?? ""}
+                    onChange={(event) => {
+                      const notes = event.target.value;
+                      setComponents((current) => current.map((row) => (row.id === component.id ? { ...row, notes } : row)));
+                    }}
+                    onBlur={() => void save(component)}
+                    disabled={isSaving}
+                    aria-label={`${t("Notes")}: ${component.childProductName}`}
                   />
                 </TableCell>
                 <TableCell>

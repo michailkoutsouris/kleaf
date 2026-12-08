@@ -1357,7 +1357,7 @@ Rules:
   belongs to one component lives beside it (`components/layout.css`,
   `ui/metric-tile.css`, `ui/calendar.css`, `ui/toaster.css`,
   `calendar/calendar.css`, `appointments/appointment-schedule.css`,
-  `personnel/staff-schedule.css`, `settings/preferences.css`,
+  `appointments/staff-schedule.css`, `settings/preferences.css`,
   `command-palette.css`, `pages/services/report-builder.css`; the gate's in
   `gate.css`) and is `@import`ed at the top of index.css, after `tailwind.css`.
   Keep a rule's layer when you move it: `@layer components { }` for what a

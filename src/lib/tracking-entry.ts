@@ -6,13 +6,13 @@ export function parseSerials(text: string): string[] {
 }
 
 /**
- * Lots, one per line (or semicolon): "LOT-A x 5", "LOT-A × 5" or "LOT-A 5".
- * A comma is a decimal comma ("LOT-A 1,5"), never a separator. A lot with no
- * quantity takes `fallbackQuantity` (the whole line's).
+ * Lots split by lines, semicolons or commas: "LOT-A x 5", "LOT-A × 5" or "LOT-A 5".
+ * A comma right before a digit is a decimal comma ("LOT-A 1,5"), not a split.
+ * A lot with no quantity takes `fallbackQuantity` (the whole line's).
  */
 export function parseLots(text: string, fallbackQuantity: number): Array<{ lotNumber: string; quantity: number }> {
   return text
-    .split(/[\n;]+/)
+    .split(/\n|;|,(?!\d)/)
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => {

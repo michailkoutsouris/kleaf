@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import AppointmentDialog from "@/components/appointments/AppointmentDialog";
 import type { ServiceAppointmentRecord } from "@/lib/appointments-storage";
@@ -55,5 +55,17 @@ describe("AppointmentDialog", () => {
         { id: "APT-AAAABBBB", expectedVersion: 3 },
       ),
     );
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  // The Vehicles workshop books a new visit for tomorrow at 09:00 with no end, as it did before the merge.
+  it("starts a new workshop visit tomorrow at 09:00 with the end left open", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2030, 6, 21, 14, 7));
+    render(<AppointmentDialog open onClose={vi.fn()} workshop />);
+
+    expect(screen.getByRole("button", { name: /start time/i })).toHaveTextContent(/jul 22, 2030 at 9:00/i);
+    expect(screen.getByRole("button", { name: /end time/i })).toHaveTextContent(/pick date & time/i);
   });
 });

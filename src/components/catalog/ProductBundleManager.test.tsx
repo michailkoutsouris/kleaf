@@ -49,4 +49,17 @@ describe("ProductBundleManager", () => {
     await user.tab();
     expect(saveBundleComponent).toHaveBeenCalledWith("PSV-KIT", expect.objectContaining({ id: "PBC-1", quantityRequired: 25, notes: "Lavender" }));
   });
+
+  it("edits a component's note in its row and saves it when left", async () => {
+    saveBundleComponent.mockClear();
+    saveBundleComponent.mockImplementation(async (_id, component) => component);
+    const user = userEvent.setup();
+    render(<ProductBundleManager product={product} />);
+    const notes = await screen.findByRole("textbox", { name: "Notes: Soap" });
+    await user.clear(notes);
+    await user.type(notes, "Rose");
+    expect(saveBundleComponent).not.toHaveBeenCalled();
+    await user.tab();
+    expect(saveBundleComponent).toHaveBeenCalledWith("PSV-KIT", expect.objectContaining({ id: "PBC-1", quantityRequired: 2, notes: "Rose" }));
+  });
 });
