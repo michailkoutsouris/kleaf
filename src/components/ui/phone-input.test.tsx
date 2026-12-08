@@ -27,11 +27,9 @@ vi.mock("@/lib/i18n", () => ({
 function ControlledPhoneInput({
   defaultCountry,
   initialValue = "",
-  inline = false,
 }: {
   defaultCountry?: string;
   initialValue?: string;
-  inline?: boolean;
 }) {
   const [value, setValue] = React.useState(initialValue);
 
@@ -40,7 +38,6 @@ function ControlledPhoneInput({
       <PhoneInput
         value={value}
         defaultCountry={defaultCountry}
-        inline={inline}
         onChange={(event) => setValue(event.target.value)}
       />
       <output data-testid="phone-value">{value}</output>
@@ -99,20 +96,5 @@ describe("PhoneInput", () => {
     i18nState.language = "el";
     render(<PhoneInput />);
     expect(screen.getByPlaceholderText("Εισαγάγετε αριθμό")).toBeInTheDocument();
-  });
-
-  it("supports compact inline usage without rendering a standalone flag", () => {
-    render(
-      <ControlledPhoneInput
-        defaultCountry="GR"
-        initialValue="+306971234567"
-        inline
-      />,
-    );
-
-    expect(document.querySelector('[data-country="gr"]')).not.toBeInTheDocument();
-    expect(screen.getByDisplayValue("+306971234567").parentElement).toHaveClass(
-      "rounded-l-none",
-    );
   });
 });

@@ -7,17 +7,13 @@ import { getCurrencyInputSuffix } from "@/shared/currency";
 
 interface MoneyInputProps extends React.ComponentPropsWithoutRef<"input"> {
   currencyCode?: string | null;
-  containerClassName?: string;
-  suffix?: string;
 }
 
 export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
   (
     {
       currencyCode,
-      containerClassName,
       className,
-      suffix,
       type = "number",
       ...props
     },
@@ -25,14 +21,14 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
     ) => {
       // Discreet mode seals a price field: dots for its value, and nothing to type.
       const discreet = useDiscreet();
-      const resolvedSuffix = suffix || getCurrencyInputSuffix(currencyCode);
+      const resolvedSuffix = getCurrencyInputSuffix(currencyCode);
       const suffixSpace = resolvedSuffix
         ? `${Array.from(resolvedSuffix).length}em`
         : "0px";
 
       return (
         <div
-          className={cn("kleaf-money-field relative w-full", containerClassName)}
+          className="kleaf-money-field relative w-full"
           style={{ "--currency-symbol-width": suffixSpace } as React.CSSProperties}
           data-number-field={type === "number" && !discreet ? "" : undefined}
           data-money-input=""

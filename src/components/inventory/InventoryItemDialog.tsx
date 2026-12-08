@@ -1055,7 +1055,6 @@ const InventoryItemDialog = ({
               </div>
             ) : (
               <EditableCollectionSection
-                headerClassName="justify-end"
                 action={
                   <Button
                     type="button"
@@ -1079,7 +1078,6 @@ const InventoryItemDialog = ({
                     />
                   )
                 }
-                bodyClassName="space-y-3"
               >
                 {suppliers.map((supplier, index) => (
                   <div

@@ -6,22 +6,18 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   getPhoneCallingCode,
-  getPhoneCountryData,
   normalizePhoneDraftValue,
   resolveDefaultPhoneCountryAlpha2,
   resolvePhoneInput,
-  type PhoneCountryData,
 } from "@/shared/phone";
 
 interface PhoneInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> {
-  onCountryChange?: (data: PhoneCountryData | undefined) => void;
   value?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
   defaultCountry?: string;
   className?: string;
-  inline?: boolean;
 }
 
 function buildSyntheticChangeEvent(
@@ -45,12 +41,10 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
   (
     {
       className,
-      onCountryChange,
       onChange,
       value,
       placeholder,
       defaultCountry,
-      inline = false,
       autoComplete = "tel",
       name = "phone",
       type = "tel",
@@ -79,15 +73,6 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       (resolved.status === "resolved" || resolved.status === "empty" || resolved.status === "unresolved"
         ? resolved.alpha2
         : undefined) || defaultCountryAlpha2;
-    const countryData = React.useMemo(
-      () => getPhoneCountryData(countryAlpha2),
-      [countryAlpha2],
-    );
-
-    React.useEffect(() => {
-      onCountryChange?.(countryData);
-    }, [countryData, onCountryChange]);
-
     React.useEffect(() => {
       if (initializedRef.current) {
         return;
@@ -131,21 +116,18 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
 
     const containerClasses = cn(
       "kleaf-field-control flex h-[var(--control-h)] w-full items-center gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-2 text-sm text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf focus-within:border-ring focus-within:outline-none",
-      inline && "rounded-l-none",
       className,
     );
 
     return (
       <div className={containerClasses}>
-        {!inline ? (
-          <div className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center">
-            {countryAlpha2 ? (
-              <CountryFlag code={countryAlpha2} />
-            ) : (
-              <GlobeIcon className="h-4 w-4 text-muted-foreground" />
-            )}
-          </div>
-        ) : null}
+        <div className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center">
+          {countryAlpha2 ? (
+            <CountryFlag code={countryAlpha2} />
+          ) : (
+            <GlobeIcon className="size-4 text-muted-foreground" />
+          )}
+        </div>
         <input
           ref={ref}
           value={value}

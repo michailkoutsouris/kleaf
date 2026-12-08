@@ -788,7 +788,6 @@ const PurchaseOrderDialog = ({
                     step="0.01"
                     value={shippingCost}
                     onChange={(e) => setShippingCost(e.target.value)}
-                    containerClassName="w-full"
                     disabled={isReadOnly}
                   />
                 </Field>
@@ -803,7 +802,6 @@ const PurchaseOrderDialog = ({
                     step="0.01"
                     value={discountAmount}
                     onChange={(e) => setDiscountAmount(e.target.value)}
-                    containerClassName="w-full"
                     disabled={isReadOnly}
                   />
                 </Field>

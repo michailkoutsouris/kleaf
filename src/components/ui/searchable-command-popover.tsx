@@ -23,9 +23,7 @@ interface SearchableCommandPopoverProps {
   emptyLabel: string;
   filter?: React.ComponentPropsWithoutRef<typeof Command>["filter"];
   align?: React.ComponentPropsWithoutRef<typeof PopoverContent>["align"];
-  sideOffset?: number;
   contentClassName?: string;
-  commandClassName?: string;
   listClassName?: string;
   closeOnChangeKey?: string;
 }
@@ -39,9 +37,7 @@ export function SearchableCommandPopover({
   emptyLabel,
   filter,
   align = "start",
-  sideOffset = 4,
   contentClassName,
-  commandClassName,
   listClassName,
   closeOnChangeKey,
 }: SearchableCommandPopoverProps) {
@@ -69,10 +65,9 @@ export function SearchableCommandPopover({
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align={align}
-        sideOffset={sideOffset}
         className={contentClassName}
       >
-        <Command className={cn("w-full", commandClassName)} filter={filter}>
+        <Command className="w-full" filter={filter}>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList
             ref={listRef}

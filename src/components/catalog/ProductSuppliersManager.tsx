@@ -247,7 +247,6 @@ export default function ProductSuppliersManager({
             {t("Add Supplier")}
           </Button>
         }
-        headerClassName="justify-end"
         isEmpty={links.length === 0}
         emptyState={
           suppliers.length === 0 ? (
@@ -263,7 +262,6 @@ export default function ProductSuppliersManager({
             />
           )
         }
-        bodyClassName="space-y-3"
       >
         {links.map((link, index) => (
           <div
