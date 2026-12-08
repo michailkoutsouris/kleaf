@@ -35,7 +35,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
       <input
         type={type}
         className={cn(
-          "kleaf-field-control flex h-[var(--control-h)] w-full rounded-md border border-input bg-input px-[var(--control-px)] py-1.5 text-sm text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-subtle focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-fill-sunken disabled:opacity-60",
+          "kleaf-field-control flex h-[var(--control-h)] w-full px-[var(--control-px)] py-1.5 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-subtle focus-visible:border-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-fill-sunken disabled:opacity-60",
           type === "number" && "kleaf-number-input tabular-nums",
           className,
         )}

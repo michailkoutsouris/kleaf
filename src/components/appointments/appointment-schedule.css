@@ -223,9 +223,9 @@
   flex-direction: column;
   gap: 0.125rem;
   overflow: hidden;
-  border-inline-start: 3px solid var(--event-color);
+  border-inline-start: var(--event-edge) solid var(--kleaf-event-color);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--event-color) 14%, hsl(var(--card)));
+  background: color-mix(in srgb, var(--kleaf-event-color) var(--event-tint), hsl(var(--card)));
   padding: 0.25rem 0.5rem;
   color: hsl(var(--foreground));
   text-align: left;
@@ -241,7 +241,7 @@
   z-index: 6;
   height: auto;
   min-height: var(--event-height);
-  background: color-mix(in srgb, var(--event-color) 22%, hsl(var(--card)));
+  background: color-mix(in srgb, var(--kleaf-event-color) var(--event-tint-hover), hsl(var(--card)));
   box-shadow: var(--shadow-soft);
 }
 

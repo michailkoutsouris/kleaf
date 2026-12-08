@@ -169,11 +169,11 @@
 .kleaf-calendar-shell .fc .fc-v-event {
   --kleaf-event-color: hsl(var(--muted-foreground));
   border: 0 solid var(--kleaf-event-color) !important;
-  border-inline-start-width: 3px !important;
+  border-inline-start-width: var(--event-edge) !important;
   border-radius: var(--radius-sm);
   background-color: color-mix(
     in srgb,
-    var(--kleaf-event-color) 14%,
+    var(--kleaf-event-color) var(--event-tint),
     hsl(var(--card))
   ) !important;
   box-shadow: none;
@@ -193,7 +193,7 @@
 .kleaf-calendar-shell .fc .fc-event-mirror {
   background-color: color-mix(
     in srgb,
-    var(--kleaf-event-color) 26%,
+    var(--kleaf-event-color) var(--event-tint-hover),
     hsl(var(--card))
   ) !important;
 }
@@ -251,13 +251,9 @@
 }
 
 .kleaf-calendar-shell .fc .fc-more-popover {
+  @apply kleaf-popup;
   overflow: hidden;
   max-height: 60vh;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-md);
-  background: hsl(var(--popover));
-  box-shadow: var(--shadow-soft-lg);
-  color: hsl(var(--popover-foreground));
   animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
 }
 

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
    A bare icon in the value is 16px; the :where() keeps that rule weaker than
    any icon that sizes itself (a status Badge's 12px). */
 export const FIELD_TRIGGER_CLASS =
-  "kleaf-field-control flex h-[var(--control-h)] w-full items-center justify-between gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-0 text-left text-sm font-normal text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf focus:outline-none data-[state=open]:border-ring disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-subtle [:where(&)_svg]:size-4 [:where(&)_svg]:shrink-0";
+  "kleaf-field-control flex h-[var(--control-h)] w-full items-center justify-between gap-2 px-[var(--control-px)] py-0 text-left font-normal focus:outline-none data-[state=open]:border-ring disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-subtle [:where(&)_svg]:size-4 [:where(&)_svg]:shrink-0";
 
 /** The trigger's right-hand icon: the chevron of a list, the calendar of a date. */
 export const FIELD_TRIGGER_ICON_CLASS = "h-4 w-4 shrink-0 opacity-50";

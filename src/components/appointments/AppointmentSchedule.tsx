@@ -318,7 +318,7 @@ function AppointmentCard({
       style={{
         "--event-top": `${top}px`,
         "--event-height": `${height}px`,
-        "--event-color": color,
+        "--kleaf-event-color": color,
         touchAction: isDragging ? "none" : "manipulation",
       } as React.CSSProperties}
       data-compact={height < COMPACT_EVENT_HEIGHT || undefined}

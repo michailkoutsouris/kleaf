@@ -40,6 +40,11 @@
     /* Menus, popovers and select lists: smaller than a card, so a short list
        does not read as a panel. */
     --radius-popup: 8px;
+    /* An event chip (the calendar's and the schedule's): its colour as a
+       tint over the card, stronger under the pointer, and a 3px edge. */
+    --event-tint: 14%;
+    --event-tint-hover: 22%;
+    --event-edge: 3px;
 
     /* Type weights stop at 590: regular for text and quiet controls, medium
        for headings, the primary action and what is selected, semibold for
@@ -580,6 +585,13 @@
     }
   }
 
+  /* THE field surface, written once (Input, Textarea, the pickers' trigger,
+     PhoneInput, ColorInput): the box, its edge and fill, its type and its
+     transitions. Each control adds only its size and padding; the states follow. */
+  .kleaf-field-control {
+    @apply rounded-md border border-input bg-input text-sm text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf;
+  }
+
   @media (hover: hover) {
     .kleaf-field-control:hover:not(:focus-within, :disabled, [aria-disabled="true"], [aria-invalid="true"], [data-disabled], [readonly], [data-state="open"], [aria-expanded="true"], :has(> input:is(:disabled, [readonly]))) {
       border-color: hsl(var(--field-edge-hover));
@@ -961,37 +973,32 @@
   }
 
   /* A key shown beside what it triggers (Kbd): the "/" on a search, the command palette's footer. */
-  .kleaf-key-hint {
+  .kleaf-key-hint,
+  .kleaf-macro-key {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.125rem;
-    height: 1.125rem;
     padding: 0 0.25rem;
-    border: 1px solid hsl(var(--border-strong));
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
     font-size: theme(fontSize.mini);
     line-height: 1;
+  }
+  .kleaf-key-hint {
+    min-width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid hsl(var(--border-strong));
     color: hsl(var(--muted-foreground));
   }
 
   /* A shortcut's indicator while the master key is held (a sidebar page, a
      table's Search): the master key and the key, on the accent. */
   .kleaf-macro-key {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     min-width: 1.25rem;
     height: 1.25rem;
-    padding: 0 0.25rem;
-    border-radius: var(--radius-sm);
     background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
-    font-family: var(--font-mono);
-    font-size: theme(fontSize.mini);
     font-weight: var(--font-weight-semibold);
-    line-height: 1;
     font-variant-numeric: tabular-nums;
   }
 
