@@ -41,7 +41,6 @@ import { HttpError } from "../session";
 import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { mapCustomer } from "./customers";
 import { readBusinessCurrency } from "./settings";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler } from "./types";
 
@@ -170,7 +169,7 @@ const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
 
   return {
     appointments,
-    customers: customerRows.map(mapCustomer),
+    customers: customerRows,
     metrics: {
       upcomingThisWeek: appointments.filter((appointment) => {
         if (appointment.source === "closure") return false;

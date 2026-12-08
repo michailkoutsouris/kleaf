@@ -28,10 +28,22 @@ import { roundMoney } from "../../../src/shared/tax-engine";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
-function customerResponse(row: Customer) {
+/** A customer as every read, save and page returns it: the publicId is its id, with the window's defaults. */
+export function customerResponse(row: Customer) {
   return {
     ...row,
+    id: row.publicId,
+    customerType: row.customerType ?? "individual",
     avatarUrl: fileUrl(row.avatarKey),
+    // Not recorded: the day the customer was added.
+    customerSince: row.customerSince ?? new Date(row.createdAt).toISOString(),
+    totalPurchases: row.totalPurchases ?? 0,
+    totalVisits: row.totalVisits ?? 0,
+    averagePurchaseValue: row.averagePurchaseValue ?? 0,
+    customerSegment: row.customerSegment ?? "new",
+    preferredContactMethod: row.preferredContactMethod ?? "email",
+    marketingConsent: Boolean(row.marketingConsent),
+    isActive: row.isActive !== false,
   };
 }
 
@@ -55,24 +67,6 @@ function toOptionalE164Phone(
   // customer (which would roll back the optimistic save and lose the record). If
   // it can't be normalized to E.164, store the cleaned raw value as-is.
   return normalizePhoneToE164(next, context) ?? next;
-}
-
-/** A customer row in the snake_case shape the pages read, shared by the handlers that embed a customer. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function mapCustomer(row: any) {
-  return {
-    id: row.publicId, customer_type: row.customerType ?? "individual", full_name: row.fullName,
-    avatar_url: row.avatarUrl ?? null, company_name: row.companyName ?? null, tax_id: row.taxId ?? null,
-    tax_office: row.taxOffice ?? null, tax_group_id: row.taxGroupId ?? null, email: row.email ?? null,
-    phone: toOptionalE164Phone(row.phone == null ? undefined : String(row.phone), { country: row.country, countryCode: row.countryCode }, "") ?? null,
-    address: row.address ?? null, city: row.city ?? null, postal_code: row.postalCode ?? null, country: row.country ?? null,
-    customer_since: row.customerSince ?? new Date(row.createdAt).toISOString(), last_purchase_date: row.lastPurchaseDate ?? null,
-    total_purchases: Number(row.totalPurchases ?? 0), total_visits: Number(row.totalVisits ?? 0),
-    average_purchase_value: Number(row.averagePurchaseValue ?? 0), customer_segment: row.customerSegment ?? "new",
-    preferred_contact_method: row.preferredContactMethod ?? "email", marketing_consent: Boolean(row.marketingConsent),
-    notes: row.notes ?? null, is_active: row.isActive !== false, created_at: new Date(row.createdAt).toISOString(),
-    updated_at: new Date(row.updatedAt ?? row.createdAt).toISOString(), version: row.version,
-  };
 }
 
 /**
@@ -144,7 +138,7 @@ const listCustomers: RpcHandler = async ({ db, session }) => {
     .from(customers)
     .where(NOT_DELETED())
     .orderBy(asc(customers.fullName));
-  return rows.map((r) => customerResponse(r));
+  return rows.map(customerResponse);
 };
 
 const getCustomer: RpcHandler = async ({ db, session, args }) => {

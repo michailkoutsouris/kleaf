@@ -36,8 +36,8 @@ import {
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/lib/storage";
-import { customerLabel } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { customerDisplayName } from "@/shared/customer-name";
 
 // Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
 const optionsFor = (from: RentalAgreementStatus) =>
@@ -73,7 +73,7 @@ const RentalAgreementsTable = ({
   );
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const customerNames = useMemo(
-    () => new Map(customers.map((customer) => [customer.id, customerLabel(customer)])),
+    () => new Map(customers.map((customer) => [customer.id, customerDisplayName(customer)])),
     [customers],
   );
 

@@ -24,34 +24,21 @@ export const CUSTOMER_SEGMENT = defineVocabulary(CUSTOMER_SEGMENTS.entries, { ne
 
 export const CUSTOMER_TYPE = defineVocabulary(CUSTOMER_TYPES.entries, { individual: UserIcon, business: BuildingsIcon });
 
-type NamedCustomer = Pick<Customer, "customer_type" | "full_name" | "company_name">;
-const nameFields = (customer: NamedCustomer) => ({
-  customerType: customer.customer_type,
-  fullName: customer.full_name,
-  companyName: customer.company_name,
-});
-
-/** A customer's label wherever one is shown (src/shared/customer-name.ts decides it). */
-export const customerLabel = (customer: NamedCustomer) => customerDisplayName(nameFields(customer));
-
-/** The name a customer's label leaves out ("" for none): a picker row's or a cell's second line. */
-export const customerSubLabel = (customer: NamedCustomer) => customerOtherName(nameFields(customer));
-
 /** A sale's buyer, named as every customer label reads, from what the sale recorded ("" label when unknown). */
 export function saleBuyerNames(
   sale: Pick<CustomerSaleRecord, "customerName" | "companyName">,
-  customer: NamedCustomer | undefined,
+  customer: Pick<Customer, "customerType" | "fullName" | "companyName"> | undefined,
 ) {
   const fields = {
-    customerType: customer?.customer_type,
-    fullName: sale.customerName || customer?.full_name,
-    companyName: sale.companyName || customer?.company_name,
+    customerType: customer?.customerType,
+    fullName: sale.customerName || customer?.fullName,
+    companyName: sale.companyName || customer?.companyName,
   };
   return { label: customerDisplayName(fields), other: customerOtherName(fields) };
 }
 
 function getCustomerSegmentCriteria(
-  segment: Customer["customer_segment"],
+  segment: Customer["customerSegment"],
   formatAmount: (amount: number) => string,
 ) {
   const visitThreshold = String(CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD);
@@ -97,7 +84,7 @@ function CustomerSegmentBadge({
   className,
   showTooltip = true,
 }: {
-  segment: Customer["customer_segment"];
+  segment: Customer["customerSegment"];
   className?: string;
   showTooltip?: boolean;
 }) {

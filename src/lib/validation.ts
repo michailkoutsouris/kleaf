@@ -323,25 +323,25 @@ type BillInput = z.infer<typeof billSchema>;
 
 // Customer validation schema
 export const customerSchema = z.object({
-  customer_type: z.enum(["individual", "business"], {
+  customerType: z.enum(["individual", "business"], {
     errorMap: () => ({ message: "Invalid customer type" }),
   }),
-  full_name: z
+  fullName: z
     .string()
     .min(2, "Customer name must be at least 2 characters")
     .max(200, "Customer name must not exceed 200 characters")
     .trim(),
-  company_name: z
+  companyName: z
     .string()
     .max(200, "Company name must not exceed 200 characters")
     .trim()
     .optional(),
   // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  tax_id: z
+  taxId: z
     .string()
     .max(30, "Tax ID must not exceed 30 characters")
     .optional(),
-  tax_office: z
+  taxOffice: z
     .string()
     .max(100, "Tax office must not exceed 100 characters")
     .trim()
@@ -371,16 +371,16 @@ export const customerSchema = z.object({
     .max(100, "City must not exceed 100 characters")
     .trim()
     .optional(),
-  postal_code: z
+  postalCode: z
     .string()
     .max(20, "Postal code must not exceed 20 characters")
     .trim()
     .optional(),
   country: requiredCountrySchema,
-  preferred_contact_method: z.enum(["email", "phone", "sms"], {
+  preferredContactMethod: z.enum(["email", "phone", "sms"], {
     errorMap: () => ({ message: "Invalid contact method" }),
   }),
-  marketing_consent: z.boolean(),
+  marketingConsent: z.boolean(),
   notes: z
     .string()
     .max(2000, "Notes must not exceed 2000 characters")

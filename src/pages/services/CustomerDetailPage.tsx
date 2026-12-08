@@ -11,8 +11,6 @@ import {
   CustomerSegmentBadge,
   formatCustomerDate,
   CUSTOMER_TYPE,
-  customerLabel,
-  customerSubLabel,
 } from "@/components/customers/customer-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +28,7 @@ import { updateCustomerAvatar } from "@/lib/storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 const CustomerDetailPage = () => {
   const { formatAmount } = useOrganizationCurrency();
@@ -56,7 +55,7 @@ const CustomerDetailPage = () => {
 
   useEffect(() => {
     document.title = customer
-      ? `kleaf - ${customerLabel(customer)}`
+      ? `kleaf - ${customerDisplayName(customer)}`
       : `kleaf - ${t("Customers")}`;
   }, [customer]);
 
@@ -88,7 +87,7 @@ const CustomerDetailPage = () => {
     <Breadcrumbs
       items={[
         { label: t("Customers"), to: "/operations/customers" },
-        ...(customer ? [{ label: customerLabel(customer) }] : []),
+        ...(customer ? [{ label: customerDisplayName(customer) }] : []),
       ]}
     />
   );
@@ -141,8 +140,8 @@ const CustomerDetailPage = () => {
   }
 
   const consentBadge = customer ? (
-    <Badge tone={customer.marketing_consent ? "info" : "neutral"} icon={null}>
-      {customer.marketing_consent ? t("Granted") : t("Not granted")}
+    <Badge tone={customer.marketingConsent ? "info" : "neutral"} icon={null}>
+      {customer.marketingConsent ? t("Granted") : t("Not granted")}
     </Badge>
   ) : null;
 
@@ -154,24 +153,24 @@ const CustomerDetailPage = () => {
           customer ? (
             <RecordPhoto
               id={customer.id}
-              name={customerLabel(customer)}
-              imageUrl={customer.avatar_url}
-              fallback={avatarFallback(customerLabel(customer), customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null)}
+              name={customerDisplayName(customer)}
+              imageUrl={customer.avatarUrl}
+              fallback={avatarFallback(customerDisplayName(customer), customer.customerType === "business" ? CUSTOMER_TYPE.icon("business") : null)}
               save={(image) => updateCustomerAvatar(customer.id, image)}
             />
           ) : undefined
         }
-        title={customer ? customerLabel(customer) : t("Customers")}
-        badge={customer ? <CustomerSegmentBadge segment={customer.customer_segment} /> : undefined}
+        title={customer ? customerDisplayName(customer) : t("Customers")}
+        badge={customer ? <CustomerSegmentBadge segment={customer.customerSegment} /> : undefined}
         description={
           customer ? (
             <DetailFacts
               items={[
                 { label: t("Code"), value: <Figure>{customer.id}</Figure> },
-                ...(customer ? [{ label: t("Type"), value: CUSTOMER_TYPE.label(customer.customer_type) }] : []),
+                ...(customer ? [{ label: t("Type"), value: CUSTOMER_TYPE.label(customer.customerType) }] : []),
                 // A business is titled by its company: the person behind it is a fact.
-                ...(customer.customer_type === "business" && customerSubLabel(customer)
-                  ? [{ label: t("Contact name"), value: customerSubLabel(customer) }]
+                ...(customer.customerType === "business" && customerOtherName(customer)
+                  ? [{ label: t("Contact name"), value: customerOtherName(customer) }]
                   : []),
                 ...(customer.notes ? [{ label: t("Notes"), value: customer.notes }] : []),
               ]}
@@ -184,13 +183,13 @@ const CustomerDetailPage = () => {
             <div className="kleaf-metric-grid">
               <MetricTile
                 title={t("Total Spent")}
-                value={formatAmount(customer.total_purchases)}
+                value={formatAmount(customer.totalPurchases)}
                 icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
                 title={t("Avg. Purchase")}
-                value={formatAmount(customer.average_purchase_value)}
+                value={formatAmount(customer.averagePurchaseValue)}
                 hint={t("{{count}} purchases").replace("{{count}}", formatNumber(sales.length))}
                 icon={SparkleIcon}
                 onSelect={() => setHistoryOpen(true)}
@@ -198,15 +197,15 @@ const CustomerDetailPage = () => {
               <MetricTile
                 variant="status"
                 title={t("Customer since")}
-                value={formatCustomerDate(customer.customer_since)}
-                hint={customer.customer_since ? formatTimeAgo(customer.customer_since) : undefined}
+                value={formatCustomerDate(customer.customerSince)}
+                hint={customer.customerSince ? formatTimeAgo(customer.customerSince) : undefined}
                 icon={CalendarBlankIcon}
               />
               <MetricTile
                 variant="status"
                 title={t("Last Purchase")}
-                value={formatCustomerDate(customer.last_purchase_date)}
-                hint={customer.last_purchase_date ? formatTimeAgo(customer.last_purchase_date) : undefined}
+                value={formatCustomerDate(customer.lastPurchaseDate)}
+                hint={customer.lastPurchaseDate ? formatTimeAgo(customer.lastPurchaseDate) : undefined}
                 icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
@@ -270,9 +269,9 @@ const CustomerDetailPage = () => {
                 <CardContent>
                   <FactList
                     items={[
-                      { label: t("Company"), value: customer.company_name || t("Independent account") },
-                      { label: t("Tax ID"), value: customer.tax_id || <NotRecorded /> },
-                      { label: t("Tax Office"), value: customer.tax_office || <NotRecorded /> },
+                      { label: t("Company"), value: customer.companyName || t("Independent account") },
+                      { label: t("Tax ID"), value: customer.taxId || <NotRecorded /> },
+                      { label: t("Tax Office"), value: customer.taxOffice || <NotRecorded /> },
                     ]}
                   />
                 </CardContent>
@@ -291,7 +290,7 @@ const CustomerDetailPage = () => {
                         value: (
                           <>
                             <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email || <NotRecorded />}</span>
-                            {customer.preferred_contact_method === "email" ? consentBadge : null}
+                            {customer.preferredContactMethod === "email" ? consentBadge : null}
                           </>
                         ),
                       },
@@ -300,11 +299,11 @@ const CustomerDetailPage = () => {
                         value: (
                           <>
                             <span>{customer.phone ? formatPhoneDisplayValue(customer.phone) || customer.phone : <NotRecorded />}</span>
-                            {customer.preferred_contact_method === "phone" ? consentBadge : null}
+                            {customer.preferredContactMethod === "phone" ? consentBadge : null}
                           </>
                         ),
                       },
-                      { label: t("Customer since"), value: formatCustomerDate(customer.customer_since) },
+                      { label: t("Customer since"), value: formatCustomerDate(customer.customerSince) },
                     ]}
                   />
                 </CardContent>
@@ -316,7 +315,7 @@ const CustomerDetailPage = () => {
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <AddressFacts address={customer.address} city={customer.city} postalCode={customer.postal_code} country={customer.country} />
+                  <AddressFacts address={customer.address} city={customer.city} postalCode={customer.postalCode} country={customer.country} />
                 </CardContent>
               </Card>
             </section>

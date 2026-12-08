@@ -73,6 +73,7 @@ vi.mock("@/components/customers/CustomerDialog", () => ({
 import CustomerDetailPage from "@/pages/services/CustomerDetailPage";
 
 const CUSTOMER_FIXTURE = {
+  id: "CUS-AAAABBBB",
   publicId: "CUS-AAAABBBB",
   customerType: "business" as const,
   fullName: "Alice Doe",
@@ -238,17 +239,17 @@ describe("CustomerDetailPage", () => {
     const { customer } = customerDialogProps.mock.calls.at(-1)![0] as { customer: Record<string, unknown> };
     expect(customer).toMatchObject({
       id: "CUS-AAAABBBB",
-      price_list_id: "PRL-AAAABBBB",
-      credit_limit: 5000,
-      tax_group_id: "TXG-AAAABBBB",
+      priceListId: "PRL-AAAABBBB",
+      creditLimit: 5000,
+      taxGroupId: "TXG-AAAABBBB",
       version: 7,
     });
   });
 
-  it("shows 'not recorded', not today, as customer since for a bad timestamp", async () => {
+  it("shows 'not recorded', not today, when the customer since date is missing", async () => {
     useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
       if ((args as { id?: string })?.id === "CUS-AAAABBBB") {
-        return { data: { ...CUSTOMER_FIXTURE, customerSince: undefined, createdAt: Number.NaN } };
+        return { data: { ...CUSTOMER_FIXTURE, customerSince: "" } };
       }
       if (args && Object.keys(args as Record<string, unknown>).length === 0) return { data: [] };
       return { data: undefined };
@@ -265,7 +266,6 @@ describe("CustomerDetailPage", () => {
     );
 
     await screen.findByRole("heading", { name: /Acme SA/, level: 1 });
-    const { customer } = customerDialogProps.mock.calls.at(-1)![0] as { customer: Record<string, unknown> };
-    expect(customer.customer_since).toBe("");
+    expect(screen.getAllByText("Not recorded").length).toBeGreaterThan(0);
   });
 });

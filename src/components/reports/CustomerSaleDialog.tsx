@@ -386,7 +386,7 @@ const CustomerSaleDialog = ({
   const pricing = useLinePricing({
     open,
     customerId,
-    customerTaxGroupId: selectedCustomer?.tax_group_id,
+    customerTaxGroupId: selectedCustomer?.taxGroupId,
     itemTaxGroupId: (id) => catalogMap.get(id)?.taxGroupId,
     lines: itemRows,
   });

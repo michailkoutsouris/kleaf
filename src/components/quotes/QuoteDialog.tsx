@@ -180,7 +180,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   const pricing = useLinePricing({
     open,
     customerId,
-    customerTaxGroupId: customer.records.find((c) => c.id === customerId)?.tax_group_id,
+    customerTaxGroupId: customer.records.find((c) => c.id === customerId)?.taxGroupId,
     itemTaxGroupId: (id) => catalogById.get(id)?.taxGroupId,
     lines: rows,
   });

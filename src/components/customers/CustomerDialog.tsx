@@ -95,23 +95,23 @@ const CustomerDialog = ({
     setErrors({});
     if (customer) {
       // Editing existing customer
-      setCustomerType(customer.customer_type);
-      setFullName(customer.full_name);
-      setCompanyName(customer.company_name || "");
-      setTaxId(customer.tax_id || "");
-      setTaxOffice(customer.tax_office || "");
+      setCustomerType(customer.customerType);
+      setFullName(customer.fullName);
+      setCompanyName(customer.companyName || "");
+      setTaxId(customer.taxId || "");
+      setTaxOffice(customer.taxOffice || "");
       setEmail(customer.email || "");
       setPhone(customer.phone || "");
       setAddress(customer.address || "");
       setCity(customer.city || "");
-      setPostalCode(customer.postal_code || "");
-      setCountry(customer.country);
-      setPreferredContact(customer.preferred_contact_method);
-      setMarketingConsent(customer.marketing_consent);
+      setPostalCode(customer.postalCode || "");
+      setCountry(customer.country || businessCountryAlpha3());
+      setPreferredContact(customer.preferredContactMethod);
+      setMarketingConsent(customer.marketingConsent);
       setNotes(customer.notes || "");
-      setPriceListId(customer.price_list_id || "");
-      setCreditLimit(customer.credit_limit == null ? "" : String(customer.credit_limit));
-      setTaxGroupId(customer.tax_group_id || "");
+      setPriceListId(customer.priceListId || "");
+      setCreditLimit(customer.creditLimit == null ? "" : String(customer.creditLimit));
+      setTaxGroupId(customer.taxGroupId || "");
     } else {
       // Adding new customer - reset form
       setCustomerType("individual");
@@ -149,20 +149,20 @@ const CustomerDialog = ({
     }
 
     const validation = validateInput(customerSchema, {
-      customer_type: customerType,
-      full_name: sanitizeText(fullName, 200),
-      company_name: sanitizeText(companyName, 200) || undefined,
+      customerType: customerType,
+      fullName: sanitizeText(fullName, 200),
+      companyName: sanitizeText(companyName, 200) || undefined,
       // Saved as typed: the tax-ID check only warns (TaxIdFields).
-      tax_id: taxId.trim() || undefined,
-      tax_office: sanitizeText(taxOffice, 100) || undefined,
+      taxId: taxId.trim() || undefined,
+      taxOffice: sanitizeText(taxOffice, 100) || undefined,
       email: sanitizeEmail(email, 255) || undefined,
       phone: sanitizeText(phone, 30) || undefined,
       address: sanitizeText(address, 255) || undefined,
       city: sanitizeText(city, 100) || undefined,
-      postal_code: sanitizeText(postalCode, 20) || undefined,
+      postalCode: sanitizeText(postalCode, 20) || undefined,
       country: sanitizeText(country, 100),
-      preferred_contact_method: preferredContact,
-      marketing_consent: marketingConsent,
+      preferredContactMethod: preferredContact,
+      marketingConsent: marketingConsent,
       notes: sanitizeText(notes, NOTES_MAX) || undefined,
     });
 
@@ -179,23 +179,23 @@ const CustomerDialog = ({
 
     try {
       const customerData = {
-        customer_type: validation.data.customer_type,
-        full_name: validation.data.full_name,
-        company_name: validation.data.company_name || null,
-        tax_id: validation.data.tax_id || null,
-        tax_office: validation.data.tax_office || null,
+        customerType: validation.data.customerType,
+        fullName: validation.data.fullName,
+        companyName: validation.data.companyName || null,
+        taxId: validation.data.taxId || null,
+        taxOffice: validation.data.taxOffice || null,
         email: validation.data.email || null,
         phone: validation.data.phone || null,
         address: validation.data.address || null,
         city: validation.data.city || null,
-        postal_code: validation.data.postal_code || null,
+        postalCode: validation.data.postalCode || null,
         country: validation.data.country,
-        preferred_contact_method: validation.data.preferred_contact_method,
-        marketing_consent: validation.data.marketing_consent,
+        preferredContactMethod: validation.data.preferredContactMethod,
+        marketingConsent: validation.data.marketingConsent,
         notes: validation.data.notes || null,
-        price_list_id: priceListId || null,
-        credit_limit: creditLimit.trim() === "" ? null : Number(creditLimit),
-        tax_group_id: taxGroupId || null,
+        priceListId: priceListId || null,
+        creditLimit: creditLimit.trim() === "" ? null : Number(creditLimit),
+        taxGroupId: taxGroupId || null,
       };
 
       let savedCustomer: Customer | undefined;

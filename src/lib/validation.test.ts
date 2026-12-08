@@ -35,8 +35,8 @@ describe("validation messages", () => {
   it("show in the interface language", () => {
     setLanguage("de");
     const issues = validationIssues(customerSchema, {
-      customer_type: "individual",
-      full_name: "Anna Konstantinou",
+      customerType: "individual",
+      fullName: "Anna Konstantinou",
       email: "not-an-email",
       country: "GRC",
     });
@@ -106,12 +106,12 @@ describe("supplierSchema", () => {
 describe("customerSchema", () => {
   it("stores customer phones as E.164 using the selected country", () => {
     const parsed = customerSchema.parse({
-      customer_type: "individual",
-      full_name: "Alice Doe",
+      customerType: "individual",
+      fullName: "Alice Doe",
       phone: "6971234567",
       country: "Ελλάδα",
-      preferred_contact_method: "phone",
-      marketing_consent: true,
+      preferredContactMethod: "phone",
+      marketingConsent: true,
     });
 
     expect(parsed.country).toBe("GRC");

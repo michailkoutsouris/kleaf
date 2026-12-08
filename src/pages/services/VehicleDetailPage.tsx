@@ -15,7 +15,6 @@ import { businessDate, businessToday, formatNumber, formatTimeAgo } from "@/lib/
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
-import { customerLabel } from "@/components/customers/customer-ui";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,
@@ -47,6 +46,7 @@ import { api } from "@/lib/rpc-api";
 import { ZeroState } from "@/components/ui/state";
 import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
+import { customerDisplayName } from "@/shared/customer-name";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -204,7 +204,7 @@ const VehicleDetailPage = () => {
                       label: t("Customer"),
                       value: (
                         <Link to={`/operations/customers/customer/${owner.id}`} className={RECORD_LINK_CLASS}>
-                          {customerLabel(owner)}
+                          {customerDisplayName(owner)}
                         </Link>
                       ),
                     },

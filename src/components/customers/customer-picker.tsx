@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import type { Customer } from "@/lib/storage";
 import { useCustomers } from "@/components/customers/customer-data";
-import { customerLabel, customerSubLabel } from "@/components/customers/customer-ui";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 interface CustomerPickerArgs {
   value: string;
@@ -24,9 +24,9 @@ export function useCustomerPicker({ value, onChange, records }: CustomerPickerAr
     () =>
       all.map((customer) => ({
         value: customer.id,
-        label: customerLabel(customer),
-        description: [customerSubLabel(customer), customer.phone, customer.email].filter(Boolean).join(" · "),
-        keywords: [customer.full_name, customer.company_name, customer.phone, customer.email, customer.tax_id].filter((entry): entry is string => Boolean(entry)),
+        label: customerDisplayName(customer),
+        description: [customerOtherName(customer), customer.phone, customer.email].filter(Boolean).join(" · "),
+        keywords: [customer.fullName, customer.companyName, customer.phone, customer.email, customer.taxId].filter((entry): entry is string => Boolean(entry)),
       })),
     [all],
   );

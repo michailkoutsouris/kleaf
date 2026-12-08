@@ -118,6 +118,7 @@ const lead: LeadRecord = {
 };
 
 const customerRow = {
+  id: "CUS-1",
   publicId: "CUS-1",
   customerType: "business" as const,
   fullName: "Nikos Contact",

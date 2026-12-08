@@ -477,7 +477,7 @@ const SalesService = () => {
           documentKind={(() => {
             // The customer's type pre-selects invoice or receipt; the owner can switch it.
             const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);
-            return saleDocumentKind(customer ? { customerType: customer.customer_type, companyName: customer.company_name } : null);
+            return saleDocumentKind(customer ? { customerType: customer.customerType, companyName: customer.companyName } : null);
           })()}
           sourceDetails={
             invoiceDialog.sale

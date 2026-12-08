@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, useId } from "react";
 
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
-import { customerLabel } from "@/components/customers/customer-ui";
 import { useStaffPicker } from "@/components/personnel/staff-picker";
 import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
@@ -32,6 +31,7 @@ import { appointmentConfirmation } from "@/lib/appointment-confirmation";
 import type { LocationRecord } from "@/lib/locations-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { customerDisplayName } from "@/shared/customer-name";
 
 type Props = {
   open: boolean;
@@ -197,7 +197,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
           location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
           business: businessProfile?.companyName ?? undefined,
           // The stored customer name is the customer's label (a business's company); the letter greets the person.
-          addressee: customer.records.find((record) => record.id === appointment.customerId)?.full_name,
+          addressee: customer.records.find((record) => record.id === appointment.customerId)?.fullName,
         })
       : null;
 
@@ -221,7 +221,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     const validation = validateInput(serviceAppointmentSchema, {
       vehicleId: vehicleId || null,
       customerId: customerId || null,
-      customerName: customerId ? (selectedCustomer ? customerLabel(selectedCustomer) : appointment?.customerName) : undefined,
+      customerName: customerId ? (selectedCustomer ? customerDisplayName(selectedCustomer) : appointment?.customerName) : undefined,
       customerPhone: customerId ? selectedCustomer?.phone ?? appointment?.customerPhone : undefined,
       customerEmail: customerId ? selectedCustomer?.email ?? appointment?.customerEmail : undefined,
       personnelId: personnelId || null,

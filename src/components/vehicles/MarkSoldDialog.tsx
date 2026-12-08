@@ -116,7 +116,7 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
               value={taxGroupId}
               onChange={setTaxGroupId}
               inheritLabel={`${t("Automatic")}: ${groupLabel(
-                customer.records.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                customer.records.find((c) => c.id === customerId)?.taxGroupId || taxSettings.defaultTaxGroup || null,
               )}`}
             />
           </Field>

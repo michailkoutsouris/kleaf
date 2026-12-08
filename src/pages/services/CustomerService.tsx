@@ -60,18 +60,18 @@ const CustomerService = () => {
   const metrics = useMemo<CustomerServiceMetrics>(() => {
     const currentMonthPrefix = businessToday().slice(0, 7);
     const totalPurchaseValue = customers.reduce((sum, customer) => {
-      return sum + Number(customer.average_purchase_value ?? 0);
+      return sum + Number(customer.averagePurchaseValue ?? 0);
     }, 0);
-    const since = (customer: Customer) => customer.customer_since;
+    const since = (customer: Customer) => customer.customerSince;
     return {
       customerLevel: cumulativeSeries(customers, since),
       newPerDay: monthToDate(dailySeries(customers, since)),
       totalCustomers: customers.length,
       newThisMonth: customers.filter((customer) =>
-        businessDate(customer.customer_since ?? "").startsWith(currentMonthPrefix),
+        businessDate(customer.customerSince ?? "").startsWith(currentMonthPrefix),
       ).length,
       vipCustomers: customers.filter(
-        (customer) => customer.customer_segment === "vip",
+        (customer) => customer.customerSegment === "vip",
       ).length,
       avgPurchaseValue:
         customers.length > 0 ? totalPurchaseValue / customers.length : 0,

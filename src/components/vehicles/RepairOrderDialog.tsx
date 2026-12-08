@@ -319,7 +319,7 @@ const RepairOrderDialog = ({
   // Each line through the tax engine as the local service saves it: its group
   // is the line's, else the customer's, else the catalog item's, else the
   // business default; its price follows the business default basis.
-  const customerTaxGroup = allCustomers.find((c) => c.id === customerId)?.tax_group_id;
+  const customerTaxGroup = allCustomers.find((c) => c.id === customerId)?.taxGroupId;
   const productTaxGroup = (line: LineFormShape) =>
     line.lineType === "labor"
       ? allProducts.find((ps) => ps.publicId === line.productServiceId)?.taxGroupId

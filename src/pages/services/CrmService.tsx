@@ -565,8 +565,8 @@ export default function CrmService() {
             customerId,
             ...(customer
               ? {
-                  contactName: customer.full_name,
-                  companyName: customer.company_name ?? "",
+                  contactName: customer.fullName,
+                  companyName: customer.companyName ?? "",
                   phone: customer.phone ?? "",
                   email: customer.email ?? "",
                 }

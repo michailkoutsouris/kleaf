@@ -33,8 +33,9 @@ import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { normalizeSalePaymentMethod, SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
-import { CUSTOMER_TYPE, customerLabel, saleBuyerNames } from "@/components/customers/customer-ui";
+import { CUSTOMER_TYPE, saleBuyerNames } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { customerDisplayName } from "@/shared/customer-name";
 
 const formatSaleDate = (date: string | undefined | null): string => {
   let formattedDate = "-";
@@ -63,7 +64,7 @@ interface CustomerSalesReportProps {
 }
 
 const customerTypeOf = (customer: Customer | undefined) =>
-  customer ? (customer.customer_type === "business" ? "business" : "individual") : "";
+  customer ? (customer.customerType === "business" ? "business" : "individual") : "";
 
 const CustomerSalesReport = ({
   customers,
@@ -179,7 +180,7 @@ const CustomerSalesReport = ({
             { value: "", label: t("Unknown customer") },
             ...customers.map((customer) => ({
               value: customer.id.toString(),
-              label: customerLabel(customer),
+              label: customerDisplayName(customer),
             })),
           ],
         },

@@ -10,8 +10,6 @@ import {
   formatCustomerDate,
   CUSTOMER_SEGMENT,
   CUSTOMER_TYPE,
-  customerLabel,
-  customerSubLabel,
 } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -35,6 +33,7 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 interface CustomersTableProps {
   customers: Customer[];
@@ -56,7 +55,7 @@ const CustomersTable = ({
   const remove = useRowDelete<Customer>(
     customers,
     (customer, { cascade }) => deleteCustomer(customer.id, cascade),
-    { rowId: (customer) => customer.id, name: customerLabel, entityType: "customer" },
+    { rowId: (customer) => customer.id, name: customerDisplayName, entityType: "customer" },
   );
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
@@ -64,20 +63,20 @@ const CustomersTable = ({
     const defs: ColumnDef<Customer>[] = [
       {
         id: "customer",
-        accessorFn: customerLabel,
+        accessorFn: customerDisplayName,
         cell: ({ row }) => {
           const customer = row.original;
           // A business is listed under its company, a private customer under their name; the other name follows.
-          const other = customerSubLabel(customer);
+          const other = customerOtherName(customer);
           return (
             <div className="flex min-w-0 items-center gap-2.5">
               <RecordAvatar
-                src={customer.avatar_url}
-                name={customerLabel(customer)}
-                icon={customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null}
+                src={customer.avatarUrl}
+                name={customerDisplayName(customer)}
+                icon={customer.customerType === "business" ? CUSTOMER_TYPE.icon("business") : null}
               />
               <DataTableTextStack>
-                <DataTablePrimaryText>{customerLabel(customer)}</DataTablePrimaryText>
+                <DataTablePrimaryText>{customerDisplayName(customer)}</DataTablePrimaryText>
                 {other ? <DataTableSecondaryText>{other}</DataTableSecondaryText> : null}
               </DataTableTextStack>
             </div>
@@ -87,7 +86,7 @@ const CustomersTable = ({
         filterFn: (row, _columnId, value) => {
           const customer = row.original;
           return (
-            matchesSearch(value, [customer.full_name, customer.company_name, customer.email, customer.phone, customer.tax_id]) ||
+            matchesSearch(value, [customer.fullName, customer.companyName, customer.email, customer.phone, customer.taxId]) ||
             matchesPhone(value, customer.phone)
           );
         },
@@ -96,13 +95,13 @@ const CustomersTable = ({
       },
       {
         id: "type",
-        accessorFn: (customer) => customer.customer_type,
+        accessorFn: (customer) => customer.customerType,
         cell: ({ row }) => {
-          const TypeIcon = CUSTOMER_TYPE.icon(row.original.customer_type) ?? CUSTOMER_TYPE.icon("individual")!;
+          const TypeIcon = CUSTOMER_TYPE.icon(row.original.customerType) ?? CUSTOMER_TYPE.icon("individual")!;
           return (
             <div className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
               <TypeIcon className="h-3.5 w-3.5" />
-              {CUSTOMER_TYPE.label(row.original.customer_type)}
+              {CUSTOMER_TYPE.label(row.original.customerType)}
             </div>
           );
         },
@@ -134,27 +133,27 @@ const CustomersTable = ({
       },
       {
         id: "lastPurchase",
-        accessorFn: (customer) => customer.last_purchase_date ?? "",
+        accessorFn: (customer) => customer.lastPurchaseDate ?? "",
         cell: ({ row }) => (
           <DataTableDateText>
-            {formatCustomerDate(row.original.last_purchase_date)}
+            {formatCustomerDate(row.original.lastPurchaseDate)}
           </DataTableDateText>
         ),
         meta: { label: t("Last Purchase") },
       },
       {
         id: "totalPurchases",
-        accessorFn: (customer) => customer.total_purchases || 0,
+        accessorFn: (customer) => customer.totalPurchases || 0,
         cell: ({ row }) => (
-          <DataTableAmountText>{formatAmount(row.original.total_purchases)}</DataTableAmountText>
+          <DataTableAmountText>{formatAmount(row.original.totalPurchases)}</DataTableAmountText>
         ),
         meta: { label: t("Total Purchases"), align: "right" },
       },
       {
         id: "segment",
-        accessorFn: (customer) => customer.customer_segment,
+        accessorFn: (customer) => customer.customerSegment,
         cell: ({ row }) => (
-          <CustomerSegmentBadge segment={row.original.customer_segment} />
+          <CustomerSegmentBadge segment={row.original.customerSegment} />
         ),
         filterFn: arrIncludesExact,
         meta: {

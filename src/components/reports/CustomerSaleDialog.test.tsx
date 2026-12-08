@@ -84,11 +84,12 @@ vi.mock("@/lib/storage", async () => {
 });
 
 /** The customers the picker lists. */
-const setCustomers = (list: Array<{ id: string; full_name: string; tax_group_id?: string }>) => {
+const setCustomers = (list: Array<{ id: string; fullName: string; taxGroupId?: string }>) => {
   customerRows.list = list.map((customer) => ({
+    id: customer.id,
     publicId: customer.id,
-    fullName: customer.full_name,
-    taxGroupId: customer.tax_group_id,
+    fullName: customer.fullName,
+    taxGroupId: customer.taxGroupId,
     createdAt: 0,
   }));
 };
@@ -167,7 +168,7 @@ describe("CustomerSaleDialog editing", () => {
   // The lists arrive after the dialog has the sale: inside a <form>, Radix's
   // native mirror of a Select resets a value whose option is not there yet.
   it("shows the saved customer and item once their lists have loaded", async () => {
-    setCustomers([{ id: "CUS-AAAA1111", full_name: "Maria Buyer" }]);
+    setCustomers([{ id: "CUS-AAAA1111", fullName: "Maria Buyer" }]);
     getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(
       <CustomerSaleDialog
@@ -316,7 +317,7 @@ describe("CustomerSaleDialog taxes", () => {
 
   it("takes the customer's tax group over the item's", async () => {
     const user = userEvent.setup();
-    setCustomers([{ id: "CUS-EXPORT01", full_name: "Exporter", tax_group_id: "exempt" }]);
+    setCustomers([{ id: "CUS-EXPORT01", fullName: "Exporter", taxGroupId: "exempt" }]);
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");
@@ -330,7 +331,7 @@ describe("CustomerSaleDialog taxes", () => {
 
   it("adds the tax to a price from a tax-excluded list, as the price oracle says", async () => {
     const user = userEvent.setup();
-    setCustomers([{ id: "CUS-TRADE001", full_name: "Trade buyer" }]);
+    setCustomers([{ id: "CUS-TRADE001", fullName: "Trade buyer" }]);
     getCatalogItems.mockResolvedValue([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");

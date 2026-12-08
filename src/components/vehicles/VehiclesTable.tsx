@@ -31,7 +31,7 @@ import {
 } from "./vehicle-ui";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/lib/storage";
-import { customerLabel } from "@/components/customers/customer-ui";
+import { customerDisplayName } from "@/shared/customer-name";
 
 interface VehiclesTableProps {
   vehicles: VehicleRecord[];
@@ -145,14 +145,14 @@ const VehiclesTable = ({
         id: "customer",
         accessorFn: (row) => {
           const customer = row.customerId ? customerByPublicId.get(row.customerId) : undefined;
-          return customer ? customerLabel(customer) : "";
+          return customer ? customerDisplayName(customer) : "";
         },
         cell: ({ row }) => {
           const customer = row.original.customerId
             ? customerByPublicId.get(row.original.customerId)
             : undefined;
           return customer ? (
-            customerLabel(customer)
+            customerDisplayName(customer)
           ) : (
             <DataTablePlaceholder />
           );

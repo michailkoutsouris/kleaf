@@ -26,6 +26,22 @@ describe("customer saves", () => {
     expect(db.all("SELECT status FROM mutation_receipts")).toEqual([{ status: "completed" }]);
   });
 
+  it("return the row the window reads: the publicId as id, the day it was added as customer since", async () => {
+    const { service } = await freshBusinessFile();
+    const saved = await upsert(service, { fullName: "Anna Konstantinou", clientMutationId: "cmid-1" });
+
+    expect(saved).toMatchObject({
+      id: saved.publicId,
+      customerType: "individual",
+      customerSince: new Date(saved.createdAt).toISOString(),
+      totalPurchases: 0,
+      customerSegment: "new",
+      preferredContactMethod: "email",
+      isActive: true,
+    });
+    expect(await service.dispatch("customers.listCustomers", {}, "desktop")).toEqual([saved]);
+  });
+
   it("refuse a save carrying a stale version with the conflict error the UI handles", async () => {
     const { service, path } = await freshBusinessFile();
     const created = await upsert(service, { fullName: "Giorgos Pappas" });

@@ -19,7 +19,6 @@ import { catalogHandlers } from "./catalog";
 import { customerHandlers } from "./customers";
 import { inventoryHandlers } from "./inventory";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import { mapCustomer } from "./customers";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
@@ -296,7 +295,7 @@ const getVehiclesPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   ]);
   return {
     vehicles: vehicleRows, repairOrders, appointments, listings, rentals,
-    customers: customerRows.map(mapCustomer),
+    customers: customerRows,
     // The repair order dialog keys catalog items by publicId.
     productsServices: productsServices.map((item) => ({ ...item, publicId: item.id })),
     inventoryItems,

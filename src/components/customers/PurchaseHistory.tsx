@@ -1,5 +1,4 @@
 import { useCustomerSales } from "@/components/customers/customer-data";
-import { customerLabel } from "@/components/customers/customer-ui";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import type { Customer } from "@/lib/storage";
@@ -20,11 +19,12 @@ import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate as formatLocaleDate, formatMoney } from "@/lib/formats";
 import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
+import { customerDisplayName } from "@/shared/customer-name";
 
 /** A customer's sales in a dialog, opened from the Customers table and the customer's page. */
 export default function PurchaseHistoryDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
   return (
-    <FormDialogShell showsMoney open={customer !== null} onClose={onClose} size="3xl" title={t("Purchase History")} description={customer ? customerLabel(customer) : undefined}>
+    <FormDialogShell showsMoney open={customer !== null} onClose={onClose} size="3xl" title={t("Purchase History")} description={customer ? customerDisplayName(customer) : undefined}>
       {customer ? <PurchaseHistory customerId={customer.id} /> : null}
       <FormDialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>

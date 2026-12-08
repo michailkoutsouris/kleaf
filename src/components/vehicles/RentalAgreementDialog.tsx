@@ -323,7 +323,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 value={taxGroupId}
                 onChange={setTaxGroupId}
                 inheritLabel={`${t("Automatic")}: ${groupLabel(
-                  allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+                  allCustomers.find((c) => c.id === customerId)?.taxGroupId || taxSettings.defaultTaxGroup || null,
                 )}`}
               />
             </Field>

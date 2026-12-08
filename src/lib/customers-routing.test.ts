@@ -27,7 +27,9 @@ vi.mock("@/lib/query-client", () => ({
   removeRpcPageRow: () => {},
 }));
 
+// The server row as customer reads and saves return it: the publicId is its id.
 const SERVER_ROW = {
+  id: "CUS-1",
   publicId: "CUS-1",
   fullName: "Maria Papadopoulou",
   createdAt: 1,
@@ -48,16 +50,16 @@ describe("customers server-authoritative routing", () => {
     rpcMutationMock.mockResolvedValue(SERVER_ROW);
     const { saveCustomer } = await import("./storage");
 
-    const saved = await saveCustomer({ full_name: "Maria Papadopoulou" });
+    const saved = await saveCustomer({ fullName: "Maria Papadopoulou" });
     const [ref, args] = rpcMutationMock.mock.calls[0];
     expect(ref).toBe("customers.upsertCustomer");
     expect(String(args.id)).toMatch(/^CUS-/);
     expect(args.clientMutationId).toBe("cmid-test");
     expect(saved.id).toBe("CUS-1");
-    // Write-through primes the list cache with the RAW server row (publicId).
+    // Write-through primes the list cache with the server row.
     expect(upsertRpcListRowMock).toHaveBeenCalledWith(
       "customers.listCustomers",
-      expect.objectContaining({ publicId: "CUS-1" }),
+      expect.objectContaining({ id: "CUS-1" }),
     );
     expect(invalidateRpcMock).toHaveBeenCalledWith(
       expect.arrayContaining(["customers.listCustomers"]),
@@ -83,7 +85,7 @@ describe("customers server-authoritative routing", () => {
     rpcMutationMock.mockResolvedValue(SERVER_ROW);
     const { updateCustomer } = await import("./storage");
 
-    await updateCustomer("CUS-1", { price_list_id: null, credit_limit: null });
+    await updateCustomer("CUS-1", { priceListId: null, creditLimit: null });
     const [, args] = rpcMutationMock.mock.calls[0];
     expect(args.priceListId).toBeUndefined();
     expect(args.creditLimit).toBeUndefined();
@@ -95,8 +97,8 @@ describe("customers server-authoritative routing", () => {
     const { updateCustomer } = await import("./storage");
 
     await updateCustomer("CUS-1", { notes: "Exports only" });
-    await updateCustomer("CUS-1", { tax_group_id: "vat-13" });
-    await updateCustomer("CUS-1", { tax_group_id: null });
+    await updateCustomer("CUS-1", { taxGroupId: "vat-13" });
+    await updateCustomer("CUS-1", { taxGroupId: null });
 
     const sent = rpcMutationMock.mock.calls.map(([, args]) => args.taxGroupId);
     expect(sent).toEqual(["exempt-intra-eu", "vat-13", undefined]);

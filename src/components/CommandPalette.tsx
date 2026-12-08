@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, HouseIcon, BuildingApartmentIcon, CalendarIcon, CashRegisterIcon, CarIcon, FileTextIcon, GearIcon, UsersIcon, UserIcon, InvoiceIcon, TrendUpIcon, BuildingsIcon, ShoppingCartIcon, PackageIcon, PlusIcon, TagIcon, MapPinIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 import { useNavigate } from "react-router-dom";
 import { useCustomers } from "@/components/customers/customer-data";
-import { customerLabel, customerSubLabel } from "@/components/customers/customer-ui";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type {
@@ -24,6 +23,7 @@ import type {
   StoreCatalogItem,
 } from "@/lib/storage";
 import type { VehicleRecord } from "@/lib/vehicles-storage";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 interface CommandAction {
   id: string;
@@ -416,15 +416,15 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 
     (customerRows ?? [])
       .filter((row) =>
-        matches(row.full_name, row.company_name, row.id, row.phone, row.email),
+        matches(row.fullName, row.companyName, row.id, row.phone, row.email),
       )
       .slice(0, ENTITY_RESULT_LIMIT)
       .forEach((row) => {
         results.push({
           id: `entity-customer-${row.id}`,
-          title: customerLabel(row) || row.id,
+          title: customerDisplayName(row) || row.id,
           description:
-            [customerSubLabel(row), row.phone, row.email].filter(Boolean).join(" · ") || row.id,
+            [customerOtherName(row), row.phone, row.email].filter(Boolean).join(" · ") || row.id,
           icon: UserIcon,
           category: t("Customers"),
           keywords: [],

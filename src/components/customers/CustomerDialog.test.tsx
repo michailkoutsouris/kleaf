@@ -62,20 +62,20 @@ describe("CustomerDialog local-first submit", () => {
     updateCustomerMock.mockResolvedValue(undefined);
     const customer = {
       id: "CUS-PHONE1",
-      customer_type: "individual" as const,
-      full_name: "Has A Phone",
+      customerType: "individual" as const,
+      fullName: "Has A Phone",
       phone: "+306900005281",
       country: "GRC",
-      customer_since: "2026-01-01T00:00:00.000Z",
-      total_purchases: 0,
-      total_visits: 0,
-      average_purchase_value: 0,
-      customer_segment: "new" as const,
-      preferred_contact_method: "email" as const,
-      marketing_consent: false,
-      is_active: true,
-      created_at: "2026-01-01T00:00:00.000Z",
-      updated_at: "2026-01-01T00:00:00.000Z",
+      customerSince: "2026-01-01T00:00:00.000Z",
+      totalPurchases: 0,
+      totalVisits: 0,
+      averagePurchaseValue: 0,
+      customerSegment: "new" as const,
+      preferredContactMethod: "email" as const,
+      marketingConsent: false,
+      isActive: true,
+      createdAt: Date.parse("2026-01-01T00:00:00.000Z"),
+      updatedAt: Date.parse("2026-01-01T00:00:00.000Z"),
       version: 1,
     };
 
@@ -109,7 +109,7 @@ describe("CustomerDialog local-first submit", () => {
     expect(name).not.toHaveAttribute("aria-invalid");
     await user.clear(screen.getByLabelText("Email"));
     await user.click(screen.getByRole("button", { name: /add customer/i }));
-    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ full_name: "Maria Example" })));
+    await waitFor(() => expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ fullName: "Maria Example" })));
   });
 
   it("closes after the local save promise resolves", async () => {
@@ -135,7 +135,7 @@ describe("CustomerDialog local-first submit", () => {
 
     expect(saveCustomerMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        full_name: "Instant Customer",
+        fullName: "Instant Customer",
       }),
     );
     // While it saves, the button names the pending action and takes no second click.
@@ -146,7 +146,7 @@ describe("CustomerDialog local-first submit", () => {
 
     resolveLocalCommit({
       id: "CUS-INSTANT1",
-      full_name: "Instant Customer",
+      fullName: "Instant Customer",
     });
 
     await waitFor(() => {
@@ -156,7 +156,7 @@ describe("CustomerDialog local-first submit", () => {
 
   it("marks a customer tax-exempt by giving them an exempt tax group, else leaves each item's group", async () => {
     const user = userEvent.setup();
-    saveCustomerMock.mockResolvedValue({ id: "CUS-EXPORT1", full_name: "Exporter" });
+    saveCustomerMock.mockResolvedValue({ id: "CUS-EXPORT1", fullName: "Exporter" });
     render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/full name/i), "Exporter");
@@ -167,7 +167,7 @@ describe("CustomerDialog local-first submit", () => {
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
     await waitFor(() =>
-      expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ tax_group_id: "exempt-intra-eu" })),
+      expect(saveCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ taxGroupId: "exempt-intra-eu" })),
     );
   });
 
@@ -182,19 +182,19 @@ describe("CustomerDialog local-first submit", () => {
         onSaved={vi.fn()}
         customer={{
           id: "CUS-EDIT1",
-          customer_type: "individual",
-          full_name: "Opened At Version Two",
+          customerType: "individual",
+          fullName: "Opened At Version Two",
           country: "GRC",
-          customer_since: "2026-01-01T00:00:00.000Z",
-          total_purchases: 0,
-          total_visits: 0,
-          average_purchase_value: 0,
-          customer_segment: "new",
-          preferred_contact_method: "email",
-          marketing_consent: false,
-          is_active: true,
-          created_at: "2026-01-01T00:00:00.000Z",
-          updated_at: "2026-01-01T00:00:00.000Z",
+          customerSince: "2026-01-01T00:00:00.000Z",
+          totalPurchases: 0,
+          totalVisits: 0,
+          averagePurchaseValue: 0,
+          customerSegment: "new",
+          preferredContactMethod: "email",
+          marketingConsent: false,
+          isActive: true,
+          createdAt: Date.parse("2026-01-01T00:00:00.000Z"),
+          updatedAt: Date.parse("2026-01-01T00:00:00.000Z"),
           version: 2,
         }}
       />,
@@ -205,7 +205,7 @@ describe("CustomerDialog local-first submit", () => {
     await waitFor(() =>
       expect(updateCustomerMock).toHaveBeenCalledWith(
         "CUS-EDIT1",
-        expect.objectContaining({ full_name: "Opened At Version Two", version: 2 }),
+        expect.objectContaining({ fullName: "Opened At Version Two", version: 2 }),
       ),
     );
   });
@@ -230,7 +230,7 @@ describe("CustomerDialog local-first submit", () => {
       expect.objectContaining({
         address: "Odos Ermou 42, 2nd floor",
         city: "Athens",
-        postal_code: "105 63",
+        postalCode: "105 63",
         country: "GRC",
       }),
     );

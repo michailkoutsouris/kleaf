@@ -38,7 +38,6 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { customerHandlers } from "./customers";
-import { mapCustomer } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
 import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
@@ -657,7 +656,7 @@ const getReportsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   const totalRevenue = money(sales.reduce((sum, sale) => sum + sale.amount, 0));
   const totalTransactions = sales.length;
   return {
-    customers: customerRows.map(mapCustomer),
+    customers: customerRows,
     sales,
     metrics: {
       customersWithSales: new Set(sales.filter((s) => s.customerId != null).map((s) => s.customerId)).size,

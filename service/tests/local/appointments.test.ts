@@ -491,7 +491,7 @@ describe("the appointment flow on the internal schedule", () => {
 
     const page = await call(service, "pageData.getAppointmentsPageData");
     expect(page.metrics).toEqual({ upcomingThisWeek: 1 });
-    expect(page.customers).toEqual([expect.objectContaining({ id: customer.publicId, full_name: "Weekly Customer" })]);
+    expect(page.customers).toEqual([expect.objectContaining({ id: customer.publicId, fullName: "Weekly Customer" })]);
   });
 });
 

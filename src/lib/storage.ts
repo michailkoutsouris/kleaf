@@ -1323,36 +1323,39 @@ export const deleteBooking = async (id: string): Promise<void> => {
 
 // ============ CUSTOMERS ============
 
+/** A customer as the service returns it (customers.ts customerResponse). */
 export interface Customer {
   id: string;
-  customer_type: "individual" | "business";
-  full_name: string;
-  avatar_url?: string | null;
-  company_name?: string | null;
-  tax_id?: string | null;
-  tax_office?: string | null;
+  customerType: "individual" | "business";
+  fullName: string;
+  avatarUrl?: string | null;
+  companyName?: string | null;
+  taxId?: string | null;
+  taxOffice?: string | null;
   email?: string | null;
   phone?: string | null;
+  countryCode?: string | null;
   address?: string | null;
   city?: string | null;
-  postal_code?: string | null;
-  country: string;
-  customer_since: string;
-  last_purchase_date?: string | null;
-  total_purchases: number;
-  total_visits: number;
-  average_purchase_value: number;
-  customer_segment: "new" | "regular" | "vip" | "inactive";
-  preferred_contact_method: "email" | "phone" | "sms";
-  marketing_consent: boolean;
+  postalCode?: string | null;
+  /** ISO alpha-3; none on a customer made from a lead that named no country. */
+  country?: string | null;
+  customerSince: string;
+  lastPurchaseDate?: string | null;
+  totalPurchases: number;
+  totalVisits: number;
+  averagePurchaseValue: number;
+  customerSegment: "new" | "regular" | "vip" | "inactive";
+  preferredContactMethod: "email" | "phone" | "sms";
+  marketingConsent: boolean;
   notes?: string | null;
-  price_list_id?: string | null;
-  credit_limit?: number | null;
+  priceListId?: string | null;
+  creditLimit?: number | null;
   /** A tax group that overrides the items' groups on this customer's sales (an exempt one marks them exempt). */
-  tax_group_id?: string | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  taxGroupId?: string | null;
+  isActive: boolean;
+  createdAt: number;
+  updatedAt?: number | null;
   /** The server row's version: an edit sends it back so a stale save is refused. */
   version?: number;
 }
@@ -1368,168 +1371,36 @@ export interface CustomerStats {
   new_this_month: number;
 }
 
-export type CustomerRow = {
-  publicId: string;
-  customerType?: Customer["customer_type"];
-  fullName: string;
-  companyName?: string;
-  avatarUrl?: string | null;
-  taxId?: string;
-  taxOffice?: string;
-  email?: string;
-  phone?: string;
-  countryCode?: string;
-  address?: string;
-  city?: string;
-  postalCode?: string;
-  country?: string;
-  customerSince?: string;
-  lastPurchaseDate?: string;
-  totalPurchases?: number;
-  totalVisits?: number;
-  averagePurchaseValue?: number;
-  customerSegment?: Customer["customer_segment"];
-  preferredContactMethod?: Customer["preferred_contact_method"];
-  marketingConsent?: boolean;
-  notes?: string;
-  priceListId?: string | null;
-  creditLimit?: number | null;
-  taxGroupId?: string | null;
-  isActive?: boolean;
-  createdAt: number;
-  updatedAt?: number;
-  version?: number;
-};
-
-/** An ISO date, or "" for a missing or invalid timestamp ("not recorded", never "today"). */
-const isoOrEmpty = (value: unknown): string => {
-  const date = new Date(value as string | number);
-  return value == null || Number.isNaN(date.getTime()) ? "" : date.toISOString();
-};
-
-export const mapCustomer = (row: CustomerRow): Customer => ({
-  id: row.publicId,
-  customer_type: row.customerType ?? "individual",
-  // `full_name` is typed non-null, but the DB column can be null (e.g. a
-  // business customer with only a company name) — coalesce so consumers that
-  // call .split/.trim/.localeCompare never crash on undefined.
-  full_name: row.fullName ?? row.companyName ?? "",
-  avatar_url: row.avatarUrl ?? null,
-  company_name: row.companyName ?? null,
-  tax_id: row.taxId ?? null,
-  tax_office: row.taxOffice ?? null,
-  email: row.email ?? null,
-  phone:
-    toCompatiblePhone(row.phone, {
-      country: row.country,
-      countryCode: row.countryCode,
-    }) ?? null,
-  address: row.address ?? null,
-  city: row.city ?? null,
-  postal_code: row.postalCode ?? null,
-  country: toCanonicalCountry(row.country) || businessCountryAlpha3(),
-  customer_since: row.customerSince ?? isoOrEmpty(row.createdAt),
-  last_purchase_date: row.lastPurchaseDate ?? null,
-  total_purchases: Number(row.totalPurchases ?? 0),
-  total_visits: Number(row.totalVisits ?? 0),
-  average_purchase_value: Number(row.averagePurchaseValue ?? 0),
-  customer_segment: row.customerSegment ?? "new",
-  preferred_contact_method: row.preferredContactMethod ?? "email",
-  marketing_consent: Boolean(row.marketingConsent),
-  notes: row.notes ?? null,
-  price_list_id: row.priceListId ?? null,
-  credit_limit: row.creditLimit == null ? null : Number(row.creditLimit),
-  tax_group_id: row.taxGroupId ?? null,
-  is_active: row.isActive !== false,
-  created_at: isoOrEmpty(row.createdAt),
-  updated_at: isoOrEmpty(row.updatedAt ?? row.createdAt),
-  version: row.version,
-});
-
-function buildLocalCustomer(
-  customerData: Partial<Customer>,
-  id: string,
-  existing?: Customer | null,
-): Customer {
-  const now = new Date().toISOString();
+/**
+ * The save arguments: the edit over the saved customer, so a partial edit
+ * never clears a field it leaves out. Only the price list, credit limit and
+ * tax group take null from the edit as "clear".
+ */
+function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Customer | null) {
+  const pick = <K extends keyof Customer>(key: K) => edit[key] ?? saved?.[key];
+  const clearable = <K extends "priceListId" | "creditLimit" | "taxGroupId">(key: K) =>
+    edit[key] !== undefined ? edit[key] : saved?.[key];
+  const country = toCanonicalCountry(pick("country")) || businessCountryAlpha3();
   return {
     id,
-    customer_type:
-      customerData.customer_type ?? existing?.customer_type ?? "individual",
-    full_name: customerData.full_name ?? existing?.full_name ?? "",
-    avatar_url: customerData.avatar_url ?? existing?.avatar_url ?? null,
-    company_name: customerData.company_name ?? existing?.company_name ?? null,
-    tax_id: customerData.tax_id ?? existing?.tax_id ?? null,
-    tax_office: customerData.tax_office ?? existing?.tax_office ?? null,
-    email: customerData.email ?? existing?.email ?? null,
-    phone:
-      toCompatiblePhone(customerData.phone ?? existing?.phone, {
-        country: customerData.country ?? existing?.country,
-      }) ?? null,
-    address: customerData.address ?? existing?.address ?? null,
-    city: customerData.city ?? existing?.city ?? null,
-    postal_code: customerData.postal_code ?? existing?.postal_code ?? null,
-    country:
-      toCanonicalCountry(customerData.country ?? existing?.country) || businessCountryAlpha3(),
-    customer_since:
-      customerData.customer_since ?? existing?.customer_since ?? now,
-    last_purchase_date:
-      customerData.last_purchase_date ?? existing?.last_purchase_date ?? null,
-    total_purchases: Number(
-      customerData.total_purchases ?? existing?.total_purchases ?? 0,
-    ),
-    total_visits: Number(customerData.total_visits ?? existing?.total_visits ?? 0),
-    average_purchase_value: Number(
-      customerData.average_purchase_value ??
-        existing?.average_purchase_value ??
-        0,
-    ),
-    customer_segment:
-      customerData.customer_segment ?? existing?.customer_segment ?? "new",
-    preferred_contact_method:
-      customerData.preferred_contact_method ??
-      existing?.preferred_contact_method ??
-      "email",
-    marketing_consent: Boolean(
-      customerData.marketing_consent ?? existing?.marketing_consent ?? false,
-    ),
-    notes: customerData.notes ?? existing?.notes ?? null,
-    // null clears these: only a field the edit leaves out keeps its saved value.
-    price_list_id: customerData.price_list_id !== undefined ? customerData.price_list_id : existing?.price_list_id ?? null,
-    credit_limit: customerData.credit_limit !== undefined ? customerData.credit_limit : existing?.credit_limit ?? null,
-    tax_group_id: customerData.tax_group_id !== undefined ? customerData.tax_group_id : existing?.tax_group_id ?? null,
-    is_active: customerData.is_active ?? existing?.is_active ?? true,
-    created_at: existing?.created_at ?? customerData.created_at ?? now,
-    updated_at: now,
-  };
-}
-
-
-function buildCustomerMutationArgs(customer: Customer) {
-  return {
-    id: customer.id,
-    customerType: customer.customer_type,
-    fullName: customer.full_name,
-    companyName: customer.company_name || undefined,
-    taxId: customer.tax_id || undefined,
-    taxOffice: customer.tax_office || undefined,
-    email: customer.email || undefined,
-    phone:
-      toOptionalCanonicalPhone(customer.phone, {
-        country: customer.country,
-      }) || undefined,
-    address: customer.address || undefined,
-    city: customer.city || undefined,
-    postalCode: customer.postal_code || undefined,
-    country:
-      toCanonicalCountry(customer.country) || businessCountryAlpha3(),
-    customerSegment: customer.customer_segment,
-    preferredContactMethod: customer.preferred_contact_method,
-    marketingConsent: customer.marketing_consent,
-    notes: customer.notes || undefined,
-    priceListId: customer.price_list_id || undefined,
-    creditLimit: customer.credit_limit ?? undefined,
-    taxGroupId: customer.tax_group_id || undefined,
+    customerType: pick("customerType") ?? "individual",
+    fullName: pick("fullName") ?? "",
+    companyName: pick("companyName") || undefined,
+    taxId: pick("taxId") || undefined,
+    taxOffice: pick("taxOffice") || undefined,
+    email: pick("email") || undefined,
+    phone: toOptionalCanonicalPhone(pick("phone"), { country }) || undefined,
+    address: pick("address") || undefined,
+    city: pick("city") || undefined,
+    postalCode: pick("postalCode") || undefined,
+    country,
+    customerSegment: pick("customerSegment") ?? "new",
+    preferredContactMethod: pick("preferredContactMethod") ?? "email",
+    marketingConsent: Boolean(pick("marketingConsent")),
+    notes: pick("notes") || undefined,
+    priceListId: clearable("priceListId") || undefined,
+    creditLimit: clearable("creditLimit") ?? undefined,
+    taxGroupId: clearable("taxGroupId") || undefined,
   };
 }
 
@@ -1542,43 +1413,19 @@ const CUSTOMER_RPC_QUERIES = [
   "pageData.getVehiclesPageData",
 ] as const;
 
-export const getCustomers = async (): Promise<Customer[]> => {
-  const data = await rpcQuery<CustomerRow[]>(
-    rpcApi.customers.listCustomers,
-  );
-  return data.map(mapCustomer);
-};
+export const getCustomers = (): Promise<Customer[]> => rpcQuery<Customer[]>(rpcApi.customers.listCustomers);
 
-const getCustomerById = async (id: string): Promise<Customer | null> => {
-  const customer = await rpcQuery<CustomerRow | null>(
-    rpcApi.customers.getCustomer,
-    { id },
-  );
-  return customer ? mapCustomer(customer) : null;
-};
+const getCustomerById = (id: string): Promise<Customer | null> =>
+  rpcQuery<Customer | null>(rpcApi.customers.getCustomer, { id });
 
-const getCustomerStats = async (): Promise<CustomerStats | null> =>
-  rpcQuery<CustomerStats>(rpcApi.customers.getCustomerStats);
-
-export const saveCustomer = async (
-  customerData: Partial<Customer>,
-): Promise<Customer> => {
-  const customer = buildLocalCustomer(
-    customerData,
-    customerData.id ?? createClientPublicId("CUS"),
-  );
-  const result = await rpcMutation<CustomerRow>(
-    rpcApi.customers.upsertCustomer,
-    {
-      ...buildCustomerMutationArgs(customer),
-      clientMutationId: createClientMutationId(),
-    },
-  );
-  // Write-through: the list query caches RAW server rows (CustomerService maps
-  // via mapCustomer at read time), so prime with the raw `result`.
+export const saveCustomer = async (customerData: Partial<Customer>): Promise<Customer> => {
+  const result = await rpcMutation<Customer>(rpcApi.customers.upsertCustomer, {
+    ...customerMutationArgs(customerData, customerData.id ?? createClientPublicId("CUS")),
+    clientMutationId: createClientMutationId(),
+  });
   upsertRpcListRow("customers.listCustomers", result);
   invalidateRpc(CUSTOMER_RPC_QUERIES);
-  return mapCustomer(result);
+  return result;
 };
 
 export const updateCustomer = async (
@@ -1588,20 +1435,16 @@ export const updateCustomer = async (
   // Merge over the current server row so a partial patch never clears
   // unspecified fields.
   const existing = await getCustomerById(id);
-  const customer = buildLocalCustomer(customerData, id, existing ?? undefined);
-  const result = await rpcMutation<CustomerRow>(
-    rpcApi.customers.upsertCustomer,
-    {
-      ...buildCustomerMutationArgs(customer),
-      // The version the edit started from, not the server's current one:
-      // a newer save from another window must refuse this one.
-      ...(customerData.version != null ? { expectedVersion: customerData.version } : {}),
-      clientMutationId: createClientMutationId(),
-    },
-  );
+  const result = await rpcMutation<Customer>(rpcApi.customers.upsertCustomer, {
+    ...customerMutationArgs(customerData, id, existing),
+    // The version the edit started from, not the server's current one:
+    // a newer save from another window must refuse this one.
+    ...(customerData.version != null ? { expectedVersion: customerData.version } : {}),
+    clientMutationId: createClientMutationId(),
+  });
   upsertRpcListRow("customers.listCustomers", result);
   invalidateRpc(CUSTOMER_RPC_QUERIES);
-  return mapCustomer(result);
+  return result;
 };
 
 export const deleteCustomer = async (
