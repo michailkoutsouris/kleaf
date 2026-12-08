@@ -117,12 +117,33 @@ const LocationsTable = ({
         meta: { label: t("City") },
       },
       {
+        id: "address",
+        accessorKey: "address",
+        cell: ({ row }) =>
+          row.original.address || <DataTablePlaceholder />,
+        meta: { label: t("Address"), truncate: true },
+      },
+      {
+        id: "postalCode",
+        accessorKey: "postalCode",
+        cell: ({ row }) =>
+          row.original.postalCode || <DataTablePlaceholder />,
+        meta: { label: t("Postal code") },
+      },
+      {
         id: "phone",
         accessorKey: "phone",
         cell: ({ row }) =>
           row.original.phone || <DataTablePlaceholder />,
         enableSorting: false,
         meta: { label: t("Phone") },
+      },
+      {
+        id: "isDefault",
+        accessorFn: (location) => (location.isDefault ? t("Default") : ""),
+        cell: ({ row }) =>
+          row.original.isDefault ? <Badge icon={StarIcon}>{t("Default")}</Badge> : <DataTablePlaceholder />,
+        meta: { label: t("Default") },
       },
     ];
 
@@ -158,6 +179,8 @@ const LocationsTable = ({
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "name", desc: false }],
+      // The address, postal code and default flag are a click away, under Columns.
+      columnVisibility: { address: false, postalCode: false, isDefault: false },
     },
   });
 

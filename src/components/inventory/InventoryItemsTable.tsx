@@ -204,6 +204,14 @@ const InventoryItemsTable = ({
         },
       },
       {
+        id: "minimumStock",
+        accessorKey: "minimumStock",
+        cell: ({ row }) => (
+          <DataTableNumericText>{formatNumber(row.original.minimumStock)}</DataTableNumericText>
+        ),
+        meta: { label: t("Minimum Stock"), align: "right" },
+      },
+      {
         id: "stockStatus",
         accessorFn: (item) =>
           item.currentStock <= 0 ? "out" : item.lowStock ? "low" : "in",
@@ -298,8 +306,8 @@ const InventoryItemsTable = ({
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "name", desc: false }],
-      // The "Sales" column exists only to host its filter; the barcode is in Columns.
-      columnVisibility: { sellable: false, barcode: false },
+      // The "Sales" column exists only to host its filter; the barcode and the minimum are in Columns.
+      columnVisibility: { sellable: false, barcode: false, minimumStock: false },
     },
   });
 

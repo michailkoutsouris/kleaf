@@ -80,4 +80,15 @@ describe("tableCsv", () => {
     expect(rows).toHaveLength(13);
     expect(rows.every((row) => row[1] === "Active")).toBe(true);
   });
+
+  it("leaves out a column that starts hidden until it is shown under Columns", () => {
+    let table: Table<Row> | null = null;
+    render(<Harness onTable={(instance) => (table = instance)} />);
+    expect(tableCsv(table!).headers).not.toContain("Notes");
+
+    act(() => table!.getColumn("notes")!.toggleVisibility(true));
+    const { headers, rows } = tableCsv(table!);
+    expect(headers).toEqual(["Name", "Status", "Price", "Shout", "Notes"]);
+    expect(rows[0]).toEqual(["Item 24", "Active", "24.50", "ITEM 24", "note 24"]);
+  });
 });

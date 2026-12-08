@@ -358,6 +358,14 @@ const RegisterClosuresTable = ({
                 : t("Reconciled"),
         },
       },
+      {
+        id: "notes",
+        accessorFn: (closure) => closure.notes?.trim() ?? "",
+        cell: ({ getValue }) =>
+          getValue<string>() ? <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText> : <DataTablePlaceholder />,
+        enableSorting: false,
+        meta: { label: t("Notes"), truncate: true },
+      },
     ];
 
     defs.push(
@@ -413,6 +421,7 @@ const RegisterClosuresTable = ({
         expectedCardSales: false,
         expectedCashSales: false,
         openingCash: false,
+        notes: false,
       },
     },
   });
