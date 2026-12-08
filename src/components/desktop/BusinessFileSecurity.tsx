@@ -19,14 +19,15 @@ import { useToast } from "@/hooks/use-toast";
 import {
   desktop,
   desktopErrorText,
-  MIN_PASSPHRASE_LENGTH,
   succeeded,
   type KeyringSettings,
   type KleafDesktop,
+  passphraseProblems,
 } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SecretText } from "@/components/ui/secret-text";
 
 type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
 type DialogProps = { api: KleafDesktop; onClose: () => void };
@@ -225,11 +226,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
     toast({ title: t("Couldn't change the passphrase"), description, variant: "destructive" });
 
   const submit = async () => {
-    const refused = {
-      next: next.length < MIN_PASSPHRASE_LENGTH ? t("Use at least 8 characters.") : undefined,
-      repeated:
-        next.length >= MIN_PASSPHRASE_LENGTH && next !== repeated ? t("The passphrases do not match.") : undefined,
-    };
+    const refused = passphraseProblems(next, repeated);
     setErrors(refused);
     if (refused.next || refused.repeated) {
       fields.focus(refused.next ? "next-passphrase" : "repeat-next-passphrase");
@@ -462,15 +459,13 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
     <FormDialogShell open onClose={onClose} title={t("Database key")}>
       <div className="space-y-4">
         {warning}
-        <p aria-label={t("Database key")} className="kleaf-secret-text text-sm">
-          {literal}
-        </p>
+        <SecretText aria-label={t("Database key")}>{literal}</SecretText>
         <p className="text-sm text-muted-foreground">
           {t(
             "To open your business file in SQLCipher tools: lock kleaf, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
           )}
         </p>
-        <p className="kleaf-secret-text text-xs">{`PRAGMA key = "${literal}";`}</p>
+        <SecretText>{`PRAGMA key = "${literal}";`}</SecretText>
       </div>
       <FormDialogFooter>
         {cancelButton({ onClose, label: t("Close") })}

@@ -159,6 +159,13 @@ export const copyText = (text: string) => (desktop ? desktop.copyText(text) : na
 
 export const MIN_PASSPHRASE_LENGTH = 8;
 
+/** Why a new passphrase (typed twice) is refused, per field; empty when it is fine. */
+export function passphraseProblems(passphrase: string, repeated: string): { next?: string; repeated?: string } {
+  if (passphrase.length < MIN_PASSPHRASE_LENGTH) return { next: t("Use at least 8 characters.") };
+  if (passphrase !== repeated) return { repeated: t("The passphrases do not match.") };
+  return {};
+}
+
 /** What to tell the person when a lifecycle call fails. */
 export function desktopErrorText(body: unknown) {
   const { code, message } = (body ?? {}) as DesktopError;

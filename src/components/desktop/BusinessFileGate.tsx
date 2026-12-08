@@ -36,12 +36,12 @@ import { businessCountries } from "@/lib/business-countries";
 import {
   desktop,
   desktopErrorText,
-  MIN_PASSPHRASE_LENGTH,
   onShowRestoreScreen,
   succeeded,
   type BusinessFileStatus,
   type DesktopError,
   type KleafDesktop,
+  passphraseProblems,
 } from "@/lib/desktop";
 import { LANGUAGES, t, useLanguage, type Language } from "@/lib/i18n";
 import { motionMs, prefersReducedMotion } from "@/lib/motion";
@@ -463,8 +463,8 @@ function CreateScreen({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (passphrase.length < MIN_PASSPHRASE_LENGTH) return setError(t("Use at least 8 characters."));
-    if (passphrase !== repeated) return setError(t("The passphrases do not match."));
+    const refused = passphraseProblems(passphrase, repeated);
+    if (refused.next || refused.repeated) return setError(refused.next ?? refused.repeated!);
     setError(null);
     setBusy(true);
     try {

@@ -3,7 +3,7 @@
 // grants, kept in the business file. Each grant has its own switches for what
 // its agent may do. A grant's token is shown once, in the dialog that creates
 // it, and never again.
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 
 import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -39,6 +39,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api as rpc } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { SecretText } from "@/components/ui/secret-text";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
 
@@ -330,9 +331,9 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
         <div>
           <FieldSection title={t("Token")}>
             <div className="flex items-stretch gap-2">
-              <p aria-label={t("Token")} className="kleaf-secret-text min-w-0 flex-1 text-sm">
+              <SecretText aria-label={t("Token")} className="min-w-0 flex-1">
                 {token}
-              </p>
+              </SecretText>
               <Button variant="outline" size="icon" className="h-auto w-10 shrink-0" aria-label={t("Copy token")} tooltip={t("Copy token")} onClick={() => void copy(token)}>
                 <CopyIcon />
               </Button>
