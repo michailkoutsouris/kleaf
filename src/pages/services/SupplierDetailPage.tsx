@@ -4,8 +4,7 @@ import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilI
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
-import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
-import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
+import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import { SupplierOrdersTable } from "@/components/suppliers/SupplierOrderHistoryDialog";
 import {
@@ -34,7 +33,6 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatLocale, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
@@ -63,12 +61,7 @@ const ACTIVE_ORDER_STATUSES: PurchaseOrderStatus[] = [
 const SupplierDetailPage = () => {
   const navigate = useNavigate();
   const { supplierId } = useParams();
-  const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
-  const [avatarOverrideUrl, setAvatarOverrideUrl] = useState<
-    string | null | undefined
-  >(undefined);
 
   const parsedSupplierId = supplierId?.trim() ?? "";
   const hasValidSupplierId = parsedSupplierId.length > 0;
@@ -126,37 +119,6 @@ const SupplierDetailPage = () => {
     if (!contacts.length) return null;
     return contacts.find((contact) => contact.isPrimary) ?? contacts[0] ?? null;
   }, [contacts]);
-  const displayedAvatarUrl =
-    avatarOverrideUrl !== undefined ? avatarOverrideUrl : supplier?.avatarUrl;
-
-  useEffect(() => {
-    setAvatarOverrideUrl(undefined);
-  }, [supplier?.id, supplier?.avatarUrl]);
-
-  const handleRemoveAvatar = async () => {
-    if (!supplier) {
-      return;
-    }
-
-    try {
-      await updateInventorySupplierAvatar(supplier.id, null);
-      setAvatarOverrideUrl(null);
-      toast({
-        title: t("Avatar removed"),
-        description: t("The profile photo has been removed."),
-      });
-    } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error
-            ? t(error.message)
-            : t("The profile photo could not be removed."),
-        variant: "destructive",
-      });
-    }
-  };
-
   const openOrders = useMemo(
     () =>
       orders.filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status)),
@@ -272,14 +234,13 @@ const SupplierDetailPage = () => {
         breadcrumbs={breadcrumb}
         media={
           supplier ? (
-            <ProfileAvatarButton
-              imageUrl={displayedAvatarUrl}
+            <RecordPhoto
+              kind="supplier"
+              id={supplier.id}
               name={supplier.name}
+              imageUrl={supplier.avatarUrl}
               fallback={avatarFallback(supplier.name, SUPPLIER_TYPE.icon(supplier.supplierType))}
-              localImage={{ kind: "supplier", id: supplier.id }}
-              onUpdate={() => setAvatarDialogOpen(true)}
-              onRemove={handleRemoveAvatar}
-              ariaLabel={t("Change profile photo")}
+              save={(image) => updateInventorySupplierAvatar(supplier.id, image)}
             />
           ) : undefined
         }
@@ -557,19 +518,6 @@ const SupplierDetailPage = () => {
           open={dialogOpen}
           onClose={handleCloseDialog}
           supplier={supplier}
-        />
-      ) : null}
-
-      {supplier ? (
-        <ProfileAvatarEditorDialog
-          open={avatarDialogOpen}
-          onClose={() => setAvatarDialogOpen(false)}
-          title={t("Profile photo")}
-          localImage={{ kind: "supplier", id: supplier.id }}
-          onSave={async (image, localImageUrl) => {
-            await updateInventorySupplierAvatar(supplier.id, image);
-            setAvatarOverrideUrl(localImageUrl);
-          }}
         />
       ) : null}
     </>

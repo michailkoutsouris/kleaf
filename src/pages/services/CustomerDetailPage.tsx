@@ -5,8 +5,7 @@ import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, Sparkle
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import PurchaseHistory from "@/components/customers/PurchaseHistory";
-import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
-import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
+import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import {
   CustomerSegmentBadge,
   formatCustomerDate,
@@ -26,7 +25,6 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatLocale, formatNumber, formatTimeAgo } from "@/lib/formats";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
@@ -118,12 +116,7 @@ const CustomerDetailPage = () => {
   const { formatAmount } = useOrganizationCurrency();
   const navigate = useNavigate();
   const { customerId } = useParams();
-  const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
-  const [avatarOverrideUrl, setAvatarOverrideUrl] = useState<
-    string | null | undefined
-  >(undefined);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const parsedCustomerId = customerId?.trim() ?? "";
@@ -168,37 +161,6 @@ const CustomerDetailPage = () => {
       ? `kleaf - ${customer.full_name}`
       : `kleaf - ${t("Customers")}`;
   }, [customer]);
-
-  const displayedAvatarUrl =
-    avatarOverrideUrl !== undefined ? avatarOverrideUrl : customer?.avatar_url;
-
-  useEffect(() => {
-    setAvatarOverrideUrl(undefined);
-  }, [customer?.id, customer?.avatar_url]);
-
-  const handleRemoveAvatar = async () => {
-    if (!customer) {
-      return;
-    }
-
-    try {
-      await updateCustomerAvatar(customer.id, null);
-      setAvatarOverrideUrl(null);
-      toast({
-        title: t("Avatar removed"),
-        description: t("The profile photo has been removed."),
-      });
-    } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error
-            ? t(error.message)
-            : t("The profile photo could not be removed."),
-        variant: "destructive",
-      });
-    }
-  };
 
   const chartData = useMemo(() => {
     const byDate = new Map<string, { label: string; revenue: number }>();
@@ -292,14 +254,13 @@ const CustomerDetailPage = () => {
         breadcrumbs={breadcrumb}
         media={
           customer ? (
-            <ProfileAvatarButton
-              imageUrl={displayedAvatarUrl}
+            <RecordPhoto
+              kind="customer"
+              id={customer.id}
               name={customer.full_name}
+              imageUrl={customer.avatar_url}
               fallback={avatarFallback(customer.full_name, customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null)}
-              localImage={{ kind: "customer", id: customer.id }}
-              onUpdate={() => setAvatarDialogOpen(true)}
-              onRemove={handleRemoveAvatar}
-              ariaLabel={t("Change profile photo")}
+              save={(image) => updateCustomerAvatar(customer.id, image)}
             />
           ) : undefined
         }
@@ -469,19 +430,6 @@ const CustomerDetailPage = () => {
           open={dialogOpen}
           onClose={handleCloseDialog}
           customer={customer}
-        />
-      ) : null}
-
-      {customer ? (
-        <ProfileAvatarEditorDialog
-          open={avatarDialogOpen}
-          onClose={() => setAvatarDialogOpen(false)}
-          title={t("Profile photo")}
-          localImage={{ kind: "customer", id: customer.id }}
-          onSave={async (image, localImageUrl) => {
-            await updateCustomerAvatar(customer.id, image);
-            setAvatarOverrideUrl(localImageUrl);
-          }}
         />
       ) : null}
 
