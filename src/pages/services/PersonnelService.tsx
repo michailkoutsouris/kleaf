@@ -3,7 +3,7 @@ import type { ColumnFiltersState } from "@tanstack/react-table";
 import { WarningCircleIcon, CalendarDotsIcon, PlusIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 
 import OfficialJobTitleLibrary from "@/components/personnel/OfficialJobTitleLibrary";
-import { PersonnelAppointmentTopicsSection } from "@/components/personnel/PersonnelAppointmentTopicsSection";
+import { StaffAppointmentTopicsSection } from "@/components/appointments/StaffAppointmentTopicsSection";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import PersonnelTable from "@/components/personnel/PersonnelTable";
 import { ShiftsSection } from "@/components/personnel/ShiftsSection";
@@ -216,7 +216,7 @@ const PersonnelService = () => {
 
           <TabsContent value="topics">
             {/* The section renders this tab's own header. */}
-            <PersonnelAppointmentTopicsSection
+            <StaffAppointmentTopicsSection
               personnel={personnel}
               topics={productsPageData?.catalog ?? []}
             />

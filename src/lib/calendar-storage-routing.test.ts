@@ -45,15 +45,13 @@ describe("calendar storage server-authoritative routing", () => {
       title: "Event moved",
       startAt: "2026-06-02T10:00:00.000Z",
       allDay: false,
-      newCalendarTitle: "Workshop",
-      newCalendarColor: "#0f766e",
     });
 
     const [[firstRef, first], [secondRef, second]] = rpcMutationMock.mock.calls;
     expect([firstRef, secondRef]).toEqual(["calendar.upsertCalendarEvent", "calendar.upsertCalendarEvent"]);
     expect(String(first.id)).toMatch(/^CAL-/);
     expect(first).toMatchObject({ title: "Event", syncId: first.id });
-    expect(second).toMatchObject({ id: "CAL-1", title: "Event moved", newCalendarTitle: "Workshop", newCalendarColor: "#0f766e" });
+    expect(second).toMatchObject({ id: "CAL-1", title: "Event moved" });
     expect(first.clientMutationId).toMatch(/^cmid-/);
     expect(second.clientMutationId).not.toBe(first.clientMutationId);
     // Write-through primes the calendar page `events` field with the returned

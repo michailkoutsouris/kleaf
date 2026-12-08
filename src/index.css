@@ -12,7 +12,7 @@
 @import "./components/ui/calendar.css";
 @import "./components/calendar/calendar.css";
 @import "./components/appointments/appointment-schedule.css";
-@import "./components/personnel/staff-schedule.css";
+@import "./components/appointments/staff-schedule.css";
 @import "./components/settings/preferences.css";
 @import "./components/documents/documents.css";
 

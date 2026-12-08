@@ -130,14 +130,17 @@ export function LocalCalendarsDialog({
   );
 }
 
-function CalendarFormDialog({
+/** THE calendar form: the calendars list's add/edit, and the event dialog's "New Calendar" sidecar. */
+export function CalendarFormDialog({
   calendar,
   open,
   onClose,
+  onSaved,
 }: {
   calendar: CalendarSourceRecord | null;
   open: boolean;
   onClose: () => void;
+  onSaved?: (calendar: CalendarSourceRecord) => void;
 }) {
   const uid = useId();
   const { toast } = useToast();
@@ -171,6 +174,7 @@ function CalendarFormDialog({
         defaultVisible,
       });
       toast({ title: t("Calendar saved"), description: saved.title, actions: [toastLinks.calendar()] });
+      onSaved?.(saved);
       onClose();
     } catch (error) {
       toast({

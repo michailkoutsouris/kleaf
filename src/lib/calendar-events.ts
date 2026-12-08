@@ -90,8 +90,6 @@ export type CalendarEventFormValues = {
   repeatEndMode?: "never" | "on" | "after";
   repeatUntil?: string;
   repeatCount?: number;
-  newCalendarTitle?: string;
-  newCalendarColor?: string;
 };
 
 // A hex value, not a token: it is stored on the calendar or event and fills a colour input.

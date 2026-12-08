@@ -6,8 +6,9 @@ import {
   type EventDialogPreset,
 } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
-import { Toggle } from "@/components/ui/toggle";
+import { CalendarFormDialog } from "@/components/calendar/LocalCalendarsDialog";
 import { ColorInput } from "@/components/ui/color-input";
+import { useAddedRecords } from "@/components/ui/entity-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
@@ -145,8 +146,6 @@ function getFormValues(
     allDay,
     color: CUSTOM_CALENDAR_COLOR,
     notes: "",
-    newCalendarTitle: "",
-    newCalendarColor: CUSTOM_CALENDAR_COLOR,
     ...getRecurrenceFields(),
   };
 }
@@ -162,7 +161,7 @@ function instantOf(value: string) {
   return parseDateTimeValue(value)?.toISOString() ?? "";
 }
 
-type Errors = Partial<Record<"title" | "startAt" | "newCalendarTitle" | "repeatUntil", string>>;
+type Errors = Partial<Record<"title" | "startAt" | "repeatUntil", string>>;
 
 /** Add or edit one of the owner's own events, or a repeating series of them. */
 export function CalendarEventDialog({
@@ -196,12 +195,12 @@ export function CalendarEventDialog({
     getFormValues(event, preset, resolvedDefaultCalendarId),
   );
   const [isSaving, setIsSaving] = useState(false);
-  const [isCreatingCalendar, setIsCreatingCalendar] = useState(false);
+  // A calendar made from the sidecar is listed (and picked) before the list refreshes.
+  const [allCalendars, addCalendar] = useAddedRecords(calendars, (calendar) => calendar.id);
   const [errors, setErrors] = useState<Errors>({});
 
   useFormFill(open, [event, preset], () => {
     setValues(getFormValues(event, preset, resolvedDefaultCalendarId));
-    setIsCreatingCalendar(false);
     setErrors({});
   });
 
@@ -218,11 +217,8 @@ export function CalendarEventDialog({
   const handleSubmit = async () => {
     const startAt = values.startAt;
     const endAt = values.endAt || undefined;
-    const newCalendarTitle = values.newCalendarTitle?.trim() ?? "";
     const refused: Errors = {
       title: values.title.trim() ? undefined : t("Title is required."),
-      newCalendarTitle:
-        isCreatingCalendar && !newCalendarTitle ? t("Calendar name is required.") : undefined,
       startAt: startAt ? undefined : t("Start date is required."),
       repeatUntil:
         repeats && values.repeatEndMode === "on" && !values.repeatUntil
@@ -230,7 +226,7 @@ export function CalendarEventDialog({
           : undefined,
     };
     setErrors(refused);
-    const firstRefused = (["title", "newCalendarTitle", "startAt", "repeatUntil"] as const).find(
+    const firstRefused = (["title", "startAt", "repeatUntil"] as const).find(
       (key) => refused[key],
     );
     if (firstRefused) {
@@ -252,10 +248,6 @@ export function CalendarEventDialog({
         allDay: values.allDay,
         color: values.color || CUSTOM_CALENDAR_COLOR,
         recurrence,
-        newCalendarTitle: isCreatingCalendar ? newCalendarTitle : undefined,
-        newCalendarColor: isCreatingCalendar
-          ? values.newCalendarColor || CUSTOM_CALENDAR_COLOR
-          : undefined,
       });
       toast({
         title: event ? t("Event updated") : t("Event created"),
@@ -307,6 +299,24 @@ export function CalendarEventDialog({
     <FormDialogShell fields={fields}
       open={open}
       onClose={onClose}
+      quickAdd={[
+        {
+          id: "calendar",
+          label: t("New Calendar"),
+          icon: CalendarIcon,
+          render: ({ close }) => (
+            <CalendarFormDialog
+              open
+              calendar={null}
+              onClose={close}
+              onSaved={(created) => {
+                addCalendar(created);
+                updateValue("calendarId", created.id);
+              }}
+            />
+          ),
+        },
+      ]}
       title={event ? t("Edit Event") : t("Add Event")}
       size="3xl"
     >
@@ -330,65 +340,24 @@ export function CalendarEventDialog({
             ) : null}
           </Field>
 
-          <div className="grid gap-3 grid-cols-[minmax(0,1fr)_auto] items-end">
-            <Field>
-              <FieldLabel>{t("Calendar")}</FieldLabel>
-              <Select
-                value={values.calendarId ?? resolvedDefaultCalendarId}
-                onValueChange={(value) => updateValue("calendarId", value as CalendarSourceId)}
-                disabled={isCreatingCalendar}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {calendars.map((calendar) => (
-                    <SelectItem key={calendar.id} value={calendar.id}>
-                      {sourceTitle(calendar)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Toggle
-              variant="outline"
-              pressed={isCreatingCalendar}
-              onPressedChange={setIsCreatingCalendar}
+          <Field>
+            <FieldLabel>{t("Calendar")}</FieldLabel>
+            <Select
+              value={values.calendarId ?? resolvedDefaultCalendarId}
+              onValueChange={(value) => updateValue("calendarId", value as CalendarSourceId)}
             >
-              <CalendarIcon />
-              {t("New Calendar")}
-            </Toggle>
-          </div>
-
-          {isCreatingCalendar ? (
-            <FieldRow>
-              <Field name="newCalendarTitle">
-                <FieldLabel htmlFor={`${uid}-calendar-event-new-calendar`} required>
-                  {t("Calendar name")}
-                </FieldLabel>
-                <Input
-                  id={`${uid}-calendar-event-new-calendar`}
-                  value={values.newCalendarTitle ?? ""}
-                  onChange={(inputEvent) => updateValue("newCalendarTitle", inputEvent.target.value)}
-                  placeholder={t("New Calendar")}
-                  aria-required="true"
-                  aria-invalid={errors.newCalendarTitle ? true : undefined}
-                  aria-describedby={errors.newCalendarTitle ? `${uid}-calendar-event-new-calendar-error` : undefined}
-                />
-                {errors.newCalendarTitle ? (
-                  <FieldError id={`${uid}-calendar-event-new-calendar-error`}>{errors.newCalendarTitle}</FieldError>
-                ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`${uid}-calendar-event-new-calendar-color`}>{t("Calendar color")}</FieldLabel>
-                <ColorInput
-                  id={`${uid}-calendar-event-new-calendar-color`}
-                  value={values.newCalendarColor ?? CUSTOM_CALENDAR_COLOR}
-                  onChange={(color) => updateValue("newCalendarColor", color)}
-                />
-              </Field>
-            </FieldRow>
-          ) : null}
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allCalendars.map((calendar) => (
+                  <SelectItem key={calendar.id} value={calendar.id}>
+                    {sourceTitle(calendar)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
         </FieldSection>
 
         <FieldSection title={t("When")}>

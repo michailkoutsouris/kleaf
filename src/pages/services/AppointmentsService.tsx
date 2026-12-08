@@ -8,7 +8,7 @@ import ClosureDialog from "@/components/appointments/ClosureDialog";
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
 import { AppointmentDurationsSettings } from "@/components/appointments/AppointmentDurationsSettings";
 import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSettings";
-import { PersonnelAvailabilitySection } from "@/components/personnel/PersonnelAvailabilitySection";
+import { StaffWorkingHoursSection } from "@/components/appointments/StaffWorkingHoursSection";
 import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
 import {
   ServicePageShell,
@@ -324,7 +324,7 @@ const AppointmentsService = () => {
               {/* Each section below renders its own header. */}
               <SettingsStack className="pt-1">
                 <ScheduleSettingsCard />
-                <PersonnelAvailabilitySection personnel={personnel} />
+                <StaffWorkingHoursSection personnel={personnel} />
                 <StaffClosuresSettings personnel={personnel} />
                 <AppointmentDurationsSettings services={catalog} />
               </SettingsStack>

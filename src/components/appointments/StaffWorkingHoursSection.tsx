@@ -1,0 +1,285 @@
+import { useState } from "react";
+
+import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
+import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { TimePickerField } from "@/components/ui/datetime-picker-field";
+import { ColorInput } from "@/components/ui/color-input";
+import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
+import { PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { SettingsSection } from "@/components/ui/settings-panel";
+import { StaffRows } from "@/components/appointments/StaffRows";
+import { useToast } from "@/hooks/use-toast";
+import { toastLinks } from "@/lib/toast-actions";
+import {
+  normalizeStaffWorkingHours,
+  weeklyWorkingMinutes,
+  type StaffWorkingHours,
+} from "@/lib/appointment-scheduling";
+import { formatDate } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import {
+  updatePersonnel,
+  type Personnel,
+} from "@/lib/storage";
+import { CheckboxRow, InsetList, ListRow } from "@/components/ui/list";
+
+const WEEKDAYS = [
+  ["1", "Monday", "Mon"],
+  ["2", "Tuesday", "Tue"],
+  ["3", "Wednesday", "Wed"],
+  ["4", "Thursday", "Thu"],
+  ["5", "Friday", "Fri"],
+  ["6", "Saturday", "Sat"],
+  ["7", "Sunday", "Sun"],
+] as const;
+
+type Props = {
+  personnel: Personnel[];
+};
+
+export function StaffWorkingHoursSection({
+  personnel,
+}: Props) {
+  const { toast } = useToast();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [hours, setHours] = useState<StaffWorkingHours>(() =>
+    normalizeStaffWorkingHours(),
+  );
+  const [color, setColor] = useState(DEFAULT_STAFF_COLOR);
+  const [overrideDate, setOverrideDate] = useState("");
+  const [overrideEnabled, setOverrideEnabled] = useState(true);
+  const [overrideStart, setOverrideStart] = useState("09:00");
+  const [overrideEnd, setOverrideEnd] = useState("17:00");
+  const [saving, setSaving] = useState(false);
+
+  const editing = personnel.find((person) => person.id === expandedId);
+
+  const toggle = (person: Personnel) => {
+    if (expandedId === person.id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(person.id);
+    setHours(normalizeStaffWorkingHours(person.workingHours));
+    setColor(person.calendarColor || DEFAULT_STAFF_COLOR);
+    setOverrideDate("");
+  };
+
+  const updateDay = (
+    key: string,
+    patch: Partial<StaffWorkingHours[string]>,
+  ) => {
+    setHours((current) => ({
+      ...current,
+      [key]: { ...current[key], ...patch },
+    }));
+  };
+
+  const summary = (person: Personnel) => {
+    const normalized = normalizeStaffWorkingHours(person.workingHours);
+    const days = WEEKDAYS.filter(([key]) => normalized[key].enabled).map(
+      ([, , short]) => t(short),
+    );
+    return days.length ? days.join(" · ") : t("Not working");
+  };
+
+  const addOverride = () => {
+    if (!overrideDate) return;
+    setHours((current) => ({
+      ...current,
+      [`date:${overrideDate}`]: {
+        enabled: overrideEnabled,
+        start: overrideStart,
+        end: overrideEnd,
+      },
+    }));
+    setOverrideDate("");
+  };
+
+  const save = async () => {
+    if (!editing) return;
+    setSaving(true);
+    try {
+      await updatePersonnel(editing.id, {
+        workingHours: hours,
+        weeklyHours: weeklyWorkingMinutes(hours) / 60,
+        calendarColor: color,
+      });
+      toast({
+        title: t("Availability saved"),
+        description: t(
+          "The staff calendar was updated.",
+        ),
+        actions: [toastLinks.personnel()],
+      });
+      setExpandedId(null);
+    } catch (error) {
+      toast({
+        title: t("Couldn't save availability"),
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SettingsSection
+      title={t("Working hours")}
+      description={t(
+        "Set recurring working hours, breaks and personal schedule exceptions for each staff member.",
+      )}
+    >
+      <StaffRows
+        personnel={personnel}
+        openId={expandedId}
+        onToggle={toggle}
+        summary={summary}
+        editor={(person) => (
+          <>
+            <div>
+              <div className="kleaf-staff-schedule-labels">
+                <span>{t("Day")}</span>
+                <span>{t("Start")}</span>
+                <span>{t("End")}</span>
+                <span>{t("Break start")}</span>
+                <span>{t("Break end")}</span>
+              </div>
+              {WEEKDAYS.map(([key, label]) => {
+                const day = hours[key];
+                return (
+                  <div key={key} className="kleaf-staff-schedule-day">
+                    <CheckboxRow checked={day.enabled} onCheckedChange={(enabled) => updateDay(key, { enabled })}>
+                      <span className="font-medium">{t(label)}</span>
+                    </CheckboxRow>
+                    <TimePickerField
+                      value={day.start}
+                      disabled={!day.enabled}
+                      onChange={(start) => updateDay(key, { start })}
+                      aria-label={`${t(label)} ${t("Start")}`}
+                    />
+                    <TimePickerField
+                      value={day.end}
+                      disabled={!day.enabled}
+                      onChange={(end) => updateDay(key, { end })}
+                      aria-label={`${t(label)} ${t("End")}`}
+                    />
+                    <TimePickerField
+                      value={day.breakStart ?? ""}
+                      disabled={!day.enabled}
+                      clearable
+                      placeholder="--:--"
+                      onChange={(value) => updateDay(key, { breakStart: value || null })}
+                      aria-label={`${t(label)} ${t("Break start")}`}
+                    />
+                    <TimePickerField
+                      value={day.breakEnd ?? ""}
+                      disabled={!day.enabled}
+                      clearable
+                      placeholder="--:--"
+                      onChange={(value) => updateDay(key, { breakEnd: value || null })}
+                      aria-label={`${t(label)} ${t("Break end")}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid gap-3">
+              <div className="space-y-1">
+                <h3 className="text-control font-medium">{t("Special staff schedule")}</h3>
+                <FieldHint>
+                  {t(
+                    "Override this person's regular hours or mark a personal day off.",
+                  )}
+                </FieldHint>
+              </div>
+              <div className="grid gap-3 grid-cols-[minmax(0,1fr)_auto_8rem_8rem_auto] items-center">
+                <DatePickerField
+                  value={overrideDate}
+                  onChange={setOverrideDate}
+                  placeholder={t("Pick a date")}
+                />
+                <CheckboxRow checked={overrideEnabled} onCheckedChange={setOverrideEnabled}>
+                  {t("Working")}
+                </CheckboxRow>
+                <TimePickerField
+                  value={overrideStart}
+                  disabled={!overrideEnabled}
+                  onChange={setOverrideStart}
+                  aria-label={t("Start")}
+                />
+                <TimePickerField
+                  value={overrideEnd}
+                  disabled={!overrideEnabled}
+                  onChange={setOverrideEnd}
+                  aria-label={t("End")}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addOverride}
+                  disabled={!overrideDate}
+                >
+                  <PlusIcon />
+                  {t("Add")}
+                </Button>
+              </div>
+              {Object.keys(hours).some((key) => key.startsWith("date:")) ? (
+              <InsetList>
+                {Object.entries(hours)
+                  .filter(([key]) => key.startsWith("date:"))
+                  .map(([key, day]) => (
+                    <ListRow
+                      key={key}
+                      title={`${formatDate(new Date(`${key.slice(5)}T12:00:00`), { dateStyle: "medium" })} · ${
+                        day.enabled ? `${day.start}–${day.end}` : t("Day off")
+                      }`}
+                      trailing={
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={() =>
+                            setHours((current) =>
+                              Object.fromEntries(
+                                Object.entries(current).filter(([entryKey]) => entryKey !== key),
+                              ),
+                            )
+                          }
+                          aria-label={t("Remove special schedule")}
+                        >
+                          <TrashIcon />
+                        </Button>
+                      }
+                    />
+                  ))}
+              </InsetList>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <Field className="w-auto">
+                <FieldLabel htmlFor={`staff-color-${person.id}`}>
+                  {t("Calendar color")}
+                </FieldLabel>
+                <ColorInput
+                  id={`staff-color-${person.id}`}
+                  value={color}
+                  onChange={setColor}
+                  className="w-44"
+                />
+              </Field>
+              <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")}>
+                <FloppyDiskIcon />
+                {t("Save staff schedule")}
+              </Button>
+            </div>
+          </>
+        )}
+      />
+    </SettingsSection>
+  );
+}

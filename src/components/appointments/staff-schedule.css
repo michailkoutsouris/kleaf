@@ -1,5 +1,5 @@
-/* A staff member's working hours and topics, a row each (PersonnelAvailabilitySection.tsx,
-   PersonnelAppointmentTopicsSection.tsx).
+/* A staff member's working hours and topics, a row each (StaffRows.tsx, used by StaffWorkingHoursSection.tsx and
+   StaffAppointmentTopicsSection.tsx).
    Imported by index.css, so it shares Tailwind's layers and order. */
 
 /* ── A row per staff member that opens an editor (working hours, topics) ─ */

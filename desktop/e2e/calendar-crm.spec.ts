@@ -42,8 +42,11 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await page.getByRole("button", { name: "Add Event" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Event" });
   await dialog.getByPlaceholder("Event title").fill("Team meeting");
-  await dialog.getByRole("button", { name: "New Calendar" }).click();
-  await dialog.getByPlaceholder("New Calendar").fill("Workshop");
+  // The new calendar's form opens as a pane beside the event form, and the event takes it.
+  await page.getByRole("button", { name: "New Calendar" }).click();
+  await page.getByRole("textbox", { name: /Calendar name/ }).fill("Workshop");
+  await page.getByRole("button", { name: "Add calendar" }).click();
+  await expect(page.getByRole("button", { name: "Add calendar" })).toBeHidden();
   await dialog.getByRole("button", { name: "Add Event" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".fc-list-event").filter({ hasText: "Team meeting" }).first()).toBeVisible();
