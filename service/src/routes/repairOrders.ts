@@ -3,10 +3,9 @@
 // order); invoicing takes nothing out again, except the parts of an order
 // invoiced without being completed. Creating an order opens its vehicle
 // check-in entry and completing it closes it (./checkInLog.ts).
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildDeleteSyncFields, buildUpdateSyncFields } from "../lib/sync";
@@ -15,7 +14,7 @@ import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { assertStockAvailable, moveStock } from "../local/stock";
 import {
   customers,
@@ -33,7 +32,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedDecrease, itemTrackingMode } from "./tracking";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findLive, softDelete } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
@@ -133,29 +132,17 @@ publicId, repairOrderId: args.roPublicId, createdAt: args.now,
 }
 
 /** The order's totals are the sums of its rounded lines, which already carry its own discount (replaceLineItems). */
-async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number, now: number) {
+async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number) {
   const items = await listLineItems(db, ro.publicId);
   const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + Number(pick(item) ?? 0), 0);
   const subtotal = sum((item) => item.netAmount);
   const vat = sum((item) => item.taxAmount);
   const total = roundMoney(sum((item) => item.lineTotal));
-  const rows = await db.update(repairOrders).set({
+  return updateVersioned(db, repairOrders, ro, undefined, {
     subtotalAmount: roundMoney(subtotal),
     vatAmount: roundMoney(vat),
     discountAmount: roundMoney(discountAmount),
     totalAmount: total,
-    updatedAt: now,
-    version: atomicVersionIncrement(repairOrders.version),
-  }).where(and(
-    eq(repairOrders.id, ro.id),
-    eq(repairOrders.version, ro.version),
-    isNull(repairOrders.deletedAt),
-  )).returning();
-  return resolveConditionalWrite({
-    updated: rows,
-    expectedVersion: ro.version,
-    loadCurrent: () => findByPublicId(db, repairOrders, ro.publicId),
-    safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, status: record.status, deletedAt: record.deletedAt }),
   });
 }
 
@@ -229,24 +216,6 @@ export async function consumePartStock(db: Db, args: {
   }
 }
 
-/** A version-checked change of the order's header, refusing a stale or deleted order. */
-async function updateHeader(db: Db, ro: RepairOrder, expectedVersion: number | undefined, set: Partial<RepairOrder>) {
-  const rows = await db.update(repairOrders).set({
-    ...set,
-    updatedAt: Date.now(),
-    version: atomicVersionIncrement(repairOrders.version),
-  }).where(and(
-    eq(repairOrders.id, ro.id),
-    eq(repairOrders.version, expectedVersion ?? ro.version),
-    isNull(repairOrders.deletedAt),
-  )).returning();
-  return resolveConditionalWrite({
-    updated: rows,
-    expectedVersion: expectedVersion ?? ro.version,
-    loadCurrent: () => findByPublicId(db, repairOrders, ro.publicId),
-    safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, status: record.status, deletedAt: record.deletedAt }),
-  });
-}
 
 /**
  * The customer sale an invoiced repair order records: one line per order line
@@ -308,8 +277,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
     const customerPublicId = customer?.publicId ?? vehicle.customerId ?? null;
     customer ??= customerPublicId ? await findLive(tx, customers, customerPublicId) : null;
 
-    const existing = requestedPublicId ? await findByPublicId(tx, repairOrders, requestedPublicId) : null;
-    if (existing?.deletedAt != null) throw new HttpError(409, "Repair order was deleted");
+    const existing = requestedPublicId ? await findForUpsert(tx, repairOrders, requestedPublicId, expectedVersion) : null;
     if (existing?.status === "invoiced") throw new HttpError(409, "Invoiced repair orders cannot be edited");
     // Completing and invoicing are their own actions: an edit only makes a plain status change.
     if (args.status != null) assertStatusChange(REPAIR_ORDER_MACHINE, existing?.status ?? null, String(args.status), "repair order");
@@ -336,10 +304,10 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
     const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "repairOrders");
     let ro: RepairOrder;
     if (existing) {
-      ro = await updateHeader(tx, existing, expectedVersion, {
+      ro = await updateVersioned(tx, repairOrders, existing, expectedVersion, {
         ...header,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-        });
+      });
     } else {
       await tx.insert(repairOrders).values({
 publicId, createdAt: now, currency: (await readSettings(tx)).currency,
@@ -350,7 +318,7 @@ publicId, createdAt: now, currency: (await readSettings(tx)).currency,
       ro = (await findByPublicId(tx, repairOrders, publicId))!;
     }
     await replaceLineItems(tx, { roPublicId: publicId, items, now, customer, discountAmount: Number(args.discountAmount ?? 0) });
-    const savedRo = await recalculateTotals(tx, ro, Number(args.discountAmount ?? 0), now);
+    const savedRo = await recalculateTotals(tx, ro, Number(args.discountAmount ?? 0));
     if (!existing) {
       await openCheckInFor(tx, session, {
         vehiclePlate: vehicle.licensePlate,
@@ -382,13 +350,13 @@ const deleteRepairOrder = defineHandler(async ({ pool, session, args }) =>
 
 const updateRepairOrderStatus = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await findByPublicId(tx, repairOrders, String(args.id));
-    if (!existing || existing.deletedAt != null) throw new HttpError(404, "Repair order not found");
+    const existing = await requireRecord(tx, repairOrders, args.id, "Repair order", expectedVersion);
     const status = String(args.status);
     assertStatusChange(REPAIR_ORDER_MACHINE, existing.status, status, "repair order");
+    assertVersion(existing, expectedVersion);
     let updated = existing;
-    if (existing.status !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
-      updated = await updateHeader(tx, existing, expectedVersion, { status });
+    if (existing.status !== status) {
+      updated = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: updated });
     }
     const result = await buildResponse(tx, updated);
@@ -397,15 +365,12 @@ const updateRepairOrderStatus = defineHandler(async ({ pool, session, args }) =>
 
 const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await findByPublicId(tx, repairOrders, String(args.id));
-    if (!existing || existing.deletedAt != null || existing.isActive === false) {
-      throw new HttpError(404, "Repair order not found");
-    }
+    const existing = await requireRecord(tx, repairOrders, args.id, "Repair order", expectedVersion);
     if (existing.status === "invoiced" || existing.status === "completed") {
       return { result: await buildResponse(tx, existing)};
     }
     await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
-    const completed = await updateHeader(tx, existing, expectedVersion, { status: "completed", closedAt: session.today });
+    const completed = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status: "completed", closedAt: session.today });
     await closeCheckInFor(tx, session, { relatedEntityType: "repair_order", relatedPublicId: existing.publicId });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
     return { result: await buildResponse(tx, completed)};

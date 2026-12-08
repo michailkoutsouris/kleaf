@@ -8,7 +8,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -16,7 +15,7 @@ import { buildCreateSyncFields, buildDeleteSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../session";
 import { assertStatusChange } from "../lib/status-change";
@@ -27,7 +26,7 @@ import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findLive, softDelete } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
@@ -44,13 +43,6 @@ async function itemsForQuote(db: Db, quotePublicId: string): Promise<QuoteItem[]
     .sort((a, b) => a.publicId.localeCompare(b.publicId));
 }
 
-const safeCurrent = (record: Quote) => ({
-  publicId: record.publicId,
-  version: record.version,
-  status: record.status,
-  acceptedSalePublicId: record.acceptedSalePublicId,
-  deletedAt: record.deletedAt,
-});
 
 async function mapQuote(
   db: Db,
@@ -194,8 +186,8 @@ const listQuotes = defineHandler(async ({ db, session }) => {
 });
 
 const getQuoteHandler = defineHandler(async ({ db, session, args }) => {
-  const q = await findByPublicId(db, quotes, String(args.id));
-  if (!q || q.deletedAt != null) return null;
+  const q = await findLive(db, quotes, args.id);
+  if (!q) return null;
   return mapQuote(db, q, true);
 });
 
@@ -210,8 +202,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
         if (!customer) throw new HttpError(404, "Customer not found");
       }
       const customerPublicId = customer?.publicId ?? null;
-      const existing = requestedId ? await findByPublicId(tx, quotes, requestedId) : null;
-      if (existing?.deletedAt != null) throw new HttpError(404, "Quote not found");
+      const existing = requestedId ? await findForUpsert(tx, quotes, requestedId, expectedVersion) : null;
       if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "quotes");
@@ -226,12 +217,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
       };
       let base: Quote;
       if (existing) {
-        const rows = await tx
-          .update(quotes)
-          .set({ ...header, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
-          .where(and(eq(quotes.id, existing.id), eq(quotes.version, expectedVersion ?? existing.version), isNull(quotes.deletedAt)))
-          .returning();
-        base = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => findByPublicId(tx, quotes, publicId), safeCurrent });
+        base = await updateVersioned(tx, quotes, existing, expectedVersion, header);
       } else {
         // Issued when first saved: numbered, with the validity notice it keeps from then on.
         const numbering = await allocateDocumentNumber(tx, "quote", header.issueDate);
@@ -240,12 +226,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
         base = (await findByPublicId(tx, quotes, publicId))!;
       }
       const totals = await replaceItems(tx, publicId, args.items as unknown[], customer);
-      const parentRows = await tx
-        .update(quotes)
-        .set({ ...totals, updatedAt: now, version: atomicVersionIncrement(quotes.version) })
-        .where(and(eq(quotes.id, base.id), eq(quotes.version, base.version), isNull(quotes.deletedAt)))
-        .returning();
-      const saved = await resolveConditionalWrite({ updated: parentRows, expectedVersion: base.version, loadCurrent: () => findByPublicId(tx, quotes, publicId), safeCurrent });
+      const saved = await updateVersioned(tx, quotes, base, undefined, totals);
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "quote", before: existing, after: saved } : { action: "create", entityType: "quote", before: null, after: saved });
       const result = await mapQuote(tx, saved, true);
       return { result};
@@ -258,15 +239,9 @@ const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
   if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const quote = await findByPublicId(tx, quotes, String(args.id));
-      if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
+      const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);
       assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
-      const rows = await tx
-        .update(quotes)
-        .set({ status, updatedAt: Date.now(), version: atomicVersionIncrement(quotes.version) })
-        .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
-        .returning();
-      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => findByPublicId(tx, quotes, quote.publicId), safeCurrent });
+      const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       const result = await mapQuote(tx, saved);
       return { result};
@@ -290,13 +265,8 @@ const deleteQuote = defineHandler(async ({ pool, session, args }) =>
 const convertToSale = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const requestedId = safeNormalizePublicId(args.id);
-      if (!requestedId) throw new HttpError(404, "Quote not found");
-      const quote = await findByPublicId(tx, quotes, requestedId);
-      if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
-      if (expectedVersion != null && expectedVersion !== quote.version) {
-        await resolveConditionalWrite({ updated: [], expectedVersion, loadCurrent: () => findByPublicId(tx, quotes, quote.publicId), safeCurrent });
-      }
+      const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);
+      assertVersion(quote, expectedVersion);
       if (quote.status === "accepted" && quote.acceptedSalePublicId) {
         return {
           result: { quoteId: quote.publicId, saleId: quote.acceptedSalePublicId, status: "accepted" },
@@ -328,12 +298,7 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
         notes: `From quote ${quote.publicId}`,
       });
 
-      const rows = await tx
-        .update(quotes)
-        .set({ status: "accepted", acceptedSalePublicId: salePublicId, updatedAt: Date.now(), version: atomicVersionIncrement(quotes.version) })
-        .where(and(eq(quotes.id, quote.id), eq(quotes.version, expectedVersion ?? quote.version), isNull(quotes.deletedAt)))
-        .returning();
-      const saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? quote.version, loadCurrent: () => findByPublicId(tx, quotes, quote.publicId), safeCurrent });
+      const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status: "accepted", acceptedSalePublicId: salePublicId });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       return {
         result: { quoteId: quote.publicId, saleId: salePublicId, status: "accepted" },

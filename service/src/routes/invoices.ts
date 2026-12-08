@@ -12,14 +12,13 @@ import { DOCUMENT_LANGUAGES, documentLanguage as resolveDocumentLanguage, docume
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_PURPOSES } from "../../../src/shared/vocabularies";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { RpcError } from "../lib/rpc-error";
 import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import {
   businessProfile,
   customers,
@@ -44,7 +43,7 @@ import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { sellListing, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
-import { findByPublicId, findLive, softDelete } from "../local/entity-store";
+import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 export type Language = DocumentLanguage;
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
@@ -239,12 +238,7 @@ async function loadSale(db: Db, salePublicId: string, expectedVersion: number | 
   const [sale] = await db.select().from(customerSales)
     .where(and(eq(customerSales.publicId, salePublicId))).limit(1);
   if (!sale || sale.deletedAt != null) throw new HttpError(404, "Customer sale not found");
-  if (expectedVersion !== undefined && sale.version !== expectedVersion) {
-    throw new RpcError({
-      status: 409, code: "VERSION_CONFLICT", message: "The customer sale changed since it was loaded.",
-      details: { expectedVersion, currentVersion: sale.version },
-    });
-  }
+  assertVersion(sale, expectedVersion);
   const items = (await db.select().from(customerSaleItems)
     .where(and(eq(customerSaleItems.customerSaleId, sale.publicId))))
     .filter((item) => item.deletedAt == null);
@@ -386,21 +380,7 @@ const issued = (result: ReturnType<typeof buildResponse<Invoice>>) => ({
 
 /** A version-checked update of one live document, logged to History. */
 async function updateInvoice(db: Db, session: LocalSession, args: Record<string, any>, inv: Invoice, expectedVersion: number | undefined, set: Partial<Invoice>) {
-  const rows = await db.update(invoices).set({
-    ...set,
-    updatedAt: Date.now(),
-    version: atomicVersionIncrement(invoices.version),
-  }).where(and(
-    eq(invoices.publicId, inv.publicId),
-    eq(invoices.version, expectedVersion ?? inv.version),
-    isNull(invoices.deletedAt),
-  )).returning();
-  const updated = await resolveConditionalWrite({
-    updated: rows,
-    expectedVersion: expectedVersion ?? inv.version,
-    loadCurrent: () => findByPublicId(db, invoices, inv.publicId),
-    safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }),
-  });
+  const updated = await updateVersioned(db, invoices, inv, expectedVersion, set);
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "invoice", before: inv, after: updated });
   return updated;
 }
@@ -531,17 +511,8 @@ async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record
   const salePublicId = await insertRepairOrderSale(db, {
     ro, customerPublicId: a.customer.publicId, saleDate: a.issueDate, paymentMethod: a.paymentMethod, items: a.items,
   });
-  const rows = await db.update(repairOrders).set({
-    status: "invoiced", closedAt: ro.closedAt ?? a.issueDate,
-    customerSaleId: salePublicId, 
-    updatedAt: Date.now(),
-    version: atomicVersionIncrement(repairOrders.version),
-  }).where(and(eq(repairOrders.id, ro.id), eq(repairOrders.version, ro.version), isNull(repairOrders.deletedAt))).returning();
-  const invoiced = await resolveConditionalWrite({
-    updated: rows,
-    expectedVersion: ro.version,
-    loadCurrent: async () => (await db.select().from(repairOrders).where(eq(repairOrders.id, ro.id)).limit(1))[0] ?? null,
-    safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, status: record.status, deletedAt: record.deletedAt }),
+  const invoiced = await updateVersioned(db, repairOrders, ro, undefined, {
+    status: "invoiced", closedAt: ro.closedAt ?? a.issueDate, customerSaleId: salePublicId,
   });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "repair_order", before: ro, after: invoiced });
   return invoiced;
@@ -554,12 +525,7 @@ const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) =
     const active = await findActiveInvoiceBySource(tx, "vehicle_repair_order", roNorm);
     if (active) return issued(buildResponse(active));
     const source = await loadRepairOrderSource(tx, roNorm);
-    if (expectedVersion !== undefined && source.repairOrder.version !== expectedVersion) {
-      throw new RpcError({
-        status: 409, code: "VERSION_CONFLICT", message: "The repair order changed since it was loaded.",
-        details: { expectedVersion, currentVersion: source.repairOrder.version },
-      });
-    }
+    assertVersion(source.repairOrder, expectedVersion);
     if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
     const currency = await loadCurrency(tx, source.repairOrder.currency);
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_repair_order) as PaymentMethod;
@@ -594,12 +560,6 @@ const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) =
 
 // ── vehicle sales and rentals ──────────────────────────────────────────────
 
-const versionConflict = (what: string, expectedVersion: number, currentVersion: number) =>
-  new RpcError({
-    status: 409, code: "VERSION_CONFLICT", message: `The ${what} changed since it was loaded.`,
-    details: { expectedVersion, currentVersion },
-  });
-
 /** A listing's invoice: sells the vehicle first when the listing is not sold yet, then issues its document. */
 const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) => {
   const listingNorm = safeNormalizePublicId(args.id);
@@ -609,7 +569,7 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
     if (active) return issued(buildResponse(active));
     let listing = await findByPublicId(tx, vehicleSalesListings, listingNorm);
     if (!listing || listing.deletedAt != null || listing.isActive === false) throw new HttpError(404, "Listing not found");
-    if (expectedVersion !== undefined && listing.version !== expectedVersion) throw versionConflict("vehicle listing", expectedVersion, listing.version);
+    assertVersion(listing, expectedVersion);
     const vehicle = await findLive(tx, vehicles, listing.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_sale_listing) as PaymentMethod;
@@ -663,7 +623,7 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
     if (active) return issued(buildResponse(active));
     let rental = await findByPublicId(tx, rentalAgreements, rentalNorm);
     if (!rental || rental.deletedAt != null || rental.isActive === false) throw new HttpError(404, "Rental agreement not found");
-    if (expectedVersion !== undefined && rental.version !== expectedVersion) throw versionConflict("rental agreement", expectedVersion, rental.version);
+    assertVersion(rental, expectedVersion);
     const vehicle = await findLive(tx, vehicles, rental.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     const customer = rental.customerId ? await findLive(tx, customers, rental.customerId) : null;
@@ -720,14 +680,8 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
  */
 const createCreditNote = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const original = await findByPublicId(tx, invoices, args.id);
-    if (!original || original.deletedAt != null) throw new HttpError(404, "Invoice not found");
-    if (expectedVersion !== undefined && original.version !== expectedVersion) {
-      throw new RpcError({
-        status: 409, code: "VERSION_CONFLICT", message: "The invoice changed since it was loaded.",
-        details: { expectedVersion, currentVersion: original.version },
-      });
-    }
+    const original = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
+    assertVersion(original, expectedVersion);
     if (original.documentKind === "credit_note") throw new HttpError(409, "A credit note cannot be credited");
     if (original.documentKind === "delivery_note") throw new HttpError(409, "Delivery notes cannot be credited");
     if (original.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be credited");
