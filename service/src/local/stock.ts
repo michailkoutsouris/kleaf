@@ -41,17 +41,9 @@ export const isLowStock = (item: StockItem) =>
 
 type InventoryItem = typeof inventoryItems.$inferSelect;
 
-/**
- * Moves an item's stock by `delta` and records the movement, in the caller's
- * transaction: refuses stock below zero (unless the item may go negative),
- * saves the item at its read version (or `expectedVersion`), and stores the
- * movement with its signed quantity. Serial and lot detail is the caller's,
- * worked out before. Returns the saved item and movement.
- */
-export async function moveStock(tx: LocalDb, item: InventoryItem, m: {
+/** What a stock movement records besides the stock it moved. */
+type Movement = {
   movementType: string;
-  delta: number;
-  expectedVersion?: number;
   movementId?: string;
   unitCost?: number | null;
   referenceType: string;
@@ -60,17 +52,15 @@ export async function moveStock(tx: LocalDb, item: InventoryItem, m: {
   trackingDetail?: TrackingDetail | null;
   batchNumber?: string | null;
   expiryDate?: string | null;
-}) {
-  const stockBefore = Number(item.currentStock ?? 0);
-  const stockAfter = roundTo(stockBefore + m.delta, 3);
-  if (m.delta < 0) assertStockAvailable(item, stockAfter);
-  const saved = await updateVersioned(tx, inventoryItems, item, m.expectedVersion, { currentStock: stockAfter });
+};
+
+async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: number, stockAfter: number, m: Movement) {
   const now = Date.now();
   const [movement] = await tx.insert(inventoryStockMovements).values({
     publicId: m.movementId ?? allocatePublicId(tx, "inventoryStockMovements"),
-    inventoryItemId: item.publicId,
+    inventoryItemId: itemPublicId,
     movementType: m.movementType,
-    quantity: roundTo(m.delta, 3),
+    quantity: roundTo(stockAfter - stockBefore, 3),
     stockBefore,
     stockAfter,
     unitCost: m.unitCost ?? null,
@@ -83,5 +73,28 @@ export async function moveStock(tx: LocalDb, item: InventoryItem, m: {
     createdAt: now,
     ...buildCreateSyncFields({ now }),
   }).returning();
-  return { item: saved, movement: movement! };
+  return movement!;
 }
+
+/**
+ * Moves an item's stock by `delta` and records the movement, in the caller's
+ * transaction: refuses stock below zero (unless the item may go negative),
+ * saves the item at its read version (or `expectedVersion`), and stores the
+ * movement with its signed quantity. Serial and lot detail is the caller's,
+ * worked out before. Returns the saved item and movement.
+ */
+export async function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & { delta: number; expectedVersion?: number }) {
+  const stockBefore = Number(item.currentStock ?? 0);
+  const stockAfter = roundTo(stockBefore + m.delta, 3);
+  if (m.delta < 0) assertStockAvailable(item, stockAfter);
+  const saved = await updateVersioned(tx, inventoryItems, item, m.expectedVersion, { currentStock: stockAfter });
+  return { item: saved, movement: await insertMovement(tx, item.publicId, stockBefore, stockAfter, m) };
+}
+
+/**
+ * Records the stock a new item was created with (written with the item, so
+ * the item itself is not saved again): the movement from no stock to its
+ * current stock.
+ */
+export const recordOpeningStock = (tx: LocalDb, item: Pick<InventoryItem, "publicId" | "currentStock">, m: Movement) =>
+  insertMovement(tx, item.publicId, 0, Number(item.currentStock ?? 0), m);

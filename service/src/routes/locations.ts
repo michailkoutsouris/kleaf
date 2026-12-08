@@ -8,7 +8,6 @@ import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { FieldError } from "../local/imports";
@@ -18,7 +17,7 @@ import { HttpError } from "../session";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -131,13 +130,6 @@ const getLocation = defineHandler(async ({ db, session, args }) => {
   return locationResponse(row, (await findDefault(db))?.publicId);
 });
 
-const safeCurrent = (row: Location) => ({
-  id: row.publicId,
-  name: row.name,
-  code: row.code,
-  version: row.version,
-  deletedAt: row.deletedAt,
-});
 
 const upsertLocation = defineHandler(async ({ pool, session, args }) => {
   const type = String(args.type ?? "warehouse");
@@ -146,8 +138,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
   if (!name) throw new HttpError(400, "Location name is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = args.id ? await findByPublicId(tx, locations, String(args.id)) : null;
-      if (existing?.deletedAt != null) throw new HttpError(409, "Location was deleted");
+      const existing = args.id ? await findForUpsert(tx, locations, args.id, expectedVersion) : null;
       let code = typeof args.code === "string" ? args.code.trim() : "";
       if (!code) {
         const prefix = TYPE_CODE_PREFIX[type] ?? "LOC";
@@ -179,30 +170,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
       const now = Date.now();
       let saved: Location;
       if (existing) {
-        const updated = await tx
-          .update(locations)
-          .set({
-            ...payload,
-            version: atomicVersionIncrement(locations.version),
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(locations.publicId, existing.publicId),
-              isNull(locations.deletedAt),
-              ...(expectedVersion == null ? [] : [eq(locations.version, expectedVersion)]),
-            ),
-          )
-          .returning();
-        saved =
-          expectedVersion == null
-            ? updated[0]!
-            : await resolveConditionalWrite({
-                updated,
-                expectedVersion,
-                loadCurrent: () => findByPublicId(tx, locations, existing.publicId),
-                safeCurrent,
-              });
+        saved = await updateVersioned(tx, locations, existing, expectedVersion, payload);
       } else {
         const publicId = args.id
           ? normalizePublicId(String(args.id))

@@ -1,11 +1,10 @@
 // The business profile: the optional issuer details printed on business
 // documents. A business file keeps them in one business_profile row.
-import { and, eq } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
+import { updateSingleton } from "../local/entity-store";
 import { businessProfile, type BusinessProfile } from "../local/schema";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
@@ -51,28 +50,7 @@ const saveBusinessProfile = defineHandler(async ({ pool, session, args }) => {
       const before = await findProfile(tx);
       const now = Date.now();
       if (before) {
-        const updated = await tx
-          .update(businessProfile)
-          .set({
-            ...values,
-            version: atomicVersionIncrement(businessProfile.version),
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(businessProfile.id, before.id),
-              expectedVersion == null ? undefined : eq(businessProfile.version, expectedVersion),
-            ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findProfile(tx),
-            safeCurrent: profileResponse,
-          });
-        }
+        await updateSingleton(tx, businessProfile, before, expectedVersion, values);
       } else {
         await tx.insert(businessProfile).values({ createdAt: now, ...values });
       }

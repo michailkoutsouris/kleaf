@@ -12,7 +12,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { assertStockAvailable, isLowStock, movementDelta, moveStock } from "../local/stock";
+import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock } from "../local/stock";
 import {
   inventoryCategories,
   inventoryItems,
@@ -435,8 +435,6 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
           locationId: locationId ?? (await resolveLocation(tx, undefined)),
           ...buildCreateSyncFields({ now }),
           ...payload,
-          // The initial movement below brings its stock in.
-          currentStock: 0,
         });
       }
       // The item suppliers sent replace the item's.
@@ -472,9 +470,8 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
         }
       }
       if (!existing && payload.currentStock > 0) {
-        await moveStock(tx, (await findLive(tx, inventoryItems, publicId))!, {
+        await recordOpeningStock(tx, { publicId, currentStock: payload.currentStock }, {
           movementType: "initial",
-          delta: payload.currentStock,
           unitCost: payload.costPrice,
           referenceType: "manual",
           referenceId: null,
@@ -645,7 +642,7 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
         .limit(1);
       const notes = toOptionalString(args.notes);
       const outMovementId = allocatePublicId(tx, "inventoryStockMovements");
-      // A destination without the item gets a copy of it, at no stock until the transfer arrives.
+      // A destination without the item gets a copy of it, holding what the transfer brings.
       const destination = existingDestination ?? (await tx.insert(inventoryItems).values({
         publicId: allocatePublicId(tx, "inventoryItems"),
         createdAt: Date.now(),
@@ -663,7 +660,7 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
         costPrice: source.costPrice,
         retailPrice: source.retailPrice,
         wholesalePrice: source.wholesalePrice,
-        currentStock: 0,
+        currentStock: quantity,
         minimumStock: source.minimumStock,
         reorderQuantity: source.reorderQuantity,
         weightKg: source.weightKg,
@@ -686,7 +683,8 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
       });
       const transfer = { unitCost: source.costPrice, referenceType: "transfer", referenceId: outMovementId, trackingDetail, notes };
       await moveStock(tx, source, { ...transfer, movementType: "transfer_out", delta: -quantity, expectedVersion, movementId: outMovementId });
-      await moveStock(tx, destination, { ...transfer, movementType: "transfer_in", delta: quantity });
+      if (existingDestination) await moveStock(tx, destination, { ...transfer, movementType: "transfer_in", delta: quantity });
+      else await recordOpeningStock(tx, destination, { ...transfer, movementType: "transfer_in" });
       const updatedSource = (await findLive(tx, inventoryItems, source.publicId))!;
       const updatedDestination = (await findLive(tx, inventoryItems, destinationPublicId))!;
       await logEntityActivity(
@@ -987,23 +985,22 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
         const now = Date.now();
         const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
-        // A new item starts at no stock: the opening movement brings its stock in.
-        const target = existing ?? (await tx.insert(inventoryItems).values({
-          publicId: allocatePublicId(tx, "inventoryItems"),
-          createdAt: now,
-          locationId,
-          ...buildCreateSyncFields({ now }),
-          ...itemFields({ ...fields, currentStock: 0 }, null),
-        }).returning())[0]!;
-        const publicId = target.publicId;
-        await moveStock(tx, target, {
-          movementType: "initial",
-          delta: quantity - Number(target.currentStock ?? 0),
-          unitCost: fields.costPrice,
-          referenceType: "import",
-          referenceId: String(args.clientMutationId),
-          notes: "Opening stock",
-        });
+        const opening = { movementType: "initial", unitCost: fields.costPrice, referenceType: "import", referenceId: String(args.clientMutationId), notes: "Opening stock" };
+        let publicId: string;
+        if (existing) {
+          publicId = existing.publicId;
+          await moveStock(tx, existing, { ...opening, delta: quantity - Number(existing.currentStock ?? 0) });
+        } else {
+          const [created] = await tx.insert(inventoryItems).values({
+            publicId: allocatePublicId(tx, "inventoryItems"),
+            createdAt: now,
+            locationId,
+            ...buildCreateSyncFields({ now }),
+            ...itemFields({ ...fields, currentStock: quantity }, null),
+          }).returning();
+          publicId = created!.publicId;
+          await recordOpeningStock(tx, created!, opening);
+        }
         const item = await findLive(tx, inventoryItems, publicId);
         await logEntityActivity(
           { db: tx, session, args },

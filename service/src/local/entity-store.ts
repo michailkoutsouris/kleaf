@@ -16,7 +16,6 @@ import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import { descriptorFor } from "../lib/activity";
 import { DELETE_GUARDS } from "../lib/deleteGuard";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { RpcError } from "../lib/rpc-error";
 import { safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError } from "../session";
@@ -75,8 +74,10 @@ export function assertVersion(row: { publicId: string; version: number; deletedA
   if (expectedVersion != null && expectedVersion !== row.version) throw versionConflict(row, expectedVersion);
 }
 
+type Versioned = { publicId?: string; version: number; deletedAt?: number | null };
+
 /** The conflict a write gets when the record it read is deleted, or gone. */
-const versionConflict = (row: { publicId: string; version: number; deletedAt: number | null } | null, expectedVersion?: number) =>
+const versionConflict = (row: Versioned | null, expectedVersion?: number) =>
   new RpcError({
     status: 409,
     code: "VERSION_CONFLICT",
@@ -85,10 +86,10 @@ const versionConflict = (row: { publicId: string; version: number; deletedAt: nu
   });
 
 /** What a conflict shows of the current record. */
-const currentSummary = (row: { publicId: string; version: number; deletedAt: number | null }) => ({
-  publicId: row.publicId,
+const currentSummary = (row: Versioned) => ({
+  publicId: row.publicId ?? null,
   version: row.version,
-  deletedAt: row.deletedAt,
+  deletedAt: row.deletedAt ?? null,
 });
 
 /**
@@ -110,12 +111,30 @@ export async function updateVersioned<T extends EntityTable>(
     .set({ ...set, updatedAt: Date.now(), version: atomicVersionIncrement(table.version) } as never)
     .where(and(eq(table.publicId, row.publicId), eq(table.version, version), isNull(table.deletedAt), where))
     .returning();
-  return resolveConditionalWrite({
-    updated: updated as unknown as Row<T>[],
-    expectedVersion: version,
-    loadCurrent: () => findByPublicId(tx, table, row.publicId),
-    safeCurrent: currentSummary,
-  });
+  if (updated[0]) return updated[0] as unknown as Row<T>;
+  throw versionConflict(await findByPublicId(tx, table, row.publicId), version);
+}
+
+/** A table with one row per business file (settings, the business profile): no public id, never deleted. */
+export type SingletonTable = SQLiteTable & { id: SQLiteColumn; version: SQLiteColumn; updatedAt: SQLiteColumn };
+
+/** Updates the one row of a singleton table under the same version check as `updateVersioned`. */
+export async function updateSingleton<T extends SingletonTable>(
+  tx: LocalDb,
+  table: T,
+  row: { id: unknown; version: number },
+  expectedVersion: number | undefined,
+  set: Partial<T["$inferInsert"]>,
+): Promise<T["$inferSelect"]> {
+  const version = expectedVersion ?? row.version;
+  const [updated] = await tx
+    .update(table)
+    .set({ ...set, updatedAt: Date.now(), version: atomicVersionIncrement(table.version) } as never)
+    .where(and(eq(table.id, row.id), eq(table.version, version)))
+    .returning();
+  if (updated) return updated as T["$inferSelect"];
+  const [current] = await tx.select().from(table as SQLiteTable).where(eq(table.id, row.id)).limit(1);
+  throw versionConflict((current as Versioned | undefined) ?? null, version);
 }
 
 /** The call a store write logs its History entry for: its transaction, session and arguments. */

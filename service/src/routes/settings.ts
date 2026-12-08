@@ -2,10 +2,8 @@
 // procurement settings, the business time zone, the internal schedule's
 // rules and what the country preset seeded), created with the business
 // file; a read falls back to the defaults for anything not saved.
-import { and, eq } from "drizzle-orm";
 
 import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../../../src/shared/schedule";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
@@ -22,11 +20,8 @@ import {
   type PaymentSettings,
 } from "../local/business-settings";
 import type { LocalDb as Db } from "../local/database";
-import {
-  atomicVersionIncrement,
-  runMutation,
-  type LocalMutationExecutionContext,
-} from "../local/mutations";
+import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
+import { updateSingleton } from "../local/entity-store";
 import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -54,7 +49,7 @@ function isValidIban(raw: string): boolean {
 export const getSettings = defineHandler(async ({ db }) => settingsView(await findSettingsRow(db)));
 
 /**
- * One settings write, run inside runMutation: an optionally version-checked
+ * One settings write, run inside runMutation: a version-checked
  * update of the business file's settings row (created on the first save),
  * recorded in History. `change` gives the columns to set from the current row;
  * `result` shapes the reply.
@@ -70,24 +65,7 @@ const writeSettings =
     const now = Date.now();
     const values = change(existing);
     if (existing) {
-      const updated = await tx
-        .update(settings)
-        .set({
-          ...values,
-          deletedAt: null,
-          version: atomicVersionIncrement(settings.version),
-          updatedAt: now,
-        })
-        .where(and(eq(settings.id, existing.id), expectedVersion == null ? undefined : eq(settings.version, expectedVersion)))
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated,
-          expectedVersion,
-          loadCurrent: () => findForOrg(tx),
-          safeCurrent: (row) => ({ ...result(row), version: row.version, deletedAt: row.deletedAt }),
-        });
-      }
+      await updateSingleton(tx, settings, existing, expectedVersion, values);
     } else {
       await tx.insert(settings).values({
         baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
