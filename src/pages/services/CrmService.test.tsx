@@ -348,7 +348,7 @@ describe("/operations/crm", () => {
     expect(screen.queryByText("Activity log · New")).not.toBeInTheDocument();
     expect(
       screen.getByText("New activity").closest("[data-kleaf-dialog-content]"),
-    ).toHaveClass("sm:max-w-xl");
+    ).toHaveClass("max-w-xl");
   });
 
   it("logs a timestamped activity from the history sidecar", async () => {
@@ -371,10 +371,10 @@ describe("/operations/crm", () => {
       screen
         .getByText("Activity log · New")
         .closest("[data-kleaf-dialog-content]"),
-    ).toHaveClass("sm:max-w-lg");
+    ).toHaveClass("max-w-lg");
     expect(
       screen.getByText("New activity").closest("[data-kleaf-dialog-content]"),
-    ).toHaveClass("sm:max-w-xl");
+    ).toHaveClass("max-w-xl");
     await user.click(screen.getByRole("button", { name: "Now" }));
     await user.type(screen.getByLabelText(/What happened\?/), "Discussed pricing");
     await user.click(screen.getByRole("button", { name: /Log activity/ }));
@@ -413,7 +413,7 @@ describe("/operations/crm", () => {
       screen
         .getByText("Νέα δραστηριότητα")
         .closest("[data-kleaf-dialog-content]"),
-    ).toHaveClass("sm:max-w-xl");
+    ).toHaveClass("max-w-xl");
   });
 
   it("uses the shared hidden-scrollbar treatment for activity history", async () => {

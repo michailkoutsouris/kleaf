@@ -56,7 +56,7 @@ export function SaveReportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <FormDialogShell
         title={isEditing ? t("Update report") : t("Save report")}
-        contentClassName="sm:max-w-lg"
+        contentClassName="max-w-lg"
       >
         <form onSubmit={submit} noValidate>
           <div className="grid gap-5">

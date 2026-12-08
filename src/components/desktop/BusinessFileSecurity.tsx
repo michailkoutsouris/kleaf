@@ -260,7 +260,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
     <FormDialogShell
       title={t("Change passphrase")}
       description={t("The change takes effect at once. Your records are not re-encrypted.")}
-      contentClassName="sm:max-w-md"
+      contentClassName="max-w-md"
     >
       <div className="space-y-4">
         <Field>
@@ -373,7 +373,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       <FormDialogShell
         title={t("Issue new recovery key")}
         description={t("Once you confirm the new key, the old recovery key no longer opens your business file.")}
-        contentClassName="sm:max-w-md"
+        contentClassName="max-w-md"
       >
         <PassphraseField id="recovery-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         <FormDialogFooter>
@@ -392,7 +392,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       confirmation
       title={t("Your new recovery key")}
       description={t("Until you confirm, your old recovery key keeps working.")}
-      contentClassName="sm:max-w-md"
+      contentClassName="max-w-md"
     >
       <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
       <FormDialogFooter>
@@ -438,7 +438,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
 
   if (!databaseKey) {
     return (
-      <FormDialogShell title={t("Reveal database key")} contentClassName="sm:max-w-md">
+      <FormDialogShell title={t("Reveal database key")} contentClassName="max-w-md">
         <div className="space-y-4">
           {warning}
           <PassphraseField id="reveal-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
@@ -456,7 +456,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
 
   const literal = `x'${databaseKey}'`;
   return (
-    <FormDialogShell title={t("Database key")} contentClassName="sm:max-w-lg">
+    <FormDialogShell title={t("Database key")} contentClassName="max-w-lg">
       <div className="space-y-4">
         {warning}
         <p aria-label={t("Database key")} className="kleaf-secret-text text-sm">
@@ -500,7 +500,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
   };
 
   return (
-    <FormDialogShell title={t("Remember on this computer")} contentClassName="sm:max-w-md">
+    <FormDialogShell title={t("Remember on this computer")} contentClassName="max-w-md">
       <div className="space-y-4">
         <p className="text-sm font-medium text-destructive">
           {t(

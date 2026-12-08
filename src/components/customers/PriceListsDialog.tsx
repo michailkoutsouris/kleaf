@@ -168,11 +168,11 @@ export function PriceListsDialog({
       <FormDialogShell
         title={editor ? (editor.id ? t("Edit price list") : t("New price list")) : t("Price lists")}
         description={t("Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.")}
-        contentClassName="sm:max-w-2xl"
+        contentClassName="max-w-2xl"
       >
         {editor ? (
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="pls-name">
                   {t("Name")} <span className="kleaf-dialog-required">*</span>

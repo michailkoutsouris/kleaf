@@ -78,7 +78,7 @@ export function RpcConflictDialog() {
     <AlertDialog open={Boolean(conflict)} onOpenChange={(open) => !open && setConflict(null)}>
       {/* xl: the Greek footer labels ("Επαναφόρτωση τρεχουσών τιμών") need the
           extra column width to sit comfortably. */}
-      <AlertDialogContent className="sm:max-w-xl">
+      <AlertDialogContent className="max-w-xl">
         <AlertDialogHeader>
           <AlertDialogTitle>{t("Sync conflict")}</AlertDialogTitle>
           <AlertDialogDescription>

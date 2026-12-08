@@ -6,6 +6,9 @@ export default {
   content: ["./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
+    // The window is never narrower than 1024px (electron minWidth), so the
+    // sm/md/lg breakpoints would always apply; xl is the one that remains.
+    screens: { xl: "1280px" },
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)"],

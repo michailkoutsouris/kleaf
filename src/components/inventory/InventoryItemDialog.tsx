@@ -626,7 +626,7 @@ const InventoryItemDialog = ({
             not loaded yet. The shell wires Enter to the footer's button. */}
         <div ref={bodyRef}>
           <FieldSection title={t("Basic Info")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="sku">
                   {t("SKU")} <span className="kleaf-dialog-required">*</span>
@@ -683,7 +683,7 @@ const InventoryItemDialog = ({
               {errors.name && <FieldError id="name-error">{errors.name}</FieldError>}
             </Field>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Category")}</FieldLabel>
                 <Select value={categoryId} onValueChange={setCategoryId}>
@@ -727,7 +727,7 @@ const InventoryItemDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Pricing")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="costPrice">
                   {t("Cost Price")} <span className="kleaf-dialog-required">*</span>
@@ -833,7 +833,7 @@ const InventoryItemDialog = ({
               </div>
             ) : null}
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               {!item ? (
                 <Field>
                   <FieldLabel htmlFor="currentStock">{t("Initial Stock")}</FieldLabel>
@@ -906,7 +906,7 @@ const InventoryItemDialog = ({
             </FieldToggle>
 
             {/* Unit tracking (strict): mode changes only while stock is 0 */}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="trackingMode">{t("Unit tracking")}</FieldLabel>
                 <Select
@@ -970,7 +970,7 @@ const InventoryItemDialog = ({
 
             {isSellable ? (
               <>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 grid-cols-2">
                   <Field>
                     <FieldLabel>{t("Catalog identity source")}</FieldLabel>
                     <Select
@@ -1107,7 +1107,7 @@ const InventoryItemDialog = ({
                       </DataTableIconActionButton>
                     </div>
 
-                    <div className="grid gap-3 md:grid-cols-2">
+                    <div className="grid gap-3 grid-cols-2">
                       <Field>
                         <FieldLabel>{t("Supplier")}</FieldLabel>
                         <Select
@@ -1138,7 +1138,7 @@ const InventoryItemDialog = ({
                       </Field>
                     </div>
 
-                    <div className="grid gap-3 md:grid-cols-3">
+                    <div className="grid gap-3 grid-cols-3">
                       <Field>
                         <FieldLabel htmlFor={`supplier-cost-${index}`}>{t("Cost Price")}</FieldLabel>
                         <MoneyInput
@@ -1223,7 +1223,7 @@ const InventoryItemDialog = ({
               />
             </Field>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Status")}</FieldLabel>
                 <Select value={status} onValueChange={(v: InventoryItemStatus) => setStatus(v)}>

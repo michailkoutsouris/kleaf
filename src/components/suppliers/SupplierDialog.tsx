@@ -411,7 +411,7 @@ const SupplierDialog = ({
         {/* noValidate: the fields report their own errors, in the interface language. */}
         <form ref={formRef} onSubmit={handleSubmit} noValidate>
           <FieldSection title={t("Basic Info")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="name">
                   {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
@@ -464,7 +464,7 @@ const SupplierDialog = ({
               />
             </Field>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
                 <Input
@@ -492,7 +492,7 @@ const SupplierDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Contact Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
                 <Input
@@ -572,7 +572,7 @@ const SupplierDialog = ({
                   <LineItemList>
                     {contacts.map((contact, index) => (
                       <LineItemRow key={index}>
-                        <div className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                        <div className="grid items-start gap-3 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                           <Field>
                             <FieldLabel htmlFor={`contact-name-${index}`}>{t("Name")}</FieldLabel>
                             <Input
@@ -605,7 +605,7 @@ const SupplierDialog = ({
                             </Button>
                           </LineItemActions>
                         </div>
-                        <div className="grid gap-3 md:grid-cols-3">
+                        <div className="grid gap-3 grid-cols-3">
                           <Field>
                             <FieldLabel htmlFor={`contact-email-${index}`}>{t("Email")}</FieldLabel>
                             <Input
@@ -663,7 +663,7 @@ const SupplierDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Financial")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Payment Terms")}</FieldLabel>
                 <Select

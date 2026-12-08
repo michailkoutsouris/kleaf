@@ -581,7 +581,7 @@ const CustomerSaleDialog = ({
           The footer's primary button saves; the shell sends Enter to it. */}
         <div ref={formRef}>
           <FieldSection title={t("Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Customer")}</FieldLabel>
                 <Select value={customerId} onValueChange={setCustomerId}>
@@ -746,7 +746,7 @@ const CustomerSaleDialog = ({
                       </div>
 
                       <CollapsibleRegion open={row.showMore}>
-                        <div id={moreId} className="grid gap-3 md:grid-cols-2">
+                        <div id={moreId} className="grid gap-3 grid-cols-2">
                           <Field>
                             <FieldLabel htmlFor={`sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
                             <TaxGroupSelect
@@ -862,7 +862,7 @@ const CustomerSaleDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Payment")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Payment Method")}</FieldLabel>
                 <Select value={paymentMethod} onValueChange={setPaymentMethod}>

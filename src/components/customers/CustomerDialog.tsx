@@ -264,7 +264,7 @@ const CustomerDialog = ({
           {externalChange && <ExternalChangeBanner />}
 
           <FieldSection title={t("Basic Info")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Customer Type")}</FieldLabel>
                 <Select
@@ -319,7 +319,7 @@ const CustomerDialog = ({
               </Field>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="taxId">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
                 <Input
@@ -347,7 +347,7 @@ const CustomerDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Contact Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
                 <Input
@@ -395,7 +395,7 @@ const CustomerDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Pricing")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="priceListId">{t("Price list")}</FieldLabel>
                 <Select
@@ -438,7 +438,7 @@ const CustomerDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Preferences")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Preferred Contact Method")}</FieldLabel>
                 <Select
@@ -458,7 +458,7 @@ const CustomerDialog = ({
                 </Select>
               </Field>
 
-              <Field className="flex-row items-center justify-between gap-3 rounded-md border border-border px-3 md:mt-[1.4375rem] md:h-[var(--control-h)]">
+              <Field className="flex-row items-center justify-between gap-3 rounded-md border border-border px-3 mt-[1.4375rem] h-[var(--control-h)]">
                 <FieldLabel
                   htmlFor="marketingConsent"
                   className="cursor-pointer"

@@ -32,14 +32,14 @@ LineItemRow.displayName = "LineItemRow";
  */
 const LineItemFields = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_4.5rem_7rem_7rem_6rem_auto]", className)}
+    className={cn("grid items-start gap-3 grid-cols-[minmax(0,1fr)_4.5rem_7rem_7rem_6rem_auto]", className)}
     {...props}
   />
 );
 
 /** The line's icon buttons, level with the controls beside them (under where a label would be). */
 const LineItemActions = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex items-center gap-0.5 md:mt-[1.4375rem] md:h-[var(--control-h)]", className)} {...props} />
+  <div className={cn("flex items-center gap-0.5 mt-[1.4375rem] h-[var(--control-h)]", className)} {...props} />
 );
 
 /** A read-only figure in a line (its total), set like a control so it lines up with the inputs beside it. */

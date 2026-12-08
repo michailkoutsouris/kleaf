@@ -41,7 +41,7 @@ function TableSkeleton({ rows = 8, columns = 5, className }: { rows?: number; co
           {Array.from({ length: columns }, (_, column) => (
             <Skeleton
               key={column}
-              className={cn("h-3", row === 0 ? "w-20" : CELL_WIDTHS[(row + column * 2) % CELL_WIDTHS.length], column === 0 ? "shrink-0" : "hidden sm:block")}
+              className={cn("h-3", row === 0 ? "w-20" : CELL_WIDTHS[(row + column * 2) % CELL_WIDTHS.length], column === 0 && "shrink-0")}
             />
           ))}
         </div>

@@ -233,7 +233,7 @@ export function PersonnelAvailabilitySection({
                           )}
                         </FieldHint>
                       </div>
-                      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_8rem_8rem_auto] lg:items-center">
+                      <div className="grid gap-3 grid-cols-[minmax(0,1fr)_auto_8rem_8rem_auto] items-center">
                         <DatePickerField
                           valueType="string"
                           value={overrideDate}

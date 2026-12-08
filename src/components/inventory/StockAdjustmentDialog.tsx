@@ -293,7 +293,7 @@ const StockAdjustmentDialog = ({
                 />
               </Field>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="quantity">
                     {adjustmentType === "set"

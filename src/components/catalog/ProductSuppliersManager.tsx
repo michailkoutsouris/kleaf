@@ -294,7 +294,7 @@ export default function ProductSuppliersManager({
               </DataTableIconActionButton>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Supplier")}</FieldLabel>
                 <Select
@@ -340,7 +340,7 @@ export default function ProductSuppliersManager({
               </Field>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor={`supplier-cost-${link.localId}`}>{t("Cost Price")}</FieldLabel>
                 <MoneyInput

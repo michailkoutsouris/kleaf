@@ -127,7 +127,7 @@ const StockTransferDialog = ({
       <FormDialogShell
         title={t("Transfer stock")}
         description={`${item.name} (${item.sku})`}
-        contentClassName="sm:max-w-lg"
+        contentClassName="max-w-lg"
       >
         {/* Not a <form>: the destination's options load after the dialog opens,
             and a Select inside a form drops a value it has no option for yet. */}

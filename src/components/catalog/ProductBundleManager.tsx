@@ -161,7 +161,7 @@ export default function ProductBundleManager({
         }
       }}
     >
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_8rem]">
+      <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
         <Field>
           <FieldLabel>{t("Child catalog item")}</FieldLabel>
           <ProductPicker

@@ -62,7 +62,7 @@ export function LocalCalendarsDialog({
       <Dialog open={open && !editing && !deleting} onOpenChange={(next) => !next && onClose()}>
         <FormDialogShell
           title={t("Local calendars")}
-          contentClassName="sm:max-w-xl"
+          contentClassName="max-w-xl"
           allowDismiss
         >
           {local.length === 0 ? (
@@ -181,7 +181,7 @@ function CalendarFormDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <FormDialogShell
         title={calendar ? t("Edit calendar") : t("Add calendar")}
-        contentClassName="sm:max-w-md"
+        contentClassName="max-w-md"
       >
         <form onSubmit={submit} noValidate>
           <div className="grid gap-4">

@@ -485,7 +485,7 @@ const SupplierDetailPage = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-2">
+              <Card className="col-span-2">
                 <CardHeader>
                   <CardTitle>{t("People")}</CardTitle>
                 </CardHeader>

@@ -645,9 +645,9 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             : undefined
         }
         className={cn(
-          "flex flex-col max-h-[min(30rem,calc(100dvh-1.5rem))] max-w-2xl gap-0 overflow-hidden p-0 sm:max-h-[min(30rem,calc(100dvh-2.5rem))]",
+          "flex flex-col max-w-2xl gap-0 overflow-hidden p-0 max-h-[min(30rem,calc(100dvh-2.5rem))]",
           anchor &&
-            "kleaf-palette left-[var(--cc-left)] top-[var(--cc-top)] w-[var(--cc-width)] max-w-none translate-x-0 translate-y-0 rounded-lg sm:w-[var(--cc-width)] sm:max-h-[min(30rem,calc(100dvh-var(--cc-top)-1rem))]",
+            "kleaf-palette left-[var(--cc-left)] top-[var(--cc-top)] max-w-none translate-x-0 translate-y-0 rounded-lg w-[var(--cc-width)] max-h-[min(30rem,calc(100dvh-var(--cc-top)-1rem))]",
         )}
         onEscapeKeyDown={(event) => {
           if (!search.trim()) {

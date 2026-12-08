@@ -223,7 +223,7 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
       <FormDialogShell
         title={t("Mark as partially paid")}
         description={bill.name || String(bill.id)}
-        contentClassName="sm:max-w-md"
+        contentClassName="max-w-md"
       >
         <form onSubmit={submit} noValidate>
           <div className="space-y-4">

@@ -98,7 +98,7 @@ export function QuoteDetailDialog({
         onOpenChange={(o) => (!o ? onClose() : undefined)}
         actions={[]}
       >
-        <FormDialogShell sensitive contentClassName="sm:max-w-3xl" allowDismiss>
+        <FormDialogShell sensitive contentClassName="max-w-3xl" allowDismiss>
           <div className="space-y-3" aria-busy="true">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-4 w-full" />
@@ -136,7 +136,7 @@ export function QuoteDetailDialog({
       actions={actions}
     >
       <FormDialogShell sensitive
-        contentClassName="sm:max-w-3xl"
+        contentClassName="max-w-3xl"
         allowDismiss
         title={
           <span className="inline-flex items-center gap-2">

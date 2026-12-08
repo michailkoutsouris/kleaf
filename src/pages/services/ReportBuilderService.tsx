@@ -580,7 +580,7 @@ export default function ReportBuilderService() {
 
             {/* The period: a range, or one of the usual ones in a click. */}
             <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-              <Field className="w-full sm:w-64">
+              <Field className="w-64">
                 <FieldLabel>{t("Date range")}</FieldLabel>
                 <DateRangePicker
                   className="w-full"
@@ -658,7 +658,7 @@ export default function ReportBuilderService() {
                   return (
                     <TabsTrigger key={c} value={c} aria-label={t(CHART_LABELS[c])}>
                       <Icon />
-                      <span className="hidden sm:inline">{t(CHART_LABELS[c])}</span>
+                      <span>{t(CHART_LABELS[c])}</span>
                     </TabsTrigger>
                   );
                 })}

@@ -371,7 +371,7 @@ const ReceiveItemsDialog = ({
                         // A tracked item needs its serials or lots with the receipt; a line's note is asked for.
                         <TableRow>
                           <TableCell colSpan={5} className="pt-0">
-                            <div className="grid gap-2 md:grid-cols-2">
+                            <div className="grid gap-2 grid-cols-2">
                               {item.trackingMode ? (
                                 <Input
                                   aria-label={`${trackingLabel(item.trackingMode)}: ${item.itemName}`}

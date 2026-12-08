@@ -392,10 +392,10 @@ export function CheckInLogTab({
           description={t(
             "Record a vehicle arriving: a walk-in wash, parking, or an arrival a repair order did not record.",
           )}
-          contentClassName="sm:max-w-lg"
+          contentClassName="max-w-lg"
         >
           <form noValidate onSubmit={submitManualEntry}>
-            <div className="grid gap-4 pb-1 sm:grid-cols-2">
+            <div className="grid gap-4 pb-1 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="check-in-plate">
                   {t("Vehicle plate")}{" "}

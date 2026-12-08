@@ -451,7 +451,7 @@ export default function AppointmentDialog({
         {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
         <div ref={bodyRef}>
           <FieldSection title={t("Appointment")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field data-field="service" data-field-invalid={errors.service ? "true" : undefined}>
                 <FieldLabel>
                   {t("Service")} <span className="kleaf-dialog-required">*</span>
@@ -503,7 +503,7 @@ export default function AppointmentDialog({
           </FieldSection>
 
           <FieldSection title={t("When")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <div data-field="start" data-field-invalid={errors.start ? "true" : undefined} className="grid gap-1.5">
                 <DateTimePickerField
                   label={t("Start Time")}
@@ -542,7 +542,7 @@ export default function AppointmentDialog({
           </FieldSection>
 
           <FieldSection title={t("Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Status")}</FieldLabel>
                 <Select

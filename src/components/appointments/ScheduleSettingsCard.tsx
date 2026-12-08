@@ -85,7 +85,7 @@ export function ScheduleSettingsCard() {
           )}
           stacked
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 grid-cols-2">
             <Field>
               <FieldLabel htmlFor="schedule-slot">{t("Slot length (min)")}</FieldLabel>
               <Input
@@ -119,7 +119,7 @@ export function ScheduleSettingsCard() {
           )}
           stacked
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 grid-cols-2">
             <Field>
               <FieldLabel htmlFor="schedule-buffer">{t("Buffer between bookings (min)")}</FieldLabel>
               <Input
@@ -152,7 +152,7 @@ export function ScheduleSettingsCard() {
           description={t("Use each service's exact duration or round it up to the next slot interval.")}
         >
           <Select value={rules.durationMode} onValueChange={(durationMode) => patch({ durationMode: durationMode as Rules["durationMode"] })}>
-            <SelectTrigger className="w-full sm:w-56" aria-label={t("Service duration")}>
+            <SelectTrigger className="w-56" aria-label={t("Service duration")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -166,7 +166,7 @@ export function ScheduleSettingsCard() {
           description={t("Schedules, today and reporting periods follow the business time zone.")}
         >
           <Select value={rules.timeZone} onValueChange={(timeZone) => patch({ timeZone })}>
-            <SelectTrigger className="w-full sm:w-56" aria-label={t("Time zone")}>
+            <SelectTrigger className="w-56" aria-label={t("Time zone")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

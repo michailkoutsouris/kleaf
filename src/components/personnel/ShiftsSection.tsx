@@ -259,10 +259,10 @@ export function ShiftsSection({
         {dialog ? (
           <FormDialogShell
             title={dialog.id ? t("Edit shift") : t("Add shift")}
-            contentClassName="sm:max-w-lg"
+            contentClassName="max-w-lg"
           >
             <div className="grid gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field data-field-invalid={errors.person ? "true" : undefined}>
                   <FieldLabel htmlFor="shift-person">
                     {t("Person")} <span className="kleaf-dialog-required">*</span>
@@ -306,7 +306,7 @@ export function ShiftsSection({
                   {errors.date ? <FieldError id="shift-date-error">{errors.date}</FieldError> : null}
                 </Field>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 grid-cols-3">
                 <Field>
                   <FieldLabel htmlFor="shift-start">{t("Start")}</FieldLabel>
                   <TimePickerField

@@ -207,7 +207,7 @@ const MarkSoldDialog = ({
       <FormDialogShell
         title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
         description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-        contentClassName={createdInvoice ? "sm:max-w-4xl" : "sm:max-w-3xl"}
+        contentClassName={createdInvoice ? "max-w-4xl" : "max-w-3xl"}
         bodyClassName={createdInvoice ? "gap-4" : undefined}
         scrollBody={!createdInvoice}
       >
@@ -230,7 +230,7 @@ const MarkSoldDialog = ({
           // resets a value whose option has not loaded yet (the listing's tax group).
           <div>
             <FieldSection title={t("Sale")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="mark-sold-customer">
                     {t("Sold To")} <span className="kleaf-dialog-required">*</span>
@@ -277,7 +277,7 @@ const MarkSoldDialog = ({
             </FieldSection>
 
             <FieldSection title={t("Invoice")}>
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-4 grid-cols-3">
                 <Field>
                   <FieldLabel htmlFor="mark-sold-payment">{t("Payment Method")}</FieldLabel>
                   <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>

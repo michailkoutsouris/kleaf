@@ -214,7 +214,7 @@ function NewLeadActivityDialog({
   return (
     <FormDialogShell
       title={t("New activity")}
-      contentClassName="sm:max-w-xl"
+      contentClassName="max-w-xl"
     >
       {/* noValidate: the fields report their own errors, in the interface language. */}
       <form onSubmit={submit} noValidate>
@@ -235,7 +235,7 @@ function NewLeadActivityDialog({
             </Select>
           </Field>
 
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <div className="grid gap-2 grid-cols-[minmax(0,1fr)_auto] items-end">
             <DateTimePickerField
               label={t("Date & time")}
               required
@@ -1079,7 +1079,7 @@ export default function CrmService() {
                   />
                   {titleError ? <FieldError id="lead-title-error">{titleError}</FieldError> : null}
                 </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="lead-value">{t("Value estimate")}</FieldLabel>
                     <MoneyInput
@@ -1144,7 +1144,7 @@ export default function CrmService() {
                     clearLabel={t("No linked customer")}
                   />
                 </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="lead-contact">{t("Contact name")}</FieldLabel>
                     <Input
@@ -1309,7 +1309,7 @@ export default function CrmService() {
               PIPELINE.find((item) => item.stage === timelineLead.stage)?.label ??
                 timelineLead.stage,
             )}`}
-            contentClassName="sm:max-w-lg"
+            contentClassName="max-w-lg"
             scrollBody={false}
             allowDismiss
           >

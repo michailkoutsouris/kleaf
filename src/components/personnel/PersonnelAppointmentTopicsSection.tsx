@@ -176,7 +176,7 @@ export function PersonnelAppointmentTopicsSection({
                       </p>
                     ) : (
                       <div>
-                        <div className="hidden grid-cols-[minmax(0,1fr)_9rem_9rem] gap-3 pb-1 text-xs font-medium text-muted-foreground md:grid">
+                        <div className="grid-cols-[minmax(0,1fr)_9rem_9rem] gap-3 pb-1 text-xs font-medium text-muted-foreground grid">
                           <span>{t("Appointment topic")}</span>
                           <span>{t("Staff price")}</span>
                           <span>{t("Staff duration")}</span>
@@ -187,7 +187,7 @@ export function PersonnelAppointmentTopicsSection({
                           return (
                             <div
                               key={topic.id}
-                              className="grid gap-3 border-t border-border py-1.5 md:grid-cols-[minmax(0,1fr)_9rem_9rem] md:items-center"
+                              className="grid gap-3 border-t border-border py-1.5 grid-cols-[minmax(0,1fr)_9rem_9rem] items-center"
                             >
                               <label className="flex min-w-0 cursor-pointer items-center gap-3">
                                 <Checkbox

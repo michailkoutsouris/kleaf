@@ -390,8 +390,8 @@ export default function RecurringExpensesPanel({
           title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
         >
           {/* Not a <form>: the supplier options can load after the dialog opens. */}
-          <div ref={formRef} className="grid gap-4 md:grid-cols-2">
-            <Field className="md:col-span-2">
+          <div ref={formRef} className="grid gap-4 grid-cols-2">
+            <Field className="col-span-2">
               <FieldLabel htmlFor="recurring-name">
                 {t("Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>

@@ -76,7 +76,7 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
     <FormDialogShell
       title={t("Turn off discreet mode")}
       description={t("Enter the business file's passphrase to show amounts again.")}
-      contentClassName="sm:max-w-md"
+      contentClassName="max-w-md"
     >
       <Field>
         <FieldLabel htmlFor="discreet-passphrase">{t("Passphrase")}</FieldLabel>

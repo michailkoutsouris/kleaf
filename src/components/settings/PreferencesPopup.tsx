@@ -63,10 +63,10 @@ export function PreferencesPopup() {
       <FormDialogShell
         title={t("Preferences")}
         description={t("Personalize kleaf on this computer.")}
-        contentClassName="sm:max-w-xl"
+        contentClassName="max-w-xl"
         allowDismiss
       >
-        <div className="max-sm:[&_[data-settings-row]]:grid-cols-1 max-sm:[&_[data-settings-row]>:last-child]:justify-self-start">
+        <div className="">
           <SettingsRow
             stacked
             title={t("Theme")}

@@ -543,7 +543,7 @@ const PurchaseOrderDialog = ({
           <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
         ) : isFetchingOrder ? (
           <SkeletonRegion className="space-y-5 py-2">
-            <div aria-hidden="true" className="grid gap-4 md:grid-cols-2">
+            <div aria-hidden="true" className="grid gap-4 grid-cols-2">
               <Skeleton className="h-8" />
               <Skeleton className="h-8" />
               <Skeleton className="h-8" />
@@ -554,7 +554,7 @@ const PurchaseOrderDialog = ({
         ) : (
           <div ref={formRef}>
             <FieldSection title={t("Order")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="supplier">
                     {t("Supplier")} <span className="kleaf-dialog-required">*</span>
@@ -656,7 +656,7 @@ const PurchaseOrderDialog = ({
                     return (
                       <LineItemRow key={lineId}>
                         <LineItemFields>
-                          <div className="min-w-0 md:pt-[1.4375rem]">
+                          <div className="min-w-0 pt-[1.4375rem]">
                             <p className="truncate text-control font-medium leading-[var(--control-h)]">
                               {item.itemName}
                             </p>
@@ -742,7 +742,7 @@ const PurchaseOrderDialog = ({
                         </div>
 
                         <CollapsibleRegion open={showMore}>
-                          <div id={moreId} className="grid gap-3 md:grid-cols-2">
+                          <div id={moreId} className="grid gap-3 grid-cols-2">
                             <Field>
                               <FieldLabel htmlFor={`po-line-tax-group-${lineId}`}>{t("Tax group")}</FieldLabel>
                               <TaxGroupSelect
@@ -777,7 +777,7 @@ const PurchaseOrderDialog = ({
             </FieldSection>
 
             <FieldSection title={t("Costs")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="shippingCost">{t("Shipping Cost")}</FieldLabel>
                   <MoneyInput

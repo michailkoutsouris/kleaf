@@ -360,7 +360,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <FormDialogShell title={t(kind.title)} description={t(STEP_NAMES[step - 1])} contentClassName="sm:max-w-3xl" sensitive>
+      <FormDialogShell title={t(kind.title)} description={t(STEP_NAMES[step - 1])} contentClassName="max-w-3xl" sensitive>
         <div className="space-y-4">
           <StepProgress step={step} total={3} />
 
@@ -394,7 +394,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
           {step === 2 && file ? (
             <>
               <p className="text-sm text-muted-foreground">{t(kind.intro)}</p>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 {kind.fields.map(({ field, label, required }) => {
                   const missing = checked && required === true && mapping[field] == null;
                   return (

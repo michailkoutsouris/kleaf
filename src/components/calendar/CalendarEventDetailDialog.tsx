@@ -101,7 +101,7 @@ export function CalendarEventDetailDialog({
   return (
     <>
       <Dialog open={Boolean(event) && !confirming} onOpenChange={(next) => !next && onClose()}>
-        <FormDialogShell title={event?.title} contentClassName="sm:max-w-xl" allowDismiss>
+        <FormDialogShell title={event?.title} contentClassName="max-w-xl" allowDismiss>
           {event ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-1.5">

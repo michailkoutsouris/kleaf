@@ -407,14 +407,14 @@ const RegisterClosureDialog = ({
       <FormDialogShell
         title={isEdit ? t("Edit Register Closure") : t("New Register Closure")}
         // Narrow enough that its New location button still fits beside it in a 1024px window.
-        contentClassName="sm:max-w-3xl"
+        contentClassName="max-w-3xl"
       >
         {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
             resets a value whose option has not loaded yet (the location). The footer's
             primary button saves; the shell sends Enter to it. */}
         <div ref={formRef}>
           <FieldSection title={t("Day")}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <DatePickerField
                 label={t("Date")}
                 valueType="string"
@@ -437,7 +437,7 @@ const RegisterClosureDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Sales")}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="register-closure-cash-sales">
                   {t("Cash Sales")}{" "}
@@ -524,7 +524,7 @@ const RegisterClosureDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Register")}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="register-closure-opening-cash">
                   {t("Opening Cash")}

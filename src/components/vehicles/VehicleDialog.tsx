@@ -403,7 +403,7 @@ const VehicleDialog = ({
             button saves; the shell sends Enter to it. */}
         <div>
           <FieldSection title={t("Vehicle")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor={FIELD_IDS.make}>
                   {t("Make")} <span className="kleaf-dialog-required">*</span>
@@ -464,7 +464,7 @@ const VehicleDialog = ({
                 {fieldError("model")}
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="vehicle-plate">{t("License Plate")}</FieldLabel>
                 <Input
@@ -497,7 +497,7 @@ const VehicleDialog = ({
                 />
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Field>
                 <FieldLabel htmlFor="vehicle-vin">{t("VIN")}</FieldLabel>
                 <Input
@@ -523,7 +523,7 @@ const VehicleDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Owner")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="vehicle-ownership">{t("Ownership")}</FieldLabel>
                 <Select
@@ -571,7 +571,7 @@ const VehicleDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Specifications")}>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="vehicle-fuel">{t("Fuel Type")}</FieldLabel>
                 {optionalSelect(
@@ -642,7 +642,7 @@ const VehicleDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Service Intervals")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <DatePickerField
                 valueType="string"
                 label={t("Next Service Due")}

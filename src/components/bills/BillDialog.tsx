@@ -257,7 +257,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
           </FieldSection>
 
           <FieldSection title={t("Amount")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="amount">{t("Amount")} <span className="kleaf-dialog-required">*</span></FieldLabel>
                 <MoneyInput

@@ -355,7 +355,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
             ? t("The token is shown only now: connect the agent before you close this.")
             : t("Give the agent this token as KLEAF_GRANT in its MCP settings. It is shown only now.")
         }
-        contentClassName={setup ? "sm:max-w-3xl" : "sm:max-w-2xl"}
+        contentClassName={setup ? "max-w-3xl" : "max-w-2xl"}
       >
         <div>
           <FieldSection title={t("Token")}>
@@ -390,7 +390,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
   }
 
   return (
-    <FormDialogShell title={setup ? t("Set up MCP") : t("Create agent grant")} contentClassName="sm:max-w-md">
+    <FormDialogShell title={setup ? t("Set up MCP") : t("Create agent grant")} contentClassName="max-w-md">
       <div className="space-y-4">
         <p className="text-sm font-medium text-destructive">
           {t(

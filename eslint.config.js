@@ -44,6 +44,10 @@ const TOKEN_SELECTORS = [
     selector: "Literal[value=/hsl\\(var\\(--warning-foreground\\)\\)/]",
     message: "Warning text is text-warning-foreground (or TONE_TEXT.warning from src/components/ui/tone.ts).",
   },
+  {
+    selector: "Literal[value=/(^|\\s)(max-)?(sm|md|lg):[a-z[-]/]",
+    message: "No sm:/md:/lg: breakpoints: the window is never narrower than 1024px and tailwind only generates xl. Write the class bare.",
+  },
 ];
 
 // Every date, time, number, percentage and amount in the UI goes through the

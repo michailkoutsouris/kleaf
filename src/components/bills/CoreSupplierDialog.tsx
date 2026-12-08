@@ -192,7 +192,7 @@ const CoreSupplierDialog = ({
         {/* noValidate: the fields report their own errors, in the interface language. */}
         <form ref={formRef} onSubmit={handleSave} noValidate>
           <FieldSection title={t("Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="coreSupplierName">
                   {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
@@ -238,7 +238,7 @@ const CoreSupplierDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Contact Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="coreSupplierPhone">
                   {t("Phone")}

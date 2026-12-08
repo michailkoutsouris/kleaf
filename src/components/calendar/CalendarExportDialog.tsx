@@ -83,7 +83,7 @@ export function CalendarExportDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <FormDialogShell title={t("Export Calendar")} contentClassName="sm:max-w-2xl">
+      <FormDialogShell title={t("Export Calendar")} contentClassName="max-w-2xl">
         <div>
           <FieldSection title={t("Calendars")} description={t("Choose calendars to export.")}>
             <div className="flex justify-end">

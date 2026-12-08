@@ -368,7 +368,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       actions={sidecarActions}
     >
       <FormDialogShell
-        contentClassName="sm:max-w-3xl"
+        contentClassName="max-w-3xl"
         title={quote ? t("Edit quote") : t("New quote")}
       >
         {/* Not a <form>: inside one, a Radix Select mirrors itself in a native select and
@@ -376,7 +376,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
           The footer's primary button saves; the shell sends Enter to it. */}
         <div ref={formRef}>
           <FieldSection title={t("Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="quote-customer">{t("Customer")}</FieldLabel>
                 <Select value={customerId || undefined} onValueChange={setCustomerId}>
@@ -563,7 +563,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                       ) : null}
 
                       <CollapsibleRegion open={row.showMore}>
-                        <div id={moreId} className="grid gap-3 md:grid-cols-2">
+                        <div id={moreId} className="grid gap-3 grid-cols-2">
                           <Field>
                             <FieldLabel htmlFor={`quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
                             <TaxGroupSelect

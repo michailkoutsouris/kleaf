@@ -153,7 +153,7 @@ const CloseRentalDialog = ({
       <FormDialogShell
         title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
         description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-        contentClassName={createdInvoice ? "sm:max-w-4xl" : "sm:max-w-3xl"}
+        contentClassName={createdInvoice ? "max-w-4xl" : "max-w-3xl"}
         bodyClassName={createdInvoice ? "gap-4" : undefined}
         scrollBody={!createdInvoice}
       >
@@ -174,7 +174,7 @@ const CloseRentalDialog = ({
         ) : (
           <form onSubmit={onSubmit} noValidate>
             <FieldSection title={t("Return")}>
-              <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
+              <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
                 <DatePickerField
                   valueType="string"
                   label={t("Actual Return")}
@@ -222,7 +222,7 @@ const CloseRentalDialog = ({
             </FieldSection>
 
             <FieldSection title={t("Invoice")}>
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid gap-4 grid-cols-3">
                 <Field>
                   <FieldLabel htmlFor="close-rental-amount">{t("Total Amount")}</FieldLabel>
                   <MoneyInput

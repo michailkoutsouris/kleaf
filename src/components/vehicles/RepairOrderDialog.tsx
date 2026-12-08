@@ -656,7 +656,7 @@ const RepairOrderDialog = ({
             primary button saves; the shell sends Enter to it. */}
         <div>
           <FieldSection title={t("Job")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="repair-order-vehicle">
                   {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
@@ -693,7 +693,7 @@ const RepairOrderDialog = ({
                 />
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="repair-order-status">
                   {t("Status")} <span className="kleaf-dialog-required">*</span>
@@ -729,7 +729,7 @@ const RepairOrderDialog = ({
                 />
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="repair-order-technician">{t("Technician")}</FieldLabel>
                 <Select
@@ -769,7 +769,7 @@ const RepairOrderDialog = ({
                 maxLength={2000}
               />
             </Field>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="repair-order-diagnosis">{t("Diagnosis")}</FieldLabel>
                 <Textarea
@@ -800,7 +800,7 @@ const RepairOrderDialog = ({
                 return (
                   <LineItemRow key={index}>
                     <LineItemFields>
-                      <div className="grid min-w-0 gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+                      <div className="grid min-w-0 gap-3 grid-cols-[6.5rem_minmax(0,1fr)]">
                         <Field>
                           <FieldLabel htmlFor={`repair-line-type-${index}`}>{t("Type")}</FieldLabel>
                           <Select
@@ -928,7 +928,7 @@ const RepairOrderDialog = ({
                     </LineItemFields>
 
                     <CollapsibleRegion open={Boolean(line.showMore)}>
-                      <div id={moreId} className="grid gap-3 md:grid-cols-2">
+                      <div id={moreId} className="grid gap-3 grid-cols-2">
                         {line.lineType !== "misc" ? (
                           <Field>
                             <FieldLabel htmlFor={`repair-line-description-${index}`}>{t("Description")}</FieldLabel>

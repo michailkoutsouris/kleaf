@@ -438,7 +438,7 @@ const HistoryService = () => {
             ) : null}
           </div>
 
-          <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
+          <span className="shrink-0 items-center gap-1.5 text-xs text-muted-foreground inline-flex">
             <MonitorIcon className="size-3.5" aria-hidden="true" />
             {changeSourceLabel(entry.changeSource)}
           </span>
@@ -560,7 +560,7 @@ const HistoryService = () => {
               ? `${t(ACTION_META[target.action]?.label ?? "Updated")} · ${entityTypeLabel(target.entityType)}${target.entityLabel ? ` — ${target.entityLabel}` : ""}`
               : undefined
           }
-          contentClassName="sm:max-w-md"
+          contentClassName="max-w-md"
           allowDismiss
         >
           {analyzing ? (

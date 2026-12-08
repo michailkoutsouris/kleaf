@@ -64,7 +64,7 @@ export function PaymentReminderDialog({
   };
 
   return (
-    <FormDialogShell sensitive title={t("Payment reminder")} description={customer.name} contentClassName="sm:max-w-lg" allowDismiss>
+    <FormDialogShell sensitive title={t("Payment reminder")} description={customer.name} contentClassName="max-w-lg" allowDismiss>
       <div className="space-y-4">
         <Field>
           <FieldLabel>{t("Document language")}</FieldLabel>

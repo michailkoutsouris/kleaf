@@ -296,7 +296,7 @@ export function DialogSidecarHost({
           {/* `w-max min-w-full`: at least the viewport (so a single dialog that
               fits stays centred) but grows to the panes' combined width so the
               overlay can scroll to reach both. */}
-          <div className="flex min-h-full w-max min-w-full items-center justify-center p-4 sm:p-6">
+          <div className="flex min-h-full w-max min-w-full items-center justify-center p-6">
             <DialogPrimitive.Content
               ref={setContentRef}
               // Add/edit dialogs: the ONLY way out is the Cancel/Close button —

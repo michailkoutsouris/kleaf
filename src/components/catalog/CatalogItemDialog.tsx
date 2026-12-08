@@ -421,7 +421,7 @@ const CatalogItemDialog = ({
               {errors.customName && <FieldError id="customName-error">{errors.customName}</FieldError>}
             </Field>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="itemType">{t("Item type")}</FieldLabel>
                 <Select
@@ -462,7 +462,7 @@ const CatalogItemDialog = ({
               </Field>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="defaultPrice">{t("Default price")}</FieldLabel>
                 <MoneyInput

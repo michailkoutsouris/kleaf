@@ -40,7 +40,7 @@ export default function CatalogManualTemplateFields({
   variant = "all",
 }: CatalogManualTemplateFieldsProps) {
   const categoryFields = (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 grid-cols-2">
       <Field>
         <FieldLabel
           htmlFor="manualCategoryCode"
@@ -74,7 +74,7 @@ export default function CatalogManualTemplateFields({
 
   const advancedFields = (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 grid-cols-2">
         <Field>
           <FieldLabel
             htmlFor="manualTemplateName"

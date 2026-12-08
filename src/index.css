@@ -1452,7 +1452,7 @@
 
   /* The cards of a detail page (a customer's, a supplier's, a vehicle's). */
   .kleaf-detail-grid {
-    @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3;
+    @apply grid grid-cols-2 gap-4 xl:grid-cols-3;
   }
 
   /* A bordered list or table inside a dialog or a card (calendars, ranks,

@@ -224,7 +224,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                               <Button
                                 variant="quiet"
                                 size="icon-sm"
-                                className="h-5 w-5 lg:h-5 lg:w-5 shrink-0 self-start rounded-sm"
+                                className="shrink-0 self-start rounded-sm h-5 w-5"
                                 aria-label={`${t("Dismiss")}: ${row.title}`}
                                 tooltip={t("Dismiss")}
                                 onClick={() => dismissNotification(row.id).catch(failed)}

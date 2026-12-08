@@ -150,7 +150,7 @@ const InvoiceDraftDialog = ({
       <FormDialogShell sensitive
         title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
         description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-        contentClassName={createdInvoice ? "sm:max-w-4xl" : "sm:max-w-3xl"}
+        contentClassName={createdInvoice ? "max-w-4xl" : "max-w-3xl"}
         bodyClassName={createdInvoice ? "gap-4" : undefined}
         confirmation={!createdInvoice}
         scrollBody={!createdInvoice}
@@ -173,7 +173,7 @@ const InvoiceDraftDialog = ({
           <form onSubmit={handleSubmit} noValidate>
             {sourceDetails.length ? (
               <FieldSection title={t("Source")}>
-                <dl className="grid gap-x-6 gap-y-2 text-control sm:grid-cols-2">
+                <dl className="grid gap-x-6 gap-y-2 text-control grid-cols-2">
                   {sourceDetails.map((detail) => (
                     <div key={detail.label} className="flex min-w-0 items-baseline justify-between gap-3">
                       <dt className="shrink-0 text-muted-foreground">{detail.label}</dt>
@@ -185,7 +185,7 @@ const InvoiceDraftDialog = ({
             ) : null}
 
             <FieldSection title={t("Document")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 {kind ? (
                   <Field>
                     <FieldLabel>{t("Document")}</FieldLabel>

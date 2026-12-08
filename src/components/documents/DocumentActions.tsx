@@ -80,7 +80,7 @@ export function DocumentActions({
     });
 
   return (
-    <div className="space-y-2 md:col-span-2" role="group" aria-label={label}>
+    <div className="space-y-2 col-span-2" role="group" aria-label={label}>
       {hideLabel ? null : <p className="kleaf-eyebrow">{label}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => void savePdf()} loading={busy === "pdf"} disabled={busy !== null}>

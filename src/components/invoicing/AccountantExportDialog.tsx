@@ -78,11 +78,11 @@ export function AccountantExportDialog({
       <FormDialogShell sensitive
         title={t("Accountant export")}
         description={t("Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.")}
-        contentClassName="sm:max-w-2xl"
+        contentClassName="max-w-2xl"
       >
         <div>
           <FieldSection title={t("Period")}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <DatePickerField
                 id="acc-from"
                 label={t("From")}
@@ -113,7 +113,7 @@ export function AccountantExportDialog({
 
           {/* Pre-set from this computer's number format, so most people never touch it. */}
           <FieldSection title={t("CSV format")}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Column separator")}</FieldLabel>
                 <Select

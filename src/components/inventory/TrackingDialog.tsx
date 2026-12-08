@@ -94,7 +94,7 @@ export function TrackingDialog({
       <FormDialogShell
         title={mode === "lot" ? t("Lot register") : t("Serial register")}
         description={`${item.name} (${item.sku})`}
-        contentClassName="sm:max-w-2xl"
+        contentClassName="max-w-2xl"
         allowDismiss
       >
         <div className="space-y-4">

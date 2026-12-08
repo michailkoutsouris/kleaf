@@ -336,7 +336,7 @@ export function CalendarEventDialog({
               ) : null}
             </Field>
 
-            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+            <div className="grid gap-3 grid-cols-[minmax(0,1fr)_auto] items-end">
               <Field>
                 <FieldLabel>{t("Calendar")}</FieldLabel>
                 <Select
@@ -367,7 +367,7 @@ export function CalendarEventDialog({
             </div>
 
             {isCreatingCalendar ? (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field data-field="newCalendarTitle">
                   <FieldLabel htmlFor="calendar-event-new-calendar">
                     {t("Calendar name")} <span className="kleaf-dialog-required">*</span>
@@ -402,7 +402,7 @@ export function CalendarEventDialog({
               <Switch id="calendar-all-day" checked={values.allDay} onCheckedChange={setAllDay} />
             </FieldToggle>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <div
                 data-field="startAt"
                 data-field-invalid={errors.startAt ? "true" : undefined}
@@ -444,7 +444,7 @@ export function CalendarEventDialog({
               )}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Repeats")}</FieldLabel>
                 <Select
@@ -491,7 +491,7 @@ export function CalendarEventDialog({
             </div>
 
             {repeats ? (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel>{t("Ends")}</FieldLabel>
                   <Select
@@ -548,7 +548,7 @@ export function CalendarEventDialog({
           </FieldSection>
 
           <FieldSection title={t("Details")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="calendar-event-location">{t("Location")}</FieldLabel>
                 <Input

@@ -75,7 +75,7 @@ const DataTableExpandedPanel = ({
   ...props
 }: DataTableExpandedPanelProps) => (
   <div
-    className={cn("space-y-2.5 bg-fill-sunken px-4 py-3 sm:px-5", className)}
+    className={cn("space-y-2.5 bg-fill-sunken py-3 px-5", className)}
     {...props}
   >
     {/* Inset by the frame's corner, like every label above a rounded box. */}

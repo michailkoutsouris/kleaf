@@ -773,7 +773,7 @@ const InvoicingService = () => {
           <FormDialogShell sensitive
             title={t("Invoice preview")}
             description={invoiceDisplayNumber(previewInvoice)}
-            contentClassName="max-w-[calc(100vw-1rem)] sm:max-w-[900px]"
+            contentClassName="max-w-[900px]"
             bodyClassName="gap-4"
             scrollBody
             allowDismiss
@@ -852,7 +852,7 @@ const InvoicingService = () => {
           if (!next) setPendingCredit(null);
         }}
       >
-        <AlertDialogContent className="sm:max-w-xl">
+        <AlertDialogContent className="max-w-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Issue credit note?")}</AlertDialogTitle>
             <AlertDialogDescription>

@@ -328,7 +328,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
             primary button saves; the shell sends Enter to it. */}
         <div>
           <FieldSection title={t("Rental")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor={FIELD_IDS.vehicleId}>
                   {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
@@ -407,7 +407,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           </FieldSection>
 
           <FieldSection title={t("Schedule")}>
-            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_8rem]">
+            <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
               <DatePickerField
                 valueType="string"
                 label={t("Pickup")}
@@ -443,9 +443,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                   errorProps("expectedReturnAt"),
                 )}
               </Field>
-              {errors.expectedReturnAt ? <div className="md:col-span-2">{fieldError("expectedReturnAt")}</div> : null}
+              {errors.expectedReturnAt ? <div className="col-span-2">{fieldError("expectedReturnAt")}</div> : null}
             </div>
-            <Field className="md:max-w-[50%]">
+            <Field className="max-w-[50%]">
               <FieldLabel htmlFor="rental-pickup-mileage">{t("Pickup Mileage")}</FieldLabel>
               <Input
                 id="rental-pickup-mileage"
@@ -458,7 +458,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           </FieldSection>
 
           <FieldSection title={t("Pricing")}>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="rental-daily-rate">
                   {t("Daily Rate")} <span className="kleaf-dialog-required">*</span>
@@ -498,7 +498,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           </FieldSection>
 
           <FieldSection title={t("Handover")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="rental-pickup-location">{t("Pickup Location")}</FieldLabel>
                 <Input

@@ -140,7 +140,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
             )}
           </>
         }
-        contentClassName="sm:max-w-3xl"
+        contentClassName="max-w-3xl"
       >
         <form ref={formRef} onSubmit={submit} noValidate>
           <FieldSection title={t("Recorded")} stacked>
@@ -204,7 +204,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
           </FieldSection>
 
           <FieldSection title={editing ? t("Edit fiscal document") : t("Record fiscal document")} stacked>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="fiscal-channel">{t("Channel")}</FieldLabel>
                 <Select value={form.channel} onValueChange={(value) => setForm((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>

@@ -78,7 +78,7 @@ const RegisterClosureWarningDialog = ({
       <FormDialogShell
         title={t("Reconciliation Warnings")}
         description={formatDateDisplay(closure.date)}
-        contentClassName="sm:max-w-md"
+        contentClassName="max-w-md"
         allowDismiss
       >
         <div>

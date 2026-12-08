@@ -267,7 +267,7 @@ const VehicleSalesListingDialog = ({
             primary button saves; the shell sends Enter to it. */}
         <div>
           <FieldSection title={t("Listing")}>
-            <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Field>
                 <FieldLabel htmlFor="listing-vehicle">
                   {t("Vehicle")} <span className="kleaf-dialog-required">*</span>
@@ -309,7 +309,7 @@ const VehicleSalesListingDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Pricing")}>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="listing-asking-price">{t("Asking Price")}</FieldLabel>
                 <MoneyInput
@@ -365,7 +365,7 @@ const VehicleSalesListingDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Acquisition")}>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="listing-acquisition-cost">{t("Acquisition Cost")}</FieldLabel>
                 <MoneyInput

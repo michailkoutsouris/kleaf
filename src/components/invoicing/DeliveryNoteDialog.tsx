@@ -105,7 +105,7 @@ export function DeliveryNoteDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell sensitive title={t("Issue delivery note")} contentClassName="sm:max-w-2xl">
+      <FormDialogShell sensitive title={t("Issue delivery note")} contentClassName="max-w-2xl">
         <form onSubmit={submit} noValidate>
           {saleSummary ? (
             <FieldSection title={t("Sale")}>
@@ -114,7 +114,7 @@ export function DeliveryNoteDialog({
           ) : null}
 
           <FieldSection title={t("Movement")} description={t("A numbered transport document issued before the goods move.")}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <DatePickerField
                 valueType="string"
                 label={t("Dispatch date")}

@@ -294,7 +294,7 @@ const DialogContent = React.forwardRef<
           if (!event.defaultPrevented) returnFocus.restore(event);
         }}
         className={cn(
-          "kleaf-dialog-pop kleaf-scrollbar-hidden fixed left-[50%] top-[50%] z-dialog grid w-[calc(100%-1rem)] max-h-[calc(100dvh-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none sm:w-[calc(100%-2.5rem)] sm:max-h-[calc(100dvh-2.5rem)]",
+          "kleaf-dialog-pop kleaf-scrollbar-hidden fixed left-[50%] top-[50%] z-dialog grid max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain kleaf-dialog-surface p-5 outline-none w-[calc(100%-2.5rem)] max-h-[calc(100dvh-2.5rem)]",
           className,
         )}
         {...props}
@@ -359,7 +359,7 @@ const DialogFooter = ({
       "mt-2 flex w-full gap-2 pb-px",
       confirmation
         ? "flex-wrap justify-end [&>*]:w-auto"
-        : "flex-col-reverse sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto sm:[&>*]:min-w-[6.5rem]",
+        : "flex-row justify-end [&>*]:w-auto [&>*]:min-w-[6.5rem]",
       className,
     )}
     {...props}

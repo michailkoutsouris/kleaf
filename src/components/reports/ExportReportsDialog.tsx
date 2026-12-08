@@ -145,14 +145,14 @@ export function ExportReportsDialog({
       <FormDialogShell sensitive
         title={t("Export reports")}
         description={t("Only saved reports can be exported")}
-        contentClassName="sm:max-w-lg"
+        contentClassName="max-w-lg"
       >
         {noneSaved ? (
           <EmptyState density="compact" icon={<DownloadIcon />} title={t("Save a report first to export it.")} />
         ) : (
           <div>
             <FieldSection title={t("Format")} stacked>
-              <div role="radiogroup" aria-label={t("Format")} className="grid gap-2 sm:grid-cols-2">
+              <div role="radiogroup" aria-label={t("Format")} className="grid gap-2 grid-cols-2">
                 {FORMATS.map((f) => (
                   <RadioOptionCard
                     key={f.value}

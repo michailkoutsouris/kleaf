@@ -246,9 +246,9 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
 
   return (
     <Dialog open={editing !== null} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell title={record ? t("Edit tax code") : t("New tax code")} contentClassName="sm:max-w-lg">
+      <FormDialogShell title={record ? t("Edit tax code") : t("New tax code")} contentClassName="max-w-lg">
         <form className="space-y-4" onSubmit={submit}>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+          <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
             <Field>
               <FieldLabel htmlFor="tax-code-name">
                 {t("Name")} <span className="kleaf-dialog-required">*</span>
@@ -359,7 +359,7 @@ function TaxGroupDialog({
 
   return (
     <Dialog open={editing !== null} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <FormDialogShell title={record ? t("Edit tax group") : t("New tax group")} contentClassName="sm:max-w-lg">
+      <FormDialogShell title={record ? t("Edit tax group") : t("New tax group")} contentClassName="max-w-lg">
         <form className="space-y-4" onSubmit={submit}>
           <Field>
             <FieldLabel htmlFor="tax-group-name">
@@ -375,7 +375,7 @@ function TaxGroupDialog({
           </Field>
           <Field>
             <FieldLabel>{t("Tax codes")}</FieldLabel>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 grid-cols-2">
               {codes.map((code) => (
                 <label key={code.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
                   <Checkbox

@@ -368,7 +368,7 @@ function useExpandableSearch({
       ) : (
         <MagnifyingGlassIcon />
       )}
-      <span className="hidden sm:inline">{t("Search")}</span>
+      <span>{t("Search")}</span>
       {/* While the master key is held: the shortcut that opens this (master + /). */}
       {macroLabel && !open ? (
         <kbd aria-hidden="true" className="kleaf-macro-key">
@@ -422,7 +422,7 @@ export function DataTableDisplayPanel({
       <PopoverTrigger asChild>
         <Button variant="outline" className="gap-2" aria-label={text}>
           <Icon />
-          <span className="hidden sm:inline">{text}</span>
+          <span>{text}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -648,13 +648,9 @@ function FacetedFilterControl({
             {selected.size > 0 ? (
               <>
                 <Separator orientation="vertical" className="mx-0.5 h-4" />
-                <div className="hidden items-center gap-1 lg:flex">
+                <div className="flex items-center gap-1">
                   {selected.size > 2 ? (
-                    <Badge
-                      tone="neutral"
-                      icon={null}
-                      className="rounded-sm px-1 font-normal"
-                    >
+                    <Badge tone="neutral" icon={null}>
                       {selected.size} {t("selected")}
                     </Badge>
                   ) : (
@@ -665,20 +661,12 @@ function FacetedFilterControl({
                           key={option.value}
                           tone="neutral"
                           icon={null}
-                          className="rounded-sm px-1 font-normal"
                         >
                           {option.label}
                         </Badge>
                       ))
                   )}
                 </div>
-                <Badge
-                  tone="neutral"
-                  icon={null}
-                  className="rounded-sm px-1 font-normal lg:hidden"
-                >
-                  {selected.size}
-                </Badge>
               </>
             ) : null}
           </Button>
@@ -781,7 +769,7 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" aria-label={t("Columns")} className="gap-2">
           <SlidersHorizontalIcon />
-          <span className="hidden sm:inline">{t("Columns")}</span>
+          <span>{t("Columns")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">

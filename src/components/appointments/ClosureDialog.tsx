@@ -263,7 +263,7 @@ export default function ClosureDialog({
           {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
           <div ref={bodyRef}>
             <FieldSection title={t("Closure")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field data-field="staff" data-field-invalid={errors.staff ? "true" : undefined}>
                   <FieldLabel>
                     {t("Staff member")} <span className="kleaf-dialog-required">*</span>
@@ -294,7 +294,7 @@ export default function ClosureDialog({
             </FieldSection>
 
             <FieldSection title={t("When")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <div data-field="start" data-field-invalid={errors.start ? "true" : undefined} className="grid gap-1.5">
                   <DateTimePickerField
                     label={t("Start Time")}

@@ -173,7 +173,7 @@ export function PurchaseOrderDetailDialog({
       actions={actions}
     >
       <FormDialogShell
-        contentClassName="sm:max-w-2xl"
+        contentClassName="max-w-2xl"
         allowDismiss
         title={
           <span className="inline-flex items-center gap-2">

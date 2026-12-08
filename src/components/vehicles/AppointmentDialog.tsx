@@ -343,7 +343,7 @@ const AppointmentDialog = ({
             button saves; the shell sends Enter to it. */}
         <div>
           <FieldSection title={t("Appointment")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="appointment-vehicle">{t("Vehicle")}</FieldLabel>
                 <EntityPicker
@@ -402,7 +402,7 @@ const AppointmentDialog = ({
           </FieldSection>
 
           <FieldSection title={t("When")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <div className="grid gap-1.5">
                 <DateTimePickerField
                   id="appointment-start"
@@ -429,7 +429,7 @@ const AppointmentDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Workshop")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="appointment-bay">{t("Bay / Lift")}</FieldLabel>
                 <Input

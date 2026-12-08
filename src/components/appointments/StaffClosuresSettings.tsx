@@ -153,13 +153,13 @@ export function StaffClosuresSettings({ personnel }: Props) {
     >
       <SettingsPanel>
         {rules.length === 0 ? (
-          <p className="px-4 py-4 text-control text-muted-foreground sm:px-5">
+          <p className="py-4 text-control text-muted-foreground px-5">
             {t("No staff closures configured.")}
           </p>
         ) : (
           <ul className="divide-y divide-border">
             {rules.map((rule) => (
-              <li key={rule.id} className="flex items-center gap-3 py-2 pl-4 pr-2 sm:pl-5">
+              <li key={rule.id} className="flex items-center gap-3 py-2 pr-2 pl-5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-control font-medium">
                     {rule.staffIds.map((id) => nameById.get(id) || id).join(", ")}
@@ -192,7 +192,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
           </ul>
         )}
 
-        <div className="border-t border-border px-4 sm:px-5">
+        <div className="border-t border-border px-5">
           <FieldSection title={t("Add closure")}>
             <Field data-field-invalid={errors.staff ? "true" : undefined}>
               <FieldLabel>
@@ -218,7 +218,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
               </div>
               {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
             </Field>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field data-field-invalid={errors.range ? "true" : undefined}>
                 <FieldLabel>
                   {t("Date range")} <span className="kleaf-dialog-required">*</span>
@@ -274,7 +274,7 @@ export function StaffClosuresSettings({ personnel }: Props) {
               <Switch id="staff-closure-all-day" checked={allDay} onCheckedChange={setAllDay} />
             </FieldToggle>
             {allDay ? null : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="staff-closure-start">{t("Start")}</FieldLabel>
                   <TimePickerField id="staff-closure-start" value={start} onChange={setStart} />

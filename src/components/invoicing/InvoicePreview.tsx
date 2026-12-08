@@ -153,8 +153,8 @@ const InvoicePreview = ({
         </h1>
       </header>
 
-      <section className="grid min-h-[136px] grid-cols-1 border-b border-[#e5e5e5] sm:grid-cols-[246px_minmax(0,1fr)_130px]">
-        <dl className="space-y-3 border-[#e5e5e5] px-6 py-6 sm:border-r">
+      <section className="grid min-h-[136px] border-b border-[#e5e5e5] grid-cols-[246px_minmax(0,1fr)_130px]">
+        <dl className="space-y-3 border-[#e5e5e5] px-6 py-6 border-r">
           <div className="grid grid-cols-[1fr_1fr] gap-4">
             <dt className="text-[12px] text-[#737373]">
               {template.serialNumber}
@@ -174,7 +174,7 @@ const InvoicePreview = ({
             <dd className="text-[12px] text-[#404040]">{currency}</dd>
           </div>
         </dl>
-        <div className="hidden border-r border-[#e5e5e5] sm:block" />
+        <div className="border-r border-[#e5e5e5] block" />
         <div className="flex items-end justify-end px-5 py-4">
           {secondaryIdentifier ? (
             <p className="break-all text-right text-[20px] font-bold leading-tight text-[#171717]">
@@ -184,8 +184,8 @@ const InvoicePreview = ({
         </div>
       </section>
 
-      <section className="grid border-b border-[#e5e5e5] md:grid-cols-2">
-        <div className="border-[#e5e5e5] md:border-r">
+      <section className="grid border-b border-[#e5e5e5] grid-cols-2">
+        <div className="border-[#e5e5e5] border-r">
           <PartyBlock
             title={template.billedBy}
             party={invoice.issuerSnapshot}
@@ -251,8 +251,8 @@ const InvoicePreview = ({
         </div>
       </section>
 
-      <footer className="grid min-h-[214px] md:grid-cols-2">
-        <section className="border-[#e5e5e5] px-6 py-5 md:border-r">
+      <footer className="grid min-h-[214px] grid-cols-2">
+        <section className="border-[#e5e5e5] px-6 py-5 border-r">
           <div className="space-y-4 text-[11px] leading-5 text-[#737373]">
             {invoice.sourceMetadata?.length ? (
               <dl>

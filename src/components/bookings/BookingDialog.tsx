@@ -274,7 +274,7 @@ const BookingDialog = ({
 
         <div ref={bodyRef}>
           <FieldSection title={t("Guest")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field data-field="guestName">
                   <FieldLabel htmlFor="guestName">
                     {t("Guest Name")} <span className="kleaf-dialog-required">*</span>
@@ -307,7 +307,7 @@ const BookingDialog = ({
                 </Field>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="guestPhone">{t("Guest Phone")}</FieldLabel>
                   <PhoneInput
@@ -348,7 +348,7 @@ const BookingDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Reservation")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <div data-field="checkIn" data-field-invalid={errors.checkIn ? "true" : undefined} className="grid gap-1.5">
                   <DatePickerField
                     label={t("Check-in")}
@@ -379,7 +379,7 @@ const BookingDialog = ({
 
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="numNights">{t("Nights")}</FieldLabel>
                   <Input
@@ -411,7 +411,7 @@ const BookingDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Payment")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
 <Field>
                   <FieldLabel htmlFor="currency">{t("Currency")}</FieldLabel>
                   <CurrencySelect
@@ -422,7 +422,7 @@ const BookingDialog = ({
                 </Field>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="totalPrice">{t("Total Paid by Guest")}</FieldLabel>
                   <MoneyInput
@@ -451,7 +451,7 @@ const BookingDialog = ({
                 </Field>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="guestServiceFee">
                     {t("Guest Service Fee")}
@@ -482,7 +482,7 @@ const BookingDialog = ({
                 </Field>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="grossRevenue">{t("Gross Revenue")}</FieldLabel>
                   <MoneyInput
@@ -513,7 +513,7 @@ const BookingDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Listing")}>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="propertyName">{t("Listing Name")}</FieldLabel>
                   <Input

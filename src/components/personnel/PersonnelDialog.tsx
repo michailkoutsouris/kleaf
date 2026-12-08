@@ -295,7 +295,7 @@ const PersonnelDialog = ({
         {/* A div, not a form: the location list loads after the dialog opens (AGENTS.md, "Dialogs"). */}
         <div ref={bodyRef}>
           <FieldSection title={t("Profile")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field data-field="firstName">
                 <FieldLabel htmlFor="personnel-first-name">
                   {t("First Name")} <span className="kleaf-dialog-required">*</span>
@@ -333,7 +333,7 @@ const PersonnelDialog = ({
                 {errors.lastName ? <FieldError id="personnel-last-name-error">{errors.lastName}</FieldError> : null}
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="personnel-preferred-name">{t("Preferred Name")}</FieldLabel>
                 <Input
@@ -352,7 +352,7 @@ const PersonnelDialog = ({
                 />
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field data-field="email">
                 <FieldLabel htmlFor="personnel-email">{t("Email")}</FieldLabel>
                 <Input
@@ -382,7 +382,7 @@ const PersonnelDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Employment")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel>{t("Employment Type")}</FieldLabel>
                 <Select
@@ -426,7 +426,7 @@ const PersonnelDialog = ({
               id="personnel-location"
               showQuickAdd={false}
             />
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="personnel-department">{t("Department")}</FieldLabel>
                 <Input
@@ -446,7 +446,7 @@ const PersonnelDialog = ({
                 />
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <DatePickerField
                 valueType="string"
                 label={t("Start Date")}
@@ -478,7 +478,7 @@ const PersonnelDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Pay")}>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 grid-cols-3">
               <Field>
                 <FieldLabel>{t("Pay Type")}</FieldLabel>
                 <Select
@@ -524,7 +524,7 @@ const PersonnelDialog = ({
           </FieldSection>
 
           <FieldSection title={t("Compliance")}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="personnel-tax-id">{t("Tax ID (ΑΦΜ)")}</FieldLabel>
                 <Input
@@ -544,7 +544,7 @@ const PersonnelDialog = ({
                 />
               </Field>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="personnel-emergency-name">{t("Emergency Contact")}</FieldLabel>
                 <Input
