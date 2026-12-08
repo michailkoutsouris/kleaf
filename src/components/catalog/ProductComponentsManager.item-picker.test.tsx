@@ -119,3 +119,28 @@ describe("ProductComponentsManager inventory item picker", () => {
     expect(addProductComponent).toHaveBeenCalledWith("CAT-1", expect.objectContaining({ inventoryItemId: "ITM-B", quantityRequired: 1, unitCost: 3 }));
   });
 });
+
+describe("ProductComponentsManager costs", () => {
+  it("counts the waste in the total and saves a quantity once it is left, not per keystroke", async () => {
+    const storage = await import("@/lib/storage");
+    vi.mocked(storage.getProductComponents).mockResolvedValueOnce({
+      // The total the service sent before the edit; the page works it out itself.
+      totalComponentCost: 0,
+      components: [{ id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 2, unitCost: 10, wastePercent: 10 }],
+    } as never);
+    vi.mocked(storage.addProductComponent).mockClear();
+    const user = userEvent.setup();
+    renderManager();
+
+    const quantity = await screen.findByRole("spinbutton", { name: /Qty: Kettle/ });
+    // 2 × 10 with 10% waste.
+    expect(screen.getAllByText("£22.00").length).toBeGreaterThan(0);
+
+    await user.type(quantity, "0");
+    expect(screen.getAllByText("£220.00").length).toBeGreaterThan(0);
+    expect(storage.addProductComponent).not.toHaveBeenCalled();
+    await user.tab();
+    expect(storage.addProductComponent).toHaveBeenCalledTimes(1);
+    expect(storage.addProductComponent).toHaveBeenCalledWith("CAT-1", expect.objectContaining({ id: "PIC-1", quantityRequired: 20 }));
+  });
+});

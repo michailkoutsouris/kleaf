@@ -1472,8 +1472,6 @@ export const de: Record<string, string> = {
   "Failed to load bundle items.": "Paketpositionen konnten nicht geladen werden.",
   "Failed to add bundle item.": "Paketposition konnte nicht hinzugefügt werden.",
   "Failed to remove bundle item.": "Paketposition konnte nicht entfernt werden.",
-  "Child catalog item": "Untergeordneter Katalogartikel",
-  "Quantity required": "Benötigte Menge",
   "Add bundle item": "Paketposition hinzufügen",
   "No bundle items yet": "Noch keine Paketpositionen",
   "Add direct child catalog items to this bundle.": "Fügen Sie diesem Paket direkt untergeordnete Katalogartikel hinzu.",

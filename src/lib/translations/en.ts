@@ -1811,8 +1811,6 @@ export const en: Record<string, string> = {
   "Failed to load bundle items.": "Failed to load bundle items.",
   "Failed to add bundle item.": "Failed to add bundle item.",
   "Failed to remove bundle item.": "Failed to remove bundle item.",
-  "Child catalog item": "Child catalog item",
-  "Quantity required": "Quantity required",
   "Add bundle item": "Add bundle item",
   "No bundle items yet": "No bundle items yet",
   "Add direct child catalog items to this bundle.":

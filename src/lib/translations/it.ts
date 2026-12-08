@@ -1472,8 +1472,6 @@ export const it: Record<string, string> = {
   "Failed to load bundle items.": "Impossibile caricare gli articoli del pacchetto.",
   "Failed to add bundle item.": "Impossibile aggiungere l'articolo al pacchetto.",
   "Failed to remove bundle item.": "Impossibile rimuovere l'articolo dal pacchetto.",
-  "Child catalog item": "Articolo di catalogo figlio",
-  "Quantity required": "Quantità richiesta",
   "Add bundle item": "Aggiungi articolo al pacchetto",
   "No bundle items yet": "Ancora nessun articolo nel pacchetto",
   "Add direct child catalog items to this bundle.": "Aggiungere a questo pacchetto gli articoli di catalogo figli diretti.",

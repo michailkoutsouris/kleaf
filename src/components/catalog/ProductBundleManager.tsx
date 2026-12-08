@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState, useId } from "react";
-import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { useEffect, useMemo, useState } from "react";
+import { TrashIcon } from "@/components/ui/phosphor-icons";
 
-import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { EmptyState } from "@/components/ui/state";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
@@ -35,14 +33,10 @@ interface ProductBundleManagerProps {
 export default function ProductBundleManager({
   product,
 }: ProductBundleManagerProps) {
-  const uid = useId();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [components, setComponents] = useState<ProductBundleComponent[]>([]);
   const [catalogItems, setCatalogItems] = useState<StoreCatalogItem[]>([]);
-  const [childProductId, setChildProductId] = useState("");
-  const [quantityRequired, setQuantityRequired] = useState("1");
-  const [notes, setNotes] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -86,25 +80,16 @@ export default function ProductBundleManager({
     );
   }, [catalogItems, components, product.id]);
 
-  const handleAdd = async () => {
-    if (!childProductId) {
-      return;
-    }
+  /** Picking an item adds it with a quantity of one, as a component is added; the quantity is edited in its row. */
+  const save = async (component: Pick<ProductBundleComponent, "childProductId" | "quantityRequired" | "notes"> & { id?: string }) => {
     setIsSaving(true);
     try {
-      const saved = await saveBundleComponent(product.id, {
-        childProductId,
-        quantityRequired: Number(quantityRequired || 1),
-        notes: notes || undefined,
-      });
+      const saved = await saveBundleComponent(product.id, component);
       setComponents((current) =>
-        current.some((component) => component.id === saved.id)
-          ? current.map((component) => (component.id === saved.id ? saved : component))
+        current.some((row) => row.id === saved.id)
+          ? current.map((row) => (row.id === saved.id ? saved : row))
           : [...current, saved],
       );
-      setChildProductId("");
-      setQuantityRequired("1");
-      setNotes("");
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),
@@ -145,57 +130,25 @@ export default function ProductBundleManager({
   }
 
   return (
-    // Enter adds the bundle item here; a handled Enter tells the dialog's keys to leave Save alone.
+    // The quantities save as they are left: a handled Enter tells the dialog's keys to leave Save alone.
     <div
       className="space-y-4"
       onKeyDown={(event) => {
-        if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
-        event.preventDefault();
-        // The picker's search box is portaled but bubbles here through React: its Enter picks, it does not add.
-        const ownField = event.currentTarget.contains(event.target as Node);
-        if (ownField && childProductId && !isSaving) {
-          void handleAdd();
-        }
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
       }}
     >
-      <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
-        <ProductPicker
-          label={t("Child catalog item")}
-          items={availableChildren.map((item) => ({
-            id: item.id,
-            name: item.customName,
-            details: [item.categoryLabel],
-          }))}
-          value={childProductId}
-          onChange={setChildProductId}
-        />
-        <Field>
-          <FieldLabel htmlFor={`${uid}-bundle-quantity`}>{t("Quantity required")}</FieldLabel>
-          <Input
-            id={`${uid}-bundle-quantity`}
-            inputMode="decimal"
-            value={quantityRequired}
-            onChange={(e) => setQuantityRequired(e.target.value)}
-          />
-        </Field>
-      </div>
-      <div className="flex items-end gap-2">
-        <Field>
-          <FieldLabel htmlFor={`${uid}-bundle-notes`}>{t("Notes")}</FieldLabel>
-          <Input id={`${uid}-bundle-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </Field>
-        <Button
-          type="button"
-          variant="outline"
-          className="shrink-0"
-          onClick={handleAdd}
-          loading={isSaving} loadingLabel={t("Saving…")}
-          disabled={!childProductId}
-        >
-          <PlusIcon />
-          {t("Add bundle item")}
-        </Button>
-      </div>
+      <ProductPicker
+        label={t("Add bundle item")}
+        items={availableChildren.map((item) => ({
+          id: item.id,
+          name: item.customName,
+          details: [item.categoryLabel],
+        }))}
+        onChange={(childProductId) => {
+          if (childProductId) void save({ childProductId, quantityRequired: 1 });
+        }}
+        disabled={isSaving || availableChildren.length === 0}
+      />
 
       {components.length === 0 ? (
         <EmptyState
@@ -220,8 +173,22 @@ export default function ProductBundleManager({
               <TableRow key={component.id}>
                 <TableCell className="font-medium">{component.childProductName}</TableCell>
                 <TableCell>{t(component.childProductType)}</TableCell>
-                <TableCell numeric className="text-xs">
-                  {component.quantityRequired}
+                <TableCell>
+                  <Input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={component.quantityRequired}
+                    onChange={(event) => {
+                      const quantityRequired = Number(event.target.value);
+                      if (quantityRequired > 0)
+                        setComponents((current) => current.map((row) => (row.id === component.id ? { ...row, quantityRequired } : row)));
+                    }}
+                    onBlur={() => void save(component)}
+                    className="ml-auto w-20"
+                    disabled={isSaving}
+                    aria-label={`${t("Quantity")}: ${component.childProductName}`}
+                  />
                 </TableCell>
                 <TableCell>
                   <DataTableIconActionButton

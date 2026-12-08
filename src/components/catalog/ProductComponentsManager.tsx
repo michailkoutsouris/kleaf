@@ -34,6 +34,10 @@ import {
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { Figure } from "@/components/ui/figure";
 
+/** A component's cost with its waste, as the local service computes it (productCatalogLinks.ts). */
+export const componentCost = (component: Pick<ProductInventoryComponent, "quantityRequired" | "unitCost" | "wastePercent">) =>
+  component.quantityRequired * component.unitCost * (1 + (component.wastePercent || 0) / 100);
+
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
   onUpdate?: () => void;
@@ -45,7 +49,6 @@ const ProductComponentsManager = ({
 }: ProductComponentsManagerProps) => {
   const { toast } = useToast();
   const [components, setComponents] = useState<ProductInventoryComponent[]>([]);
-  const [totalComponentCost, setTotalComponentCost] = useState(0);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -63,7 +66,6 @@ const ProductComponentsManager = ({
         getInventoryItemsForProductComponents(),
       ]);
       setComponents(componentsData.components || []);
-      setTotalComponentCost(componentsData.totalComponentCost || 0);
       setInventoryItems(itemsData);
     } catch (error) {
       console.error("Error loading components data:", error);
@@ -104,13 +106,6 @@ const ProductComponentsManager = ({
 
       setComponents([...components, newComponent]);
 
-      // Recalculate total
-      const newTotal = [...components, newComponent].reduce(
-        (sum, c) => sum + (c.totalCost || c.quantityRequired * c.unitCost),
-        0
-      );
-      setTotalComponentCost(newTotal);
-
       toast({
         title: t("Changes saved"),
         description: t("Component added successfully"),
@@ -140,13 +135,6 @@ const ProductComponentsManager = ({
       );
       setComponents(updatedComponents);
 
-      // Recalculate total
-      const newTotal = updatedComponents.reduce(
-        (sum, c) => sum + (c.totalCost || c.quantityRequired * c.unitCost),
-        0
-      );
-      setTotalComponentCost(newTotal);
-
       toast({
         title: t("Changes saved"),
         description: t("Component removed successfully"),
@@ -165,79 +153,26 @@ const ProductComponentsManager = ({
     }
   };
 
-  const handleQuantityChange = async (
-    component: ProductInventoryComponent,
-    newQuantity: number
-  ) => {
-    if (newQuantity <= 0 || !component.id) return;
+  const totalComponentCost = useMemo(() => components.reduce((sum, component) => sum + componentCost(component), 0), [components]);
 
-    // Optimistic update
-    const updatedComponents = components.map((c) =>
-      c.id === component.id
-        ? {
-            ...c,
-            quantityRequired: newQuantity,
-            totalCost:
-              newQuantity * c.unitCost * (1 + (c.wastePercent || 0) / 100),
-          }
-        : c
+  /** Typing changes the row; leaving the field saves it (one write, not one per keystroke). */
+  const editComponent = (component: ProductInventoryComponent, patch: Partial<ProductInventoryComponent>) =>
+    setComponents((current) =>
+      current.map((row) => (row.id === component.id ? { ...row, ...patch, totalCost: componentCost({ ...row, ...patch }) } : row)),
     );
-    setComponents(updatedComponents);
 
-    // Recalculate total
-    const newTotal = updatedComponents.reduce(
-      (sum, c) => sum + (c.totalCost || c.quantityRequired * c.unitCost),
-      0
-    );
-    setTotalComponentCost(newTotal);
-
-    // Save to server
+  const saveComponent = async (component: ProductInventoryComponent) => {
+    if (!component.id) return;
     try {
-      await addProductComponent(product.id, {
-        ...component,
-        quantityRequired: newQuantity,
-      });
+      await addProductComponent(product.id, component);
+      onUpdate?.();
     } catch (error) {
-      console.error("Error updating component:", error);
-      // Reload on error
-      loadData();
-    }
-  };
-
-  const handleWasteChange = async (
-    component: ProductInventoryComponent,
-    newWaste: number
-  ) => {
-    if (newWaste < 0 || newWaste > 100 || !component.id) return;
-
-    // Optimistic update
-    const updatedComponents = components.map((c) =>
-      c.id === component.id
-        ? {
-            ...c,
-            wastePercent: newWaste,
-            totalCost: c.quantityRequired * c.unitCost * (1 + newWaste / 100),
-          }
-        : c
-    );
-    setComponents(updatedComponents);
-
-    // Recalculate total
-    const newTotal = updatedComponents.reduce(
-      (sum, c) => sum + (c.totalCost || c.quantityRequired * c.unitCost),
-      0
-    );
-    setTotalComponentCost(newTotal);
-
-    // Save to server
-    try {
-      await addProductComponent(product.id, {
-        ...component,
-        wastePercent: newWaste,
+      toast({
+        title: t("Couldn't save changes"),
+        description: (error instanceof Error && error.message) || t("Failed to add component. Please try again."),
+        variant: "destructive",
       });
-    } catch (error) {
-      console.error("Error updating component:", error);
-      loadData();
+      void loadData();
     }
   };
 
@@ -328,9 +263,11 @@ const ProductComponentsManager = ({
                       min="0.001"
                       step="0.001"
                       value={component.quantityRequired}
-                      onChange={(e) =>
-                        handleQuantityChange(component, Number(e.target.value))
-                      }
+                      onChange={(e) => {
+                        const quantityRequired = Number(e.target.value);
+                        if (quantityRequired > 0) editComponent(component, { quantityRequired });
+                      }}
+                      onBlur={() => void saveComponent(component)}
                       className="w-20"
                       disabled={isSaving}
                       aria-label={`${t("Qty")}: ${component.itemName}${component.unit ? ` (${formatUnitLabel(component.unit)})` : ""}`}
@@ -343,21 +280,18 @@ const ProductComponentsManager = ({
                       max="100"
                       step="1"
                       value={component.wastePercent || 0}
-                      onChange={(e) =>
-                        handleWasteChange(component, Number(e.target.value))
-                      }
+                      onChange={(e) => {
+                        const wastePercent = Number(e.target.value);
+                        if (wastePercent >= 0 && wastePercent <= 100) editComponent(component, { wastePercent });
+                      }}
+                      onBlur={() => void saveComponent(component)}
                       className="w-16"
                       disabled={isSaving}
                       aria-label={`${t("Waste %")}: ${component.itemName}`}
                     />
                   </TableCell>
                   <TableCell numeric className="text-xs font-medium">
-                    {formatCurrency(
-                      component.totalCost ||
-                        component.quantityRequired *
-                          component.unitCost *
-                          (1 + (component.wastePercent || 0) / 100)
-                    )}
+                    {formatCurrency(componentCost(component))}
                   </TableCell>
                   <TableCell>
                     <DataTableIconActionButton

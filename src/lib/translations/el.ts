@@ -64,8 +64,6 @@ export const el: Record<string, string> = {
   "Failed to load bundle items.": "Αποτυχία φόρτωσης στοιχείων πακέτου.",
   "Failed to add bundle item.": "Αποτυχία προσθήκης στοιχείου πακέτου.",
   "Failed to remove bundle item.": "Αποτυχία αφαίρεσης στοιχείου πακέτου.",
-  "Child catalog item": "Θυγατρικό στοιχείο καταλόγου",
-  "Quantity required": "Απαιτούμενη ποσότητα",
   "Add bundle item": "Προσθήκη στοιχείου πακέτου",
   "No bundle items yet": "Δεν υπάρχουν ακόμη στοιχεία πακέτου",
   "Add direct child catalog items to this bundle.": "Προσθέστε τα άμεσα θυγατρικά στοιχεία καταλόγου σε αυτό το πακέτο.",
