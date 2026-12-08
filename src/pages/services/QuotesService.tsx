@@ -450,7 +450,7 @@ const QuotesService = () => {
             <MetricTile
               variant="breakdown"
               title={t("Quotes")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.total)}</span>}
+              value={formatNumber(metrics.total)}
               chart={
                 <Breakdown
                   segments={[
@@ -467,7 +467,7 @@ const QuotesService = () => {
             <MetricTile
               variant="progress"
               title={t("Open")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
+              value={formatNumber(metrics.open)}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.open} total={metrics.total} />}
               icon={PaperPlaneRightIcon}
@@ -476,7 +476,7 @@ const QuotesService = () => {
             <MetricTile
               variant="progress"
               title={t("Accepted")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.accepted)}</span>}
+              value={formatNumber(metrics.accepted)}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.accepted} total={metrics.total} tone="success" />}
               icon={CheckCircleIcon}
@@ -484,7 +484,7 @@ const QuotesService = () => {
             />
             <MetricTile
               title={t("Open value")}
-              value={<span className="font-mono tabular-nums">{metrics.openValue}</span>}
+              value={metrics.openValue}
               icon={ArrowRightIcon}
               onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
             />

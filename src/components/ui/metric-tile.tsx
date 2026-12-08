@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CaretRightIcon, type PhosphorIcon, MinusIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TONE_TINT, type Tone } from "@/components/ui/tone";
+import { TONE_TEXT, TONE_TINT, type Tone } from "@/components/ui/tone";
 import { showsHiddenAmount } from "@/lib/discreet-mode";
 import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -98,7 +98,7 @@ function MetricChange({ current, previous, id }: { current: number; previous: nu
   return (
     <span
       id={id}
-      className={cn("kleaf-metric-change", ratio > 0 ? "text-success" : ratio < 0 ? "text-destructive" : "text-muted-foreground")}
+      className={cn("kleaf-metric-change", TONE_TEXT[ratio > 0 ? "success" : ratio < 0 ? "danger" : "neutral"])}
     >
       <Arrow aria-hidden weight="bold" />
       {numberFormat({ style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(ratio)}
@@ -212,7 +212,8 @@ const MetricTile = (props: MetricTileProps) => {
             <Skeleton className="kleaf-metric-figure my-1 h-5 w-24" />
           ) : (
             <p id={`${id}-figure`} className="kleaf-metric-figure" data-amount={amount(view.value)}>
-              {view.value}
+              {/* The tile owns its figure's type: a number in the mono face, a status tile's reading in text. */}
+              <span className={variant === "status" ? undefined : "font-mono tabular-nums"}>{view.value}</span>
               {view.unit ? (
                 <span className="ml-1.5 text-control font-medium tracking-normal text-muted-foreground">
                   {view.unit}
@@ -225,7 +226,7 @@ const MetricTile = (props: MetricTileProps) => {
             <div id={`${id}-detail`} className="kleaf-metric-chart">
               {items.length === 0 ? (
                 <p className="kleaf-metric-clear">
-                  <CheckCircleIcon aria-hidden className="text-success" />
+                  <CheckCircleIcon aria-hidden className={TONE_TEXT.success} />
                   {t("All clear")}
                 </p>
               ) : (
@@ -300,7 +301,7 @@ function seriesPeriods(
   for (const period of DAY_PERIODS) {
     const { current, previous, window } = periodFigures(series, period);
     views[period] = {
-      value: <span className="font-mono tabular-nums">{format(current)}</span>,
+      value: format(current),
       unit: unit?.(current),
       hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${format(previous)}`,
       change: { current, previous },

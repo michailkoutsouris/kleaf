@@ -687,7 +687,7 @@ const InvoicingService = () => {
             <MetricTile
               variant="hero"
               title={t("Invoiced this month")}
-              value={<span className="font-mono tabular-nums">{metrics.monthAmount}</span>}
+              value={metrics.monthAmount}
               chart={metrics.monthPerDay ? <Sparkline values={metrics.monthPerDay} /> : undefined}
               icon={CalendarCheckIcon}
               onSelect={() => invoiceTable.resetColumnFilters()}
@@ -696,7 +696,7 @@ const InvoicingService = () => {
               title={t("Generated invoices")}
               periods={{
                 all: {
-                  value: <span className="font-mono tabular-nums">{formatNumber(invoices.length)}</span>,
+                  value: formatNumber(invoices.length),
                   hint: t("By month"),
                   chart: <DayBars values={metrics.byMonth.slice(-12)} />,
                 },
@@ -708,14 +708,14 @@ const InvoicingService = () => {
             />
             <MetricTile
               title={t("Total invoiced")}
-              value={<span className="font-mono tabular-nums">{metrics.totalAmount}</span>}
+              value={metrics.totalAmount}
               icon={CoinsIcon}
               onSelect={() => invoiceTable.resetColumnFilters()}
             />
             <MetricTile
               variant="attention"
               title={t("Drafts to issue")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.drafts.length)}</span>}
+              value={formatNumber(metrics.drafts.length)}
               items={metrics.drafts.map((invoice) => ({
                 key: invoice.publicId,
                 label: invoice.customerSnapshot.name || "—",

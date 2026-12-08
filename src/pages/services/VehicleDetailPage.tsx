@@ -215,23 +215,19 @@ const VehicleDetailPage = () => {
             <MetricTile
               variant="status"
               title={t("Mileage")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {typeof vehicle.mileage === "number" ? formatNumber(vehicle.mileage) : "—"}
-                </span>
-              }
+              value={typeof vehicle.mileage === "number" ? formatNumber(vehicle.mileage) : "—"}
               icon={GaugeIcon}
             />
             <MetricTile
               title={t("Repair Orders")}
-              value={<span className="font-mono tabular-nums">{linkedRepairOrders.length}</span>}
+              value={linkedRepairOrders.length}
               hint={`${t("Open")} ${formatNumber(openRepairOrders)}`}
               chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
               icon={WrenchIcon}
             />
             <MetricTile
               title={t("Appointments")}
-              value={<span className="font-mono tabular-nums">{linkedAppointments.length}</span>}
+              value={linkedAppointments.length}
               hint={`${t("Upcoming")} ${formatNumber(upcomingAppointments)}`}
               chart={<DotGrid filled={upcomingAppointments} total={linkedAppointments.length} />}
               icon={CalendarIcon}
@@ -239,11 +235,7 @@ const VehicleDetailPage = () => {
             <MetricTile
               variant="status"
               title={t("Next Service Due")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {vehicle.nextServiceDueDate ? formatVehicleDate(vehicle.nextServiceDueDate) : "—"}
-                </span>
-              }
+              value={vehicle.nextServiceDueDate ? formatVehicleDate(vehicle.nextServiceDueDate) : "—"}
               hint={
                 vehicle.nextServiceDueDate ? (
                   // Overdue is the one state here that needs a colour.

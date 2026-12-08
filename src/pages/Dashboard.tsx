@@ -399,7 +399,7 @@ const Dashboard = () => {
   // Today's figure is the dashboard's own (the server's, when it sends one), as before.
   sellingPeriods.today = {
     ...sellingPeriods.today,
-    value: <span className="font-mono tabular-nums">{formatMoney(metrics.todaySales)}</span>,
+    value: formatMoney(metrics.todaySales),
     hint: `${t("Yesterday")} ${formatMoney(metrics.yesterdaySales)}`,
     change: { current: metrics.todaySales, previous: metrics.yesterdaySales },
   };
@@ -487,7 +487,7 @@ const Dashboard = () => {
                 <MetricTile
                   variant="compare"
                   title={t("This Month")}
-                  value={<span className="font-mono tabular-nums">{formatMoney(metrics.monthSales)}</span>}
+                  value={formatMoney(metrics.monthSales)}
                   hint={`${t("Last month")} ${formatMoney(metrics.lastMonthSales)}`}
                   // No change chip: the month so far against a whole month would read as a fall.
                   chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This Month"), t("Last month")]} />}
@@ -497,9 +497,7 @@ const Dashboard = () => {
                 <MetricTile
                   variant="breakdown"
                   title={t("Outstanding payments")}
-                  value={
-                    <span className="font-mono tabular-nums">
-                      {metrics.unpaidAmounts.length === 0
+                  value={metrics.unpaidAmounts.length === 0
                         ? formatMoney(0)
                         : metrics.unpaidAmounts
                             .map(({ currency, amount }) =>
@@ -508,8 +506,6 @@ const Dashboard = () => {
                                 : formatMoney(amount),
                             )
                             .join(" · ")}
-                    </span>
-                  }
                   chart={
                     // Bills still owed against bills settled: counts, so currencies never mix.
                     <Breakdown
@@ -524,7 +520,7 @@ const Dashboard = () => {
                 />
                 <MetricTile
                   title={t("All time income")}
-                  value={<span className="font-mono tabular-nums">{formatMoney(metrics.allTimeIncome)}</span>}
+                  value={formatMoney(metrics.allTimeIncome)}
                   hint={t("By month")}
                   chart={<Sparkline values={monthlyIncome} />}
                   icon={StorefrontIcon}

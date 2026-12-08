@@ -352,13 +352,13 @@ const CustomerDetailPage = () => {
             <div className="kleaf-metric-grid">
               <MetricTile
                 title={t("Total Spent")}
-                value={<span className="font-mono tabular-nums">{formatAmount(customer.total_purchases)}</span>}
+                value={formatAmount(customer.total_purchases)}
                 icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
               <MetricTile
                 title={t("Avg. Purchase")}
-                value={<span className="font-mono tabular-nums">{formatAmount(customer.average_purchase_value)}</span>}
+                value={formatAmount(customer.average_purchase_value)}
                 hint={t("{{count}} purchases").replace("{{count}}", formatNumber(sales.length))}
                 icon={SparkleIcon}
                 onSelect={() => setHistoryOpen(true)}
@@ -366,14 +366,14 @@ const CustomerDetailPage = () => {
               <MetricTile
                 variant="status"
                 title={t("Customer since")}
-                value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.customer_since)}</span>}
+                value={formatCustomerDate(customer.customer_since)}
                 hint={customer.customer_since ? formatTimeAgo(customer.customer_since) : undefined}
                 icon={CalendarBlankIcon}
               />
               <MetricTile
                 variant="status"
                 title={t("Last Purchase")}
-                value={<span className="font-mono tabular-nums">{formatCustomerDate(customer.last_purchase_date)}</span>}
+                value={formatCustomerDate(customer.last_purchase_date)}
                 hint={customer.last_purchase_date ? formatTimeAgo(customer.last_purchase_date) : undefined}
                 icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}

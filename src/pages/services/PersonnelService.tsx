@@ -150,14 +150,14 @@ const PersonnelService = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Total Personnel")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalPersonnel)}</span>}
+              value={formatNumber(metrics.totalPersonnel)}
               icon={UsersThreeIcon}
               onSelect={() => showTeam([])}
             />
             <MetricTile
               variant="progress"
               title={t("Active Personnel")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activePersonnel)}</span>}
+              value={formatNumber(metrics.activePersonnel)}
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.activePersonnel} total={metrics.totalPersonnel} tone="success" />}
               icon={UserCheckIcon}
@@ -166,7 +166,7 @@ const PersonnelService = () => {
             <MetricTile
               variant="progress"
               title={t("On Leave")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.onLeavePersonnel)}</span>}
+              value={formatNumber(metrics.onLeavePersonnel)}
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="neutral" />}
               icon={CalendarDotsIcon}
@@ -175,7 +175,7 @@ const PersonnelService = () => {
             <MetricTile
               variant="attention"
               title={t("Ending Soon")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.contractsEndingSoon)}</span>}
+              value={formatNumber(metrics.contractsEndingSoon)}
               hint={t("Next 30 days")}
               items={metrics.endingSoon.map((person) => ({
                 key: person.id,

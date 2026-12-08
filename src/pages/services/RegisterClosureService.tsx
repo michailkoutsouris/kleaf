@@ -326,7 +326,7 @@ const RegisterClosureService = () => {
                 title={metric.title}
                 periods={{
                   all: {
-                    value: <span className="font-mono tabular-nums">{metric.value}</span>,
+                    value: metric.value,
                     hint: metric.hint,
                     unit: metric.unit,
                     chart: metric.chart,

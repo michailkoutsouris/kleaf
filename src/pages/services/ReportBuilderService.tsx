@@ -645,10 +645,10 @@ export default function ReportBuilderService() {
             description={source ? `${valueLabel} · ${groupLabel}` : undefined}
           />
           <div className="kleaf-metric-grid">
-            <MetricTile title={t("Total")} value={<span className="font-mono tabular-nums">{summary?.total ?? "—"}</span>} loading={resultLoading} icon={CoinsIcon} />
-            <MetricTile title={t("Average")} value={<span className="font-mono tabular-nums">{summary?.average ?? "—"}</span>} loading={resultLoading} icon={CalculatorIcon} />
-            <MetricTile variant="status" title={t("Groups")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.groups) : "—"}</span>} loading={resultLoading} icon={ChartBarIcon} />
-            <MetricTile variant="status" title={t("Records")} value={<span className="font-mono tabular-nums">{summary ? formatNumber(summary.records) : "—"}</span>} loading={resultLoading} icon={HashIcon} />
+            <MetricTile title={t("Total")} value={summary?.total ?? "—"} loading={resultLoading} icon={CoinsIcon} />
+            <MetricTile title={t("Average")} value={summary?.average ?? "—"} loading={resultLoading} icon={CalculatorIcon} />
+            <MetricTile variant="status" title={t("Groups")} value={summary ? formatNumber(summary.groups) : "—"} loading={resultLoading} icon={ChartBarIcon} />
+            <MetricTile variant="status" title={t("Records")} value={summary ? formatNumber(summary.records) : "—"} loading={resultLoading} icon={HashIcon} />
           </div>
           <Card>
             <Tabs value={state?.chartType ?? "bar"} onValueChange={(v) => patch({ chartType: v as ReportChartType })}>

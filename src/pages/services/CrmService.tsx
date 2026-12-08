@@ -700,7 +700,7 @@ export default function CrmService() {
             <MetricTile
               variant="progress"
               title={t("Open leads")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.open)}</span>}
+              value={formatNumber(metrics.open)}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.open} total={metrics.total} />}
               icon={HandshakeIcon}
@@ -708,14 +708,14 @@ export default function CrmService() {
             />
             <MetricTile
               title={t("Pipeline value")}
-              value={<span className="font-mono tabular-nums">{money(metrics.openValue)}</span>}
+              value={money(metrics.openValue)}
               icon={ArrowRightIcon}
               onSelect={() => setFilters(EMPTY_FILTERS)}
             />
             <MetricTile
               variant="breakdown"
               title={t("Won")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.won)}</span>}
+              value={formatNumber(metrics.won)}
               chart={
                 <Breakdown
                   segments={[
@@ -729,7 +729,7 @@ export default function CrmService() {
             <MetricTile
               variant="attention"
               title={t("Follow-ups due")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.dueToday.length)}</span>}
+              value={formatNumber(metrics.dueToday.length)}
               items={metrics.dueToday.map((lead) => ({
                 key: lead.id,
                 label: lead.title,

@@ -299,7 +299,7 @@ const VehiclesService = () => {
             <MetricTile
               variant="breakdown"
               title={t("All Vehicles")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.totalVehicles ?? 0)}</span>}
+              value={formatNumber(metrics?.totalVehicles ?? 0)}
               chart={
                 <Breakdown
                   segments={[
@@ -318,7 +318,7 @@ const VehiclesService = () => {
             <MetricTile
               variant="progress"
               title={t("Active Repair Orders")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.openRepairOrders ?? 0)}</span>}
+              value={formatNumber(metrics?.openRepairOrders ?? 0)}
               unit={ofTotal(formatNumber(repairOrders.length))}
               chart={<Meter part={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
               icon={WrenchIcon}
@@ -326,7 +326,7 @@ const VehiclesService = () => {
             />
             <MetricTile
               title={t("Upcoming This Week")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.upcomingThisWeek ?? 0)}</span>}
+              value={formatNumber(metrics?.upcomingThisWeek ?? 0)}
               hint={t("This week")}
               chart={<DayBars values={week.perDay} current={week.today} />}
               icon={CalendarIcon}
@@ -335,7 +335,7 @@ const VehiclesService = () => {
             <MetricTile
               variant="progress"
               title={t("Listings Available")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics?.listingsAvailable ?? 0)}</span>}
+              value={formatNumber(metrics?.listingsAvailable ?? 0)}
               unit={ofTotal(formatNumber(listings.length))}
               chart={<Meter part={metrics?.listingsAvailable ?? 0} total={listings.length} tone="success" />}
               icon={TagIcon}

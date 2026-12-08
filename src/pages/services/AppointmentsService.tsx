@@ -279,13 +279,9 @@ const AppointmentsService = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Upcoming This Week")}
-              value={
-                <span className="font-mono tabular-nums">
-                  {formatNumber(
+              value={formatNumber(
                     appointmentsData?.metrics?.upcomingThisWeek ?? 0
                   )}
-                </span>
-              }
               hint={t("Next 7 days")}
               chart={<DayBars values={upcomingPerDay} current={0} />}
               icon={CalendarIcon}
@@ -294,7 +290,7 @@ const AppointmentsService = () => {
             <MetricTile
               variant="progress"
               title={t("Open Appointments")}
-              value={<span className="font-mono tabular-nums">{formatNumber(openAppointments)}</span>}
+              value={formatNumber(openAppointments)}
               unit={ofTotal(formatNumber(regularAppointments.length))}
               chart={<Meter part={openAppointments} total={regularAppointments.length} />}
               icon={CheckCircleIcon}

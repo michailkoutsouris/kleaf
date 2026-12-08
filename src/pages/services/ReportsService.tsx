@@ -338,7 +338,7 @@ const SalesService = () => {
       return [
         period,
         {
-          value: <span className="font-mono tabular-nums">{formatVatAmount(current)}</span>,
+          value: formatVatAmount(current),
           hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${formatVatAmount(previous)}`,
           change: { current, previous },
           chart: <CompareBars current={current} previous={previous} labels={[t(PERIOD_LABELS[period]), t(PREVIOUS_PERIOD_LABELS[period])]} />,
@@ -380,7 +380,7 @@ const SalesService = () => {
               title={t("Total Revenue")}
               periods={{
                 all: {
-                  value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.totalRevenue)}</span>,
+                  value: formatVatAmount(metrics.totalRevenue),
                   hint: t("By month"),
                   chart: <Sparkline values={tileSeries.revenueByMonth} />,
                 },
@@ -393,7 +393,7 @@ const SalesService = () => {
               title={t("Total Transactions")}
               periods={{
                 all: {
-                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.totalTransactions)}</span>,
+                  value: formatNumber(metrics.totalTransactions),
                   hint: t("By month"),
                   chart: <DayBars values={tileSeries.countByMonth.slice(-12)} />,
                 },
@@ -406,7 +406,7 @@ const SalesService = () => {
               variant="compare"
               title={t("Average Transaction")}
               periods={{
-                all: { value: <span className="font-mono tabular-nums">{formatVatAmount(metrics.averageTransaction)}</span> },
+                all: { value: formatVatAmount(metrics.averageTransaction) },
                 ...averagePeriods,
               }}
               icon={CalculatorIcon}
@@ -414,7 +414,7 @@ const SalesService = () => {
             <MetricTile
               variant="progress"
               title={t("Customers with Sales")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.customersWithSales)}</span>}
+              value={formatNumber(metrics.customersWithSales)}
               unit={ofTotal(formatNumber(customers.length))}
               chart={<Meter part={metrics.customersWithSales} total={customers.length} />}
               icon={UsersIcon}
@@ -488,17 +488,17 @@ const SalesService = () => {
                   <MetricTile
                     variant="progress"
                     title={t("VAT collected")}
-                    value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.vat)}</span>}
+                    value={formatVatAmount(vatSummary.vat)}
                     unit={ofTotal(formatVatAmount(vatSummary.gross))}
                     chart={<Meter part={vatSummary.vat} total={vatSummary.gross} />}
                   />
                   <MetricTile
                     title={t("Net sales")}
-                    value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.net)}</span>}
+                    value={formatVatAmount(vatSummary.net)}
                   />
                   <MetricTile
                     title={t("Gross")}
-                    value={<span className="font-mono tabular-nums">{formatVatAmount(vatSummary.gross)}</span>}
+                    value={formatVatAmount(vatSummary.gross)}
                   />
                 </div>
                 <Card className="min-w-0">

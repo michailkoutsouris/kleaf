@@ -384,7 +384,7 @@ const InventoryService = () => {
             <MetricTile
               variant="progress"
               title={t("Active Items")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeItems)}</span>}
+              value={formatNumber(metrics.activeItems)}
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.activeItems} total={metrics.totalItems} />}
               icon={CubeIcon}
@@ -393,7 +393,7 @@ const InventoryService = () => {
             <MetricTile
               variant="attention"
               title={t("Low Stock")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.lowStockItems.length)}</span>}
+              value={formatNumber(metrics.lowStockItems.length)}
               items={metrics.lowStockItems}
               hint={shareOfTotal(metrics.lowStockItems.length, metrics.totalItems)}
               icon={TrendDownIcon}
@@ -402,7 +402,7 @@ const InventoryService = () => {
             <MetricTile
               variant="progress"
               title={t("Out of Stock")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.outOfStockItems)}</span>}
+              value={formatNumber(metrics.outOfStockItems)}
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
               icon={WarningIcon}
@@ -411,7 +411,7 @@ const InventoryService = () => {
             <MetricTile
               variant="status"
               title={t("Inventory Value")}
-              value={<span className="font-mono tabular-nums">{formatCurrency(metrics.inventoryValue)}</span>}
+              value={formatCurrency(metrics.inventoryValue)}
               hint={t("At cost")}
               icon={FolderOpenIcon}
               onSelect={() => showItems([])}

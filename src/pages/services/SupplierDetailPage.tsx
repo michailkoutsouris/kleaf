@@ -332,31 +332,25 @@ const SupplierDetailPage = () => {
               <MetricTile
                 variant="progress"
                 title={t("Open Orders")}
-                value={<span className="font-mono tabular-nums">{openOrders.length}</span>}
+                value={openOrders.length}
                 unit={ofTotal(String(orders.length))}
                 chart={<Meter part={openOrders.length} total={orders.length} />}
                 icon={ClipboardTextIcon}
               />
               <MetricTile
                 title={t("Pending Value")}
-                value={
-                  <span className="font-mono tabular-nums">{formatSupplierCurrency(pendingValue, supplierCurrency)}</span>
-                }
+                value={formatSupplierCurrency(pendingValue, supplierCurrency)}
                 icon={CoinsIcon}
               />
               <MetricTile
                 title={t("Purchase volume")}
-                value={
-                  <span className="font-mono tabular-nums">
-                    {formatSupplierCurrency(totalOrderValue, supplierCurrency)}
-                  </span>
-                }
+                value={formatSupplierCurrency(totalOrderValue, supplierCurrency)}
                 icon={ShoppingCartIcon}
               />
               <MetricTile
                 variant="status"
                 title={t("Last order")}
-                value={<span className="font-mono tabular-nums">{formatSupplierDate(lastOrderDate)}</span>}
+                value={formatSupplierDate(lastOrderDate)}
                 hint={lastOrderDate ? formatTimeAgo(lastOrderDate) : undefined}
                 icon={CalendarBlankIcon}
               />

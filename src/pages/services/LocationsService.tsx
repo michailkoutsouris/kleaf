@@ -113,9 +113,6 @@ const LocationsService = () => {
   // A tile's click filters the table below (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
 
-  const count = (value: number) => (
-    <span className="font-mono tabular-nums">{formatNumber(value)}</span>
-  );
 
   // The list recipe (DESIGN.md): each state has one home. The shell draws
   // loading and a failed first load, the zero state invites the first
@@ -131,14 +128,14 @@ const LocationsService = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Locations")}
-              value={count(metrics.total)}
+              value={formatNumber(metrics.total)}
               icon={MapPinIcon}
               onSelect={() => setFilterRequest([])}
             />
             <MetricTile
               title={t("Warehouses")}
               variant="progress"
-              value={count(metrics.warehouses)}
+              value={formatNumber(metrics.warehouses)}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.warehouses} total={metrics.total} />}
               icon={WarehouseIcon}
@@ -147,7 +144,7 @@ const LocationsService = () => {
             <MetricTile
               title={t("Stores")}
               variant="progress"
-              value={count(metrics.stores)}
+              value={formatNumber(metrics.stores)}
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.stores} total={metrics.total} />}
               icon={BuildingsIcon}

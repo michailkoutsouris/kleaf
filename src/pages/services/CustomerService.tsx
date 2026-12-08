@@ -151,7 +151,7 @@ const CustomerService = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Total Customers")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.totalCustomers)}</span>}
+              value={formatNumber(metrics.totalCustomers)}
               hint={t("Last 30 days")}
               chart={<Sparkline values={metrics.customerLevel} />}
               icon={UsersIcon}
@@ -159,14 +159,14 @@ const CustomerService = () => {
             />
             <MetricTile
               title={t("New This Month")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.newThisMonth)}</span>}
+              value={formatNumber(metrics.newThisMonth)}
               chart={<DayBars values={metrics.newPerDay} />}
               icon={UserPlusIcon}
             />
             <MetricTile
               variant="progress"
               title={t("VIP Customers")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.vipCustomers)}</span>}
+              value={formatNumber(metrics.vipCustomers)}
               unit={ofTotal(formatNumber(metrics.totalCustomers))}
               chart={<Meter part={metrics.vipCustomers} total={metrics.totalCustomers} />}
               icon={CrownIcon}
@@ -175,7 +175,7 @@ const CustomerService = () => {
             <MetricTile
               variant="status"
               title={t("Avg Purchase Value")}
-              value={<span className="font-mono tabular-nums">{formatCurrency(metrics.avgPurchaseValue)}</span>}
+              value={formatCurrency(metrics.avgPurchaseValue)}
               hint={t("Per customer")}
               icon={TrendUpIcon}
             />

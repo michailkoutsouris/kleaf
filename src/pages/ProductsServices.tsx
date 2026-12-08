@@ -844,7 +844,7 @@ const ProductsServices = () => {
             <MetricTile
               variant="breakdown"
               title={t("Store catalog")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.catalogCount)}</span>}
+              value={formatNumber(metrics.catalogCount)}
               chart={
                 <Breakdown
                   segments={[
@@ -859,7 +859,7 @@ const ProductsServices = () => {
             <MetricTile
               variant="progress"
               title={t("Only active")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeCatalogCount)}</span>}
+              value={formatNumber(metrics.activeCatalogCount)}
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.activeCatalogCount} total={metrics.catalogCount} tone="success" />}
               icon={CheckCircleIcon}
@@ -868,7 +868,7 @@ const ProductsServices = () => {
             <MetricTile
               variant="progress"
               title={t("Only inactive")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.inactiveCatalogCount)}</span>}
+              value={formatNumber(metrics.inactiveCatalogCount)}
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="neutral" />}
               icon={ProhibitIcon}
@@ -877,7 +877,7 @@ const ProductsServices = () => {
             <MetricTile
               variant="status"
               title={t("Template library")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.templateCount)}</span>}
+              value={formatNumber(metrics.templateCount)}
               icon={BookOpenTextIcon}
               onSelect={() => setTab("templates")}
             />

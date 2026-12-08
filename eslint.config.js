@@ -25,6 +25,11 @@ const UI_STYLE_SELECTORS = [
     message:
       'Use the shared "kleaf-eyebrow" class (src/index.css) for uppercase micro-headings.',
   },
+  {
+    selector:
+      "JSXOpeningElement[name.name='MetricTile'] > JSXAttribute[name.name='value'] JSXAttribute[name.name='className'][value.value=/font-mono|tabular-nums/]",
+    message: "MetricTile sets its figure's type; pass the formatted value without a font-mono/tabular-nums wrapper.",
+  },
 ];
 
 // Tokens apply in the primitives too: no bare stacking layer, no hand-written

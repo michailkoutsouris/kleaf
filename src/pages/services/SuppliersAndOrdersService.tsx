@@ -366,14 +366,14 @@ const SuppliersAndOrdersService = () => {
             <MetricTile
               variant="status"
               title={t("Total Suppliers")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.suppliers)}</span>}
+              value={formatNumber(metrics.suppliers)}
               icon={FactoryIcon}
               onSelect={() => showTab("suppliers", [])}
             />
             <MetricTile
               variant="progress"
               title={t("Active Orders")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.activeOrders)}</span>}
+              value={formatNumber(metrics.activeOrders)}
               unit={ofTotal(formatNumber(metrics.totalOrders))}
               chart={<Meter part={metrics.activeOrders} total={metrics.totalOrders} />}
               icon={ClockIcon}
@@ -383,7 +383,7 @@ const SuppliersAndOrdersService = () => {
               title={t("Received")}
               periods={{
                 all: {
-                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.receivedOrders)}</span>,
+                  value: formatNumber(metrics.receivedOrders),
                   hint: t("By month"),
                   chart: <DayBars values={metrics.receivedByMonth.slice(-12)} />,
                 },
@@ -395,7 +395,7 @@ const SuppliersAndOrdersService = () => {
             />
             <MetricTile
               title={t("Pending Value")}
-              value={<span className="font-mono tabular-nums">{metrics.pendingValue}</span>}
+              value={metrics.pendingValue}
               icon={CoinsIcon}
               onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
             />

@@ -109,7 +109,7 @@ const AccommodationService = () => {
               title={t("Total Bookings")}
               periods={{
                 all: {
-                  value: <span className="font-mono tabular-nums">{formatNumber(metrics.totalBookings)}</span>,
+                  value: formatNumber(metrics.totalBookings),
                   hint: t("By month"),
                   chart: <DayBars values={bookingSeries.byMonth.slice(-12)} />,
                 },
@@ -122,7 +122,7 @@ const AccommodationService = () => {
             <MetricTile
               variant="progress"
               title={t("Confirmed")}
-              value={<span className="font-mono tabular-nums">{formatNumber(metrics.confirmedBookings)}</span>}
+              value={formatNumber(metrics.confirmedBookings)}
               unit={ofTotal(formatNumber(metrics.totalBookings))}
               chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
               icon={CheckCircleIcon}
