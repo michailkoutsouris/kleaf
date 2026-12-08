@@ -1,6 +1,6 @@
 import countries from "i18n-iso-countries";
-import elLocale from "i18n-iso-countries/langs/el.json";
-import enLocale from "i18n-iso-countries/langs/en.json";
+import elLocale from "i18n-iso-countries/langs/el.json" with { type: "json" };
+import enLocale from "i18n-iso-countries/langs/en.json" with { type: "json" };
 
 countries.registerLocale(enLocale);
 countries.registerLocale(elLocale);
