@@ -197,7 +197,7 @@ const SuppliersTable = ({
                   className="object-cover"
                 />
                 {/* The kind of supplier at a glance, until it has a photo. */}
-                <AvatarFallback className="rounded-sm bg-transparent text-[0.625rem] font-medium">
+                <AvatarFallback className="rounded-sm bg-transparent text-micro font-medium">
                   {supplier.avatarUrl ? (
                     getSupplierInitials(supplier)
                   ) : (

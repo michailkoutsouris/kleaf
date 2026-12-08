@@ -41,7 +41,7 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
         {unread > 0 ? (
           <span
             aria-hidden="true"
-            className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-primary-foreground"
+            className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-micro font-semibold leading-none tabular-nums text-primary-foreground"
           >
             {unread > 99 ? "99+" : countLabel}
           </span>

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { GlobeIcon } from "@/components/ui/phosphor-icons";
 import { CountryFlag } from "@/components/ui/country-flag";

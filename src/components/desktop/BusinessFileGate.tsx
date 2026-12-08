@@ -393,7 +393,7 @@ function ErrorLine({ text }: { text: string | null }) {
   return text ? (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[0.8125rem] font-medium leading-snug text-destructive"
+      className="flex items-start gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-control font-medium leading-snug text-destructive"
     >
       <WarningCircleIcon className="mt-px h-4 w-4 shrink-0" />
       <span>{text}</span>
@@ -720,7 +720,7 @@ function RestoreScreen({
           {t("Choose backup file")}
         </Button>
         {backupName ? (
-          <p className="break-all text-center text-[0.8125rem] text-muted-foreground">{backupName}</p>
+          <p className="break-all text-center text-control text-muted-foreground">{backupName}</p>
         ) : null}
       </div>
       <form id="gate-form" className="flex flex-col gap-4" onSubmit={submit}>

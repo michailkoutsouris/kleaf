@@ -214,7 +214,7 @@ export function ShiftsSection({
                     {shift.startTime}–{shift.endTime}
                     {shift.breakMinutes ? ` (−${shift.breakMinutes}′)` : ""}
                   </span>
-                  <span className="w-14 text-right font-mono text-[0.78rem] tabular-nums">{shift.hours}{t("h")}</span>
+                  <span className="w-14 text-right font-mono text-figure tabular-nums">{shift.hours}{t("h")}</span>
                   <DataTableRowActions>
                     <DataTableIconActionButton
                       type="button"

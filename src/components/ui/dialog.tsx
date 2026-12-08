@@ -449,7 +449,6 @@ export {
   DialogTrigger,
   DialogClose,
   DialogDismissButton,
-  DialogOverlay,
   DialogContent,
   DialogHeader,
   DialogFooter,

@@ -45,6 +45,10 @@ const TOKEN_SELECTORS = [
     message: "Warning text is text-warning-foreground (or TONE_TEXT.warning from src/components/ui/tone.ts).",
   },
   {
+    selector: "Literal[value=/(^|[\\s:])text-\\[[0-9.]+rem\\]/]",
+    message: "Use a type-scale token (text-micro, text-mini, text-xs, text-control, text-figure, text-sm, text-title; tailwind.config.ts) instead of a bare text-[N rem].",
+  },
+  {
     selector: "Literal[value=/(^|\\s)(max-)?(sm|md|lg):[a-z[-]/]",
     message: "No sm:/md:/lg: breakpoints: the window is never narrower than 1024px and tailwind only generates xl. Write the class bare.",
   },

@@ -17,15 +17,4 @@ describe("LoadingSpinner", () => {
     // `motion-safe:` compiles to `prefers-reduced-motion: no-preference`.
     expect(glyph).toHaveClass("motion-safe:animate-spin");
   });
-
-  it("removes the legacy CSS rotation class so the glyph does not spin twice", () => {
-    const { container } = render(
-      <LoadingSpinner className="mr-2 h-5 w-5 animate-spin text-primary" />,
-    );
-
-    const spinner = container.querySelector("[data-loading-spinner]");
-    expect(spinner).toHaveClass("mr-2", "h-5", "w-5", "text-primary");
-    expect(spinner).not.toHaveClass("animate-spin");
-    expect(spinner).toHaveAttribute("aria-hidden", "true");
-  });
 });

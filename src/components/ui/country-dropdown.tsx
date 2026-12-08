@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { countries } from "country-data-list";
 import { CaretDownIcon, GlobeIcon } from "@/components/ui/phosphor-icons";

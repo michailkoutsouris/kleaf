@@ -76,27 +76,6 @@ function FieldLabel({
 FieldLabel.displayName = "FieldLabel";
 
 /* ------------------------------------------------------------------ */
-/*  FieldDescription                                                    */
-/* ------------------------------------------------------------------ */
-
-function FieldDescription({
-  className,
-  ...props
-}: React.ComponentProps<"p">) {
-  return (
-    <p
-      data-slot="field-description"
-      className={cn(
-        "text-sm font-normal leading-normal text-muted-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-FieldDescription.displayName = "FieldDescription";
-
-/* ------------------------------------------------------------------ */
 /*  FieldError                                                          */
 /* ------------------------------------------------------------------ */
 

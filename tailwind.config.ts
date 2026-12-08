@@ -26,6 +26,14 @@ export default {
       // A control's and a table's text size (13px).
       fontSize: {
         control: ["0.8125rem", { lineHeight: "1.25rem" }],
+        // The in-between sizes of the type scale, font size only (the line
+        // height stays the context's). micro: initials, count pills, key caps;
+        // mini: micro-headings over a table or a command group; figure: a
+        // table's mono figures; title: a card or section title.
+        micro: "0.625rem",
+        mini: "0.7rem",
+        figure: "0.78rem",
+        title: "0.9375rem",
       },
       letterSpacing: {
         body: "var(--tracking-body)",

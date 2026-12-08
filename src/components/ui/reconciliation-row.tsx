@@ -22,7 +22,7 @@ const formatAmount = (value: number, currencyCode?: string | null) =>
 /*  VarianceText — signed, tinted amount                               */
 /* ------------------------------------------------------------------ */
 
-export function VarianceText({
+function VarianceText({
   variance,
   currencyCode,
   className,

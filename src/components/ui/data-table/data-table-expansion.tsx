@@ -82,7 +82,7 @@ const DataTableExpandedPanel = ({
     <div className="flex items-center gap-2 px-[var(--radius-lg)]">
       <p className="text-xs font-semibold text-foreground">{title}</p>
       {count === undefined ? null : (
-        <span className="font-mono text-[0.7rem] text-muted-foreground">
+        <span className="font-mono text-mini text-muted-foreground">
           {formatNumber(count)}
         </span>
       )}

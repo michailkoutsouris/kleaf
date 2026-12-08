@@ -47,7 +47,7 @@ const DataTableCodeText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "whitespace-nowrap font-mono text-[0.78rem] tracking-normal text-muted-foreground tabular-nums",
+      "whitespace-nowrap font-mono text-figure tracking-normal text-muted-foreground tabular-nums",
       className,
     )}
     {...props}
@@ -77,7 +77,7 @@ const DataTableNumericText = React.forwardRef<
   <span
     ref={ref}
     className={cn(
-      "font-mono text-[0.78rem] tracking-normal text-foreground tabular-nums",
+      "font-mono text-figure tracking-normal text-foreground tabular-nums",
       className,
     )}
     {...props}
@@ -93,7 +93,7 @@ const DataTableAmountText = React.forwardRef<
     ref={ref}
     data-amount=""
     className={cn(
-      "font-mono text-[0.78rem] font-medium tracking-normal text-foreground tabular-nums",
+      "font-mono text-figure font-medium tracking-normal text-foreground tabular-nums",
       className,
     )}
     {...props}

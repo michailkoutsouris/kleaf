@@ -2,13 +2,8 @@ import * as React from "react";
 import type { MouseEventHandler, ReactNode } from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { TableCell, TableHead } from "@/components/ui/table";
+import { TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-
-interface DataTableActionsHeadProps {
-  label?: ReactNode;
-  className?: string;
-}
 
 interface DataTableActionsCellProps {
   children: ReactNode;
@@ -33,21 +28,6 @@ const ACTION_TONE_CLASSES: Record<
   default: "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
   danger:
     "text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive",
-};
-
-const DataTableActionsHead = ({ className }: DataTableActionsHeadProps) => {
-  return (
-    <TableHead
-      // Pinned like its body cell (data-dt-pinned hands the frosted-glass
-      // treatment to the shared kit CSS) so on horizontal scroll the header
-      // actions cell stays put, matching the body column.
-      data-dt-pinned="right"
-      className={cn(
-        "sticky right-0 z-[1] w-[1%] whitespace-nowrap text-right",
-        className,
-      )}
-    />
-  );
 };
 
 const DataTableIconActionButton = React.forwardRef<
@@ -134,7 +114,6 @@ const DataTableActionsCell = ({
 export {
   DataTableActionsCell,
   DataTableActionsGroup,
-  DataTableActionsHead,
   DataTableIconActionButton,
   DataTableRowActions,
 };

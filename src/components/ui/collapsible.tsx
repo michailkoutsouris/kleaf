@@ -1,13 +1,6 @@
 import * as React from "react";
-import * as CollapsiblePrimitive from "@radix-ui/react-collapsible";
 
 import { cn } from "@/lib/utils";
-
-const Collapsible = CollapsiblePrimitive.Root;
-
-const CollapsibleTrigger = CollapsiblePrimitive.CollapsibleTrigger;
-
-const CollapsibleContent = CollapsiblePrimitive.CollapsibleContent;
 
 /**
  * Content that slides open and shut in place, such as a card's details or a
@@ -40,4 +33,4 @@ function CollapsibleRegion({
   );
 }
 
-export { Collapsible, CollapsibleTrigger, CollapsibleContent, CollapsibleRegion };
+export { CollapsibleRegion };

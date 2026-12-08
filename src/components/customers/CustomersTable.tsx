@@ -205,7 +205,7 @@ const CustomersTable = ({
                   className="object-cover"
                 />
                 {/* A person shows their initials, a business the building glyph: the type at a glance. */}
-                <AvatarFallback className="rounded-sm bg-transparent text-[0.625rem] font-medium">
+                <AvatarFallback className="rounded-sm bg-transparent text-micro font-medium">
                   {customer.customer_type === "business" ? (
                     <BuildingsIcon className="h-3.5 w-3.5" />
                   ) : (
@@ -381,7 +381,7 @@ const CustomersTable = ({
   if (customers.length === 0) {
     return (
       <DataTableZeroState
-        icon={<StaticModuleIcon module="customers" className="h-10 w-10" />}
+        icon={<StaticModuleIcon module="customers" />}
         title={t("No customers yet")}
         description={t(
           "Add your first customer to start building purchase history and reporting.",

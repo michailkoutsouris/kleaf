@@ -440,14 +440,6 @@
 }
 
 @layer components {
-  .kleaf-kicker {
-    font-size: 0.68rem;
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: hsl(var(--muted-foreground));
-  }
-
   /* A page's heading inside the page (a detail page's record name, or any
      page rendered outside the shell). In the shell, a list page's title is
      the panel head's (.kleaf-page-title). */
@@ -2132,9 +2124,9 @@ html[data-discreet] [data-chart] {
   transition-duration: 0s !important;
 }
 
-/* Saved preferences can arrive after first paint while auth/Convex hydrate.
-   Suppress color/background transitions during that correction so controls
-   don't replay hover-like flashes when the document theme classes change. */
+/* Saved preferences can arrive after first paint. Suppress transitions
+   during that correction so controls don't replay hover-like flashes when
+   the document theme classes change (lib/preference-dom.ts sets it). */
 [data-kleaf-visual-settling="true"] *,
 [data-kleaf-visual-settling="true"] *::before,
 [data-kleaf-visual-settling="true"] *::after {

@@ -49,7 +49,7 @@ const optionId = (index: number) => `command-palette-option-${index}`;
 const Kbd = ({ children }: { children: React.ReactNode }) => (
   <kbd
     aria-hidden="true"
-    className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4"
+    className="rounded border border-border px-1 py-px font-mono text-micro font-medium leading-4"
   >
     {children}
   </kbd>

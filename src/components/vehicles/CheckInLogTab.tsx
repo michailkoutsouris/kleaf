@@ -354,7 +354,7 @@ export function CheckInLogTab({
       {error && data !== undefined ? <StaleDataNotice /> : null}
       {data !== undefined && allEntries.length === 0 ? (
         <DataTableZeroState
-          icon={<StaticModuleIcon module="vehicles" className="h-10 w-10" />}
+          icon={<StaticModuleIcon module="vehicles" />}
           title={t("No check-ins yet")}
           description={t(
             "Vehicles appear here when they arrive: on their own for each new repair order while automatic entries are on, or added by hand for walk-ins.",

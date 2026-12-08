@@ -426,7 +426,7 @@ const CustomerDetailPage = () => {
                     <CardContent>
                       <EmptyState
                         density="compact"
-                        icon={<StaticModuleIcon module="sales" className="h-10 w-10" />}
+                        icon={<StaticModuleIcon module="sales" />}
                         title={t("No recorded sales yet")}
                         description={t(
                           "Sales linked to this customer will start building the chart automatically.",

@@ -108,7 +108,7 @@ const TableHead = React.forwardRef<
     className={cn(
       // Eyebrow-caps ledger header: no fill, muted uppercase micro-type
       // resting on the thead's strong rule.
-      "select-none whitespace-nowrap px-[var(--table-cell-px)] pb-2.5 pt-1.5 text-left align-bottom font-body text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-fast [&:has([role=checkbox])]:pr-0",
+      "select-none whitespace-nowrap px-[var(--table-cell-px)] pb-2.5 pt-1.5 text-left align-bottom font-body text-mini font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-fast [&:has([role=checkbox])]:pr-0",
       onClick &&
         // The cell sits in a clipped frame, so its focus outline is drawn inside it.
         "cursor-pointer hover:text-foreground/80 focus-visible:-outline-offset-2",

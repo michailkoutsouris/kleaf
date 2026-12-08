@@ -469,7 +469,7 @@ const CalendarService = () => {
                 className="w-auto min-w-0"
                 buttonVariant="ghost"
                 triggerContent={<span className="truncate">{calendarTitle || t("Calendar")}</span>}
-                triggerClassName="w-auto max-w-full justify-start px-2 text-[0.9375rem] font-semibold"
+                triggerClassName="w-auto max-w-full justify-start px-2 text-title font-semibold"
               />
             </div>
             <SegmentedControl

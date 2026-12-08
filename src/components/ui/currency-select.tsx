@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { CaretDownIcon, CoinsIcon } from "@/components/ui/phosphor-icons";
 import { useLocation } from "react-router-dom";
