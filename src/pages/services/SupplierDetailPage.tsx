@@ -206,12 +206,6 @@ const SupplierDetailPage = () => {
       .map(([, value]) => value);
   }, [locale, orders]);
 
-  const chartAverage = useMemo(() => {
-    if (chartData.length === 0) return 0;
-    const total = chartData.reduce((sum, d) => sum + d.value, 0);
-    return total / chartData.length;
-  }, [chartData]);
-
   const supplierCurrency = supplier?.currency;
 
   // Two levels (DESIGN.md, "Detail page"): the module, then the record.
@@ -344,7 +338,7 @@ const SupplierDetailPage = () => {
                   <ValueLineBarChart
                     title={t("Purchase volume")}
                     description={t("Total order value per date for this supplier")}
-                    averageLabel={formatSupplierCurrency(chartAverage, supplierCurrency)}
+                    average
                     data={chartData}
                     formatValue={(v) => formatSupplierCurrency(v, supplierCurrency)}
                     className="h-full"

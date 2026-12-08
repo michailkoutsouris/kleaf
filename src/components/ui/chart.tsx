@@ -1,11 +1,38 @@
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
-import { formatNumber } from "@/lib/formats";
+import { formatNumber, numberFormat } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
+
+/**
+ * The chart look, written once: one accent series and everything around it
+ * neutral. Charts take their colours, heights and axis ticks from here.
+ */
+export const CHART_COLOR = {
+  accent: "hsl(var(--primary))",
+  /** A bar that is not the one to look at. */
+  muted: "hsl(var(--muted-foreground) / 0.3)",
+  grid: "hsl(var(--border))",
+  cursor: "hsl(var(--secondary))",
+  average: "hsl(var(--muted-foreground))",
+  /** The gap between pie slices: the card behind the chart. */
+  gap: "hsl(var(--card))",
+} as const;
+
+/** `compact` sits beside a record's facts, `default` on the dashboard, `large` is a report's one chart. */
+export const CHART_HEIGHT = { compact: "h-[250px]", default: "h-[280px]", large: "h-[360px]" } as const;
+export type ChartSize = keyof typeof CHART_HEIGHT;
+
+/** An axis tick as a short number in the person's locale (1.2K); pass `currency` for money. */
+export const compactTick = (value: number | string, currency?: string | null) =>
+  numberFormat({
+    ...(currency ? { style: "currency", currency } : {}),
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(Number(value) || 0);
 
 export type ChartConfig = {
   [k in string]: {
@@ -51,7 +78,7 @@ const ChartContainer = React.forwardRef<
         data-chart={chartId}
         ref={ref}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-none [&_.recharts-surface]:outline-none",
+          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-none [&_.recharts-surface]:outline-none",
           className,
         )}
         {...props}

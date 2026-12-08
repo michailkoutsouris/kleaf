@@ -1,18 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
-import { useReducedMotion } from "motion/react";
 
 import { NeedsAttentionCard } from "@/components/dashboard/NeedsAttentionCard";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { Card } from "@/components/ui/card";
+import { compactTick } from "@/components/ui/chart";
+import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { CashRegisterIcon, ClipboardTextIcon, CoinsIcon, PlusIcon, ReceiptIcon, ShoppingBagIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
@@ -36,15 +30,10 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
 import { type Bill, type DailySale, type Supplier } from "@/lib/storage";
-import { Figure } from "@/components/ui/figure";
 
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
 
-type RevenueDatum = {
-  label: string;
-  revenue: number;
-  average: number;
-};
+type RevenueDatum = { label: string; value: number };
 
 type DashboardMetrics = {
   totalBills: number;
@@ -145,18 +134,12 @@ const buildMonthlyRevenueSeries = (
   const entries = Object.entries(monthlyTotals).sort(([a], [b]) =>
     a.localeCompare(b),
   );
-  const average =
-    entries.length > 0
-      ? entries.reduce((sum, [, total]) => sum + total, 0) / entries.length
-      : 0;
-
   return entries.map(([monthKey, total]) => ({
     label: formatDate(parseDateKey(`${monthKey}-01`), {
       month: "short",
       year: "2-digit",
     }),
-    revenue: total,
-    average,
+    value: total,
   }));
 };
 
@@ -191,18 +174,12 @@ const buildDailyRevenueSeries = (
   });
 
   const entries = Object.entries(dayTotals);
-  const average =
-    entries.length > 0
-      ? entries.reduce((sum, [, total]) => sum + total, 0) / entries.length
-      : 0;
-
   return entries.map(([dateKey, total]) => ({
     label: formatDate(parseDateKey(dateKey), {
       month: "short",
       day: "numeric",
     }),
-    revenue: total,
-    average,
+    value: total,
   }));
 };
 
@@ -253,12 +230,6 @@ const Dashboard = () => {
   const { currencyCode } = useOrganizationCurrency();
   // Amounts in the business currency; plain numbers while none is chosen.
   const money = currencyCode ? ({ style: "currency", currency: currencyCode } as const) : {};
-  // Charts draw at once for a person who asked for less motion.
-  const animate = !useReducedMotion();
-  // One accent: the series is the accent, and everything around it is neutral.
-  const chartConfig = {
-    revenue: { label: t("Revenue"), color: "hsl(var(--primary))" },
-  } satisfies ChartConfig;
 
   const moneyFormatter = useMemo(
     () =>
@@ -270,25 +241,9 @@ const Dashboard = () => {
     [locale, currencyCode],
   );
 
-  const compactMoneyFormatter = useMemo(
-    () =>
-      numberFormat({
-        ...money,
-        notation: "compact",
-        maximumFractionDigits: 1,
-      }),
-    [locale, currencyCode],
-  );
-
   const formatMoney = useCallback(
     (value: number) => moneyFormatter.format(clampMoney(value)),
     [moneyFormatter],
-  );
-
-  const formatAxisMoney = useCallback(
-    (value: number | string) =>
-      compactMoneyFormatter.format(Number(value) || 0),
-    [compactMoneyFormatter],
   );
 
   const metrics = useMemo<DashboardMetrics>(() => {
@@ -370,7 +325,7 @@ const Dashboard = () => {
   const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale]);
 
   const salesTrendData = useMemo(
-    () => buildSeasonalWeekdaySeries(sales, seasonTimeframe, dayLabels),
+    () => buildSeasonalWeekdaySeries(sales, seasonTimeframe, dayLabels).map(({ label, revenue }) => ({ label, value: revenue })),
     [sales, seasonTimeframe, dayLabels],
   );
 
@@ -391,10 +346,6 @@ const Dashboard = () => {
   }, [sales, revenueTimeframe, locale, businessTimeZone]);
 
   const hasAnyData = sales.length > 0 || bills.length > 0;
-  const hasSalesTrendData = salesTrendData.some((item) => item.revenue > 0);
-  const hasRevenueData = revenueData.some((item) => item.revenue > 0);
-  const revenueAverage = revenueData[0]?.average ?? 0;
-  const bestWeekday = Math.max(0, ...salesTrendData.map((item) => item.revenue));
   const unpaidBills = bills.filter((bill) => bill.status !== "paid").length;
   const sellingPeriods = seriesPeriods(salesSeries, { format: formatMoney, chart: "line" });
   // Today's figure is the dashboard's own (the server's, when it sends one), as before.
@@ -524,118 +475,68 @@ const Dashboard = () => {
 
               <div className="grid gap-4 xl:grid-cols-3">
                 <Card className="min-w-0 xl:col-span-2">
-                  <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-                    <div className="min-w-0 space-y-1">
-                      <CardTitle>{t("Revenue")}</CardTitle>
-                      {hasRevenueData ? (
-                        <CardDescription>
-                          {`${t("Average")}: `}
-                          <Figure className="text-foreground">{formatMoney(revenueAverage)}</Figure>
-                        </CardDescription>
-                      ) : null}
-                    </div>
-                    <Select value={revenueTimeframe} onValueChange={(value) => setRevenueTimeframe(value as RevenueTimeframe)}>
-                      <SelectTrigger className="w-36 shrink-0" aria-label={t("Period")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {REVENUE_TIMEFRAMES.map(({ value, label }) => (
-                          <SelectItem key={value} value={value}>
-                            {t(label)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </CardHeader>
-                  <CardContent>
-                    {hasRevenueData ? (
-                      <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
-                        <BarChart accessibilityLayer data={revenueData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                          <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                          <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} />
-                          <YAxis tickLine={false} axisLine={false} width={56} tickFormatter={formatAxisMoney} />
-                          <ChartTooltip
-                            cursor={{ fill: "hsl(var(--secondary))" }}
-                            content={<ChartTooltipContent valueFormatter={(v) => formatMoney(Number(v))} />}
-                          />
-                          <ReferenceLine y={revenueAverage} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />
-                          <Bar
-                            dataKey="revenue"
-                            name={t("Revenue")}
-                            fill="var(--color-revenue)"
-                            radius={[3, 3, 0, 0]}
-                            maxBarSize={48}
-                            isAnimationActive={animate}
-                          />
-                        </BarChart>
-                      </ChartContainer>
-                    ) : (
+                  <ValueLineBarChart
+                    title={t("Revenue")}
+                    average
+                    size="default"
+                    data={revenueData}
+                    formatValue={formatMoney}
+                    formatAxis={(value) => compactTick(value, currencyCode)}
+                    headerAction={
+                      <Select value={revenueTimeframe} onValueChange={(value) => setRevenueTimeframe(value as RevenueTimeframe)}>
+                        <SelectTrigger className="w-36 shrink-0" aria-label={t("Period")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {REVENUE_TIMEFRAMES.map(({ value, label }) => (
+                            <SelectItem key={value} value={value}>
+                              {t(label)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    }
+                    empty={
                       <EmptyState
                         density="compact"
                         title={t("No data")}
                         description={t("No revenue records are available for the selected timeframe.")}
                       />
-                    )}
-                  </CardContent>
+                    }
+                  />
                 </Card>
 
                 <Card className="min-w-0">
-                  <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-                    <div className="min-w-0 space-y-1">
-                      <CardTitle>{t("Sales Trend")}</CardTitle>
-                      <CardDescription>{t("Revenue by day of week")}</CardDescription>
-                    </div>
-                    <Select value={seasonTimeframe} onValueChange={(value) => setSeasonTimeframe(value as SeasonTimeframe)}>
-                      <SelectTrigger className="w-28 shrink-0" aria-label={t("Season")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SEASONS.map(({ value, label }) => (
-                          <SelectItem key={value} value={value}>
-                            {t(label)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </CardHeader>
-                  <CardContent>
-                    {hasSalesTrendData ? (
-                      <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
-                        <BarChart accessibilityLayer data={salesTrendData} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                          <XAxis
-                            dataKey="label"
-                            tickLine={false}
-                            axisLine={false}
-                            tickMargin={8}
-                            tickFormatter={(value: string) => value.slice(0, 3)}
-                          />
-                          <ChartTooltip
-                            cursor={{ fill: "hsl(var(--secondary))" }}
-                            content={<ChartTooltipContent valueFormatter={(v) => formatMoney(Number(v))} />}
-                          />
-                          {/* Neutral bars; the accent marks the strongest day. */}
-                          <Bar dataKey="revenue" name={t("Revenue")} radius={[3, 3, 0, 0]} maxBarSize={48} isAnimationActive={animate}>
-                            {salesTrendData.map((item) => (
-                              <Cell
-                                key={item.label}
-                                fill={
-                                  item.revenue === bestWeekday
-                                    ? "var(--color-revenue)"
-                                    : "hsl(var(--muted-foreground) / 0.3)"
-                                }
-                              />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ChartContainer>
-                    ) : (
+                  <ValueLineBarChart
+                    title={t("Sales Trend")}
+                    description={t("Revenue by day of week")}
+                    size="default"
+                    highlightMax
+                    data={salesTrendData}
+                    formatValue={formatMoney}
+                    formatLabel={(label) => label.slice(0, 3)}
+                    headerAction={
+                      <Select value={seasonTimeframe} onValueChange={(value) => setSeasonTimeframe(value as SeasonTimeframe)}>
+                        <SelectTrigger className="w-28 shrink-0" aria-label={t("Season")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SEASONS.map(({ value, label }) => (
+                            <SelectItem key={value} value={value}>
+                              {t(label)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    }
+                    empty={
                       <EmptyState
                         density="compact"
                         title={t("No data")}
                         description={t("No sales data exists for this seasonal window yet.")}
                       />
-                    )}
-                  </CardContent>
+                    }
+                  />
                 </Card>
               </div>
             </>

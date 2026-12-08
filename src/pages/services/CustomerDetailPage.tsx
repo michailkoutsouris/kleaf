@@ -224,12 +224,6 @@ const CustomerDetailPage = () => {
       .map(([, value]) => value);
   }, [locale, sales]);
 
-  const chartAverage = useMemo(() => {
-    if (chartData.length === 0) return 0;
-    const total = chartData.reduce((sum, d) => sum + d.revenue, 0);
-    return total / chartData.length;
-  }, [chartData]);
-
   const breadcrumb = (
     <Breadcrumbs
       items={[
@@ -377,7 +371,7 @@ const CustomerDetailPage = () => {
                         {t("Purchase History")}
                       </Button>
                     }
-                    averageLabel={formatAmount(chartAverage)}
+                    average
                     data={chartData.map((d) => ({
                       label: d.label,
                       value: d.revenue,

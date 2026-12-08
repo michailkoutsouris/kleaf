@@ -189,6 +189,14 @@ for (const f of files) {
     }
   }
 
+  // 4g. The chart kit (ui/chart.tsx, ui/value-line-bar-chart.tsx): colours,
+  //     heights and ticks come from CHART_COLOR / CHART_HEIGHT / compactTick.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/"hsl\(var\(--|\bh-\[(?:250|280|360)px\]|\/ 1000\)\.toFixed/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-styled chart — use CHART_COLOR / CHART_HEIGHT / compactTick or <ValueLineBarChart>`);
+    }
+  }
+
   // 4f. The desktop gate: a desktop-only component wraps itself in desktopOnly
   //     (components/desktop/desktop-only.tsx); callers never hand it the API.
   if (!isUi(f)) {

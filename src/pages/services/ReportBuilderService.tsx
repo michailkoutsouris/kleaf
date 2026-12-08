@@ -23,7 +23,10 @@ import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  CHART_COLOR,
+  CHART_HEIGHT,
   ChartContainer,
+  compactTick,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
@@ -91,7 +94,6 @@ const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
 };
 // One accent: every series is the accent, and a pie's slices are steps of it
 // from full strength down, largest first, so no second hue is needed.
-const ACCENT = "hsl(var(--primary))";
 const sliceOpacity = (index: number, count: number) =>
   count <= 1 ? 1 : 1 - (0.75 * index) / (count - 1);
 
@@ -208,8 +210,7 @@ function ReportChart({
   // Charts draw at once for a person who asked for less motion.
   const animate = !useReducedMotion();
   const data = result.rows.map((r) => ({ label: r.label, value: r.value, count: r.count }));
-  const config: ChartConfig = { value: { label: valueLabel, color: ACCENT } };
-  const compact = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v));
+  const config: ChartConfig = { value: { label: valueLabel, color: CHART_COLOR.accent } };
 
   if (chartType === "table") {
     return (
@@ -237,7 +238,7 @@ function ReportChart({
   if (chartType === "pie") {
     const slices = [...data].sort((a, b) => b.value - a.value);
     return (
-      <ChartContainer config={config} className="aspect-auto h-[360px] w-full">
+      <ChartContainer config={config} className={cn("aspect-auto w-full", CHART_HEIGHT.large)}>
         <PieChart>
           <ChartTooltip content={<ChartTooltipContent />} />
           <Pie
@@ -246,12 +247,12 @@ function ReportChart({
             nameKey="label"
             outerRadius={130}
             paddingAngle={1}
-            stroke="hsl(var(--card))"
+            stroke={CHART_COLOR.gap}
             label={(e) => e.label}
             isAnimationActive={animate}
           >
             {slices.map((_, i) => (
-              <Cell key={i} fill={ACCENT} fillOpacity={sliceOpacity(i, slices.length)} />
+              <Cell key={i} fill={CHART_COLOR.accent} fillOpacity={sliceOpacity(i, slices.length)} />
             ))}
           </Pie>
         </PieChart>
@@ -261,15 +262,15 @@ function ReportChart({
 
   const axes = (
     <>
-      <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+      <CartesianGrid vertical={false} stroke={CHART_COLOR.grid} />
       <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} />
-      <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={compact} />
+      <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => compactTick(v)} />
       <ChartTooltip content={<ChartTooltipContent />} />
     </>
   );
 
   return (
-    <ChartContainer config={config} className="aspect-auto h-[360px] w-full">
+    <ChartContainer config={config} className={cn("aspect-auto w-full", CHART_HEIGHT.large)}>
       {chartType === "line" ? (
         <LineChart data={data} margin={{ left: 4, right: 12, top: 8 }}>
           {axes}
@@ -663,7 +664,7 @@ export default function ReportBuilderService() {
               <TabsContent value={state?.chartType ?? "bar"} className="mt-0">
                 <CardContent className={cn("p-4 transition-opacity duration-fast", isFetching && result && "opacity-60")}>
                   {resultLoading ? (
-                    <Skeleton role="status" aria-label={t("Loading")} className="h-[360px] w-full" />
+                    <Skeleton role="status" aria-label={t("Loading")} className={cn("w-full", CHART_HEIGHT.large)} />
                   ) : resultError && !result ? (
                     <ErrorState onRetry={() => void reloadResult()} />
                   ) : hasRows && result ? (
