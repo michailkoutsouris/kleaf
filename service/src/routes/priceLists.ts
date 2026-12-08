@@ -139,7 +139,7 @@ const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
 
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation(
-    { pool, operationName: "priceLists.upsertPriceList", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const catRows = catalogIds.length ? await tx.select({ publicId: productsServices.publicId }).from(productsServices).where(and(inArray(productsServices.publicId, catalogIds), isNull(productsServices.deletedAt))) : [];
       const known = new Set(catRows.map((row) => row.publicId));
@@ -187,7 +187,7 @@ const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
 const deletePriceList: LocalRpcHandler = async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   return runMutation(
-    { pool, operationName: "priceLists.deletePriceList", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const existing = id ? await findList(tx, id) : null;
       const result = { success: true };

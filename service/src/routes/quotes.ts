@@ -220,7 +220,7 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
   const customerId = safeNormalizePublicId(args.customerId);
   const requestedId = args.id ? safeNormalizePublicId(args.id) : null;
   return runMutation(
-    { pool, operationName: "quotes.upsertQuote", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       let customer: Customer | null = null;
       if (customerId) {
@@ -275,7 +275,7 @@ const updateQuoteStatus: RpcHandler = async ({ pool, session, args }) => {
   const status = args.status;
   if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
   return runMutation(
-    { pool, operationName: "quotes.updateQuoteStatus", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const quote = await getQuote(tx, String(args.id));
       if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
@@ -295,7 +295,7 @@ const updateQuoteStatus: RpcHandler = async ({ pool, session, args }) => {
 
 const deleteQuote: RpcHandler = async ({ pool, session, args }) => {
   return runMutation(
-    { pool, operationName: "quotes.deleteQuote", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const quote = await getQuote(tx, String(args.id));
       const result = { success: true };
@@ -323,7 +323,7 @@ const SALE_ENTITY_KINDS = ["customerSales", "customerSaleItems", "customerSaleIt
  */
 const convertToSale: RpcHandler = async ({ pool, session, args }) => {
   return runMutation(
-    { pool, operationName: "quotes.convertToSale", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const requestedId = safeNormalizePublicId(args.id);
       if (!requestedId) throw new HttpError(404, "Quote not found");

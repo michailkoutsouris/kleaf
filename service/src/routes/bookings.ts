@@ -127,7 +127,7 @@ const upsertBooking: RpcHandler = async ({ pool, session, args }) => {
   const payload = buildPayload(args);
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation(
-    { pool, operationName: "bookings.upsertBooking", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await getBookingRow(tx, requestedId) : null;
       const publicId = existing?.publicId ?? requestedId ?? await allocatePublicId("bookings", async (c) => (await getBookingRow(tx, c)) !== null);
@@ -150,7 +150,7 @@ const upsertBooking: RpcHandler = async ({ pool, session, args }) => {
 
 const deleteBooking: RpcHandler = async ({ session, args, pool }) => {
   return runMutation(
-    { pool, operationName: "bookings.deleteBooking", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const existing = await getBookingRow(tx, String(args.id));
       if (!existing) throw new HttpError(404, "Booking not found");

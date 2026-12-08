@@ -80,7 +80,7 @@ const upsertRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
   };
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation(
-    { pool, operationName: "recurringExpenses.upsertRecurringExpense", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await findByPublicId(tx, requestedId) : null;
       const publicId = existing?.publicId ?? requestedId ?? await allocatePublicId("recurringExpenses", async (c) => (await findByPublicId(tx, c)) !== null);
@@ -101,7 +101,7 @@ const upsertRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
 
 const deleteRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
   return runMutation(
-    { pool, operationName: "recurringExpenses.deleteRecurringExpense", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const existing = await findByPublicId(tx, String(args.id));
       const result = { success: true };
@@ -119,7 +119,7 @@ const deleteRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
 // dated on the due date), then move the next due date on. Both commit together.
 const generateRecurringExpenseBill: RpcHandler = async ({ session, args, pool }) => {
   return runMutation(
-    { pool, operationName: "recurringExpenses.generateRecurringExpenseBill", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const rec = await findByPublicId(tx, String(args.id));
       if (!rec || rec.deletedAt != null) throw new HttpError(404, "Recurring expense not found");

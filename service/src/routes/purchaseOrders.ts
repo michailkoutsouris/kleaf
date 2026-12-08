@@ -412,7 +412,6 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "purchaseOrders.upsertPurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -656,7 +655,6 @@ const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "purchaseOrders.approvePurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -718,7 +716,6 @@ const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) =>
   return await runMutation(
     {
       pool,
-      operationName: "purchaseOrders.updatePurchaseOrderStatus",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -776,7 +773,6 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
   const received = await runMutation(
     {
       pool,
-      operationName: "purchaseOrders.receivePurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -985,7 +981,6 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "purchaseOrders.deletePurchaseOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -1137,7 +1132,6 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
   return await runMutation(
     {
       pool,
-      operationName: "purchaseOrders.createReplenishmentDraft",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       versionPolicy: "not-applicable",

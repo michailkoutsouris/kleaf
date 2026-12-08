@@ -133,7 +133,6 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "registerClosures.upsertRegisterClosure",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -243,7 +242,6 @@ const deleteRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "registerClosures.deleteRegisterClosure",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,

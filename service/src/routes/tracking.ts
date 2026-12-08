@@ -530,7 +530,6 @@ const updateSerial: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "tracking.updateSerial",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,

@@ -40,9 +40,8 @@ const notificationResponse = (row: NotificationRow) => ({
 });
 
 /** The receipt arguments every notification write shares: no version, nothing outside the computer. */
-const receipt = ({ pool, session, args }: LocalRpcCtx, operationName: string) => ({
+const receipt = ({ pool, session, args }: LocalRpcCtx) => ({
   pool,
-  operationName,
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   versionPolicy: "not-applicable" as const,
@@ -109,7 +108,7 @@ const unreadCount: RpcHandler = async ({ db, session }) => {
  */
 const record: RpcHandler = async (ctx) => {
   const { args, session } = ctx;
-  return await runMutation(receipt(ctx, "notifications.record"), async ({ tx }) => {
+  return await runMutation(receipt(ctx), async ({ tx }) => {
     const now = Date.now();
     const { row } = await insertNotification(
       tx,
@@ -131,7 +130,7 @@ const record: RpcHandler = async (ctx) => {
 /** Marks one notification read (`id`), or every unread one. */
 const markRead: RpcHandler = async (ctx) => {
   const { args, session } = ctx;
-  return await runMutation(receipt(ctx, "notifications.markRead"), async ({ tx }) => {
+  return await runMutation(receipt(ctx), async ({ tx }) => {
     const updated = await tx
       .update(notifications)
       .set({ readAt: Date.now() })
@@ -148,9 +147,9 @@ const markRead: RpcHandler = async (ctx) => {
 };
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
-const hide = (operationName: string, one: boolean): RpcHandler => async (ctx) => {
+const hide = (one: boolean): RpcHandler => async (ctx) => {
   const { args, session } = ctx;
-  return await runMutation(receipt(ctx, operationName), async ({ tx }) => {
+  return await runMutation(receipt(ctx), async ({ tx }) => {
     const hidden = await tx
       .update(notifications)
       .set({ dismissedAt: Date.now() })
@@ -181,7 +180,7 @@ export const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.ca
  */
 const syncAttention: RpcHandler = async (ctx) => {
   const { session } = ctx;
-  return await runMutation(receipt(ctx, "notifications.syncAttention"), async ({ tx }) => {
+  return await runMutation(receipt(ctx), async ({ tx }) => {
     const now = Date.now();
     const timeZone = await readBusinessTimeZone(tx);
     const { reminders } = (await listReminders({ ...ctx, db: tx, session: { ...session, timeZone }, args: {} })) as { reminders: Reminder[] };
@@ -224,7 +223,7 @@ export const notificationHandlers = {
   "notifications.unreadCount": unreadCount,
   "notifications.record": record,
   "notifications.markRead": markRead,
-  "notifications.dismiss": hide("notifications.dismiss", true),
-  "notifications.clear": hide("notifications.clear", false),
+  "notifications.dismiss": hide(true),
+  "notifications.clear": hide(false),
   "notifications.syncAttention": syncAttention,
 } satisfies RpcTable<RpcHandler>;

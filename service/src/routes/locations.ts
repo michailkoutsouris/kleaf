@@ -148,7 +148,6 @@ const upsertLocation: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "locations.upsertLocation",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -259,7 +258,6 @@ const deleteLocation: RpcHandler = async ({ session, args, pool }) => {
   return await runMutation(
     {
       pool,
-      operationName: "locations.deleteLocation",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,

@@ -92,8 +92,7 @@ export async function closeCheckInFor(db: Db, session: LocalSession, related: Re
   }).where(and(eq(vehicleCheckIns.id, entry.id), isNull(vehicleCheckIns.checkedOutAt)));
 }
 
-const mutation = (operationName: string, args: Record<string, any>) => ({
-  operationName,
+const mutation = (args: Record<string, any>) => ({
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
@@ -135,7 +134,7 @@ const addEntry: RpcHandler = async ({ pool, session, args }) => {
   const plate = String(args.vehiclePlate ?? "").trim();
   if (!plate) throw new HttpError(400, "Vehicle plate is required");
   const notes = typeof args.notes === "string" && args.notes.trim() ? args.notes.trim() : null;
-  return runMutation({ pool, ...mutation("checkInLog.addEntry", args) }, async ({ tx }) => {
+  return runMutation({ pool, ...mutation(args) }, async ({ tx }) => {
     const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
     const existing = requestedId ? await findEntry(tx, requestedId) : null;
     if (existing) {
@@ -158,7 +157,7 @@ const addEntry: RpcHandler = async ({ pool, session, args }) => {
 
 /** Records the vehicle's departure; an entry already closed keeps its time. */
 const closeEntry: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("checkInLog.closeEntry", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const entry = await findEntry(tx, args.id);
     if (!entry || entry.deletedAt != null) throw new HttpError(404, "Check-in entry not found");
     const closed = entry.checkedOutAt != null
@@ -168,7 +167,7 @@ const closeEntry: RpcHandler = async ({ pool, session, args }) =>
   });
 
 const deleteEntry: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("checkInLog.deleteEntry", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const entry = await findEntry(tx, args.id);
     if (!entry) throw new HttpError(404, "Check-in entry not found");
     if (entry.deletedAt == null) {

@@ -55,8 +55,7 @@ async function resolveCovered(db: Db, args: Record<string, any>) {
   throw new HttpError(400, "Choose the sale or business document the fiscal document covers");
 }
 
-const mutation = (operationName: string, args: Record<string, any>) => ({
-  operationName,
+const mutation = (args: Record<string, any>) => ({
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
@@ -78,7 +77,7 @@ const listFiscalDocuments: RpcHandler = async ({ db, session, args }) => {
 };
 
 const upsertFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("fiscalDocuments.upsertFiscalDocument", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const fields = {
       channel: String(args.channel),
       documentNumber: String(args.documentNumber).trim(),
@@ -127,7 +126,7 @@ const upsertFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
   });
 
 const deleteFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("fiscalDocuments.deleteFiscalDocument", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await findByPublicId(tx, args.id);
     const result = { success: true };
     if (!existing) throw new HttpError(404, "Fiscal document not found");

@@ -387,7 +387,6 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
   if (!customName) throw new HttpError(400, "Name is required");
   return await runMutation({
     pool,
-    operationName: "catalog.upsertCatalogItem",
     clientMutationId: String(args.clientMutationId ?? ""),
     request: args,
     expectedVersion: args.expectedVersion,
@@ -489,7 +488,6 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
 const deleteCatalogItem: RpcHandler = async ({ session, args, pool }) => {
   return await runMutation({
     pool,
-    operationName: "catalog.deleteCatalogItem",
     clientMutationId: String(args.clientMutationId ?? ""),
     request: args,
     expectedVersion: args.expectedVersion,
@@ -625,7 +623,6 @@ const importCatalogItems: RpcHandler = async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
-      operationName: "catalog.importCatalogItems",
       entityType: "catalog_import",
       check: (tx) => checkCatalogImport(tx, args),
       write: async (tx, { name, categoryCode, itemType, locationId, locationName: _shown, ...rest }) => {

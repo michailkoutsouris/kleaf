@@ -388,8 +388,7 @@ const issued = (result: ReturnType<typeof buildResponse<Invoice>>) => ({
   result,
 });
 
-const mutation = (operationName: string, args: Record<string, any>) => ({
-  operationName,
+const mutation = (args: Record<string, any>) => ({
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
@@ -433,7 +432,7 @@ const getInvoice: RpcHandler = async ({ db, session, args }) => {
 };
 
 const deleteInvoice: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("invoices.deleteInvoice", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv) throw new HttpError(404, "Invoice not found");
     const result = { success: true };
@@ -459,7 +458,7 @@ const deleteInvoice: RpcHandler = async ({ pool, session, args }) =>
   });
 
 const updateInvoiceLanguage: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("invoices.updateInvoiceLanguage", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
     const language = documentLanguage(args.language);
@@ -492,7 +491,7 @@ export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[])
 const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) => {
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
-  return runMutation({ pool, ...mutation("invoices.createCustomerSaleInvoice", args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await findActiveInvoiceBySource(tx, "customer_sale", saleNorm);
     if (existing) return issued(buildResponse(existing));
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
@@ -582,7 +581,7 @@ async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record
 const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => {
   const roNorm = safeNormalizePublicId(args.id);
   if (!roNorm) throw new HttpError(404, "Repair order not found");
-  return runMutation({ pool, ...mutation("invoices.createRepairOrderInvoice", args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_repair_order", roNorm);
     if (active) return issued(buildResponse(active));
     const source = await loadRepairOrderSource(tx, roNorm);
@@ -638,7 +637,7 @@ const versionConflict = (what: string, expectedVersion: number, currentVersion: 
 const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => {
   const listingNorm = safeNormalizePublicId(args.id);
   if (!listingNorm) throw new HttpError(404, "Listing not found");
-  return runMutation({ pool, ...mutation("invoices.createVehicleSaleInvoice", args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_sale_listing", listingNorm);
     if (active) return issued(buildResponse(active));
     let listing = await getListing(tx, listingNorm);
@@ -692,7 +691,7 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
 const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) => {
   const rentalNorm = safeNormalizePublicId(args.id);
   if (!rentalNorm) throw new HttpError(404, "Rental agreement not found");
-  return runMutation({ pool, ...mutation("invoices.createVehicleRentalInvoice", args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_rental", rentalNorm);
     if (active) return issued(buildResponse(active));
     let rental = await getRental(tx, rentalNorm);
@@ -753,7 +752,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
  * conveys direction, so lines stay positive).
  */
 const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("invoices.createCreditNote", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const original = await getInvoiceByPublicId(tx, args.id);
     if (!original || original.deletedAt != null) throw new HttpError(404, "Invoice not found");
     if (expectedVersion !== undefined && original.version !== expectedVersion) {
@@ -804,7 +803,7 @@ const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
 const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
-  return runMutation({ pool, ...mutation("invoices.createDeliveryNote", args) }, async ({ tx, expectedVersion }) => {
+  return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await findActiveInvoiceBySource(tx, "customer_sale_delivery", saleNorm);
     if (existing) return issued(buildResponse(existing));
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
@@ -850,7 +849,7 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
 
 /** Issues a draft: numbers it in its kind's series and copies the issuer details onto it. An issued document comes back unchanged. */
 const issueInvoice: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("invoices.issueInvoice", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
     if (inv.documentNumber != null) return issued(buildResponse(inv));
@@ -860,7 +859,7 @@ const issueInvoice: RpcHandler = async ({ pool, session, args }) =>
   });
 
 const updateDeliveryStatus: RpcHandler = async ({ pool, session, args }) =>
-  runMutation({ pool, ...mutation("invoices.updateDeliveryStatus", args) }, async ({ tx, expectedVersion }) => {
+  runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");

@@ -177,7 +177,6 @@ const upsertLead: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "crm.upsertLead",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -248,7 +247,6 @@ const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "crm.updateLeadStage",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -313,7 +311,6 @@ const addActivity: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "crm.addActivity",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -364,7 +361,6 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "crm.convertLead",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -457,7 +453,6 @@ const deleteLead: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "crm.deleteLead",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,

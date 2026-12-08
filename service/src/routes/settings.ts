@@ -230,9 +230,8 @@ export const getSettings: RpcHandler = async ({ db, session }) => {
 };
 
 /** The mutation boundary's arguments for a settings write (receipt, optional expected version). */
-const settingsMutation = ({ pool, session, args }: LocalRpcCtx, operationName: string) => ({
+const settingsMutation = ({ pool, session, args }: LocalRpcCtx) => ({
   pool,
-  operationName,
   clientMutationId: String(args.clientMutationId ?? ""),
   request: args,
   expectedVersion: args.expectedVersion,
@@ -301,7 +300,7 @@ const updateSettings: RpcHandler = async (ctx) => {
   // The schema refuses a code that is not ISO 4217; none given keeps the business currency.
   const currency = normalizeCurrencyCode(ctx.args.currency);
   return runMutation(
-    settingsMutation(ctx, "settings.updateSettings"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       () => ({ baseRegisterAmount, ...(currency ? { currency } : {}) }),
@@ -321,7 +320,7 @@ const updatePaymentSettings: RpcHandler = async (ctx) => {
     ? { iban, beneficiary, bic: bic || null }
     : { iban: null, beneficiary: null, bic: null };
   return runMutation(
-    settingsMutation(ctx, "settings.updatePaymentSettings"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => withData(existing, "payment", payment),
@@ -338,7 +337,7 @@ const updateProcurementSettings: RpcHandler = async (ctx) => {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }
   return runMutation(
-    settingsMutation(ctx, "settings.updateProcurementSettings"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => withData(existing, "procurement", { poApprovalThreshold: threshold }),
@@ -350,7 +349,7 @@ const updateProcurementSettings: RpcHandler = async (ctx) => {
 /** The business time zone (an IANA zone; the schema refuses an unknown one). */
 const updateTimeZone: RpcHandler = async (ctx) =>
   runMutation(
-    settingsMutation(ctx, "settings.updateTimeZone"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => withData(existing, "timeZone", ctx.args.timeZone),
@@ -407,7 +406,7 @@ const updateScheduleSettings: RpcHandler = async (ctx) => {
     };
   };
   return runMutation(
-    settingsMutation(ctx, "settings.updateScheduleSettings"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => ({
@@ -431,7 +430,7 @@ const updateCountrySettings: RpcHandler = async (ctx) => {
     COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
   );
   return runMutation(
-    settingsMutation(ctx, "settings.updateCountrySettings"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => {
@@ -451,7 +450,7 @@ const readSeries = (row: { data?: unknown } | null) =>
 const saveDocumentSeries: RpcHandler = async (ctx) => {
   const { kind, prefix, yearlyReset } = ctx.args;
   return runMutation(
-    settingsMutation(ctx, "settings.saveDocumentSeries"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => {
@@ -480,7 +479,7 @@ const readTaxes = (row: Settings) => {
 const saveTaxCode: RpcHandler = async (ctx) => {
   const { id, label, rate, kind, note, applyOnTop } = ctx.args;
   return runMutation(
-    settingsMutation(ctx, "settings.saveTaxCode"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => {
@@ -496,7 +495,7 @@ const saveTaxCode: RpcHandler = async (ctx) => {
 const saveTaxGroup: RpcHandler = async (ctx) => {
   const { id, label, codes, isDefault } = ctx.args;
   return runMutation(
-    settingsMutation(ctx, "settings.saveTaxGroup"),
+    settingsMutation(ctx),
     writeSettings(
       ctx,
       (existing) => {

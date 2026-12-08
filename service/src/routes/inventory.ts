@@ -126,7 +126,6 @@ const upsertInventoryCategory: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "inventory.upsertInventoryCategory",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -206,7 +205,6 @@ const deleteInventoryCategory: RpcHandler = async ({ session, args, pool }) => {
   return await runMutation(
     {
       pool,
-      operationName: "inventory.deleteInventoryCategory",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -566,7 +564,6 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "inventory.upsertInventoryItem",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -717,7 +714,6 @@ const deleteInventoryItem: RpcHandler = async ({ session, args, pool }) => {
   return await runMutation(
     {
       pool,
-      operationName: "inventory.deleteInventoryItem",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -807,7 +803,6 @@ const createStockMovement: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
-      operationName: "inventory.createStockMovement",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -955,7 +950,6 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
   return await runMutation(
     {
       pool,
-      operationName: "inventory.transferStock",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -1200,7 +1194,6 @@ const reconcileStockCount: RpcHandler = async ({ session, args, pool }) => {
   return await runMutation<Record<string, unknown>>(
     {
       pool,
-      operationName: "inventory.reconcileStockCount",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -1434,7 +1427,6 @@ const importOpeningStock: RpcHandler = async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
-      operationName: "inventory.importOpeningStock",
       entityType: "opening_stock_import",
       check: (tx) => checkOpeningStock(tx, args),
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {

@@ -46,7 +46,6 @@ const saveBusinessProfile: LocalRpcHandler = async ({ pool, session, args }) => 
   return runMutation(
     {
       pool,
-      operationName: "businessProfile.saveBusinessProfile",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,

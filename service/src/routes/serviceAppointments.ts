@@ -265,7 +265,6 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
   return runMutation(
     {
       pool,
-      operationName: "serviceAppointments.upsertServiceAppointment",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -404,7 +403,6 @@ const deleteServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
   return runMutation(
     {
       pool,
-      operationName: "serviceAppointments.deleteServiceAppointment",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -454,7 +452,6 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
   return runMutation(
     {
       pool,
-      operationName: "serviceAppointments.updateServiceAppointmentStatus",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -523,7 +520,6 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
   return runMutation(
     {
       pool,
-      operationName: "serviceAppointments.convertAppointmentToRepairOrder",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,

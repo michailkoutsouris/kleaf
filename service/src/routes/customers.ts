@@ -194,7 +194,6 @@ const upsertCustomer: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
       {
         pool,
-        operationName: "customers.upsertCustomer",
         clientMutationId: String(args.clientMutationId ?? ""),
         request: args,
         expectedVersion: args.expectedVersion,
@@ -309,7 +308,6 @@ const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
       {
         pool,
-        operationName: "customers.deleteCustomer",
         clientMutationId: String(args.clientMutationId ?? ""),
         request: args,
         expectedVersion: args.expectedVersion,
@@ -383,7 +381,6 @@ const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation(
       {
         pool,
-        operationName: "customers.updateCustomerAvatar",
         clientMutationId: String(args.clientMutationId ?? ""),
         request: args,
         expectedVersion: args.expectedVersion,
@@ -503,7 +500,6 @@ const importCustomers: RpcHandler = async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
-      operationName: "customers.importCustomers",
       entityType: "customer_import",
       check: () => checkImportRows(args),
       write: async (tx, fields) => {

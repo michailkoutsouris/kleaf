@@ -62,7 +62,6 @@ const reverse: LocalRpcHandler = async ({ pool, session, args }) => {
   return runMutation(
     {
       pool,
-      operationName: "activity.reverse",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       versionPolicy: "not-applicable",

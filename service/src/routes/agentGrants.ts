@@ -87,7 +87,6 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
   const grant = await runMutation(
     {
       pool,
-      operationName: "agentGrants.createGrant",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       versionPolicy: "optional",
@@ -120,7 +119,6 @@ const updateGrant: RpcHandler = async ({ pool, session, args }) =>
   runMutation(
     {
       pool,
-      operationName: "agentGrants.updateGrant",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       versionPolicy: "optional",
@@ -145,7 +143,6 @@ const revokeGrant: RpcHandler = async ({ pool, session, args }) =>
   runMutation(
     {
       pool,
-      operationName: "agentGrants.revokeGrant",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       versionPolicy: "optional",

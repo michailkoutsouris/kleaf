@@ -91,12 +91,10 @@ export function importAmount(values: Record<string, string>, field: string, mess
 export async function runImport<T>(
   { pool, session, args }: { pool: LocalPool; session: LocalSession; args: Record<string, any> },
   {
-    operationName,
     entityType,
     check,
     write,
   }: {
-    operationName: string;
     /** The History entry type that stands for the whole import, e.g. "supplier_import". */
     entityType: string;
     check: (tx: LocalDb) => Promise<CheckedRows<T>>;
@@ -106,7 +104,6 @@ export async function runImport<T>(
   return await runMutation(
     {
       pool,
-      operationName,
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       versionPolicy: "not-applicable",

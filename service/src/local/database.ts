@@ -17,9 +17,12 @@ export type Connection = { raw: Database.Database; db: LocalDb };
 
 /**
  * What a handler's `pool` gives it: a write transaction. Reads get one that
- * refuses, so only calls the registry classifies as mutations can write.
+ * refuses, so only calls the catalogue classifies as writes can write.
+ * `operation` is the RPC the writes belong to: its idempotency receipts are
+ * kept under that name, so no handler retypes it.
  */
 export type LocalPool = {
+  operation?: string;
   transaction<T>(work: (tx: LocalDb) => Promise<T>): Promise<T>;
 };
 

@@ -591,7 +591,6 @@ const upsertCustomerSale: RpcHandler = async ({ pool, session, args }) =>
   runMutation<{ success: boolean; id?: string }>(
     {
       pool,
-      operationName: "customerSales.upsertCustomerSale",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -607,7 +606,6 @@ const deleteCustomerSale: RpcHandler = async ({ pool, session, args }) => {
   return runMutation<{ success: boolean; id?: string }>(
     {
       pool,
-      operationName: "customerSales.deleteCustomerSale",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,

@@ -129,7 +129,6 @@ const upsertPersonnel: RpcHandler = async ({ pool, session, args }) => {
   const payload = buildPayload(args);
   return await runMutation({
     pool,
-    operationName: "personnel.upsertPersonnel",
     clientMutationId: String(args.clientMutationId ?? ""),
     request: args,
     expectedVersion: args.expectedVersion,
@@ -184,8 +183,7 @@ const upsertPersonnel: RpcHandler = async ({ pool, session, args }) => {
 
 const deletePersonnel: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation({
-    pool, operationName: "personnel.deletePersonnel",
-    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
     versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {

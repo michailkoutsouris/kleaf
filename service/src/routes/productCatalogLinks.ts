@@ -132,7 +132,7 @@ const listProductComponents: RpcHandler = async ({ db, session, args }) => {
 
 const upsertProductComponent: RpcHandler = async ({ pool, session, args }) => {
   return runMutation(
-    { pool, operationName: "productComponents.upsertProductComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Product not found");
@@ -163,7 +163,7 @@ const upsertProductComponent: RpcHandler = async ({ pool, session, args }) => {
 
 const deleteProductComponent: RpcHandler = async ({ pool, session, args }) => {
   return runMutation(
-    { pool, operationName: "productComponents.deleteProductComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Product not found");
@@ -212,7 +212,7 @@ const upsertBundleComponent: RpcHandler = async ({ pool, session, args }) => {
     throw new HttpError(400, "Bundle item quantity must be greater than zero");
   }
   return runMutation(
-    { pool, operationName: "productBundles.upsertBundleComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
@@ -245,7 +245,7 @@ const upsertBundleComponent: RpcHandler = async ({ pool, session, args }) => {
 
 const deleteBundleComponent: RpcHandler = async ({ pool, session, args }) => {
   return runMutation(
-    { pool, operationName: "productBundles.deleteBundleComponent", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
@@ -306,7 +306,7 @@ const listSupplierProducts: RpcHandler = async ({ db, session, args }) => {
 const upsertProductSupplier: RpcHandler = async ({ pool, session, args }) => {
   const isPrimary = Boolean(args.isPrimary);
   return runMutation(
-    { pool, operationName: "productSuppliers.upsertProductSupplier", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
@@ -339,7 +339,7 @@ const upsertProductSupplier: RpcHandler = async ({ pool, session, args }) => {
 
 const deleteProductSupplier: RpcHandler = async ({ pool, session, args }) => {
   return runMutation(
-    { pool, operationName: "productSuppliers.deleteProductSupplier", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
+    { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
       const product = await getProduct(tx, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");

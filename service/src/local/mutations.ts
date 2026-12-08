@@ -34,7 +34,6 @@ export type MutationFaultInjector = (
 ) => void | Promise<void>;
 
 type CommonMutationArgs = {
-  operationName: string;
   clientMutationId: string;
   request: unknown;
   expectedVersion?: number | null;
@@ -45,7 +44,7 @@ type CommonMutationArgs = {
 
 export type MutationArgs = CommonMutationArgs & { pool: LocalPool };
 
-export function validatePolicy(args: CommonMutationArgs) {
+export function validatePolicy(args: CommonMutationArgs & { operationName: string }) {
   const operationName = args.operationName.trim();
   const clientMutationId = args.clientMutationId.trim();
   if (!operationName || !clientMutationId) {
@@ -137,7 +136,7 @@ export async function runMutation<T>(
   args: MutationArgs,
   mutate: (context: LocalMutationExecutionContext) => Promise<MutationResult<T>>,
 ): Promise<T> {
-  const identity = validatePolicy(args);
+  const identity = validatePolicy({ ...args, operationName: args.pool.operation ?? "" });
   const requestHash = await canonicalRequestHash(args.request);
 
   const result = await args.pool.transaction(async (tx) => {

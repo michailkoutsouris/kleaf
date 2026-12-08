@@ -295,8 +295,7 @@ const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
 
   const newCalendarTitle = toOptionalString(args.newCalendarTitle);
   return await runMutation({
-    pool, operationName: "calendar.upsertCalendarEvent",
-    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
     versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
@@ -355,8 +354,7 @@ publicId, createdAt: now,
 
 const deleteCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation({
-    pool, operationName: "calendar.deleteCalendarEvent",
-    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
     versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
@@ -400,8 +398,7 @@ const upsertCalendar: RpcHandler = async ({ pool, session, args }) => {
   const title = normalizeCalendarTitle(args.title);
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runMutation({
-    pool, operationName: "calendar.upsertCalendar",
-    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
     versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
@@ -437,8 +434,7 @@ publicId, isActive: true, createdAt: now,
 /** Deletes a local calendar. Its live events block it (DELETE_BLOCKED): the owner moves or deletes them first. */
 const deleteCalendar: RpcHandler = async ({ pool, session, args }) => {
   return await runMutation({
-    pool, operationName: "calendar.deleteCalendar",
-    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
     versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {

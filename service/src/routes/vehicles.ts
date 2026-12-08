@@ -106,8 +106,7 @@ const getVehicle: RpcHandler = async ({ db, session, args }) => {
 
 const upsertVehicle: RpcHandler = async ({ pool, session, args }) => {
   return runMutation({
-    pool, operationName: "vehicles.upsertVehicle",
-    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
     versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {
@@ -152,7 +151,6 @@ publicId, createdAt: now,
 const deleteVehicle: RpcHandler = async ({ session, args, pool }) => {
   return runMutation({
     pool,
-    operationName: "vehicles.deleteVehicle",
     clientMutationId: String(args.clientMutationId ?? ""),
     request: args,
     expectedVersion: args.expectedVersion,
@@ -230,8 +228,7 @@ const updateVehicleMileage: RpcHandler = async ({ pool, session, args }) => {
     throw new HttpError(400, "Invalid mileage");
   }
   return runMutation({
-    pool, operationName: "vehicles.updateVehicleMileage",
-    clientMutationId: String(args.clientMutationId ?? ""), request: args,
+    pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
     versionPolicy: "optional",
   }, async ({ tx, expectedVersion }) => {

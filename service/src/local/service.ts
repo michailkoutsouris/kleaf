@@ -775,6 +775,7 @@ export function createLocalService(
       let committed = false;
       const writes = writePool(current.writer);
       const pool: LocalPool = {
+        operation: name,
         transaction: async (work) => {
           const result = await writes.transaction(work);
           committed = true;

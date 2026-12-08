@@ -210,7 +210,6 @@ const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args })
   return await runMutation(
     {
       pool,
-      operationName: "inventory.upsertInventorySupplier",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -315,7 +314,6 @@ const deleteInventorySupplier: LocalRpcHandler = async ({ pool, session, args })
   return await runMutation(
     {
       pool,
-      operationName: "inventory.deleteInventorySupplier",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -378,7 +376,6 @@ const updateInventorySupplierAvatar: LocalRpcHandler = async ({ pool, session, a
   return await runMutation(
     {
       pool,
-      operationName: "inventory.updateInventorySupplierAvatar",
       clientMutationId: String(args.clientMutationId ?? ""),
       request: args,
       expectedVersion: args.expectedVersion,
@@ -465,7 +462,6 @@ const importSuppliers: LocalRpcHandler = async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
-      operationName: "inventory.importSuppliers",
       entityType: "supplier_import",
       check: () => checkImportRows(args),
       write: async (tx, record) => {
