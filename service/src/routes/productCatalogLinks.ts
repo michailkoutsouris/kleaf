@@ -1,10 +1,10 @@
 // Catalog links on the business file: an item's inventory components, a
 // bundle's items and an item's suppliers.
 import { and, eq, isNull, sql } from "drizzle-orm";
+import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, safeNormalizePublicId, type PublicIdTable } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -19,7 +19,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findLive } from "../local/entity-store";
+import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx } from "../local/entity-store";
 
 type Product = typeof productsServices.$inferSelect;
 type InvItem = typeof inventoryItems.$inferSelect;
@@ -27,9 +27,65 @@ type Component = typeof productInventoryComponents.$inferSelect;
 type BundleLink = typeof productServiceBundleComponents.$inferSelect;
 type SupplierLink = typeof productServiceSuppliers.$inferSelect;
 
-async function bumpProductParent(db: Db, product: Product, now: number) {
-  const rows = await db.update(productsServices).set({ updatedAt: now, version: atomicVersionIncrement(productsServices.version) }).where(and(eq(productsServices.publicId, product.publicId), eq(productsServices.version, product.version), isNull(productsServices.deletedAt))).returning();
-  return resolveConditionalWrite({ updated: rows, expectedVersion: product.version, loadCurrent: () => findLive(db, productsServices, product.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
+/** A catalog item's change of its links bumps its own version, so an open item dialog sees it changed. */
+const bumpProductParent = (db: Db, product: Product) => updateVersioned(db, productsServices, product, undefined, {});
+
+/** One kind of catalog item link: its table, what it is called, its History type and the item it belongs to. */
+type LinkKind<T extends EntityTable> = {
+  table: T;
+  what: string;
+  entityType: string;
+  idTable: PublicIdTable;
+  owner: (row: T["$inferSelect"]) => string;
+};
+
+const COMPONENT: LinkKind<typeof productInventoryComponents> = {
+  table: productInventoryComponents, what: "Component", entityType: "product_component",
+  idTable: "productInventoryComponents", owner: (row) => row.productServiceId,
+};
+const BUNDLE_ITEM: LinkKind<typeof productServiceBundleComponents> = {
+  table: productServiceBundleComponents, what: "Bundle item", entityType: "bundle_component",
+  idTable: "productServiceBundleComponents", owner: (row) => row.parentProductServiceId,
+};
+const SUPPLIER_LINK: LinkKind<typeof productServiceSuppliers> = {
+  table: productServiceSuppliers, what: "Supplier link", entityType: "product_supplier",
+  idTable: "productServiceSuppliers", owner: (row) => row.productServiceId,
+};
+
+/** The link `id` names, which must belong to `product` (404 otherwise), or the item's live link `match` picks when no id came. */
+async function findLink<T extends EntityTable>(db: Db, kind: LinkKind<T>, product: Product, id: unknown, match?: (row: T["$inferSelect"]) => boolean) {
+  const row = id
+    ? await findByPublicId(db, kind.table, id)
+    : ((await db.select().from(kind.table as SQLiteTable)) as T["$inferSelect"][]).find((r) => r.deletedAt == null && kind.owner(r) === product.publicId && match?.(r)) ?? null;
+  if (row && kind.owner(row) !== product.publicId) throw new HttpError(404, `${kind.what} not found`);
+  return row as (T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null }) | null;
+}
+
+/** Saves a link of `product` (updating `target`, or creating one under the requested id), bumps the item and logs it to History. */
+async function saveLink<T extends EntityTable>(
+  ctx: HistoryCtx, kind: LinkKind<T>, product: Product,
+  target: Awaited<ReturnType<typeof findLink<T>>>, expectedVersion: number | undefined, payload: Partial<T["$inferInsert"]>,
+) {
+  let saved;
+  if (target) {
+    saved = await updateVersioned(ctx.db, kind.table, target, expectedVersion, payload);
+  } else {
+    const now = Date.now();
+    const publicId = safeNormalizePublicId(ctx.args.id) ?? allocatePublicId(ctx.db, kind.idTable);
+    await ctx.db.insert(kind.table).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload } as never);
+    saved = (await findLive(ctx.db, kind.table, publicId))!;
+  }
+  await bumpProductParent(ctx.db, product);
+  await logEntityActivity(ctx, target ? { action: "update", entityType: kind.entityType, before: target, after: saved } : { action: "create", entityType: kind.entityType, before: null, after: saved });
+  return saved;
+}
+
+/** Deletes a link of `product` through the store (a repeated delete succeeds), bumping the item when it did. */
+async function deleteLink<T extends EntityTable>(ctx: HistoryCtx, kind: LinkKind<T>, product: Product, id: unknown, expectedVersion: number | undefined) {
+  if (!(await findLink(ctx.db, kind, product, id))) throw new HttpError(404, `${kind.what} not found`);
+  const { deleted } = await softDelete(ctx, kind.table, { id, expectedVersion, what: kind.what, entityType: kind.entityType });
+  if (deleted) await bumpProductParent(ctx.db, product);
+  return { success: true };
 }
 
 function assertComponentsEditable(p: Product) {
@@ -87,22 +143,9 @@ const upsertProductComponent = defineHandler(async ({ pool, session, args }) => 
       assertComponentsEditable(product);
       const inv = await findLive(tx, inventoryItems, String(args.inventoryItemId));
       if (!inv) throw new HttpError(404, "Inventory item not found");
-      const all = await tx.select().from(productInventoryComponents).where(and(eq(productInventoryComponents.productServiceId, product.publicId)));
-      let target = args.id ? await findByPublicId(tx, productInventoryComponents, String(args.id)) : all.find((row) => row.deletedAt == null && row.inventoryItemId === inv.publicId) ?? null;
-      if (target && target.productServiceId !== product.publicId) throw new HttpError(404, "Component not found");
-      const now = Date.now();
+      const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId);
       const payload = { inventoryItemId: inv.publicId, quantityRequired: Number(args.quantityRequired ?? 0), unitCost: args.unitCost ?? Number(inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
-      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "productInventoryComponents"));
-      let saved: Component;
-      if (target) {
-        const rows = await tx.update(productInventoryComponents).set({ ...payload, updatedAt: now, version: atomicVersionIncrement(productInventoryComponents.version) }).where(and(eq(productInventoryComponents.publicId, publicId), eq(productInventoryComponents.version, expectedVersion ?? target.version), isNull(productInventoryComponents.deletedAt))).returning();
-        saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? target.version, loadCurrent: () => findByPublicId(tx, productInventoryComponents, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      } else {
-        await tx.insert(productInventoryComponents).values({ publicId, productServiceId: product.publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload });
-        saved = (await findLive(tx, productInventoryComponents, publicId))!;
-      }
-      await bumpProductParent(tx, product, now);
-      await logEntityActivity({ db: tx, session, args }, target ? { action: "update", entityType: "product_component", before: target, after: saved } : { action: "create", entityType: "product_component", before: null, after: saved });
+      const saved = await saveLink({ db: tx, session, args }, COMPONENT, product, target, expectedVersion, { ...payload, productServiceId: product.publicId });
       const result = mapComponent(saved, inv);
       return { result};
     },
@@ -115,16 +158,7 @@ const deleteProductComponent = defineHandler(async ({ pool, session, args }) => 
       const product = await findLive(tx, productsServices, String(args.productId));
       if (!product) throw new HttpError(404, "Product not found");
       assertComponentsEditable(product);
-      const comp = await findByPublicId(tx, productInventoryComponents, String(args.componentId));
-      if (!comp || comp.productServiceId !== product.publicId) throw new HttpError(404, "Component not found");
-      const result = { success: true };
-      if (comp.deletedAt != null) return { result};
-      const now = Date.now();
-      const rows = await tx.update(productInventoryComponents).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(productInventoryComponents.version) }).where(and(eq(productInventoryComponents.publicId, comp.publicId), eq(productInventoryComponents.version, expectedVersion ?? comp.version), isNull(productInventoryComponents.deletedAt))).returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? comp.version, loadCurrent: () => findByPublicId(tx, productInventoryComponents, comp.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      await bumpProductParent(tx, product, now);
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "product_component", before: comp, after: null });
-      return { result};
+      return { result: await deleteLink({ db: tx, session, args }, COMPONENT, product, args.componentId, expectedVersion) };
     },
   );
 });
@@ -167,22 +201,9 @@ const upsertBundleComponent = defineHandler(async ({ pool, session, args }) => {
       if (!child) throw new HttpError(404, "Child product not found");
       if (child.publicId === product.publicId) throw new HttpError(409, "A bundle cannot include itself");
       if (child.itemType === "bundle") throw new HttpError(409, "Nested bundles are not supported yet");
-      const all = await tx.select().from(productServiceBundleComponents).where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId)));
-      const target = args.id ? await findByPublicId(tx, productServiceBundleComponents, String(args.id)) : all.find((row) => row.deletedAt == null && row.childProductServiceId === child.publicId) ?? null;
-      if (target && target.parentProductServiceId !== product.publicId) throw new HttpError(404, "Bundle item not found");
-      const now = Date.now();
+      const target = await findLink(tx, BUNDLE_ITEM, product, args.id, (row) => row.childProductServiceId === child.publicId);
       const payload = { parentProductServiceId: product.publicId, childProductServiceId: child.publicId, quantityRequired, notes: toOptionalString(args.notes) };
-      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "productServiceBundleComponents"));
-      let saved: BundleLink;
-      if (target) {
-        const rows = await tx.update(productServiceBundleComponents).set({ ...payload, updatedAt: now, version: atomicVersionIncrement(productServiceBundleComponents.version) }).where(and(eq(productServiceBundleComponents.publicId, publicId), eq(productServiceBundleComponents.version, expectedVersion ?? target.version), isNull(productServiceBundleComponents.deletedAt))).returning();
-        saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? target.version, loadCurrent: () => findByPublicId(tx, productServiceBundleComponents, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      } else {
-        await tx.insert(productServiceBundleComponents).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload });
-        saved = (await findLive(tx, productServiceBundleComponents, publicId))!;
-      }
-      await bumpProductParent(tx, product, now);
-      await logEntityActivity({ db: tx, session, args }, target ? { action: "update", entityType: "bundle_component", before: target, after: saved } : { action: "create", entityType: "bundle_component", before: null, after: saved });
+      const saved = await saveLink({ db: tx, session, args }, BUNDLE_ITEM, product, target, expectedVersion, payload);
       const result = await mapBundleLink(tx, saved);
       return { result};
     },
@@ -194,16 +215,7 @@ const deleteBundleComponent = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
-      const link = await findByPublicId(tx, productServiceBundleComponents, String(args.componentId));
-      if (!link || link.parentProductServiceId !== product.publicId) throw new HttpError(404, "Bundle item not found");
-      const result = { success: true };
-      if (link.deletedAt != null) return { result};
-      const now = Date.now();
-      const rows = await tx.update(productServiceBundleComponents).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(productServiceBundleComponents.version) }).where(and(eq(productServiceBundleComponents.publicId, link.publicId), eq(productServiceBundleComponents.version, expectedVersion ?? link.version), isNull(productServiceBundleComponents.deletedAt))).returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? link.version, loadCurrent: () => findByPublicId(tx, productServiceBundleComponents, link.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      await bumpProductParent(tx, product, now);
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "bundle_component", before: link, after: null });
-      return { result};
+      return { result: await deleteLink({ db: tx, session, args }, BUNDLE_ITEM, product, args.componentId, expectedVersion) };
     },
   );
 });
@@ -256,25 +268,13 @@ const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
       if (!product) throw new HttpError(404, "Catalog item not found");
       const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
       if (!supplier) throw new HttpError(404, "Supplier not found");
-      const all = await tx.select().from(productServiceSuppliers).where(and(eq(productServiceSuppliers.productServiceId, product.publicId)));
-      const target = args.id ? await findByPublicId(tx, productServiceSuppliers, String(args.id)) : all.find((row) => row.deletedAt == null && row.supplierId === supplier.publicId) ?? null;
-      if (target && target.productServiceId !== product.publicId) throw new HttpError(404, "Supplier link not found");
+      const target = await findLink(tx, SUPPLIER_LINK, product, args.id, (row) => row.supplierId === supplier.publicId);
       const now = Date.now();
       if (isPrimary) {
         await tx.update(productServiceSuppliers).set({ isPrimary: false, updatedAt: now, version: atomicVersionIncrement(productServiceSuppliers.version) }).where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt), ...(target ? [sql`${productServiceSuppliers.publicId} <> ${target.publicId}`] : [])));
       }
       const payload = { productServiceId: product.publicId, supplierId: supplier.publicId, supplierSku: toOptionalString(args.supplierSku), costPrice: args.costPrice ?? null, leadTimeDays: args.leadTimeDays ?? null, minimumOrderQty: args.minimumOrderQty ?? null, isPrimary, notes: toOptionalString(args.notes) };
-      const publicId = target?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "productServiceSuppliers"));
-      let saved: SupplierLink;
-      if (target) {
-        const rows = await tx.update(productServiceSuppliers).set({ ...payload, updatedAt: now, version: atomicVersionIncrement(productServiceSuppliers.version) }).where(and(eq(productServiceSuppliers.publicId, publicId), eq(productServiceSuppliers.version, expectedVersion ?? target.version), isNull(productServiceSuppliers.deletedAt))).returning();
-        saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? target.version, loadCurrent: () => findByPublicId(tx, productServiceSuppliers, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, isPrimary: record.isPrimary, deletedAt: record.deletedAt }) });
-      } else {
-        await tx.insert(productServiceSuppliers).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload });
-        saved = (await findLive(tx, productServiceSuppliers, publicId))!;
-      }
-      await bumpProductParent(tx, product, now);
-      await logEntityActivity({ db: tx, session, args }, target ? { action: "update", entityType: "product_supplier", before: target, after: saved } : { action: "create", entityType: "product_supplier", before: null, after: saved });
+      const saved = await saveLink({ db: tx, session, args }, SUPPLIER_LINK, product, target, expectedVersion, payload);
       const result = await mapSupplierLink(tx, saved);
       return { result};
     },
@@ -286,16 +286,7 @@ const deleteProductSupplier = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
       if (!product) throw new HttpError(404, "Catalog item not found");
-      const link = await findByPublicId(tx, productServiceSuppliers, String(args.linkId));
-      if (!link || link.productServiceId !== product.publicId) throw new HttpError(404, "Supplier link not found");
-      const result = { success: true };
-      if (link.deletedAt != null) return { result};
-      const now = Date.now();
-      const rows = await tx.update(productServiceSuppliers).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(productServiceSuppliers.version) }).where(and(eq(productServiceSuppliers.publicId, link.publicId), eq(productServiceSuppliers.version, expectedVersion ?? link.version), isNull(productServiceSuppliers.deletedAt))).returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? link.version, loadCurrent: () => findByPublicId(tx, productServiceSuppliers, link.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      await bumpProductParent(tx, product, now);
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "product_supplier", before: link, after: null });
-      return { result};
+      return { result: await deleteLink({ db: tx, session, args }, SUPPLIER_LINK, product, args.linkId, expectedVersion) };
     },
   );
 });
