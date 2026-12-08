@@ -5,8 +5,7 @@
 // replaces the web-era digital client registry and never transmits anything.
 import { and, desc, eq, isNull } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -14,19 +13,12 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { settings, vehicleCheckIns } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
+import { findByPublicId, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 type Entry = typeof vehicleCheckIns.$inferSelect;
 type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
 
 const entryResponse = (row: Entry) => ({ ...row, id: row.publicId });
-
-async function findEntry(db: Db, id: unknown): Promise<Entry | null> {
-  const publicId = safeNormalizePublicId(id);
-  if (!publicId) return null;
-  const [row] = await db.select().from(vehicleCheckIns)
-    .where(and(eq(vehicleCheckIns.publicId, publicId))).limit(1);
-  return row ?? null;
-}
 
 async function findLiveRelated(db: Db, related: RelatedRecord) {
   const [row] = await db.select().from(vehicleCheckIns).where(and(
@@ -53,7 +45,7 @@ async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferIns
     ...buildCreateSyncFields({ now }),
     vehiclePlate: values.vehiclePlate.trim().toUpperCase(),
   });
-  return (await findEntry(db, publicId))!;
+  return (await findByPublicId(db, vehicleCheckIns, publicId))!;
 }
 
 /**
@@ -93,27 +85,6 @@ export async function closeCheckInFor(db: Db, session: LocalSession, related: Re
 }
 
 
-/** A version-checked change of one live entry, logged to History. */
-async function updateEntry(db: Db, session: LocalSession, args: Record<string, any>, entry: Entry, expectedVersion: number | undefined, set: Partial<Entry>) {
-  const rows = await db.update(vehicleCheckIns).set({
-    ...set,
-    updatedAt: Date.now(),
-    version: atomicVersionIncrement(vehicleCheckIns.version),
-  }).where(and(
-    eq(vehicleCheckIns.id, entry.id),
-    isNull(vehicleCheckIns.deletedAt),
-    ...(expectedVersion == null ? [] : [eq(vehicleCheckIns.version, expectedVersion)]),
-  )).returning();
-  const updated = expectedVersion == null ? rows[0]! : await resolveConditionalWrite({
-    updated: rows,
-    expectedVersion,
-    loadCurrent: () => findEntry(db, entry.publicId),
-    safeCurrent: entryResponse,
-  });
-  await logEntityActivity({ db, session, args }, { action: set.deletedAt ? "delete" : "update", entityType: "vehicle_check_in", before: entry, after: set.deletedAt ? null : updated });
-  return updated;
-}
-
 const listEntries = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicleCheckIns)
     .where(and(isNull(vehicleCheckIns.deletedAt)))
@@ -129,7 +100,7 @@ const addEntry = defineHandler(async ({ pool, session, args }) => {
   const notes = typeof args.notes === "string" && args.notes.trim() ? args.notes.trim() : null;
   return runMutation({ pool, args }, async ({ tx }) => {
     const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-    const existing = requestedId ? await findEntry(tx, requestedId) : null;
+    const existing = await findByPublicId(tx, vehicleCheckIns, requestedId);
     if (existing) {
       if (existing.deletedAt != null || existing.vehiclePlate !== plate.toUpperCase() || existing.entryType !== args.entryType || (existing.notes ?? null) !== notes) {
         throw new HttpError(409, "This check-in entry ID already belongs to different data");
@@ -151,21 +122,21 @@ const addEntry = defineHandler(async ({ pool, session, args }) => {
 /** Records the vehicle's departure; an entry already closed keeps its time. */
 const closeEntry = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const entry = await findEntry(tx, args.id);
-    if (!entry || entry.deletedAt != null) throw new HttpError(404, "Check-in entry not found");
-    const closed = entry.checkedOutAt != null
-      ? entry
-      : await updateEntry(tx, session, args, entry, expectedVersion, { checkedOutAt: Date.now() });
+    const entry = await requireRecord(tx, vehicleCheckIns, args.id, "Check-in entry", expectedVersion);
+    if (entry.checkedOutAt != null) return { result: entryResponse(entry) };
+    const closed = await updateVersioned(tx, vehicleCheckIns, entry, expectedVersion, { checkedOutAt: Date.now() });
+    await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle_check_in", before: entry, after: closed });
     return { result: entryResponse(closed) };
   }));
 
 const deleteEntry = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const entry = await findEntry(tx, args.id);
-    if (!entry) throw new HttpError(404, "Check-in entry not found");
-    if (entry.deletedAt == null) {
-      await updateEntry(tx, session, args, entry, expectedVersion, { deletedAt: Date.now() });
-    }
+    await softDelete({ db: tx, session, args }, vehicleCheckIns, {
+      id: args.id,
+      expectedVersion,
+      what: "Check-in entry",
+      entityType: "vehicle_check_in",
+    });
     return { result: { success: true } };
   }));
 

@@ -13,7 +13,6 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
@@ -21,6 +20,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
+import { softDelete } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -348,43 +348,16 @@ publicId, createdAt: now,
   });
 });
 
-const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const publicId = normalizePublicId(String(args.id));
-    const existing = await getEvent(tx, publicId);
-    if (!existing) throw new HttpError(404, "Calendar event not found");
-    if (existing.deletedAt != null) {
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: [],
-          expectedVersion,
-          loadCurrent: () => getEvent(tx, publicId),
-          safeCurrent: (row) => ({
-            id: row.publicId,
-            title: row.title,
-            version: row.version,
-            deletedAt: row.deletedAt,
-          }),
-        });
-      }
-      throw new HttpError(404, "Calendar event not found");
-    }
-    const now = Date.now();
-    const updated = await tx.update(calendarEvents).set({
-      isActive: false, deletedAt: now, 
-      version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, 
-    }).where(and(
-      eq(calendarEvents.publicId, publicId), isNull(calendarEvents.deletedAt),
-      ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
-    )).returning();
-    if (expectedVersion != null) await resolveConditionalWrite({
-      updated, expectedVersion, loadCurrent: () => getEvent(tx, publicId),
-      safeCurrent: (row) => ({ id: row.publicId, title: row.title, version: row.version, deletedAt: row.deletedAt }),
+const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const { row } = await softDelete({ db: tx, session, args }, calendarEvents, {
+      id: args.id,
+      expectedVersion,
+      what: "Calendar event",
+      entityType: "calendar_event",
     });
-    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_event", before: existing, after: null });
-    return { result: { id: publicId } };
-  });
-});
+    return { result: { id: row.publicId } };
+  }));
 
 const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
   const title = normalizeCalendarTitle(args.title);
@@ -420,27 +393,16 @@ publicId, isActive: true, createdAt: now,
 });
 
 /** Deletes a local calendar. Its live events block it (DELETE_BLOCKED): the owner moves or deletes them first. */
-const deleteCalendar = defineHandler(async ({ pool, session, args }) => {
-  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const publicId = normalizePublicId(String(args.id));
-    const existing = await getCalendar(tx, publicId);
-    if (!existing || !activeRow(existing)) throw new HttpError(404, "Calendar not found");
-    const now = Date.now();
-    guardDelete(tx, "calendar_source", publicId, false, now);
-    const updated = await tx.update(calendarSources).set({
-      isActive: false, deletedAt: now, 
-      version: atomicVersionIncrement(calendarSources.version), updatedAt: now, 
-    }).where(and(
-      eq(calendarSources.publicId, publicId), isNull(calendarSources.deletedAt),
-      ...(expectedVersion == null ? [] : [eq(calendarSources.version, expectedVersion)]),
-    )).returning();
-    if (expectedVersion != null) await resolveConditionalWrite({
-      updated, expectedVersion, loadCurrent: () => getCalendar(tx, publicId), safeCurrent: safeCalendar,
+const deleteCalendar = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const { row } = await softDelete({ db: tx, session, args }, calendarSources, {
+      id: args.id,
+      expectedVersion,
+      what: "Calendar",
+      entityType: "calendar_source",
     });
-    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_source", before: existing, after: null });
-    return { result: { id: publicId } };
-  });
-});
+    return { result: { id: row.publicId } };
+  }));
 
 export const calendarHandlers = {
   "calendar.listCalendarPageData": listCalendarPageData,

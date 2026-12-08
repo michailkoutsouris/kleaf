@@ -133,7 +133,8 @@ describe("the vehicle check-in log", () => {
 
     expect(await mutate(service, "checkInLog.deleteEntry", { id: walkIn.id })).toEqual({ success: true });
     expect(await entries(service)).toEqual([]);
-    expect((await refused(mutate(service, "checkInLog.closeEntry", { id: walkIn.id }))).status).toBe(404);
+    // A deleted record can't be changed: the conflict every module gives.
+    expect((await refused(mutate(service, "checkInLog.closeEntry", { id: walkIn.id }))).code).toBe("VERSION_CONFLICT");
   });
 
   it("transmits nothing: no submit action and no transmission fields", async () => {

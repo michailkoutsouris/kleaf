@@ -11,7 +11,6 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { guardDelete } from "../local/deleteGuard";
 import { FieldError } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { locations, type Location } from "../local/schema";
@@ -19,6 +18,7 @@ import { HttpError } from "../session";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { softDelete } from "../local/entity-store";
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -244,67 +244,13 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteLocation = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const publicId = normalizePublicId(String(args.id));
-      const existing = await findByPublicId(tx, publicId);
-      const result = { success: true };
-      if (!existing) {
-        return { result};
-      }
-      if (existing.deletedAt != null || existing.isActive === false) {
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: [],
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, publicId),
-            safeCurrent,
-          });
-        }
-        return {
-          result,
-        };
-      }
-
-      const now = Date.now();
-      // Every reference is a MANUAL blocker: locationId is mandatory on its
-      // dependents, so we never auto-unlink; the owner reassigns them first.
-      guardDelete(tx, "location", publicId, Boolean(args.cascade), now);
-      const updated = await tx
-        .update(locations)
-        .set({
-          isActive: false,
-          deletedAt: now,
-          version: atomicVersionIncrement(locations.version),
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(locations.publicId, publicId),
-            isNull(locations.deletedAt),
-            ...(expectedVersion == null ? [] : [eq(locations.version, expectedVersion)]),
-          ),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated,
-          expectedVersion,
-          loadCurrent: () => findByPublicId(tx, publicId),
-          safeCurrent,
-        });
-      }
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "delete", entityType: "location", before: existing, after: null },
-      );
-      return {
-        result,
-      };
-    },
-  );
-});
+const deleteLocation = defineHandler(async ({ session, args, pool }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    // Every reference is a MANUAL blocker: locationId is mandatory on its
+    // dependents, so we never auto-unlink; the owner reassigns them first.
+    await softDelete({ db: tx, session, args }, locations, { id: args.id, expectedVersion, what: "Location", entityType: "location" });
+    return { result: { success: true } };
+  }));
 
 export const locationHandlers = {
   "locations.listLocations": listLocations,

@@ -1,0 +1,162 @@
+// The generic entity store under every module's handlers: a record by its
+// public id, a version-checked update and a soft delete, each with one rule
+// for every kind of record (AGENTS.md, "Local service", "Records"):
+//
+// - A record is found by its public id; a malformed id finds nothing.
+// - Changing or deleting a record that never existed is 404 "<What> not found".
+// - A write checks `expectedVersion` when the caller sent one, else the
+//   version it read; another version, or a record deleted meanwhile, is
+//   VERSION_CONFLICT (409) with the record's current version.
+// - Changing a deleted record is that same conflict ("deleted by another
+//   change"); only History undo brings one back.
+// - Deleting a deleted record changes nothing and succeeds, so a repeated
+//   delete answers like the first.
+import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+
+import { descriptorFor } from "../lib/activity";
+import { DELETE_GUARDS } from "../lib/deleteGuard";
+import { resolveConditionalWrite } from "../lib/mutation-races";
+import { RpcError } from "../lib/rpc-error";
+import { safeNormalizePublicId } from "../lib/publicIds";
+import { HttpError } from "../session";
+import type { LocalSession } from "../routes/types";
+import { logEntityActivity } from "./activity";
+import type { LocalDb } from "./database";
+import { guardDelete } from "./deleteGuard";
+import { atomicVersionIncrement } from "./mutations";
+
+/** A table whose rows are records: a public id, a version, an update stamp and soft delete. */
+export type EntityTable = SQLiteTable & {
+  publicId: SQLiteColumn;
+  version: SQLiteColumn;
+  updatedAt: SQLiteColumn;
+  deletedAt: SQLiteColumn;
+};
+type Row<T extends EntityTable> = T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null };
+
+/** The record with this public id, deleted or not; null for none or a malformed id. */
+export async function findByPublicId<T extends EntityTable>(db: LocalDb, table: T, id: unknown): Promise<Row<T> | null> {
+  const publicId = safeNormalizePublicId(id);
+  if (!publicId) return null;
+  const [row] = await db.select().from(table as SQLiteTable).where(eq(table.publicId, publicId)).limit(1);
+  return (row as Row<T> | undefined) ?? null;
+}
+
+/** The live (not deleted) record with this public id, or null. */
+export async function findLive<T extends EntityTable>(db: LocalDb, table: T, id: unknown): Promise<Row<T> | null> {
+  const row = await findByPublicId(db, table, id);
+  return row && row.deletedAt == null ? row : null;
+}
+
+/**
+ * A record the call is about to change: 404 when it never existed, the
+ * deleted-meanwhile conflict when it is deleted.
+ */
+export async function requireRecord<T extends EntityTable>(
+  db: LocalDb,
+  table: T,
+  id: unknown,
+  what: string,
+  expectedVersion?: number,
+): Promise<Row<T>> {
+  const row = await findByPublicId(db, table, id);
+  if (!row) throw new HttpError(404, `${what} not found`);
+  if (row.deletedAt != null) throw versionConflict(row, expectedVersion);
+  return row;
+}
+
+/** The conflict a write gets when the record it read is deleted, or gone. */
+const versionConflict = (row: { publicId: string; version: number; deletedAt: number | null } | null, expectedVersion?: number) =>
+  new RpcError({
+    status: 409,
+    code: "VERSION_CONFLICT",
+    message: row?.deletedAt != null ? "The record was deleted by another change." : "The record changed since it was loaded.",
+    details: { expectedVersion: expectedVersion ?? null, currentVersion: row?.version ?? null, current: row ? currentSummary(row) : null },
+  });
+
+/** What a conflict shows of the current record. */
+const currentSummary = (row: { publicId: string; version: number; deletedAt: number | null }) => ({
+  publicId: row.publicId,
+  version: row.version,
+  deletedAt: row.deletedAt,
+});
+
+/**
+ * Updates a live record if it is still at `expectedVersion` (or the version
+ * `row` was read at), bumping its version and update stamp, and returns it as
+ * saved. `where` narrows the update further (a status the change requires).
+ */
+export async function updateVersioned<T extends EntityTable>(
+  tx: LocalDb,
+  table: T,
+  row: Row<T>,
+  expectedVersion: number | undefined,
+  set: Partial<T["$inferInsert"]>,
+  where?: SQL,
+): Promise<Row<T>> {
+  const version = expectedVersion ?? row.version;
+  const updated = await tx
+    .update(table)
+    .set({ ...set, updatedAt: Date.now(), version: atomicVersionIncrement(table.version) } as never)
+    .where(and(eq(table.publicId, row.publicId), eq(table.version, version), isNull(table.deletedAt), where))
+    .returning();
+  return resolveConditionalWrite({
+    updated: updated as unknown as Row<T>[],
+    expectedVersion: version,
+    loadCurrent: () => findByPublicId(tx, table, row.publicId),
+    safeCurrent: currentSummary,
+  });
+}
+
+/** The call a store write logs its History entry for: its transaction, session and arguments. */
+export type HistoryCtx = { db: LocalDb; session: LocalSession; args: Record<string, any> };
+
+/**
+ * Soft-deletes the record with public id `id` and logs it to History as
+ * `entityType`: 404 "<what> not found" when it never existed, no change when
+ * it is already deleted (`deleted` false), else the entity's delete guard
+ * (DELETE_GUARDS; `args.cascade` resolves what can be), a version-checked
+ * delete and the delete of the children it owns (cascadeRefs), all at one
+ * `deletedAt`, which History undo brings them back by.
+ * Returns the record as it was before.
+ */
+export async function softDelete<T extends EntityTable>(
+  ctx: HistoryCtx,
+  table: T,
+  { id, expectedVersion, what, entityType }: { id: unknown; expectedVersion: number | undefined; what: string; entityType: string },
+): Promise<{ row: Row<T>; deleted: boolean }> {
+  const row = await findByPublicId(ctx.db, table, id);
+  if (!row) throw new HttpError(404, `${what} not found`);
+  if (row.deletedAt != null) return { row, deleted: false };
+  // Cascaded dependents share the record's deletedAt: undoing the delete brings them back by it.
+  const now = Date.now();
+  if (DELETE_GUARDS[entityType]) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
+  await updateVersioned(ctx.db, table, row, expectedVersion, { deletedAt: now } as Partial<T["$inferInsert"]>);
+  // Owned children (the History registry's cascadeRefs) go with it.
+  for (const child of descriptorFor(entityType)?.cascadeRefs ?? []) {
+    ctx.db.run(sql`
+      UPDATE ${sql.identifier(child.table)}
+      SET deleted_at = ${now}, version = COALESCE(version, 1) + 1, updated_at = ${now}
+      WHERE ${sql.identifier(child.column)} = ${row.publicId} AND deleted_at IS NULL`);
+  }
+  await logEntityActivity(ctx, { action: "delete", entityType, before: row, after: null });
+  return { row, deleted: true };
+}
+
+/**
+ * The record an upsert changes, or null when it creates one (under the id
+ * the caller proposed, if any). A deleted record is the deleted-meanwhile
+ * conflict, and so is a create that carries `expectedVersion`: the caller
+ * read a version of a record that is not there.
+ */
+export async function findForUpsert<T extends EntityTable>(
+  tx: LocalDb,
+  table: T,
+  id: unknown,
+  expectedVersion: number | undefined,
+): Promise<Row<T> | null> {
+  const row = await findByPublicId(tx, table, id);
+  if (row?.deletedAt != null || (!row && expectedVersion != null)) throw versionConflict(row, expectedVersion);
+  return row;
+}

@@ -12,7 +12,6 @@ import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "../../../src/shared/phone";
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
-import { guardDelete } from "../local/deleteGuard";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import {
   atomicVersionIncrement,
@@ -25,6 +24,7 @@ import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
+import { softDelete } from "../local/entity-store";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
@@ -292,71 +292,16 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
     );
 });
 
-const deleteCustomer = defineHandler(async ({ pool, session, args }) => {
-  const id = normalizePublicId(String(args.id));
-  return await runMutation({ pool, args },
-      async ({ tx, expectedVersion }) => {
-        const existing = await findByPublicId(tx, id);
-        if (existing && existing.deletedAt == null) {
-          guardDelete(
-            tx,
-            "customer",
-            existing.publicId,
-            Boolean(args.cascade),
-          );
-          const now = Date.now();
-          const updated = await tx
-            .update(customers)
-            .set({
-              isActive: false,
-              deletedAt: now,
-              version: atomicVersionIncrement(customers.version),
-              updatedAt: now,
-            })
-            .where(
-              expectedVersion == null
-                ? and(
-                    eq(customers.id, existing.id),
-                    isNull(customers.deletedAt),
-                  )
-                : and(
-                    eq(customers.id, existing.id),
-                    eq(customers.version, expectedVersion),
-                    isNull(customers.deletedAt),
-                  ),
-            )
-            .returning();
-          if (expectedVersion != null) {
-            await resolveConditionalWrite({
-              updated,
-              expectedVersion,
-              loadCurrent: () => findByPublicId(tx, id),
-              safeCurrent: (row) => customerResponse(row),
-            });
-          }
-          await logEntityActivity(
-            { db: tx, session, args },
-            {
-              action: "delete",
-              entityType: "customer",
-              before: existing,
-              after: null,
-            },
-          );
-        } else if (existing && expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: [],
-            expectedVersion,
-            loadCurrent: async () => existing,
-            safeCurrent: (row) => customerResponse(row),
-          });
-        }
-        return {
-          result: { success: true },
-        };
-      },
-    );
-});
+const deleteCustomer = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, customers, {
+      id: args.id,
+      expectedVersion,
+      what: "Customer",
+      entityType: "customer",
+    });
+    return { result: { success: true } };
+  }));
 
 const updateCustomerAvatar = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));

@@ -6,15 +6,15 @@
 // prints any of it on its own documents.
 import { and, eq, isNull } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { runMutation } from "../local/mutations";
 import { customerSales, fiscalDocuments, invoices, type FiscalDocument } from "../local/schema";
 import { HttpError } from "../session";
-import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 const mapFiscalDocument = (row: FiscalDocument) => ({
   id: row.publicId,
@@ -27,14 +27,6 @@ const mapFiscalDocument = (row: FiscalDocument) => ({
   createdAt: row.createdAt,
   updatedAt: row.updatedAt ?? row.createdAt,
 });
-
-async function findByPublicId(db: Db, publicId: unknown) {
-  const norm = safeNormalizePublicId(publicId);
-  if (!norm) return null;
-  const [row] = await db.select().from(fiscalDocuments)
-    .where(and(eq(fiscalDocuments.publicId, norm))).limit(1);
-  return row ?? null;
-}
 
 /** What a new record covers: a live sale or a live business document, by public id. */
 async function resolveCovered(db: Db, args: Record<string, any>) {
@@ -55,10 +47,8 @@ async function resolveCovered(db: Db, args: Record<string, any>) {
   throw new HttpError(400, "Choose the sale or business document the fiscal document covers");
 }
 
-const touched = (row: FiscalDocument) => ({ });
-
 /** The live records covering a sale or a business document, oldest first. */
-const listFiscalDocuments = defineHandler(async ({ db, session, args }) => {
+const listFiscalDocuments = defineHandler(async ({ db, args }) => {
   const saleId = safeNormalizePublicId(args.saleId);
   const invoiceId = safeNormalizePublicId(args.invoiceId);
   const rows = await db.select().from(fiscalDocuments).where(and(
@@ -76,38 +66,21 @@ const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
       documentNumber: String(args.documentNumber).trim(),
       authorityMark: String(args.authorityMark).trim(),
     };
-    const existing = args.id ? await findByPublicId(tx, args.id) : null;
-    const now = Date.now();
+    const existing = await findForUpsert(tx, fiscalDocuments, args.id, expectedVersion);
     let saved: FiscalDocument;
     if (existing) {
       // An edit keeps what the record covers.
-      const rows = await tx.update(fiscalDocuments).set({
-        ...fields,
-        updatedAt: now,
-        version: atomicVersionIncrement(fiscalDocuments.version),
-      }).where(and(
-        eq(fiscalDocuments.publicId, existing.publicId),
-        eq(fiscalDocuments.version, expectedVersion ?? existing.version),
-        isNull(fiscalDocuments.deletedAt),
-      )).returning();
-      saved = await resolveConditionalWrite({
-        updated: rows,
-        expectedVersion: expectedVersion ?? existing.version,
-        loadCurrent: () => findByPublicId(tx, existing.publicId),
-        safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }),
-      });
+      saved = await updateVersioned(tx, fiscalDocuments, existing, expectedVersion, fields);
     } else {
       const covered = await resolveCovered(tx, args);
-      const publicId = safeNormalizePublicId(args.id)
-        ?? allocatePublicId(tx, "fiscalDocuments");
-      await tx.insert(fiscalDocuments).values({
-        publicId,
+      const now = Date.now();
+      [saved] = await tx.insert(fiscalDocuments).values({
+        publicId: safeNormalizePublicId(args.id) ?? allocatePublicId(tx, "fiscalDocuments"),
         createdAt: now,
         ...buildCreateSyncFields({ now }),
         ...fields,
         ...covered,
-      });
-      saved = (await findByPublicId(tx, publicId))!;
+      }).returning();
     }
     await logEntityActivity(
       { db: tx, session, args },
@@ -115,33 +88,18 @@ const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
         ? { action: "update", entityType: "fiscal_document", before: existing, after: saved }
         : { action: "create", entityType: "fiscal_document", before: null, after: saved },
     );
-    return { result: mapFiscalDocument(saved), ...touched(saved) };
+    return { result: mapFiscalDocument(saved) };
   }));
 
 const deleteFiscalDocument = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await findByPublicId(tx, args.id);
-    const result = { success: true };
-    if (!existing) throw new HttpError(404, "Fiscal document not found");
-    if (existing.deletedAt != null) return { result, ...touched(existing) };
-    const now = Date.now();
-    const rows = await tx.update(fiscalDocuments).set({
-      deletedAt: now,
-      updatedAt: now,
-      version: atomicVersionIncrement(fiscalDocuments.version),
-    }).where(and(
-      eq(fiscalDocuments.publicId, existing.publicId),
-      eq(fiscalDocuments.version, expectedVersion ?? existing.version),
-      isNull(fiscalDocuments.deletedAt),
-    )).returning();
-    await resolveConditionalWrite({
-      updated: rows,
-      expectedVersion: expectedVersion ?? existing.version,
-      loadCurrent: () => findByPublicId(tx, existing.publicId),
-      safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }),
+    await softDelete({ db: tx, session, args }, fiscalDocuments, {
+      id: args.id,
+      expectedVersion,
+      what: "Fiscal document",
+      entityType: "fiscal_document",
     });
-    await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "fiscal_document", before: existing, after: null });
-    return { result, ...touched(existing) };
+    return { result: { success: true } };
   }));
 
 export const fiscalDocumentHandlers = {

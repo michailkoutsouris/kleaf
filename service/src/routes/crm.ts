@@ -21,6 +21,7 @@ import { readBusinessCountry } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
+import { softDelete } from "../local/entity-store";
 
 
 function leadResponse(row: Lead) {
@@ -408,57 +409,12 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteLead = defineHandler(async ({ pool, session, args }) => {
-  const id = safeNormalizePublicId(args.id);
-  if (!id) throw new HttpError(400, "A lead is required");
-  return await runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const existing = await findLead(tx, id);
-      if (!existing || existing.deletedAt != null) {
-        return {
-          result: { success: true },
-        };
-      }
-      const activities = await tx.select().from(leadActivities).where(and(
-        eq(leadActivities.leadPublicId, existing.publicId),
-        isNull(leadActivities.deletedAt),
-      ));
-      const now = Date.now();
-      await tx.update(leadActivities).set({
-        deletedAt: now,
-        updatedAt: now,
-        version: atomicVersionIncrement(leadActivities.version),
-      }).where(and(
-        eq(leadActivities.leadPublicId, existing.publicId),
-        isNull(leadActivities.deletedAt),
-      ));
-      const deleted = await tx.update(leads).set({
-        deletedAt: now,
-        updatedAt: now,
-        version: atomicVersionIncrement(leads.version),
-      }).where(and(
-        eq(leads.id, existing.id),
-        isNull(leads.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(leads.version, expectedVersion)]),
-      )).returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: deleted,
-          expectedVersion,
-          loadCurrent: () => findLead(tx, id),
-          safeCurrent: (current) => leadResponse(current),
-        });
-      }
-      await logEntityActivity(
-        { db: tx, session, args },
-        { action: "delete", entityType: "lead", before: existing, after: null },
-      );
-      return {
-        result: { success: true },
-      };
-    },
-  );
-});
+const deleteLead = defineHandler(async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    // Its activities are owned children (cascadeRefs): they go and come back with it.
+    await softDelete({ db: tx, session, args }, leads, { id: args.id, expectedVersion, what: "Lead", entityType: "lead" });
+    return { result: { success: true } };
+  }));
 
 export const crmHandlers = {
   "crm.listLeads": listLeads,

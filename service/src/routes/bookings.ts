@@ -1,17 +1,16 @@
 // Accommodation bookings (BKG-) on the business file (ADR-0002): the guest, the
 // stay and its amounts, including one per-stay tourist or city tax, plus the
 // accommodation page's read.
-import { and, eq, isNull } from "drizzle-orm";
+import { isNull } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "../../../src/shared/phone";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
-import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { runMutation } from "../local/mutations";
 import { bookings, type Booking } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
@@ -50,14 +49,6 @@ function toOptionalE164Phone(value: unknown, ctx: { country?: string }, label: s
   const normalized = normalizePhoneToE164(next, ctx);
   if (!normalized) throw new HttpError(400, `${label} is invalid`);
   return normalized;
-}
-
-async function getBookingRow(db: Db, pid: string): Promise<Booking | null> {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(bookings)
-    .where(and(eq(bookings.publicId, norm))).limit(1);
-  return rows[0] ?? null;
 }
 
 function sortBookings(rows: Booking[]) {
@@ -103,13 +94,13 @@ function buildPayload(args: Record<string, unknown>) {
 }
 
 const listBookings = defineHandler(async ({ db, session }) => {
-  const rows = await db.select().from(bookings).where(and(isNull(bookings.deletedAt)));
+  const rows = await db.select().from(bookings).where(isNull(bookings.deletedAt));
   return sortBookings(rows).map(bookingResponse);
 });
 
-const getBooking = defineHandler(async ({ db, session, args }) => {
-  const row = await getBookingRow(db, String(args.id));
-  return row && row.deletedAt == null ? bookingResponse(row) : null;
+const getBooking = defineHandler(async ({ db, args }) => {
+  const row = await findLive(db, bookings, args.id);
+  return row ? bookingResponse(row) : null;
 });
 
 const getAccommodationPageData = defineHandler(async (ctx) => {
@@ -125,43 +116,29 @@ const getAccommodationPageData = defineHandler(async (ctx) => {
 
 const upsertBooking = defineHandler(async ({ pool, session, args }) => {
   const payload = buildPayload(args);
-  const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-  return runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const existing = requestedId ? await getBookingRow(tx, requestedId) : null;
-      const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "bookings");
+  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const existing = await findForUpsert(tx, bookings, args.id, expectedVersion);
+    // A booking that names no currency keeps its own, or takes the business currency.
+    const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx));
+    let after: Booking;
+    if (existing) {
+      after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...payload, currency });
+    } else {
       const now = Date.now();
-      // A booking that names no currency keeps its own, or takes the business currency.
-      const currency = payload.currency ?? existing?.currency ?? (await readBusinessCurrency(tx));
-      let after: Booking;
-      if (existing) {
-        const rows = await tx.update(bookings).set({ ...payload, currency, updatedAt: now, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.publicId, publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
-        after = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getBookingRow(tx, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, bookingStatus: record.bookingStatus, deletedAt: record.deletedAt }) });
-      } else {
-        await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency });
-        after = (await getBookingRow(tx, publicId))!;
-      }
-      await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
-      return { result: bookingResponse(after)};
-    },
-  );
+      const publicId = safeNormalizePublicId(args.id) ?? allocatePublicId(tx, "bookings");
+      [after] = await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency }).returning();
+    }
+    await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
+    return { result: bookingResponse(after) };
+  });
 });
 
-const deleteBooking = defineHandler(async ({ session, args, pool }) => {
-  return runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const existing = await getBookingRow(tx, String(args.id));
-      if (!existing) throw new HttpError(404, "Booking not found");
-      const result = { success: true };
-      if (existing.deletedAt != null) return { result};
-      const now = Date.now();
-      const rows = await tx.update(bookings).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(bookings.version) }).where(and(eq(bookings.publicId, existing.publicId), eq(bookings.version, expectedVersion ?? existing.version), isNull(bookings.deletedAt))).returning();
-      await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => getBookingRow(tx, existing.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
-      await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "booking", before: existing, after: null });
-      return { result};
-    },
-  );
-});
+const deleteBooking = defineHandler(async ({ session, args, pool }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, bookings, { id: args.id, expectedVersion, what: "Booking", entityType: "booking" });
+    return { result: { success: true } };
+  }),
+);
 
 export const bookingHandlers = {
   "bookings.listBookings": listBookings,

@@ -285,6 +285,22 @@ later browser view are thin adapters over it. Its interface is
   (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder
   belongs to another account). `service/tests/error-codes-documented.test.ts`
   fails when a code raised in `service/src` is missing here.
+- Records: every module reads and writes its records through the entity store
+  (`src/local/entity-store.ts`), never a hand-written lookup, version check or
+  soft delete. `findByPublicId` / `findLive` read one by public id (a malformed
+  id finds nothing); `findForUpsert` gives the record an upsert changes, or
+  null to create one; `requireRecord` the one a call changes; `updateVersioned`
+  writes it (bumping its version) and `softDelete` deletes it. The rules are the
+  same for every kind of record: changing or deleting one that never existed is
+  404 "<What> not found"; a write checks `expectedVersion` when the caller sent
+  one, else the version it read, and anything else (a record deleted
+  meanwhile, a create that carries `expectedVersion`) is `VERSION_CONFLICT`;
+  deleting a deleted record changes nothing and succeeds. `softDelete` also
+  runs the entity's delete guard and deletes the children it owns
+  (`cascadeRefs`) at the record's own `deletedAt`, and logs the History
+  entry. A deletion is `deletedAt` alone: it never also sets `isActive`.
+  Public ids come from `allocatePublicId(db, table)` (`src/lib/publicIds.ts`),
+  which checks the table itself.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule

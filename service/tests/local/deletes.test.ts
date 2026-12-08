@@ -152,8 +152,8 @@ describe("deleting a customer", () => {
     expect(await call(service, "customers.listCustomers")).toEqual([]);
     expect(await call(service, "customers.getCustomer", { id })).toBeNull();
     const db = await inspect(path);
-    expect(db.all("SELECT is_active, version, deleted_at IS NOT NULL AS deleted FROM customers")).toEqual([
-      { is_active: 0, version: 2, deleted: 1 },
+    expect(db.all("SELECT version, deleted_at IS NOT NULL AS deleted FROM customers")).toEqual([
+      { version: 2, deleted: 1 },
     ]);
     expect(db.all("SELECT action, change_source, entity_public_id FROM activity_log ORDER BY rowid")).toEqual([
       { action: "create", change_source: "desktop", entity_public_id: id },

@@ -12,7 +12,6 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { guardDelete } from "../local/deleteGuard";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import {
@@ -31,6 +30,7 @@ import { itemTrackingMode, type TrackingMode } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { appointmentMinutes } from "../../../src/shared/schedule";
 import { roundMoney } from "../../../src/shared/tax-engine";
+import { softDelete } from "../local/entity-store";
 
 type Product = typeof productsServices.$inferSelect;
 /** What a catalog item takes from its template: a starter template or one of the owner's own. */
@@ -467,67 +467,16 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deleteCatalogItem = defineHandler(async ({ session, args, pool }) => {
-  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const publicId = normalizePublicId(String(args.id));
-    const existing = await getProductAny(tx, publicId);
-    if (!existing || existing.deletedAt != null) {
-      if (existing && expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: [],
-          expectedVersion,
-          loadCurrent: () => getProductAny(tx, publicId),
-          safeCurrent: (row) => ({
-            id: row.publicId,
-            customName: row.customName,
-            version: row.version,
-            deletedAt: row.deletedAt,
-          }),
-        });
-      }
-      throw new HttpError(404, "Catalog item not found");
-    }
-
-    const now = Date.now();
-    guardDelete(
-      tx,
-      "product_service",
-      publicId,
-      args.cascade === true,
-      now,
-    );
-    const updated = await tx.update(productsServices).set({
-      deletedAt: now,
-      version: atomicVersionIncrement(productsServices.version),
-      updatedAt: now,
-    }).where(and(
-      eq(productsServices.publicId, publicId),
-      isNull(productsServices.deletedAt),
-      ...(expectedVersion == null ? [] : [eq(productsServices.version, expectedVersion)]),
-    )).returning();
-    if (expectedVersion != null) {
-      await resolveConditionalWrite({
-        updated,
-        expectedVersion,
-        loadCurrent: () => getProductAny(tx, publicId),
-        safeCurrent: (row) => ({
-          id: row.publicId,
-          customName: row.customName,
-          version: row.version,
-          deletedAt: row.deletedAt,
-        }),
-      });
-    }
-    const result = { success: true };
-    await logEntityActivity(
-      { db: tx, session, args },
-      { action: "delete", entityType: "product_service", before: existing, after: null },
-    );
-    return {
-      result,
-    };
-  });
-});
+const deleteCatalogItem = defineHandler(async ({ session, args, pool }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, productsServices, {
+      id: args.id,
+      expectedVersion,
+      what: "Catalog item",
+      entityType: "product_service",
+    });
+    return { result: { success: true } };
+  }));
 
 /** The products & services page's read: the templates it adds from and, unless left out, the catalog. */
 const getProductsServicesPageData = defineHandler(async (ctx) => {
