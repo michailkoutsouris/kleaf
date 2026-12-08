@@ -2,7 +2,7 @@
 // dialog can predict, live, exactly which warnings a save will raise.
 //
 // KEEP IN SYNC with `buildRegisterClosureViews` in
-// `worker/src/routes/registerClosures.ts` (the server is authoritative; the
+// `service/src/routes/registerClosures.ts` (the server is authoritative; the
 // worker does not import client modules — same pattern as geo.ts /
 // naceSectors.ts). The branch semantics matter:
 // - a date with a SINGLE closure keeps the per-closure checks (declared vs

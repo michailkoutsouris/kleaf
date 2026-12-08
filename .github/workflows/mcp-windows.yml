@@ -1,5 +1,5 @@
 # Seam 2 (the MCP protocol) on Windows: the local connector's named pipe and its
-# checks of who connects (worker/native/agent-pipe.c, spec story 135). A few minutes
+# checks of who connects (service/native/agent-pipe.c, spec story 135). A few minutes
 # on each Windows line the runners offer, with a second local account to try as.
 name: MCP bridge on Windows
 
@@ -7,23 +7,23 @@ on:
   push:
     branches: [main, "integration/**", "ticket/**"]
     paths:
-      - "worker/native/**"
-      - "worker/src/local/connector.ts"
-      - "worker/src/local/agent-tools.ts"
-      - "worker/tests/local/mcp-*.test.ts"
-      - "worker/tests/local/process-adapter.test.ts"
-      - "worker/tests/local/native-setup.ts"
-      - "worker/tests/local/*.ps1"
+      - "service/native/**"
+      - "service/src/local/connector.ts"
+      - "service/src/local/agent-tools.ts"
+      - "service/tests/local/mcp-*.test.ts"
+      - "service/tests/local/process-adapter.test.ts"
+      - "service/tests/local/native-setup.ts"
+      - "service/tests/local/*.ps1"
       - ".github/workflows/mcp-windows.yml"
   pull_request:
     paths:
-      - "worker/native/**"
-      - "worker/src/local/connector.ts"
-      - "worker/src/local/agent-tools.ts"
-      - "worker/tests/local/mcp-*.test.ts"
-      - "worker/tests/local/process-adapter.test.ts"
-      - "worker/tests/local/native-setup.ts"
-      - "worker/tests/local/*.ps1"
+      - "service/native/**"
+      - "service/src/local/connector.ts"
+      - "service/src/local/agent-tools.ts"
+      - "service/tests/local/mcp-*.test.ts"
+      - "service/tests/local/process-adapter.test.ts"
+      - "service/tests/local/native-setup.ts"
+      - "service/tests/local/*.ps1"
       - ".github/workflows/mcp-windows.yml"
   workflow_dispatch:
 
@@ -50,7 +50,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: worker
+        working-directory: service
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

@@ -52,20 +52,20 @@ Read before you change anything:
   forms. `tools/repo-hygiene.test.ts` keeps their packages and code out.
 - Anything that would reach outside the computer goes in
   `docs/external-effects-registry.md` with the ticket that removes or replaces
-  it; `worker/tests/external-effects-registry.test.ts` fails for an RPC or
+  it; `service/tests/external-effects-registry.test.ts` fails for an RPC or
   endpoint with no audit row.
 
 ## Architecture
 
 - **Frontend:** React 18 + Vite + TypeScript + Tailwind under `src/`; shared
   shadcn-style primitives in `src/components/ui`.
-- **Handlers:** `worker/src/routes/*`, one module each, run only inside the
-  local service (`worker/src/local/`; the `worker/` folder name is historical).
+- **Handlers:** `service/src/routes/*`, one module each, run only inside the
+  local service (`service/src/local/`; the `service/` folder name is historical).
   Business calls are `<module>.<function>` RPCs; the fail-closed registry is
-  `worker/src/routes/registry.ts` and the zod schemas live in `worker/src/validation`.
+  `service/src/routes/registry.ts` and the zod schemas live in `service/src/validation`.
 - **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
-  ORM's SQLite dialect: the tables are `worker/src/local/schema.ts`, the
-  migrations `worker/drizzle-local/` (see "Local service" below).
+  ORM's SQLite dialect: the tables are `service/src/local/schema.ts`, the
+  migrations `service/drizzle-local/` (see "Local service" below).
 - **Desktop shell:** Electron in `desktop/` (see "Desktop shell" below); the
   dev HTTP adapter and the MCP bridge are the other surfaces over the same
   local service.
@@ -113,10 +113,10 @@ Read before you change anything:
   `Date` for date-fns) and `businessDate(value)` in `src/lib/formats.ts`, which
   `useBusinessTimeZoneSync` keeps on the setting. In handlers use
   `businessToday(session)`, `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`
-  and `addMonths` from `worker/src/lib/zonedDateTime.ts`; the local service's
+  and `addMonths` from `service/src/lib/zonedDateTime.ts`; the local service's
   dispatch puts the zone on `session.timeZone`. `tools/business-time-zone.test.ts` fails
   on a hard-coded zone or an ISO timestamp cut to its date or month in `src/`
-  or `worker/src/`.
+  or `service/src/`.
 - **Business currency:** a business file has one, an ISO 4217 code in its
   settings (`currency`, null until setup or the owner chooses one). Amounts on
   screen take it through `useOrganizationCurrency()` (which reads
@@ -133,7 +133,7 @@ Read before you change anything:
 
 ### Source of truth
 
-- Business data: the database tables, written only by the handlers in `worker/src/routes/*`.
+- Business data: the database tables, written only by the handlers in `service/src/routes/*`.
 - Client cache: TanStack Query only; it is disposable.
 - Shared UI: `src/components/ui/*`.
 
@@ -149,7 +149,7 @@ Read before you change anything:
 
 ---
 
-## Local service (`worker/src/local/`)
+## Local service (`service/src/local/`)
 
 The single in-process module that owns the open business file and is the only
 holder of its data key (ADR-0002). The desktop window, the MCP bridge and the
@@ -169,7 +169,7 @@ later browser view are thin adapters over it. Its interface is
   connection's settings.
 - Upgrades (`src/local/upgrade.ts`, spec stories 19, 141, 142). A business
   file's schema version is the row count of `__drizzle_migrations` (one row
-  per applied migration of `worker/drizzle-local/`; the table Drizzle's
+  per applied migration of `service/drizzle-local/`; the table Drizzle's
   migrator kept, so every business file has it). Every open (create, unlock,
   restore) first refuses, writing nothing, a file from a newer version
   (`BUSINESS_FILE_TOO_NEW`, asks for an update) and one that fails SQLite's
@@ -188,7 +188,7 @@ later browser view are thin adapters over it. Its interface is
   it, not its own. Restore upgrades the staged copy before it becomes a
   business file, so a newer backup is refused before anything is created.
   `createLocalService({ migrationsFolder })` runs another chain (tests make
-  older and newer ones). Tests: `worker/tests/local/upgrades.test.ts`.
+  older and newer ones). Tests: `service/tests/local/upgrades.test.ts`.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
   demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
   one `.kleaf-backup` file: magic, format version, the passphrase and
@@ -231,7 +231,7 @@ later browser view are thin adapters over it. Its interface is
   only). `changeSource` is `"desktop"`, `"browser"` or `"mcp:<agent name>"`;
   History records it in place of a user. Every surface, the MCP bridge
   included, reaches handlers only through `dispatch`:
-  `worker/tests/dispatch-only.test.ts` fails when a module outside `routes/`
+  `service/tests/dispatch-only.test.ts` fails when a module outside `routes/`
   imports a handler table.
 - `authorizeAgent(token, clientLabel?)` checks an agent grant's token against
   the open business file and returns `{ grantId, changeSource }`, the change
@@ -264,8 +264,8 @@ later browser view are thin adapters over it. Its interface is
   Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
   exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`
   (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder
-  belongs to another account). `worker/tests/error-codes-documented.test.ts`
-  fails when a code raised in `worker/src` is missing here.
+  belongs to another account). `service/tests/error-codes-documented.test.ts`
+  fails when a code raised in `service/src` is missing here.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
@@ -330,7 +330,7 @@ first; undoing it undoes every entry written under its client mutation id, or
 none while a live record uses one (`IMPORTS` in `src/local/reverse.ts`). Undoing
 opening stock removes its movements (never a compensating adjustment), deletes
 the items it created and puts existing items' stock back, refused while another
-live movement touches one of its items. Tests: `worker/tests/local/*-import.test.ts`,
+live movement touches one of its items. Tests: `service/tests/local/*-import.test.ts`,
 `src/lib/import-file.test.ts`, `src/components/import/ImportDialog.test.tsx`,
 `src/lib/imports-routing.test.ts`.
 
@@ -358,7 +358,7 @@ catalog (`data/greek-starter-catalog.json`) ships with the app and is never
 copied into a business file: `catalog.listTemplates` filters it, and its
 templates have stable `TPL-NACE<code>` ids. For now every business file offers
 it, whatever its business country; it is to become the Greek preset's. Test:
-`worker/tests/local/catalog.test.ts`.
+`service/tests/local/catalog.test.ts`.
 
 Price lists (`routes/priceLists.ts`, PLS-, with quantity tiers PLI-) run on
 the business file, with customers' list assignment and credit limits.
@@ -376,13 +376,13 @@ customers to their list, by public id under foreign keys. A list customers
 use refuses deletion, saying how many. A save replaces the list's tiers, and
 its History entry carries them (`items`), so undoing an edit puts them back
 (`REPLACED_CHILDREN` in `src/local/reverse.ts`). Tests:
-`worker/tests/local/price-lists.test.ts`, `desktop/e2e/price-lists.spec.ts`.
+`service/tests/local/price-lists.test.ts`, `desktop/e2e/price-lists.spec.ts`.
 
 Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
 business file with their contacts (`inventory_supplier_contacts`): a save that
 sends `contacts` replaces them, and deleting a supplier deletes them. Their
 item, catalog product link and open purchase order counts read those modules'
-tables. Tests: `worker/tests/local/suppliers.test.ts`, the supplier cases in
+tables. Tests: `service/tests/local/suppliers.test.ts`, the supplier cases in
 `deletes.test.ts` and `desktop/e2e/suppliers.spec.ts`.
 
 Inventory (`routes/inventory.ts`, the other `inventory.*` RPCs) runs on the
@@ -394,7 +394,7 @@ point). A movement whose id (`syncId`) is already stored returns that
 movement and changes nothing. A transfer takes the quantity off the item and
 adds it to the item with the same SKU at the destination, creating it there
 when there is none, with linked `transfer_out` / `transfer_in` movements, in
-one write transaction. Tests: `worker/tests/local/inventory.test.ts`,
+one write transaction. Tests: `service/tests/local/inventory.test.ts`,
 `stock-transfer.test.ts`, the inventory cases in `concurrency.test.ts` and
 `deletes.test.ts`, and `desktop/e2e/inventory.spec.ts`.
 
@@ -421,7 +421,7 @@ adjustment movement per changed item, replay nothing for a repeated client
 mutation id or count id (`syncId`), refuse tracked items and take the counted
 item's location when none is given; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
-90 days. Tests: `worker/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
+90 days. Tests: `service/tests/local/tracking.test.ts`, `stock-counts.test.ts`,
 `src/lib/tracking-routing.test.ts`, the tracked-sale case in
 `src/lib/sales-invoicing-routing.test.ts` and `desktop/e2e/tracking.spec.ts`.
 
@@ -438,7 +438,7 @@ can't move to ordered, partial, received or closed, or be received, until
 `approvePurchaseOrder`, which needs no role (the owner approves) and is in
 History. A serial- or lot-tracked item's receipt line must carry its
 `serials` / `lots`, which the registers take in. Tests:
-`worker/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
+`service/tests/local/purchase-orders.test.ts`, `desktop/e2e/purchase-orders.spec.ts`.
 
 **Expenses and recurring expenses** (spec story 93) run on the business file.
 An expense is a header-only purchase order: no lines, its amount the subtotal
@@ -453,7 +453,7 @@ click, which creates the expense dated on the due date and moves the due date
 on by the cadence in one write transaction (a repeated client mutation id
 replays it), with a History entry for each. The window opens the recurring
 expenses card when one is due and marks it. Tests:
-`worker/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
+`service/tests/local/expenses.test.ts`, `recurring-expenses.test.ts`, the
 header-only cases in `purchase-orders.test.ts`, `src/lib/expenses-routing.test.ts`
 and `desktop/e2e/expenses.spec.ts`.
 
@@ -483,7 +483,7 @@ email draft (`kleafDesktop.emailDraft` with no document: a `mailto:` draft)
 or prints it as a letter (the `kleaf-print-only` sheet). Nothing is sent. The
 Sales page's read is `pageData.getReportsPageData`, and the calendar shows
 sales again. Tests:
-`worker/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
+`service/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
 `catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
 `src/components/reports/PaymentReminderDialog.test.tsx` and the sales case in
 `desktop/e2e/offline.spec.ts`.
@@ -509,7 +509,7 @@ a download, so the native save dialog), Email draft
 to the customer and reveals the file) and Print (its `kleaf-print-only`
 sheet). Nothing is sent. `src/test/pdf-text.ts` reads a rendered PDF back
 (its text through each font's ToUnicode table, the fonts used and any
-missing-glyph boxes) for tests. Tests: `worker/tests/local/quotes.test.ts`,
+missing-glyph boxes) for tests. Tests: `service/tests/local/quotes.test.ts`,
 `src/lib/quotes-routing.test.ts`, `src/lib/quote-document.test.ts`,
 `src/components/quotes/QuotePdf.test.tsx` and the quote case in
 `desktop/e2e/offline.spec.ts`.
@@ -531,7 +531,7 @@ date): `INV-00042`, or `INV-2026-00042`. Titles are the business file's
 `documentTitles` (the country preset's, edited with
 `updateCountrySettings`; a file from before setup asked takes Other's) in
 the document's language, else English: no handler or template carries a
-title. Tests: `worker/tests/local/document-series.test.ts`,
+title. Tests: `service/tests/local/document-series.test.ts`,
 `business-documents.test.ts`, `src/lib/document-series-routing.test.ts`,
 `src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
 
@@ -553,7 +553,7 @@ would get and takes it again on issue), a quote when first saved.
 one bilingual, "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / NOT A TAX DOCUMENT") and the
 neutral one in the document's language, else English: on top of every page of
 the invoice and quote PDFs, on the invoice preview and print sheet, and on the
-quote's printout and dialog. Tests: `worker/tests/local/non-fiscal-documents.test.ts`,
+quote's printout and dialog. Tests: `service/tests/local/non-fiscal-documents.test.ts`,
 `src/components/documents/document-notice.test.tsx`, the preset cases in
 `invoice-no-fiscal-marks.test.tsx`, `src/lib/document-series-routing.test.ts`,
 `src/components/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
@@ -594,7 +594,7 @@ draft hands the PDF and a draft naming the document (`invoiceEmailDraft` in
 `src/lib/invoice-format.ts`, in the document's language) to
 `kleafDesktop.emailDraft`. The PDF template embeds Noto Sans (Latin, Greek and
 Cyrillic); `src/test/pdf-text.ts` reads back what a PDF draws for tests. Tests:
-`worker/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
+`service/tests/local/invoices.test.ts`, `src/lib/sales-invoicing-routing.test.ts`,
 `src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
 `desktop/e2e/offline.spec.ts`.
 
@@ -619,7 +619,7 @@ the business's bank account (Settings > Bank account) and its RF payment
 reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocumentPdf` makes the PDF the
 Invoicing page saves and emails, and Print shows the same document on the
 print sheet (`InvoicePreview`). Tests:
-`worker/tests/local/fiscal-documents.test.ts`,
+`service/tests/local/fiscal-documents.test.ts`,
 `src/lib/fiscal-documents-routing.test.ts`,
 `src/components/fiscal-documents/FiscalDocumentsDialog.test.tsx`,
 `src/components/invoicing/invoice-no-fiscal-marks.test.tsx` and
@@ -645,7 +645,7 @@ the app writes goes through `buildCsvContent` (`src/lib/csv-export.ts`),
 which writes numbers plain (a negative credit-note amount too) and puts an
 apostrophe before a text cell that begins with `=`, `+`, `-`, `@`, a tab or a
 carriage return, so a spreadsheet never runs it as a formula. Tests:
-`worker/tests/local/accountant-export.test.ts`, the accountant cases in
+`service/tests/local/accountant-export.test.ts`, the accountant cases in
 `currency-never-mixed.test.ts` and `shifts.test.ts`,
 `src/lib/accountant-export.test.ts`, `src/lib/accountant-export-routing.test.tsx`
 and `src/lib/csv-export.test.ts`.
@@ -664,7 +664,7 @@ date with several checks the day's declared totals and each drawer's own
 arithmetic; suggestions are the dates with sales and no closure at all.
 Closures are on the Register Closure calendar and are the dashboard's daily
 takings. Tests:
-`worker/tests/local/register-closures.test.ts`, the closure case in
+`service/tests/local/register-closures.test.ts`, the closure case in
 `calendar.test.ts` and `desktop/e2e/register-closures.spec.ts`.
 
 **Accommodation bookings** (`routes/bookings.ts`, BKG-, spec story 108) run
@@ -684,7 +684,7 @@ submissions, platform credentials, sync logs, webhooks, webhook events,
 processed emails, booking documents) are not in the business file, so a
 deletion touches only the booking; the myDATA submission flags and their
 delete guard went with them. Bookings are in History and undo there. Tests:
-`worker/tests/local/bookings.test.ts`, the booking case in `calendar.test.ts`,
+`service/tests/local/bookings.test.ts`, the booking case in `calendar.test.ts`,
 `src/lib/bookings-routing.test.ts`, `src/components/bookings/BookingDialog.test.tsx`
 and `desktop/e2e/bookings.spec.ts`.
 
@@ -709,7 +709,7 @@ card opens an expiring lot's item with its lot register
 first unlock of a run the desktop shell shows one OS notification saying how
 many items need attention (`desktop/attention-notice.ts`), none when the list
 is empty, and none for later unlocks. Tests:
-`worker/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
+`service/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
 `src/components/dashboard/NeedsAttentionCard.test.tsx`,
 `desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`. Each
 reminder carries its `action` (`{ label, to }`: an English `t()` key and the
@@ -756,7 +756,7 @@ object otherwise), so a change in any window re-syncs it and nothing polls;
 the bell's count shows what is new, no toast does. The window shows the
 history in the notification center (`components/notifications/
 NotificationCenter.tsx`, opened by the bell; see `DESIGN.md`, "The shell").
-Tests: `worker/tests/local/notifications.test.ts`, the notification case in
+Tests: `service/tests/local/notifications.test.ts`, the notification case in
 `upgrades.test.ts`, `src/lib/notifications-routing.test.ts`,
 `src/lib/query-client.test.ts`,
 `src/components/notifications/NotificationCenter.test.tsx` and
@@ -772,7 +772,7 @@ is kept as given, and a save without one clears it. Shift hours are computed on
 save (`computeShiftHours`). Both log to History as `personnel` and `work_shift`.
 Undoing a staff member's creation waits until their shifts are gone. The
 accountant export lists the period's shifts. Tests:
-`worker/tests/local/staff.test.ts`, `worker/tests/local/shifts.test.ts`.
+`service/tests/local/staff.test.ts`, `service/tests/local/shifts.test.ts`.
 
 **Calendar and CRM** (`routes/calendar.ts`, `routes/crm.ts`). Custom events
 (`CAL-`, with recurrence expanded into occurrences by `listCalendarPageData`;
@@ -789,7 +789,7 @@ contacted, offer, won and lost, each stage change logged as a lead activity
 by that day, soonest first. Events, local calendars, leads and lead
 activities are in History and undo there. The calendar file export
 (`src/lib/calendar-export.ts`) is a browser-style download, so it goes
-through the native save dialog. Tests: `worker/tests/local/calendar.test.ts`,
+through the native save dialog. Tests: `service/tests/local/calendar.test.ts`,
 `crm.test.ts`, `desktop/e2e/calendar-crm.spec.ts`.
 
 **Appointments on the internal schedule** (`routes/serviceAppointments.ts`,
@@ -818,7 +818,7 @@ order. The confirmation for the customer is built in the window
 save dialog), Email draft (`kleafDesktop.emailDraft`: the shell saves the PDF,
 opens a `mailto:` draft and reveals the file) and Print (the `kleaf-print-only`
 sheet, alone on paper). Nothing is emailed. Tests:
-`worker/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
+`service/tests/local/appointments.test.ts`, `src/lib/appointments-routing.test.ts`
 and the confirmation case in `desktop/e2e/offline.spec.ts`.
 
 **Vehicles, repair orders and the vehicle check-in log** (`routes/vehicles.ts`,
@@ -844,7 +844,7 @@ completing the order or closing the rental closes it; walk-ins are added, closed
 (`checkInLog.addEntry`, `closeEntry`, `deleteEntry`). History undo of a repair
 order's edit puts its lines back (`SNAPSHOT_LINES` in `src/local/reverse.ts`);
 undoing its creation takes its automatic check-in entry with it; a completed
-or invoiced order is not undone. Tests: `worker/tests/local/vehicles.test.ts`,
+or invoiced order is not undone. Tests: `service/tests/local/vehicles.test.ts`,
 `repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`,
 `src/lib/workshop-routing.test.ts` and `desktop/e2e/vehicles.spec.ts`.
 
@@ -871,7 +871,7 @@ never blocks. Changes are in History (closing and selling too) and undo there
 until the rental is completed or the listing sold; undoing a rental's creation
 takes its check-in entry with it. The Vehicles calendar shows a rental from
 pickup to return and a listing's acquired, listed and sold dates. Tests:
-`worker/tests/local/listings-rentals.test.ts`, the rental and listing case in
+`service/tests/local/listings-rentals.test.ts`, the rental and listing case in
 `calendar.test.ts`, `src/lib/rentals-routing.test.ts` and
 `desktop/e2e/rentals-listings.spec.ts`.
 
@@ -921,24 +921,24 @@ anything in the product itself:
   `desktop-settings.json`). On macOS and Linux it listens on
   `agent.sock` in the 0700 folder `~/.kleaf` (`KLEAF_CONNECTOR_DIR`
   overrides it), never on a TCP port or an abstract socket, and refuses a peer
-  of another OS user (`worker/native/peer-user.c`, a Node-API addon). On
-  Windows the service starts `agent-pipe.exe` (`worker/native/agent-pipe.c`),
+  of another OS user (`service/native/peer-user.c`, a Node-API addon). On
+  Windows the service starts `agent-pipe.exe` (`service/native/agent-pipe.c`),
   which owns a named pipe that only this logon session may open and no network
   client can reach, checks each client's user, and passes the clients' lines
   over its standard input and output; if the pipe can't be made that way the
   connector refuses to start. It serves MCP with the official TypeScript SDK
   v2 in both protocol eras.
-- *The bridge* `kleaf-mcp` (`worker/native/kleaf-mcp.c`) is what an agent's
+- *The bridge* `kleaf-mcp` (`service/native/kleaf-mcp.c`) is what an agent's
   client starts, with the token as `KLEAF_GRANT`. It relays to the connector and
   never starts the app. With no app to reach, it lists the tools and answers
   every call with the locked error itself, and when the app goes away it
-  answers the requests it had relayed and not yet seen answered the same way. `worker/native/build.ts` builds it
+  answers the requests it had relayed and not yet seen answered the same way. `service/native/build.ts` builds it
   and the addon with `cc`, and on Windows `kleaf-mcp.exe` and `agent-pipe.exe`
   with Visual Studio's compiler (the test setup and `desktop/build.mjs` run
   it), and the packages ship the bridge as a resource, a second binary to sign
   (#66). The Store's package gives it the command `kleaf-mcp.exe`
   (`docs/microsoft-store.md`).
-- Tests: `worker/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
+- Tests: `service/tests/local/agent-grants.test.ts` and `agent-tools.test.ts`
   (Seam 1: both tools, no prices, row caps, the rate limit, and a revoke, a
   lock and a window's save beside an agent's read), `mcp-bridge.test.ts`
   (Seam 2: an SDK v2 client with no model starts the built bridge, in both
@@ -950,7 +950,7 @@ anything in the product itself:
 `POST /api/rpc/<module>.<function>` (change source `"desktop"`) and stored
 files as `GET /api/files/<id>`, so the SPA
 runs on the local service with the RPC client unchanged. `bun run dev:local`
-(root or `worker/`) opens or creates `worker/dev-business.kleaf` (git-ignored;
+(root or `service/`) opens or creates `service/dev-business.kleaf` (git-ignored;
 `KLEAF_BUSINESS_FILE` overrides it; a new one's business country is
 `KLEAF_COUNTRY`, Greece by default) and listens on `127.0.0.1:8787`, where
 `bun run dev` proxies `/api`. It runs on Node through `tsx`. It has no
@@ -960,7 +960,7 @@ only") or the sample's (`src/local/dev-unlock.ts`), and answers only JSON
 bodies sent to a loopback host name, which a web page elsewhere can't forge.
 
 A business file is a folder: `business.db` (SQLCipher v4 format through
-SQLite3 Multiple Ciphers, which `worker/package.json` installs under the
+SQLite3 Multiple Ciphers, which `service/package.json` installs under the
 `better-sqlite3` alias; WAL, `synchronous=FULL`, `temp_store=MEMORY`, foreign
 keys on), `key-envelope.json` (the data key wrapped by an Argon2id
 passphrase slot, an HKDF recovery slot and, once remembered on a Linux
@@ -972,11 +972,11 @@ from (`src/local/folder-look.ts`, no records): a hidden, system `desktop.ini`
 (the running program's icon, "kleaf business file" as its tip) in a
 folder marked system, so Explorer reads it, or a `.directory` file for KDE.
 A failure there is logged, never thrown. The packaged app ships
-`worker/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
+`service/drizzle-local/` (the migrations) and unpacks the `better-sqlite3` addon.
 
 **The sample business file** (`src/local/sample-business.ts`, spec story 145):
 `bun run sample [folder] [--seed <n>] [--date <YYYY-MM-DD>]` (`scripts/sample-business.ts`,
-default `worker/sample-business.kleaf`) creates a Greek business file with
+default `service/sample-business.kleaf`) creates a Greek business file with
 made-up records in every module, each written through `dispatch` with change
 source `"desktop"`, never inserted directly, so it follows the schema and shows
 in History. Its passphrase and recovery key are the published sample-only
@@ -987,7 +987,7 @@ every value, so the same seed and date give the same records (ids the service
 draws aside); tax IDs are invented with the Greek mod-11 check digit, emails
 are `example.com`. Tracked-item sales stay out until they are ported (#74).
 When a module gains a record kind, add it there. Tests:
-`worker/tests/local/sample-business.test.ts` (Seam 1: integrity and foreign-key
+`service/tests/local/sample-business.test.ts` (Seam 1: integrity and foreign-key
 checks, every module's list call has rows with History, the recovery key,
 determinism) and `desktop/e2e/sample-business.spec.ts` (it opens and unlocks in
 the app, and the dashboard and module pages show it).
@@ -1014,7 +1014,7 @@ the app, and the dashboard and module pages show it).
    friends.
 3. Register its handlers in `localRpcHandlers` in `routes/registry.ts`, its
    mutations in `MUTATION_NAMES` and its argument schemas in `src/validation`.
-4. Test it in `worker/tests/local/*.test.ts`, each on a fresh business file
+4. Test it in `service/tests/local/*.test.ts`, each on a fresh business file
    (`tests/local/helpers.ts`; `inspect()` gives raw-SQL access, and
    `{ writable: true }` seeds rows directly).
 
@@ -1023,7 +1023,7 @@ the app, and the dashboard and module pages show it).
 Electron, latest supported major (ADR-0001). `desktop/main.ts` serves `dist/`
 over `app://kleaf` and forwards `/api/*` to the local service in a Node
 utility process (`desktop/service-process.ts`, running `createProcessAdapter`
-from `worker/src/local/process-adapter.ts`), so no TCP port opens and the RPC
+from `service/src/local/process-adapter.ts`), so no TCP port opens and the RPC
 client is unchanged. The desktop and dev HTTP adapters share one route,
 `handleApiRequest`.
 
@@ -1153,15 +1153,15 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   Menu labels are English for now.
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
-it from source. The service bundle goes to `worker/build/desktop/` so its
+it from source. The service bundle goes to `service/build/desktop/` so its
 migrations folder and packages (the SQLite addon is never bundled) resolve as
-from `worker/src/local`. `bun run test:desktop` runs the Playwright Electron
+from `service/src/local`. `bun run test:desktop` runs the Playwright Electron
 suite in `desktop/e2e/` (English UI; `KLEAF_USER_DATA_DIR` isolates a run).
 
 **Packaging** (`bun run desktop:package`, add `--x64` or `--arm64`): `node
 desktop/build.mjs desktop/build/app` stages the app with the repository's
 layout (the service bundled apart from the SQLite addon, `dist/`,
-`worker/drizzle-local/`, the addon's JavaScript and prebuilds), then
+`service/drizzle-local/`, the addon's JavaScript and prebuilds), then
 electron-builder (`desktop/electron-builder.config.ts`) makes unsigned dmg (+ the
 zip macOS updates from), NSIS or AppImage + deb + rpm installers in
 `desktop/build/release/`, with the GitHub Releases update metadata
@@ -1359,14 +1359,14 @@ The client trusts the server. A correct flow:
   `version`, and the save sends it as `expectedVersion`, so an edit made on a
   version another window already changed is refused (`VERSION_CONFLICT`, which
   `RpcConflictDialog` shows) instead of overwriting it. Tests:
-  `src/lib/version-routing.test.ts`, `worker/tests/local/concurrency.test.ts`.
+  `src/lib/version-routing.test.ts`, `service/tests/local/concurrency.test.ts`.
 - **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
   `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.
 
 ## Server idempotency standards
 
 Every mutation is idempotent via `clientMutationId` receipts
-(`worker/src/lib/sync.ts`), stable public IDs and organization-scoped lookups.
+(`service/src/lib/sync.ts`), stable public IDs and organization-scoped lookups.
 Handle: repeated mutation (same clientMutationId), repeated with same publicId +
 fresh clientMutationId, retries after partial success, already-deleted rows,
 existing side-effect rows. Never create duplicate entity/item/movement/sale/
@@ -1403,7 +1403,7 @@ Preserve string public IDs; don't coerce them to numbers.
 
 ## Locations (`/operations/locations`): mandatory everywhere
 
-`locations` (`LOC-`, `worker/src/routes/locations.ts`, on the business file)
+`locations` (`LOC-`, `service/src/routes/locations.ts`, on the business file)
 holds warehouses, stores, offices, garages and sites with exactly one
 **default** while any exist: the first location, until the owner marks another
 (`isDefault: true` on `locations.upsertLocation`; the default is never unset
@@ -1417,14 +1417,14 @@ create** for `inventory_items`, `products_services`, `personnel`, `vehicles`,
 location and stock counts the counted item's. Every reference is a **manual**
 delete blocker. Client: the shared `<LocationSelect>` (`src/components/locations/`),
 which pre-selects the default.
-Test: `worker/tests/local/locations.test.ts`.
+Test: `service/tests/local/locations.test.ts`.
 
 ## Reports (report builder): `/operations/reports`
 
 A report is a whitelisted aggregation on the business file, never client SQL.
 `reports.getReportData` checks every selection (source, metric, aggregation,
 dimension, filter field) against `SOURCE_REGISTRY` in
-`worker/src/routes/reports.ts` before any SQL runs, and only *values* are bound
+`service/src/routes/reports.ts` before any SQL runs, and only *values* are bound
 as SQL params: that is the injection boundary. **Add a data source or
 metric/dimension by extending `SOURCE_REGISTRY`, never by widening what reaches
 SQL.** Its eight sources are purchase orders, sales, expenses (live purchase
@@ -1441,14 +1441,14 @@ and the exports never add two currencies together. `getReportSchema` and
 `getFilterOptions` return only labels, kinds and values. Saved reports (`RPT-`,
 `saved_reports`) are disposable config: idempotent CRUD with soft delete but no
 History entries. PDF and CSV exports go through the native save dialog. Tests:
-`worker/tests/local/reports.test.ts`, the report case in
+`service/tests/local/reports.test.ts`, the report case in
 `currency-never-mixed.test.ts`, `src/lib/reports-routing.test.ts`,
 `src/pages/services/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
 The Sales page's component file is confusingly named `ReportsService.tsx`.
 
 ## Country / phone normalization
 
-Use `worker/src/lib/geo.ts` (dependency-free, generated from i18n-iso-countries +
+Use `service/src/lib/geo.ts` (dependency-free, generated from i18n-iso-countries +
 libphonenumber-js → `geo-data.ts`).
 
 ## Country presets
@@ -1462,7 +1462,7 @@ code path. See `data/README.md`.
   Other last (`src/lib/business-countries.ts`), and asks for the business
   currency when the preset has none (Other). Creating the business file
   (`create(path, passphrase, { country, currency })`, `countrySettings` in
-  `worker/src/routes/settings.ts`) refuses a key with no preset
+  `service/src/routes/settings.ts`) refuses a key with no preset
   (`UNKNOWN_BUSINESS_COUNTRY`) or a missing currency
   (`BUSINESS_CURRENCY_REQUIRED`) before writing anything, then copies the
   preset into the settings row once: the currency, `pricesIncludeTax`,
@@ -1478,9 +1478,9 @@ code path. See `data/README.md`.
   a preset again. Settings > Financial Settings shows the business country.
 - Behaviour follows these settings, never the country:
   `tools/country-code-branches.test.ts` fails on code in `src/`,
-  `worker/src/` or `desktop/` that compares against a preset's code, its
+  `service/src/` or `desktop/` that compares against a preset's code, its
   alpha-3 code or its tax-ID prefix. Tests:
-  `worker/tests/local/business-country.test.ts`,
+  `service/tests/local/business-country.test.ts`,
   `desktop/e2e/business-country.spec.ts`.
 
 ### Tax engine
@@ -1506,7 +1506,7 @@ tax-excluded one, rounds each code's tax to 2 decimals per line (half away
 from zero), and returns the snapshot a line stores. Document totals are sums of
 rounded lines. The owner-facing description is `docs/taxes.md`. The catalog
 dialog still saves `vatRate` (the group's tax on a net of 100) for the
-documents #45 moves onto the engine. Tests: `worker/tests/local/taxes.test.ts`,
+documents #45 moves onto the engine. Tests: `service/tests/local/taxes.test.ts`,
 `src/lib/taxes-routing.test.ts`, `src/components/settings/TaxSettingsCard.test.tsx`.
 
 New customers and suppliers start in the business country, and a phone typed
@@ -1548,7 +1548,7 @@ bun run desktop        # the Electron app from source
 bun run typecheck:desktop
 bun run test:desktop   # Playwright drives the unpackaged Electron app
 
-cd worker && bun install && bun run typecheck
+cd service && bun install && bun run typecheck
 bun run test           # unit tests of the shared handler code
 bun run test:local     # local service on encrypted business files (runs on Node)
 
@@ -1571,7 +1571,7 @@ CI installs with `--frozen-lockfile`.
 
 - Implementation complete; focused tests pass; full `bun run test:frontend`
   passes; `bun run lint` + `bun run build` pass; the frontend typecheck adds no
-  new errors; for worker changes `cd worker && bun run typecheck`, `bun run test`
+  new errors; for service changes `cd service && bun run typecheck`, `bun run test`
   and `bun run test:local` pass too; for desktop changes `bun run
   typecheck:desktop` and `bun run test:desktop`.
   Run the full frontend suite with no dev server running.
@@ -1597,3 +1597,7 @@ The five default roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-
 ### Domain docs
 
 Single-context: root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+
+### Project skills
+
+`.claude/skills/untangle-codebase/` maps hidden links, needless links, surplus and special cases across the codebase, then redesigns and fixes them. Load it before a structural clean-up. Skills are the only tracked files allowed under a per-tool folder.

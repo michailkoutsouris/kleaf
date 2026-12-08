@@ -5,7 +5,7 @@ product/service template per NACE Rev. 2.1 class (`categoryCode`, the Greek
 class title as `categoryLabel`, `templateName`, `itemType` and `unitLabel`).
 The unit is a unit code (`pcs`, `service`, `night`) that the app shows in the
 interface language. The app ships it and lists it on the products and services
-page (`worker/src/routes/catalog.ts`); it is never copied into a business file.
+page (`service/src/routes/catalog.ts`); it is never copied into a business file.
 A template's item type is only the starting choice for an item made from it:
 the owner decides whether an item is a product or a service.
 

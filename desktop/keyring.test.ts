@@ -1,7 +1,7 @@
 // The desktop shell's side of "Remember on this computer" (Linux): when it is
 // offered, where the keyring slot's secret is kept, and how the unlock screen
 // falls back to the passphrase. Electron's safeStorage and the local service
-// are test doubles here; Seam 1 (worker/tests/local/keyring-slot.test.ts)
+// are test doubles here; Seam 1 (service/tests/local/keyring-slot.test.ts)
 // covers the slot itself.
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

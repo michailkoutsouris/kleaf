@@ -20,30 +20,30 @@ if (app) await rm(app, { recursive: true, force: true });
 
 await Promise.all(desktopBundles(root, Boolean(app)).map((options) => build(options)));
 
-// The local connector's native parts (worker/native/build.ts): the bridge an
+// The local connector's native parts (service/native/build.ts): the bridge an
 // agent's client starts, kleaf-mcp, and what checks a connecting peer's user for
 // the service: an addon it loads, or on Windows a program it starts.
 // macOS builds both architectures, Linux and Windows their own.
 const nativeArches = { darwin: ["arm64", "x64"] }[process.platform] ?? [process.arch];
 const peerCheck = process.platform === "win32" ? "agent-pipe.exe" : "peer-user.node";
-for (const arch of nativeArches) execFileSync("bun", ["worker/native/build.ts", "--arch", arch], { stdio: "inherit" });
+for (const arch of nativeArches) execFileSync("bun", ["service/native/build.ts", "--arch", arch], { stdio: "inherit" });
 
 if (app) {
   await cp("dist", join(app, "dist"), { recursive: true });
   // Beside the service bundle, as in the repository: electron-builder keeps the target's and
   // unpacks it from the ASAR archive. The bridge goes into the package's resources from
-  // worker/build/native (electron-builder.config.ts).
+  // service/build/native (electron-builder.config.ts).
   for (const arch of nativeArches) {
-    const target = `worker/build/native/${process.platform}-${arch}`;
+    const target = `service/build/native/${process.platform}-${arch}`;
     await mkdir(join(app, target), { recursive: true });
     await cp(join(target, peerCheck), join(app, target, peerCheck));
   }
-  await cp("worker/drizzle-local", join(app, "worker/drizzle-local"), { recursive: true });
+  await cp("service/drizzle-local", join(app, "service/drizzle-local"), { recursive: true });
 
   // SQLite3 Multiple Ciphers, installed under the better-sqlite3 alias: its
   // JavaScript and its Node-API prebuilds, never a local compile. The builder
   // configuration keeps only the target's own prebuild.
-  const from = "worker/node_modules/better-sqlite3";
+  const from = "service/node_modules/better-sqlite3";
   const to = join(app, "node_modules/better-sqlite3");
   const sqlite = JSON.parse(await readFile(join(from, "package.json"), "utf8"));
   await mkdir(to, { recursive: true });

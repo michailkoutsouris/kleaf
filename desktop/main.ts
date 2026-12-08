@@ -57,9 +57,9 @@ import { NEW_ISSUE_URL } from "../src/lib/project-links";
 const ORIGIN = "app://kleaf";
 const ROOT = resolve(__dirname, "../..");
 const DIST = join(ROOT, "dist");
-// The service bundle sits two levels under worker/ (see build.mjs), so its
-// migrations folder and its packages resolve as they do from worker/src/local.
-const SERVICE_ENTRY = join(ROOT, "worker/build/desktop/service.mjs");
+// The service bundle sits two levels under service/ (see build.mjs), so its
+// migrations folder and its packages resolve as they do from service/src/local.
+const SERVICE_ENTRY = join(ROOT, "service/build/desktop/service.mjs");
 
 type ServiceRequest = Record<string, unknown> & { op: string };
 
@@ -704,7 +704,7 @@ function registerIpc() {
       // (desktop/resources/appx-extensions.xml) where Windows keeps app commands.
       bridgePath: process.windowsStore
         ? join(process.env.LOCALAPPDATA ?? "", "Microsoft", "WindowsApps", bridge)
-        : app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, bridge),
+        : app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, "service/build/native", `${process.platform}-${process.arch}`, bridge),
       connectorDir: process.env.KLEAF_CONNECTOR_DIR,
       on: (reply.body as { on?: boolean } | null)?.on === true };
   });

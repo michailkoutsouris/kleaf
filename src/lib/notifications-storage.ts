@@ -1,4 +1,4 @@
-// Client data layer for the notification center (worker/src/routes/notifications.ts).
+// Client data layer for the notification center (service/src/routes/notifications.ts).
 // Reads go through useRpcQuery in the window: `useRpcQuery<NotificationRecord[]>(api.notifications.list, {})`
 // and `useRpcQuery<{ count: number }>(api.notifications.unreadCount, {})`. Writes are
 // the awaited RPC mutations below: a fresh clientMutationId per call, then both

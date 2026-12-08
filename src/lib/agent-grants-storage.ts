@@ -4,7 +4,7 @@
 import { invalidateRpc } from "@/lib/query-client";
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 
-/** The parts of the business file a grant switches on or off (worker/src/local/schema.ts AGENT_AREAS). */
+/** The parts of the business file a grant switches on or off (service/src/local/schema.ts AGENT_AREAS). */
 export const AGENT_AREAS = ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"] as const;
 export type AgentArea = (typeof AGENT_AREAS)[number];
 

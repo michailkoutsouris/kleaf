@@ -20,7 +20,7 @@ const AUTHOR = "kleaf contributors";
 
 // The MCP bridge an agent's client starts (docs/adr/0005-mcp-bridge-native-relay.md), built by
 // desktop/build.mjs, in every package's resources.
-const BRIDGE = { from: "worker/build/native/${platform}-${arch}/kleaf-mcp", to: "kleaf-mcp" };
+const BRIDGE = { from: "service/build/native/${platform}-${arch}/kleaf-mcp", to: "kleaf-mcp" };
 const WINDOWS_BRIDGE = { from: `${BRIDGE.from}.exe`, to: "kleaf-mcp.exe" };
 
 /**
@@ -65,16 +65,16 @@ const config: Configuration = {
   // Only the .node file is unpacked: the module's JavaScript stays inside the
   // archive that ASAR integrity covers.
   asar: { smartUnpack: false },
-  asarUnpack: ["node_modules/better-sqlite3/prebuilds/*.node", "worker/build/native/*/peer-user.node", "worker/build/native/*/agent-pipe.exe"],
+  asarUnpack: ["node_modules/better-sqlite3/prebuilds/*.node", "service/build/native/*/peer-user.node", "service/build/native/*/agent-pipe.exe"],
   files: [
     "**/*",
     "!node_modules/better-sqlite3/prebuilds/*",
     "node_modules/better-sqlite3/prebuilds/${platform}-${arch}.node",
-    // The local connector's peer check (worker/native/build.ts), the target's only: an addon,
+    // The local connector's peer check (service/native/build.ts), the target's only: an addon,
     // or on Windows the program that owns the connector's named pipe.
-    "!worker/build/native/**",
-    "worker/build/native/${platform}-${arch}/peer-user.node",
-    "worker/build/native/${platform}-${arch}/agent-pipe.exe",
+    "!service/build/native/**",
+    "service/build/native/${platform}-${arch}/peer-user.node",
+    "service/build/native/${platform}-${arch}/agent-pipe.exe",
   ],
 
   // The release fuses, flipped here rather than through `electronFuses` so they

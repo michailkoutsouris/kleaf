@@ -67,8 +67,8 @@ Tools with a settings form instead of a command line need:
 
 The SQLCipher 4.6.1 community command-line tool opened a business file made by
 kleaf with the revealed key and the steps above. The test
-`worker/tests/local/business-file-keys.test.ts` repeats that check whenever a
+`service/tests/local/business-file-keys.test.ts` repeats that check whenever a
 `sqlcipher` tool is available: set `SQLCIPHER` to its path (or put it on
-`PATH`) and run `bun run test:local` in `worker/`. Without one, the check is
+`PATH`) and run `bun run test:local` in `service/`. Without one, the check is
 skipped. Graphical tools such as DB Browser for SQLite have not been checked
 yet.

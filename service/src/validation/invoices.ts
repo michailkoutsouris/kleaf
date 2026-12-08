@@ -1,0 +1,139 @@
+// Argument schemas for service/src/routes/invoices.ts — derived from every
+// `args.*` read in the handlers. Types/bounds only; handlers keep their own
+// source lookups (sale/RO/listing/rental) and payment-method defaults, so
+// paymentMethod stays a bounded string; language is one the document wording
+// has (src/shared/document-wording.ts), and none means Greek, as before.
+import { DOCUMENT_LANGUAGES } from "../../../src/shared/document-wording";
+import {
+  dateString,
+  idArg,
+  mediumText,
+  money,
+  mutationBase,
+  noArgs,
+  optionalIdArg,
+  quantity,
+  taxGroupId,
+  z,
+} from "./common";
+
+const language = z.enum(DOCUMENT_LANGUAGES).optional().nullable();
+const paymentMethod = z.string().max(50).optional().nullable();
+
+/** Saved as an unnumbered draft for invoices.issueInvoice to issue later. */
+const draft = z.boolean().optional().nullable();
+
+/** Fields shared by all four create*Invoice mutations. */
+const createBase = {
+  ...mutationBase,
+  id: idArg,
+  draft,
+  language,
+  issueDate: dateString.optional().nullable(),
+  dueDate: dateString.optional().nullable(),
+  notes: mediumText.optional().nullable(),
+};
+
+const createRepairOrderInvoice = z
+  .object({
+    ...createBase,
+    paymentMethod,
+    customerSaleId: optionalIdArg,
+    // Idempotency id-mapping hints; normalizePublicId would throw on a
+    // missing member field, so both are required inside each entry.
+    customerSaleItems: z
+      .array(z.object({ repairOrderItemId: idArg, itemId: idArg }).passthrough())
+      .max(1000)
+      .optional()
+      .nullable(),
+    stockMovements: z
+      .array(z.object({ repairOrderItemId: idArg, movementId: idArg }).passthrough())
+      .max(1000)
+      .optional()
+      .nullable(),
+    invoiceId: optionalIdArg,
+  })
+  .passthrough();
+
+const createVehicleSaleInvoice = z
+  .object({
+    ...createBase,
+    paymentMethod,
+    soldToCustomerId: optionalIdArg,
+    soldPrice: money.optional().nullable(),
+    taxGroupId,
+    soldAt: dateString.optional().nullable(),
+    customerSaleId: optionalIdArg,
+    customerSaleItemId: optionalIdArg,
+    invoiceId: optionalIdArg,
+  })
+  .passthrough();
+
+const createVehicleRentalInvoice = z
+  .object({
+    ...createBase,
+    paymentMethod,
+    actualReturnAt: dateString.optional().nullable(),
+    returnMileage: quantity.optional().nullable(),
+    finalAmount: money.optional().nullable(),
+    damageNotes: mediumText.optional().nullable(),
+    customerSaleId: optionalIdArg,
+    customerSaleItemId: optionalIdArg,
+    invoiceId: optionalIdArg,
+  })
+  .passthrough();
+
+export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
+  "invoices.listInvoices": noArgs,
+  "invoices.getInvoice": z.object({ id: optionalIdArg }).passthrough(),
+  "invoices.deleteInvoice": z
+    .object({ ...mutationBase, id: idArg })
+    .passthrough(),
+  "invoices.updateInvoiceLanguage": z
+    .object({ ...mutationBase, id: idArg, language: z.enum(DOCUMENT_LANGUAGES) })
+    .passthrough(),
+  // kind: the owner's choice of invoice or receipt; left out, the customer's type picks it.
+  "invoices.createCustomerSaleInvoice": z
+    .object({ ...createBase, kind: z.enum(["invoice", "receipt"]).optional().nullable() })
+    .passthrough(),
+  // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
+  "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "invoices.createDeliveryNote": z
+    .object({
+      ...mutationBase,
+      id: idArg,
+      draft,
+      language,
+      issueDate: dateString.optional().nullable(),
+      vehiclePlate: z.string().max(20).optional().nullable(),
+      loadingAddress: z.string().max(500).optional().nullable(),
+      unloadingAddress: z.string().max(500).optional().nullable(),
+      purpose: z.enum(["sale", "return", "storage", "internal_transfer"]).optional().nullable(),
+      dispatchDate: dateString.optional().nullable(),
+      dispatchTime: z.string().max(8).optional().nullable(),
+      notes: mediumText.optional().nullable(),
+    })
+    .passthrough(),
+  "invoices.updateDeliveryStatus": z
+    .object({
+      ...mutationBase,
+      id: idArg,
+      status: z.enum(["issued", "in_transit", "delivered"]),
+    })
+    .passthrough(),
+  // Credit note: id = the credited invoice's publicId; everything else is
+  // copied from the original (lines, totals, customer snapshot).
+  "invoices.createCreditNote": z
+    .object({
+      ...mutationBase,
+      id: idArg,
+      draft,
+      language,
+      issueDate: dateString.optional().nullable(),
+      notes: mediumText.optional().nullable(),
+    })
+    .passthrough(),
+  "invoices.createRepairOrderInvoice": createRepairOrderInvoice,
+  "invoices.createVehicleSaleInvoice": createVehicleSaleInvoice,
+  "invoices.createVehicleRentalInvoice": createVehicleRentalInvoice,
+};

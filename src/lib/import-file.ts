@@ -4,7 +4,7 @@
 // read in the sandboxed window, refused over the size, row or column limits
 // before it is fully parsed, and its formulas are kept as text, never run.
 // The local service checks the same row and column limits again
-// (worker/src/validation/customers.ts).
+// (service/src/validation/customers.ts).
 import { strFromU8, unzipSync } from "fflate";
 import Papa from "papaparse";
 

@@ -56,7 +56,7 @@ const BUILT_KEYS = new Set(["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"])
 
 describe("translation keys", () => {
   it("are all used by the code", () => {
-    const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "worker/src", "data", "public", "index.html"], { encoding: "utf8" })
+    const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "service/src", "data", "public", "index.html"], { encoding: "utf8" })
       .split("\0")
       .filter((path) => existsSync(path) && /\.(tsx?|m?js|html|json)$/.test(path) && !/^src\/lib\/(translations\/|i18n\.before-split\.json)|\.(test|spec)\.tsx?$|^desktop\/e2e\//.test(path));
     const literals = new Set<string>();

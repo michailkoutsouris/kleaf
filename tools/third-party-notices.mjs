@@ -97,7 +97,7 @@ async function spaPackages() {
   return dirs;
 }
 
-/** Packages the desktop shell bundles, and those the service bundle loads from worker/node_modules. */
+/** Packages the desktop shell bundles, and those the service bundle loads from service/node_modules. */
 async function desktopPackages() {
   const { build } = await import("esbuild");
   const { desktopBundles } = await import("../desktop/bundles.mjs");
@@ -114,7 +114,7 @@ async function desktopPackages() {
     for (const output of Object.values(metafile.outputs))
       for (const { path, external } of output.imports) {
         const name = path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/");
-        if (external && !path.startsWith("node:") && !builtins.has(name)) addWithDependencies(join(ROOT, "worker"), name, dirs);
+        if (external && !path.startsWith("node:") && !builtins.has(name)) addWithDependencies(join(ROOT, "service"), name, dirs);
       }
   }
   return dirs;
@@ -201,12 +201,12 @@ ${fence(readFileSync(join(ROOT, "public/fonts/OFL.txt"), "utf8").trim())}
   identifiers, codes and the Greek and English preferred labels.
 - **NACE Rev. 2.1** (\`data/greek-starter-catalog.json\`, the Greek starter
   catalog, and the section titles in \`src/lib/naceSectors.ts\` and
-  \`worker/src/lib/naceSectors.ts\`): class codes and Greek titles from
+  \`service/src/lib/naceSectors.ts\`): class codes and Greek titles from
   Commission Delegated Regulation (EU) 2023/137, © European Union, reused under
   Decision 2011/833/EU and licensed under CC BY 4.0,
   https://creativecommons.org/licenses/by/4.0/. Changed: the item type and unit
   columns are kleaf's own.
-- **Country data** (\`worker/src/lib/geo-data.ts\`): generated from the
+- **Country data** (\`service/src/lib/geo-data.ts\`): generated from the
   i18n-iso-countries and libphonenumber-js packages, whose MIT notices are
   under Packages below.
 

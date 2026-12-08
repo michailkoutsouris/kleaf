@@ -1,6 +1,6 @@
 // The logos of the AI clients and model makers a person connects (Settings > Agents). They ship
 // with the app (src/assets/agent-icons, MIT, from lobe-icons): nothing is fetched. A grant keeps
-// its logo's key (worker/src/local/schema.ts AGENT_ICONS); a grant without one shows the logo its
+// its logo's key (service/src/local/schema.ts AGENT_ICONS); a grant without one shows the logo its
 // name suggests, else the generic robot.
 import claude from "@/assets/agent-icons/claude.svg";
 import copilot from "@/assets/agent-icons/copilot.svg";

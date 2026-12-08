@@ -10,8 +10,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:local": "bun run --cwd worker dev:local",
-    "sample": "bun run --cwd worker sample",
+    "dev:local": "bun run --cwd service dev:local",
+    "sample": "bun run --cwd service sample",
     "desktop:build": "node node_modules/electron/install.js && vite build && node desktop/build.mjs",
     "desktop": "bun run desktop:build && electron desktop/build/main.cjs",
     "desktop:package": "node node_modules/electron/install.js && vite build && node desktop/build.mjs desktop/build/app && electron-builder --config desktop/electron-builder.config.ts --publish never",

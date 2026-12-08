@@ -68,7 +68,7 @@ describe("project policies", () => {
 
     const commands = quickstartCommands(guide);
     expect(commands[0]).toMatch(/^git clone https:\/\/github\.com\/michailkoutsouris\/kleaf\.git$/);
-    for (const step of ["bun install", "bun run desktop", "bun run test:frontend", "bun run --cwd worker test:local"])
+    for (const step of ["bun install", "bun run desktop", "bun run test:frontend", "bun run --cwd service test:local"])
       expect(commands.some((command) => command.startsWith(step)), step).toBe(true);
     // No account, key or secret: nothing to export, sign in to or copy from an example env file.
     expect(commands.filter((command) => /\b(export|login|auth)\b|=|\.env|\.dev\.vars|KEY|TOKEN|SECRET|DATABASE_URL/i.test(command))).toEqual([]);
@@ -90,8 +90,8 @@ describe("project policies", () => {
     const datasets = [
       "src/lib/official-job-titles.ts",
       "src/lib/naceSectors.ts",
-      "worker/src/lib/naceSectors.ts",
-      "worker/src/lib/geo-data.ts",
+      "service/src/lib/naceSectors.ts",
+      "service/src/lib/geo-data.ts",
       "src/lib/translations/",
     ];
     const bundled = [...assets, ...datasets];
@@ -106,7 +106,7 @@ describe("project policies", () => {
       expect(model).toMatch(threat);
 
     // The slots of the key envelope the app actually writes; a new slot needs its own section.
-    const envelope = read("worker/src/local/envelope.ts");
+    const envelope = read("service/src/local/envelope.ts");
     const slots = [...(envelope.match(/slots: \{([^}]*)\}/)?.[1] ?? "").matchAll(/(\w+)\??:/g)].map(([, slot]) => slot);
     expect(slots).toEqual(["passphrase", "recovery", "keyring"]);
     for (const slot of slots) expect(model).toMatch(new RegExp(`^### The ${slot} (key )?slot`, "m"));

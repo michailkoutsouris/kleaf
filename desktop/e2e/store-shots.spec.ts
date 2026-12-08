@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { goTo, launch, workspace } from "./app";
 
 const OUT = process.env.STORE_SHOTS;
-const WORKER = fileURLToPath(new URL("../../worker", import.meta.url));
+const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
 const LANGUAGES = ["en", "el", "de", "fr", "es", "it"];
 const PAGES: [string, string][] = [
   ["1-dashboard", "/dashboard"],
@@ -31,7 +31,7 @@ test("store shots", async () => {
   try {
     const file = join(space.dir, "Sample.kleaf");
     const today = new Date().toISOString().slice(0, 10);
-    const made = spawnSync("bun", ["run", "sample", file, "--seed", "1", "--date", today], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
+    const made = spawnSync("bun", ["run", "sample", file, "--seed", "1", "--date", today], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
     expect(made.status, made.stderr).toBe(0);
     for (const language of LANGUAGES) {
       mkdirSync(join(OUT!, language), { recursive: true });

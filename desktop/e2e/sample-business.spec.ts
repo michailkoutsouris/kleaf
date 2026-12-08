@@ -11,7 +11,7 @@ import { goTo, launch, rpc, unlock, workspace } from "./app";
 
 // The sample-only passphrase documented in CONTRIBUTING.md.
 const SAMPLE_PASSPHRASE = "sample business only";
-const WORKER = fileURLToPath(new URL("../../worker", import.meta.url));
+const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -28,7 +28,7 @@ test.afterEach(async () => {
 
 test("the sample business file opens and unlocks, and the dashboard and module pages show its records", async () => {
   const file = join(space.dir, "Sample.kleaf");
-  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
+  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
   expect(made.status, made.stderr).toBe(0);
   expect(made.stdout).toContain(`Passphrase:   ${SAMPLE_PASSPHRASE}`);
 

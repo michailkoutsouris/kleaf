@@ -1,7 +1,7 @@
 // The top bar's agent label, right of the search: whether the local connector listens, and which
 // agent last used kleaf and how long ago, kept up to date while it shows. An agent's client may
 // attach only for each call, so the label follows the time of the last call (saved to the business
-// file, worker/src/local/service.ts) rather than the attachment. It opens Settings > Agents. Absent
+// file, service/src/local/service.ts) rather than the attachment. It opens Settings > Agents. Absent
 // until agents are set up on this computer. It also turns what agents change into toasts.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";

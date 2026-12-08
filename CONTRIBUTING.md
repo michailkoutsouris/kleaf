@@ -28,18 +28,18 @@ Then, from a terminal:
 git clone https://github.com/michailkoutsouris/kleaf.git
 cd kleaf
 bun install                       # the app and the desktop shell
-bun install --cwd worker          # the local service
+bun install --cwd service          # the local service
 bun run sample                    # a made-up sample business file; passphrase: sample business only
 bun run desktop                   # builds and starts the app; quit it to go on
 bun run test:frontend             # frontend tests
-bun run --cwd worker test:local   # local service tests on encrypted business files
+bun run --cwd service test:local   # local service tests on encrypted business files
 ```
 <!-- /quickstart -->
 
 On first start the app asks for your business country, then for a folder and a
 passphrase for the new business file. Use made-up records.
 
-`bun run sample` writes the **sample business file**, `worker/sample-business.kleaf`:
+`bun run sample` writes the **sample business file**, `service/sample-business.kleaf`:
 a Greek garage, shop, rental fleet and guest flat with made-up records in every
 module (names, addresses, `example.com` emails, `+30 690000…` phone numbers and
 checksum-valid tax IDs that are invented, not looked up). Open it in the app with
@@ -71,9 +71,9 @@ bun run dev                  # web dev server with hot reload, using dev:local
 bun run test:desktop         # Playwright drives the desktop app
 bun run lint
 bunx tsc -p tsconfig.app.json --noEmit   # frontend typecheck (the build does not typecheck)
-bun run --cwd worker typecheck
+bun run --cwd service typecheck
 bun run typecheck:desktop                # the desktop shell (its esbuild bundle does not typecheck)
-bun run --cwd worker test    # worker unit tests
+bun run --cwd service test    # service unit tests
 node tools/third-party-notices.mjs --check                      # the notices are current
 pipx run --spec "reuse[charset-normalizer]==6.3.0" reuse lint   # every file has a licence
 ```

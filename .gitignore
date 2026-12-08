@@ -100,5 +100,5 @@ dist-site
 
 # Desktop shell build output and Playwright results
 desktop/build/
-worker/build/
+service/build/
 test-results/

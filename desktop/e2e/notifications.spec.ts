@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { holdToConfirm, addCustomer, clickMenu, createBusinessFile, goTo, launch, rpc, unlock, workspace } from "./app";
 
 const SAMPLE_PASSPHRASE = "sample business only";
-const WORKER = fileURLToPath(new URL("../../worker", import.meta.url));
+const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -127,7 +127,7 @@ test("a toast that lands under a pointer at rest still leaves on time, and one t
 
 test("the sample business's overdue sale is recorded once, silently, and not again after another unlock", async () => {
   const file = join(space.dir, "Sample.kleaf");
-  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
+  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
   expect(made.status, made.stderr).toBe(0);
 
   ({ app, page } = await launch(space.userData, {}, [file]));

@@ -37,7 +37,7 @@ const BRANCH = new RegExp(
 const branches = (text: string) => text.split("\n").filter((line) => BRANCH.test(line));
 
 const isCode = (path: string) =>
-  /^(src|worker\/src|desktop)\/.*\.(tsx?|m?js|cjs)$/.test(path) &&
+  /^(src|service\/src|desktop)\/.*\.(tsx?|m?js|cjs)$/.test(path) &&
   !/\.test\.tsx?$|^desktop\/e2e\/|^src\/lib\/translations\//.test(path);
 
 const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
@@ -70,7 +70,7 @@ setLanguage("el");`),
 
   it("covers the UI, the handlers and the desktop shell", () => {
     expect(tracked).toEqual(
-      expect.arrayContaining(["src/components/desktop/BusinessFileGate.tsx", "worker/src/routes/settings.ts", "desktop/main.ts"]),
+      expect.arrayContaining(["src/components/desktop/BusinessFileGate.tsx", "service/src/routes/settings.ts", "desktop/main.ts"]),
     );
   });
 });

@@ -309,10 +309,10 @@ export { recordMeasurements } from "../ci/measurements";
 /**
  * Opens the database of a closed business file in the test process with its
  * raw key (as revealed in Settings), the way standard SQLCipher tools do,
- * through the worker's own SQLite module.
+ * through the service's own SQLite module.
  */
 export function openBusinessDatabase(file: string, databaseKey: string) {
-  const Database = createRequire(new URL("../../worker/package.json", import.meta.url))("better-sqlite3");
+  const Database = createRequire(new URL("../../service/package.json", import.meta.url))("better-sqlite3");
   const db = new Database(file);
   db.pragma("cipher = 'sqlcipher'");
   db.pragma("legacy = 4");

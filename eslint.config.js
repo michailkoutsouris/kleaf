@@ -47,8 +47,8 @@ export default tseslint.config(
       "dist",
       "desktop/build",
       "test-results",
-      // worker/ (the local service and its handlers) is a separate workspace with its own tsconfig and typecheck.
-      "worker",
+      // service/ (the local service and its handlers) is a separate workspace with its own tsconfig and typecheck.
+      "service",
     ],
   },
   {

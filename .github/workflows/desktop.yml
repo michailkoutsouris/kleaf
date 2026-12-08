@@ -17,11 +17,11 @@ on:
       - "index.html"
       - "package.json"
       - "bun.lock"
-      - "worker/src/**"
-      - "worker/native/**"
-      - "worker/drizzle-local/**"
-      - "worker/package.json"
-      - "worker/bun.lock"
+      - "service/src/**"
+      - "service/native/**"
+      - "service/drizzle-local/**"
+      - "service/package.json"
+      - "service/bun.lock"
       - ".github/workflows/desktop.yml"
   pull_request:
   # By hand, for one failing test: `gh workflow run "Desktop packages" --ref <branch> -f tests=<pattern>`
@@ -126,11 +126,11 @@ jobs:
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
 
       # Seam 1 on this OS: a business file folder gets the icon and type name Explorer or KDE reads.
       - name: The business file folder on this OS (local service)
-        working-directory: worker
+        working-directory: service
         run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/business-file-folder.test.ts
 
       - name: Package (fails unless the release fuses hold)
@@ -247,7 +247,7 @@ jobs:
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
       - uses: actions/download-artifact@v4
         with:
           name: packages-${{ runner.os }}-${{ matrix.arch }}
@@ -334,7 +334,7 @@ jobs:
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
 
       - name: Build the older version's packages
         timeout-minutes: 30
@@ -342,7 +342,7 @@ jobs:
           git worktree add older "$OLDER_REF"
           cd older
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
           APP_VERSION=0.0.1 bun run desktop:package --${{ matrix.arch }}
       - name: Install the older version with the network disconnected, and make its test build
         env:

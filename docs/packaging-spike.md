@@ -234,7 +234,7 @@ written on Windows and Linux, and needs its own spike.
 amended for Windows and Linux; macOS keeps its document package.
 
 - Creating or restoring a business file writes the folder's look beside the
-  encrypted database (`worker/src/local/folder-look.ts`): on Windows a
+  encrypted database (`service/src/local/folder-look.ts`): on Windows a
   `desktop.ini` in UTF-16 with `IconResource` (the installed `kleaf.exe`)
   and `InfoTip` ("kleaf business file"), marked hidden and system, in a
   folder marked system, which is what makes Explorer read it (read-only would
@@ -262,7 +262,7 @@ it checks the `.directory` file and that GIO lists kleaf for folders, then
 opens the business file through `gio launch` on the desktop entry. The
 install step checks that every installer registers the action and every
 uninstall removes it, and each target runs the Seam 1 folder test
-(`worker/tests/local/business-file-folder.test.ts`). These Windows and Linux
+(`service/tests/local/business-file-folder.test.ts`). These Windows and Linux
 checks have not run on the CI runners yet (the "to run" cells above); what
 Explorer shows for the icon and tip has been checked by no person.
 
@@ -393,7 +393,7 @@ unlock then opened the business file after the lock.
 
 **Change made.** The service counts locks. An unlock that sees a lock arrive
 while it derived the key drops the key and answers `LOCKED`
-(`worker/tests/local/business-file.test.ts`, "a lock during an unlock").
+(`service/tests/local/business-file.test.ts`, "a lock during an unlock").
 
 ## Notes for the release work
 

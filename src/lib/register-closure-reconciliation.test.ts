@@ -1,4 +1,4 @@
-// Mirrors the fixtures in worker/tests/local/register-closures.test.ts so this
+// Mirrors the fixtures in service/tests/local/register-closures.test.ts so this
 // client-side port of `buildRegisterClosureViews` cannot drift from the
 // server's warning semantics.
 import { describe, expect, it } from "vitest";

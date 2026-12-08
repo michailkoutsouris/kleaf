@@ -12,12 +12,12 @@ const common = { bundle: true, platform: "node", target: "node22", logLevel: "wa
 export const desktopBundles = (root, staged) => [
   { ...common, entryPoints: ["desktop/main.ts"], outfile: join(root, "desktop/build/main.cjs"), format: "cjs", external: ["electron"] },
   { ...common, entryPoints: ["desktop/preload.ts"], outfile: join(root, "desktop/build/preload.cjs"), format: "cjs", external: ["electron"] },
-  // Two levels under worker/, like worker/src/local/service.ts: its migrations
-  // folder (../../drizzle-local) and its packages then resolve as from worker/.
+  // Two levels under service/, like service/src/local/service.ts: its migrations
+  // folder (../../drizzle-local) and its packages then resolve as from service/.
   {
     ...common,
     entryPoints: ["desktop/service-process.ts"],
-    outfile: join(root, "worker/build/desktop/service.mjs"),
+    outfile: join(root, "service/build/desktop/service.mjs"),
     format: "esm",
     ...(staged
       ? {

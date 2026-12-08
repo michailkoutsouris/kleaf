@@ -30,7 +30,7 @@ test.afterEach(async () => {
 async function bridgePath(app: ElectronApplication) {
   const bridge = WINDOWS ? "kleaf-mcp.exe" : "kleaf-mcp";
   if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), bridge);
-  return fileURLToPath(new URL(`../../worker/build/native/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
+  return fileURLToPath(new URL(`../../service/build/native/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
 }
 
 /** Starts the bridge as an agent's MCP client does and sends it JSON-RPC requests, one per line. */
