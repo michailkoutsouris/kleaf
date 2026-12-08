@@ -25,7 +25,7 @@ export function RecoveryKeyPrintout({
       </p>
       <p
         aria-label={t("Recovery key")}
-        className="select-all break-words rounded-md border border-border bg-fill-sunken p-4 text-center font-mono text-lg leading-relaxed tracking-wide"
+        className="select-all break-words rounded-md border-hairline border-border bg-fill-sunken p-4 text-center font-mono text-lg leading-relaxed tracking-wide"
       >
         {recoveryKey}
       </p>

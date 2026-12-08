@@ -57,7 +57,7 @@ export function ProfileAvatarButton({
     </Avatar>
   );
   const surfaceClassName =
-    "group relative aspect-square size-14 shrink-0 rounded-full border border-border bg-secondary p-0 text-muted-foreground";
+    "group relative aspect-square size-14 shrink-0 rounded-full border-hairline border-border bg-secondary p-0 text-muted-foreground";
   const canManageAvatar = Boolean(onUpdate || onRemove);
   const hasImage = Boolean(resolvedImageUrl);
 

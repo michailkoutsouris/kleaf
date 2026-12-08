@@ -79,7 +79,7 @@ const DataTableExpandedPanel = ({
         </span>
       )}
     </div>
-    <div className="kleaf-dt-frame overflow-hidden rounded-lg border border-border">
+    <div className="kleaf-dt-frame overflow-hidden rounded-lg border-hairline border-border">
       {children}
     </div>
   </div>

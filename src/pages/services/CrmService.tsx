@@ -812,7 +812,7 @@ export default function CrmService() {
                         aria-label={t(label)}
                         data-stage={stage}
                         className={cn(
-                          "min-h-[22rem] rounded-lg border border-border bg-fill-sunken p-2 transition-[border-color,background-color] duration-fast ease-kleaf",
+                          "min-h-[22rem] rounded-lg border-hairline border-border bg-fill-sunken p-2 transition-[border-color,background-color] duration-fast ease-kleaf",
                           isDropTarget && "border-primary/60 bg-accent-soft",
                         )}
                         onDragEnter={(event) => {

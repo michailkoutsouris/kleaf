@@ -504,7 +504,7 @@ function ConnectSections({
                 <li key={step}>{step}</li>
               ))}
             </ol>
-            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-fill-sunken p-3 font-mono text-xs">
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border-hairline border-border bg-fill-sunken p-3 font-mono text-xs">
               {snippet}
             </pre>
             <div className="space-y-3">

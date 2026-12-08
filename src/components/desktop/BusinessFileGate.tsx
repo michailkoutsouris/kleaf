@@ -19,6 +19,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 
 import BrandLogo from "@/components/BrandLogo";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CurrencySelect } from "@/components/ui/currency-select";
@@ -391,13 +392,10 @@ function ScreenContent({
 
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
-    <p
-      role="alert"
-      className="flex items-start gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-control font-medium leading-snug text-destructive"
-    >
-      <WarningCircleIcon className="mt-px h-4 w-4 shrink-0" />
-      <span>{text}</span>
-    </p>
+    <Alert tone="danger">
+      <WarningCircleIcon aria-hidden="true" />
+      <AlertDescription>{text}</AlertDescription>
+    </Alert>
   ) : null;
 }
 

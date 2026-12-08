@@ -220,7 +220,7 @@ const BarcodeScannerDialog = ({
         description={t("Point the camera at the barcode.")}
         allowDismiss
       >
-        <div className="relative overflow-hidden rounded-md border border-border bg-black">
+        <div className="relative overflow-hidden rounded-md border-hairline border-border bg-black">
           <video
             ref={videoRef}
             className="aspect-[4/3] w-full object-cover"

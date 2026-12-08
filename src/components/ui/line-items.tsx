@@ -12,7 +12,7 @@ const LineItemList = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLD
     <div
       ref={ref}
       role="list"
-      className={cn("divide-y divide-border rounded-lg border border-border", className)}
+      className={cn("divide-y divide-border rounded-lg border-hairline border-border", className)}
       {...props}
     />
   ),

@@ -2,6 +2,8 @@ import { Component } from "react";
 import type { ReactNode, ErrorInfo } from "react";
 
 import { Button } from "@/components/ui/button";
+import { TONE_TINT } from "@/components/ui/tone";
+import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
 interface Props {
@@ -43,7 +45,7 @@ export class AppErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="rounded-lg border border-destructive/30 bg-destructive/8 p-6">
+          <div className={cn("rounded-lg p-6", TONE_TINT.danger)}>
             <h2 className="mb-2 text-lg font-semibold text-foreground">
               {t("Unable to load this section")}
             </h2>

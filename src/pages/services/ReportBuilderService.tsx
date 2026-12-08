@@ -511,7 +511,7 @@ export default function ReportBuilderService() {
           ) : (
             <ul className="flex flex-wrap items-center gap-2">
               {saved.map((r) => (
-                <li key={r.publicId} className="flex items-center rounded-md border border-border">
+                <li key={r.publicId} className="flex items-center rounded-md border-hairline border-border">
                   <Toggle
                     size="sm"
                     className="max-w-[16rem] rounded-r-none"
