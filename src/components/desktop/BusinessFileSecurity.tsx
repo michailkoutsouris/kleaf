@@ -8,6 +8,7 @@
 import { useEffect, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -385,20 +386,20 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
   }
 
   return (
-    <FormDialogShell open onClose={onClose}
-      confirmation
+    <ConfirmDialog
+      open
+      onClose={onClose}
       title={t("Your new recovery key")}
       description={t("Until you confirm, your old recovery key keeps working.")}
       size="md"
+      confirmLabel={t("Hold to confirm")}
+      confirmIcon={<CheckIcon />}
+      onConfirm={() => void confirm()}
+      confirmDisabled={!stored}
+      loading={busy}
     >
       <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
-      <FormDialogFooter>
-        {cancelButton({ onClose, busy })}
-        <Button holdToConfirm onClick={() => void confirm()} disabled={!stored} loading={busy}>
-          <CheckIcon />
-        </Button>
-      </FormDialogFooter>
-    </FormDialogShell>
+    </ConfirmDialog>
   );
 }
 

@@ -627,13 +627,13 @@ const RepairOrderDialog = ({
         <FieldSection title={t("Items")} stacked>
           <LineItemList>
             {lines.map((line, index) => {
-              const moreId = `repair-line-more-${index}`;
+              const moreId = `${uid}-repair-line-more-${index}`;
               return (
                 <LineItemRow key={index}>
                   <LineItemFields>
                     <div className="grid min-w-0 gap-3 grid-cols-[6.5rem_minmax(0,1fr)]">
                       <Field>
-                        <FieldLabel htmlFor={`repair-line-type-${index}`}>{t("Type")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-repair-line-type-${index}`}>{t("Type")}</FieldLabel>
                         <Select
                           value={line.lineType}
                           onValueChange={(value) =>
@@ -644,7 +644,7 @@ const RepairOrderDialog = ({
                             })
                           }
                         >
-                          <SelectTrigger id={`repair-line-type-${index}`}>
+                          <SelectTrigger id={`${uid}-repair-line-type-${index}`}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -656,9 +656,9 @@ const RepairOrderDialog = ({
                       </Field>
                       {line.lineType === "labor" ? (
                         <Field>
-                          <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Service")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Service")}</FieldLabel>
                           <ProductPicker
-                            id={`repair-line-item-${index}`}
+                            id={`${uid}-repair-line-item-${index}`}
                             items={serviceItems}
                             value={line.productServiceId}
                             onChange={(next) => handleProductServicePick(index, next)}
@@ -669,9 +669,9 @@ const RepairOrderDialog = ({
                         </Field>
                       ) : line.lineType === "part" ? (
                         <Field>
-                          <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Part")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Part")}</FieldLabel>
                           <ProductPicker
-                            id={`repair-line-item-${index}`}
+                            id={`${uid}-repair-line-item-${index}`}
                             items={partItems}
                             value={line.inventoryItemId}
                             onChange={(next) => handleInventoryPick(index, next)}
@@ -682,9 +682,9 @@ const RepairOrderDialog = ({
                         </Field>
                       ) : (
                         <Field>
-                          <FieldLabel htmlFor={`repair-line-item-${index}`}>{t("Description")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Description")}</FieldLabel>
                           <Input
-                            id={`repair-line-item-${index}`}
+                            id={`${uid}-repair-line-item-${index}`}
                             value={line.description}
                             onChange={(event) => updateLine(index, { description: event.target.value })}
                           />
@@ -692,9 +692,9 @@ const RepairOrderDialog = ({
                       )}
                     </div>
                     <Field>
-                      <FieldLabel htmlFor={`repair-line-quantity-${index}`}>{t("Quantity")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-repair-line-quantity-${index}`}>{t("Quantity")}</FieldLabel>
                       <Input
-                        id={`repair-line-quantity-${index}`}
+                        id={`${uid}-repair-line-quantity-${index}`}
                         type="number"
                         inputMode="decimal"
                         min="0"
@@ -704,9 +704,9 @@ const RepairOrderDialog = ({
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`repair-line-price-${index}`}>{t("Unit Price")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-repair-line-price-${index}`}>{t("Unit Price")}</FieldLabel>
                       <MoneyInput
-                        id={`repair-line-price-${index}`}
+                        id={`${uid}-repair-line-price-${index}`}
                         currencyCode={currencyCode}
                         min="0"
                         step="0.01"
@@ -715,9 +715,9 @@ const RepairOrderDialog = ({
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`repair-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-repair-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                       <MoneyInput
-                        id={`repair-line-discount-${index}`}
+                        id={`${uid}-repair-line-discount-${index}`}
                         currencyCode={currencyCode}
                         min="0"
                         step="0.01"
@@ -760,18 +760,18 @@ const RepairOrderDialog = ({
                     <div id={moreId} className="grid gap-3 grid-cols-2">
                       {line.lineType !== "misc" ? (
                         <Field>
-                          <FieldLabel htmlFor={`repair-line-description-${index}`}>{t("Description")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-repair-line-description-${index}`}>{t("Description")}</FieldLabel>
                           <Input
-                            id={`repair-line-description-${index}`}
+                            id={`${uid}-repair-line-description-${index}`}
                             value={line.description}
                             onChange={(event) => updateLine(index, { description: event.target.value })}
                           />
                         </Field>
                       ) : null}
                       <Field>
-                        <FieldLabel htmlFor={`repair-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-repair-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
                         <TaxGroupSelect
-                          id={`repair-line-tax-group-${index}`}
+                          id={`${uid}-repair-line-tax-group-${index}`}
                           value={line.taxGroupId}
                           onChange={(taxGroupId) => updateLine(index, { taxGroupId })}
                           inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(line))}`}

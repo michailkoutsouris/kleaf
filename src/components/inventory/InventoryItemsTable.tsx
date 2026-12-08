@@ -416,9 +416,6 @@ const InventoryItemsTable = ({
         entityType="inventory_item"
         entityId={deleteDialog.itemId ?? undefined}
         title={t("Delete Item")}
-        description={t(
-          "This item will be permanently deleted along with its stock history. This action cannot be undone."
-        )}
         itemName={deleteDialog.itemName || ""}
         onConfirm={confirmDelete}
         onCancel={() =>

@@ -37,6 +37,7 @@ export const en: Record<string, string> = {
   "Hold to create invoice": "Hold to create invoice",
   "Hold to reapply changes": "Hold to reapply changes",
   "Hold to issue credit note": "Hold to issue credit note",
+  "Hold to reverse": "Hold to reverse",
   "Press and hold to confirm": "Press and hold to confirm",
   "Open your business file": "Open your business file",
   "Open another business file": "Open another business file",
@@ -218,8 +219,6 @@ export const en: Record<string, string> = {
   "Total Card Sales": "Total Card/Bank Sales",
   "Total Cash Mismatch": "Total Cash Mismatch",
   "Delete register closure?": "Delete register closure?",
-  "This action cannot be undone. The register closure record will be permanently deleted.":
-    "This action cannot be undone. The register closure record will be permanently deleted.",
   "Optional notes about this closure": "Optional notes about this closure",
   "Enter total to auto-fill the other": "Enter total to auto-fill the other",
   warning: "warning",
@@ -317,16 +316,8 @@ export const en: Record<string, string> = {
   "Delete Supplier": "Delete Supplier",
   "Delete Sale": "Delete Sale",
   "This action cannot be undone.": "This action cannot be undone.",
-  "This supplier will be permanently deleted. This action cannot be undone.":
-    "This supplier will be permanently deleted. This action cannot be undone.",
-  "This item will be permanently deleted along with its stock history. This action cannot be undone.":
-    "This item will be permanently deleted along with its stock history. This action cannot be undone.",
   "This category will be permanently deleted. Items in this category won't be affected.":
     "This category will be permanently deleted. Items in this category won't be affected.",
-  "This customer and their history will be permanently deleted. This action cannot be undone.":
-    "This customer and their history will be permanently deleted. This action cannot be undone.",
-  "This action cannot be undone. The sale record will be permanently deleted.":
-    "This action cannot be undone. The sale record will be permanently deleted.",
 
   // Data Backup & Restore
   Export: "Export",
@@ -816,8 +807,6 @@ export const en: Record<string, string> = {
   "The entry has been removed from your catalog.":
     "The entry has been removed from your catalog.",
   "Delete catalog item": "Delete catalog item",
-  "This permanently removes the entry from your store catalog. This action cannot be undone.":
-    "This permanently removes the entry from your store catalog. This action cannot be undone.",
   "Delete item": "Delete item",
 
   // Catalog Item Dialog
@@ -1332,8 +1321,6 @@ export const en: Record<string, string> = {
     "This record was modified by another session. Close and reopen to see the latest data.",
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
     "This will cancel the purchase order. The order will be marked as cancelled but not deleted.",
-  "This will permanently delete the draft order. This action cannot be undone.":
-    "This will permanently delete the draft order. This action cannot be undone.",
   "Total Suppliers": "Total Suppliers",
   "Unable to load this page right now.": "Unable to load this page right now.",
   "Unit price must be valid": "Unit price must be valid",
@@ -2373,8 +2360,6 @@ export const en: Record<string, string> = {
   "Couldn't delete the lead": "Couldn't delete the lead",
   "Couldn't log the activity": "Couldn't log the activity",
   "Delete lead": "Delete lead",
-  "This lead will be permanently deleted. This action cannot be undone.":
-    "This lead will be permanently deleted. This action cannot be undone.",
   "This lead was deleted by another session. Close the editor and use the latest pipeline.":
     "This lead was deleted by another session. Close the editor and use the latest pipeline.",
   "This lead was changed by another session. Reload the CRM page and try again.":
@@ -3136,6 +3121,7 @@ export const en: Record<string, string> = {
   "Edit tax code": "Edit tax code",
   "New tax code": "New tax code",
   "Rate (%)": "Rate (%)",
+  "Rate must be between 0 and 100": "Rate must be between 0 and 100",
   "Kind": "Kind",
   "Note printed on documents": "Note printed on documents",
   "The legal wording for an exempt or reverse-charge line": "The legal wording for an exempt or reverse-charge line",

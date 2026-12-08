@@ -512,10 +512,10 @@ const CustomerSaleDialog = ({
   /** A line field's error wiring: the red edge and the reason's id. */
   const invalid = (key: string) => ({
     "aria-invalid": errors[key] ? (true as const) : undefined,
-    "aria-describedby": errors[key] ? `sale-error-${key}` : undefined,
+    "aria-describedby": errors[key] ? `${uid}-sale-error-${key}` : undefined,
   });
   const reason = (key: string) =>
-    errors[key] ? <FieldError id={`sale-error-${key}`}>{errors[key]}</FieldError> : null;
+    errors[key] ? <FieldError id={`${uid}-sale-error-${key}`}>{errors[key]}</FieldError> : null;
 
   return (
     <FormDialogShell fields={fields}
@@ -559,7 +559,7 @@ const CustomerSaleDialog = ({
               {itemRows.map((row, index) => {
                 const catalog = row.catalogItemId ? catalogMap.get(row.catalogItemId) : undefined;
                 const { gross: lineTotal, tax: lineTax } = lineTaxes[index];
-                const moreId = `sale-line-more-${index}`;
+                const moreId = `${uid}-sale-line-more-${index}`;
                 return (
                   <LineItemRow key={index}>
                     <LineItemFields>
@@ -580,11 +580,11 @@ const CustomerSaleDialog = ({
                         />
                       </Field>
                       <Field name={`${index}.quantity`}>
-                        <FieldLabel htmlFor={`sale-line-quantity-${index}`}>
+                        <FieldLabel htmlFor={`${uid}-sale-line-quantity-${index}`}>
                           {t("Quantity")} <span className="kleaf-dialog-required">*</span>
                         </FieldLabel>
                         <Input
-                          id={`sale-line-quantity-${index}`}
+                          id={`${uid}-sale-line-quantity-${index}`}
                           type="number"
                           min="0.0001"
                           max="99999999.99"
@@ -600,11 +600,11 @@ const CustomerSaleDialog = ({
                         />
                       </Field>
                       <Field name={`${index}.unitPrice`}>
-                        <FieldLabel htmlFor={`sale-line-price-${index}`}>
+                        <FieldLabel htmlFor={`${uid}-sale-line-price-${index}`}>
                           {t("Unit price")} <span className="kleaf-dialog-required">*</span>
                         </FieldLabel>
                         <MoneyInput
-                          id={`sale-line-price-${index}`}
+                          id={`${uid}-sale-line-price-${index}`}
                           currencyCode={organizationCurrency}
                           min="0.0001"
                           max="99999999.99"
@@ -619,9 +619,9 @@ const CustomerSaleDialog = ({
                         />
                       </Field>
                       <Field name={`${index}.discountAmount`}>
-                        <FieldLabel htmlFor={`sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
-                          id={`sale-line-discount-${index}`}
+                          id={`${uid}-sale-line-discount-${index}`}
                           currencyCode={organizationCurrency}
                           min="0"
                           max="99999999.99"
@@ -682,18 +682,18 @@ const CustomerSaleDialog = ({
                     <CollapsibleRegion open={row.showMore}>
                       <div id={moreId} className="grid gap-3 grid-cols-2">
                         <Field>
-                          <FieldLabel htmlFor={`sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
                           <TaxGroupSelect
-                            id={`sale-line-tax-group-${index}`}
+                            id={`${uid}-sale-line-tax-group-${index}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}
                             inheritLabel={`${t("Automatic")}: ${taxGroupLabel(automaticTaxGroup(row))}`}
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`sale-line-notes-${index}`}>{t("Item notes")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-sale-line-notes-${index}`}>{t("Item notes")}</FieldLabel>
                           <Input
-                            id={`sale-line-notes-${index}`}
+                            id={`${uid}-sale-line-notes-${index}`}
                             value={row.notes}
                             onChange={(e) => updateItemRow(index, { notes: e.target.value })}
                             placeholder={t("Optional line item note")}
@@ -705,16 +705,16 @@ const CustomerSaleDialog = ({
 
                     {catalog?.trackingMode === "serial" ? (
                       <Field>
-                        <FieldLabel htmlFor={`sale-line-serials-${index}`}>{t("Serial numbers")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-sale-line-serials-${index}`}>{t("Serial numbers")}</FieldLabel>
                         <Textarea
-                          id={`sale-line-serials-${index}`}
+                          id={`${uid}-sale-line-serials-${index}`}
                           value={row.serials}
                           onChange={(e) => updateItemRow(index, { serials: e.target.value })}
                           placeholder={t("One serial per line, matching the quantity")}
                           rows={2}
-                          aria-describedby={`sale-line-serials-hint-${index}`}
+                          aria-describedby={`${uid}-sale-line-serials-hint-${index}`}
                         />
-                        <p id={`sale-line-serials-hint-${index}`} className="text-xs text-muted-foreground">
+                        <p id={`${uid}-sale-line-serials-hint-${index}`} className="text-xs text-muted-foreground">
                           {t("Leave empty to sell the oldest serials first")}
                         </p>
                       </Field>

@@ -290,7 +290,7 @@ describe("/operations/sales", () => {
 
     expect(
       within(deleteDialog).getByText(
-        "This action cannot be undone. The sale record will be permanently deleted.",
+        "You can undo this from History.",
       ),
     ).toBeInTheDocument();
     expect(within(deleteDialog).getByText(/Sale ID:/i)).toBeInTheDocument();

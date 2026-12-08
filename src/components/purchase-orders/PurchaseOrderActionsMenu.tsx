@@ -138,7 +138,7 @@ export function purchaseOrderActions(
           title: order.status === "draft" ? t("Delete") : t("Cancel Order"),
           description:
             order.status === "draft"
-              ? t("This will permanently delete the draft order. This action cannot be undone.")
+              ? t("You can undo this from History.")
               : t("This will cancel the purchase order. The order will be marked as cancelled but not deleted."),
           enabled: canDelete,
           reason: unavailable,

@@ -56,3 +56,19 @@ describe("The price-list dialog's tax-included switch", () => {
     );
   });
 });
+
+describe("The price-list editor", () => {
+  it("steps back to the lists on Escape instead of closing the dialog", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<PriceListsDialog open onClose={onClose} />);
+
+    await user.click(screen.getByRole("button", { name: "New price list" }));
+    await user.keyboard("{Escape}");
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Price lists" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

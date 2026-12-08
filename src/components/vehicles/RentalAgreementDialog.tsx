@@ -47,11 +47,6 @@ interface RentalAgreementDialogProps {
 }
 
 type RentalField = "vehicleId" | "customerId" | "expectedReturnAt";
-const FIELD_IDS: Record<RentalField, string> = {
-  vehicleId: "rental-vehicle",
-  customerId: "rental-customer",
-  expectedReturnAt: "rental-return-time",
-};
 
 function toNumberOrUndefined(value: string): number | undefined {
   if (!value.trim()) return undefined;
@@ -156,9 +151,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           : undefined,
     };
     setErrors(refused);
-    const firstInvalid = (Object.keys(FIELD_IDS) as RentalField[]).find((field) => refused[field]);
-    if (firstInvalid) {
-      fields.focus(firstInvalid);
+    if (Object.values(refused).some(Boolean)) {
+      fields.focusFirstInvalid(refused);
       return;
     }
     const validation = validateInput(rentalAgreementSchema, {
@@ -220,7 +214,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           <div className="grid gap-4 grid-cols-2">
             <EntityPicker
               {...vehicle.picker}
-              id={FIELD_IDS.vehicleId}
+              id={`${uid}-rental-vehicle`}
               name="vehicleId"
               label={t("Vehicle")}
               required
@@ -229,7 +223,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
             />
             <EntityPicker
               {...customer.picker}
-              id={FIELD_IDS.customerId}
+              id={`${uid}-rental-customer`}
               name="customerId"
               label={t("Customer")}
               required
@@ -267,7 +261,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           <div className="grid gap-4 grid-cols-2">
             <DateTimePickerField label={t("Pickup")} required value={pickupAt} onChange={setPickupAt} />
             <DateTimePickerField
-              id={FIELD_IDS.expectedReturnAt}
+              id={`${uid}-rental-return-time`}
               name="expectedReturnAt"
               label={t("Expected Return")}
               required

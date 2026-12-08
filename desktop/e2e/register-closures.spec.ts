@@ -112,8 +112,8 @@ test("the owner closes the register against the day's sales, edits the closure, 
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect((await rpc(page, "registerClosures.listRegisterClosures")).items).toEqual([
     expect.objectContaining({ id: closure.id, closingCash: 125, notes: "Five short at the recount" }),

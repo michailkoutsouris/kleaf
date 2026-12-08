@@ -151,7 +151,7 @@ const RegisterClosureWarningDialog = ({
         </Button>
         {onEdit ? (
           <Button
-            type="button"
+            type="submit"
             onClick={() => {
               onClose();
               onEdit(closure);

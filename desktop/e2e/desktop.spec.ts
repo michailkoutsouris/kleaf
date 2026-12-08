@@ -14,6 +14,7 @@ import {
   clickMenu,
   createBusinessFile,
   goTo,
+  holdToConfirm,
   internetSockets,
   launch,
   PASSPHRASE,
@@ -428,7 +429,7 @@ test("customers are imported from a CSV file in the window, shown in History and
   await expect(page.getByText("Customer import").first()).toBeVisible();
   await expect(page.getByText("Desktop app").first()).toBeVisible();
   await page.getByRole("button", { name: "Reverse" }).first().click();
-  await page.getByRole("dialog", { name: "Reverse action?" }).getByRole("button", { name: "Reverse" }).click();
+  await holdToConfirm(page.getByRole("alertdialog", { name: "Reverse action?" }).getByRole("button", { name: "Hold to reverse" }));
   await expect(page.getByText("Action reversed").first()).toBeVisible();
   const listed = await page.evaluate(() =>
     fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),

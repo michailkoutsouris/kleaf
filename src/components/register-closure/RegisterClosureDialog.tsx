@@ -348,10 +348,10 @@ const RegisterClosureDialog = ({
   /** A control's error wiring: the red edge and the reason's id. */
   const invalid = (name: keyof FormShape) => ({
     "aria-invalid": reasonFor(name) ? (true as const) : undefined,
-    "aria-describedby": reasonFor(name) ? `register-closure-${name}-error` : undefined,
+    "aria-describedby": reasonFor(name) ? `${uid}-register-closure-${name}-error` : undefined,
   });
   const reason = (name: keyof FormShape) =>
-    reasonFor(name) ? <FieldError id={`register-closure-${name}-error`}>{reasonFor(name)}</FieldError> : null;
+    reasonFor(name) ? <FieldError id={`${uid}-register-closure-${name}-error`}>{reasonFor(name)}</FieldError> : null;
 
   const formatAmount = (value: number) =>
     formatNumber(value, {

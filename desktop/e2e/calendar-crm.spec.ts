@@ -118,8 +118,8 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await expect(page.getByText("Desktop app").first()).toBeVisible();
   for (const label of ["Deleted · Calendar", "Deleted · Calendar event"]) {
     await entry(label).getByRole("button", { name: "Reverse" }).click();
-    const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-    await reverse.getByRole("button", { name: "Reverse" }).click();
+    const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+    await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
     await expect(reverse).toBeHidden();
   }
   const data = await page.evaluate(() =>

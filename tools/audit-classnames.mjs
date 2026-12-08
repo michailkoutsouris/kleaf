@@ -131,6 +131,10 @@ for (const f of files) {
     for (const m of text.matchAll(/\b(id|htmlFor|aria-describedby|aria-labelledby|aria-controls)="[^"]+"/g)) {
       findings.push(`${rel}:${lineOf(m.index)}  literal ${m[1]} in a dialog — use useId: {\`\${uid}-…\`}`);
     }
+    // A template (`row-${index}`) or a constant table of ids is as shared as a literal.
+    for (const m of text.matchAll(/\b(id|htmlFor|aria-describedby|aria-labelledby|aria-controls)=\{(?:[^`{}]*\?\s*)?(?:`(?!\$\{(?:uid|id)\})|[A-Z][A-Z_]+[.[])/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  ${m[1]} not from useId in a dialog — start it with \${uid}`);
+    }
   }
 
   // 3. Raw <label>/<Label htmlFor> directly above a form control — field

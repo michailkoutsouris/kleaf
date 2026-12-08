@@ -145,8 +145,8 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect((await rpc(page, "vehicleSalesListings.listVehicleSalesListings")).map((row: { listingStatus: string }) => row.listingStatus).sort()).toEqual(["draft", "sold"]);
   expect(failures).toEqual([]);

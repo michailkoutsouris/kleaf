@@ -588,9 +588,6 @@ const RegisterClosuresTable = ({
         onConfirm={confirmDelete}
         isLoading={isDeleting}
         title={t("Delete register closure?")}
-        description={t(
-          "This action cannot be undone. The register closure record will be permanently deleted.",
-        )}
         itemName={
           deleteDialog.closure
             ? `${formatDateDisplay(deleteDialog.closure.date)} — ${formatAmount(deleteDialog.closure.totalSales)}`

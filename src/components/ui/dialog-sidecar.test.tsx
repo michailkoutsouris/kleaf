@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 
 function renderHost() {
@@ -67,6 +68,21 @@ describe("FormDialogShell quick-add pane", () => {
     } finally {
       delete (HTMLElement.prototype as { getAnimations?: unknown }).getAnimations;
     }
+  });
+});
+
+describe("FormDialogShell quick-add host content", () => {
+  it("opens a dialog inside the host pane as its own modal, only while it is open", () => {
+    const Host = ({ confirmOpen }: { confirmOpen: boolean }) => (
+      <FormDialogShell open onClose={() => {}} title="Host pane" quickAdd={[{ id: "x", label: "New x", render: () => null }]}>
+        <div>Host body</div>
+        <ConfirmDialog open={confirmOpen} onClose={() => {}} title="Remove component?" confirmLabel="Hold" confirmIcon={null} onConfirm={() => {}} />
+      </FormDialogShell>
+    );
+    const { rerender } = render(<Host confirmOpen={false} />);
+    expect(screen.queryByText("Remove component?")).not.toBeInTheDocument();
+    rerender(<Host confirmOpen />);
+    expect(screen.getByRole("alertdialog", { name: "Remove component?" })).toBeInTheDocument();
   });
 });
 

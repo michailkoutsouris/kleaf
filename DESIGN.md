@@ -113,7 +113,8 @@ alignment from one content column per page. Every value is a token.
   refused save is a toast with the reason.
 - *User control*: Cancel is always there; when a dialog closes, focus goes
   back to the button that opened it (`ui/return-focus.ts`, built into
-  `DialogContent`, `AlertDialogContent` and the sidecar host); a dialog with a
+  `DialogContent` and the sidecar host, so every `FormDialogShell` and
+  `ConfirmDialog` has it); a dialog with a
   half-filled form does not close on a stray click; the sidebar, its groups,
   the theme and the corners are the person's choice and are remembered on
   this computer.
@@ -192,7 +193,7 @@ Headings (`h1`-`h6`) default to medium in `--heading-foreground`.
 | --- | --- | --- | --- |
 | Page title | 28px / 36px, display tracking | medium | The page head's h1; drawn at 15px once the head has pinned |
 | Detail heading | 22px / 1.25 | medium | A detail page's record name (`PageHeader` with breadcrumbs) |
-| Dialog title | 16px | medium | `FormDialogShell`, `AlertDialog` |
+| Dialog title | 16px | medium | `FormDialogShell`, `ConfirmDialog` |
 | Section and card title | 15px | medium | `SectionHeader`, `CardTitle`; `FieldSection` is 13px |
 | Body | 14px / 1.45 | regular | Paragraphs, inputs |
 | Control | 13px / 20px (`text-control`) | regular; medium on the primary button and what is current | Buttons, tabs, table cells and headers, nav items, option rows in a command list |
@@ -310,7 +311,7 @@ without asking:
 | Head pinning | `.kleaf-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
 | Popover, menu, select, tooltip | `.kleaf-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
 | Dialog | `.kleaf-dialog-pop` | `DialogContent`, the sidecar host (`.kleaf-dialog-flow`) | Opening: fades in over 150ms (ease-out) while it travels from up to 36px toward what opened it (`lib/opened-from.ts`, else 8px below) and scales from 0.95 on the spring over 220ms, landing with a slight overshoot. Closing, 150ms ease-in: swells to 1.008 in the first 30% (anticipation), then fades, shrinks to 0.96 and drifts half-way back toward its opener |
-| Alert | `.kleaf-dialog-pop.kleaf-dialog-firm` | `AlertDialogContent` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
+| Confirmation | `.kleaf-dialog-pop.kleaf-dialog-firm` | `ConfirmDialog` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
 | Related pane | `.kleaf-sidecar-pane` | `DialogSidecarHost` | Slides 16px out from behind the host and scales from 0.97 on the spring, 220ms; leaves the way it came, 150ms ease-in, before it unmounts. The host glides to its new place each time (FLIP on the motion tokens) and the quick-add buttons (`.kleaf-sidecar-actions`) follow it in 60ms late |
 | Overlay | `.kleaf-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
 | Row added | `.kleaf-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
@@ -799,26 +800,46 @@ of one card. Pick per metric; never pick a variant for variety alone.
 ### 2. Form dialog
 
 ```tsx
-<Dialog open={open} onOpenChange={onClose}>
-  <FormDialogShell title={editing ? t("Edit Customer") : t("Add Customer")} contentClassName="max-w-3xl">
-    <form onSubmit={submit} noValidate>
-      <FieldSection title={t("Basic Info")}>
-        <Field>
-          <FieldLabel htmlFor="fullName">{t("Full Name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
-          <Input id="fullName" aria-required="true" aria-invalid={errors.fullName ? true : undefined}
-                 aria-describedby={errors.fullName ? "fullName-error" : undefined} … />
-          {errors.fullName && <FieldError id="fullName-error">{errors.fullName}</FieldError>}
-        </Field>
-      </FieldSection>
-      <FieldSection title={t("Contact Details")}>…</FieldSection>
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}><X />{t("Cancel")}</Button>
-        <Button type="submit" loading={saving}><Save />{t("Save")}</Button>
-      </FormDialogFooter>
-    </form>
-  </FormDialogShell>
-</Dialog>
+const uid = useId();
+const fields = useFieldRegistry();
+useFormFill(open, [customer], () => {
+  setErrors({});
+  setFullName(customer?.full_name ?? "");
+  // …every field, blank defaults included
+});
+
+const submit = async () => {
+  const refused = { fullName: fullName.trim() ? undefined : t("Customer name is required") };
+  setErrors(refused);
+  if (refused.fullName) return void fields.focusFirstInvalid(refused);
+  // …save, then onSaved?.(saved) and onClose()
+};
+
+<FormDialogShell open={open} onClose={onClose} fields={fields} size="3xl"
+  title={customer ? t("Edit Customer") : t("Add Customer")}>
+  <div>
+    <FieldSection title={t("Basic Info")}>
+      <Field name="fullName">
+        <FieldLabel htmlFor={`${uid}-fullName`}>{t("Full Name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+        <Input id={`${uid}-fullName`} aria-required="true" aria-invalid={errors.fullName ? true : undefined}
+               aria-describedby={errors.fullName ? `${uid}-fullName-error` : undefined} … />
+        {errors.fullName && <FieldError id={`${uid}-fullName-error`}>{errors.fullName}</FieldError>}
+      </Field>
+    </FieldSection>
+    <FieldSection title={t("Contact Details")}>…</FieldSection>
+  </div>
+  <FormDialogFooter>
+    <Button type="button" variant="outline" onClick={onClose}><XIcon />{t("Cancel")}</Button>
+    <Button type="submit" onClick={() => void submit()} loading={saving}><FloppyDiskIcon />{t("Save")}</Button>
+  </FormDialogFooter>
+</FormDialogShell>
 ```
+
+The shell owns the modal (`open`, `onClose`, which Escape and the X also
+run), never a `Dialog` around it. The body is a `div`, never a `<form>`.
+Ids come from `useId`, so a dialog opened beside its host never shares one.
+A confirmation is a `ConfirmDialog` (`DeleteConfirmDialog` for a delete),
+never a `FormDialogShell` with its own buttons.
 
 Checklist:
 
@@ -837,18 +858,19 @@ Checklist:
    under the field, named by `aria-describedby`; clear it as the person
    types; focus the first invalid field. A value that only looks wrong gets a
    `FieldWarning` and still saves. A refused save is a destructive toast.
-5. `FormDialogFooter` is the last child of the form, a sibling after the
+5. `FormDialogFooter` is the shell's last child, a sibling after the
    sections (never inside a `space-y-*` wrapper). It is sticky and
    right-aligned: Cancel (`outline`), then the one primary button, each with
-   its icon. The shell adds the `Esc` and `↵` hints and wires the keys.
+   its icon. The primary is `type="submit"` and saves on click; Enter
+   presses it from a field, Escape runs `onClose`.
 6. A destructive action (Delete, Cancel order) is separated: at the footer's
-   leading edge with `className="mr-auto"` and `variant="ghost"` in the
-   danger colour, or in its own last section; it always confirms
+   leading edge with `className="mr-auto"` and `variant="danger"`, or in its
+   own last section; it always confirms
    (`DeleteConfirmDialog`).
 7. While saving, the primary button is `loading`; nothing else changes.
 8. A dialog that only shows a record uses `allowDismiss`; one with a form
    does not.
-9. No sizing of its own beyond a width (`contentClassName="max-w-*"`): the
+9. No sizing of its own beyond `size` (`md` to `4xl`, never a `max-w-*`): the
    shell caps the height at the viewport and the body scrolls only when the
    form is taller than that, its edge fades showing only while there is more
    to see. The scroll body keeps 12px of room on every side (inside the

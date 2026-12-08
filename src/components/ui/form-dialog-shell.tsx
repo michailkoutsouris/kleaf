@@ -15,7 +15,7 @@ import {
   type DialogSize,
 } from "@/components/ui/dialog";
 import { DialogPaneContext, useDialogPane } from "@/components/ui/dialog-keys";
-import { DialogSidecarHost, useInSidecarLayout, type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { DialogSidecarHost, SidecarLayoutReset, useInSidecarLayout, type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { FieldRegistryContext, type FieldRegistry } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
 import { holdsPrices, noteDiscreetModeBlocked } from "@/lib/discreet-mode";
@@ -28,6 +28,9 @@ interface FormDialogShellProps {
   open: boolean;
   /** Runs for every way out: Escape, the corner X, an outside click when allowed, discreet mode. */
   onClose: () => void;
+  /** Set while a sub-view is open (an editor inside a list dialog): Escape and the X step back
+   *  to the main view instead of closing, so the work in it is not lost. Discreet mode still closes. */
+  onBack?: () => void;
   title?: ReactNode;
   description?: ReactNode;
   children: ReactNode;
@@ -38,15 +41,19 @@ interface FormDialogShellProps {
   /** Allow closing by clicking outside. Add/edit forms keep this false so a
    *  stray click never loses a half-filled form. */
   allowDismiss?: boolean;
-  /** A confirmation: no corner X, a firmer landing, an alertdialog role, wrapping actions. */
-  confirmation?: boolean;
   /** Shows a document, or prices that are not on screen when it opens: discreet mode keeps it closed. A dialog that shows an amount or a price field is kept closed without this. */
   sensitive?: boolean;
   /** Quick-add buttons beside the dialog; each opens a related dialog beside it. */
   quickAdd?: SidecarAction[];
   /** The form's fields (useFieldRegistry), for focusing the first refused one. */
   fields?: FieldRegistry;
-  /** What takes focus as the dialog opens, instead of its first field (a confirmation's hold button). */
+}
+
+/** What only ConfirmDialog sets: a form dialog is never a confirmation. */
+interface ShellProps extends FormDialogShellProps {
+  /** A confirmation: no corner X, a firmer landing, an alertdialog role, wrapping actions. */
+  confirmation?: boolean;
+  /** What takes focus as the dialog opens, instead of its first field (the hold button). */
   initialFocus?: React.RefObject<HTMLElement>;
 }
 
@@ -126,10 +133,11 @@ const useDiscreetGuard = (root: HTMLElement | null, sensitive: boolean, onClose:
  * Radix Select inside a form mirrors itself into a hidden native select that a
  * form reset empties. Enter submits through the keyboard engine instead.
  */
-const FormDialogShell = (props: FormDialogShellProps) => {
+const Shell = (props: ShellProps) => {
   const {
     open,
     onClose,
+    onBack,
     title,
     description,
     children,
@@ -145,6 +153,7 @@ const FormDialogShell = (props: FormDialogShellProps) => {
     initialFocus,
   } = props;
   const sidecar = useInSidecarLayout();
+  const dismiss = onBack ?? onClose;
   // The pane as state: a standalone dialog's node arrives a render late (it is in a portal).
   const [content, setContent] = React.useState<HTMLDivElement | null>(null);
   useDiscreetGuard(content, sensitive, onClose);
@@ -202,22 +211,24 @@ const FormDialogShell = (props: FormDialogShellProps) => {
           DIALOG_SIZES[size],
         )}
       >
-        <DialogPaneContext.Provider value={pane}>{inner}</DialogPaneContext.Provider>
-        {!confirmation ? <DialogDismissButton onClick={onClose} /> : null}
+        <DialogPaneContext.Provider value={pane}>
+          <SidecarLayoutReset>{inner}</SidecarLayoutReset>
+        </DialogPaneContext.Provider>
+        {!confirmation ? <DialogDismissButton onClick={dismiss} /> : null}
       </div>
     );
   }
 
   if (quickAdd?.length) {
     return (
-      <DialogSidecarHost open={open} onClose={onClose} actions={quickAdd}>
-        <FormDialogShell {...props} quickAdd={undefined} />
+      <DialogSidecarHost open={open} onClose={dismiss} actions={quickAdd}>
+        <Shell {...props} quickAdd={undefined} />
       </DialogSidecarHost>
     );
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) dismiss(); }}>
       <DialogContent
         ref={setContent}
         size={size}
@@ -283,4 +294,9 @@ const FormDialogFooter = ({
   );
 };
 
-export { FormDialogShell, FormDialogFooter };
+const FormDialogShell = (props: FormDialogShellProps) => <Shell {...props} />;
+
+/** ConfirmDialog's base (ui/confirm-dialog.tsx); everything else uses ConfirmDialog. */
+const ConfirmationShell = (props: Omit<ShellProps, "confirmation">) => <Shell {...props} confirmation />;
+
+export { ConfirmationShell, FormDialogShell, FormDialogFooter };

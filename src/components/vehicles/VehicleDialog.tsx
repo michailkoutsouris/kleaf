@@ -66,11 +66,6 @@ interface VehicleDialogProps {
 
 
 type VehicleField = "make" | "model" | "customerId";
-const FIELD_IDS: Record<VehicleField, string> = {
-  make: "vehicle-make",
-  model: "vehicle-model",
-  customerId: "vehicle-customer",
-};
 
 function toNumberOrUndefined(value: string): number | undefined {
   if (!value.trim()) return undefined;
@@ -238,9 +233,8 @@ const VehicleDialog = ({
       customerId: ownership === "customer" && !customerId ? t("Customer is required") : undefined,
     };
     setErrors(refused);
-    const firstInvalid = (Object.keys(FIELD_IDS) as VehicleField[]).find((field) => refused[field]);
-    if (firstInvalid) {
-      fields.focus(firstInvalid);
+    if (Object.values(refused).some(Boolean)) {
+      fields.focusFirstInvalid(refused);
       return;
     }
     const validation = validateInput(vehicleSchema, {
@@ -330,7 +324,7 @@ const VehicleDialog = ({
         <FieldSection title={t("Vehicle")}>
           <div className="grid gap-4 grid-cols-2">
             <EntityPicker
-              id={FIELD_IDS.make}
+              id={`${uid}-vehicle-make`}
               name="make"
               label={t("Make")}
               required
@@ -348,12 +342,12 @@ const VehicleDialog = ({
               emptyLabel={t("No matches")}
             />
             <Field name="model" invalid={Boolean(errors.model)}>
-              <FieldLabel htmlFor={FIELD_IDS.model}>
+              <FieldLabel htmlFor={`${uid}-vehicle-model`}>
                 {t("Model")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               {isOtherMake ? (
                 <Input
-                  id={FIELD_IDS.model}
+                  id={`${uid}-vehicle-model`}
                   value={model}
                   onChange={(event) => {
                     setModel(event.target.value);
@@ -363,12 +357,12 @@ const VehicleDialog = ({
                   maxLength={100}
                   aria-required="true"
                   aria-invalid={errors.model ? true : undefined}
-                  aria-describedby={errors.model ? `${FIELD_IDS.model}-error` : undefined}
+                  aria-describedby={errors.model ? `${uid}-vehicle-model-error` : undefined}
                 />
               ) : (
                 <EntityPicker
-                  id={FIELD_IDS.model}
-                  aria-describedby={errors.model ? `${FIELD_IDS.model}-error` : undefined}
+                  id={`${uid}-vehicle-model`}
+                  aria-describedby={errors.model ? `${uid}-vehicle-model-error` : undefined}
                   options={modelOptions}
                   value={model}
                   onChange={(next) => {
@@ -381,7 +375,7 @@ const VehicleDialog = ({
                   disabled={!make}
                 />
               )}
-              {errors.model ? <FieldError id={`${FIELD_IDS.model}-error`}>{errors.model}</FieldError> : null}
+              {errors.model ? <FieldError id={`${uid}-vehicle-model-error`}>{errors.model}</FieldError> : null}
             </Field>
           </div>
           <div className="grid gap-4 grid-cols-3">
@@ -465,7 +459,7 @@ const VehicleDialog = ({
             {ownership === "customer" ? (
               <EntityPicker
                 {...customer.picker}
-                id={FIELD_IDS.customerId}
+                id={`${uid}-vehicle-customer`}
                 name="customerId"
                 label={t("Customer")}
                 required

@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useState, type FormEvent, type ReactNode, useId } from "react";
+import { Fragment, useState, type FormEvent, type ReactNode, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PencilIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -214,10 +214,12 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
   const { language, wording } = useTaxSettings();
   const { busy, run } = useSaving();
   const record = editing?.record ?? null;
+  const fields = useFieldRegistry();
   const [form, setForm] = useState({ name: "", rate: "", kind: "standard" as TaxKind, note: "", applyOnTop: false });
+  const [errors, setErrors] = useState<{ name?: string; rate?: string }>({});
 
-  useEffect(() => {
-    if (!editing) return;
+  useFormFill(editing !== null, [editing], () => {
+    setErrors({});
     setForm({
       name: wording(record?.label),
       rate: record ? String(record.rate) : "",
@@ -225,12 +227,20 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
       note: wording(record?.note),
       applyOnTop: record?.applyOnTop ?? false,
     });
-  }, [editing]); // re-fill only when the dialog opens on a record
+  });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const rate = Number(form.rate);
-    if (!form.name.trim() || form.rate.trim() === "" || !Number.isFinite(rate) || rate < 0 || rate > 100) return;
+    const refused = {
+      name: form.name.trim() ? undefined : t("Name is required"),
+      rate: form.rate.trim() !== "" && Number.isFinite(rate) && rate >= 0 && rate <= 100 ? undefined : t("Rate must be between 0 and 100"),
+    };
+    setErrors(refused);
+    if (refused.name || refused.rate) {
+      fields.focusFirstInvalid(refused);
+      return;
+    }
     const saved = await run(() =>
       saveTaxCode({
         id: record?.id ?? createClientPublicId("TAX"),
@@ -245,22 +255,28 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
   };
 
   return (
-    <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax code") : t("New tax code")}>
+    <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax code") : t("New tax code")} fields={fields}>
       <div className="space-y-4">
         <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
-          <Field>
+          <Field name="name">
             <FieldLabel htmlFor={`${uid}-tax-code-name`}>
               {t("Name")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
               id={`${uid}-tax-code-name`}
               value={form.name}
-              onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
+              onChange={(e) => {
+                setForm((form) => ({ ...form, name: e.target.value }));
+                if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+              }}
               required
               maxLength={200}
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? `${uid}-tax-code-name-error` : undefined}
             />
+            {errors.name ? <FieldError id={`${uid}-tax-code-name-error`}>{errors.name}</FieldError> : null}
           </Field>
-          <Field>
+          <Field name="rate">
             <FieldLabel htmlFor={`${uid}-tax-code-rate`}>
               {t("Rate (%)")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
@@ -272,9 +288,15 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
               max="100"
               step="0.0001"
               value={form.rate}
-              onChange={(e) => setForm((form) => ({ ...form, rate: e.target.value }))}
+              onChange={(e) => {
+                setForm((form) => ({ ...form, rate: e.target.value }));
+                if (errors.rate) setErrors((current) => ({ ...current, rate: undefined }));
+              }}
               required
+              aria-invalid={errors.rate ? true : undefined}
+              aria-describedby={errors.rate ? `${uid}-tax-code-rate-error` : undefined}
             />
+            {errors.rate ? <FieldError id={`${uid}-tax-code-rate-error`}>{errors.rate}</FieldError> : null}
           </Field>
         </div>
         <Field>
@@ -330,12 +352,14 @@ function TaxGroupDialog({
   const { language, wording } = useTaxSettings();
   const { busy, run } = useSaving();
   const record = editing?.record ?? null;
+  const fields = useFieldRegistry();
   const [form, setForm] = useState({ name: "", codes: [] as string[], isDefault: false });
+  const [nameError, setNameError] = useState<string>();
 
-  useEffect(() => {
-    if (!editing) return;
+  useFormFill(editing !== null, [editing], () => {
+    setNameError(undefined);
     setForm({ name: wording(record?.label), codes: record?.codes ?? [], isDefault: wasDefault });
-  }, [editing]); // re-fill only when the dialog opens on a record
+  });
 
   // Codes apply in the order they were picked, which matters for one applied on top of earlier taxes.
   const toggle = (id: string, checked: boolean) =>
@@ -346,7 +370,11 @@ function TaxGroupDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) {
+      setNameError(t("Name is required"));
+      fields.focus("name");
+      return;
+    }
     const saved = await run(() =>
       saveTaxGroup(
         { id: record?.id ?? createClientPublicId("TXG"), label: withWording(record?.label, language, form.name), codes: form.codes },
@@ -357,19 +385,25 @@ function TaxGroupDialog({
   };
 
   return (
-    <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax group") : t("New tax group")}>
+    <FormDialogShell open={editing !== null} onClose={onClose} title={record ? t("Edit tax group") : t("New tax group")} fields={fields}>
       <div className="space-y-4">
-        <Field>
+        <Field name="name">
           <FieldLabel htmlFor={`${uid}-tax-group-name`}>
             {t("Name")} <span className="kleaf-dialog-required">*</span>
           </FieldLabel>
           <Input
             id={`${uid}-tax-group-name`}
             value={form.name}
-            onChange={(e) => setForm((form) => ({ ...form, name: e.target.value }))}
+            onChange={(e) => {
+              setForm((form) => ({ ...form, name: e.target.value }));
+              setNameError(undefined);
+            }}
             required
             maxLength={200}
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? `${uid}-tax-group-name-error` : undefined}
           />
+          {nameError ? <FieldError id={`${uid}-tax-group-name-error`}>{nameError}</FieldError> : null}
         </Field>
         <Field>
           <FieldLabel>{t("Tax codes")}</FieldLabel>

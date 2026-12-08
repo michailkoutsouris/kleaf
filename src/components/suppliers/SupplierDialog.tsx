@@ -524,9 +524,9 @@ const SupplierDialog = ({
                     <LineItemRow key={index}>
                       <div className="grid items-start gap-3 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                         <Field>
-                          <FieldLabel htmlFor={`contact-name-${index}`}>{t("Name")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-name-${index}`}>{t("Name")}</FieldLabel>
                           <Input
-                            id={`contact-name-${index}`}
+                            id={`${uid}-contact-name-${index}`}
                             value={contact.name}
                             onChange={(e) => handleContactChange(index, "name", e.target.value)}
                             placeholder={t("Contact name")}
@@ -534,9 +534,9 @@ const SupplierDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`contact-role-${index}`}>{t("Role")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-role-${index}`}>{t("Role")}</FieldLabel>
                           <Input
-                            id={`contact-role-${index}`}
+                            id={`${uid}-contact-role-${index}`}
                             value={contact.role || ""}
                             onChange={(e) => handleContactChange(index, "role", e.target.value)}
                             placeholder={t("e.g., Sales Manager")}
@@ -557,9 +557,9 @@ const SupplierDialog = ({
                       </div>
                       <div className="grid gap-3 grid-cols-3">
                         <Field>
-                          <FieldLabel htmlFor={`contact-email-${index}`}>{t("Email")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-email-${index}`}>{t("Email")}</FieldLabel>
                           <Input
-                            id={`contact-email-${index}`}
+                            id={`${uid}-contact-email-${index}`}
                             type="email"
                             value={contact.email || ""}
                             onChange={(e) => handleContactChange(index, "email", e.target.value)}
@@ -567,9 +567,9 @@ const SupplierDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`contact-phone-${index}`}>{t("Phone")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-phone-${index}`}>{t("Phone")}</FieldLabel>
                           <PhoneInput
-                            id={`contact-phone-${index}`}
+                            id={`${uid}-contact-phone-${index}`}
                             value={contact.phone || ""}
                             onChange={(phone) => handleContactChange(index, "phone", phone)}
                             defaultCountry={resolveDefaultPhoneCountryAlpha2({
@@ -579,9 +579,9 @@ const SupplierDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`contact-mobile-${index}`}>{t("Mobile")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-contact-mobile-${index}`}>{t("Mobile")}</FieldLabel>
                           <PhoneInput
-                            id={`contact-mobile-${index}`}
+                            id={`${uid}-contact-mobile-${index}`}
                             value={contact.mobile || ""}
                             onChange={(mobile) => handleContactChange(index, "mobile", mobile)}
                             defaultCountry={resolveDefaultPhoneCountryAlpha2({
@@ -591,9 +591,9 @@ const SupplierDialog = ({
                           />
                         </Field>
                       </div>
-                      <FieldToggle htmlFor={`primary-${index}`} label={t("Primary Contact")}>
+                      <FieldToggle htmlFor={`${uid}-primary-${index}`} label={t("Primary Contact")}>
                         <Switch
-                          id={`primary-${index}`}
+                          id={`${uid}-primary-${index}`}
                           checked={contact.isPrimary || false}
                           onCheckedChange={(checked) => handleContactChange(index, "isPrimary", checked)}
                         />

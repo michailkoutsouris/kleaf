@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { DialogSize } from "@/components/ui/dialog";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { ConfirmationShell, FormDialogFooter } from "@/components/ui/form-dialog-shell";
 import { XIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 
@@ -21,6 +21,8 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   /** Left out when the action cannot run (the record is still referenced): only Cancel shows. */
   onConfirm?: () => void;
+  /** The hold button shows but cannot be pressed yet (a box to tick first). */
+  confirmDisabled?: boolean;
   loading?: boolean;
   loadingLabel?: string;
   /** Cancel is off while the action runs; a dialog still checking something first can keep it on. */
@@ -47,6 +49,7 @@ export function ConfirmDialog({
   confirmIcon,
   destructive = false,
   onConfirm,
+  confirmDisabled = false,
   loading = false,
   loadingLabel,
   cancelDisabled = loading,
@@ -56,13 +59,12 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const confirm = React.useRef<HTMLButtonElement>(null);
   return (
-    <FormDialogShell
+    <ConfirmationShell
       open={open}
       onClose={onClose}
       title={title}
       description={description}
       size={size}
-      confirmation
       initialFocus={onConfirm ? confirm : undefined}
     >
       {children}
@@ -81,11 +83,12 @@ export function ConfirmDialog({
             loading={loading}
             loadingLabel={loadingLabel}
             onClick={onConfirm}
+            disabled={confirmDisabled}
           >
             {confirmIcon}
           </Button>
         ) : null}
       </FormDialogFooter>
-    </FormDialogShell>
+    </ConfirmationShell>
   );
 }

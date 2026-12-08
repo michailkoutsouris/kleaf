@@ -91,13 +91,14 @@ describe("Business file security settings", () => {
     await user.click(within(dialog).getByRole("button", { name: "Issue new recovery key" }));
 
     expect(api.reissueRecoveryKey).toHaveBeenCalledWith("the passphrase");
-    expect(within(dialog).getByLabelText("Recovery key")).toHaveTextContent(NEW_KEY);
-    expect(within(dialog).getByText(/keep it somewhere safe/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Print recovery key" })).toBeInTheDocument();
-    const confirm = within(dialog).getByRole("button", { name: "Hold to confirm" });
+    const shown = await screen.findByRole("alertdialog", { name: "Your new recovery key" });
+    expect(within(shown).getByLabelText("Recovery key")).toHaveTextContent(NEW_KEY);
+    expect(within(shown).getByText(/keep it somewhere safe/)).toBeInTheDocument();
+    expect(within(shown).getByRole("button", { name: "Print recovery key" })).toBeInTheDocument();
+    const confirm = within(shown).getByRole("button", { name: "Hold to confirm" });
     expect(confirm).toBeDisabled();
 
-    await user.click(within(dialog).getByLabelText("I have stored my recovery key somewhere safe"));
+    await user.click(within(shown).getByLabelText("I have stored my recovery key somewhere safe"));
     await holdToConfirm(confirm);
 
     expect(api.confirmRecoveryKey).toHaveBeenCalledWith(NEW_KEY);

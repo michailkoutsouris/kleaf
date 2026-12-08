@@ -152,7 +152,6 @@ const InvoiceDraftDialog = ({
       description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
       size={createdInvoice ? "4xl" : "3xl"}
       bodyClassName={createdInvoice ? "gap-4" : undefined}
-      confirmation={!createdInvoice}
       scrollBody={!createdInvoice}
     >
       {createdInvoice ? (

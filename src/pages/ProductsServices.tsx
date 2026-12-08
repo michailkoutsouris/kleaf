@@ -919,9 +919,6 @@ const ProductsServices = () => {
         entityType="product_service"
         entityId={deleteDialog.item?.id ?? undefined}
         title={t("Delete catalog item")}
-        description={t(
-          "This permanently removes the entry from your store catalog. This action cannot be undone.",
-        )}
         itemName={deleteDialog.item?.customName}
         onConfirm={confirmDeleteCatalogItem}
         onCancel={closeDeleteDialog}

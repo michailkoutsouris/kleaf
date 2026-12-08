@@ -579,7 +579,7 @@ const PurchaseOrderDialog = ({
               <LineItemList>
                 {items.map((item, index) => {
                   const lineId = item.tempId!;
-                  const moreId = `po-line-more-${lineId}`;
+                  const moreId = `${uid}-po-line-more-${lineId}`;
                   const showMore = openLines.has(lineId);
                   return (
                     <LineItemRow key={lineId}>
@@ -590,9 +590,9 @@ const PurchaseOrderDialog = ({
                           </p>
                         </div>
                         <Field>
-                          <FieldLabel htmlFor={`po-line-qty-${lineId}`}>{t("Qty")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-po-line-qty-${lineId}`}>{t("Qty")}</FieldLabel>
                           <Input
-                            id={`po-line-qty-${lineId}`}
+                            id={`${uid}-po-line-qty-${lineId}`}
                             type="number"
                             min="1"
                             max="99999999.99"
@@ -603,9 +603,9 @@ const PurchaseOrderDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`po-line-price-${lineId}`}>{t("Unit cost")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-po-line-price-${lineId}`}>{t("Unit cost")}</FieldLabel>
                           <MoneyInput
-                            id={`po-line-price-${lineId}`}
+                            id={`${uid}-po-line-price-${lineId}`}
                             currencyCode={currency}
                             min="0"
                             max="99999999.99"
@@ -616,9 +616,9 @@ const PurchaseOrderDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`po-line-discount-${lineId}`}>{t("Discount %")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-po-line-discount-${lineId}`}>{t("Discount %")}</FieldLabel>
                           <Input
-                            id={`po-line-discount-${lineId}`}
+                            id={`${uid}-po-line-discount-${lineId}`}
                             type="number"
                             min="0"
                             max="100"
@@ -672,9 +672,9 @@ const PurchaseOrderDialog = ({
                       <CollapsibleRegion open={showMore}>
                         <div id={moreId} className="grid gap-3 grid-cols-2">
                           <Field>
-                            <FieldLabel htmlFor={`po-line-tax-group-${lineId}`}>{t("Tax group")}</FieldLabel>
+                            <FieldLabel htmlFor={`${uid}-po-line-tax-group-${lineId}`}>{t("Tax group")}</FieldLabel>
                             <TaxGroupSelect
-                              id={`po-line-tax-group-${lineId}`}
+                              id={`${uid}-po-line-tax-group-${lineId}`}
                               value={item.taxGroupId ?? ""}
                               onChange={(taxGroupId) => handleItemChange(lineId, "taxGroupId", taxGroupId)}
                               inheritLabel={`${t("Automatic")}: ${groupLabel(itemTaxGroup(item.itemId) ?? taxSettings.defaultTaxGroup ?? null)}`}
@@ -780,7 +780,7 @@ const PurchaseOrderDialog = ({
           {isReadOnly ? t("Close") : t("Cancel")}
         </Button>
         {!isReadOnly && (
-          <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
+          <Button type="submit" onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
             {isEditing ? <FloppyDiskIcon /> : <PlusIcon />}
             {isEditing ? t("Update Purchase Order") : t("Add Purchase Order")}
           </Button>

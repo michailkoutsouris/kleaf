@@ -617,7 +617,7 @@ const PurchaseOrdersTable = ({
         title={deletingDraft ? t("Delete Purchase Order?") : t("Cancel Purchase Order?")}
         description={
           deletingDraft
-            ? t("This will permanently delete the draft order. This action cannot be undone.")
+            ? undefined
             : t("This will cancel the purchase order. The order will be marked as cancelled but not deleted.")
         }
         itemName={deletingOrder?.id}

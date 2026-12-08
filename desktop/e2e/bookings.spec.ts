@@ -96,8 +96,8 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect(await rpc(page, "bookings.listBookings")).toEqual([expect.objectContaining({ id: booking.id, touristTax: 10 })]);
   await goTo(page, "/operations/accommodation");

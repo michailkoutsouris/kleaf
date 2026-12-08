@@ -397,9 +397,6 @@ const SuppliersTable = ({
         entityType="inventory_supplier"
         entityId={deleteDialog.supplierId ?? undefined}
         title={t("Delete Supplier")}
-        description={t(
-          "This supplier will be permanently deleted. This action cannot be undone.",
-        )}
         itemName={deleteDialog.supplierName || ""}
         onConfirm={confirmDelete}
         onCancel={() =>

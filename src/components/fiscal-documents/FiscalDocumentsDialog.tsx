@@ -131,6 +131,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
     <FormDialogShell fields={registry}
       open={open}
       onClose={onClose}
+      onBack={editing ? stopEdit : undefined}
       title={t("Recorded fiscal documents")}
       description={
         <>

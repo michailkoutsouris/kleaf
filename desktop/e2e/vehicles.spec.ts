@@ -141,8 +141,8 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect((await rpc(page, "checkInLog.listEntries")).map((entry: { vehiclePlate: string }) => entry.vehiclePlate)).toEqual(["WLK-0001", "ABX-1234"]);
   expect(failures).toEqual([]);

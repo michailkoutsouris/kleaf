@@ -229,7 +229,7 @@ describe("/operations/crm", () => {
     expect(within(deleteDialog).getByText("Delete lead")).toBeInTheDocument();
     expect(
       within(deleteDialog).getByText(
-        "This lead will be permanently deleted. This action cannot be undone.",
+        "You can undo this from History.",
       ),
     ).toBeInTheDocument();
     expect(within(deleteDialog).getByText("Fleet service contract")).toBeInTheDocument();

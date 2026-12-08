@@ -399,7 +399,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                 const missing = checked && required === true && mapping[field] == null;
                 return (
                   <Field key={field} name={`import-${field}`}>
-                    <FieldLabel htmlFor={`import-${field}`}>
+                    <FieldLabel htmlFor={`${uid}-import-${field}`}>
                       {t(label)} {required ? <span className="kleaf-dialog-required">*</span> : null}
                     </FieldLabel>
                     <Select
@@ -409,10 +409,10 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                       }
                     >
                       <SelectTrigger
-                        id={`import-${field}`}
+                        id={`${uid}-import-${field}`}
                         aria-required={required ? "true" : undefined}
                         aria-invalid={missing ? true : undefined}
-                        aria-describedby={missing ? `import-${field}-error` : undefined}
+                        aria-describedby={missing ? `${uid}-import-${field}-error` : undefined}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -425,7 +425,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
                         ))}
                       </SelectContent>
                     </Select>
-                    {missing ? <FieldError id={`import-${field}-error`}>{t("Choose a column.")}</FieldError> : null}
+                    {missing ? <FieldError id={`${uid}-import-${field}-error`}>{t("Choose a column.")}</FieldError> : null}
                   </Field>
                 );
               })}
@@ -531,17 +531,17 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
           {t("Cancel")}
         </Button>
         {step === 1 ? (
-          <Button onClick={leaveFileStep}>
+          <Button type="submit" onClick={leaveFileStep}>
             <ArrowRightIcon />
             {t("Continue")}
           </Button>
         ) : step === 2 ? (
-          <Button onClick={() => void showPreview()} loading={busy}>
+          <Button type="submit" onClick={() => void showPreview()} loading={busy}>
             <EyeIcon />
             {t("Preview")}
           </Button>
         ) : (
-          <Button onClick={() => void runImport()} loading={busy} disabled={!preview || preview.errors.length > 0 || preview.records.length === 0}>
+          <Button type="submit" onClick={() => void runImport()} loading={busy} disabled={!preview || preview.errors.length > 0 || preview.records.length === 0}>
             <UploadIcon />
             {t("Import")}
           </Button>

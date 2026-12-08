@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { choose, createBusinessFile, goTo, launch, mutate, pickDate, rowAction, workspace } from "./app";
+import { holdToConfirm, choose, createBusinessFile, goTo, launch, mutate, pickDate, rowAction, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -166,7 +166,7 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  await page.getByRole("dialog", { name: "Reverse action?" }).getByRole("button", { name: "Reverse" }).click();
+  await holdToConfirm(page.getByRole("alertdialog", { name: "Reverse action?" }).getByRole("button", { name: "Hold to reverse" }));
   await expect.poll(serialStatus).toEqual({ "SN-1": "in_stock", "SN-2": "in_stock", "SN-3": "in_stock" });
   expect(await lotsLeft()).toEqual({ "L-A": 5, "L-B": 5 });
   expect(await rpc("customerSales.listCustomerSales", {})).toEqual([]);

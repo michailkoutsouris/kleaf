@@ -1093,9 +1093,9 @@ const InventoryItemDialog = ({
                       placeholder={t("Select supplier")}
                     />
                     <Field>
-                      <FieldLabel htmlFor={`supplier-sku-${index}`}>{t("Supplier SKU")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-supplier-sku-${index}`}>{t("Supplier SKU")}</FieldLabel>
                       <Input
-                        id={`supplier-sku-${index}`}
+                        id={`${uid}-supplier-sku-${index}`}
                         value={supplier.supplierSku || ""}
                         onChange={(e) => handleSupplierChange(index, "supplierSku", e.target.value)}
                         placeholder={t("Supplier's product code")}
@@ -1106,9 +1106,9 @@ const InventoryItemDialog = ({
 
                   <div className="grid gap-3 grid-cols-3">
                     <Field>
-                      <FieldLabel htmlFor={`supplier-cost-${index}`}>{t("Cost Price")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-supplier-cost-${index}`}>{t("Cost Price")}</FieldLabel>
                       <MoneyInput
-                        id={`supplier-cost-${index}`}
+                        id={`${uid}-supplier-cost-${index}`}
                         currencyCode={organizationCurrency}
                         min="0"
                         max="99999999.99"
@@ -1125,9 +1125,9 @@ const InventoryItemDialog = ({
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`supplier-lead-${index}`}>{t("Lead Time (days)")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-supplier-lead-${index}`}>{t("Lead Time (days)")}</FieldLabel>
                       <Input
-                        id={`supplier-lead-${index}`}
+                        id={`${uid}-supplier-lead-${index}`}
                         type="number"
                         min="0"
                         max="3650"
@@ -1143,9 +1143,9 @@ const InventoryItemDialog = ({
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`supplier-moq-${index}`}>{t("Min Order Qty")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-supplier-moq-${index}`}>{t("Min Order Qty")}</FieldLabel>
                       <Input
-                        id={`supplier-moq-${index}`}
+                        id={`${uid}-supplier-moq-${index}`}
                         type="number"
                         min="1"
                         max="999999"
@@ -1162,9 +1162,9 @@ const InventoryItemDialog = ({
                     </Field>
                   </div>
 
-                  <FieldToggle htmlFor={`preferred-${index}`} label={t("Preferred Supplier")}>
+                  <FieldToggle htmlFor={`${uid}-preferred-${index}`} label={t("Preferred Supplier")}>
                     <Switch
-                      id={`preferred-${index}`}
+                      id={`${uid}-preferred-${index}`}
                       checked={supplier.isPreferred || false}
                       onCheckedChange={(checked) => handleSupplierChange(index, "isPreferred", checked)}
                     />

@@ -13,11 +13,8 @@ import {
   type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
 import { DataTableZeroState } from "@/components/ui/data-table-state";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
-import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { PageSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
@@ -551,7 +548,7 @@ const HistoryService = () => {
         )}
       </div>
 
-      <FormDialogShell
+      <ConfirmDialog
         open={target != null}
         onClose={() => setTarget(null)}
         title={t("Reverse action?")}
@@ -561,7 +558,13 @@ const HistoryService = () => {
             : undefined
         }
         size="md"
-        allowDismiss
+        confirmLabel={t("Hold to reverse")}
+        confirmIcon={<ArrowCounterClockwiseIcon />}
+        onConfirm={blocked ? undefined : () => void confirmReverse()}
+        loading={analyzing || reversing}
+        loadingLabel={analyzing ? t("Loading…") : undefined}
+        cancelDisabled={reversing}
+        cancelLabel={blocked ? t("Close") : t("Cancel")}
       >
         {analyzing ? (
           // The dependency check is running: the consequence's place, not a "checking" line.
@@ -589,20 +592,7 @@ const HistoryService = () => {
             {target ? reverseExplanation(target.action, target.entityType) : ""}
           </p>
         )}
-
-        <FormDialogFooter>
-          <Button variant="outline" onClick={() => setTarget(null)} disabled={reversing}>
-            <XIcon />
-            {blocked ? t("Close") : t("Cancel")}
-          </Button>
-          {!blocked ? (
-            <Button onClick={() => void confirmReverse()} disabled={analyzing} loading={reversing}>
-              <ArrowCounterClockwiseIcon />
-              {t("Reverse")}
-            </Button>
-          ) : null}
-        </FormDialogFooter>
-      </FormDialogShell>
+      </ConfirmDialog>
     </ServicePageShell>
   );
 };

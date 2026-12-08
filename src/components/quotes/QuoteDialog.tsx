@@ -367,15 +367,15 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
             <LineItemList>
               {rows.map((row, index) => {
                 const cat = row.catalogItemId ? catalogById.get(row.catalogItemId) : undefined;
-                const moreId = `quote-line-more-${index}`;
+                const moreId = `${uid}-quote-line-more-${index}`;
                 // Only the first line reports: a quote needs one complete line, and that is where it starts.
                 const wrong = (field: keyof typeof errors) => (index === 0 ? errors[field] : undefined);
                 const invalid = (field: keyof typeof errors) => ({
                   "aria-invalid": wrong(field) ? (true as const) : undefined,
-                  "aria-describedby": wrong(field) ? `quote-error-${field}` : undefined,
+                  "aria-describedby": wrong(field) ? `${uid}-quote-error-${field}` : undefined,
                 });
                 const reason = (field: keyof typeof errors) =>
-                  wrong(field) ? <FieldError id={`quote-error-${field}`}>{wrong(field)}</FieldError> : null;
+                  wrong(field) ? <FieldError id={`${uid}-quote-error-${field}`}>{wrong(field)}</FieldError> : null;
                 const clear = (field: keyof typeof errors) => {
                   if (wrong(field)) setErrors((current) => ({ ...current, [field]: undefined }));
                 };
@@ -401,11 +401,11 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         />
                       </Field>
                       <Field name={index === 0 ? "quantity" : undefined}>
-                        <FieldLabel htmlFor={`quote-line-quantity-${index}`}>
+                        <FieldLabel htmlFor={`${uid}-quote-line-quantity-${index}`}>
                           {t("Quantity")} <span className="kleaf-dialog-required">*</span>
                         </FieldLabel>
                         <Input
-                          id={`quote-line-quantity-${index}`}
+                          id={`${uid}-quote-line-quantity-${index}`}
                           type="number"
                           min="0"
                           step="any"
@@ -420,11 +420,11 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         />
                       </Field>
                       <Field name={index === 0 ? "unitPrice" : undefined}>
-                        <FieldLabel htmlFor={`quote-line-price-${index}`}>
+                        <FieldLabel htmlFor={`${uid}-quote-line-price-${index}`}>
                           {t("Unit price")} <span className="kleaf-dialog-required">*</span>
                         </FieldLabel>
                         <MoneyInput
-                          id={`quote-line-price-${index}`}
+                          id={`${uid}-quote-line-price-${index}`}
                           currencyCode={currencyCode}
                           min="0"
                           step="any"
@@ -438,9 +438,9 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         />
                       </Field>
                       <Field>
-                        <FieldLabel htmlFor={`quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
-                          id={`quote-line-discount-${index}`}
+                          id={`${uid}-quote-line-discount-${index}`}
                           currencyCode={currencyCode}
                           min="0"
                           step="any"
@@ -501,9 +501,9 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                     <CollapsibleRegion open={row.showMore}>
                       <div id={moreId} className="grid gap-3 grid-cols-2">
                         <Field>
-                          <FieldLabel htmlFor={`quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
                           <TaxGroupSelect
-                            id={`quote-line-tax-group-${index}`}
+                            id={`${uid}-quote-line-tax-group-${index}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateRow(index, { taxGroupId })}
                             inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}

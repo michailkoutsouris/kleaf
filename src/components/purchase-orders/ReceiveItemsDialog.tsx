@@ -441,7 +441,7 @@ const ReceiveItemsDialog = ({
           {allItemsFullyReceived ? t("Close") : t("Cancel")}
         </Button>
         {!allItemsFullyReceived && (
-          <Button type="button" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
+          <Button type="submit" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
             <CheckIcon />
             {t("Receive Items")}
           </Button>

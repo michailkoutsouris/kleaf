@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { PlusIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,7 @@ const isPersistedLink = (link: EditableProductSupplierLink) =>
 export default function ProductSuppliersManager({
   product,
 }: ProductSuppliersManagerProps) {
+  const uid = useId();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isLoading, setIsLoading] = useState(true);
@@ -307,9 +308,9 @@ export default function ProductSuppliersManager({
               />
 
               <Field>
-                <FieldLabel htmlFor={`supplier-sku-${link.localId}`}>{t("Supplier SKU")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-supplier-sku-${link.localId}`}>{t("Supplier SKU")}</FieldLabel>
                 <Input
-                  id={`supplier-sku-${link.localId}`}
+                  id={`${uid}-supplier-sku-${link.localId}`}
                   value={link.supplierSku || ""}
                   onChange={(event) =>
                     updateLink(link.localId, {
@@ -325,9 +326,9 @@ export default function ProductSuppliersManager({
 
             <div className="grid gap-3 grid-cols-3">
               <Field>
-                <FieldLabel htmlFor={`supplier-cost-${link.localId}`}>{t("Cost Price")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-supplier-cost-${link.localId}`}>{t("Cost Price")}</FieldLabel>
                 <MoneyInput
-                  id={`supplier-cost-${link.localId}`}
+                  id={`${uid}-supplier-cost-${link.localId}`}
                   currencyCode={organizationCurrency}
                   min="0"
                   max="99999999.99"
@@ -346,9 +347,9 @@ export default function ProductSuppliersManager({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor={`supplier-lead-${link.localId}`}>{t("Lead Time (days)")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-supplier-lead-${link.localId}`}>{t("Lead Time (days)")}</FieldLabel>
                 <Input
-                  id={`supplier-lead-${link.localId}`}
+                  id={`${uid}-supplier-lead-${link.localId}`}
                   type="number"
                   min="0"
                   max="3650"
@@ -366,9 +367,9 @@ export default function ProductSuppliersManager({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor={`supplier-moq-${link.localId}`}>{t("Min Order Qty")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-supplier-moq-${link.localId}`}>{t("Min Order Qty")}</FieldLabel>
                 <Input
-                  id={`supplier-moq-${link.localId}`}
+                  id={`${uid}-supplier-moq-${link.localId}`}
                   type="number"
                   min="1"
                   max="999999"

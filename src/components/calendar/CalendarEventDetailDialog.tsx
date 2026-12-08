@@ -167,7 +167,7 @@ export function CalendarEventDetailDialog({
             </Button>
           ) : null}
           {canModifyCustomEvent && event ? (
-            <Button type="button" onClick={() => onEdit(event)}>
+            <Button type="submit" onClick={() => onEdit(event)}>
               <PencilSimpleLineIcon />
               {t("Edit")}
             </Button>

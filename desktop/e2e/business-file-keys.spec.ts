@@ -43,12 +43,13 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   await page.getByRole("button", { name: "Issue new recovery key" }).click();
   await dialog.getByLabel("Passphrase", { exact: true }).fill(NEW_PASSPHRASE);
   await dialog.getByRole("button", { name: "Issue new recovery key" }).click();
-  const shown = dialog.getByLabel("Recovery key", { exact: true });
+  const keyDialog = page.getByRole("alertdialog", { name: "Your new recovery key" });
+  const shown = keyDialog.getByLabel("Recovery key", { exact: true });
   await expect(shown).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){13}$/);
   const newRecoveryKey = (await shown.textContent())!;
-  await expect(dialog.getByText(/keep it somewhere safe/)).toBeVisible();
-  await dialog.getByLabel("I have stored my recovery key somewhere safe").check();
-  await holdToConfirm(dialog.getByRole("button", { name: "Hold to confirm" }));
+  await expect(keyDialog.getByText(/keep it somewhere safe/)).toBeVisible();
+  await keyDialog.getByLabel("I have stored my recovery key somewhere safe").check();
+  await holdToConfirm(keyDialog.getByRole("button", { name: "Hold to confirm" }));
   await expect(page.getByText(/The next backup uses the new recovery key/)).toBeVisible();
 
   // Reveal the database key with the passphrase.

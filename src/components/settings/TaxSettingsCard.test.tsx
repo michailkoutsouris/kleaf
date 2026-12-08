@@ -93,6 +93,20 @@ describe("Tax codes and groups settings", () => {
     });
   });
 
+  it("says what is wrong with a refused tax code and focuses the first such field", async () => {
+    const user = userEvent.setup();
+    render(<TaxSettingsCard />);
+
+    await user.click(screen.getByRole("button", { name: "Add tax code" }));
+    await user.type(screen.getByLabelText(/^Rate/), "150");
+    await user.click(screen.getByRole("button", { name: "Add tax code" }));
+
+    expect(saveTaxCodeMock).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Name/)).toHaveAccessibleDescription("Name is required");
+    expect(screen.getByLabelText(/^Name/)).toHaveFocus();
+    expect(screen.getByLabelText(/^Rate/)).toHaveAccessibleDescription("Rate must be between 0 and 100");
+  });
+
   it("renames a tax code and changes its rate, keeping its id", async () => {
     const user = userEvent.setup();
     render(<TaxSettingsCard />);

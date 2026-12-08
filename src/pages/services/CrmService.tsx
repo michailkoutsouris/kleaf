@@ -1162,9 +1162,6 @@ export default function CrmService() {
       <DeleteConfirmDialog
         open={pendingDelete !== null}
         title={t("Delete lead")}
-        description={t(
-          "This lead will be permanently deleted. This action cannot be undone.",
-        )}
         itemName={pendingDelete?.title}
         onConfirm={() => {
           if (pendingDelete) void onDelete(pendingDelete);

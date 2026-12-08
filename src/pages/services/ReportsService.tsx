@@ -519,9 +519,6 @@ const SalesService = () => {
         }
         onConfirm={handleDeleteConfirm}
         title={t("Delete Sale")}
-        description={t(
-          "This action cannot be undone. The sale record will be permanently deleted.",
-        )}
         itemName={
           deleteDialog.sale ? (
             <div className="space-y-1">

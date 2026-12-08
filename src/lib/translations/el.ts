@@ -36,6 +36,7 @@ export const el: Record<string, string> = {
   "Hold to create invoice": "Πατήστε παρατεταμένα για δημιουργία τιμολογίου",
   "Hold to reapply changes": "Πατήστε παρατεταμένα για εκ νέου εφαρμογή αλλαγών",
   "Hold to issue credit note": "Πατήστε παρατεταμένα για έκδοση πιστωτικού",
+  "Hold to reverse": "Πατήστε παρατεταμένα για αναίρεση",
   "Press and hold to confirm": "Πατήστε παρατεταμένα για επιβεβαίωση",
   "Open your business file": "Ανοίξτε το αρχείο της επιχείρησής σας",
   "Open another business file": "Άνοιγμα άλλου αρχείου επιχείρησης",
@@ -454,8 +455,6 @@ export const el: Record<string, string> = {
   "Total Card Sales": "Σύνολο Πωλήσεων Κάρτας/Τραπεζικής Μεταφοράς",
   "Total Cash Mismatch": "Σύνολο Απόκλισης Μετρητών",
   "Delete register closure?": "Διαγραφή κλεισίματος ταμείου;",
-  "This action cannot be undone. The register closure record will be permanently deleted.":
-    "Αυτή η ενέργεια δεν μπορεί να αναιρεθεί. Η εγγραφή κλεισίματος ταμείου θα διαγραφεί οριστικά.",
   "Optional notes about this closure":
     "Προαιρετικές σημειώσεις για αυτό το κλείσιμο",
   "Enter total to auto-fill the other":
@@ -552,16 +551,8 @@ export const el: Record<string, string> = {
   "Delete Supplier": "Διαγραφή Προμηθευτή",
   "Delete Sale": "Διαγραφή Καταχώρησης",
   "This action cannot be undone.": "Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
-  "This supplier will be permanently deleted. This action cannot be undone.":
-    "Ο προμηθευτής θα διαγραφεί οριστικά. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
-  "This item will be permanently deleted along with its stock history. This action cannot be undone.":
-    "Το είδος θα διαγραφεί οριστικά μαζί με το ιστορικό αποθεμάτων. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
   "This category will be permanently deleted. Items in this category won't be affected.":
     "Η κατηγορία θα διαγραφεί οριστικά. Τα είδη σε αυτήν την κατηγορία δεν θα επηρεαστούν.",
-  "This customer and their history will be permanently deleted. This action cannot be undone.":
-    "Ο πελάτης και το ιστορικό του θα διαγραφούν οριστικά. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
-  "This action cannot be undone. The sale record will be permanently deleted.":
-    "Αυτή η ενέργεια δεν μπορεί να αναιρεθεί. Η καταχώρηση θα διαγραφεί μόνιμα.",
 
   // Data Backup & Restore
   Export: "Εξαγωγή",
@@ -1136,8 +1127,6 @@ export const el: Record<string, string> = {
   "The entry has been removed from your catalog.":
     "Η καταχώρηση αφαιρέθηκε από τον κατάλογό σας.",
   "Delete catalog item": "Διαγραφή στοιχείου καταλόγου",
-  "This permanently removes the entry from your store catalog. This action cannot be undone.":
-    "Αυτή η ενέργεια αφαιρεί οριστικά την εγγραφή από τον κατάλογο καταστήματος. Δεν μπορεί να αναιρεθεί.",
   "Delete item": "Διαγραφή στοιχείου",
 
   // Catalog Item Dialog
@@ -1666,8 +1655,6 @@ export const el: Record<string, string> = {
     "Αυτή η εγγραφή τροποποιήθηκε από άλλη συνεδρία. Κλείστε και ανοίξτε ξανά για να δείτε τα πιο πρόσφατα δεδομένα.",
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
     "Αυτό θα ακυρώσει την παραγγελία αγοράς. Η παραγγελία θα σημειωθεί ως ακυρωμένη αλλά δεν θα διαγραφεί.",
-  "This will permanently delete the draft order. This action cannot be undone.":
-    "Αυτό θα διαγράψει οριστικά την πρόχειρη παραγγελία. Αυτή η ενέργεια δεν αναιρείται.",
   "Total Suppliers": "Σύνολο Προμηθευτών",
   "Unable to load this page right now.":
     "Δεν είναι δυνατή η φόρτωση αυτής της σελίδας αυτή τη στιγμή.",
@@ -2005,8 +1992,6 @@ export const el: Record<string, string> = {
   "Couldn't delete the lead": "Δεν ήταν δυνατή η διαγραφή της ευκαιρίας",
   "Couldn't log the activity": "Δεν ήταν δυνατή η καταγραφή της ενέργειας",
   "Delete lead": "Διαγραφή ευκαιρίας",
-  "This lead will be permanently deleted. This action cannot be undone.":
-    "Αυτή η ευκαιρία θα διαγραφεί οριστικά. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
   "This lead was deleted by another session. Close the editor and use the latest pipeline.":
     "Αυτή η ευκαιρία διαγράφηκε από άλλη συνεδρία. Κλείστε την επεξεργασία και χρησιμοποιήστε την ενημερωμένη διοχέτευση.",
   "This lead was changed by another session. Reload the CRM page and try again.":
@@ -3203,6 +3188,7 @@ export const el: Record<string, string> = {
   "Edit tax code": "Επεξεργασία κωδικού φόρου",
   "New tax code": "Νέος κωδικός φόρου",
   "Rate (%)": "Συντελεστής (%)",
+  "Rate must be between 0 and 100": "Ο συντελεστής πρέπει να είναι από 0 έως 100",
   "Kind": "Είδος",
   "Note printed on documents": "Σημείωση που τυπώνεται στα παραστατικά",
   "The legal wording for an exempt or reverse-charge line": "Η νομική διατύπωση για γραμμή με απαλλαγή ή αντίστροφη επιβάρυνση",

@@ -60,6 +60,11 @@ const SidecarLayoutContext = React.createContext<SidecarLayout | null>(null);
  *  {@link DialogSidecarHost} pane, otherwise `null`. */
 export const useInSidecarLayout = () => React.useContext(SidecarLayoutContext);
 
+/** Inside a pane's content: a dialog rendered there (a confirm, a scanner) opens as its own modal, not as another pane. */
+export const SidecarLayoutReset = ({ children }: { children: React.ReactNode }) => (
+  <SidecarLayoutContext.Provider value={null}>{children}</SidecarLayoutContext.Provider>
+);
+
 interface DialogSidecarHostProps {
   open: boolean;
   onClose: () => void;

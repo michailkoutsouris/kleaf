@@ -390,9 +390,6 @@ const CustomersTable = ({
       <DeleteConfirmDialog
         open={deleteDialog.open}
         title={t("Delete Customer")}
-        description={t(
-          "This customer and their history will be permanently deleted. This action cannot be undone.",
-        )}
         onCancel={() =>
           setDeleteDialog({ open: false, customerId: null, customerName: null })
         }
