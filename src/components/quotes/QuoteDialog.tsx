@@ -531,10 +531,9 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                           </Button>
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="danger"
                             size="icon-sm"
                             onClick={() => handleRemoveItem(index)}
-                            className="kleaf-dialog-danger-action"
                             aria-label={t("Remove line")}
                           >
                             <TrashIcon />

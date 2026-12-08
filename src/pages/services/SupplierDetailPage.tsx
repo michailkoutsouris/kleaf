@@ -251,7 +251,7 @@ const SupplierDetailPage = () => {
     supplier ? (
       <>
         <Button onClick={handleEdit}>
-          <PencilIcon className="h-4 w-4" />
+          <PencilIcon />
           {t("Edit supplier")}
         </Button>
       </>
@@ -268,7 +268,7 @@ const SupplierDetailPage = () => {
         fatalErrorDescription={t("This supplier record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/suppliers-orders")}>
-            <ArrowLeftIcon className="h-4 w-4" />
+            <ArrowLeftIcon />
             {t("Back to suppliers")}
           </Button>
         }
@@ -368,7 +368,7 @@ const SupplierDetailPage = () => {
         fatalErrorDescription={t("This supplier record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/suppliers-orders")}>
-            <ArrowLeftIcon className="h-4 w-4" />
+            <ArrowLeftIcon />
             {t("Back to suppliers")}
           </Button>
         }

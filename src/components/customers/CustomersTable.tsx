@@ -334,20 +334,20 @@ const CustomersTable = ({
               onClick={() => setHistoryCustomer(customer)}
               aria-label={t("Purchase History")}
             >
-              <ShoppingCartIcon className="h-4 w-4" />
+              <ShoppingCartIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               onClick={() => onEdit(customer)}
               aria-label={t("Edit customer")}
             >
-              <PencilIcon className="h-4 w-4" />
+              <PencilIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               tone="danger"
               onClick={() => handleDelete(customer)}
               aria-label={t("Delete customer")}
             >
-              <TrashIcon className="h-4 w-4" />
+              <TrashIcon />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );
@@ -442,7 +442,7 @@ const CustomersTable = ({
               variant="outline"
               onClick={() => setHistoryCustomer(null)}
             >
-              <XIcon className="h-4 w-4" />
+              <XIcon />
               {t("Close")}
             </Button>
           </FormDialogFooter>

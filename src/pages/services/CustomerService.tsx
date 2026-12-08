@@ -122,11 +122,11 @@ const CustomerService = () => {
   useSetPageActions(
     <div className="flex items-center gap-2">
       <Button variant="ghost" onClick={() => setPriceListsOpen(true)}>
-        <TagIcon className="h-4 w-4" />
+        <TagIcon />
         {t("Price lists")}
       </Button>
       <Button variant="ghost" onClick={() => setImportOpen(true)}>
-        <UploadIcon className="h-4 w-4" />
+        <UploadIcon />
         {t("Import")}
       </Button>
       <Button onClick={handleAddCustomer}>
@@ -191,11 +191,11 @@ const CustomerService = () => {
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" onClick={() => setImportOpen(true)}>
-                  <UploadIcon className="h-4 w-4" />
+                  <UploadIcon />
                   {t("Import")}
                 </Button>
                 <Button onClick={handleAddCustomer}>
-                  <PlusIcon className="h-4 w-4" />
+                  <PlusIcon />
                   {t("Add Customer")}
                 </Button>
               </div>

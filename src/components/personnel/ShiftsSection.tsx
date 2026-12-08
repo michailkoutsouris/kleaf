@@ -233,7 +233,7 @@ export function ShiftsSection({
                       }}
                       aria-label={t("Edit shift")}
                     >
-                      <PencilIcon className="h-4 w-4" />
+                      <PencilIcon />
                     </DataTableIconActionButton>
                     <DataTableIconActionButton
                       type="button"
@@ -241,7 +241,7 @@ export function ShiftsSection({
                       onClick={() => setDeleting(shift)}
                       aria-label={t("Delete shift")}
                     >
-                      <TrashIcon className="h-4 w-4" />
+                      <TrashIcon />
                     </DataTableIconActionButton>
                   </DataTableRowActions>
                 </li>

@@ -107,7 +107,7 @@ export function LocationSelect({
             onClick={() => setCreateOpen(true)}
             disabled={disabled}
           >
-            <PlusIcon className="h-4 w-4" />
+            <PlusIcon />
           </Button>
         ) : null}
       </div>

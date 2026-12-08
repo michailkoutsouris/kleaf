@@ -332,7 +332,7 @@ const SuppliersAndOrdersService = () => {
       {activeTab === "suppliers" ? (
         <>
           <Button variant="ghost" onClick={() => setImportOpen(true)}>
-            <UploadIcon className="h-4 w-4" />
+            <UploadIcon />
             {t("Import")}
           </Button>
           <Button onClick={handleAddSupplier}>
@@ -427,11 +427,11 @@ const SuppliersAndOrdersService = () => {
                 action={
                   <>
                     <Button variant="outline" onClick={() => setImportOpen(true)}>
-                      <UploadIcon className="h-4 w-4" />
+                      <UploadIcon />
                       {t("Import")}
                     </Button>
                     <Button onClick={handleAddSupplier}>
-                      <PlusIcon className="h-4 w-4" />
+                      <PlusIcon />
                       {t("Add Supplier")}
                     </Button>
                   </>
@@ -456,7 +456,7 @@ const SuppliersAndOrdersService = () => {
                 description={t("Create a purchase order once suppliers and items are ready.")}
                 action={
                   <Button onClick={handleAddOrder}>
-                    <PlusIcon className="h-4 w-4" />
+                    <PlusIcon />
                     {t("New Order")}
                   </Button>
                 }
@@ -487,7 +487,7 @@ const SuppliersAndOrdersService = () => {
                 description={t("Record a bill when it arrives and mark it paid when you pay it.")}
                 action={
                   <Button onClick={handleAddBill}>
-                    <PlusIcon className="h-4 w-4" />
+                    <PlusIcon />
                     {t("Add Bill")}
                   </Button>
                 }

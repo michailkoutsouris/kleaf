@@ -529,14 +529,14 @@ const PurchaseOrdersTable = ({
                 disabled={!canReceive(order)}
                 onClick={() => openReceive(order)}
               >
-                <PackageIcon className="h-4 w-4" />
+                <PackageIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 disabled={!canEdit(order)}
                 onClick={() => onEdit(order)}
               >
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <PurchaseOrderActionsMenu
                 order={order}

@@ -40,7 +40,7 @@ const SettingsCashRegisterSection = ({
       )}
       actions={
         <Button onClick={onSave} disabled={!dirty} loading={savingBaseAmount}>
-          <FloppyDiskIcon className="h-4 w-4" />
+          <FloppyDiskIcon />
           {t("Save Settings")}
         </Button>
       }

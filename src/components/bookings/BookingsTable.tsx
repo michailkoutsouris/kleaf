@@ -350,14 +350,14 @@ const BookingsTable = ({ bookings, onEdit, onUpdate, filterRequest }: BookingsTa
             onClick={() => onEdit(row.original)}
             aria-label={t("Edit Booking")}
           >
-            <PencilIcon className="h-4 w-4" />
+            <PencilIcon />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             tone="danger"
             onClick={() => handleDeleteClick(row.original.id, row.original)}
             aria-label={t("Delete Booking")}
           >
-            <TrashIcon className="h-4 w-4" />
+            <TrashIcon />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),

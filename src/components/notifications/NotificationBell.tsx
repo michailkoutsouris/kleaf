@@ -37,7 +37,7 @@ export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; o
         tooltip={t("Notifications")}
         onClick={onClick}
       >
-        <BellIcon aria-hidden="true" className="size-4 shrink-0" />
+        <BellIcon aria-hidden="true" />
         {unread > 0 ? (
           <span
             aria-hidden="true"

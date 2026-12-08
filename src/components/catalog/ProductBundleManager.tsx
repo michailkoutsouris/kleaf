@@ -241,7 +241,7 @@ export default function ProductBundleManager({
                     disabled={isSaving}
                     aria-label={t("Remove bundle item")}
                   >
-                    <TrashIcon className="h-4 w-4" />
+                    <TrashIcon />
                   </DataTableIconActionButton>
                 </TableCell>
               </TableRow>

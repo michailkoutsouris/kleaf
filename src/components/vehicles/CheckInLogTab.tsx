@@ -297,14 +297,14 @@ export function CheckInLogTab({
               disabled={entry.checkedOutAt != null}
               onClick={() => void checkOut(entry)}
             >
-              <SignOutIcon className="h-4 w-4" />
+              <SignOutIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               tone="danger"
               aria-label={t("Delete entry")}
               onClick={() => remove.ask(entry)}
             >
-              <TrashIcon className="h-4 w-4" />
+              <TrashIcon />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );
@@ -361,7 +361,7 @@ export function CheckInLogTab({
           )}
           action={
             <Button onClick={() => setDialogOpen(true)}>
-              <PlusIcon className="h-4 w-4" />
+              <PlusIcon />
               {t("Check in a vehicle")}
             </Button>
           }

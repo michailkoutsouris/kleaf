@@ -364,13 +364,13 @@ const InventoryItemsTable = ({
               onClick={() => onAdjustStock(item)}
               aria-label={t("Adjust Stock")}
             >
-              <ArrowsDownUpIcon className="h-4 w-4" />
+              <ArrowsDownUpIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               onClick={() => onEdit(item)}
               aria-label={t("Edit item")}
             >
-              <PencilIcon className="h-4 w-4" />
+              <PencilIcon />
             </DataTableIconActionButton>
             <InventoryItemActionsMenu
               item={item}

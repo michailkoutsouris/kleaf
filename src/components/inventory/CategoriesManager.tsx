@@ -149,7 +149,7 @@ const CategoriesManager = ({
                 onClick={() => setCategoryDialog({ open: true, category })}
                 aria-label={t("Edit category")}
               >
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 tone="danger"
@@ -168,7 +168,7 @@ const CategoriesManager = ({
                     : t("Delete category")
                 }
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

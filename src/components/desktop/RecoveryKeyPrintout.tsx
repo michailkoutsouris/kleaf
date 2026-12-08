@@ -30,7 +30,7 @@ export function RecoveryKeyPrintout({
         {recoveryKey}
       </p>
       <Button variant="outline" className="w-full print:hidden" onClick={() => window.print()}>
-        <PrinterIcon className="h-4 w-4" />
+        <PrinterIcon />
         {t("Print recovery key")}
       </Button>
       <div className="flex items-center gap-2 print:hidden">

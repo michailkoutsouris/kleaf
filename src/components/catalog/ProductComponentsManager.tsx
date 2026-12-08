@@ -383,7 +383,7 @@ const ProductComponentsManager = ({
                       disabled={isSaving}
                       aria-label={t("Remove component")}
                     >
-                      <TrashIcon className="h-4 w-4" />
+                      <TrashIcon />
                     </DataTableIconActionButton>
                   </TableCell>
                 </TableRow>

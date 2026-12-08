@@ -287,7 +287,7 @@ export default function RecurringExpensesPanel({
               disabled={busyId === expense.id}
               onClick={() => setDeleting(expense)}
             >
-              <TrashIcon className="h-4 w-4" />
+              <TrashIcon />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );

@@ -8,7 +8,6 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { Input } from "@/components/ui/input";
 import { PencilIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -84,7 +83,8 @@ export function TaxSettingsCard() {
         description={t("Each tax with its rate and the note printed on documents. A new rate applies to new sales only.")}
         actions={
           <Button variant="ghost" onClick={() => setCode({ record: null })}>
-            <SettingsButtonContent icon={<PlusIcon className="h-4 w-4" />} label={t("Add tax code")} showLabelOnMobile />
+            <PlusIcon />
+            {t("Add tax code")}
           </Button>
         }
       >
@@ -103,7 +103,7 @@ export function TaxSettingsCard() {
                 ])}
               >
                 <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setCode({ record: entry })}>
-                  <PencilIcon className="h-4 w-4" />
+                  <PencilIcon />
                 </Button>
               </SettingsRow>
             );
@@ -117,7 +117,8 @@ export function TaxSettingsCard() {
         description={t("The taxes a line carries together. Catalog items, customers and sale lines pick a group.")}
         actions={
           <Button variant="ghost" onClick={() => setGroup({ record: null })}>
-            <SettingsButtonContent icon={<PlusIcon className="h-4 w-4" />} label={t("Add tax group")} showLabelOnMobile />
+            <PlusIcon />
+            {t("Add tax group")}
           </Button>
         }
       >
@@ -139,7 +140,7 @@ export function TaxSettingsCard() {
                 ])}
               >
                 <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setGroup({ record: entry })}>
-                  <PencilIcon className="h-4 w-4" />
+                  <PencilIcon />
                 </Button>
               </SettingsRow>
             );

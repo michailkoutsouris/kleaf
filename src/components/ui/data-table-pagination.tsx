@@ -82,7 +82,7 @@ const DataTablePagination = ({
             disabled={currentPage <= 1}
             aria-label={t("Previous page")}
           >
-            <CaretLeftIcon className="h-4 w-4" />
+            <CaretLeftIcon />
           </Button>
           <span className="min-w-16 text-center font-mono text-xs tabular-nums text-foreground">
             {currentPage}/{totalPages}
@@ -96,7 +96,7 @@ const DataTablePagination = ({
             disabled={currentPage >= totalPages}
             aria-label={t("Next page")}
           >
-            <CaretRightIcon className="h-4 w-4" />
+            <CaretRightIcon />
           </Button>
         </div>
       </div>

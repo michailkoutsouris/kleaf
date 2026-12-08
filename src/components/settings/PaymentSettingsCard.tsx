@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import {
   SettingsPanel,
@@ -97,11 +96,8 @@ export function PaymentSettingsCard() {
           form={FORM_ID} loading={saving} loadingLabel={t("Saving…")}
           disabled={saving || (Boolean(iban.trim()) && !beneficiary.trim())}
         >
-          <SettingsButtonContent
-            showLabelOnMobile
-            icon={<FloppyDiskIcon className="h-4 w-4" />}
-            label={t("Save account")}
-          />
+          <FloppyDiskIcon />
+          {t("Save account")}
         </Button>
       }
     >

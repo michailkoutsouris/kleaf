@@ -122,7 +122,7 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
             onClick={handleClear}
             aria-label={clearLabel}
           >
-            <XIcon className="h-4 w-4" />
+            <XIcon />
           </Button>
         ) : showShortcutHint ? (
           <kbd className="kleaf-search-shortcut" aria-hidden="true">

@@ -417,7 +417,7 @@ const StockAdjustmentDialog = ({
                         onClick={() => setLotRows((cur) => cur.filter((_, i) => i !== index))}
                         aria-label={t("Remove line")}
                       >
-                        <TrashIcon className="h-4 w-4" />
+                        <TrashIcon />
                       </DataTableIconActionButton>
                     </div>
                   ))}

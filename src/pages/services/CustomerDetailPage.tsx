@@ -268,7 +268,7 @@ const CustomerDetailPage = () => {
     customer ? (
       <>
         <Button onClick={handleEdit}>
-          <PencilIcon className="h-4 w-4" />
+          <PencilIcon />
           {t("Edit customer")}
         </Button>
       </>
@@ -285,7 +285,7 @@ const CustomerDetailPage = () => {
         fatalErrorDescription={t("This customer record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/customers")}>
-            <ArrowLeftIcon className="h-4 w-4" />
+            <ArrowLeftIcon />
             {t("Back to customers")}
           </Button>
         }
@@ -386,7 +386,7 @@ const CustomerDetailPage = () => {
         fatalErrorDescription={t("This customer record could not be located.")}
         fatalErrorAction={
           <Button onClick={() => navigate("/operations/customers")}>
-            <ArrowLeftIcon className="h-4 w-4" />
+            <ArrowLeftIcon />
             {t("Back to customers")}
           </Button>
         }
@@ -406,7 +406,7 @@ const CustomerDetailPage = () => {
                         size="sm"
                         onClick={() => setHistoryOpen(true)}
                       >
-                        <ShoppingCartIcon className="h-4 w-4" />
+                        <ShoppingCartIcon />
                         {t("Purchase History")}
                       </Button>
                     }
@@ -540,7 +540,7 @@ const CustomerDetailPage = () => {
               variant="outline"
               onClick={() => setHistoryOpen(false)}
             >
-              <XIcon className="h-4 w-4" />
+              <XIcon />
               {t("Close")}
             </Button>
           </FormDialogFooter>

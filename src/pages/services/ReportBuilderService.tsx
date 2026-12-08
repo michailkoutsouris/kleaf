@@ -522,9 +522,9 @@ export default function ReportBuilderService() {
                   </Toggle>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="danger"
                     size="icon-sm"
-                    className="kleaf-dialog-danger-action rounded-l-none"
+                    className="rounded-l-none"
                     onClick={() => setDeleting(r)}
                     aria-label={t("Delete report")}
                   >

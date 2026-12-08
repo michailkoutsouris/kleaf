@@ -252,11 +252,11 @@ const RentalAgreementsTable = ({
             <DataTableRowActions>
               {!closed ? (
                 <DataTableIconActionButton aria-label={t("Send for invoicing")} onClick={() => onClose(rental)}>
-                  <InvoiceIcon className="h-4 w-4" />
+                  <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton aria-label={t("Edit")} onClick={() => onEdit(rental)} disabled={closed}>
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Delete")}
@@ -264,7 +264,7 @@ const RentalAgreementsTable = ({
                 onClick={() => remove.ask(rental)}
                 disabled={closed}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

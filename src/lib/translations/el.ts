@@ -265,7 +265,7 @@ export const el: Record<string, string> = {
   "Chosen when this business file was created. Its country preset filled in the business currency, taxes and document rules.": "Επιλέχθηκε όταν δημιουργήθηκε αυτό το αρχείο επιχείρησης. Η προεπιλογή της χώρας συμπλήρωσε το νόμισμα, τους φόρους και τους κανόνες παραστατικών.",
   "The one currency for every price, total and document in this business file": "Το νόμισμα όλων των τιμών, των συνόλων και των παραστατικών σε αυτό το αρχείο επιχείρησης",
   // Shorter than "Save payment settings"/"Save organization details" so the
-  // Greek fits the fixed 15rem settings-action button.
+  // Greek fits the fixed 15rem settings action button.
   "Save details": "Αποθήκευση στοιχείων",
   "Save account": "Αποθήκευση λογαριασμού",
   // Business Details row descriptions.

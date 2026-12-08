@@ -290,7 +290,7 @@ export default function ProductSuppliersManager({
                 aria-label={t("Remove supplier")}
                 disabled={isSaving}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </div>
 

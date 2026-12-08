@@ -261,14 +261,14 @@ const VehiclesTable = ({
               aria-label={t("Edit")}
               onClick={() => onEdit(row.original)}
             >
-              <PencilIcon className="h-4 w-4" />
+              <PencilIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               aria-label={t("Delete")}
               tone="danger"
               onClick={() => remove.ask(row.original)}
             >
-              <TrashIcon className="h-4 w-4" />
+              <TrashIcon />
             </DataTableIconActionButton>
           </DataTableRowActions>
         ),

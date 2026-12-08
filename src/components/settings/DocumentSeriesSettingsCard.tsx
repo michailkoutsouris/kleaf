@@ -1,6 +1,4 @@
 import { useEffect, useState, type FormEvent } from "react";
-
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
@@ -66,11 +64,8 @@ export function DocumentSeriesSettingsCard() {
       )}
       actions={
         <Button type="submit" form={FORM_ID} loading={saving} loadingLabel={t("Saving…")} disabled={saving}>
-          <SettingsButtonContent
-            showLabelOnMobile
-            icon={<FloppyDiskIcon className="h-4 w-4" />}
-            label={t("Save series")}
-          />
+          <FloppyDiskIcon />
+          {t("Save series")}
         </Button>
       }
     >

@@ -917,10 +917,9 @@ const RepairOrderDialog = ({
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="danger"
                           size="icon-sm"
                           onClick={() => removeLine(index)}
-                          className="kleaf-dialog-danger-action"
                           aria-label={t("Remove line")}
                         >
                           <TrashIcon />

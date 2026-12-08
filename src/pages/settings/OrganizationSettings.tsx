@@ -210,12 +210,12 @@ const OrganizationSettings = () => {
               <>
                 {editMode ? (
                   <Button variant="ghost" onClick={() => setEditMode(false)} disabled={saving}>
-                    <XIcon className="h-4 w-4" />
+                    <XIcon />
                     {t("Discard changes")}
                   </Button>
                 ) : null}
                 <Button onClick={handleSaveMetadata} disabled={!editMode} loading={saving} loadingLabel={t("Saving…")}>
-                  <FloppyDiskIcon className="h-4 w-4" />
+                  <FloppyDiskIcon />
                   {t("Save details")}
                 </Button>
               </>

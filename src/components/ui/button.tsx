@@ -39,21 +39,16 @@ const buttonVariants = cva(
         /** A ghost whose text stays muted until the pointer is on it: the shell's and a panel's tool buttons. */
         quiet:
           `bg-transparent text-muted-foreground hover:bg-fill-hover hover:text-foreground ${SELECTED} aria-pressed:text-foreground data-[state=open]:text-foreground`,
-        transparent:
-          "bg-transparent text-foreground hover:bg-transparent",
+        /** A removing action that is not the dialog's hold-to-delete: red text, a red wash under the pointer. */
+        danger:
+          "bg-transparent text-destructive hover:bg-destructive/10 aria-pressed:bg-destructive/10 data-[state=open]:bg-destructive/10",
         link: "bg-transparent text-accent-text shadow-none underline-offset-4 hover:underline",
-        success: "bg-success-solid font-medium text-success-foreground hover:bg-success-solid/90",
       },
       size: {
         default: "h-[var(--control-h)] px-3",
-        sm: "relative h-10 px-3 text-xs before:absolute before:-inset-0.5 before:content-[''] lg:h-7 lg:px-2.5",
-        lg: "h-10 px-4 text-sm",
-        /** Fixed-width button for settings card headers — full-width on mobile, 15 rem on sm+. */
-        "settings-action": "h-[var(--control-h)] px-3 w-full sm:w-[15rem] sm:min-w-[15rem]",
-        /** Fixed-width compact button for inline settings rows — full-width on mobile, 10 rem on sm+. */
-        "settings-inline": "h-10 px-3 text-xs w-full sm:h-8 sm:w-[10rem] sm:min-w-[10rem] sm:px-2.5",
+        sm: "relative h-7 px-2.5 text-xs before:absolute before:-inset-0.5 before:content-['']",
         icon: "h-[var(--control-h)] w-[var(--control-h)] px-0",
-        "icon-sm": "relative h-10 w-10 px-0 before:absolute before:-inset-0.5 before:content-[''] lg:h-7 lg:w-7",
+        "icon-sm": "relative h-7 w-7 px-0 before:absolute before:-inset-0.5 before:content-['']",
       },
     },
     defaultVariants: {

@@ -101,7 +101,7 @@ export function DataTablePagination<TData>({
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
-            <CaretDoubleLeftIcon className="h-4 w-4" />
+            <CaretDoubleLeftIcon />
           </Button>
           <Button
             aria-label={t("Previous page")}
@@ -110,7 +110,7 @@ export function DataTablePagination<TData>({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            <CaretLeftIcon className="h-4 w-4" />
+            <CaretLeftIcon />
           </Button>
           <Button
             aria-label={t("Next page")}
@@ -119,7 +119,7 @@ export function DataTablePagination<TData>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            <CaretRightIcon className="h-4 w-4" />
+            <CaretRightIcon />
           </Button>
           <Button
             aria-label={t("Last page")}
@@ -128,7 +128,7 @@ export function DataTablePagination<TData>({
             onClick={() => table.setPageIndex(Math.max(0, table.getPageCount() - 1))}
             disabled={!table.getCanNextPage()}
           >
-            <CaretDoubleRightIcon className="h-4 w-4" />
+            <CaretDoubleRightIcon />
           </Button>
         </div>
       </div>

@@ -9,7 +9,6 @@ import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { AGENT_ICON_KEYS, AgentIcon, agentIcon, agentIconFromName, agentIconName, type AgentIconKey } from "@/components/agents/agent-icons";
 import { clientForAgent, clientIcon, clientName, clientSnippet, clientSteps, MCP_CLIENTS, type McpClient } from "@/components/agents/client-setup";
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,7 +93,8 @@ export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
       )}
       actions={
         <Button variant="ghost" onClick={() => { setSetup(false); setCreating(true); }}>
-          <SettingsButtonContent icon={<PlusIcon className="h-4 w-4" />} label={t("Create agent grant")} showLabelOnMobile />
+          <PlusIcon />
+          {t("Create agent grant")}
         </Button>
       }
     >
@@ -113,9 +113,10 @@ export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
           />
         </SettingsRow>
         <SettingsRow title={t("MCP server setup")} description={t("Connect an agent using a private stdio configuration.")}>
-          <Button variant="outline" size="settings-action" disabled={!connector?.bridgePath || saving}
+          <Button variant="outline" className="w-60 shrink-0" disabled={!connector?.bridgePath || saving}
             onClick={() => { setSetup(true); setCreating(true); }}>
-            <SettingsButtonContent icon={<LinkIcon className="h-4 w-4" />} label={t("Set up MCP")} showLabelOnMobile />
+            <LinkIcon />
+            {t("Set up MCP")}
           </Button>
         </SettingsRow>
       </SettingsPanel>
@@ -296,13 +297,13 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
 
           <SettingsRow title={t("Revoke this grant")} description={t("The agent's token stops working at once.")}>
             <Button
-              variant="outline"
-              size="settings-action"
-              className="kleaf-dialog-danger-action"
+              variant="danger"
+              className="w-60 shrink-0"
               aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
               onClick={onRevoke}
             >
-              <SettingsButtonContent icon={<TrashIcon className="h-4 w-4" />} label={t("Revoke")} showLabelOnMobile />
+              <TrashIcon />
+              {t("Revoke")}
             </Button>
           </SettingsRow>
         </div>
@@ -363,7 +364,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
                 {token}
               </p>
               <Button variant="outline" size="icon" className="h-auto w-10 shrink-0" aria-label={t("Copy token")} tooltip={t("Copy token")} onClick={() => void copy(token)}>
-                <CopyIcon className="h-4 w-4" />
+                <CopyIcon />
               </Button>
             </div>
           </FieldSection>
@@ -380,7 +381,7 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
         </div>
         <FormDialogFooter>
           <Button onClick={onClose}>
-            <CheckIcon className="h-4 w-4" />
+            <CheckIcon />
             {t("Done")}
           </Button>
         </FormDialogFooter>
@@ -431,11 +432,11 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
       </div>
       <FormDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={busy}>
-          <XIcon className="h-4 w-4" />
+          <XIcon />
           {t("Cancel")}
         </Button>
         <Button onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
-          <PlusIcon className="h-4 w-4" />
+          <PlusIcon />
           {t("Create grant")}
         </Button>
       </FormDialogFooter>
@@ -508,7 +509,7 @@ function ConnectSections({
             </pre>
             <div className="space-y-3">
               <Button variant="outline" onClick={() => void copy(snippet)}>
-                <CopyIcon className="h-4 w-4" />
+                <CopyIcon />
                 {t("Copy MCP configuration")}
               </Button>
               <p className="text-sm text-muted-foreground">{t("Then ask the agent to search the catalog, to test the connection.")}</p>
@@ -526,14 +527,14 @@ function ConnectSections({
             </Alert>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => void copy(prompt)}>
-                <CopyIcon className="h-4 w-4" />
+                <CopyIcon />
                 {t("Copy setup prompt")}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => downloadBlob("kleaf-setup-prompt.md", new Blob([prompt], { type: "text/markdown;charset=utf-8" }))}
               >
-                <DownloadIcon className="h-4 w-4" />
+                <DownloadIcon />
                 {t("Save as file")}
               </Button>
             </div>
@@ -546,7 +547,7 @@ function ConnectSections({
         </p>
         <div>
           <Button variant="outline" onClick={() => void copy(agentSkill)}>
-            <CopyIcon className="h-4 w-4" />
+            <CopyIcon />
             {t("Copy agent skill")}
           </Button>
         </div>

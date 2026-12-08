@@ -423,7 +423,7 @@ function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: 
       primaryAction={
         problem.code === "BUSINESS_FILE_UPGRADE_FAILED" && onRetry ? (
           <Button className="w-full" onClick={onRetry}>
-            <ArrowLeftIcon className="h-4 w-4" />
+            <ArrowLeftIcon />
             {t("Try again")}
           </Button>
         ) : null
@@ -501,7 +501,7 @@ function CreateScreen({
               }
             }}
           >
-            {t(action)} <ArrowRightIcon className="h-4 w-4" />
+            {t(action)} <ArrowRightIcon />
           </Button>
         }
       />
@@ -519,7 +519,7 @@ function CreateScreen({
         step={introPages.length + 1}
         primaryAction={
           <Button type="submit" form="gate-form" className="w-full">
-            <ArrowRightIcon className="h-4 w-4" />
+            <ArrowRightIcon />
             {t("Continue")}
           </Button>
         }
@@ -584,7 +584,7 @@ function CreateScreen({
       step={introPages.length + 2}
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" loading={busy} loadingLabel={t("Creating business file…")}>
-          <PlusIcon className="h-4 w-4" />
+          <PlusIcon />
           {t("Create business file")}
         </Button>
       }
@@ -708,14 +708,14 @@ function RestoreScreen({
       pattern={6}
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" disabled={!secret || !backupName} loading={busy} loadingLabel={t("Restoring…")}>
-          <ArrowCounterClockwiseIcon className="h-4 w-4" />
+          <ArrowCounterClockwiseIcon />
           {t("Restore")}
         </Button>
       }
     >
       <div className="space-y-2">
         <Button variant="outline" className="w-full" onClick={() => void choose()}>
-          <FolderOpenIcon className="h-4 w-4" />
+          <FolderOpenIcon />
           {t("Choose backup file")}
         </Button>
         {backupName ? (
@@ -781,7 +781,7 @@ function BackupFolderScreen({
       step={restored ? undefined : SETUP_STEPS}
       primaryAction={
         <Button className="w-full" loading={busy} loadingLabel={t("Choosing folder…")} onClick={() => void choose()}>
-          <FolderOpenIcon className="h-4 w-4" />
+          <FolderOpenIcon />
           {t("Choose backup folder")}
         </Button>
       }
@@ -801,7 +801,7 @@ function RecoveryKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDon
       step={introPages.length + 3}
       primaryAction={
         <Button className="w-full print:hidden" disabled={!stored} onClick={onDone}>
-          <ArrowRightIcon className="h-4 w-4" />
+          <ArrowRightIcon />
           {t("Continue")}
         </Button>
       }
@@ -877,7 +877,7 @@ function UnlockScreen({
       busy={busy || keyringBusy}
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" disabled={keyringBusy || !secret} loading={busy} loadingLabel={t("Unlocking…")}>
-          <LockOpenIcon className="h-4 w-4" />
+          <LockOpenIcon />
           {t("Unlock")}
         </Button>
       }

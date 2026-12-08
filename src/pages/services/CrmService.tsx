@@ -1220,8 +1220,8 @@ export default function CrmService() {
                 {form.id ? (
                   <Button
                     type="button"
-                    variant="ghost"
-                    className="mr-auto text-destructive hover:text-destructive"
+                    variant="danger"
+                    className="mr-auto"
                     disabled={busy}
                     onClick={() => {
                       const lead = serverLeads.find((candidate) => candidate.id === form.id);

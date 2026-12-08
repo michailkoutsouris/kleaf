@@ -154,7 +154,7 @@ const OfficialJobTitleLibrary = ({
             aria-label={t("Add Personnel")}
             onClick={() => onAddWithTitle(row.original)}
           >
-            <PlusIcon className="h-4 w-4" />
+            <PlusIcon />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),

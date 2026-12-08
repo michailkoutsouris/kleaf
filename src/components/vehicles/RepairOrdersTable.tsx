@@ -286,7 +286,7 @@ const RepairOrdersTable = ({
                   onClick={() => onSendForInvoicing(order)}
                   disabled={acting}
                 >
-                  <InvoiceIcon className="h-4 w-4" />
+                  <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton
@@ -294,7 +294,7 @@ const RepairOrdersTable = ({
                 onClick={() => onEdit(order)}
                 disabled={closed}
               >
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Delete")}
@@ -302,7 +302,7 @@ const RepairOrdersTable = ({
                 onClick={() => remove.ask(order)}
                 disabled={closed}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

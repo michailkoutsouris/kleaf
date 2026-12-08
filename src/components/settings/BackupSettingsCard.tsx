@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
 import { FolderOpenIcon, ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -88,11 +86,8 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
           disabled={busy === "folder" || !status?.folder}
           loading={busy === "backup"}
         >
-          <SettingsButtonContent
-            icon={<FloppyDiskIcon className="h-4 w-4" />}
-            label={t("Back up now")}
-            showLabelOnMobile
-          />
+          <FloppyDiskIcon />
+          {t("Back up now")}
         </Button>
       }
     >
@@ -108,7 +103,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
           }
         >
           <Button variant="outline" onClick={() => void chooseFolder()} disabled={busy === "backup"} loading={busy === "folder"}>
-            <FolderOpenIcon className="h-4 w-4" />
+            <FolderOpenIcon />
             {status?.folder ? t("Change folder") : t("Choose folder")}
           </Button>
         </SettingsRow>
@@ -125,7 +120,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
           )}
         >
           <Button variant="outline" onClick={showRestoreScreen}>
-            <ArrowCounterClockwiseIcon className="h-4 w-4" />
+            <ArrowCounterClockwiseIcon />
             {t("Restore a backup")}
           </Button>
         </SettingsRow>

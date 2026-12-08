@@ -720,9 +720,8 @@ const PurchaseOrderDialog = ({
                             {!isReadOnly && (
                               <Button
                                 type="button"
-                                variant="ghost"
+                                variant="danger"
                                 size="icon-sm"
-                                className="kleaf-dialog-danger-action"
                                 onClick={() => handleRemoveItem(lineId)}
                                 aria-label={t("Remove item")}
                               >

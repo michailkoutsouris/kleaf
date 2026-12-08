@@ -135,7 +135,7 @@ const VehicleDetailPage = () => {
   useSetPageActions(
     vehicle ? (
       <Button onClick={() => setVehicleDialogOpen(true)}>
-        <PencilIcon className="h-4 w-4" />
+        <PencilIcon />
         {t("Edit Vehicle")}
       </Button>
     ) : null,
@@ -143,7 +143,7 @@ const VehicleDetailPage = () => {
 
   const backToList = (
     <Button onClick={() => navigate("/operations/vehicles")}>
-      <ArrowLeftIcon className="h-4 w-4" />
+      <ArrowLeftIcon />
       {t("Back to Vehicles")}
     </Button>
   );

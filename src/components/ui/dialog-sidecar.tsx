@@ -389,7 +389,7 @@ export function DialogSidecarHost({
                     className="kleaf-sidecar-action group/quick h-11 justify-start gap-2.5 px-3.5 text-sm"
                   >
                     {action.icon ? (
-                      <action.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground group-hover/quick:text-foreground" />
+                      <action.icon aria-hidden="true" className="text-muted-foreground group-hover/quick:text-foreground" />
                     ) : null}
                     <span className="min-w-0 flex-1 truncate text-left">{action.label}</span>
                     <Mark aria-hidden="true" className="text-muted-foreground group-hover/quick:text-foreground" />

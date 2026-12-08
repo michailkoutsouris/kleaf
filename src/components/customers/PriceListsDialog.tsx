@@ -245,7 +245,7 @@ export function PriceListsDialog({
                     onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
                     aria-label={t("Remove line")}
                   >
-                    <TrashIcon className="h-4 w-4" />
+                    <TrashIcon />
                   </DataTableIconActionButton>
                 </div>
               ))}
@@ -261,7 +261,7 @@ export function PriceListsDialog({
                   })
                 }
               >
-                <PlusIcon className="mr-1 h-4 w-4" />
+                <PlusIcon className="mr-1" />
                 {t("Add tier")}
               </Button>
             </div>
@@ -306,7 +306,7 @@ export function PriceListsDialog({
                         aria-label={t("Edit price list")}
                         title={t("Edit price list")}
                       >
-                        <PencilIcon className="h-4 w-4" />
+                        <PencilIcon />
                       </DataTableIconActionButton>
                       <DataTableIconActionButton
                         type="button"
@@ -315,7 +315,7 @@ export function PriceListsDialog({
                         aria-label={t("Delete price list")}
                         title={t("Delete price list")}
                       >
-                        <TrashIcon className="h-4 w-4" />
+                        <TrashIcon />
                       </DataTableIconActionButton>
                     </div>
                   </li>
@@ -343,7 +343,7 @@ export function PriceListsDialog({
                 {t("Close")}
               </Button>
               <Button onClick={() => openEditor()}>
-                <PlusIcon className="mr-1 h-4 w-4" />
+                <PlusIcon className="mr-1" />
                 {t("New price list")}
               </Button>
             </>

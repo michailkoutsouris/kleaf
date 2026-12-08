@@ -22,13 +22,13 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
         />
         <Button
           type="button"
-          variant="transparent"
+          variant="quiet"
           size="icon-sm"
           className="absolute right-1 top-1/2 -translate-y-1/2"
           onClick={() => setShow((prev) => !prev)}
           aria-label={show ? t("Hide password") : t("Show password")}
         >
-          {show ? <EyeSlashIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+          {show ? <EyeSlashIcon /> : <EyeIcon />}
         </Button>
       </div>
     );

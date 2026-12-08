@@ -330,13 +330,13 @@ const SuppliersTable = ({
                 onClick={() => setHistorySupplier(supplier)}
                 aria-label={t("Orders")}
               >
-                <ClipboardTextIcon className="h-4 w-4" />
+                <ClipboardTextIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 onClick={() => onEdit(supplier)}
                 aria-label={t("Edit supplier")}
               >
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 tone="danger"
@@ -345,7 +345,7 @@ const SuppliersTable = ({
                 }
                 aria-label={t("Delete supplier")}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

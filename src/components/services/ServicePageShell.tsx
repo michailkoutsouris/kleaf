@@ -93,7 +93,7 @@ const ServicePageShell = ({
 
         {loadError && !showFatalError ? (
           <Alert variant="destructive">
-            <WarningCircleIcon className="h-4 w-4" />
+            <WarningCircleIcon />
             <AlertTitle>{t("Error")}</AlertTitle>
             <AlertDescription className="flex flex-wrap items-center gap-3">
               <span>{loadError}</span>
@@ -119,7 +119,7 @@ const ServicePageShell = ({
                   fatalErrorAction ||
                   (onRetry ? (
                     <Button onClick={onRetry}>
-                      <ArrowClockwiseIcon className="h-4 w-4" />
+                      <ArrowClockwiseIcon />
                       {t("Refresh")}
                     </Button>
                   ) : null)

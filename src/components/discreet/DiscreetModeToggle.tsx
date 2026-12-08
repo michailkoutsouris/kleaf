@@ -41,7 +41,7 @@ export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
         tooltip={discreet ? t("Discreet mode is on: amounts are hidden") : t("Hide amounts (discreet mode)")}
         onClick={() => (discreet ? setAsking(true) : turnOn())}
       >
-        {discreet ? <EyeSlashIcon aria-hidden="true" className="size-4 shrink-0" /> : <EyeIcon aria-hidden="true" className="size-4 shrink-0" />}
+        {discreet ? <EyeSlashIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
       </Button>
       <Dialog open={asking} onOpenChange={(open) => !open && setAsking(false)}>
         {asking ? <TurnOffDialog api={api} onClose={() => setAsking(false)} /> : null}
@@ -90,11 +90,11 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
       </Field>
       <FormDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={busy}>
-          <XIcon className="h-4 w-4" />
+          <XIcon />
           {t("Cancel")}
         </Button>
         <Button onClick={() => void turnOff()} disabled={!passphrase} loading={busy}>
-          <EyeIcon className="h-4 w-4" />
+          <EyeIcon />
           {t("Show amounts")}
         </Button>
       </FormDialogFooter>

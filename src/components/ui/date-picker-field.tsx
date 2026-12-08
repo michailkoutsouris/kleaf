@@ -186,7 +186,7 @@ function DatePickerField(props: DatePickerFieldProps) {
               disabled={disabled}
               className={cn("w-full justify-start text-left font-normal", triggerClassName)}
             >
-              <CalendarBlankIcon className="mr-2 h-4 w-4 shrink-0" />
+              <CalendarBlankIcon className="mr-2" />
               <span id={valueId}>{triggerContent ?? displayText ?? (placeholder || t("Pick a date"))}</span>
             </Button>
           ) : (

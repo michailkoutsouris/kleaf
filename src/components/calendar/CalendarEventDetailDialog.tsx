@@ -124,8 +124,8 @@ export function CalendarEventDetailDialog({
             {canModifyCustomEvent ? (
               <Button
                 type="button"
-                variant="ghost"
-                className="mr-auto text-destructive hover:text-destructive"
+                variant="danger"
+                className="mr-auto"
                 onClick={() => setConfirming(true)}
               >
                 <TrashIcon />

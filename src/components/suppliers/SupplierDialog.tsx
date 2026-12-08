@@ -385,7 +385,6 @@ const SupplierDialog = ({
           >
             <StarIcon
               className={cn(
-                "h-5 w-5",
                 star <= rating
                   ? "kleaf-dialog-rating-active"
                   : "text-muted-foreground/70 hover:text-foreground",
@@ -597,10 +596,9 @@ const SupplierDialog = ({
                           <LineItemActions>
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="danger"
                               size="icon-sm"
                               onClick={() => handleRemoveContact(index)}
-                              className="kleaf-dialog-danger-action"
                               aria-label={t("Remove contact")}
                             >
                               <TrashIcon />

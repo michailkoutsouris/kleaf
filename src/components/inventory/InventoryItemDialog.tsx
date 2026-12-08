@@ -1103,7 +1103,7 @@ const InventoryItemDialog = ({
                         onClick={() => handleRemoveSupplier(index)}
                         aria-label={t("Remove supplier")}
                       >
-                        <TrashIcon className="h-4 w-4" />
+                        <TrashIcon />
                       </DataTableIconActionButton>
                     </div>
 

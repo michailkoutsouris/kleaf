@@ -6,8 +6,6 @@
 // On Linux with a real desktop keyring, "Remember on this computer" adds or
 // removes the keyring slot.
 import { useEffect, useState } from "react";
-
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -56,12 +54,12 @@ function SectionAction({
 }) {
   return (
     <Button
-      variant="outline"
-      size="settings-action"
-      className={danger ? "kleaf-dialog-danger-action" : undefined}
+      variant={danger ? "danger" : "outline"}
+      className="w-60 shrink-0"
       onClick={onClick}
     >
-      <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
+      {icon}
+      {label}
     </Button>
   );
 }
@@ -99,7 +97,7 @@ export function BusinessFileSecuritySection({ api }: { api: KleafDesktop }) {
           )}
         >
           <SectionAction
-            icon={<KeyIcon className="h-4 w-4" />}
+            icon={<KeyIcon />}
             label={t("Change passphrase")}
             onClick={() => setOpen("passphrase")}
           />
@@ -150,7 +148,7 @@ export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
         >
           <SectionAction
             danger
-            icon={<KeyIcon className="h-4 w-4" />}
+            icon={<KeyIcon />}
             label={t("Issue new recovery key")}
             onClick={() => setOpen("recovery")}
           />
@@ -161,7 +159,7 @@ export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
         >
           <SectionAction
             danger
-            icon={<EyeIcon className="h-4 w-4" />}
+            icon={<EyeIcon />}
             label={t("Reveal database key")}
             onClick={() => setOpen("reveal")}
           />
@@ -181,7 +179,7 @@ export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
 function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => void; busy?: boolean; label?: string }) {
   return (
     <Button variant="outline" onClick={onClose} disabled={busy}>
-      <XIcon className="h-4 w-4" />
+      <XIcon />
       {label}
     </Button>
   );
@@ -320,7 +318,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
         <Button onClick={() => void submit()} disabled={!current || !next} loading={busy}>
-          <CheckIcon className="h-4 w-4" />
+          <CheckIcon />
           {t("Change passphrase")}
         </Button>
       </FormDialogFooter>
@@ -381,7 +379,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
           <Button onClick={() => void issue()} disabled={!passphrase} loading={busy}>
-            <KeyIcon className="h-4 w-4" />
+            <KeyIcon />
             {t("Issue new recovery key")}
           </Button>
         </FormDialogFooter>
@@ -400,7 +398,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
         <Button holdToConfirm onClick={() => void confirm()} disabled={!stored} loading={busy}>
-          <CheckIcon className="h-4 w-4" />
+          <CheckIcon />
         </Button>
       </FormDialogFooter>
     </FormDialogShell>
@@ -448,7 +446,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
           <Button onClick={() => void reveal()} disabled={!passphrase} loading={busy}>
-            <EyeIcon className="h-4 w-4" />
+            <EyeIcon />
             {t("Reveal key")}
           </Button>
         </FormDialogFooter>
@@ -519,7 +517,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
         <Button onClick={() => void turnOn()} disabled={!passphrase} loading={busy}>
-          <CheckIcon className="h-4 w-4" />
+          <CheckIcon />
           {t("Turn on")}
         </Button>
       </FormDialogFooter>

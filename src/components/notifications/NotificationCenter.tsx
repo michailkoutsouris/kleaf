@@ -228,7 +228,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                                 tooltip={t("Dismiss")}
                                 onClick={() => dismissNotification(row.id).catch(failed)}
                               >
-                                <XIcon aria-hidden="true" className="size-3.5" />
+                                <XIcon aria-hidden="true" />
                               </Button>
                             </div>
                             {body ? <p className="mt-0.5 break-words text-control text-muted-foreground">{body}</p> : null}

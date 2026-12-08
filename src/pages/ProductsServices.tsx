@@ -542,7 +542,7 @@ const ProductsServices = () => {
             variant="outline"
             onClick={() => openCreateDialog(row.original)}
           >
-            <PlusIcon className="h-4 w-4" />
+            <PlusIcon />
             {t("Add")}
           </Button>
         </DataTableRowActions>
@@ -755,23 +755,23 @@ const ProductsServices = () => {
               aria-label={item.isActive ? t("Deactivate item") : t("Activate item")}
             >
               {item.isActive ? (
-                <ProhibitIcon className="h-4 w-4" />
+                <ProhibitIcon />
               ) : (
-                <CheckCircleIcon className="h-4 w-4" />
+                <CheckCircleIcon />
               )}
             </DataTableIconActionButton>
             <DataTableIconActionButton
               onClick={() => openEditDialog(item)}
               aria-label={t("Edit catalog item")}
             >
-              <PencilIcon className="h-4 w-4" />
+              <PencilIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               tone="danger"
               onClick={() => handleDeleteCatalogItem(item)}
               aria-label={t("Delete item")}
             >
-              <TrashIcon className="h-4 w-4" />
+              <TrashIcon />
             </DataTableIconActionButton>
           </DataTableRowActions>
         );
@@ -811,7 +811,7 @@ const ProductsServices = () => {
   useSetPageActions(
     <>
       <Button variant="ghost" onClick={() => setImportOpen(true)}>
-        <UploadIcon className="h-4 w-4" />
+        <UploadIcon />
         {t("Import")}
       </Button>
       <Button onClick={openManualCreateDialog}>
@@ -903,11 +903,11 @@ const ProductsServices = () => {
                 action={
                   <>
                     <Button variant="outline" onClick={() => setTab("templates")}>
-                      <BookOpenTextIcon className="h-4 w-4" />
+                      <BookOpenTextIcon />
                       {t("Template library")}
                     </Button>
                     <Button onClick={openManualCreateDialog}>
-                      <PlusIcon className="h-4 w-4" />
+                      <PlusIcon />
                       {t("Add manual item")}
                     </Button>
                   </>

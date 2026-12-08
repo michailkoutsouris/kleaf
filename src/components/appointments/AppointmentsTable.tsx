@@ -335,14 +335,14 @@ export default function AppointmentsTable({
               aria-label={t("Edit")}
               onClick={() => onEdit(row.original)}
             >
-              <PencilIcon className="h-4 w-4" />
+              <PencilIcon />
             </DataTableIconActionButton>
             <DataTableIconActionButton
               aria-label={t("Delete")}
               tone="danger"
               onClick={() => setPendingDelete(row.original)}
             >
-              <TrashIcon className="h-4 w-4" />
+              <TrashIcon />
             </DataTableIconActionButton>
           </DataTableRowActions>
         ),

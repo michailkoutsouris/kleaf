@@ -719,11 +719,10 @@ const CustomerSaleDialog = ({
                           </Button>
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="danger"
                             size="icon-sm"
                             onClick={() => handleRemoveItem(index)}
                             disabled={itemRows.length === 1}
-                            className="kleaf-dialog-danger-action"
                             aria-label={t("Remove item")}
                           >
                             <TrashIcon />

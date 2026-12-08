@@ -309,21 +309,21 @@ const AppointmentsTable = ({
                   onClick={() => void runConvert(appointment)}
                   disabled={acting}
                 >
-                  <ArrowCircleRightIcon className="h-4 w-4" />
+                  <ArrowCircleRightIcon />
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton
                 aria-label={t("Edit")}
                 onClick={() => onEdit(appointment)}
               >
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Delete")}
                 tone="danger"
                 onClick={() => remove.ask(appointment)}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

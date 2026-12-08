@@ -339,8 +339,8 @@ export default function ClosureDialog({
               {closure ? (
                 <Button
                   type="button"
-                  variant="ghost"
-                  className="mr-auto text-destructive hover:text-destructive"
+                  variant="danger"
+                  className="mr-auto"
                   onClick={() => setDeleteOpen(true)}
                 >
                   <TrashIcon />

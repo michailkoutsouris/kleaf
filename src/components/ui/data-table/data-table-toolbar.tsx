@@ -364,9 +364,9 @@ function useExpandableSearch({
       onClick={toggle}
     >
       {open ? (
-        <XIcon className="h-4 w-4" />
+        <XIcon />
       ) : (
-        <MagnifyingGlassIcon className="h-4 w-4" />
+        <MagnifyingGlassIcon />
       )}
       <span className="hidden sm:inline">{t("Search")}</span>
       {/* While the master key is held: the shortcut that opens this (master + /). */}
@@ -389,7 +389,7 @@ function ClearAllButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="gap-1.5 text-muted-foreground hover:text-foreground"
     >
-      <XIcon className="h-4 w-4" />
+      <XIcon />
       {t("Clear all")}
     </Button>
   );
@@ -421,7 +421,7 @@ export function DataTableDisplayPanel({
     <Popover modal>
       <PopoverTrigger asChild>
         <Button variant="outline" className="gap-2" aria-label={text}>
-          <Icon className="h-4 w-4" />
+          <Icon />
           <span className="hidden sm:inline">{text}</span>
         </Button>
       </PopoverTrigger>
@@ -529,7 +529,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
               // Holds the place of the clear button drawn over it (FilterClearButton).
               <span aria-hidden="true" className="h-4 w-4 shrink-0" />
             ) : (
-              <PlusCircleIcon className="h-4 w-4" />
+              <PlusCircleIcon />
             )}
             {title}
             {active ? (
@@ -642,7 +642,7 @@ function FacetedFilterControl({
               // Holds the place of the clear button drawn over it (FilterClearButton).
               <span aria-hidden="true" className="h-4 w-4 shrink-0" />
             ) : (
-              <PlusCircleIcon className="h-4 w-4" />
+              <PlusCircleIcon />
             )}
             {title}
             {selected.size > 0 ? (
@@ -780,7 +780,7 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
     <DropdownMenu modal>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" aria-label={t("Columns")} className="gap-2">
-          <SlidersHorizontalIcon className="h-4 w-4" />
+          <SlidersHorizontalIcon />
           <span className="hidden sm:inline">{t("Columns")}</span>
         </Button>
       </DropdownMenuTrigger>

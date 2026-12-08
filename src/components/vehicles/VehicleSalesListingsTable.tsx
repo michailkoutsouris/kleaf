@@ -250,11 +250,11 @@ const VehicleSalesListingsTable = ({
                   aria-label={t("Send for invoicing")}
                   onClick={() => onMarkSold(listing)}
                 >
-                  <InvoiceIcon className="h-4 w-4" />
+                  <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}
               <DataTableIconActionButton aria-label={t("Edit")} onClick={() => onEdit(listing)} disabled={closed}>
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 aria-label={t("Delete")}
@@ -262,7 +262,7 @@ const VehicleSalesListingsTable = ({
                 onClick={() => remove.ask(listing)}
                 disabled={closed}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

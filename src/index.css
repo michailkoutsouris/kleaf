@@ -899,32 +899,6 @@
     color: hsl(var(--muted-foreground));
   }
 
-  .kleaf-dialog-empty {
-    border-radius: var(--radius-md);
-    border: 1px dashed hsl(var(--border-strong) / 0.7);
-    background: hsl(var(--fill-sunken));
-    color: hsl(var(--muted-foreground));
-  }
-
-  /* Doubled so it outranks the button variant's text-foreground utility, which Tailwind emits later. */
-  .kleaf-dialog-danger-action.kleaf-dialog-danger-action {
-    color: hsl(var(--destructive));
-  }
-
-  .kleaf-dialog-danger-action.kleaf-dialog-danger-action:hover {
-    color: hsl(var(--destructive));
-    background: hsl(var(--destructive) / 0.1);
-  }
-
-  .kleaf-icon-action {
-    color: hsl(var(--foreground) / 0.62);
-  }
-
-  .kleaf-icon-action:hover {
-    color: hsl(var(--foreground));
-    background: hsl(var(--fill-hover));
-  }
-
   .kleaf-dialog-rating-active {
     color: hsl(var(--accent-ink));
     fill: hsl(var(--accent-ink));

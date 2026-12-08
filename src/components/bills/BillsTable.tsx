@@ -329,19 +329,19 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
                 onSaved={onUpdate}
                 trigger={
                   <DataTableIconActionButton aria-label={t("Manage payment")}>
-                    <WalletIcon className="h-4 w-4" />
+                    <WalletIcon />
                   </DataTableIconActionButton>
                 }
               />
               <DataTableIconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
-                <PencilIcon className="h-4 w-4" />
+                <PencilIcon />
               </DataTableIconActionButton>
               <DataTableIconActionButton
                 tone="danger"
                 onClick={() => handleDeleteClick(bill.id)}
                 aria-label={t("Delete Bill")}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
               </DataTableIconActionButton>
             </DataTableRowActions>
           );

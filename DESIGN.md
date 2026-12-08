@@ -900,7 +900,7 @@ Checklist:
 ```tsx
 <ServicePageShell title={t("Settings")} width="narrow">
   <SettingsStack>
-    <SettingsSection title={t("Business profile")} description=… actions={<Button size="settings-action">…</Button>}>
+    <SettingsSection title={t("Business profile")} description=… actions={<Button>…</Button>}>
       <SettingsPanel>
         <SettingsRow title={t("Company Name")} description=…><Input … /></SettingsRow>
         <SettingsRow title=… stacked>…a wide control…</SettingsRow>

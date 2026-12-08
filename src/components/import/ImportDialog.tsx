@@ -345,8 +345,8 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
   // Back keeps what was chosen: the file and its matched columns stay as they were.
   const back = (
     <Button
-      variant="transparent"
-      className="mr-auto px-0 text-muted-foreground hover:text-foreground"
+      variant="quiet"
+      className="mr-auto px-0"
       onClick={() => {
         if (step === 3) setPreview(null);
         goTo(step === 3 ? 2 : 1);

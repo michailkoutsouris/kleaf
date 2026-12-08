@@ -375,7 +375,7 @@ const PersonnelTable = ({
             aria-label={t("Edit Personnel")}
             onClick={() => onEdit(row.original)}
           >
-            <PencilIcon className="h-4 w-4" />
+            <PencilIcon />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             type="button"
@@ -389,7 +389,7 @@ const PersonnelTable = ({
               })
             }
           >
-            <TrashIcon className="h-4 w-4" />
+            <TrashIcon />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),

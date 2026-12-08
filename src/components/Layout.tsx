@@ -169,8 +169,8 @@ const NavLinkItem = memo(function NavLinkItem({
         </kbd>
       ) : null}
       {/* The pin has no fill of its own: only its glyph changes, so it never shows a second shape inside the row. */}
-      {item.path !== DASHBOARD_PATH && <Button variant="transparent" size="icon-sm"
-        className={cn("pointer-events-none absolute right-0.5 size-6 text-muted-foreground opacity-0 hover:text-foreground disabled:opacity-0 group-hover/nav:disabled:opacity-50 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:size-6",
+      {item.path !== DASHBOARD_PATH && <Button variant="quiet" size="icon-sm"
+        className={cn("pointer-events-none absolute right-0.5 size-6 opacity-0 hover:bg-transparent disabled:opacity-0 group-hover/nav:disabled:opacity-50 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100",
           macroKey && "hidden",
           tile ? "top-0.5" : "top-1/2 -translate-y-1/2")}
         disabled={!pinned && pinLimitReached}
@@ -593,9 +593,9 @@ const Layout = ({ children }: LayoutProps) => {
               aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
             >
               {sidebarCollapsed ? (
-                <SidebarSimpleIcon aria-hidden="true" className="size-4 shrink-0" />
+                <SidebarSimpleIcon aria-hidden="true" />
               ) : (
-                <SidebarSimpleIcon aria-hidden="true" className="size-4 shrink-0" />
+                <SidebarSimpleIcon aria-hidden="true" />
               )}
             </Button>
           </div>
@@ -614,7 +614,7 @@ const Layout = ({ children }: LayoutProps) => {
           onClick={handleSearchOpen}
           aria-keyshortcuts="/ Control+K Meta+K"
         >
-          <MagnifyingGlassIcon aria-hidden="true" className="size-4 shrink-0" />
+          <MagnifyingGlassIcon aria-hidden="true" />
           <span className="truncate">{t("Search")}</span>
           {/* Always shown: "/" opens the search with no master key. Not part of the name: aria-keyshortcuts announces it. */}
           <kbd aria-hidden="true" className="kleaf-key-hint absolute right-2">
@@ -743,7 +743,7 @@ const Layout = ({ children }: LayoutProps) => {
               aria-keyshortcuts="Control+L Meta+L"
               onClick={() => void desktop?.lock()}
             >
-              <LockIcon aria-hidden="true" className="size-4 shrink-0" />
+              <LockIcon aria-hidden="true" />
             </Button>
           ) : null}
         </div>

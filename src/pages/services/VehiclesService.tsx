@@ -280,7 +280,7 @@ const VehiclesService = () => {
       description={description}
       action={
         <Button onClick={ADD_ACTIONS[tab].onClick}>
-          <PlusIcon className="h-4 w-4" />
+          <PlusIcon />
           {ADD_ACTIONS[tab].label}
         </Button>
       }

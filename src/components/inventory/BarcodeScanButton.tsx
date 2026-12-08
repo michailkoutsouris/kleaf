@@ -242,7 +242,7 @@ const BarcodeScannerDialog = ({
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            <XIcon className="h-4 w-4" />
+            <XIcon />
             {t("Cancel")}
           </Button>
         </FormDialogFooter>
@@ -275,7 +275,7 @@ const BarcodeScanButton = ({ onScan, disabled }: BarcodeScanButtonProps) => {
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
-        <BarcodeIcon className="h-4 w-4" />
+        <BarcodeIcon />
       </Button>
       {open ? (
         <BarcodeScannerDialog

@@ -238,7 +238,7 @@ const LocationsTable = ({
             aria-label={t("Edit location")}
             onClick={() => onEdit(row.original)}
           >
-            <PencilIcon className="h-4 w-4" />
+            <PencilIcon />
           </DataTableIconActionButton>
           <DataTableIconActionButton
             tone="danger"
@@ -247,7 +247,7 @@ const LocationsTable = ({
               setDeleteDialog({ open: true, location: row.original })
             }
           >
-            <TrashIcon className="h-4 w-4" />
+            <TrashIcon />
           </DataTableIconActionButton>
         </DataTableRowActions>
       ),
