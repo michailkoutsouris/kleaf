@@ -43,7 +43,7 @@ import type { LocalRpcHandler } from "./types";
 // a name without a handler, or a handler without a name, does not compile. Only
 // the local service (src/local/service.ts) serves them, on the encrypted
 // business file (ADR-0002); src/validation holds each one's argument schema.
-export const localRpcHandlers: Record<RpcName, LocalRpcHandler> = {
+export const localRpcHandlers = {
   ...customerHandlers,
   ...deletesHandlers,
   ...activityHandlers,
@@ -82,4 +82,7 @@ export const localRpcHandlers: Record<RpcName, LocalRpcHandler> = {
   ...notificationHandlers,
   ...accountantHandlers,
   ...reportHandlers,
-};
+} satisfies Record<RpcName, LocalRpcHandler>;
+
+/** What the RPC `name` answers: its handler's result, as the window reads it. */
+export type RpcResult<Name extends RpcName> = Awaited<ReturnType<(typeof localRpcHandlers)[Name]>>;

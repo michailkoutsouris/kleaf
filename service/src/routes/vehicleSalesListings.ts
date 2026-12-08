@@ -19,7 +19,7 @@ import { customers, customerSaleItems, customerSales, vehicles, vehicleSalesList
 import { HttpError } from "../session";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine } from "./settings";
 import { addSaleToCustomer } from "./customerSales";
-import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
@@ -129,22 +129,22 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   return listing;
 }
 
-const listVehicleSalesListings: RpcHandler = async ({ db, session, args }) => {
+const listVehicleSalesListings = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicleSalesListings);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.listingStatus ? r.listingStatus === args.listingStatus : true))
     .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
     .map(buildResponse);
-};
+});
 
-const getVehicleSalesListing: RpcHandler = async ({ db, session, args }) => {
+const getVehicleSalesListing = defineHandler(async ({ db, session, args }) => {
   const r = await getListing(db, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
-};
+});
 
-const upsertVehicleSalesListing: RpcHandler = async ({ pool, session, args }) => {
+const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
@@ -204,9 +204,9 @@ publicId, createdAt: now,
     );
     return { result: buildResponse(saved)};
   });
-};
+});
 
-const deleteVehicleSalesListing: RpcHandler = async ({ pool, session, args }) => {
+const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getListing(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Listing not found");
@@ -235,9 +235,9 @@ const deleteVehicleSalesListing: RpcHandler = async ({ pool, session, args }) =>
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "vehicle_sales_listing", before: existing, after: null });
     return { result};
   });
-};
+});
 
-const updateVehicleSalesListingStatus: RpcHandler = async ({ pool, session, args }) => {
+const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getListing(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
@@ -265,9 +265,9 @@ const updateVehicleSalesListingStatus: RpcHandler = async ({ pool, session, args
     }
     return { result: buildResponse(updated)};
   });
-};
+});
 
-const markVehicleSalesListingSold: RpcHandler = async ({ pool, session, args }) => {
+const markVehicleSalesListingSold = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const initial = await getListing(tx, String(args.id));
     if (!initial) throw new HttpError(404, "Listing not found");
@@ -290,7 +290,7 @@ const markVehicleSalesListingSold: RpcHandler = async ({ pool, session, args }) 
       result: buildResponse(listing),
     };
   });
-};
+});
 
 export const vehicleSalesListingHandlers = {
   "vehicleSalesListings.listVehicleSalesListings": listVehicleSalesListings,

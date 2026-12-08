@@ -15,7 +15,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { inventorySuppliers, purchaseOrders, recurringExpenses, roundTo } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
@@ -55,15 +55,15 @@ async function findByPublicId(db: Db, publicId: string) {
   return rows[0] ?? null;
 }
 
-const listRecurringExpenses: RpcHandler = async ({ db, session }) => {
+const listRecurringExpenses = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(recurringExpenses)
     .orderBy(asc(recurringExpenses.nextDueDate));
   return rows.filter((r) => r.deletedAt == null).map(mapRecurring);
-};
+});
 
-const upsertRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
+const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Name is required");
   const cadence = CADENCES.includes(String(args.cadence) as Cadence)
@@ -97,9 +97,9 @@ const upsertRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
       return { result: mapRecurring(saved)};
     },
   );
-};
+});
 
-const deleteRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
+const deleteRecurringExpense = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -113,11 +113,11 @@ const deleteRecurringExpense: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
 // Post a recurring expense: create its expense (a header-only purchase order
 // dated on the due date), then move the next due date on. Both commit together.
-const generateRecurringExpenseBill: RpcHandler = async ({ session, args, pool }) => {
+const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -159,7 +159,7 @@ const generateRecurringExpenseBill: RpcHandler = async ({ session, args, pool })
       return { result: { billId: billPublicId, generatedForDate: billDate } };
     },
   );
-};
+});
 
 export const recurringExpenseHandlers = {
   "recurringExpenses.listRecurringExpenses": listRecurringExpenses,

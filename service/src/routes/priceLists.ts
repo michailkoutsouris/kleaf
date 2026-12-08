@@ -25,7 +25,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { readPricesIncludeTax } from "./settings";
-import type { LocalRpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
 const money = (v: unknown): number => roundMoney(Number(v));
@@ -107,7 +107,7 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
 
 // ── handlers ─────────────────────────────────────────────────────────────────
 
-const listPriceLists: LocalRpcHandler = async ({ db, session }) => {
+const listPriceLists = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(priceLists)
@@ -116,9 +116,9 @@ const listPriceLists: LocalRpcHandler = async ({ db, session }) => {
   return rows
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((r) => listResponse(r, tiers));
-};
+});
 
-const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
+const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Price list name is required");
   const adjustmentPercent = money(args.adjustmentPercent ?? 0) || 0;
@@ -182,9 +182,9 @@ const upsertPriceList: LocalRpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
-const deletePriceList: LocalRpcHandler = async ({ pool, session, args }) => {
+const deletePriceList = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
@@ -202,7 +202,7 @@ const deletePriceList: LocalRpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
 /**
  * Unit prices for a customer's assigned list across a set of (item, quantity)
@@ -271,8 +271,8 @@ export async function resolveCustomerPrices(
 }
 
 /** Price oracle for the sale/quote dialogs. */
-const resolvePrices: LocalRpcHandler = async ({ db, session, args }) =>
-  resolveCustomerPrices(db, args.customerId, Array.isArray(args.lines) ? args.lines : []);
+const resolvePrices = defineHandler(async ({ db, session, args }) =>
+  resolveCustomerPrices(db, args.customerId, Array.isArray(args.lines) ? args.lines : []));
 
 export const priceListHandlers = {
   "priceLists.listPriceLists": listPriceLists,

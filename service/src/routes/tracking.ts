@@ -36,7 +36,7 @@ import {
   type InventorySerial,
 } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 export type TrackingMode = "serial" | "lot";
 
@@ -472,7 +472,7 @@ function lotResponse(row: InventoryLot) {
   };
 }
 
-const listSerials: RpcHandler = async ({ db, session, args }) => {
+const listSerials = defineHandler(async ({ db, session, args }) => {
   const itemId = safeNormalizePublicId(args.itemId);
   if (!itemId) throw new HttpError(400, "An item is required");
   const status = typeof args.status === "string" && args.status ? args.status : null;
@@ -481,18 +481,18 @@ const listSerials: RpcHandler = async ({ db, session, args }) => {
     .filter((r) => !status || r.status === status)
     .sort((a, b) => b.receivedAt - a.receivedAt)
     .map((row) => serialResponse(row, today));
-};
+});
 
-const listLots: RpcHandler = async ({ db, session, args }) => {
+const listLots = defineHandler(async ({ db, session, args }) => {
   const itemId = safeNormalizePublicId(args.itemId);
   if (!itemId) throw new HttpError(400, "An item is required");
   const rows = activeLots(db, itemId);
   return fefoSort(rows.filter((r) => args.includeEmpty === true || r.quantityRemaining > 0)).map(lotResponse);
-};
+});
 
 /** Serial search across every item — the warranty lookup ("customer walks in
  *  with a unit: is it under warranty?"). A read, though not named list/get. */
-const lookupSerial: RpcHandler = async ({ db, session, args }) => {
+const lookupSerial = defineHandler(async ({ db, session, args }) => {
   const search = String(args.serialNumber ?? "").trim();
   if (!search) throw new HttpError(400, "A serial number is required");
   const rows = db
@@ -520,11 +520,11 @@ const lookupSerial: RpcHandler = async ({ db, session, args }) => {
       sku: itemById.get(r.inventoryItemId)?.sku ?? "",
     })),
   };
-};
+});
 
 /** Edit a serial's warranty or notes. It never changes stock: a lost or
  *  scrapped unit leaves through a stock movement carrying its serial. */
-const updateSerial: RpcHandler = async ({ pool, session, args }) => {
+const updateSerial = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A serial is required");
   return await runMutation(
@@ -582,7 +582,7 @@ const updateSerial: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 export const trackingHandlers = {
   "tracking.listSerials": listSerials,

@@ -42,7 +42,7 @@ import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
 
@@ -143,23 +143,23 @@ function assertStaffNotClosed(
   }
 }
 
-const listServiceAppointments: RpcHandler = async ({ db, session, args }) => {
+const listServiceAppointments = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(serviceAppointments);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.status ? r.status === args.status : true))
     .sort((a, b) => a.scheduledStart.localeCompare(b.scheduledStart))
     .map(buildResponse);
-};
+});
 
-const getServiceAppointment: RpcHandler = async ({ db, session, args }) => {
+const getServiceAppointment = defineHandler(async ({ db, session, args }) => {
   const r = await getRow(db, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
-};
+});
 
 /** The appointments page's read: every appointment and closure, the customers to book, and this week's count. */
-const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
+const getAppointmentsPageData = defineHandler(async (ctx: LocalRpcCtx) => {
   const [appointments, customerRows] = await Promise.all([
     listServiceAppointments({ ...ctx, args: {} }) as Promise<Array<ReturnType<typeof buildResponse>>>,
     customerHandlers["customers.listCustomers"]({ ...ctx, args: {} }) as Promise<unknown[]>,
@@ -178,7 +178,7 @@ const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
       }).length,
     },
   };
-};
+});
 
 /**
  * A staff member's free slots on the internal schedule, day by day from
@@ -188,7 +188,7 @@ const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
  * past in the business time zone. The duration is the topic's (with the
  * staff member's override, rounded as the schedule says), or `durationMinutes`.
  */
-const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
+const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
   const schedule = await readSchedule(db);
   const staff = await getPersonnel(db, String(args.staffId));
   if (!staff) throw new HttpError(404, "Staff member not found");
@@ -259,9 +259,9 @@ const getAvailableSlots: RpcHandler = async ({ db, session, args }) => {
     if (slots.length > 0) days.push({ date, slots });
   }
   return { durationMinutes, days };
-};
+});
 
-const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => {
+const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     {
       pool,
@@ -396,9 +396,9 @@ publicId, createdAt: now,
       };
     },
   );
-};
+});
 
-const deleteServiceAppointment: RpcHandler = async ({ pool, session, args }) => {
+const deleteServiceAppointment = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
   return runMutation(
     {
@@ -444,9 +444,9 @@ const deleteServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
       };
     },
   );
-};
+});
 
-const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args }) => {
+const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
   const status = String(args.status);
   return runMutation(
@@ -507,7 +507,7 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
       };
     },
   );
-};
+});
 
 /**
  * The one way an appointment becomes a repair order: a draft order for its
@@ -516,7 +516,7 @@ const updateServiceAppointmentStatus: RpcHandler = async ({ pool, session, args 
  * any new order does, and the appointment moves to in progress. Repeating it
  * returns that same order.
  */
-const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args }) => {
+const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     {
       pool,
@@ -597,7 +597,7 @@ const convertAppointmentToRepairOrder: RpcHandler = async ({ pool, session, args
       };
     },
   );
-};
+});
 
 export const serviceAppointmentHandlers = {
   "pageData.getAppointmentsPageData": getAppointmentsPageData,

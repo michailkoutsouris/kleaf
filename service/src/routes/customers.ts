@@ -23,7 +23,7 @@ import { businessToday, dateInTimeZone } from "../../../src/shared/business-date
 import { HttpError } from "../session";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "./settings";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
 // ── helpers ──────────────────────────────────────────────────────────────
@@ -132,24 +132,24 @@ const NOT_DELETED = () =>
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
-const listCustomers: RpcHandler = async ({ db, session }) => {
+const listCustomers = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(customers)
     .where(NOT_DELETED())
     .orderBy(asc(customers.fullName));
   return rows.map(customerResponse);
-};
+});
 
-const getCustomer: RpcHandler = async ({ db, session, args }) => {
+const getCustomer = defineHandler(async ({ db, session, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findByPublicId(db, id);
   if (!row || row.isActive === false || row.deletedAt != null) return null;
   return customerResponse(row);
-};
+});
 
-const getCustomerStats: RpcHandler = async ({ db, session }) => {
+const getCustomerStats = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(customers)
@@ -183,9 +183,9 @@ const getCustomerStats: RpcHandler = async ({ db, session }) => {
     total_revenue: totalRevenue,
     new_this_month: rows.filter((c) => monthJoined(c) === currentMonth).length,
   };
-};
+});
 
-const upsertCustomer: RpcHandler = async ({ pool, session, args }) => {
+const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
   const fullName = String(args.fullName ?? "").trim();
   if (!fullName) throw new HttpError(400, "Customer name is required");
   const requestedPriceListId = args.priceListId
@@ -301,9 +301,9 @@ const upsertCustomer: RpcHandler = async ({ pool, session, args }) => {
         };
       },
     );
-};
+});
 
-const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
+const deleteCustomer = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
   return await runMutation(
       {
@@ -374,9 +374,9 @@ const deleteCustomer: RpcHandler = async ({ pool, session, args }) => {
         };
       },
     );
-};
+});
 
-const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
+const updateCustomerAvatar = defineHandler(async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
   return await runMutation(
       {
@@ -427,11 +427,11 @@ const updateCustomerAvatar: RpcHandler = async ({ pool, session, args }) => {
         };
       },
     );
-};
+});
 
 /** Soft credit check for the sale dialog: the customer's limit + current
  *  outstanding (unpaid/partial sales). Warn-only — nothing here blocks. */
-const getCreditStatus: RpcHandler = async ({ db, session, args }) => {
+const getCreditStatus = defineHandler(async ({ db, session, args }) => {
   const customerId = normalizePublicId(String(args.customerId ?? ""));
   const [cust] = await db
     .select({ creditLimit: customers.creditLimit })
@@ -463,7 +463,7 @@ const getCreditStatus: RpcHandler = async ({ db, session, args }) => {
     outstanding,
     available: cust.creditLimit == null ? null : roundMoney(Number(cust.creditLimit) - outstanding),
   };
-};
+});
 
 // ── import from a file ───────────────────────────────────────────────────
 
@@ -486,17 +486,17 @@ const checkImportRows = (args: Record<string, any>) =>
   checkRows(args as ImportRequest, IMPORT_FIELDS, customersSchemas["customers.upsertCustomer"], customerFields);
 
 /** customers.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getImportPreview: RpcHandler = async ({ args }) => {
+const getImportPreview = defineHandler(async ({ args }) => {
   const { records, errors } = await checkImportRows(args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
-};
+});
 
 /**
  * customers.importCustomers: creates every row as a customer in one write
  * transaction, or none (runImport). Each customer gets its own History entry,
  * and one more entry stands for the import: undoing that one undoes them all.
  */
-const importCustomers: RpcHandler = async ({ pool, session, args }) => {
+const importCustomers = defineHandler(async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
@@ -523,7 +523,7 @@ const importCustomers: RpcHandler = async ({ pool, session, args }) => {
       },
     },
   );
-};
+});
 
 export const customerHandlers = {
   "customers.getImportPreview": getImportPreview,

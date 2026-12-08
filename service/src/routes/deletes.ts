@@ -6,14 +6,14 @@
 // allow-list have no dependents.
 import { analyzeDelete } from "../local/deleteGuard";
 import { HttpError } from "../session";
-import type { LocalRpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
-const deleteAnalyze: LocalRpcHandler = async ({ db, session, args }) => {
+const deleteAnalyze = defineHandler(async ({ db, session, args }) => {
   const entityType = String(args.entityType ?? "").trim();
   const id = String(args.id ?? "").trim();
   if (!entityType || !id) throw new HttpError(400, "Missing entityType or id");
   return analyzeDelete(db, entityType, id);
-};
+});
 
 export const deletesHandlers = {
   "entities.deleteAnalyze": deleteAnalyze,

@@ -18,7 +18,7 @@ import { locations, type Location } from "../local/schema";
 import { HttpError } from "../session";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -118,19 +118,19 @@ export async function importLocationMatcher(db: Db) {
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
-const listLocations: RpcHandler = async ({ db, session }) => {
+const listLocations = defineHandler(async ({ db, session }) => {
   const rows = await db.select().from(locations).where(NOT_DELETED()).orderBy(asc(locations.name));
   const defaultId = (await findDefault(db))?.publicId;
   return rows.map((row) => locationResponse(row, defaultId));
-};
+});
 
-const getLocation: RpcHandler = async ({ db, session, args }) => {
+const getLocation = defineHandler(async ({ db, session, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findByPublicId(db, id);
   if (!row || row.isActive === false || row.deletedAt != null) return null;
   return locationResponse(row, (await findDefault(db))?.publicId);
-};
+});
 
 const safeCurrent = (row: Location) => ({
   id: row.publicId,
@@ -140,7 +140,7 @@ const safeCurrent = (row: Location) => ({
   deletedAt: row.deletedAt,
 });
 
-const upsertLocation: RpcHandler = async ({ pool, session, args }) => {
+const upsertLocation = defineHandler(async ({ pool, session, args }) => {
   const type = String(args.type ?? "warehouse");
   if (!isEnumValue(LOCATION_TYPES, type)) throw new HttpError(400, "Invalid location type");
   const name = String(args.name ?? "").trim();
@@ -252,9 +252,9 @@ const upsertLocation: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const deleteLocation: RpcHandler = async ({ session, args, pool }) => {
+const deleteLocation = defineHandler(async ({ session, args, pool }) => {
   return await runMutation(
     {
       pool,
@@ -321,7 +321,7 @@ const deleteLocation: RpcHandler = async ({ session, args, pool }) => {
       };
     },
   );
-};
+});
 
 export const locationHandlers = {
   "locations.listLocations": listLocations,

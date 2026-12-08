@@ -39,7 +39,7 @@ import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { dayCount, getRental, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { getActive, getListing, sellListing, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 
@@ -418,20 +418,20 @@ async function updateInvoice(db: Db, session: LocalSession, args: Record<string,
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listInvoices: RpcHandler = async ({ db, session }) => {
+const listInvoices = defineHandler(async ({ db, session }) => {
   const rows = await db.select().from(invoices);
   return rows
     .filter((r) => r.deletedAt == null)
     .sort((l, r) => (r.issueDate ?? "").localeCompare(l.issueDate ?? "") || Number(r.createdAt) - Number(l.createdAt))
     .map(buildResponse);
-};
+});
 
-const getInvoice: RpcHandler = async ({ db, session, args }) => {
+const getInvoice = defineHandler(async ({ db, session, args }) => {
   const inv = await getInvoiceByPublicId(db, args.id);
   return inv && inv.deletedAt == null ? buildResponse(inv) : null;
-};
+});
 
-const deleteInvoice: RpcHandler = async ({ pool, session, args }) =>
+const deleteInvoice = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv) throw new HttpError(404, "Invoice not found");
@@ -455,9 +455,9 @@ const deleteInvoice: RpcHandler = async ({ pool, session, args }) =>
     });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "invoice", before: inv, after: null });
     return { result};
-  });
+  }));
 
-const updateInvoiceLanguage: RpcHandler = async ({ pool, session, args }) =>
+const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
@@ -469,7 +469,7 @@ const updateInvoiceLanguage: RpcHandler = async ({ pool, session, args }) =>
       ...(sourceMetadata ? { sourceMetadata } : {}),
     });
     return issued(buildResponse(updated));
-  });
+  }));
 
 /** A customer sale's lines as a document shows them (also the accountant export's row for a sale with no document). */
 export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[]): LineSnapshot[] {
@@ -488,7 +488,7 @@ export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[])
   });
 }
 
-const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) => {
+const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) => {
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
@@ -512,7 +512,7 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
     });
     return issued(result);
   });
-};
+});
 
 // ── repair orders ──────────────────────────────────────────────────────────
 
@@ -578,7 +578,7 @@ async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record
   return invoiced;
 }
 
-const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => {
+const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) => {
   const roNorm = safeNormalizePublicId(args.id);
   if (!roNorm) throw new HttpError(404, "Repair order not found");
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
@@ -621,7 +621,7 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
       result,
     };
   });
-};
+});
 
 // ── vehicle sales and rentals ──────────────────────────────────────────────
 
@@ -634,7 +634,7 @@ const versionConflict = (what: string, expectedVersion: number, currentVersion: 
   });
 
 /** A listing's invoice: sells the vehicle first when the listing is not sold yet, then issues its document. */
-const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => {
+const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) => {
   const listingNorm = safeNormalizePublicId(args.id);
   if (!listingNorm) throw new HttpError(404, "Listing not found");
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
@@ -685,10 +685,10 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
       result,
     };
   });
-};
+});
 
 /** A rental's invoice: closes the rental first when it is not completed yet, then issues its document by the days rented. */
-const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) => {
+const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args }) => {
   const rentalNorm = safeNormalizePublicId(args.id);
   if (!rentalNorm) throw new HttpError(404, "Rental agreement not found");
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
@@ -743,7 +743,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
       result,
     };
   });
-};
+});
 
 /**
  * A credit note that fully credits an issued document: a new document in the
@@ -751,7 +751,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
  * active credit note per document; amounts mirror the original (the kind
  * conveys direction, so lines stay positive).
  */
-const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
+const createCreditNote = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const original = await getInvoiceByPublicId(tx, args.id);
     if (!original || original.deletedAt != null) throw new HttpError(404, "Invoice not found");
@@ -792,7 +792,7 @@ const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
       clientMutationId: args.clientMutationId,
     });
     return issued(result);
-  });
+  }));
 
 /**
  * A delivery note: a transport document in the delivery note series, issued
@@ -800,7 +800,7 @@ const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
  * only (no money). One active delivery note per sale. Transport data lives
  * in deliveryDetails; status lifecycle issued → in_transit → delivered.
  */
-const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
+const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
@@ -845,10 +845,10 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
     });
     return issued(result);
   });
-};
+});
 
 /** Issues a draft: numbers it in its kind's series and copies the issuer details onto it. An issued document comes back unchanged. */
-const issueInvoice: RpcHandler = async ({ pool, session, args }) =>
+const issueInvoice = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
@@ -856,9 +856,9 @@ const issueInvoice: RpcHandler = async ({ pool, session, args }) =>
     if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
     const fields = await issueFields(tx, inv.documentKind as BusinessDocumentKind, inv.issueDate);
     return issued(buildResponse(await updateInvoice(tx, session, args, inv, expectedVersion, fields)));
-  });
+  }));
 
-const updateDeliveryStatus: RpcHandler = async ({ pool, session, args }) =>
+const updateDeliveryStatus = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const inv = await getInvoiceByPublicId(tx, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
@@ -869,7 +869,7 @@ const updateDeliveryStatus: RpcHandler = async ({ pool, session, args }) =>
       deliveryDetails: { ...current, status: args.status, deliveredAt: args.status === "delivered" ? Date.now() : null },
     });
     return issued(buildResponse(updated));
-  });
+  }));
 
 export const invoiceHandlers = {
   "invoices.listInvoices": listInvoices,

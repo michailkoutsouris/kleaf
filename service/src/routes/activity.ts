@@ -6,10 +6,10 @@ import { analyzeReverse, applyReverse, isReversible } from "../local/reverse";
 import { runMutation } from "../local/mutations";
 import { activityLog } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 // activity.list — newest-first page of the History log.
-const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
+const listActivity = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Number(args?.limit ?? 150) || 150, 1), 300);
   // Optional per-entity filter (e.g. a single order's full history).
   const entityPublicId = String(args?.entityPublicId ?? "").trim();
@@ -45,18 +45,18 @@ const listActivity: LocalRpcHandler = async ({ db, session, args }) => {
       reversible: isReversible(r.entityType),
     })),
   };
-};
+});
 
 // activity.reverseAnalyze — dry run: can this entry be reversed, and what blocks it?
-const reverseAnalyze: LocalRpcHandler = async ({ db, session, args }) => {
+const reverseAnalyze = defineHandler(async ({ db, session, args }) => {
   const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return analyzeReverse(db, id);
-};
+});
 
 // activity.reverse — apply the inverse. Returns a structured result so the
 // client can render blockers; throws only on validation.
-const reverse: LocalRpcHandler = async ({ pool, session, args }) => {
+const reverse = defineHandler(async ({ pool, session, args }) => {
   const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return runMutation(
@@ -70,7 +70,7 @@ const reverse: LocalRpcHandler = async ({ pool, session, args }) => {
       result: applyReverse(tx, id, session.changeSource),
     }),
   );
-};
+});
 
 export const activityHandlers = {
   "activity.list": listActivity,

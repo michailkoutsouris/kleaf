@@ -13,7 +13,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { personnel, type Person } from "../local/schema";
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 async function findByPublicId(
   db: Db,
@@ -44,7 +44,7 @@ function personnelResponse(row: Person) {
   };
 }
 
-const listPersonnel: RpcHandler = async ({ db, session }) => {
+const listPersonnel = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(personnel)
@@ -64,7 +64,7 @@ const listPersonnel: RpcHandler = async ({ db, session }) => {
       return l.fullName.localeCompare(r.fullName);
     })
     .map(personnelResponse);
-};
+});
 
 function buildPayload(args: Record<string, any>) {
   const firstName = String(args.firstName ?? "").trim();
@@ -125,7 +125,7 @@ function buildPayload(args: Record<string, any>) {
   };
 }
 
-const upsertPersonnel: RpcHandler = async ({ pool, session, args }) => {
+const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
   const payload = buildPayload(args);
   return await runMutation({
     pool,
@@ -179,9 +179,9 @@ const upsertPersonnel: RpcHandler = async ({ pool, session, args }) => {
     }
     return { result: personnelResponse(saved) };
   });
-};
+});
 
-const deletePersonnel: RpcHandler = async ({ pool, session, args }) => {
+const deletePersonnel = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({
     pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
@@ -222,7 +222,7 @@ const deletePersonnel: RpcHandler = async ({ pool, session, args }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "personnel", before: existing, after: null });
     return { result: { success: true } };
   });
-};
+});
 
 export const personnelHandlers = {
   "personnel.listPersonnel": listPersonnel,

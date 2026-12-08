@@ -12,7 +12,7 @@ import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { agentGrants } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 type GrantRow = typeof agentGrants.$inferSelect;
 
@@ -64,21 +64,21 @@ const getGrant = async (db: LocalDb, publicId: string) =>
   )[0] ?? null;
 
 /** The grants that still work, oldest first. */
-const listGrants: RpcHandler = async ({ db, session }) =>
+const listGrants = defineHandler(async ({ db, session }) =>
   (
     await db
       .select()
       .from(agentGrants)
       .where(and(isNull(agentGrants.revokedAt)))
       .orderBy(asc(agentGrants.createdAt), asc(agentGrants.agentName))
-  ).map((row) => mapGrant(row, session.today, session));
+  ).map((row) => mapGrant(row, session.today, session)));
 
 /**
  * Creates a grant for the named agent and returns it with its token, the only
  * time the token is shown. A repeated client mutation id returns the grant
  * without a token: the receipt keeps the grant, never the token.
  */
-const createGrant: RpcHandler = async ({ pool, session, args }) => {
+const createGrant = defineHandler(async ({ pool, session, args }) => {
   // One line: the name becomes the change source "mcp:<agent name>".
   const agentName = String(args.agentName ?? "").replace(/\s+/g, " ").trim();
   if (!agentName) throw new HttpError(400, "Name the agent.");
@@ -112,10 +112,10 @@ const createGrant: RpcHandler = async ({ pool, session, args }) => {
     },
   );
   return created ? { ...grant, token } : grant;
-};
+});
 
 /** Changes a grant's switches and limits: the agent's next call follows them. */
-const updateGrant: RpcHandler = async ({ pool, session, args }) =>
+const updateGrant = defineHandler(async ({ pool, session, args }) =>
   runMutation(
     {
       pool,
@@ -136,10 +136,10 @@ const updateGrant: RpcHandler = async ({ pool, session, args }) =>
         result: mapGrant(row!, session.today, session),
       };
     },
-  );
+  ));
 
 /** Revokes a grant: the agent's next call is refused. Revoking it again changes nothing. */
-const revokeGrant: RpcHandler = async ({ pool, session, args }) =>
+const revokeGrant = defineHandler(async ({ pool, session, args }) =>
   runMutation(
     {
       pool,
@@ -157,7 +157,7 @@ const revokeGrant: RpcHandler = async ({ pool, session, args }) =>
       }
       return { result: { id: publicId, revoked: true } };
     },
-  );
+  ));
 
 export const agentGrantHandlers = {
   "agentGrants.listGrants": listGrants,

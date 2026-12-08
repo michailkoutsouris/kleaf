@@ -28,7 +28,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 // ── registry types (server-only; hold SQL fragments) ─────────────────────────
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
@@ -314,7 +314,7 @@ async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Ma
 // ── handlers ─────────────────────────────────────────────────────────────────
 
 /** Sanitized catalog for the builder UI (labels + kinds only, no SQL). */
-const getReportSchema: RpcHandler = async () => {
+const getReportSchema = defineHandler(async () => {
   const sources = Object.entries(SOURCE_REGISTRY).map(([key, src]) => ({
     key,
     label: src.label,
@@ -336,10 +336,10 @@ const getReportSchema: RpcHandler = async () => {
     hasDate: true,
   }));
   return { sources, chartTypes: CHART_TYPES };
-};
+});
 
 /** Distinct values for a filterable dimension, with resolved FK labels. */
-const getFilterOptions: RpcHandler = async ({ db, session, args }) => {
+const getFilterOptions = defineHandler(async ({ db, session, args }) => {
   const src = resolveSource(args.source);
   const dim = own(src.dims, args.field);
   if (!dim) throw new HttpError(400, "Unknown filter field");
@@ -354,10 +354,10 @@ const getFilterOptions: RpcHandler = async ({ db, session, args }) => {
   return {
     options: values.map((value) => ({ value, label: labels.get(value) ?? value })),
   };
-};
+});
 
 /** Run a whitelisted aggregation and return chart-ready rows, with one total per currency. */
-const getReportData: RpcHandler = async ({ db, session, args }) => {
+const getReportData = defineHandler(async ({ db, session, args }) => {
   const timeZone = sessionTimeZone(session);
   // Every selection is checked against the registry before any SQL runs.
   const src = resolveSource(args.source);
@@ -452,7 +452,7 @@ const getReportData: RpcHandler = async ({ db, session, args }) => {
       count: rows.length,
     },
   };
-};
+});
 
 // ── saved-report CRUD ────────────────────────────────────────────────────────
 function savedReportResponse(row: SavedReport) {
@@ -475,24 +475,24 @@ async function findReport(db: Db, publicId: string) {
   return rows[0] ?? null;
 }
 
-const listReports: RpcHandler = async ({ db, session }) => {
+const listReports = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(savedReports)
     .where(and(isNull(savedReports.deletedAt)))
     .orderBy(desc(savedReports.updatedAt), desc(savedReports.createdAt));
   return rows.map(savedReportResponse);
-};
+});
 
-const getReport: RpcHandler = async ({ db, session, args }) => {
+const getReport = defineHandler(async ({ db, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) return null;
   const row = await findReport(db, id);
   if (!row || row.deletedAt != null) return null;
   return savedReportResponse(row);
-};
+});
 
-const saveReport: RpcHandler = async ({ pool, session, args }) => {
+const saveReport = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Report name is required");
   const config = args.config ?? {};
@@ -554,9 +554,9 @@ const saveReport: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const deleteReport: RpcHandler = async ({ pool, session, args }) => {
+const deleteReport = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A report is required");
   return await runMutation(
@@ -607,7 +607,7 @@ const deleteReport: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 export const reportHandlers = {
   "reports.getReportSchema": getReportSchema,

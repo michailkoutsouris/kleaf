@@ -15,7 +15,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, type Booking } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -102,17 +102,17 @@ function buildPayload(args: Record<string, unknown>) {
   };
 }
 
-const listBookings: RpcHandler = async ({ db, session }) => {
+const listBookings = defineHandler(async ({ db, session }) => {
   const rows = await db.select().from(bookings).where(and(isNull(bookings.deletedAt)));
   return sortBookings(rows).map(bookingResponse);
-};
+});
 
-const getBooking: RpcHandler = async ({ db, session, args }) => {
+const getBooking = defineHandler(async ({ db, session, args }) => {
   const row = await getBookingRow(db, String(args.id));
   return row && row.deletedAt == null ? bookingResponse(row) : null;
-};
+});
 
-const getAccommodationPageData: RpcHandler = async (ctx) => {
+const getAccommodationPageData = defineHandler(async (ctx) => {
   const rows = (await listBookings(ctx)) as ReturnType<typeof bookingResponse>[];
   return {
     bookings: rows,
@@ -121,9 +121,9 @@ const getAccommodationPageData: RpcHandler = async (ctx) => {
       confirmedBookings: rows.filter((b) => b.bookingStatus === "confirmed").length,
     },
   };
-};
+});
 
-const upsertBooking: RpcHandler = async ({ pool, session, args }) => {
+const upsertBooking = defineHandler(async ({ pool, session, args }) => {
   const payload = buildPayload(args);
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation(
@@ -146,9 +146,9 @@ const upsertBooking: RpcHandler = async ({ pool, session, args }) => {
       return { result: bookingResponse(after)};
     },
   );
-};
+});
 
-const deleteBooking: RpcHandler = async ({ session, args, pool }) => {
+const deleteBooking = defineHandler(async ({ session, args, pool }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -163,7 +163,7 @@ const deleteBooking: RpcHandler = async ({ session, args, pool }) => {
       return { result};
     },
   );
-};
+});
 
 export const bookingHandlers = {
   "bookings.listBookings": listBookings,

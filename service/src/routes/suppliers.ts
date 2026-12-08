@@ -20,7 +20,7 @@ import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier a
 import { HttpError } from "../session";
 import { inventorySchemas } from "../validation/inventory";
 import { readBusinessCurrency } from "./settings";
-import type { LocalRpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
 
@@ -150,7 +150,7 @@ async function liveSuppliers(db: LocalDb) {
     .where(and(isNull(inventorySuppliers.deletedAt)));
 }
 
-const listInventorySuppliers: LocalRpcHandler = async ({ db, session, args }) => {
+const listInventorySuppliers = defineHandler(async ({ db, session, args }) => {
   const q = String(args.q ?? "").trim().toLowerCase();
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 500)), 1), 500);
   let suppliers = await liveSuppliers(db);
@@ -168,7 +168,7 @@ const listInventorySuppliers: LocalRpcHandler = async ({ db, session, args }) =>
     .sort((l, r) => l.companyName.localeCompare(r.companyName))
     .slice(0, limit)
     .map((s) => ({ ...supplierBase(s), ...counts(s.publicId) }));
-};
+});
 
 /** What a supplier save stores from its arguments; the caller adds the business currency when none is named. */
 function supplierFields(args: Record<string, any>) {
@@ -198,12 +198,12 @@ function supplierFields(args: Record<string, any>) {
   };
 }
 
-const getInventorySupplier: LocalRpcHandler = async ({ db, session, args }) => {
+const getInventorySupplier = defineHandler(async ({ db, session, args }) => {
   const s = await getSupplier(db, String(args.id));
   return s ? mapSupplier(db, s) : null;
-};
+});
 
-const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args }) => {
+const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Supplier name is required");
   const payload = supplierFields(args);
@@ -307,9 +307,9 @@ const upsertInventorySupplier: LocalRpcHandler = async ({ pool, session, args })
       };
     },
   );
-};
+});
 
-const deleteInventorySupplier: LocalRpcHandler = async ({ pool, session, args }) => {
+const deleteInventorySupplier = defineHandler(async ({ pool, session, args }) => {
   const publicId = normalizePublicId(String(args.id));
   return await runMutation(
     {
@@ -369,9 +369,9 @@ const deleteInventorySupplier: LocalRpcHandler = async ({ pool, session, args })
       };
     },
   );
-};
+});
 
-const updateInventorySupplierAvatar: LocalRpcHandler = async ({ pool, session, args }) => {
+const updateInventorySupplierAvatar = defineHandler(async ({ pool, session, args }) => {
   const publicId = normalizePublicId(String(args.id));
   return await runMutation(
     {
@@ -415,7 +415,7 @@ const updateInventorySupplierAvatar: LocalRpcHandler = async ({ pool, session, a
       };
     },
   );
-};
+});
 
 // ── import from a file ───────────────────────────────────────────────────
 
@@ -452,13 +452,13 @@ const checkImportRows = (args: Record<string, any>) =>
   checkRows(args as ImportRequest, IMPORT_FIELDS, inventorySchemas["inventory.upsertInventorySupplier"], importedSupplier);
 
 /** inventory.getSupplierImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getSupplierImportPreview: LocalRpcHandler = async ({ args }) => {
+const getSupplierImportPreview = defineHandler(async ({ args }) => {
   const { records, errors } = await checkImportRows(args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
-};
+});
 
 /** inventory.importSuppliers: every row as a supplier, each in History, in one write transaction, or none. */
-const importSuppliers: LocalRpcHandler = async ({ pool, session, args }) => {
+const importSuppliers = defineHandler(async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
@@ -481,7 +481,7 @@ const importSuppliers: LocalRpcHandler = async ({ pool, session, args }) => {
       },
     },
   );
-};
+});
 
 export const supplierHandlers = {
   "inventory.listInventorySuppliers": listInventorySuppliers,

@@ -110,8 +110,8 @@ const AppointmentsService = () => {
     {},
   );
 
-  const { data: productsPageData, isPending: productsInitialLoading } =
-    useRpcQuery(
+  const { data: productsData, isPending: productsInitialLoading } =
+    useRpcQuery<ProductsServicesPageData>(
       api.pageData.getProductsServicesPageData,
       {},
     );
@@ -134,7 +134,6 @@ const AppointmentsService = () => {
   const appointmentsData = appointmentsPageData as
     | AppointmentsPageData
     | undefined;
-  const productsData = productsPageData as ProductsServicesPageData | undefined;
   const appointments = appointmentsData?.appointments ?? [];
   const regularAppointments = useMemo(
     () => appointments.filter((appointment) => appointment.source !== "closure"),

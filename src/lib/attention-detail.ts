@@ -3,15 +3,10 @@
 // Needs attention card and the notification center's attention rows share it.
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import type { RpcResult } from "@/lib/rpc-api";
 
-export type AttentionCategory =
-  | "low_stock"
-  | "receivable"
-  | "bill_due"
-  | "appointment"
-  | "recurring_due"
-  | "expiring_lot"
-  | "follow_up";
+/** The Needs attention categories, as reminders.listReminders gives them. */
+export type AttentionCategory = RpcResult<"reminders.listReminders">["reminders"][number]["category"];
 
 export interface AttentionFacts {
   category: string;

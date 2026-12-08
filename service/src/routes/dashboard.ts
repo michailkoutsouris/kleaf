@@ -6,7 +6,7 @@ import { addDays, addMonths, businessToday } from "../../../src/shared/business-
 import { listExpenses } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { getSettings } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 
 type Expense = { amount: number; currency: string | null; paidAmount: number; status: string };
@@ -64,7 +64,7 @@ function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, bus
 /** Another module's read, called directly (a renamed one fails to compile); the shape is that module's. */
 const read = <T>(handler: RpcHandler, ctx: LocalRpcCtx) => handler({ ...ctx, args: {} }) as Promise<T>;
 
-const getDashboardPageData: RpcHandler = async (ctx) => {
+const getDashboardPageData = defineHandler(async (ctx) => {
   const [bills, closures, settings] = await Promise.all([
     read<Expense[]>(listExpenses, ctx),
     read<{ items: ClosureView[] }>(listRegisterClosures, ctx),
@@ -77,7 +77,7 @@ const getDashboardPageData: RpcHandler = async (ctx) => {
     settings: { baseRegisterAmount: settings.baseRegisterAmount, currency: settings.currency },
     metrics: dashboardMetrics(bills, sales, businessToday(ctx.session), settings.currency),
   };
-};
+});
 
 export const dashboardHandlers = {
   "pageData.getDashboardPageData": getDashboardPageData,

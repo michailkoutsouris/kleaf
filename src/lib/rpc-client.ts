@@ -3,7 +3,8 @@
 import { desktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { refreshAfterChange } from "@/lib/query-client";
-import { changeKindOf, type RpcName } from "@/shared/rpc-catalogue";
+import type { RpcName, RpcResult } from "@/lib/rpc-api";
+import { changeKindOf } from "@/shared/rpc-catalogue";
 
 export type RpcErrorBody = {
   code?: string;
@@ -90,12 +91,11 @@ async function rpcCall<T>(
   return (await response.json()) as T;
 }
 
-export async function rpcQuery<T = unknown>(
-  name: RpcName,
-  args: Record<string, unknown> = {},
-  options: RpcRequestOptions = {},
-) {
-  return rpcCall<T>(name, args, options, false);
+/** A read; its result is typed by the RPC's handler unless a type is given. */
+export function rpcQuery<N extends RpcName>(name: N, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<RpcResult<N>>;
+export function rpcQuery<T>(name: RpcName, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<T>;
+export async function rpcQuery(name: RpcName, args: Record<string, unknown> = {}, options: RpcRequestOptions = {}) {
+  return rpcCall(name, args, options, false);
 }
 
 /**
@@ -104,13 +104,11 @@ export async function rpcQuery<T = unknown>(
  * applies the same refresh rule, also after a failure (a handler may commit
  * before it throws).
  */
-export async function rpcMutation<T = unknown>(
-  name: RpcName,
-  args: Record<string, unknown> = {},
-  options: RpcRequestOptions = {},
-) {
+export function rpcMutation<N extends RpcName>(name: N, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<RpcResult<N>>;
+export function rpcMutation<T>(name: RpcName, args?: Record<string, unknown>, options?: RpcRequestOptions): Promise<T>;
+export async function rpcMutation(name: RpcName, args: Record<string, unknown> = {}, options: RpcRequestOptions = {}) {
   try {
-    return await rpcCall<T>(name, args, options, true);
+    return await rpcCall(name, args, options, true);
   } finally {
     if (!desktop) refreshAfterChange(changeKindOf(name));
   }

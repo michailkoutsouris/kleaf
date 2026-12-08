@@ -21,7 +21,7 @@ import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, requireTaxGroup, taxLine, type TaxedLine } from "./settings";
 import { addSaleToCustomer } from "./customerSales";
-import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { getActive, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
@@ -148,22 +148,22 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   return rental;
 }
 
-const listRentalAgreements: RpcHandler = async ({ db, session, args }) => {
+const listRentalAgreements = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(rentalAgreements);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.agreementStatus ? r.agreementStatus === args.agreementStatus : true))
     .sort((a, b) => b.pickupAt.localeCompare(a.pickupAt))
     .map(buildResponse);
-};
+});
 
-const getRentalAgreement: RpcHandler = async ({ db, session, args }) => {
+const getRentalAgreement = defineHandler(async ({ db, session, args }) => {
   const r = await getRental(db, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
-};
+});
 
-const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
+const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const vehicle = await getActive<Vehicle>(tx, vehicles, String(args.vehicleId));
@@ -247,9 +247,9 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       result: buildResponse(after),
     };
   });
-};
+});
 
-const deleteRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
+const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getRental(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Rental agreement not found");
@@ -278,9 +278,9 @@ const deleteRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "rental_agreement", before: existing, after: null });
     return { result};
   });
-};
+});
 
-const updateRentalAgreementStatus: RpcHandler = async ({ pool, session, args }) => {
+const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getRental(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
@@ -307,9 +307,9 @@ const updateRentalAgreementStatus: RpcHandler = async ({ pool, session, args }) 
     }
     return { result: buildResponse(updated)};
   });
-};
+});
 
-const closeRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
+const closeRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const initial = await getRental(tx, String(args.id));
     if (!initial) throw new HttpError(404, "Rental agreement not found");
@@ -337,7 +337,7 @@ const closeRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       result: buildResponse(rental),
     };
   });
-};
+});
 
 export const rentalAgreementHandlers = {
   "rentalAgreements.listRentalAgreements": listRentalAgreements,

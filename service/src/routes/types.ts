@@ -32,3 +32,6 @@ export type LocalRpcHandler = (ctx: LocalRpcCtx) => Promise<unknown>;
 
 /** A module's share of what each RPC is bound to (handler or argument schema): only catalogue names fit. */
 export type RpcTable<T> = { [Name in RpcName]?: T };
+
+/** Declares a handler with its return type inferred, so the window can read each RPC's response type. */
+export const defineHandler = <T>(run: (ctx: LocalRpcCtx) => Promise<T>) => run;

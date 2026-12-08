@@ -42,7 +42,7 @@ export interface SerialLookupMatch extends SerialRecord {
 }
 
 export async function lookupSerial(serialNumber: string): Promise<{ found: boolean; matches: SerialLookupMatch[] }> {
-  return rpcQuery(api.tracking.lookupSerial, { serialNumber });
+  return rpcQuery<{ found: boolean; matches: SerialLookupMatch[] }>(api.tracking.lookupSerial, { serialNumber });
 }
 
 export async function updateSerial(

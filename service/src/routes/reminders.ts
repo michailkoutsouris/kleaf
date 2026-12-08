@@ -19,7 +19,7 @@ import {
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
 import type { NotificationAction } from "../local/schema";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 type Severity = "info" | "warning";
 export interface Reminder {
@@ -48,7 +48,7 @@ const RECURRING_HORIZON_DAYS = 7;
 const LOT_EXPIRY_HORIZON_DAYS = 30;
 const EXPENSES: NotificationAction = { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" };
 
-export const listReminders: RpcHandler = async ({ db, session }) => {
+export const listReminders = defineHandler(async ({ db, session }) => {
   const today = businessToday(session);
   const daysFromNow = (n: number) => addDays(today, n);
 
@@ -218,7 +218,7 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
       warning: reminders.filter((r) => r.severity === "warning").length,
     },
   };
-};
+});
 
 export const reminderHandlers = {
   "reminders.listReminders": listReminders,

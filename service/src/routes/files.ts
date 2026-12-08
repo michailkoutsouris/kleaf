@@ -2,13 +2,13 @@
 // `GET /api/files/<id>` (http-adapter.ts), which answers with the bytes.
 import { readFile } from "../local/files";
 import { HttpError } from "../session";
-import type { LocalRpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
-const getFile: LocalRpcHandler = async ({ db, session, args }) => {
+const getFile = defineHandler(async ({ db, session, args }) => {
   const file = await readFile(db, String(args.id));
   if (!file) throw new HttpError(404, "File not found");
   return { mimeType: file.mimeType, data: file.data.toString("base64") };
-};
+});
 
 export const fileHandlers = {
   "files.getFile": getFile,

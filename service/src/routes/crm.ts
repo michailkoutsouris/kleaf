@@ -18,7 +18,7 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCountry } from "./settings";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 
@@ -116,7 +116,7 @@ export async function listDueFollowUps(db: Db, onOrBefore: string) {
 
 // ── handlers ─────────────────────────────────────────────────────────────────
 
-const listLeads: RpcHandler = async ({ db, session, args }) => {
+const listLeads = defineHandler(async ({ db, session, args }) => {
   const rows = await db
     .select()
     .from(leads)
@@ -126,12 +126,12 @@ const listLeads: RpcHandler = async ({ db, session, args }) => {
     .filter((l) => !stage || l.stage === stage)
     .sort((a, b) => Number(b.updatedAt ?? b.createdAt) - Number(a.updatedAt ?? a.createdAt))
     .map(leadResponse);
-};
+});
 
-const listDueFollowUpsHandler: RpcHandler = async ({ db, session, args }) =>
-  listDueFollowUps(db, String(args.onOrBefore));
+const listDueFollowUpsHandler = defineHandler(async ({ db, session, args }) =>
+  listDueFollowUps(db, String(args.onOrBefore)));
 
-const listActivities: RpcHandler = async ({ db, session, args }) => {
+const listActivities = defineHandler(async ({ db, session, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
   if (!leadId) throw new HttpError(400, "A lead is required");
   const rows = await db
@@ -144,9 +144,9 @@ const listActivities: RpcHandler = async ({ db, session, args }) => {
       ),
     );
   return rows.sort((a, b) => b.happenedAt - a.happenedAt).map(activityResponse);
-};
+});
 
-const upsertLead: RpcHandler = async ({ pool, session, args }) => {
+const upsertLead = defineHandler(async ({ pool, session, args }) => {
   const title = String(args.title ?? "").trim();
   if (!title) throw new HttpError(400, "A lead title is required");
   const value = args.valueEstimate == null || args.valueEstimate === "" ? null : Number(args.valueEstimate);
@@ -237,9 +237,9 @@ const upsertLead: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
+const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   const stage = String(args.stage ?? "");
   if (!isEnumValue(LEAD_STAGES, stage)) throw new HttpError(400, "Unknown pipeline stage");
@@ -297,9 +297,9 @@ const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const addActivity: RpcHandler = async ({ pool, session, args }) => {
+const addActivity = defineHandler(async ({ pool, session, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
   const kind = String(args.kind ?? "note");
   if (!(LOGGED_LEAD_ACTIVITY_KINDS as readonly string[]).includes(kind)) {
@@ -352,10 +352,10 @@ const addActivity: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 /** Convert a lead into a customer atomically with the lead linkage. */
-const convertLead: RpcHandler = async ({ pool, session, args }) => {
+const convertLead = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation(
@@ -445,9 +445,9 @@ const convertLead: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const deleteLead: RpcHandler = async ({ pool, session, args }) => {
+const deleteLead = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation(
@@ -504,7 +504,7 @@ const deleteLead: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 export const crmHandlers = {
   "crm.listLeads": listLeads,

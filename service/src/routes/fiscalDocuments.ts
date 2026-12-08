@@ -14,7 +14,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customerSales, fiscalDocuments, invoices, type FiscalDocument } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 
 const mapFiscalDocument = (row: FiscalDocument) => ({
   id: row.publicId,
@@ -65,7 +65,7 @@ const mutation = (args: Record<string, any>) => ({
 const touched = (row: FiscalDocument) => ({ });
 
 /** The live records covering a sale or a business document, oldest first. */
-const listFiscalDocuments: RpcHandler = async ({ db, session, args }) => {
+const listFiscalDocuments = defineHandler(async ({ db, session, args }) => {
   const saleId = safeNormalizePublicId(args.saleId);
   const invoiceId = safeNormalizePublicId(args.invoiceId);
   const rows = await db.select().from(fiscalDocuments).where(and(
@@ -74,9 +74,9 @@ const listFiscalDocuments: RpcHandler = async ({ db, session, args }) => {
     ...(invoiceId ? [eq(fiscalDocuments.invoicePublicId, invoiceId)] : []),
   ));
   return rows.sort((l, r) => l.createdAt - r.createdAt).map(mapFiscalDocument);
-};
+});
 
-const upsertFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
+const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const fields = {
       channel: String(args.channel),
@@ -123,9 +123,9 @@ const upsertFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
         : { action: "create", entityType: "fiscal_document", before: null, after: saved },
     );
     return { result: mapFiscalDocument(saved), ...touched(saved) };
-  });
+  }));
 
-const deleteFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
+const deleteFiscalDocument = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await findByPublicId(tx, args.id);
     const result = { success: true };
@@ -149,7 +149,7 @@ const deleteFiscalDocument: RpcHandler = async ({ pool, session, args }) =>
     });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "fiscal_document", before: existing, after: null });
     return { result, ...touched(existing) };
-  });
+  }));
 
 export const fiscalDocumentHandlers = {
   "fiscalDocuments.listFiscalDocuments": listFiscalDocuments,

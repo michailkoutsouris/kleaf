@@ -13,7 +13,7 @@ import { customerSales, registerClosures, type RegisterClosure as Closure } from
 import { HttpError } from "../session";
 import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency, settingsHandlers } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings, type ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 
@@ -110,15 +110,15 @@ export function buildRegisterClosureViews(
   return { items, suggestions };
 }
 
-export const listRegisterClosures: RpcHandler = async ({ db, session }) => {
+export const listRegisterClosures = defineHandler(async ({ db, session }) => {
   const [closures, sales] = await Promise.all([
     db.select().from(registerClosures),
     db.select().from(customerSales),
   ]);
   return buildRegisterClosureViews(closures, sales);
-};
+});
 
-const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
+const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
   const date = String(args.date);
   if (!date) throw new HttpError(400, "Date is required");
   const payload = {
@@ -236,9 +236,9 @@ const upsertRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const deleteRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
+const deleteRegisterClosure = defineHandler(async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
@@ -292,10 +292,10 @@ const deleteRegisterClosure: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 /** The Register Closure page's read: the reconciled closures, the days to close, the opening float and the totals. */
-const getRegisterClosurePageData: RpcHandler = async (ctx: LocalRpcCtx) => {
+const getRegisterClosurePageData = defineHandler(async (ctx: LocalRpcCtx) => {
   const [{ items, suggestions }, settings] = await Promise.all([
     listRegisterClosures(ctx) as Promise<ReturnType<typeof buildRegisterClosureViews>>,
     settingsHandlers["settings.getSettings"]({ ...ctx, args: {} }) as Promise<{ baseRegisterAmount: number; currency: string | null }>,
@@ -314,7 +314,7 @@ const getRegisterClosurePageData: RpcHandler = async (ctx: LocalRpcCtx) => {
       totalCashMismatch: r2(items.reduce((sum, c) => sum + cashMismatch(c.warnings), 0)),
     },
   };
-};
+});
 
 export const registerClosureHandlers = {
   "registerClosures.listRegisterClosures": listRegisterClosures,

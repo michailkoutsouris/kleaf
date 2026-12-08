@@ -41,7 +41,7 @@ import { customerHandlers } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
 import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
 
@@ -519,7 +519,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listCustomerSales: RpcHandler = async ({ db, session }) => {
+const listCustomerSales = defineHandler(async ({ db, session }) => {
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales),
     // In the order the lines were written (rowid), which is the order they were entered.
@@ -585,9 +585,9 @@ const listCustomerSales: RpcHandler = async ({ db, session }) => {
           })),
       };
     });
-};
+});
 
-const upsertCustomerSale: RpcHandler = async ({ pool, session, args }) =>
+const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
   runMutation<{ success: boolean; id?: string }>(
     {
       pool,
@@ -600,9 +600,9 @@ const upsertCustomerSale: RpcHandler = async ({ pool, session, args }) =>
       const existing = args.id ? await getSaleRow(tx, String(args.id)) : null;
       return existing ? updateSale(tx, session, args, existing, expectedVersion) : createSale(tx, session, args, expectedVersion);
     },
-  );
+  ));
 
-const deleteCustomerSale: RpcHandler = async ({ pool, session, args }) => {
+const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
   return runMutation<{ success: boolean; id?: string }>(
     {
       pool,
@@ -643,10 +643,10 @@ const deleteCustomerSale: RpcHandler = async ({ pool, session, args }) => {
       return { result: { success: true } };
     },
   );
-};
+});
 
 /** The Sales page's read: customers for the sale dialog, every sale and the page's totals. */
-const getReportsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
+const getReportsPageData = defineHandler(async (ctx: LocalRpcCtx) => {
   const [customerRows, sales] = await Promise.all([
     customerHandlers["customers.listCustomers"]({ ...ctx, args: {} }) as Promise<unknown[]>,
     listCustomerSales({ ...ctx, args: {} }) as Promise<Array<{ amount: number; customerId: string | null }>>,
@@ -663,7 +663,7 @@ const getReportsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
       averageTransaction: totalTransactions > 0 ? money(totalRevenue / totalTransactions) : 0,
     },
   };
-};
+});
 
 export const customerSaleHandlers = {
   "customerSales.listCustomerSales": listCustomerSales,

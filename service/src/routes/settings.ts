@@ -24,7 +24,7 @@ import {
 } from "../local/mutations";
 import { settings, type Settings } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 
 async function findForOrg(db: Db) {
@@ -201,7 +201,7 @@ function isValidIban(raw: string): boolean {
   return remainder === 1;
 }
 
-export const getSettings: RpcHandler = async ({ db, session }) => {
+export const getSettings = defineHandler(async ({ db, session }) => {
   const row = await findForOrg(db);
   if (!row || typeof row.deletedAt === "number") {
     return {
@@ -227,7 +227,7 @@ export const getSettings: RpcHandler = async ({ db, session }) => {
     ...readCountrySettings(row),
     version: row.version,
   };
-};
+});
 
 /** The mutation boundary's arguments for a settings write (receipt, optional expected version). */
 const settingsMutation = ({ pool, session, args }: LocalRpcCtx) => ({
@@ -292,7 +292,7 @@ const withData = (existing: Settings | null, key: string, value: unknown) => ({
   data: { ...((existing?.data as Record<string, unknown>) ?? {}), [key]: value },
 });
 
-const updateSettings: RpcHandler = async (ctx) => {
+const updateSettings = defineHandler(async (ctx) => {
   const baseRegisterAmount = Number(ctx.args.baseRegisterAmount);
   if (!Number.isFinite(baseRegisterAmount) || baseRegisterAmount < 0) {
     throw new HttpError(400, "Base register amount must be a positive number");
@@ -307,10 +307,10 @@ const updateSettings: RpcHandler = async (ctx) => {
       (row) => ({ baseRegisterAmount: Number(row.baseRegisterAmount), currency: normalizeCurrencyCode(row.currency) }),
     ),
   );
-};
+});
 
 /** Save the payment identifiers for the IRIS/SEPA document QR. An empty IBAN clears them. */
-const updatePaymentSettings: RpcHandler = async (ctx) => {
+const updatePaymentSettings = defineHandler(async (ctx) => {
   const iban = String(ctx.args.iban ?? "").replaceAll(" ", "").toUpperCase();
   const beneficiary = String(ctx.args.beneficiary ?? "").trim();
   const bic = String(ctx.args.bic ?? "").trim().toUpperCase();
@@ -327,10 +327,10 @@ const updatePaymentSettings: RpcHandler = async (ctx) => {
       (row) => ({ payment: readPaymentSettings(row) }),
     ),
   );
-};
+});
 
 /** PO approval threshold. Null/empty clears it: approvals off. */
-const updateProcurementSettings: RpcHandler = async (ctx) => {
+const updateProcurementSettings = defineHandler(async (ctx) => {
   const raw = ctx.args.poApprovalThreshold;
   const threshold = raw == null || raw === "" ? null : Number(raw);
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
@@ -344,10 +344,10 @@ const updateProcurementSettings: RpcHandler = async (ctx) => {
       (row) => ({ procurement: readProcurementSettings(row) }),
     ),
   );
-};
+});
 
 /** The business time zone (an IANA zone; the schema refuses an unknown one). */
-const updateTimeZone: RpcHandler = async (ctx) =>
+const updateTimeZone = defineHandler(async (ctx) =>
   runMutation(
     settingsMutation(ctx),
     writeSettings(
@@ -355,7 +355,7 @@ const updateTimeZone: RpcHandler = async (ctx) =>
       (existing) => withData(existing, "timeZone", ctx.args.timeZone),
       (row) => ({ timeZone: readTimeZone(row) }),
     ),
-  );
+  ));
 
 /**
  * The internal schedule's rules (slot length, buffer, back-to-back rule,
@@ -363,7 +363,7 @@ const updateTimeZone: RpcHandler = async (ctx) =>
  * closure rules), merged over the saved ones: a field left out keeps its
  * value. `timeZone` sets the one business time zone, as updateTimeZone does.
  */
-const updateScheduleSettings: RpcHandler = async (ctx) => {
+const updateScheduleSettings = defineHandler(async (ctx) => {
   const { args } = ctx;
   const next = (current: ScheduleSettings): ScheduleSettings => {
     const hoursIn = (args.hours ?? {}) as Record<string, Partial<DayHours>>;
@@ -419,13 +419,13 @@ const updateScheduleSettings: RpcHandler = async (ctx) => {
       (row) => ({ schedule: readScheduleSettings(row), timeZone: readTimeZone(row) }),
     ),
   );
-};
+});
 
 /**
  * Changes any of the settings the country preset seeded (each one given
  * replaces it whole). The business country itself stays as chosen at setup.
  */
-const updateCountrySettings: RpcHandler = async (ctx) => {
+const updateCountrySettings = defineHandler(async (ctx) => {
   const change = Object.fromEntries(
     COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
   );
@@ -441,13 +441,13 @@ const updateCountrySettings: RpcHandler = async (ctx) => {
       readCountrySettings,
     ),
   );
-};
+});
 
 const readSeries = (row: { data?: unknown } | null) =>
   readDocumentSeries((row?.data as { documentSeries?: unknown } | null)?.documentSeries);
 
 /** One kind's document series: its prefix and whether it restarts each year. The next number uses them. */
-const saveDocumentSeries: RpcHandler = async (ctx) => {
+const saveDocumentSeries = defineHandler(async (ctx) => {
   const { kind, prefix, yearlyReset } = ctx.args;
   return runMutation(
     settingsMutation(ctx),
@@ -460,7 +460,7 @@ const saveDocumentSeries: RpcHandler = async (ctx) => {
       (row) => ({ documentSeries: readSeries(row) }),
     ),
   );
-};
+});
 
 /** Puts `entry` in place of the one with its id, or at the end. */
 const putById = <T extends { id: string }>(list: unknown, entry: T): T[] => {
@@ -476,7 +476,7 @@ const readTaxes = (row: Settings) => {
 };
 
 /** Adds a tax code, or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
-const saveTaxCode: RpcHandler = async (ctx) => {
+const saveTaxCode = defineHandler(async (ctx) => {
   const { id, label, rate, kind, note, applyOnTop } = ctx.args;
   return runMutation(
     settingsMutation(ctx),
@@ -489,10 +489,10 @@ const saveTaxCode: RpcHandler = async (ctx) => {
       readTaxes,
     ),
   );
-};
+});
 
 /** Adds a tax group, or replaces the one with its id; `isDefault` makes it the business default. */
-const saveTaxGroup: RpcHandler = async (ctx) => {
+const saveTaxGroup = defineHandler(async (ctx) => {
   const { id, label, codes, isDefault } = ctx.args;
   return runMutation(
     settingsMutation(ctx),
@@ -511,7 +511,7 @@ const saveTaxGroup: RpcHandler = async (ctx) => {
       readTaxes,
     ),
   );
-};
+});
 
 /** Every tax group names existing tax codes, and the default tax group exists. */
 function requireTaxGroupCodes(data: {

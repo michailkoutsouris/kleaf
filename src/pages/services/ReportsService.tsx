@@ -3,7 +3,7 @@ import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIc
 
 import { saleBuyerNames } from "@/components/customers/customer-ui";
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
-import { ReceivablesSection, type Aging } from "@/components/reports/ReceivablesSection";
+import { ReceivablesSection } from "@/components/reports/ReceivablesSection";
 import { SaleActionsMenu } from "@/components/reports/SaleActionsMenu";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
@@ -99,7 +99,7 @@ const SalesService = () => {
     isPending: agingLoading,
     error: agingError,
     refetch: reloadAging,
-  } = useRpcQuery<Aging>(api.receivables.getAging, {});
+  } = useRpcQuery(api.receivables.getAging, {});
   const owingCustomers = aging?.rows?.length ?? 0;
 
   const customers = pageData?.customers ?? [];

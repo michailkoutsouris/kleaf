@@ -28,7 +28,7 @@ import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
 import { requireTaxGroup } from "./settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { appointmentMinutes } from "../../../src/shared/schedule";
 import { roundMoney } from "../../../src/shared/tax-engine";
 
@@ -256,7 +256,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listTemplates: RpcHandler = async ({ args }) => {
+const listTemplates = defineHandler(async ({ args }) => {
   const q = String(args.query ?? "").trim().toLowerCase();
   const sector = normalizeNaceSection(args.sector as string | undefined);
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 2000);
@@ -268,9 +268,9 @@ const listTemplates: RpcHandler = async ({ args }) => {
   )
     .slice(0, limit)
     .map(mapTemplate);
-};
+});
 
-const listCatalogItems: RpcHandler = async ({ db, session }) => {
+const listCatalogItems = defineHandler(async ({ db, session }) => {
   const [items, supplierLinks, invComponents, bundleComponents, invItems] = await Promise.all([
     db.select().from(productsServices),
     db.select().from(productServiceSuppliers),
@@ -347,7 +347,7 @@ const listCatalogItems: RpcHandler = async ({ db, session }) => {
         : null,
     };
   });
-};
+});
 
 /** Folds letter case and accents, so "καφες" finds "Καφές". */
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -357,7 +357,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLo
  * what an agent grant reads (spec story 131), so it never returns a cost or
  * selling price.
  */
-const searchCatalog: RpcHandler = async ({ db, session, args }) => {
+const searchCatalog = defineHandler(async ({ db, session, args }) => {
   const query = fold(String(args.query ?? "").trim());
   const items = await db
     .select()
@@ -375,14 +375,14 @@ const searchCatalog: RpcHandler = async ({ db, session, args }) => {
       category: item.categoryCode || item.categoryLabel ? { code: item.categoryCode || null, label: item.categoryLabel || null } : null,
       isActive: item.isActive !== false,
     }));
-};
+});
 
-const getCatalogItem: RpcHandler = async ({ db, session, args }) => {
+const getCatalogItem = defineHandler(async ({ db, session, args }) => {
   const item = await getProduct(db, String(args.id));
   return item ? mapProduct(db, item) : null;
-};
+});
 
-const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
+const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
   const customName = String(args.customName ?? "").trim();
   if (!customName) throw new HttpError(400, "Name is required");
   return await runMutation({
@@ -483,9 +483,9 @@ const upsertCatalogItem: RpcHandler = async ({ pool, session, args }) => {
       result,
     };
   });
-};
+});
 
-const deleteCatalogItem: RpcHandler = async ({ session, args, pool }) => {
+const deleteCatalogItem = defineHandler(async ({ session, args, pool }) => {
   return await runMutation({
     pool,
     clientMutationId: String(args.clientMutationId ?? ""),
@@ -551,10 +551,10 @@ const deleteCatalogItem: RpcHandler = async ({ session, args, pool }) => {
       result,
     };
   });
-};
+});
 
 /** The products & services page's read: the templates it adds from and, unless left out, the catalog. */
-const getProductsServicesPageData: RpcHandler = async (ctx) => {
+const getProductsServicesPageData = defineHandler(async (ctx) => {
   const { query, type, sector, limit, includeCatalog } = ctx.args;
   const templates = (await listTemplates({ ...ctx, args: { query, type, sector, limit: limit ?? 2000 } })) as unknown[];
   const catalog = includeCatalog === false ? [] : ((await listCatalogItems(ctx)) as Array<{ isActive: boolean }>);
@@ -569,7 +569,7 @@ const getProductsServicesPageData: RpcHandler = async (ctx) => {
       templateCount: templates.length,
     },
   };
-};
+});
 
 // ── import from a file ──────────────────────────────────────────────────────
 
@@ -613,13 +613,13 @@ async function checkCatalogImport(db: Db, args: Record<string, any>) {
 }
 
 /** catalog.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getImportPreview: RpcHandler = async ({ db, session, args }) => {
+const getImportPreview = defineHandler(async ({ db, session, args }) => {
   const { records, errors } = await checkCatalogImport(db, args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
-};
+});
 
 /** catalog.importCatalogItems: every row as a catalog item, each in History, in one write transaction, or none. */
-const importCatalogItems: RpcHandler = async ({ pool, session, args }) => {
+const importCatalogItems = defineHandler(async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
@@ -642,7 +642,7 @@ const importCatalogItems: RpcHandler = async ({ pool, session, args }) => {
       },
     },
   );
-};
+});
 
 export const catalogHandlers = {
   "pageData.getProductsServicesPageData": getProductsServicesPageData,

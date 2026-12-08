@@ -36,7 +36,7 @@ import { HttpError } from "../session";
 import { buildCustomerSnapshot, calculateTotals, saleDocumentLines } from "./invoices";
 import { readBusinessCurrency } from "./settings";
 import { listShiftsInRange } from "./shifts";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 
 
@@ -365,10 +365,10 @@ export async function computeExport(db: Db, from: string, to: string) {
   return { salesRows, expenseRows, taxSummary, shifts, hoursRows };
 }
 
-const getExport: RpcHandler = async ({ db, session, args }) => {
+const getExport = defineHandler(async ({ db, session, args }) => {
   const { from, to } = parseRange(args);
   return computeExport(db, from, to);
-};
+});
 
 export const accountantHandlers = {
   "accountant.getExport": getExport,

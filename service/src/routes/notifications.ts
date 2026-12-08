@@ -10,7 +10,7 @@ import { runMutation } from "../local/mutations";
 import { notifications, type NotificationAction, type NotificationRow } from "../local/schema";
 import { listReminders, type Reminder } from "./reminders";
 import { readBusinessTimeZone } from "./settings";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
 
@@ -92,21 +92,21 @@ const visibleHistory = (db: LocalDb) =>
     .orderBy(desc(notifications.createdAt), sql`rowid DESC`)
     .limit(NOTIFICATION_RETENTION.rows);
 
-const list: RpcHandler = async ({ db, session }) =>
-  (await visibleHistory(db)).map(notificationResponse);
+const list = defineHandler(async ({ db, session }) =>
+  (await visibleHistory(db)).map(notificationResponse));
 
-const unreadCount: RpcHandler = async ({ db, session }) => {
+const unreadCount = defineHandler(async ({ db, session }) => {
   const history = visibleHistory(db).as("visible_history");
   const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(history).where(isNull(history.readAt));
   return { count };
-};
+});
 
 /**
  * Records one notification (with a `dedupeKey` already recorded, leaves that
  * one unchanged) and returns its id only: the receipt keeps the result, and
  * receipts are never pruned, so it must carry no notification text.
  */
-const record: RpcHandler = async (ctx) => {
+const record = defineHandler(async (ctx) => {
   const { args, session } = ctx;
   return await runMutation(receipt(ctx), async ({ tx }) => {
     const now = Date.now();
@@ -125,10 +125,10 @@ const record: RpcHandler = async (ctx) => {
     await prune(tx, now);
     return { result: { id: row.id } };
   });
-};
+});
 
 /** Marks one notification read (`id`), or every unread one. */
-const markRead: RpcHandler = async (ctx) => {
+const markRead = defineHandler(async (ctx) => {
   const { args, session } = ctx;
   return await runMutation(receipt(ctx), async ({ tx }) => {
     const updated = await tx
@@ -144,7 +144,7 @@ const markRead: RpcHandler = async (ctx) => {
       .returning({ id: notifications.id });
     return { result: { updated: updated.length } };
   });
-};
+});
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
 const hide = (one: boolean): RpcHandler => async (ctx) => {
@@ -178,7 +178,7 @@ export const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.ca
  * yet. An item that no longer applies gives up its key, so it is recorded
  * again if it comes back (stock low again after a restock).
  */
-const syncAttention: RpcHandler = async (ctx) => {
+const syncAttention = defineHandler(async (ctx) => {
   const { session } = ctx;
   return await runMutation(receipt(ctx), async ({ tx }) => {
     const now = Date.now();
@@ -216,7 +216,7 @@ const syncAttention: RpcHandler = async (ctx) => {
     if (recorded || released.length) await prune(tx, now);
     return { result: { recorded } };
   });
-};
+});
 
 export const notificationHandlers = {
   "notifications.list": list,

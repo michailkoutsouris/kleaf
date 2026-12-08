@@ -18,7 +18,7 @@ import {
   productServiceSuppliers,
 } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 type Product = typeof productsServices.$inferSelect;
 type InvItem = typeof inventoryItems.$inferSelect;
@@ -109,7 +109,7 @@ function mapComponent(c: Component, inv: InvItem) {
   };
 }
 
-const listProductComponents: RpcHandler = async ({ db, session, args }) => {
+const listProductComponents = defineHandler(async ({ db, session, args }) => {
   const product = await getProduct(db, String(args.productId));
   if (!product) throw new HttpError(404, "Product not found");
   assertComponentsEditable(product);
@@ -128,9 +128,9 @@ const listProductComponents: RpcHandler = async ({ db, session, args }) => {
     components: mapped,
     totalComponentCost: mapped.reduce((s, c) => s + (c.totalCost ?? 0), 0),
   };
-};
+});
 
-const upsertProductComponent: RpcHandler = async ({ pool, session, args }) => {
+const upsertProductComponent = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -159,9 +159,9 @@ const upsertProductComponent: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
-const deleteProductComponent: RpcHandler = async ({ pool, session, args }) => {
+const deleteProductComponent = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -180,7 +180,7 @@ const deleteProductComponent: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
 // ── bundle components ───────────────────────────────────────────────────────
 
@@ -197,16 +197,16 @@ async function mapBundleLink(db: Db, link: BundleLink) {
   };
 }
 
-const listBundleComponents: RpcHandler = async ({ db, session, args }) => {
+const listBundleComponents = defineHandler(async ({ db, session, args }) => {
   const product = await getProduct(db, String(args.productId));
   if (!product) throw new HttpError(404, "Catalog item not found");
   const links = (await db.select().from(productServiceBundleComponents)
     .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId))))
     .filter((l) => l.deletedAt == null);
   return Promise.all(links.map((l) => mapBundleLink(db, l)));
-};
+});
 
-const upsertBundleComponent: RpcHandler = async ({ pool, session, args }) => {
+const upsertBundleComponent = defineHandler(async ({ pool, session, args }) => {
   const quantityRequired = Number(args.quantityRequired ?? 0);
   if (!Number.isFinite(quantityRequired) || quantityRequired <= 0) {
     throw new HttpError(400, "Bundle item quantity must be greater than zero");
@@ -241,9 +241,9 @@ const upsertBundleComponent: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
-const deleteBundleComponent: RpcHandler = async ({ pool, session, args }) => {
+const deleteBundleComponent = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -261,7 +261,7 @@ const deleteBundleComponent: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
 // ── product↔supplier links ──────────────────────────────────────────────────
 
@@ -284,7 +284,7 @@ async function mapSupplierLink(db: Db, link: SupplierLink) {
   };
 }
 
-const listProductSuppliers: RpcHandler = async ({ db, session, args }) => {
+const listProductSuppliers = defineHandler(async ({ db, session, args }) => {
   const product = await getProduct(db, String(args.productId));
   if (!product) throw new HttpError(404, "Catalog item not found");
   const links = (await db.select().from(productServiceSuppliers)
@@ -292,18 +292,18 @@ const listProductSuppliers: RpcHandler = async ({ db, session, args }) => {
     .filter((l) => l.deletedAt == null)
     .sort((l, r) => Number(r.isPrimary ?? false) - Number(l.isPrimary ?? false));
   return Promise.all(links.map((l) => mapSupplierLink(db, l)));
-};
+});
 
-const listSupplierProducts: RpcHandler = async ({ db, session, args }) => {
+const listSupplierProducts = defineHandler(async ({ db, session, args }) => {
   const supplier = await getSupplier(db, String(args.supplierId));
   if (!supplier) throw new HttpError(404, "Supplier not found");
   const links = (await db.select().from(productServiceSuppliers)
     .where(and(eq(productServiceSuppliers.supplierId, supplier.publicId))))
     .filter((l) => l.deletedAt == null);
   return Promise.all(links.map((l) => mapSupplierLink(db, l)));
-};
+});
 
-const upsertProductSupplier: RpcHandler = async ({ pool, session, args }) => {
+const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
   const isPrimary = Boolean(args.isPrimary);
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
@@ -335,9 +335,9 @@ const upsertProductSupplier: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
-const deleteProductSupplier: RpcHandler = async ({ pool, session, args }) => {
+const deleteProductSupplier = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -355,7 +355,7 @@ const deleteProductSupplier: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
 export const productCatalogLinkHandlers = {
   "productComponents.listProductComponents": listProductComponents,

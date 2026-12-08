@@ -13,7 +13,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { settings, vehicleCheckIns } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, LocalSession, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 
 type Entry = typeof vehicleCheckIns.$inferSelect;
 type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
@@ -121,16 +121,16 @@ async function updateEntry(db: Db, session: LocalSession, args: Record<string, a
   return updated;
 }
 
-const listEntries: RpcHandler = async ({ db, session, args }) => {
+const listEntries = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicleCheckIns)
     .where(and(isNull(vehicleCheckIns.deletedAt)))
     .orderBy(desc(vehicleCheckIns.checkedInAt))
     .limit(Math.min(Number(args.limit ?? 500), 1000));
   return rows.map(entryResponse);
-};
+});
 
 /** A walk-in (a wash, parking, anything else) or a missed automatic entry. */
-const addEntry: RpcHandler = async ({ pool, session, args }) => {
+const addEntry = defineHandler(async ({ pool, session, args }) => {
   const plate = String(args.vehiclePlate ?? "").trim();
   if (!plate) throw new HttpError(400, "Vehicle plate is required");
   const notes = typeof args.notes === "string" && args.notes.trim() ? args.notes.trim() : null;
@@ -153,10 +153,10 @@ const addEntry: RpcHandler = async ({ pool, session, args }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "vehicle_check_in", before: null, after: created });
     return { result: entryResponse(created) };
   });
-};
+});
 
 /** Records the vehicle's departure; an entry already closed keeps its time. */
-const closeEntry: RpcHandler = async ({ pool, session, args }) =>
+const closeEntry = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const entry = await findEntry(tx, args.id);
     if (!entry || entry.deletedAt != null) throw new HttpError(404, "Check-in entry not found");
@@ -164,9 +164,9 @@ const closeEntry: RpcHandler = async ({ pool, session, args }) =>
       ? entry
       : await updateEntry(tx, session, args, entry, expectedVersion, { checkedOutAt: Date.now() });
     return { result: entryResponse(closed) };
-  });
+  }));
 
-const deleteEntry: RpcHandler = async ({ pool, session, args }) =>
+const deleteEntry = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const entry = await findEntry(tx, args.id);
     if (!entry) throw new HttpError(404, "Check-in entry not found");
@@ -174,7 +174,7 @@ const deleteEntry: RpcHandler = async ({ pool, session, args }) =>
       await updateEntry(tx, session, args, entry, expectedVersion, { deletedAt: Date.now() });
     }
     return { result: { success: true } };
-  });
+  }));
 
 export const checkInLogHandlers = {
   "checkInLog.listEntries": listEntries,

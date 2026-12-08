@@ -7,7 +7,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { businessProfile, type BusinessProfile } from "../local/schema";
-import type { LocalRpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 export const ISSUER_FIELDS = [
   "companyName",
@@ -39,10 +39,10 @@ async function findProfile(db: LocalDb) {
   return row ?? null;
 }
 
-const getBusinessProfile: LocalRpcHandler = async ({ db, session }) =>
-  profileResponse(await findProfile(db));
+const getBusinessProfile = defineHandler(async ({ db, session }) =>
+  profileResponse(await findProfile(db)));
 
-const saveBusinessProfile: LocalRpcHandler = async ({ pool, session, args }) => {
+const saveBusinessProfile = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     {
       pool,
@@ -91,7 +91,7 @@ const saveBusinessProfile: LocalRpcHandler = async ({ pool, session, args }) => 
       return { result: profileResponse(saved)};
     },
   );
-};
+});
 
 export const businessProfileHandlers = {
   "businessProfile.getBusinessProfile": getBusinessProfile,

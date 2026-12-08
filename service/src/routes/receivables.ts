@@ -11,7 +11,7 @@ import { businessToday } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
 import { customers, customerSales, roundTo, settings } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -99,13 +99,13 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
   return { rows: [...byCustomer.values()].sort((a, b) => b.outstanding - a.outstanding), totals };
 }
 
-const getAging: RpcHandler = async ({ db, session }) => {
+const getAging = defineHandler(async ({ db, session }) => {
   const [sales, customerRows] = await Promise.all([
     db.select().from(customerSales),
     db.select().from(customers),
   ]);
   return agingOf(sales, customerRows, businessToday(session));
-};
+});
 
 async function businessCurrency(db: Db) {
   const [row] = await db.select({ currency: settings.currency }).from(settings).limit(1);
@@ -117,7 +117,7 @@ async function businessCurrency(db: Db) {
  * address on file (or none, for a letter), a subject and a body naming the
  * customer and what they owe now. A read: it writes nothing and sends nothing.
  */
-const getReminder: RpcHandler = async ({ db, session, args }) => {
+const getReminder = defineHandler(async ({ db, session, args }) => {
   const customerPublicId = safeNormalizePublicId(args.customerId);
   const [customer] = customerPublicId
     ? await db
@@ -155,7 +155,7 @@ const getReminder: RpcHandler = async ({ db, session, args }) => {
     subject: wording.subject(amount),
     body: wording.body(name, amount),
   };
-};
+});
 
 export const receivablesHandlers = {
   "receivables.getAging": getAging,

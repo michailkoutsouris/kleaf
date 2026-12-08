@@ -40,7 +40,7 @@ import {
   transferTracked,
   type TrackingDetail,
 } from "./tracking";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
@@ -109,7 +109,7 @@ async function mapCategory(db: Db, c: Category) {
   return categoryResponse(c, items.filter((i) => i.categoryId === c.publicId).length);
 }
 
-const listInventoryCategories: RpcHandler = async ({ db, session }) => {
+const listInventoryCategories = defineHandler(async ({ db, session }) => {
   const [cats, items] = await Promise.all([
     db.select().from(inventoryCategories),
     liveItems(db),
@@ -118,9 +118,9 @@ const listInventoryCategories: RpcHandler = async ({ db, session }) => {
     .filter((c) => c.deletedAt == null)
     .map((c) => categoryResponse(c, items.filter((i) => i.categoryId === c.publicId).length))
     .sort((l, r) => (l.sortOrder !== r.sortOrder ? l.sortOrder - r.sortOrder : l.name.localeCompare(r.name)));
-};
+});
 
-const upsertInventoryCategory: RpcHandler = async ({ pool, session, args }) => {
+const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Category name is required");
   return await runMutation(
@@ -199,9 +199,9 @@ const upsertInventoryCategory: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const deleteInventoryCategory: RpcHandler = async ({ session, args, pool }) => {
+const deleteInventoryCategory = defineHandler(async ({ session, args, pool }) => {
   return await runMutation(
     {
       pool,
@@ -253,7 +253,7 @@ const deleteInventoryCategory: RpcHandler = async ({ session, args, pool }) => {
       };
     },
   );
-};
+});
 
 // ── items + stock ─────────────────────────────────────────────────────────
 
@@ -449,7 +449,7 @@ async function createMovementRecord(
 
 const DEFAULT_UNIT = "pcs";
 
-const listInventoryItems: RpcHandler = async ({ db, session, args }) => {
+const listInventoryItems = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 500)), 1), 500);
   const q = String(args.q ?? "").trim().toLowerCase();
 
@@ -489,14 +489,14 @@ const listInventoryItems: RpcHandler = async ({ db, session, args }) => {
     });
 
   return mapped;
-};
+});
 
 /**
  * Stock levels per item and location, for an agent grant (spec story 131): the
  * inventory list's quantities with an allow-list of fields, so no cost, selling
  * or other price leaves it. By name, then location.
  */
-const listStockLevels: RpcHandler = async (ctx) => {
+const listStockLevels = defineHandler(async (ctx) => {
   const { db, session, args } = ctx;
   const [items, places] = await Promise.all([
     listInventoryItems({ ...ctx, args: { q: args.query } }) as Promise<ReturnType<typeof itemBase>[]>,
@@ -514,13 +514,13 @@ const listStockLevels: RpcHandler = async (ctx) => {
     }))
     .sort((l, r) => l.name.localeCompare(r.name) || (l.location?.name ?? "").localeCompare(r.location?.name ?? ""))
     .slice(0, Number(args.limit ?? 20));
-};
+});
 
-const getInventoryItem: RpcHandler = async ({ db, session, args }) => {
+const getInventoryItem = defineHandler(async ({ db, session, args }) => {
   const item = await getItem(db, String(args.id));
   if (!item) return null;
   return mapInventoryItem(db, item, { includeSuppliers: true, includeMovements: true });
-};
+});
 
 /** What an inventory item save stores from its arguments; the caller resolves its category and primary supplier. */
 function itemFields(args: Record<string, any>, existing: Item | null) {
@@ -556,7 +556,7 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
   };
 }
 
-const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
+const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
   const sku = String(args.sku ?? "").trim();
   const name = String(args.name ?? "").trim();
   if (!sku) throw new HttpError(400, "SKU is required");
@@ -708,9 +708,9 @@ const upsertInventoryItem: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const deleteInventoryItem: RpcHandler = async ({ session, args, pool }) => {
+const deleteInventoryItem = defineHandler(async ({ session, args, pool }) => {
   return await runMutation(
     {
       pool,
@@ -778,9 +778,9 @@ const deleteInventoryItem: RpcHandler = async ({ session, args, pool }) => {
       };
     },
   );
-};
+});
 
-const listStockMovements: RpcHandler = async ({ db, session, args }) => {
+const listStockMovements = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 200);
   let itemFilter: ReturnType<typeof eq> | undefined;
   if (args.itemId) {
@@ -796,9 +796,9 @@ const listStockMovements: RpcHandler = async ({ db, session, args }) => {
     .sort((l, r) => Number(r.createdAt) - Number(l.createdAt))
     .slice(0, limit)
     .map((m) => mapMovement(m, m.inventoryItemId));
-};
+});
 
-const createStockMovement: RpcHandler = async ({ pool, session, args }) => {
+const createStockMovement = defineHandler(async ({ pool, session, args }) => {
   const movementPublicId = safeNormalizePublicId(args.id) ?? "";
   return await runMutation(
     {
@@ -922,16 +922,16 @@ const createStockMovement: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 /** Active items that track stock and sit at or below their reorder point. */
-const listLowStockItems: RpcHandler = async ({ db, session }) => {
+const listLowStockItems = defineHandler(async ({ db, session }) => {
   const items = await liveItems(db);
   const low = items.filter(
     (i) => i.isActive !== false && i.trackStock !== false && Number(i.currentStock ?? 0) <= Number(i.minimumStock ?? 0),
   );
   return Promise.all(low.map((i) => mapInventoryItem(db, i)));
-};
+});
 
 /**
  * Inter-location stock transfer. Items belong to ONE location, so a transfer
@@ -939,7 +939,7 @@ const listLowStockItems: RpcHandler = async ({ db, session }) => {
  * SKU, at the destination location. Both sides get linked transfer_out /
  * transfer_in movements (referenceId = the out-movement id), in one transaction.
  */
-const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
+const transferStock = defineHandler(async ({ db, session, args, pool }) => {
   const quantity = Math.abs(Number(args.quantity ?? 0));
   if (!Number.isFinite(quantity) || quantity <= 0) {
     throw new HttpError(400, "Quantity must be a positive number");
@@ -1104,7 +1104,7 @@ const transferStock: RpcHandler = async ({ db, session, args, pool }) => {
       };
     },
   );
-};
+});
 
 // ── stock counts ────────────────────────────────────────────────────────────
 
@@ -1160,7 +1160,7 @@ async function mapStockCount(db: Db, count: Count) {
   };
 }
 
-const listStockCounts: RpcHandler = async ({ db, session, args }) => {
+const listStockCounts = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 200);
   const counts = await db
     .select()
@@ -1172,7 +1172,7 @@ const listStockCounts: RpcHandler = async ({ db, session, args }) => {
     )
     .slice(0, limit);
   return Promise.all(recent.map((c) => mapStockCount(db, c)));
-};
+});
 
 /**
  * Reconciles a count of one or more items: each item's stock becomes the
@@ -1181,7 +1181,7 @@ const listStockCounts: RpcHandler = async ({ db, session, args }) => {
  * stored count and changes nothing. Serial- and lot-tracked items are refused:
  * their registers are the stock truth.
  */
-const reconcileStockCount: RpcHandler = async ({ session, args, pool }) => {
+const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
   const countPublicId = String(args.id ?? "").trim();
   if (!countPublicId) throw new HttpError(400, "Stock count ID is required");
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
@@ -1347,7 +1347,7 @@ const reconcileStockCount: RpcHandler = async ({ session, args, pool }) => {
       };
     },
   );
-};
+});
 
 // ── opening stock from a file ──────────────────────────────────────────────
 
@@ -1412,10 +1412,10 @@ async function checkOpeningStock(db: Db, args: Record<string, any>) {
 }
 
 /** inventory.getOpeningStockImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getOpeningStockImportPreview: RpcHandler = async ({ db, session, args }) => {
+const getOpeningStockImportPreview = defineHandler(async ({ db, session, args }) => {
   const { records, errors } = await checkOpeningStock(db, args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
-};
+});
 
 /**
  * inventory.importOpeningStock: each row's stock as one initial stock movement
@@ -1423,7 +1423,7 @@ const getOpeningStockImportPreview: RpcHandler = async ({ db, session, args }) =
  * it has none, in one write transaction, or nothing. Undoing the import from
  * History removes those movements and puts the stock back (./local/reverse.ts).
  */
-const importOpeningStock: RpcHandler = async ({ pool, session, args }) => {
+const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
@@ -1469,7 +1469,7 @@ const importOpeningStock: RpcHandler = async ({ pool, session, args }) => {
       },
     },
   );
-};
+});
 
 /**
  * Cycle counting: active items that track stock and are due for a count, never
@@ -1516,7 +1516,7 @@ export function countDueItems(
     .sort((a, b) => (a.lastCountedAt ?? 0) - (b.lastCountedAt ?? 0));
 }
 
-const listCountDueItems: RpcHandler = async ({ db, session, args }) => {
+const listCountDueItems = defineHandler(async ({ db, session, args }) => {
   const days = Math.min(365, Math.max(1, Math.trunc(Number(args.days)) || 90));
   const [items, counts, countItems] = await Promise.all([
     liveItems(db),
@@ -1524,7 +1524,7 @@ const listCountDueItems: RpcHandler = async ({ db, session, args }) => {
     db.select().from(inventoryStockCountItems),
   ]);
   return countDueItems(items, counts, countItems, days);
-};
+});
 
 export const inventoryHandlers = {
   "inventory.listInventoryCategories": listInventoryCategories,

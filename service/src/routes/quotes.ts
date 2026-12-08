@@ -26,7 +26,7 @@ import { createSale } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
@@ -196,7 +196,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listQuotes: RpcHandler = async ({ db, session }) => {
+const listQuotes = defineHandler(async ({ db, session }) => {
   const rows = await db.select().from(quotes);
   const active = rows
     .filter((r) => r.deletedAt == null)
@@ -208,15 +208,15 @@ const listQuotes: RpcHandler = async ({ db, session }) => {
     namesByQuote.set(it.quotePublicId, [...(namesByQuote.get(it.quotePublicId) ?? []), it.name]);
   }
   return Promise.all(active.map((q) => mapQuote(db, q, false, namesByQuote.get(q.publicId) ?? [])));
-};
+});
 
-const getQuoteHandler: RpcHandler = async ({ db, session, args }) => {
+const getQuoteHandler = defineHandler(async ({ db, session, args }) => {
   const q = await getQuote(db, String(args.id));
   if (!q || q.deletedAt != null) return null;
   return mapQuote(db, q, true);
-};
+});
 
-const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
+const upsertQuote = defineHandler(async ({ pool, session, args }) => {
   const customerId = safeNormalizePublicId(args.customerId);
   const requestedId = args.id ? safeNormalizePublicId(args.id) : null;
   return runMutation(
@@ -269,9 +269,9 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
-const updateQuoteStatus: RpcHandler = async ({ pool, session, args }) => {
+const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
   const status = args.status;
   if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
   return runMutation(
@@ -291,9 +291,9 @@ const updateQuoteStatus: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
-const deleteQuote: RpcHandler = async ({ pool, session, args }) => {
+const deleteQuote = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -312,7 +312,7 @@ const deleteQuote: RpcHandler = async ({ pool, session, args }) => {
       return { result};
     },
   );
-};
+});
 
 const SALE_ENTITY_KINDS = ["customerSales", "customerSaleItems", "customerSaleItemStockImpacts", "customers", "inventoryItems", "inventoryStockMovements"];
 
@@ -321,7 +321,7 @@ const SALE_ENTITY_KINDS = ["customerSales", "customerSaleItems", "customerSaleIt
  * accepted, linked to the sale. Idempotent: an already-accepted quote returns
  * its sale, whatever the client mutation id.
  */
-const convertToSale: RpcHandler = async ({ pool, session, args }) => {
+const convertToSale = defineHandler(async ({ pool, session, args }) => {
   return runMutation(
     { pool, clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, versionPolicy: "optional" },
     async ({ tx, expectedVersion }) => {
@@ -375,7 +375,7 @@ const convertToSale: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 export const quoteHandlers = {
   "quotes.listQuotes": listQuotes,

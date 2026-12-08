@@ -13,7 +13,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {
@@ -77,16 +77,16 @@ export async function listShiftsInRange(db: Db, from: string, to: string) {
     .map((r) => shiftResponse(r, names.get(r.personnelPublicId)));
 }
 
-const listShifts: RpcHandler = async ({ db, session, args }) => {
+const listShifts = defineHandler(async ({ db, session, args }) => {
   const from = String(args.from ?? "").slice(0, 10);
   const to = String(args.to ?? "").slice(0, 10);
   if (!DATE_RE.test(from) || !DATE_RE.test(to)) throw new HttpError(400, "A from/to date range is required");
   const personnelId = safeNormalizePublicId(args.personnelId);
   const rows = await listShiftsInRange(db, from, to);
   return personnelId ? rows.filter((r) => r.personnelId === personnelId) : rows;
-};
+});
 
-const upsertShift: RpcHandler = async ({ pool, session, args }) => {
+const upsertShift = defineHandler(async ({ pool, session, args }) => {
 
   const personnelId = safeNormalizePublicId(args.personnelId);
   if (!personnelId) throw new HttpError(400, "A person is required");
@@ -189,9 +189,9 @@ const upsertShift: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const deleteShift: RpcHandler = async ({ pool, session, args }) => {
+const deleteShift = defineHandler(async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A shift is required");
   return await runMutation(
@@ -252,7 +252,7 @@ const deleteShift: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 export const shiftHandlers = {
   "shifts.listShifts": listShifts,

@@ -22,7 +22,7 @@ import { requireLocation, resolveRequiredLocation } from "./locations";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
-import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
 
 type Vehicle = typeof vehicles.$inferSelect;
@@ -89,22 +89,22 @@ function buildPayload(args: Record<string, any>, customerPublicId: string | null
   };
 }
 
-const listVehicles: RpcHandler = async ({ db, session, args }) => {
+const listVehicles = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicles);
   return rows
     .filter((v) => v.isActive !== false && v.deletedAt == null)
     .filter((v) => (args.ownership ? v.ownership === args.ownership : true))
     .sort((l, r) => `${l.make} ${l.model}`.toLowerCase().localeCompare(`${r.make} ${r.model}`.toLowerCase()))
     .map(buildVehicleResponse);
-};
+});
 
-const getVehicle: RpcHandler = async ({ db, session, args }) => {
+const getVehicle = defineHandler(async ({ db, session, args }) => {
   const v = await getVehicleRow(db, String(args.id));
   if (!v || v.isActive === false || v.deletedAt != null) return null;
   return buildVehicleResponse(v);
-};
+});
 
-const upsertVehicle: RpcHandler = async ({ pool, session, args }) => {
+const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
   return runMutation({
     pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
@@ -146,9 +146,9 @@ publicId, createdAt: now,
       : { action: "create", entityType: "vehicle", before: null, after: saved });
     return { result: buildVehicleResponse(saved)};
   });
-};
+});
 
-const deleteVehicle: RpcHandler = async ({ session, args, pool }) => {
+const deleteVehicle = defineHandler(async ({ session, args, pool }) => {
   return runMutation({
     pool,
     clientMutationId: String(args.clientMutationId ?? ""),
@@ -220,9 +220,9 @@ const deleteVehicle: RpcHandler = async ({ session, args, pool }) => {
       result,
     };
   });
-};
+});
 
-const updateVehicleMileage: RpcHandler = async ({ pool, session, args }) => {
+const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
   const mileage = Number(args.mileage);
   if (!Number.isFinite(mileage) || mileage < 0 || mileage > 99999999) {
     throw new HttpError(400, "Invalid mileage");
@@ -249,7 +249,7 @@ const updateVehicleMileage: RpcHandler = async ({ pool, session, args }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle", before: existing, after: updated });
     return { result: buildVehicleResponse(updated)};
   });
-};
+});
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, timeZone: string, today: string) {
@@ -278,7 +278,7 @@ function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; app
  * listings, rentals, the customers, catalog and inventory items its dialogs
  * pick from, and the metrics.
  */
-const getVehiclesPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
+const getVehiclesPageData = defineHandler(async (ctx: LocalRpcCtx) => {
   const run = (handler: RpcHandler, args: Record<string, unknown> = {}) => handler({ ...ctx, args }) as Promise<any[]>;
   const [vehicleRows, repairOrders, appointments, listings, rentals, customerRows, productsServices, inventoryItems] = await Promise.all([
     run(listVehicles),
@@ -302,7 +302,7 @@ const getVehiclesPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
       businessToday(ctx.session),
     ),
   };
-};
+});
 
 export const vehicleHandlers = {
   "pageData.getVehiclesPageData": getVehiclesPageData,

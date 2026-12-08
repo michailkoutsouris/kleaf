@@ -17,7 +17,7 @@ import { guardDelete } from "../local/deleteGuard";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
@@ -205,7 +205,7 @@ async function getCalendar(db: Db, pid: string): Promise<CalendarSourceRow | nul
 }
 const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource(row), deletedAt: row.deletedAt });
 
-const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
+const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
   const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, rentalRows, listingRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers),
     db.select().from(customerSales),
@@ -283,9 +283,9 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
       upcomingEvents,
     },
   };
-};
+});
 
-const upsertCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
+const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
   const title = String(args.title ?? "").trim();
   if (!title) throw new HttpError(400, "Title is required");
   const startAt = normalizeDateInput(String(args.startAt ?? ""), "Start date");
@@ -350,9 +350,9 @@ publicId, createdAt: now,
       result: buildCustomEvent(saved, resultCalendars),
     };
   });
-};
+});
 
-const deleteCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
+const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({
     pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
@@ -392,9 +392,9 @@ const deleteCalendarEvent: RpcHandler = async ({ pool, session, args }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_event", before: existing, after: null });
     return { result: { id: publicId } };
   });
-};
+});
 
-const upsertCalendar: RpcHandler = async ({ pool, session, args }) => {
+const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
   const title = normalizeCalendarTitle(args.title);
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runMutation({
@@ -429,10 +429,10 @@ publicId, isActive: true, createdAt: now,
       : { action: "create", entityType: "calendar_source", before: null, after: saved });
     return { result: buildCustomCalendarSource(saved)};
   });
-};
+});
 
 /** Deletes a local calendar. Its live events block it (DELETE_BLOCKED): the owner moves or deletes them first. */
-const deleteCalendar: RpcHandler = async ({ pool, session, args }) => {
+const deleteCalendar = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({
     pool, clientMutationId: String(args.clientMutationId ?? ""), request: args,
     expectedVersion: args.expectedVersion, 
@@ -456,7 +456,7 @@ const deleteCalendar: RpcHandler = async ({ pool, session, args }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "calendar_source", before: existing, after: null });
     return { result: { id: publicId } };
   });
-};
+});
 
 export const calendarHandlers = {
   "calendar.listCalendarPageData": listCalendarPageData,

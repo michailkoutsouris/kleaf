@@ -8,21 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { formatAttentionDetail, type AttentionCategory, type AttentionFacts } from "@/lib/attention-detail";
+import { formatAttentionDetail, type AttentionCategory } from "@/lib/attention-detail";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-
-interface Reminder extends AttentionFacts {
-  id: string;
-  category: AttentionCategory;
-  severity: "info" | "warning";
-  title: string;
-  detail: string;
-  entityId?: string;
-  /** Where it is resolved (the local service's route; the notification center keeps the same). */
-  action: { label: string; to: string };
-}
 
 const CATEGORY_META: Record<AttentionCategory, { icon: typeof PackageIcon; group: GroupKey }> = {
   low_stock: { icon: PackageIcon, group: "stock" },
@@ -52,10 +41,7 @@ const GROUP_PREVIEW = 3;
 export function NeedsAttentionCard() {
   const navigate = useNavigate();
   const { formatAmount } = useOrganizationCurrency();
-  const { data, isPending } = useRpcQuery<{
-    reminders: Reminder[];
-    counts: { total: number; warning: number };
-  }>(api.reminders.listReminders, {});
+  const { data, isPending } = useRpcQuery(api.reminders.listReminders, {});
 
   const reminders = useMemo(() => data?.reminders ?? [], [data?.reminders]);
   const groups = useMemo(

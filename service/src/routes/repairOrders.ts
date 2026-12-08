@@ -33,7 +33,7 @@ import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import { addSaleToCustomer } from "./customerSales";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
@@ -340,22 +340,22 @@ const mutation = (args: Record<string, any>) => ({
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listRepairOrders: RpcHandler = async ({ db, session, args }) => {
+const listRepairOrders = defineHandler(async ({ db, session, args }) => {
   const orders = await db.select().from(repairOrders);
   const filtered = orders
     .filter((o) => o.isActive !== false && o.deletedAt == null)
     .filter((o) => (args.status ? o.status === args.status : true))
     .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
   return Promise.all(filtered.map((o) => buildResponse(db, o)));
-};
+});
 
-const getRepairOrder: RpcHandler = async ({ db, session, args }) => {
+const getRepairOrder = defineHandler(async ({ db, session, args }) => {
   const o = await getRO(db, String(args.id));
   if (!o || o.deletedAt != null || o.isActive === false) return null;
   return buildResponse(db, o);
-};
+});
 
-const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
+const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   const items = (Array.isArray(args.items) ? args.items : []).map((item: Record<string, unknown>) => ({ ...item }));
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
@@ -433,9 +433,9 @@ publicId, createdAt: now, currency: await readBusinessCurrency(tx),
       result,
     };
   });
-};
+});
 
-const deleteRepairOrder: RpcHandler = async ({ pool, session, args }) =>
+const deleteRepairOrder = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
     if (!existing) throw new HttpError(404, "Repair order not found");
@@ -447,9 +447,9 @@ const deleteRepairOrder: RpcHandler = async ({ pool, session, args }) =>
     await updateHeader(tx, existing, expectedVersion, { isActive: false, deletedAt: Date.now() });
     await logEntityActivity({ db: tx, session, args }, { action: "delete", entityType: "repair_order", before: existing, after: null });
     return { result};
-  });
+  }));
 
-const updateRepairOrderStatus: RpcHandler = async ({ pool, session, args }) =>
+const updateRepairOrderStatus = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Repair order not found");
@@ -462,9 +462,9 @@ const updateRepairOrderStatus: RpcHandler = async ({ pool, session, args }) =>
     }
     const result = await buildResponse(tx, updated);
     return { result};
-  });
+  }));
 
-const completeRepairOrder: RpcHandler = async ({ session, args, pool }) => {
+const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
   const kinds = ["repairOrders", "repairOrderItems", "inventoryItems", "inventoryStockMovements", "vehicleCheckIns"];
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
@@ -480,9 +480,9 @@ const completeRepairOrder: RpcHandler = async ({ session, args, pool }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
     return { result: await buildResponse(tx, completed)};
   });
-};
+});
 
-const invoiceRepairOrder: RpcHandler = async ({ session, args, pool }) => {
+const invoiceRepairOrder = defineHandler(async ({ session, args, pool }) => {
   const kinds = ["repairOrders", "repairOrderItems", "customerSales", "customerSaleItems", "inventoryItems", "inventoryStockMovements"];
   return runMutation({ pool, ...mutation(args) }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, String(args.id));
@@ -509,7 +509,7 @@ const invoiceRepairOrder: RpcHandler = async ({ session, args, pool }) => {
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: invoiced });
     return { result: await buildResponse(tx, invoiced)};
   });
-};
+});
 
 export const repairOrderHandlers = {
   "repairOrders.listRepairOrders": listRepairOrders,

@@ -40,7 +40,7 @@ import { requireLocation, resolveRequiredLocation } from "./locations";
 import { readApprovalThreshold, readBusinessCurrency as businessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { supplierHandlers } from "./suppliers";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
-import type { LocalRpcHandler as RpcHandler, RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
@@ -313,7 +313,7 @@ async function replaceOrderItems(
 
 // ── queries ─────────────────────────────────────────────────────────────────
 
-const listPurchaseOrders: RpcHandler = async ({ db, session, args }) => {
+const listPurchaseOrders = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 200)), 1), 500);
   const q = String(args.q ?? "").trim().toLowerCase();
   const supplier = args.supplierId ? await getSupplier(db, String(args.supplierId)) : null;
@@ -342,18 +342,18 @@ const listPurchaseOrders: RpcHandler = async ({ db, session, args }) => {
       .slice(0, limit)
       .map((o) => mapPurchaseOrder(db, o)),
   );
-};
+});
 
-const getPurchaseOrder: RpcHandler = async ({ db, session, args }) => {
+const getPurchaseOrder = defineHandler(async ({ db, session, args }) => {
   const order = await getOrder(db, String(args.id));
   if (!order) return null;
   return mapPurchaseOrder(db, order, {
     includeItems: true,
     includeReceipts: true,
   });
-};
+});
 
-export const listExpenses: RpcHandler = async ({ db, session }) => {
+export const listExpenses = defineHandler(async ({ db, session }) => {
   const [orders, suppliers, defaultCurrency] = await Promise.all([
     db.select().from(purchaseOrders),
     db.select().from(inventorySuppliers),
@@ -394,11 +394,11 @@ export const listExpenses: RpcHandler = async ({ db, session }) => {
         };
       }),
   );
-};
+});
 
 // ── mutations ───────────────────────────────────────────────────────────────
 
-const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
+const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   const now = Date.now();
   const hasLineItems = Array.isArray(args.items) && args.items.length > 0;
   const headerOnlySubtotal =
@@ -618,7 +618,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 // ── approval workflow (Tier 2): orders at/over the org threshold need an
 //    approval before they can advance or receive stock ─────────────────────
@@ -651,7 +651,7 @@ async function assertOrderStatusChange(
   }
 }
 
-const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
+const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
@@ -710,9 +710,9 @@ const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
-const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) => {
+const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
@@ -766,9 +766,9 @@ const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) =>
       };
     },
   );
-};
+});
 
-const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
+const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
   const received = await runMutation(
     {
@@ -975,9 +975,9 @@ const receivePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
     },
   );
   return received;
-};
+});
 
-const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
+const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
@@ -1119,7 +1119,7 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       };
     },
   );
-};
+});
 
 /**
  * Replenishment (Tier 1): create DRAFT purchase orders from low-stock items,
@@ -1128,7 +1128,7 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
  * primary supplier are skipped and reported back. Nothing is received/costed
  * here — the drafts are editable before sending.
  */
-const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => {
+const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) => {
   return await runMutation(
     {
       pool,
@@ -1264,10 +1264,10 @@ const createReplenishmentDraft: RpcHandler = async ({ pool, session, args }) => 
       };
     },
   );
-};
+});
 
 /** The Suppliers & Orders page: suppliers, orders, optionally items, and its metrics. */
-const getProcurementPageData: RpcHandler = async (ctx) => {
+const getProcurementPageData = defineHandler(async (ctx) => {
   const [suppliers, orders, items] = (await Promise.all([
     supplierHandlers["inventory.listInventorySuppliers"]({ ...ctx, args: {} }),
     listPurchaseOrders({ ...ctx, args: {} }),
@@ -1287,16 +1287,16 @@ const getProcurementPageData: RpcHandler = async (ctx) => {
       pendingValue: money(active.reduce((sum, o) => sum + o.total, 0)),
     },
   };
-};
+});
 
 /** The Expenses tab: the suppliers and every live order as an expense, header-only ones by their title. */
-const getExpensesPageData: RpcHandler = async (ctx) => {
+const getExpensesPageData = defineHandler(async (ctx) => {
   const [suppliers, bills] = await Promise.all([
     supplierHandlers["inventory.listInventorySuppliers"]({ ...ctx, args: {} }),
     listExpenses({ ...ctx, args: {} }),
   ]);
   return { suppliers, bills };
-};
+});
 
 export const purchaseOrderHandlers = {
   "pageData.getProcurementPageData": getProcurementPageData,
