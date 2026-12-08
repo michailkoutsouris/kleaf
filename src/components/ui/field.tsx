@@ -1,7 +1,7 @@
 import * as React from "react";
+import * as LabelPrimitive from "@radix-ui/react-label";
 
 import { cn } from "@/lib/utils";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 
@@ -152,12 +152,17 @@ function useFieldControl(props: {
 /*  FieldLabel                                                          */
 /* ------------------------------------------------------------------ */
 
+/**
+ * THE form label, and the app's only label element. Its look lives here; it
+ * sits in by its control's corner when it is a Field's own label (index.css,
+ * keyed on the slots).
+ */
 function FieldLabel({
   className,
   required,
   children,
   ...props
-}: React.ComponentProps<typeof Label> & {
+}: React.ComponentProps<typeof LabelPrimitive.Root> & {
   /** Marks the field required with the asterisk after the label. */
   required?: boolean;
 }) {
@@ -170,21 +175,20 @@ function FieldLabel({
     return () => setBare(false);
   }, [bare, setBare]);
   return (
-    <Label
+    <LabelPrimitive.Root
       id={bare ? field!.labelId : undefined}
       data-slot="field-label"
       className={cn(
-        // Universal dialog field-label style (font/size/colour/position). This
-        // is the single source of truth so a bare <FieldLabel> looks identical
-        // to one with the explicit class string scattered across older dialogs.
-        "flex w-fit gap-1 text-control font-medium leading-[1.3] tracking-normal text-secondary-foreground group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit gap-1 text-control font-medium leading-[1.3] tracking-normal text-secondary-foreground",
+        // Dimmed with a disabled field, or with the disabled checkbox (a `peer`) before it.
+        "group-data-[disabled=true]/field:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
         className,
       )}
       {...props}
     >
       {children}
       {required ? <span className="kleaf-dialog-required">*</span> : null}
-    </Label>
+    </LabelPrimitive.Root>
   );
 }
 FieldLabel.displayName = "FieldLabel";

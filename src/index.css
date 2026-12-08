@@ -798,28 +798,10 @@
     justify-content: center;
   }
 
-  .kleaf-field-label[for]:has(+ .kleaf-field-control),
-  .kleaf-field-label[for]:has(+ div > .kleaf-field-control) {
-    display: inline-flex;
-    margin: 0;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    font-size: theme(fontSize.control);
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0;
-    line-height: 1.3;
-    text-transform: none;
-    color: hsl(var(--secondary-foreground));
-  }
-
-  /* Labels above controls line up where the control's top edge straightens.
-     Labels beside switches and checkboxes keep their own row alignment. */
-  :is(
-    [data-slot="field"] > [data-slot="field-label"],
-    .kleaf-field-label:has(+ .kleaf-field-control, + :is(div, span) .kleaf-field-control)
-  ):not(.sr-only) {
-    margin-inline: var(--field-label-inset, var(--radius-md));
+  /* A Field's own label sits in by its control's corner. Labels beside
+     switches and checkboxes keep their own row alignment. */
+  [data-slot="field"] > [data-slot="field-label"]:not(.sr-only) {
+    margin-inline: var(--radius-md);
   }
 
   /* A control's hint, warning and error sit in by the same corner as its label. */
@@ -832,25 +814,20 @@
     margin-inline: var(--radius-md);
   }
 
-  /* A stacked section's title over a bordered box (FieldSection `stacked`) sits in by the box's corner. */
-  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.kleaf-inset-list, .kleaf-subpanel, .rounded-md.border, .rounded-md.border-hairline)) {
+  /* A stacked section's title over a box (FieldSection `stacked`) sits in by
+     the box's corner: the 6px recipes (.kleaf-inset-list, .kleaf-subpanel) or
+     the 8px frame (.kleaf-frame, LineItemList). A box keyed by its utility
+     classes is not seen: use a recipe. */
+  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.kleaf-inset-list, .kleaf-subpanel)) {
     padding-inline: var(--radius-md);
   }
 
-  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.kleaf-frame, .rounded-lg.border, .rounded-lg.border-hairline)) {
+  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child.kleaf-frame) {
     padding-inline: var(--radius-lg);
   }
 
   .kleaf-field-label-row {
     padding-inline: var(--radius-md);
-  }
-
-  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.kleaf-frame, .rounded-lg, div > .kleaf-frame, div > .rounded-lg)) {
-    --field-label-inset: var(--radius-lg);
-  }
-
-  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.rounded-xl, div > .rounded-xl)) {
-    --field-label-inset: var(--radius-xl);
   }
 
   .kleaf-search-field {
