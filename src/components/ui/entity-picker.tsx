@@ -85,8 +85,6 @@ export function PickerList({
     <Command
       className="w-full"
       filter={matchPickerSearch}
-      // Names the search field.
-      label={ariaLabel}
       // With no search field the list itself takes the arrow keys.
       tabIndex={search ? undefined : -1}
       data-picker-list=""
