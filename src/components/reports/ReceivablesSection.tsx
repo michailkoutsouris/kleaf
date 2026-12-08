@@ -202,11 +202,12 @@ export function ReceivablesSection({
           totals && rows.length > 0 ? (
             <p className="text-control text-muted-foreground">
               {t("Outstanding")}: <span className="font-mono font-semibold tabular-nums text-foreground">{money(totals.outstanding)}</span>
-              {totals.d90plus > 0 ? (
+              {/* Over 90 days is the 91–120 bucket plus the older one, as the 90+ column sums them. */}
+              {totals.d90 + totals.d90plus > 0 ? (
                 <>
                   {" · "}
                   <span className="text-destructive">
-                    <span className="font-mono tabular-nums">{money(totals.d90plus)}</span> {t("over 90 days")}
+                    <span className="font-mono tabular-nums">{money(totals.d90 + totals.d90plus)}</span> {t("over 90 days")}
                   </span>
                 </>
               ) : null}

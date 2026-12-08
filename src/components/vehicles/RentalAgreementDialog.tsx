@@ -35,7 +35,7 @@ import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import {
   RENTAL_PAYMENT_STATUS_LABELS,
-  RENTAL_STATUS_LABELS,
+  RENTAL_STATUS,
 } from "./vehicle-ui";
 import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
 
@@ -249,7 +249,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 <SelectContent>
                   {RENTAL_AGREEMENT_STATUS_VALUES.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {t(RENTAL_STATUS_LABELS[value])}
+                      {RENTAL_STATUS.label(value)}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -47,7 +47,7 @@ import {
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { REPAIR_ORDER_STATUS_LABELS, formatVehicleCurrency } from "./vehicle-ui";
+import { REPAIR_ORDER_STATUS, formatVehicleCurrency } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 
@@ -555,7 +555,7 @@ const RepairOrderDialog = ({
                 <SelectContent>
                   {REPAIR_ORDER_STATUS_VALUES.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {t(REPAIR_ORDER_STATUS_LABELS[value])}
+                      {REPAIR_ORDER_STATUS.label(value)}
                     </SelectItem>
                   ))}
                 </SelectContent>

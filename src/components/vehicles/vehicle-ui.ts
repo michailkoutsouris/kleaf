@@ -3,9 +3,9 @@
 // reuse the same labels without duplicating switch statements.
 
 import type { Tone } from "@/components/ui/tone";
-import type { StatusOption } from "@/components/ui/status-select";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { formatMoney } from "@/shared/currency";
 import type {
   RentalAgreementStatus,
@@ -19,7 +19,6 @@ import type {
   VehicleSalesListingStatus,
   VehicleTransmission,
 } from "@/lib/vehicles-storage";
-export { APPOINTMENT_STATUS_LABELS } from "@/components/appointments/appointment-ui";
 
 export const VEHICLE_OWNERSHIP_LABELS: Record<VehicleOwnership, string> = {
   customer: "Customer-owned",
@@ -45,16 +44,18 @@ export const VEHICLE_TRANSMISSION_LABELS: Record<VehicleTransmission, string> = 
   other: "Other",
 };
 
-export const REPAIR_ORDER_STATUS_LABELS: Record<RepairOrderStatus, string> = {
-  draft: "Draft",
-  estimate: "Estimate",
-  approved: "Approved",
-  in_progress: "In Progress",
-  awaiting_parts: "Awaiting Parts",
-  completed: "Completed",
-  invoiced: "Invoiced",
-  cancelled: "Cancelled",
-};
+// Status tones (DESIGN.md): the accent marks the one status that is live work,
+// green a finished step, amber one that waits on something, red one that stopped.
+export const REPAIR_ORDER_STATUS = defineVocabulary<RepairOrderStatus>({
+  draft: { label: "Draft", tone: "neutral" },
+  estimate: { label: "Estimate", tone: "neutral" },
+  approved: { label: "Approved", tone: "neutral" },
+  in_progress: { label: "In Progress", tone: "info" },
+  awaiting_parts: { label: "Awaiting Parts", tone: "warning" },
+  completed: { label: "Completed", tone: "success" },
+  invoiced: { label: "Invoiced", tone: "neutral" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+});
 
 export const APPOINTMENT_TYPE_LABELS: Record<ServiceAppointmentType, string> = {
   service: "Service",
@@ -65,13 +66,13 @@ export const APPOINTMENT_TYPE_LABELS: Record<ServiceAppointmentType, string> = {
   other: "Other",
 };
 
-export const LISTING_STATUS_LABELS: Record<VehicleSalesListingStatus, string> = {
-  draft: "Draft",
-  available: "Available",
-  reserved: "Reserved",
-  sold: "Sold",
-  withdrawn: "Withdrawn",
-};
+export const LISTING_STATUS = defineVocabulary<VehicleSalesListingStatus>({
+  draft: { label: "Draft", tone: "neutral" },
+  available: { label: "Available", tone: "info" },
+  reserved: { label: "Reserved", tone: "warning" },
+  sold: { label: "Sold", tone: "success" },
+  withdrawn: { label: "Withdrawn", tone: "neutral" },
+});
 
 export const ACQUISITION_SOURCE_LABELS: Record<VehicleAcquisitionSource, string> =
   {
@@ -82,13 +83,13 @@ export const ACQUISITION_SOURCE_LABELS: Record<VehicleAcquisitionSource, string>
     other: "Other",
   };
 
-export const RENTAL_STATUS_LABELS: Record<RentalAgreementStatus, string> = {
-  reserved: "Reserved",
-  active: "Active",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  overdue: "Overdue",
-};
+export const RENTAL_STATUS = defineVocabulary<RentalAgreementStatus>({
+  reserved: { label: "Reserved", tone: "neutral" },
+  active: { label: "Active", tone: "info" },
+  completed: { label: "Completed", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+  overdue: { label: "Overdue", tone: "warning" },
+});
 
 export const RENTAL_PAYMENT_STATUS_LABELS: Record<RentalPaymentStatus, string> =
   {
@@ -97,59 +98,6 @@ export const RENTAL_PAYMENT_STATUS_LABELS: Record<RentalPaymentStatus, string> =
     paid: "Paid",
     refunded: "Refunded",
   };
-
-
-// Status tones (DESIGN.md): the accent marks the one status that is live work,
-// green a finished step, amber one that waits on something, red one that stopped.
-export const REPAIR_ORDER_STATUS_TONES: Record<RepairOrderStatus, Tone> = {
-  draft: "neutral",
-  estimate: "neutral",
-  approved: "neutral",
-  in_progress: "info",
-  awaiting_parts: "warning",
-  completed: "success",
-  invoiced: "neutral",
-  cancelled: "danger",
-};
-
-export const APPOINTMENT_STATUS_TONES: Record<ServiceAppointmentStatus, Tone> = {
-  scheduled: "neutral",
-  confirmed: "neutral",
-  in_progress: "info",
-  completed: "success",
-  no_show: "warning",
-  cancelled: "danger",
-};
-
-export const LISTING_STATUS_TONES: Record<VehicleSalesListingStatus, Tone> = {
-  draft: "neutral",
-  available: "info",
-  reserved: "warning",
-  sold: "success",
-  withdrawn: "neutral",
-};
-
-export const RENTAL_STATUS_TONES: Record<RentalAgreementStatus, Tone> = {
-  reserved: "neutral",
-  active: "info",
-  completed: "success",
-  cancelled: "danger",
-  overdue: "warning",
-};
-
-/** A status's options for a row's `StatusSelect`, in the order the labels list them. */
-export function statusOptions<T extends string>(
-  labels: Record<T, string>,
-  tones: Record<T, Tone>,
-  disabled: readonly T[] = [],
-): StatusOption<T>[] {
-  return (Object.keys(labels) as T[]).map((value) => ({
-    value,
-    label: t(labels[value]),
-    tone: tones[value],
-    disabled: disabled.includes(value),
-  }));
-}
 
 export function translateLabel<T extends string>(
   map: Record<T, string>,

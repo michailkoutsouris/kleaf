@@ -1,3 +1,4 @@
+import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
 import { useEffect, useState, useId } from "react";
 
 import { useLocationPicker } from "@/components/locations/location-picker";
@@ -43,7 +44,6 @@ import {
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {
-  APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_TYPE_LABELS,
 } from "./vehicle-ui";
 
@@ -241,7 +241,7 @@ const AppointmentDialog = ({
                 <SelectContent>
                   {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {t(APPOINTMENT_STATUS_LABELS[value])}
+                      {APPOINTMENT_STATUS.label(value)}
                     </SelectItem>
                   ))}
                 </SelectContent>

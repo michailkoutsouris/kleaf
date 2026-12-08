@@ -39,12 +39,10 @@ import {
 } from "@/lib/vehicles-storage";
 import {
   RENTAL_PAYMENT_STATUS_LABELS,
-  RENTAL_STATUS_LABELS,
-  RENTAL_STATUS_TONES,
+  RENTAL_STATUS,
   formatVehicleCurrency,
   formatVehicleDateTime,
   formatVehicleHeadline,
-  statusOptions,
 } from "./vehicle-ui";
 import { useRowDelete } from "./use-row-delete";
 import type { Customer } from "@/lib/storage";
@@ -88,7 +86,7 @@ const RentalAgreementsTable = ({
   }, [customers]);
 
   // Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
-  const options = useMemo(() => statusOptions(RENTAL_STATUS_LABELS, RENTAL_STATUS_TONES, ["completed"]), []);
+  const options = useMemo(() => RENTAL_STATUS.options(["completed"]), []);
 
   const runStatusChange = async (rental: RentalAgreementRecord, next: RentalAgreementStatus) => {
     if (next === rental.agreementStatus) return;

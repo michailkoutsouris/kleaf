@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import AppointmentsTable from "@/components/appointments/AppointmentsTable";
 import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Toggle } from "@/components/ui/toggle";
+import { locationLabel } from "@/components/locations/location-picker";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { CalendarCheckIcon, CalendarBlankIcon, CalendarIcon, CalendarXIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -1515,8 +1516,7 @@ export function AppointmentSchedule({
                 <SelectItem value="all">{t("All locations")}</SelectItem>
                 {activeLocations.map((location) => (
                   <SelectItem key={location.publicId} value={location.publicId}>
-                    {location.name}
-                    {location.code ? ` · ${location.code}` : ""}
+                    {locationLabel(location)}
                   </SelectItem>
                 ))}
               </SelectContent>

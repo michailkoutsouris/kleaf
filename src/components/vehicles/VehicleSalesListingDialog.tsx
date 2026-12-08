@@ -42,7 +42,7 @@ import {
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   ACQUISITION_SOURCE_LABELS,
-  LISTING_STATUS_LABELS,
+  LISTING_STATUS,
 } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
 
@@ -222,7 +222,7 @@ const VehicleSalesListingDialog = ({
                 <SelectContent>
                   {VEHICLE_SALES_LISTING_STATUS_VALUES.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {t(LISTING_STATUS_LABELS[value])}
+                      {LISTING_STATUS.label(value)}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -39,7 +39,7 @@ import {
   type ServiceAppointmentRecord,
   type ServiceAppointmentStatus,
 } from "@/lib/appointments-storage";
-import { APPOINTMENT_STATUS_LABELS } from "@/components/appointments/appointment-ui";
+import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
 import { AppointmentConfirmationActions } from "@/components/appointments/AppointmentConfirmationActions";
 import { appointmentConfirmation } from "@/lib/appointment-confirmation";
 import type { LocationRecord } from "@/lib/locations-storage";
@@ -400,7 +400,7 @@ export default function AppointmentDialog({
                 <SelectContent>
                   {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {t(APPOINTMENT_STATUS_LABELS[value])}
+                      {APPOINTMENT_STATUS.label(value)}
                     </SelectItem>
                   ))}
                 </SelectContent>

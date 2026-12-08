@@ -28,27 +28,20 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { isScheduleClosure } from "@/lib/appointment-scheduling";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
-import { SERVICE_APPOINTMENT_STATUS_VALUES } from "@/lib/validation";
 import {
   deleteServiceAppointment,
   updateServiceAppointmentStatus,
   type ServiceAppointmentRecord,
   type ServiceAppointmentStatus,
 } from "@/lib/appointments-storage";
-import { APPOINTMENT_STATUS_LABELS } from "@/components/appointments/appointment-ui";
+import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
+import { StatusSelect } from "@/components/ui/status-select";
 
 type Props = {
   appointments: ServiceAppointmentRecord[];
@@ -296,34 +289,20 @@ export default function AppointmentsTable({
           return isScheduleClosure(appointment.source) ? (
             <Badge tone="neutral" icon={null}>{t("Closure")}</Badge>
           ) : (
-            <Select
+            <StatusSelect
+              label={t("Status")}
               value={appointment.status}
-              onValueChange={(value) =>
-                void changeStatus(appointment, value as ServiceAppointmentStatus)
-              }
+              options={APPOINTMENT_STATUS.options()}
               disabled={actingId === appointment.publicId}
-            >
-              <SelectTrigger className="h-7 w-full max-w-[11rem]" aria-label={t("Status")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {t(APPOINTMENT_STATUS_LABELS[value])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={(next) => void changeStatus(appointment, next)}
+            />
           );
         },
         filterFn: arrIncludesExact,
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: SERVICE_APPOINTMENT_STATUS_VALUES.map((value) => ({
-            value,
-            label: t(APPOINTMENT_STATUS_LABELS[value]),
-          })),
+          options: APPOINTMENT_STATUS.options(),
         },
       },
       {

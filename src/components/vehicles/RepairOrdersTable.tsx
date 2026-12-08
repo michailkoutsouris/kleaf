@@ -40,12 +40,10 @@ import {
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
 import {
-  REPAIR_ORDER_STATUS_LABELS,
-  REPAIR_ORDER_STATUS_TONES,
+  REPAIR_ORDER_STATUS,
   formatVehicleCurrency,
   formatVehicleDate,
   formatVehicleHeadline,
-  statusOptions,
 } from "./vehicle-ui";
 import { useRowDelete } from "./use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -85,7 +83,7 @@ const RepairOrdersTable = ({
 
   // Invoicing is its own dialog: without it (a vehicle's page) the status can't be picked here.
   const options = useMemo(
-    () => statusOptions(REPAIR_ORDER_STATUS_LABELS, REPAIR_ORDER_STATUS_TONES, onSendForInvoicing ? [] : ["invoiced"]),
+    () => REPAIR_ORDER_STATUS.options(onSendForInvoicing ? [] : ["invoiced"]),
     [onSendForInvoicing],
   );
 

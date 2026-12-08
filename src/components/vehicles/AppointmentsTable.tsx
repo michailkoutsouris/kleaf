@@ -1,3 +1,4 @@
+import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
 import { useMemo, useState } from "react";
 import {
   getCoreRowModel,
@@ -38,12 +39,9 @@ import {
   type VehicleRecord,
 } from "@/lib/vehicles-storage";
 import {
-  APPOINTMENT_STATUS_LABELS,
-  APPOINTMENT_STATUS_TONES,
   APPOINTMENT_TYPE_LABELS,
   formatVehicleDateTime,
   formatVehicleHeadline,
-  statusOptions,
   translateLabel,
 } from "./vehicle-ui";
 import { useRowDelete } from "./use-row-delete";
@@ -76,7 +74,7 @@ const AppointmentsTable = ({
     vehicles.forEach((vehicle) => map.set(vehicle.publicId, vehicle));
     return map;
   }, [vehicles]);
-  const options = useMemo(() => statusOptions(APPOINTMENT_STATUS_LABELS, APPOINTMENT_STATUS_TONES), []);
+  const options = useMemo(() => APPOINTMENT_STATUS.options(), []);
 
   const runStatusChange = async (
     appointment: ServiceAppointmentRecord,

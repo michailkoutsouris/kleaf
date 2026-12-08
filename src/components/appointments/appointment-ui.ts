@@ -1,13 +1,12 @@
 import type { ServiceAppointmentStatus } from "@/lib/appointments-storage";
+import { defineVocabulary } from "@/lib/vocabulary";
 
-export const APPOINTMENT_STATUS_LABELS: Record<
-  ServiceAppointmentStatus,
-  string
-> = {
-  scheduled: "Scheduled",
-  confirmed: "Confirmed",
-  in_progress: "In Progress",
-  completed: "Completed",
-  no_show: "No Show",
-  cancelled: "Cancelled",
-};
+/** An appointment's status words: label, badge tone and order. */
+export const APPOINTMENT_STATUS = defineVocabulary<ServiceAppointmentStatus>({
+  scheduled: { label: "Scheduled", tone: "neutral" },
+  confirmed: { label: "Confirmed", tone: "neutral" },
+  in_progress: { label: "In Progress", tone: "info" },
+  completed: { label: "Completed", tone: "success" },
+  no_show: { label: "No Show", tone: "warning" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+});

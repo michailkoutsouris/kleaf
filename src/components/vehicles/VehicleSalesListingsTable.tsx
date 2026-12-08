@@ -39,12 +39,10 @@ import {
   type VehicleSalesListingStatus,
 } from "@/lib/vehicles-storage";
 import {
-  LISTING_STATUS_LABELS,
-  LISTING_STATUS_TONES,
+  LISTING_STATUS,
   formatVehicleCurrency,
   formatVehicleDate,
   formatVehicleHeadline,
-  statusOptions,
 } from "./vehicle-ui";
 import { useRowDelete } from "./use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -85,7 +83,7 @@ const VehicleSalesListingsTable = ({
   }, [vehicles]);
 
   // A sale takes the buyer, the price and the payment: only its own dialog reaches "Sold".
-  const options = useMemo(() => statusOptions(LISTING_STATUS_LABELS, LISTING_STATUS_TONES, ["sold"]), []);
+  const options = useMemo(() => LISTING_STATUS.options(["sold"]), []);
 
   const runStatusChange = async (listing: VehicleSalesListingRecord, next: VehicleSalesListingStatus) => {
     if (next === listing.listingStatus) return;
