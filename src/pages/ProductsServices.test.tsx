@@ -20,13 +20,6 @@ vi.mock("@/hooks/use-toast", () => ({
   }),
 }));
 
-vi.mock("@/lib/naceSectors", () => ({
-  NACE_SECTOR_OPTIONS: [
-    { code: "A", label: "Sector A" },
-    { code: "I", label: "Sector I" },
-  ],
-}));
-
 vi.mock("@/lib/storage", async () => {
   const actual = await vi.importActual<typeof import("@/lib/storage")>(
     "@/lib/storage",
@@ -488,7 +481,7 @@ describe("/operations/products-services", () => {
 
     await user.click(within(templateToolbar).getByRole("button", { name: /^Sector/ }));
     await user.click(
-      within(await screen.findByRole("dialog")).getByText("Sector I"),
+      within(await screen.findByRole("dialog")).getByText("Section I — Accommodation and food service activities"),
     );
     await user.keyboard("{Escape}");
 

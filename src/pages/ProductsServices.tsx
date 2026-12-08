@@ -58,7 +58,7 @@ import {
   deleteCatalogItem,
   updateCatalogItem,
 } from "@/lib/storage";
-import { NACE_SECTOR_OPTIONS } from "@/lib/naceSectors";
+import { NACE_SECTOR } from "@/lib/naceSectors";
 import { formatNumber } from "@/lib/formats";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { BookOpenTextIcon, PlusIcon, PencilIcon, TrashIcon, CheckCircleIcon, ProhibitIcon, UploadIcon } from "@/components/ui/phosphor-icons";
@@ -136,10 +136,7 @@ const ProductsServices = () => {
       {
         key: "sector",
         title: t("Sector"),
-        options: NACE_SECTOR_OPTIONS.map((sector) => ({
-          value: sector.code,
-          label: sector.label,
-        })),
+        options: NACE_SECTOR.options(),
       },
     ],
     [],

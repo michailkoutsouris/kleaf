@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -27,13 +27,7 @@ import {
   type DeliveryPurpose,
 } from "@/lib/invoices-storage";
 import { businessToday } from "@/lib/formats";
-
-export const DELIVERY_PURPOSE_LABELS: Record<DeliveryPurpose, string> = {
-  sale: "Sale",
-  return: "Return",
-  storage: "Storage",
-  internal_transfer: "Internal transfer",
-};
+import { DELIVERY_PURPOSE } from "@/lib/invoice-format";
 
 interface DeliveryNoteDialogProps {
   open: boolean;
@@ -125,11 +119,7 @@ export function DeliveryNoteDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(DELIVERY_PURPOSE_LABELS) as DeliveryPurpose[]).map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(DELIVERY_PURPOSE_LABELS[value])}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={DELIVERY_PURPOSE.options()} />
                 </SelectContent>
               </Select>
             </Field>

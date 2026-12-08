@@ -64,7 +64,7 @@ import { useToast } from "@/hooks/use-toast";
 import { retryAction, toastLinks } from "@/lib/toast-actions";
 import { downloadBlob } from "@/lib/csv-export";
 import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
-import { DOCUMENT_KIND_LABELS, formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
+import { INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
@@ -501,9 +501,7 @@ const InvoicingService = () => {
         meta: {
           label: t("Document kind"),
           variant: "multiSelect",
-          options: Object.entries(DOCUMENT_KIND_LABELS)
-            .filter(([value]) => value !== "quote")
-            .map(([value, label]) => ({ value, label: t(label) })),
+          options: INVOICE_DOCUMENT_KIND.options(),
         },
         enableSorting: false,
       },

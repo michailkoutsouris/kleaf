@@ -18,17 +18,14 @@ import {
   IDLE_PERIOD_MINUTES,
   type KleafDesktop,
 } from "@/lib/desktop";
-import { t } from "@/lib/i18n";
+import { formatNumber } from "@/lib/formats";
+import { getLanguage, t } from "@/lib/i18n";
 
+// The period in words in the interface language, so any period settings offer has its label.
 const periodLabel = (minutes: number) =>
-  ({
-    1: t("1 minute"),
-    5: t("5 minutes"),
-    10: t("10 minutes"),
-    15: t("15 minutes"),
-    30: t("30 minutes"),
-    60: t("1 hour"),
-  })[minutes];
+  minutes % 60 === 0
+    ? formatNumber(minutes / 60, { style: "unit", unit: "hour", unitDisplay: "long" }, getLanguage())
+    : formatNumber(minutes, { style: "unit", unit: "minute", unitDisplay: "long" }, getLanguage());
 
 /**
  * Desktop app only: how long the business file stays unlocked with no input.

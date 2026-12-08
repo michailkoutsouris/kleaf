@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { saveDocumentSeries } from "@/lib/document-series-storage";
 import { t } from "@/lib/i18n";
-import { DOCUMENT_KIND_LABELS } from "@/lib/invoice-format";
+import { DOCUMENT_KIND } from "@/lib/invoice-format";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { DocumentSeries } from "@/shared/business-documents";
@@ -72,7 +72,7 @@ export function DocumentSeriesSettingsCard() {
       <form id={FORM_ID} onSubmit={onSubmit}>
         <SettingsPanel>
           {series.map((entry) => {
-            const kind = t(DOCUMENT_KIND_LABELS[entry.kind]);
+            const kind = DOCUMENT_KIND.label(entry.kind);
             return (
               <SettingsRow key={entry.kind} wideControl title={kind}>
                 <div className="flex items-center gap-4">

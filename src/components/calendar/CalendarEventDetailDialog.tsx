@@ -16,6 +16,21 @@ import type { CalendarEventRecord, CalendarSourceRecord } from "@/lib/calendar-e
 import { deleteCalendarEvent } from "@/lib/calendar-storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import type { Vocabulary } from "@/lib/vocabulary";
+import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
+import { BOOKING_STATUS } from "@/components/bookings/booking-ui";
+import { CUSTOMER_SEGMENT } from "@/components/customers/customer-ui";
+import { LISTING_STATUS, RENTAL_STATUS } from "@/components/vehicles/vehicle-ui";
+
+// An operation event's status is its record's own status (a customer's is its
+// segment), so the record's vocabulary words it.
+const STATUS_BY_RECORD_TABLE: Record<string, Vocabulary<string>> = {
+  customers: CUSTOMER_SEGMENT,
+  bookings: BOOKING_STATUS,
+  serviceAppointments: APPOINTMENT_STATUS,
+  rentalAgreements: RENTAL_STATUS,
+  vehicleSalesListings: LISTING_STATUS,
+};
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
@@ -98,13 +113,19 @@ export function CalendarEventDetailDialog({
       ]
     : [];
 
+  const status = event?.recordTable ? STATUS_BY_RECORD_TABLE[event.recordTable] : undefined;
+
   return (
     <>
       <FormDialogShell open={Boolean(event) && !confirming} onClose={onClose} title={event?.title} size="xl" allowDismiss>
         {event ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-1.5">
-              {event.status ? <Badge tone="neutral" icon={null}>{event.status}</Badge> : null}
+              {event.status ? (
+                <Badge tone={status?.tone(event.status) ?? "neutral"} icon={null}>
+                  {status?.label(event.status) ?? event.status}
+                </Badge>
+              ) : null}
               <Badge tone="neutral" icon={null}>
                 {event.allDay ? t("All-day") : t("Timed")}
               </Badge>

@@ -1,21 +1,37 @@
 import { formatDate, formatNumber, NUMERIC_DATE, numberFormat } from "@/lib/formats";
 import { formatMoney } from "@/shared/currency";
-import type { InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
+import type { DeliveryPurpose, InvoiceDocumentKind, InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
 import { LANGUAGES } from "@/lib/i18n";
 import type { BusinessDocumentKind } from "@/shared/business-documents";
 import { DOCUMENT_LANGUAGES, documentWording } from "@/shared/document-wording";
+import { defineVocabulary, type VocabularyEntry } from "@/lib/vocabulary";
 
 /** The languages a document can be issued in, each by its own name, for a language picker. */
 export const DOCUMENT_LANGUAGE_OPTIONS = DOCUMENT_LANGUAGES.map((value) => ({ value, label: LANGUAGES[value].name }));
 
-/** Each kind of business document's name in the interface (English keys for t()). */
-export const DOCUMENT_KIND_LABELS: Record<BusinessDocumentKind, string> = {
-  invoice: "Invoice",
-  receipt: "Receipt",
-  credit_note: "Credit note",
-  delivery_note: "Delivery note",
-  quote: "Quote / pro-forma",
-};
+const INVOICE_KIND_ENTRIES = {
+  invoice: { label: "Invoice" },
+  receipt: { label: "Receipt" },
+  credit_note: { label: "Credit note" },
+  delivery_note: { label: "Delivery note" },
+} satisfies Record<InvoiceDocumentKind, VocabularyEntry>;
+
+/** The kinds of document the invoicing page lists, by their names in the interface. */
+export const INVOICE_DOCUMENT_KIND = defineVocabulary<InvoiceDocumentKind>(INVOICE_KIND_ENTRIES);
+
+/** Every kind of business document with a numbered series: the invoicing ones and the quote. */
+export const DOCUMENT_KIND = defineVocabulary<BusinessDocumentKind>({
+  ...INVOICE_KIND_ENTRIES,
+  quote: { label: "Quote / pro-forma" },
+});
+
+/** Why goods move under a delivery note. */
+export const DELIVERY_PURPOSE = defineVocabulary<DeliveryPurpose>({
+  sale: { label: "Sale" },
+  return: { label: "Return" },
+  storage: { label: "Storage" },
+  internal_transfer: { label: "Internal transfer" },
+});
 
 // A business document formats in its own language, whatever the computer's locale.
 

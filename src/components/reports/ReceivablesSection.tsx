@@ -135,9 +135,9 @@ export function ReceivablesSection({
       meta: { label: t("Oldest (days)") },
     },
     bucket("current", t("Current"), (row) => row.current),
-    bucket("d30", "31–60", (row) => row.d30),
-    bucket("d60", "61–90", (row) => row.d60),
-    bucket("d90", "90+", (row) => row.d90 + row.d90plus, true),
+    bucket("d30", t("31–60 days"), (row) => row.d30),
+    bucket("d60", t("61–90 days"), (row) => row.d60),
+    bucket("d90", t("90+ days"), (row) => row.d90 + row.d90plus, true),
     {
       id: "outstanding",
       accessorKey: "outstanding",

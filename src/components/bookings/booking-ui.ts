@@ -10,3 +10,8 @@ export const BOOKING_PLATFORM = defineVocabulary<"airbnb" | "booking" | "vrbo" |
 
 /** A new booking's platform, and the one a booking saved without one reads as. */
 export const DEFAULT_BOOKING_PLATFORM = "airbnb";
+
+/** A booking's status; the service saves every booking as confirmed. */
+export const BOOKING_STATUS = defineVocabulary<"confirmed">({
+  confirmed: { label: "Confirmed" },
+});

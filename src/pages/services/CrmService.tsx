@@ -42,7 +42,7 @@ import { ArrowRightIcon, BuildingsIcon, CalendarBlankIcon, CheckCircleIcon, Chat
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -50,7 +50,6 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, StaleDataNotice } from "@/components/ui/state";
 import { Textarea } from "@/components/ui/textarea";
 import { ColorDot } from "@/components/ui/color-dot";
-import type { Tone } from "@/components/ui/tone";
 import {
   Tooltip,
   TooltipContent,
@@ -68,6 +67,7 @@ import {
   deleteLead,
   saveLead,
   updateLeadStage,
+  type LeadActivityKind,
   type LeadActivityRecord,
   type LeadRecord,
   type LeadStage,
@@ -78,36 +78,33 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { formatMoney } from "@/shared/currency";
 
 // A stage takes a colour only for how a lead ended; an open stage is neutral.
-const PIPELINE: Array<{
-  stage: LeadStage;
-  label: string;
-  tone: Tone;
-}> = [
-  { stage: "new", label: "New", tone: "neutral" },
-  { stage: "contacted", label: "Contacted", tone: "neutral" },
-  { stage: "offer", label: "Offer", tone: "neutral" },
-  { stage: "won", label: "Won", tone: "success" },
-  { stage: "lost", label: "Lost", tone: "danger" },
-];
+const LEAD_STAGE = defineVocabulary<LeadStage>({
+  new: { label: "New", tone: "neutral" },
+  contacted: { label: "Contacted", tone: "neutral" },
+  offer: { label: "Offer", tone: "neutral" },
+  won: { label: "Won", tone: "success" },
+  lost: { label: "Lost", tone: "danger" },
+});
 
-const SOURCE_LABELS: Record<string, string> = {
-  referral: "Referral",
-  phone: "Phone",
-  walk_in: "Walk-in",
-  website: "Website",
-  other: "Other",
-};
+const LEAD_SOURCE = defineVocabulary({
+  referral: { label: "Referral" },
+  phone: { label: "Phone" },
+  walk_in: { label: "Walk-in" },
+  website: { label: "Website" },
+  other: { label: "Other" },
+});
 
-const ACTIVITY_LABELS: Record<string, string> = {
-  note: "Note",
-  call: "Call",
-  email: "Email",
-  meeting: "Meeting",
-  stage_change: "Stage change",
-};
+const LEAD_ACTIVITY = defineVocabulary<LeadActivityKind>({
+  note: { label: "Note" },
+  call: { label: "Call" },
+  email: { label: "Email" },
+  meeting: { label: "Meeting" },
+  stage_change: { label: "Stage change" },
+});
 
 interface LeadForm {
   id?: string;
@@ -217,11 +214,8 @@ function NewLeadActivityDialog({
                 <SelectValue placeholder={t("Select type")} />
               </SelectTrigger>
               <SelectContent>
-                {(["note", "call", "email", "meeting"] as const).map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {t(ACTIVITY_LABELS[value])}
-                  </SelectItem>
-                ))}
+                {/* A stage change is written by moving the lead, never added by hand. */}
+                <SelectOptions options={LEAD_ACTIVITY.options().filter((option) => option.value !== "stage_change")} />
               </SelectContent>
             </Select>
           </Field>
@@ -300,7 +294,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
           <li key={activity.id} className="py-2.5 text-sm first:pt-0">
             <div className="flex items-center justify-between gap-2">
               <Badge tone={activity.kind === "stage_change" ? "neutral" : "neutral"}>
-                {t(ACTIVITY_LABELS[activity.kind] ?? activity.kind)}
+                {LEAD_ACTIVITY.label(activity.kind)}
               </Badge>
               <span className="text-xs tabular-nums text-muted-foreground">
                 {formatDate(activity.happenedAt, { dateStyle: "short", timeStyle: "medium" })}
@@ -394,9 +388,9 @@ export default function CrmService() {
 
   const sourceOptions = useMemo(
     () =>
-      Object.entries(SOURCE_LABELS).map(([value, label]) => ({
+      LEAD_SOURCE.options().map(({ value, label }) => ({
         value,
-        label: t(label),
+        label,
         meta: serverLeads.filter((lead) => lead.source === value).length,
       })),
     [serverLeads],
@@ -730,7 +724,7 @@ export default function CrmService() {
               <HorizontalScrollFades viewportClassName="pb-2">
                 {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
                 <div className="grid min-w-[62rem] grid-cols-5 gap-3">
-                  {PIPELINE.map(({ stage, label, tone }) => {
+                  {LEAD_STAGE.options().map(({ value: stage, label, tone }) => {
                     const column = filteredLeads.filter((lead) => lead.stage === stage);
                     const columnValue = column.reduce(
                       (sum, lead) => sum + (lead.valueEstimate ?? 0),
@@ -741,7 +735,7 @@ export default function CrmService() {
                     return (
                       <section
                         key={stage}
-                        aria-label={t(label)}
+                        aria-label={label}
                         data-stage={stage}
                         className={cn(
                           "min-h-[22rem] rounded-lg border-hairline border-border bg-fill-sunken p-2 transition-[border-color,background-color] duration-fast ease-kleaf",
@@ -766,7 +760,7 @@ export default function CrmService() {
                         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-[var(--radius-lg)] pt-1">
                           <div className="flex items-center gap-2">
                             <ColorDot tone={tone} />
-                            <h2 className="text-control font-medium">{t(label)}</h2>
+                            <h2 className="text-control font-medium">{label}</h2>
                             <Count>{column.length}</Count>
                           </div>
                           <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
@@ -797,7 +791,7 @@ export default function CrmService() {
                               lead.companyName || lead.contactName,
                             );
                             const sourceLabel = lead.source
-                              ? t(SOURCE_LABELS[lead.source] ?? lead.source)
+                              ? LEAD_SOURCE.label(lead.source)
                               : null;
                             const followUpLabel = lead.nextFollowUpAt
                               ? formatDate(new Date(
@@ -1044,11 +1038,7 @@ export default function CrmService() {
                         <SelectValue placeholder={t("Select lead source")} />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(SOURCE_LABELS).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {t(label)}
-                          </SelectItem>
-                        ))}
+                        <SelectOptions options={LEAD_SOURCE.options()} />
                       </SelectContent>
                     </Select>
                   </Field>
@@ -1205,10 +1195,7 @@ export default function CrmService() {
               },
             ]}
             title={timelineLead.title}
-            description={`${t("Activity log")} · ${t(
-              PIPELINE.find((item) => item.stage === timelineLead.stage)?.label ??
-                timelineLead.stage,
-            )}`}
+            description={`${t("Activity log")} · ${LEAD_STAGE.label(timelineLead.stage)}`}
             scrollBody={false}
             allowDismiss
           >

@@ -1,106 +1,26 @@
-interface NaceSectorOption {
-  code: string;
-  label: string;
-}
+import { defineVocabulary } from "@/lib/vocabulary";
 
-export const NACE_SECTOR_OPTIONS: NaceSectorOption[] = [
-  {
-    code: "A",
-    label: "ΤΟΜΕΑΣ Α — ΓΕΩΡΓΙΑ, ΔΑΣΟΚΟΜΙΑ ΚΑΙ ΑΛΙΕΙΑ",
-  },
-  {
-    code: "B",
-    label: "ΤΟΜΕΑΣ Β — ΟΡΥΧΕΙΑ ΚΑΙ ΛΑΤΟΜΕΙΑ",
-  },
-  {
-    code: "C",
-    label: "ΤΟΜΕΑΣ Γ — ΜΕΤΑΠΟΙΗΣΗ",
-  },
-  {
-    code: "D",
-    label:
-      "ΤΟΜΕΑΣ Δ — ΠΑΡΟΧΗ ΗΛΕΚΤΡΙΚΟΥ ΡΕΥΜΑΤΟΣ, ΦΥΣΙΚΟΥ ΑΕΡΙΟΥ, ΑΤΜΟΥ ΚΑΙ ΚΛΙΜΑΤΙΣΜΟΥ",
-  },
-  {
-    code: "E",
-    label:
-      "ΤΟΜΕΑΣ Ε — ΠΑΡΟΧΗ ΝΕΡΟΥ· ΕΠΕΞΕΡΓΑΣΙΑ ΛΥΜΑΤΩΝ ΚΑΙ ΔΙΑΧΕΙΡΙΣΗ ΑΠΟΒΛΗΤΩΝ",
-  },
-  {
-    code: "F",
-    label: "ΤΟΜΕΑΣ ΣΤ — ΚΑΤΑΣΚΕΥΕΣ",
-  },
-  {
-    code: "G",
-    label:
-      "ΤΟΜΕΑΣ Ζ — ΧΟΝΔΡΙΚΟ ΚΑΙ ΛΙΑΝΙΚΟ ΕΜΠΟΡΙΟ· ΕΠΙΣΚΕΥΗ ΜΗΧΑΝΟΚΙΝΗΤΩΝ ΟΧΗΜΑΤΩΝ",
-  },
-  {
-    code: "H",
-    label: "ΤΟΜΕΑΣ Η — ΜΕΤΑΦΟΡΑ ΚΑΙ ΑΠΟΘΗΚΕΥΣΗ",
-  },
-  {
-    code: "I",
-    label: "ΤΟΜΕΑΣ Θ — ΔΙΑΜΟΝΗ ΚΑΙ ΥΠΗΡΕΣΙΕΣ ΕΣΤΙΑΣΗΣ",
-  },
-  {
-    code: "J",
-    label: "ΤΟΜΕΑΣ Ι — ΠΛΗΡΟΦΟΡΙΕΣ ΚΑΙ ΕΠΙΚΟΙΝΩΝΙΕΣ",
-  },
-  {
-    code: "K",
-    label: "ΤΟΜΕΑΣ Κ — ΧΡΗΜΑΤΟΠΙΣΤΩΤΙΚΕΣ ΚΑΙ ΑΣΦΑΛΙΣΤΙΚΕΣ ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ",
-  },
-  {
-    code: "L",
-    label: "ΤΟΜΕΑΣ Λ — ΔΙΑΧΕΙΡΙΣΗ ΑΚΙΝΗΤΗΣ ΠΕΡΙΟΥΣΙΑΣ",
-  },
-  {
-    code: "M",
-    label:
-      "ΤΟΜΕΑΣ Μ — ΕΠΑΓΓΕΛΜΑΤΙΚΕΣ, ΕΠΙΣΤΗΜΟΝΙΚΕΣ ΚΑΙ ΤΕΧΝΙΚΕΣ ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ",
-  },
-  {
-    code: "N",
-    label: "ΤΟΜΕΑΣ Ν — ΔΙΟΙΚΗΤΙΚΕΣ ΚΑΙ ΥΠΟΣΤΗΡΙΚΤΙΚΕΣ ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ",
-  },
-  {
-    code: "O",
-    label:
-      "ΤΟΜΕΑΣ Ξ — ΔΗΜΟΣΙΑ ΔΙΟΙΚΗΣΗ ΚΑΙ ΑΜΥΝΑ· ΥΠΟΧΡΕΩΤΙΚΗ ΚΟΙΝΩΝΙΚΗ ΑΣΦΑΛΙΣΗ",
-  },
-  {
-    code: "P",
-    label: "ΤΟΜΕΑΣ Ο — ΕΚΠΑΙΔΕΥΣΗ",
-  },
-  {
-    code: "Q",
-    label: "ΤΟΜΕΑΣ Π — ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ ΥΓΕΙΑΣ ΚΑΙ ΚΟΙΝΩΝΙΚΗΣ ΜΕΡΙΜΝΑΣ",
-  },
-  {
-    code: "R",
-    label: "ΤΟΜΕΑΣ Ρ — ΤΕΧΝΕΣ, ΔΙΑΣΚΕΔΑΣΗ ΚΑΙ ΨΥΧΑΓΩΓΙΑ",
-  },
-  {
-    code: "S",
-    label: "ΤΟΜΕΑΣ Σ — ΑΛΛΕΣ ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ ΠΑΡΟΧΗΣ ΥΠΗΡΕΣΙΩΝ",
-  },
-  {
-    code: "T",
-    label: "ΤΟΜΕΑΣ Τ — ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ ΝΟΙΚΟΚΥΡΙΩΝ",
-  },
-  {
-    code: "U",
-    label:
-      "ΤΟΜΕΑΣ Φ — ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ ΕΤΕΡΟΔΙΚΩΝ ΟΡΓΑΝΙΣΜΩΝ ΚΑΙ ΦΟΡΕΩΝ",
-  },
-];
-
-const getNaceSectorLabel = (code?: string | null) => {
-  if (!code) return null;
-  const normalized = code.trim().toUpperCase();
-  return (
-    NACE_SECTOR_OPTIONS.find((sector) => sector.code === normalized)?.label ??
-    null
-  );
-};
+/** The NACE Rev. 2 sections, by their official names (Greek: the ΚΑΔ sections). */
+export const NACE_SECTOR = defineVocabulary({
+  A: { label: "Section A — Agriculture, forestry and fishing" },
+  B: { label: "Section B — Mining and quarrying" },
+  C: { label: "Section C — Manufacturing" },
+  D: { label: "Section D — Electricity, gas, steam and air conditioning supply" },
+  E: { label: "Section E — Water supply; sewerage, waste management and remediation activities" },
+  F: { label: "Section F — Construction" },
+  G: { label: "Section G — Wholesale and retail trade; repair of motor vehicles and motorcycles" },
+  H: { label: "Section H — Transportation and storage" },
+  I: { label: "Section I — Accommodation and food service activities" },
+  J: { label: "Section J — Information and communication" },
+  K: { label: "Section K — Financial and insurance activities" },
+  L: { label: "Section L — Real estate activities" },
+  M: { label: "Section M — Professional, scientific and technical activities" },
+  N: { label: "Section N — Administrative and support service activities" },
+  O: { label: "Section O — Public administration and defence; compulsory social security" },
+  P: { label: "Section P — Education" },
+  Q: { label: "Section Q — Human health and social work activities" },
+  R: { label: "Section R — Arts, entertainment and recreation" },
+  S: { label: "Section S — Other service activities" },
+  T: { label: "Section T — Activities of households as employers" },
+  U: { label: "Section U — Activities of extraterritorial organisations and bodies" },
+});
