@@ -182,6 +182,13 @@ for (const f of files) {
     }
   }
 
+  // 4i. A dialog list's empty line: <EmptyLine>.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/<p className="text-control text-muted-foreground">\s*\{t\("[^"]*"\)\}\s*<\/p>/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-typed empty line — use <EmptyLine>`);
+    }
+  }
+
   // 4e. A figure span: <Figure>.
   if (!isUi(f)) {
     for (const m of text.matchAll(/<span className="font-mono tabular-nums"/g)) {

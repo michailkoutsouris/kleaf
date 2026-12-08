@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 
+import { EmptyLine } from "@/components/ui/state";
 import { billFromOrder, paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
 import { purchaseOrderActions } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
@@ -195,7 +196,7 @@ export function PurchaseOrderDetailDialog({
         {full === undefined ? (
           <LinesSkeleton count={2} />
         ) : items.length === 0 ? (
-          <p className="text-control text-muted-foreground">{t("No items on this order.")}</p>
+          <EmptyLine>{t("No items on this order.")}</EmptyLine>
         ) : (
           <Table>
             <TableHeader>

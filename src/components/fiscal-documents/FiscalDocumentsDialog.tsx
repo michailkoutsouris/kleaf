@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, useId } from "react";
 
+import { EmptyLine } from "@/components/ui/state";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -148,7 +149,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
           {records === undefined ? (
             <LinesSkeleton count={2} />
           ) : listed.length === 0 ? (
-            <p className="text-control text-muted-foreground">{t("No fiscal documents recorded yet.")}</p>
+            <EmptyLine>{t("No fiscal documents recorded yet.")}</EmptyLine>
           ) : (
             <div className="kleaf-inset-list overflow-hidden">
               <Table>

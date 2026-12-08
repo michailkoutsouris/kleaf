@@ -45,7 +45,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState, ErrorState } from "@/components/ui/state";
+import { EmptyState, ErrorState, EmptyLine } from "@/components/ui/state";
 import {
   Table,
   TableBody,
@@ -506,7 +506,7 @@ export default function ReportBuilderService() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[var(--radius-lg)]">
           <h2 className="text-control font-medium">{t("Saved reports")}</h2>
           {saved.length === 0 ? (
-            <p className="text-control text-muted-foreground">{t("No saved reports yet")}</p>
+            <EmptyLine>{t("No saved reports yet")}</EmptyLine>
           ) : (
             <ul className="flex flex-wrap items-center gap-2">
               {saved.map((r) => (

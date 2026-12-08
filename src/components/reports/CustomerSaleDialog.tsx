@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useId } from "react";
+import { EmptyLine } from "@/components/ui/state";
 import { keepPreviousData } from "@tanstack/react-query";
 import {
   getCreditStatus,
@@ -550,9 +551,9 @@ const CustomerSaleDialog = ({
 
         <FieldSection title={t("Line items")} stacked>
           {!hasCatalogItems && !catalogLoading ? (
-            <p className="text-control text-muted-foreground">
+            <EmptyLine>
               {t("No catalog entries yet. Create them under Products & Services before recording sales.")}
-            </p>
+            </EmptyLine>
           ) : null}
 
           {itemRows.length > 0 ? (

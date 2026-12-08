@@ -107,6 +107,11 @@ const ErrorState = ({
   />
 );
 
+/** A short list inside a dialog or a section with nothing in it yet: one quiet line, no icon. */
+const EmptyLine = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
+  <p className={cn("text-control text-muted-foreground", className)} {...props} />
+);
+
 /** Above a list whose refresh failed: it still shows the rows loaded last. */
 const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
   <p
@@ -117,4 +122,4 @@ const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParag
   </p>
 );
 
-export { EmptyState, ErrorState, StaleDataNotice, ZeroState };
+export { EmptyLine, EmptyState, ErrorState, StaleDataNotice, ZeroState };

@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 
+import { Alert } from "@/components/ui/alert";
+import { EmptyLine } from "@/components/ui/state";
 import { QUOTE_STATUS } from "@/components/quotes/quote-status";
 import { quoteLifecycle } from "@/components/quotes/QuoteActionsMenu";
 import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
@@ -133,9 +135,9 @@ export function QuoteDetailDialog({
       <div>
         {/* The validity notice it was issued with, as its PDF and printout carry it. */}
         {view.notice ? (
-          <p className="mb-4 rounded-md border-hairline border-border bg-fill-sunken px-3 py-2 text-center text-control font-medium">
+          <Alert role="note" className="mb-4 text-center font-medium">
             {noticeText(view.notice, language)}
-          </p>
+          </Alert>
         ) : null}
 
         <FieldSection title={t("Details")}>
@@ -189,7 +191,7 @@ export function QuoteDetailDialog({
           ) : full === undefined ? (
             <LinesSkeleton count={2} />
           ) : (
-            <p className="text-control text-muted-foreground">{t("No items on this quote.")}</p>
+            <EmptyLine>{t("No items on this quote.")}</EmptyLine>
           )}
 
           <LineItemTotals>

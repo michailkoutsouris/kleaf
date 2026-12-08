@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useId } from "react";
 
+import { EmptyLine } from "@/components/ui/state";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
@@ -344,9 +345,9 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
 
         <FieldSection title={t("Items")} stacked>
           {!hasCatalog ? (
-            <p className="text-control text-muted-foreground">
+            <EmptyLine>
               {t("No catalog entries yet. Create them under Products & Services before preparing a quote.")}
-            </p>
+            </EmptyLine>
           ) : (
             <LineItemList>
               {rows.map((row, index) => {

@@ -56,7 +56,7 @@ import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
 import { businessToday } from "@/lib/formats";
-import { ErrorState } from "@/components/ui/state";
+import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 
 
@@ -681,7 +681,7 @@ const PurchaseOrderDialog = ({
                 })}
               </LineItemList>
             ) : isReadOnly || isEditingItemlessOrder ? (
-              <p className="text-control text-muted-foreground">{t("No items on this order.")}</p>
+              <EmptyLine>{t("No items on this order.")}</EmptyLine>
             ) : null}
 
             <LineItemTotals>

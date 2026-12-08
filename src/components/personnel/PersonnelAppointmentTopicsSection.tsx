@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { EmptyLine } from "@/components/ui/state";
 import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -172,9 +173,9 @@ export function PersonnelAppointmentTopicsSection({
                 {open ? (
                   <div className="kleaf-staff-schedule-editor">
                     {availableTopics.length === 0 ? (
-                      <p className="text-control text-muted-foreground">
+                      <EmptyLine>
                         {t("Enable an appointment topic first.")}
-                      </p>
+                      </EmptyLine>
                     ) : (
                       <div>
                         <div className="grid-cols-[minmax(0,1fr)_9rem_9rem] gap-3 pb-1 text-xs font-medium text-muted-foreground grid">
