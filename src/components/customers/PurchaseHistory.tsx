@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatMoney } from "@/shared/currency";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
+import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 
 interface PurchaseHistoryProps {
   customerId: string;
@@ -118,7 +119,7 @@ const PurchaseHistory = ({ customerId }: PurchaseHistoryProps) => {
                     {formatCurrency(sale.amount)}
                   </TableCell>
                   <TableCell className="capitalize align-top pr-0">
-                    {sale.paymentMethod || t("N/A")}
+                    {salePaymentMethodLabel(sale.paymentMethod) || t("N/A")}
                   </TableCell>
                 </TableRow>
               );

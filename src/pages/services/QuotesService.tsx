@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";import {
+import { isQuoteOpen, OPEN_QUOTE_STATUSES, QUOTE_STATUS } from "@/components/quotes/quote-status";
+import {
   getCoreRowModel,
   getFacetedRowModel,
   getFacetedUniqueValues,
@@ -60,14 +61,6 @@ import {
   type QuoteStatus,
 } from "@/lib/quotes-storage";
 
-// Lifecycle order for the Status column sort (rather than alphabetical).
-const STATUS_ORDER: Record<QuoteStatus, number> = {
-  draft: 0,
-  sent: 1,
-  accepted: 2,
-  declined: 3,
-};
-
 const QuotesService = () => {
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
@@ -103,8 +96,6 @@ const QuotesService = () => {
 
   const money = (v: number) => formatMoney(v, currencyCode);
 
-  const NO_CUSTOMER = "__none__";
-
   // Faceted filter options are derived from the loaded rows so only present
   // values show. Empty lists leave the column unfiltered (no filter button).
   const customerOptions = useMemo(() => {
@@ -117,8 +108,8 @@ const QuotesService = () => {
     const options = [...customers]
       .sort((a, b) => a.localeCompare(b))
       .map((name) => ({ value: name, label: name }));
-    if (hasNoCustomer)
-      options.push({ value: NO_CUSTOMER, label: t("No customer") });
+    // "" is a customer-less quote's value, as the column's accessor gives it.
+    if (hasNoCustomer) options.push({ value: "", label: t("No customer") });
     return options;
   }, [quotes]);
 
@@ -132,7 +123,7 @@ const QuotesService = () => {
 
   const metrics = useMemo(() => {
     const count = (status: QuoteStatus) => quotes.filter((q) => q.status === status).length;
-    const open = quotes.filter((q) => q.status === "draft" || q.status === "sent");
+    const open = quotes.filter((q) => isQuoteOpen(q.status));
     return {
       total: quotes.length,
       draft: count("draft"),
@@ -282,13 +273,7 @@ const QuotesService = () => {
             {row.original.customerName ?? t("No customer")}
           </DataTablePrimaryText>
         ),
-        // Customer-less rows filter under the explicit "No customer" option;
-        // the accessor stays "" so sorting keeps them first, as before.
-        filterFn: (row, _columnId, value) => {
-          const values = Array.isArray(value) ? (value as string[]) : [];
-          if (!values.length) return true;
-          return values.includes(row.original.customerName ?? NO_CUSTOMER);
-        },
+        filterFn: arrIncludesExact,
         meta: {
           label: t("Customer"),
           ...(customerOptions.length
@@ -347,19 +332,17 @@ const QuotesService = () => {
           <DataTableColumnHeader column={column} label={t("Status")} />
         ),
         cell: ({ row }) => (
-          <Badge tone={QUOTE_STATUS_VARIANT[row.original.status]}>
-            {t(QUOTE_STATUS_LABELS[row.original.status])}
+          <Badge tone={QUOTE_STATUS.tone(row.original.status)}>
+            {QUOTE_STATUS.label(row.original.status)}
           </Badge>
         ),
         sortingFn: (a, b) =>
-          STATUS_ORDER[a.original.status] - STATUS_ORDER[b.original.status],
+          QUOTE_STATUS.values.indexOf(a.original.status) - QUOTE_STATUS.values.indexOf(b.original.status),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: (["draft", "sent", "accepted", "declined"] as QuoteStatus[]).map(
-            (status) => ({ value: status, label: t(QUOTE_STATUS_LABELS[status]) }),
-          ),
+          options: QUOTE_STATUS.options(),
         },
       },
       {
@@ -382,7 +365,7 @@ const QuotesService = () => {
         header: () => <span className="sr-only">{t("Actions")}</span>,
         cell: ({ row }) => {
           const quote = row.original;
-          const editable = quote.status === "draft" || quote.status === "sent";
+          const editable = isQuoteOpen(quote.status);
           return (
             <DataTableRowActions
               onClick={(event) => event.stopPropagation()}
@@ -453,12 +436,13 @@ const QuotesService = () => {
               value={formatNumber(metrics.total)}
               chart={
                 <Breakdown
-                  segments={[
-                    { key: "draft", label: t("Draft"), value: metrics.draft, display: formatNumber(metrics.draft), tone: "neutral" },
-                    { key: "sent", label: t("Sent"), value: metrics.sent, display: formatNumber(metrics.sent), tone: "info" },
-                    { key: "accepted", label: t("Accepted"), value: metrics.accepted, display: formatNumber(metrics.accepted), tone: "success" },
-                    { key: "declined", label: t("Declined"), value: metrics.declined, display: formatNumber(metrics.declined), tone: "danger" },
-                  ]}
+                  segments={QUOTE_STATUS.options().map(({ value, label, tone }) => ({
+                    key: value,
+                    label,
+                    value: metrics[value],
+                    display: formatNumber(metrics[value]),
+                    tone,
+                  }))}
                 />
               }
               icon={FileTextIcon}
@@ -471,7 +455,7 @@ const QuotesService = () => {
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.open} total={metrics.total} />}
               icon={PaperPlaneRightIcon}
-              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
+              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: OPEN_QUOTE_STATUSES }])}
             />
             <MetricTile
               variant="progress"
@@ -486,7 +470,7 @@ const QuotesService = () => {
               title={t("Open value")}
               value={metrics.openValue}
               icon={ArrowRightIcon}
-              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["draft", "sent"] }])}
+              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: OPEN_QUOTE_STATUSES }])}
             />
           </div>
         }

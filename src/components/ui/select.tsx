@@ -146,4 +146,27 @@ const SelectItem = React.forwardRef<
 ));
 SelectItem.displayName = SelectPrimitive.Item.displayName;
 
-export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem };
+type SelectOption = {
+  value: string;
+  label: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  disabled?: boolean;
+};
+
+/** One item per option, such as a vocabulary's `options()`; an option's icon shows before its label. */
+function SelectOptions({ options }: { options: readonly SelectOption[] }) {
+  return options.map(({ value, label, icon: Icon, disabled }) => (
+    <SelectItem key={value} value={value} disabled={disabled}>
+      {Icon ? (
+        <span className="inline-flex items-center gap-2">
+          <Icon />
+          {label}
+        </span>
+      ) : (
+        label
+      )}
+    </SelectItem>
+  ));
+}
+
+export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem, SelectOptions };

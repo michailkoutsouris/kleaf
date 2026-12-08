@@ -42,6 +42,7 @@ import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
+import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 import {
   Select,
   SelectContent,
@@ -55,26 +56,6 @@ type ReportsPageMetrics = {
   totalRevenue: number;
   totalTransactions: number;
   averageTransaction: number;
-};
-
-// Mirrors the payment-method labels rendered by CustomerSalesReport.
-const getSalePaymentMethodLabel = (
-  paymentMethod: string | undefined,
-): string => {
-  const normalized =
-    paymentMethod === "bank_transfer" ? "transfer" : paymentMethod;
-  switch (normalized) {
-    case "cash":
-      return t("Cash");
-    case "card":
-      return t("Card");
-    case "transfer":
-      return t("Bank Transfer");
-    case "other":
-      return t("Other");
-    default:
-      return paymentMethod ?? "";
-  }
 };
 
 const SalesService = () => {
@@ -201,7 +182,7 @@ const SalesService = () => {
         sale.date,
         sale.customerName,
         Number(sale.amount).toFixed(2),
-        getSalePaymentMethodLabel(sale.paymentMethod),
+        salePaymentMethodLabel(sale.paymentMethod),
         sale.items?.length ?? 0,
         sale.notes ?? "",
       ]),

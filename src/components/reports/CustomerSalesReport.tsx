@@ -40,52 +40,9 @@ import { formatDate } from "@/lib/formats";
 import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
-import { InvoiceIcon, PencilIcon, MoneyIcon, CreditCardIcon, BankIcon, WalletIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
+import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
+import { normalizeSalePaymentMethod, SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-
-const normalizeCustomerSalePaymentMethod = (
-  paymentMethod: string | undefined,
-): string | undefined => {
-  if (paymentMethod === "bank_transfer") {
-    return "transfer";
-  }
-
-  return paymentMethod;
-};
-
-const getCustomerSalePaymentMethodLabel = (
-  paymentMethod: string | undefined,
-): string | undefined => {
-  switch (normalizeCustomerSalePaymentMethod(paymentMethod)) {
-    case "cash":
-      return t("Cash");
-    case "card":
-      return t("Card");
-    case "transfer":
-      return t("Bank Transfer");
-    case "other":
-      return t("Other");
-    default:
-      return paymentMethod;
-  }
-};
-
-const getCustomerSalePaymentMethodIcon = (
-  paymentMethod: string | undefined,
-): PhosphorIcon | null => {
-  switch (normalizeCustomerSalePaymentMethod(paymentMethod)) {
-    case "cash":
-      return MoneyIcon;
-    case "card":
-      return CreditCardIcon;
-    case "transfer":
-      return BankIcon;
-    case "other":
-      return WalletIcon;
-    default:
-      return null;
-  }
-};
 
 const formatSaleDate = (date: string | undefined | null): string => {
   let formattedDate = "-";
@@ -363,35 +320,28 @@ const CustomerSalesReport = ({
       {
         id: "payment",
         accessorFn: (sale) =>
-          normalizeCustomerSalePaymentMethod(sale.paymentMethod) || "",
+          normalizeSalePaymentMethod(sale.paymentMethod) || "",
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Payment")} />
         ),
         cell: ({ row }) => {
           const sale = row.original;
-          const paymentLabel = getCustomerSalePaymentMethodLabel(
-            sale.paymentMethod,
-          );
-          const PaymentIcon = getCustomerSalePaymentMethodIcon(
-            sale.paymentMethod,
-          );
+          const method = normalizeSalePaymentMethod(sale.paymentMethod);
+          const PaymentIcon = SALE_PAYMENT_METHOD.icon(method);
           return (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               {PaymentIcon ? (
                 <PaymentIcon aria-hidden className="h-4 w-4 text-muted-foreground" />
               ) : null}
-              <span className="capitalize">{paymentLabel}</span>
+              <span className="capitalize">{SALE_PAYMENT_METHOD.label(method)}</span>
             </span>
           );
         },
         sortingFn: (a, b) =>
-          (normalizeCustomerSalePaymentMethod(a.original.paymentMethod) || "")
+          (normalizeSalePaymentMethod(a.original.paymentMethod) || "")
             .toLowerCase()
             .localeCompare(
-              (
-                normalizeCustomerSalePaymentMethod(b.original.paymentMethod) ||
-                ""
-              ).toLowerCase(),
+              (normalizeSalePaymentMethod(b.original.paymentMethod) || "").toLowerCase(),
               undefined,
               { sensitivity: "base" },
             ),
@@ -399,12 +349,7 @@ const CustomerSalesReport = ({
         meta: {
           label: t("Payment Method"),
           variant: "multiSelect",
-          options: [
-            { value: "cash", label: t("Cash") },
-            { value: "card", label: t("Card") },
-            { value: "transfer", label: t("Bank Transfer") },
-            { value: "other", label: t("Other") },
-          ],
+          options: SALE_PAYMENT_METHOD.options(),
         },
       },
       {

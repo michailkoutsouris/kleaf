@@ -26,15 +26,17 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { businessToday } from "@/lib/formats";
-import { TrashIcon, MoneyIcon, CreditCardIcon, BankIcon, SlidersHorizontalIcon, WalletIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
   getCatalogItems,
   saveCustomerSale,
@@ -802,30 +804,7 @@ const CustomerSaleDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">
-                    <span className="inline-flex items-center gap-2">
-                      <MoneyIcon />
-                      {t("Cash")}
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="card">
-                    <span className="inline-flex items-center gap-2">
-                      <CreditCardIcon />
-                      {t("Card")}
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="transfer">
-                    <span className="inline-flex items-center gap-2">
-                      <BankIcon />
-                      {t("Bank Transfer")}
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="other">
-                    <span className="inline-flex items-center gap-2">
-                      <WalletIcon />
-                      {t("Other")}
-                    </span>
-                  </SelectItem>
+                  <SelectOptions options={SALE_PAYMENT_METHOD.options()} />
                 </SelectContent>
               </Select>
             </Field>

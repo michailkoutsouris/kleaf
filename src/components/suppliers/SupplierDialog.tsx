@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -39,6 +39,7 @@ import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { taxIdWarning } from "@/lib/tax-id-warning";
 import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
 import { cn } from "@/lib/utils";
+import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
 
 interface SupplierDialogProps {
@@ -49,40 +50,6 @@ interface SupplierDialogProps {
    *  flow it back into a host form. */
   onSaved?: (supplier?: InventorySupplier) => void;
 }
-
-const SUPPLIER_TYPES: InventorySupplierType[] = [
-  "manufacturer",
-  "distributor",
-  "wholesaler",
-  "retailer",
-  "service_provider",
-  "other",
-];
-
-const PAYMENT_METHODS: {
-  value: InventorySupplierPaymentMethod;
-  label: string;
-}[] = [
-  { value: "bank_transfer", label: "Bank Transfer" },
-  { value: "cash", label: "Cash" },
-  { value: "check", label: "Check" },
-  { value: "credit_card", label: "Credit Card" },
-  { value: "other", label: "Other" },
-];
-
-const PAYMENT_TERMS: {
-  value: InventorySupplierPaymentTerms;
-  label: string;
-}[] = [
-  { value: "immediate", label: "Immediate" },
-  { value: "net_7", label: "Net 7 days" },
-  { value: "net_15", label: "Net 15 days" },
-  { value: "net_30", label: "Net 30 days" },
-  { value: "net_45", label: "Net 45 days" },
-  { value: "net_60", label: "Net 60 days" },
-  { value: "net_90", label: "Net 90 days" },
-  { value: "custom", label: "Custom" },
-];
 
 const SupplierDialog = ({
   open,
@@ -147,7 +114,7 @@ const SupplierDialog = ({
     // A record made outside this form (an import, an older file) can carry a
     // value the lists below lack: it opens on the neutral choice and can be saved.
     setSupplierType(
-      supplier ? (SUPPLIER_TYPES.includes(supplier.supplierType) ? supplier.supplierType : "other") : "wholesaler",
+      supplier ? (SUPPLIER_TYPE.values.includes(supplier.supplierType) ? supplier.supplierType : "other") : "wholesaler",
     );
     setNotes(supplier?.notes || "");
     setRating(supplier?.rating || 0);
@@ -160,10 +127,10 @@ const SupplierDialog = ({
     setPostalCode(supplier?.postalCode || "");
     setCountry(supplier?.country || businessCountryAlpha3());
     setPaymentTerms(
-      supplier && PAYMENT_TERMS.some((term) => term.value === supplier.paymentTerms) ? supplier.paymentTerms : "net_30",
+      supplier && SUPPLIER_PAYMENT_TERMS.values.includes(supplier.paymentTerms) ? supplier.paymentTerms : "net_30",
     );
     setPaymentMethod(
-      supplier && PAYMENT_METHODS.some((method) => method.value === supplier.paymentMethod)
+      supplier && SUPPLIER_PAYMENT_METHOD.values.includes(supplier.paymentMethod)
         ? supplier.paymentMethod
         : "bank_transfer",
     );
@@ -430,12 +397,7 @@ const SupplierDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="manufacturer">{t("Manufacturer")}</SelectItem>
-                  <SelectItem value="distributor">{t("Distributor")}</SelectItem>
-                  <SelectItem value="wholesaler">{t("Wholesaler")}</SelectItem>
-                  <SelectItem value="retailer">{t("Retailer")}</SelectItem>
-                  <SelectItem value="service_provider">{t("Service Provider")}</SelectItem>
-                  <SelectItem value="other">{t("Other")}</SelectItem>
+                  <SelectOptions options={SUPPLIER_TYPE.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -662,11 +624,7 @@ const SupplierDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PAYMENT_TERMS.map((term) => (
-                    <SelectItem key={term.value} value={term.value}>
-                      {t(term.label)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={SUPPLIER_PAYMENT_TERMS.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -681,11 +639,7 @@ const SupplierDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PAYMENT_METHODS.map((method) => (
-                    <SelectItem key={method.value} value={method.value}>
-                      {t(method.label)}
-                    </SelectItem>
-                  ))}
+                  <SelectOptions options={SUPPLIER_PAYMENT_METHOD.options()} />
                 </SelectContent>
               </Select>
             </Field>

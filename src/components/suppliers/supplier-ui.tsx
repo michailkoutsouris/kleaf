@@ -1,4 +1,4 @@
-import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
+import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
 import { CustomerCountryFigure } from "@/components/customers/customer-country-figure";
@@ -13,39 +13,37 @@ import {
   type InventorySupplierType,
 } from "@/lib/storage";
 import { t } from "@/lib/i18n";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 
-const SUPPLIER_TYPE_META: Record<
-  InventorySupplierType,
-  { icon: PhosphorIcon; label: () => string }
-> = {
-  manufacturer: { icon: FactoryIcon, label: () => t("Manufacturer") },
-  distributor: { icon: TruckIcon, label: () => t("Distributor") },
-  wholesaler: { icon: StorefrontIcon, label: () => t("Wholesaler") },
-  retailer: { icon: ShoppingBagIcon, label: () => t("Retailer") },
-  service_provider: { icon: WrenchIcon, label: () => t("Service Provider") },
-  other: { icon: HandshakeIcon, label: () => t("Other") },
-};
+/** A supplier's kind; its icon stands in for the supplier's photo until it has one. */
+export const SUPPLIER_TYPE = defineVocabulary<InventorySupplierType>({
+  manufacturer: { label: "Manufacturer", icon: FactoryIcon },
+  distributor: { label: "Distributor", icon: TruckIcon },
+  wholesaler: { label: "Wholesaler", icon: StorefrontIcon },
+  retailer: { label: "Retailer", icon: ShoppingBagIcon },
+  service_provider: { label: "Service Provider", icon: WrenchIcon },
+  other: { label: "Other", icon: HandshakeIcon },
+});
 
-const PAYMENT_TERMS_LABELS: Record<InventorySupplierPaymentTerms, () => string> = {
-  immediate: () => t("Immediate"),
-  net_7: () => t("Net 7 days"),
-  net_15: () => t("Net 15 days"),
-  net_30: () => t("Net 30 days"),
-  net_45: () => t("Net 45 days"),
-  net_60: () => t("Net 60 days"),
-  net_90: () => t("Net 90 days"),
-  custom: () => t("Custom"),
-};
+export const SUPPLIER_PAYMENT_TERMS = defineVocabulary<InventorySupplierPaymentTerms>({
+  immediate: { label: "Immediate" },
+  net_7: { label: "Net 7 days" },
+  net_15: { label: "Net 15 days" },
+  net_30: { label: "Net 30 days" },
+  net_45: { label: "Net 45 days" },
+  net_60: { label: "Net 60 days" },
+  net_90: { label: "Net 90 days" },
+  custom: { label: "Custom" },
+});
 
-const PAYMENT_METHOD_LABELS: Record<InventorySupplierPaymentMethod, () => string> = {
-  bank_transfer: () => t("Bank Transfer"),
-  cash: () => t("Cash"),
-  check: () => t("Check"),
-  credit_card: () => t("Credit Card"),
-  other: () => t("Other"),
-};
-
+export const SUPPLIER_PAYMENT_METHOD = defineVocabulary<InventorySupplierPaymentMethod>({
+  bank_transfer: { label: "Bank Transfer" },
+  cash: { label: "Cash" },
+  check: { label: "Check" },
+  credit_card: { label: "Credit Card" },
+  other: { label: "Other" },
+});
 
 function formatSupplierDate(dateString: string | null | undefined) {
   if (!dateString) return t("Not recorded");
@@ -63,24 +61,6 @@ function formatSupplierCurrency(
 ) {
   if (amount === null || amount === undefined) return t("Not recorded");
   return formatMoney(amount, currency);
-}
-
-function getSupplierTypeMeta(type: InventorySupplierType): {
-  icon: PhosphorIcon;
-  label: string;
-} {
-  const meta = SUPPLIER_TYPE_META[type] ?? SUPPLIER_TYPE_META.other;
-  return { icon: meta.icon, label: meta.label() };
-}
-
-function getSupplierPaymentTermsLabel(terms: InventorySupplierPaymentTerms) {
-  const label = PAYMENT_TERMS_LABELS[terms];
-  return label ? label() : t("Not recorded");
-}
-
-function getSupplierPaymentMethodLabel(method: InventorySupplierPaymentMethod) {
-  const label = PAYMENT_METHOD_LABELS[method];
-  return label ? label() : t("Not recorded");
 }
 
 function getCountryLabel(country: InventorySupplier["country"]) {
@@ -122,15 +102,9 @@ interface SupplierTypeBadgeProps {
 }
 
 function SupplierTypeBadge({ type, className }: SupplierTypeBadgeProps) {
-  const meta = getSupplierTypeMeta(type);
-
   return (
-    <Badge
-      icon={meta.icon}
-      tone="neutral"
-      className={cn("cursor-default", className)}
-    >
-      {meta.label}
+    <Badge icon={SUPPLIER_TYPE.icon(type)} tone="neutral" className={cn("cursor-default", className)}>
+      {SUPPLIER_TYPE.label(type)}
     </Badge>
   );
 }
@@ -190,7 +164,4 @@ export {
   getSupplierAddress,
   getSupplierInitials,
   getSupplierLocation,
-  getSupplierPaymentMethodLabel,
-  getSupplierPaymentTermsLabel,
-  getSupplierTypeMeta,
 };

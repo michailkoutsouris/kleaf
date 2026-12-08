@@ -20,7 +20,7 @@ import {
   SupplierRating,
   getSupplierInitials,
   getSupplierLocation,
-  getSupplierTypeMeta,
+  SUPPLIER_TYPE,
 } from "@/components/suppliers/supplier-ui";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -93,17 +93,6 @@ const SuppliersTable = ({
   const [historySupplier, setHistorySupplier] =
     useState<InventorySupplier | null>(null);
 
-  const typeFilterOptions = useMemo<DataTableOption[]>(
-    () => [
-      { value: "manufacturer", label: t("Manufacturer") },
-      { value: "distributor", label: t("Distributor") },
-      { value: "wholesaler", label: t("Wholesaler") },
-      { value: "retailer", label: t("Retailer") },
-      { value: "service_provider", label: t("Service Provider") },
-      { value: "other", label: t("Other") },
-    ],
-    [],
-  );
   const ratingFilterOptions = useMemo<DataTableOption[]>(
     () => [
       { value: "5", label: `5 ${t("Stars")}` },
@@ -182,7 +171,7 @@ const SuppliersTable = ({
         ),
         cell: ({ row }) => {
           const supplier = row.original;
-          const typeMeta = getSupplierTypeMeta(supplier.supplierType);
+          const TypeIcon = SUPPLIER_TYPE.icon(supplier.supplierType) ?? SUPPLIER_TYPE.icon("other")!;
           // Its legal name follows when it differs from the name it is known by.
           const legalName =
             supplier.legalName && supplier.legalName !== supplier.name ? supplier.legalName : null;
@@ -201,7 +190,7 @@ const SuppliersTable = ({
                   {supplier.avatarUrl ? (
                     getSupplierInitials(supplier)
                   ) : (
-                    <typeMeta.icon className="h-3.5 w-3.5" />
+                    <TypeIcon className="h-3.5 w-3.5" />
                   )}
                 </AvatarFallback>
               </Avatar>
@@ -223,14 +212,14 @@ const SuppliersTable = ({
         ),
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-muted-foreground">
-            {getSupplierTypeMeta(row.original.supplierType).label}
+            {SUPPLIER_TYPE.label(row.original.supplierType)}
           </span>
         ),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Type"),
           variant: "multiSelect",
-          options: typeFilterOptions,
+          options: SUPPLIER_TYPE.options(),
         },
       },
       {
@@ -355,7 +344,7 @@ const SuppliersTable = ({
         size: 112,
       },
     ],
-    [onEdit, ratingFilterOptions, typeFilterOptions],
+    [onEdit, ratingFilterOptions],
   );
 
   const supplierTable = useReactTable({

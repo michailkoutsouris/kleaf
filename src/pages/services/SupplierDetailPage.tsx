@@ -15,9 +15,9 @@ import {
   formatSupplierCurrency,
   formatSupplierDate,
   getSupplierAddress,
-  getSupplierPaymentMethodLabel,
-  getSupplierPaymentTermsLabel,
-  getSupplierTypeMeta,
+  SUPPLIER_PAYMENT_METHOD,
+  SUPPLIER_PAYMENT_TERMS,
+  SUPPLIER_TYPE,
 } from "@/components/suppliers/supplier-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -131,10 +131,7 @@ const SupplierDetailPage = () => {
       .join("")
       .toUpperCase();
   }, [supplier]);
-  const supplierTypeMeta = useMemo(
-    () => (supplier ? getSupplierTypeMeta(supplier.supplierType) : null),
-    [supplier],
-  );
+  const SupplierTypeIcon = supplier ? SUPPLIER_TYPE.icon(supplier.supplierType) ?? SUPPLIER_TYPE.icon("other") : undefined;
 
   const primaryContact = useMemo<InventorySupplierContact | null>(() => {
     if (!contacts.length) return null;
@@ -291,8 +288,8 @@ const SupplierDetailPage = () => {
               fallback={
                 displayedAvatarUrl ? (
                   supplierInitials
-                ) : supplierTypeMeta ? (
-                  <supplierTypeMeta.icon />
+                ) : SupplierTypeIcon ? (
+                  <SupplierTypeIcon />
                 ) : (
                   supplierInitials
                 )
@@ -463,8 +460,8 @@ const SupplierDetailPage = () => {
                 <CardContent>
                   <FactList
                     items={[
-                      { label: t("Payment Terms"), value: getSupplierPaymentTermsLabel(supplier.paymentTerms) },
-                      { label: t("Payment Method"), value: getSupplierPaymentMethodLabel(supplier.paymentMethod) },
+                      { label: t("Payment Terms"), value: SUPPLIER_PAYMENT_TERMS.label(supplier.paymentTerms) || t("Not recorded") },
+                      { label: t("Payment Method"), value: SUPPLIER_PAYMENT_METHOD.label(supplier.paymentMethod) || t("Not recorded") },
                       { label: t("Currency"), value: supplier.currency || notRecorded },
                       {
                         label: t("Credit Limit"),

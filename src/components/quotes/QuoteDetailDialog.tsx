@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { QUOTE_STATUS_LABELS, QUOTE_STATUS_VARIANT } from "@/components/quotes/quote-status";
+import { QUOTE_STATUS } from "@/components/quotes/quote-status";
 import { quoteLifecycle } from "@/components/quotes/QuoteActionsMenu";
 import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
 import { noticeText, type DocumentTitles } from "@/shared/business-documents";
@@ -129,9 +129,7 @@ export function QuoteDetailDialog({
       title={
         <span className="inline-flex items-center gap-2">
           {view.id}
-          <Badge tone={QUOTE_STATUS_VARIANT[status]}>
-            {t(QUOTE_STATUS_LABELS[status])}
-          </Badge>
+          <Badge tone={QUOTE_STATUS.tone(status)}>{QUOTE_STATUS.label(status)}</Badge>
         </span>
       }
       description={view.customerName ?? t("No customer")}

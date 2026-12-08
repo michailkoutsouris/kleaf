@@ -13,9 +13,11 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
 import { Textarea } from "@/components/ui/textarea";
 import { XIcon, CheckIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
@@ -234,10 +236,7 @@ const InvoiceDraftDialog = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="cash">{t("Cash")}</SelectItem>
-                      <SelectItem value="card">{t("Card")}</SelectItem>
-                      <SelectItem value="transfer">{t("Transfer")}</SelectItem>
-                      <SelectItem value="other">{t("Other")}</SelectItem>
+                      <SelectOptions options={SALE_PAYMENT_METHOD.options()} />
                     </SelectContent>
                   </Select>
                 </Field>
