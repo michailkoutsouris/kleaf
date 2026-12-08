@@ -544,8 +544,8 @@ const Layout = ({ children }: LayoutProps) => {
         {
           "--sidebar-w": `min(${sidebarWidth}px, 36vw)`,
           "--shell-sidebar-w": sidebarCollapsed ? "var(--panel-inset)" : "var(--sidebar-w)",
-          // What sits right of the bell: the bar's padding, or the window buttons (four at 2.875rem).
-          "--bell-end": ownWindowControls ? "11.5rem" : "0.5rem",
+          // What sits right of the bell: the bar's padding, or the four window buttons.
+          "--bell-end": ownWindowControls ? "calc(4 * var(--window-control-w))" : "0.5rem",
         } as CSSProperties
       }
     >
@@ -573,7 +573,7 @@ const Layout = ({ children }: LayoutProps) => {
           <div
             className={cn(
               "flex shrink-0 items-center pl-2",
-              trafficLights && "pl-[5.25rem]",
+              trafficLights && "pl-[var(--traffic-lights-w)]",
               // The toggle ends the sidebar's top, just left of the divider.
               sidebarCollapsed ? "gap-1 pr-1" : "w-[var(--sidebar-w)] justify-between pr-1.5",
             )}

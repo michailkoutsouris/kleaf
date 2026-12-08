@@ -37,7 +37,7 @@
 
   /* macOS: the traffic lights own the bar's left corner; the logo sits after them. */
   .kleaf-gate-bar[data-traffic-lights] {
-    padding-left: 5.25rem;
+    padding-left: var(--traffic-lights-w);
   }
 
   .kleaf-gate-frame {

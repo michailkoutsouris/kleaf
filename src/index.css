@@ -165,6 +165,10 @@
        scrolls.
        The page and its header share one centered content column. */
     --titlebar-h: 3rem;
+    /* The window chrome: one of our own window buttons (Windows, Linux),
+       and the room macOS's traffic lights take at the bar's left. */
+    --window-control-w: 2.875rem;
+    --traffic-lights-w: 5.25rem;
     --sidebar-w: 15rem;
     --panel-inset: 0.5rem;
     /* The notification center, open: beside the page panel on a wide window,
@@ -2034,7 +2038,7 @@ html[data-discreet] [data-chart] {
 /* Minimise, maximise and close, where the OS draws none (Windows, Linux). */
 .kleaf-window-control {
   display: inline-flex;
-  width: 2.875rem;
+  width: var(--window-control-w);
   height: var(--titlebar-h);
   flex-shrink: 0;
   align-items: center;
