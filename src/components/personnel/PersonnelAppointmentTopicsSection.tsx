@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { CaretDownIcon, FloppyDiskIcon, TagIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, TagIcon } from "@/components/ui/phosphor-icons";
+import { DisclosureChevron } from "@/components/ui/collapsible";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
@@ -165,7 +166,7 @@ export function PersonnelAppointmentTopicsSection({
                   <span className="kleaf-staff-schedule-summary">
                     {t("{{count}} topics").replace("{{count}}", String(assigned))}
                   </span>
-                  <CaretDownIcon className="h-4 w-4" />
+                  <DisclosureChevron open={open} />
                 </button>
 
                 {open ? (

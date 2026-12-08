@@ -95,7 +95,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   color: hsl(var(--toast-text));
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
   font-weight: var(--font-weight-medium);
   text-transform: none;
 }
@@ -103,7 +103,7 @@
 [data-sileo-viewport] [data-sileo-description] {
   padding: 0.75rem 1rem 1rem;
   color: hsl(var(--toast-muted));
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
   line-height: 1.25rem;
 }
 
@@ -143,7 +143,7 @@
   padding: 0 0.625rem;
   border: 1px solid hsl(var(--border-strong));
   border-radius: var(--radius-md);
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 }

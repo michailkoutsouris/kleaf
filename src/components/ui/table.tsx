@@ -21,7 +21,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // overflowing tables (sticky cells track it as the nearest scroller).
     <div
       className={cn(
-        "kleaf-table-surface relative w-full overflow-x-auto",
+        "relative w-full overflow-x-auto",
         wrapperClassName,
       )}
     >
@@ -67,21 +67,6 @@ const TableBody = React.forwardRef<
   />
 ));
 TableBody.displayName = "TableBody";
-
-const TableFooter = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <tfoot
-    ref={ref}
-    className={cn(
-      "border-t-2 border-foreground/25 font-medium [&>tr]:last:border-b-0",
-      className,
-    )}
-    {...props}
-  />
-));
-TableFooter.displayName = "TableFooter";
 
 const TableRow = React.forwardRef<
   HTMLTableRowElement,
@@ -143,18 +128,6 @@ const TableCell = React.forwardRef<
   />
 ));
 TableCell.displayName = "TableCell";
-
-const TableCaption = React.forwardRef<
-  HTMLTableCaptionElement,
-  React.HTMLAttributes<HTMLTableCaptionElement>
->(({ className, ...props }, ref) => (
-  <caption
-    ref={ref}
-    className={cn("mt-4 text-sm text-muted-foreground", className)}
-    {...props}
-  />
-));
-TableCaption.displayName = "TableCaption";
 
 export {
   Table,

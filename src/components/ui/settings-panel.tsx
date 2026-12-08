@@ -50,8 +50,6 @@ type SettingsRowProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title"> & {
    *  value would otherwise be clipped at the default width — e.g. an email
    *  address. The control stays beside the label; only its column grows. */
   wideControl?: boolean;
-  /** Classes for the control side only. */
-  controlClassName?: string;
 };
 
 const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
@@ -62,7 +60,6 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
       stacked = false,
       wideControl = false,
       className,
-      controlClassName,
       children,
       ...props
     },
@@ -98,12 +95,7 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
           wideControl STRETCHES the cell so a w-full text field fills the whole
           wide column — justify-self-end would otherwise shrink the cell back to
           the input's default ~20ch width, re-clipping the value. */}
-      <div
-        className={cn(
-          !stacked && (wideControl ? "w-full" : "justify-self-end"),
-          controlClassName,
-        )}
-      >
+      <div className={cn(!stacked && (wideControl ? "w-full" : "justify-self-end"))}>
         {children}
       </div>
     </div>

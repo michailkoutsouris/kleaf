@@ -236,11 +236,10 @@ Headings (`h1`-`h6`) default to medium in `--heading-foreground`.
 The window is at least 1024 by 680 (`desktop/main.ts`): with the sidebar
 open that leaves the page a 734px column, four tiles across, and it fits a
 1366 by 768 screen's work area. The sidebar is open or hidden, as the person
-chose, at any width; there is no narrow layout. Tailwind's `sm:`, `md:` and
-`lg:` (640, 768, 1024px) therefore always apply: the shared primitives write
-the wide layout unprefixed, and the prefixed classes left in pages are inert
-and get folded the same way when a page is next touched. Write new layouts
-unprefixed; `xl:` and `2xl:` still mean something.
+chose, at any width; there is no narrow layout. So `xl:` (1280px) is the
+one breakpoint (`screens` in `tailwind.config.ts`): write the layout that
+applies at 1024px unprefixed. Tailwind generates no `sm:`, `md:`, `lg:` or
+`2xl:` classes, and ESLint fails the first three.
 Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
 width (container queries, `kleaf-metric-grid`; a row of two or three
 tiles shares the width), a table scrolls sideways
@@ -829,7 +828,7 @@ Checklist:
 2. The title is the action ("Add Customer", "Edit Customer"). No icon, no
    module, no tinted badge beside it.
 3. Fields: `Field` + `FieldLabel` + the control; two columns
-   (`grid gap-4 md:grid-cols-2`) for short fields, full width for long ones.
+   (`grid grid-cols-2 gap-4`) for short fields, full width for long ones.
    Required fields carry `kleaf-dialog-required` and `aria-required`. Help
    under a control is `FieldHint`; a switch or checkbox with its label is
    `FieldToggle`; a document's lines (a sale, a quote, an order) are the
@@ -871,7 +870,7 @@ Checklist:
   metrics={<div className="kleaf-metric-grid">…</div>}
 >
   <section>…a chart or a related list…</section>
-  <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  <section className="grid grid-cols-2 gap-4 xl:grid-cols-3">
     <Card><CardHeader><CardTitle>{t("Business details")}</CardTitle></CardHeader>
       <CardContent><FactList items={[…]} /></CardContent></Card>
   </section>

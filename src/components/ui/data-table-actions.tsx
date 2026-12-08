@@ -3,6 +3,7 @@ import type { MouseEventHandler, ReactNode } from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/table";
+import type { Tone } from "@/components/ui/tone";
 import { cn } from "@/lib/utils";
 
 interface DataTableActionsCellProps {
@@ -14,36 +15,16 @@ interface DataTableActionsCellProps {
 
 interface DataTableIconActionButtonProps
   extends Omit<ButtonProps, "size" | "variant"> {
-  /** Row actions take no accent colour; only a removing action turns red under the pointer. */
-  tone?: "default" | "danger";
+  /** Row actions rest quiet so a table of them does not shout; only a removing action turns red under the pointer. */
+  tone?: Extract<Tone, "neutral" | "danger">;
 }
-
-const ACTION_TONE_CLASSES: Record<
-  NonNullable<DataTableIconActionButtonProps["tone"]>,
-  string
-> = {
-  // Row actions rest quiet and take their colour under the pointer or on focus,
-  // so a table of them does not shout. (Utilities, so they win over the ghost
-  // button's own text colour.)
-  default: "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
-  danger:
-    "text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive",
-};
 
 const DataTableIconActionButton = React.forwardRef<
   HTMLButtonElement,
   DataTableIconActionButtonProps
->(({ tone = "default", className, ...props }, ref) => {
-  return (
-    <Button
-      ref={ref}
-      variant="ghost"
-      size="icon-sm"
-      className={cn(ACTION_TONE_CLASSES[tone], className)}
-      {...props}
-    />
-  );
-});
+>(({ tone = "neutral", ...props }, ref) => (
+  <Button ref={ref} variant={tone === "danger" ? "quiet-danger" : "quiet"} size="icon-sm" {...props} />
+));
 DataTableIconActionButton.displayName = "DataTableIconActionButton";
 
 const DataTableActionsGroup = React.forwardRef<

@@ -412,11 +412,13 @@ const SuppliersAndOrdersService = () => {
             <TabsTrigger value="bills">{t("Expenses")}</TabsTrigger>
           </TabsList>
 
+          {/* Stale suppliers feed every tab (orders and expenses name them), so the notice sits above the panels. */}
+          {supplierServerError && suppliers.length > 0 ? <StaleDataNotice className="mt-4" /> : null}
+
           {/* Each tab: its label, then one home per state (DESIGN.md, "List page"):
               the zero state invites the first record, the table draws loading,
               a failed load and "no match". */}
           <TabsContent value="suppliers">
-            {supplierServerError && suppliers.length > 0 ? <StaleDataNotice /> : null}
             {suppliersData !== undefined && suppliers.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}

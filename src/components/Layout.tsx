@@ -732,7 +732,8 @@ const Layout = ({ children }: LayoutProps) => {
           </VerticalScrollFades>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-0.5 p-2">
+        {/* The footer is one nav row high: its icon buttons take the row's height, like the Settings link. */}
+        <div className="flex shrink-0 items-center gap-0.5 p-2 [--control-h:var(--sidebar-row-h)]">
           <SidebarUserPopup />
           {desktop ? (
             <Button

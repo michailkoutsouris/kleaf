@@ -12,7 +12,6 @@ import {
 import { DotsThreeIcon } from "@/components/ui/phosphor-icons";
 import { TONE_TEXT, type Tone } from "@/components/ui/tone";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 export type ActionsMenuOption = {
   key: string;
@@ -87,13 +86,13 @@ export function ActionsMenu({ sections, onAction, label = t("More actions"), dis
                     aria-description={reason}
                     data-reason={reason}
                     data-tip={reason}
-                    className={cn(danger && !off && "text-destructive")}
+                    variant={danger && !off ? "danger" : undefined}
                     onSelect={(event) => {
                       if (off) event.preventDefault();
                       else chosen.current = option.key;
                     }}
                   >
-                    <option.icon className={cn("size-4 shrink-0", TONE_TEXT[danger && !off ? "danger" : "neutral"])} />
+                    <option.icon className={TONE_TEXT[danger && !off ? "danger" : "neutral"]} />
                     {option.title}
                   </DropdownMenuItem>
                 );

@@ -123,14 +123,14 @@
 }
 
 .kleaf-schedule-column-head strong {
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
   font-weight: var(--font-weight-medium);
   line-height: 1.3;
 }
 
 .kleaf-schedule-column-head small {
   color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   line-height: 1.3;
 }
 
@@ -149,7 +149,7 @@
   position: absolute;
   right: 0.5rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: theme(fontSize.mini);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   translate: 0 -50%;
@@ -295,7 +295,7 @@
 .kleaf-schedule-event__time {
   flex: none;
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: theme(fontSize.mini);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
@@ -310,7 +310,7 @@
 }
 
 .kleaf-schedule-event__customer {
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
   font-weight: var(--font-weight-medium);
   line-height: 1.25;
 }
@@ -324,7 +324,7 @@
 .kleaf-schedule-event__service,
 .kleaf-schedule-event__resource {
   color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   line-height: 1.3;
 }
 
@@ -338,7 +338,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: var(--radius-sm);
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-medium);
   pointer-events: none;

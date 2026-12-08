@@ -38,7 +38,10 @@ const buttonVariants = cva(
           `bg-transparent text-foreground hover:bg-fill-hover ${SELECTED}`,
         /** A ghost whose text stays muted until the pointer is on it: the shell's and a panel's tool buttons. */
         quiet:
-          `bg-transparent text-muted-foreground hover:bg-fill-hover hover:text-foreground ${SELECTED} aria-pressed:text-foreground data-[state=open]:text-foreground`,
+          `bg-transparent text-muted-foreground hover:bg-fill-hover hover:text-foreground focus-visible:text-foreground ${SELECTED} aria-pressed:text-foreground data-[state=open]:text-foreground`,
+        /** A quiet button for a removing action among others (a table row's delete): muted at rest, red text and wash under the pointer. */
+        "quiet-danger":
+          `bg-transparent text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive ${SELECTED}`,
         /** A removing action that is not the dialog's hold-to-delete: red text, a red wash under the pointer. */
         danger:
           "bg-transparent text-destructive hover:bg-destructive/10 aria-pressed:bg-destructive/10 data-[state=open]:bg-destructive/10",

@@ -79,7 +79,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0 0.375rem;
-  font-size: 0.875rem;
+  font-size: theme(fontSize.sm);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
   user-select: none;
@@ -136,7 +136,7 @@
   height: 1.75rem;
   width: var(--cal-cell);
   padding: 0;
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   font-weight: var(--font-weight-medium);
   color: hsl(var(--muted-foreground));
   text-align: center;
@@ -157,7 +157,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
   font-variant-numeric: tabular-nums;
   color: hsl(var(--foreground));
   transition:

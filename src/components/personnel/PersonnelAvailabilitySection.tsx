@@ -7,7 +7,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { ColorInput } from "@/components/ui/color-input";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
-import { CalendarDotsIcon, CaretDownIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { CalendarDotsIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { DisclosureChevron } from "@/components/ui/collapsible";
 import { SettingsEmptyState, SettingsSection } from "@/components/ui/settings-panel";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -165,7 +166,7 @@ export function PersonnelAvailabilitySection({
                   <span className="kleaf-staff-schedule-summary">
                     {summary(person)}
                   </span>
-                  <CaretDownIcon className="h-4 w-4" />
+                  <DisclosureChevron open={open} />
                 </button>
 
                 {open ? (
