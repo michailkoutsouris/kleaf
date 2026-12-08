@@ -43,6 +43,8 @@ interface InvoiceDraftDialogProps {
   sourceDetails?: Array<{ label: string; value: ReactNode }>;
   /** The source's own questions, asked before the document's. */
   children?: ReactNode;
+  /** The issue date the document starts from and follows (the sale's or return's day); today when none. */
+  issueDate?: string;
   /** The payment method the document starts from; none for a source that records its own (a sale). */
   paymentMethod?: InvoicePaymentMethod;
   /** Offers invoice or receipt, starting from this one (the customer's type calls for it). */
@@ -59,6 +61,7 @@ const InvoiceDraftDialog = ({
   title,
   sourceDetails = [],
   children,
+  issueDate: startingIssueDate,
   paymentMethod: startingPaymentMethod,
   documentKind,
   quickAdd,
@@ -81,12 +84,13 @@ const InvoiceDraftDialog = ({
     setCreated(null);
     setSubmitting(null);
     setLanguage(getLanguage());
-    setIssueDate(businessToday());
     setDueDate("");
     setNotes("");
     setPaymentMethod(startingPaymentMethod);
     setKind(documentKind);
   });
+  // Its own fill, so a change of the source's date moves only the issue date.
+  useFormFill(open, [startingIssueDate], () => setIssueDate(startingIssueDate || businessToday()));
 
   const submit = async (draft: boolean) => {
     if (!issueDate) {

@@ -59,6 +59,15 @@ describe("the invoicing dialog", () => {
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "invoice", draft: true }));
   });
 
+  it("dates the document on the source's day (a sale, a return) when given one", async () => {
+    const user = userEvent.setup();
+    const onConfirm = open({ issueDate: "2026-11-30" });
+
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ issueDate: "2026-11-30" }));
+  });
+
   it("names the business profile details issuing still needs, and leads to the business profile", async () => {
     const onConfirm = open({ documentKind: "invoice" });
     onConfirm.mockRejectedValue(

@@ -19,7 +19,6 @@ export type PaymentReminder = {
 export const reminderDocument = (reminder: PaymentReminder): LetterDocument => ({
   layout: "letter",
   title: reminder.subject,
-  author: "kleaf",
   heading: reminder.customerName,
   paragraphs: [reminder.body],
   details: [],

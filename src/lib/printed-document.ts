@@ -31,8 +31,8 @@ export type DocumentDraft = { fileName: string; to: string; subject: string; bod
 
 type DocumentBase = DocumentDraft & {
   title: string;
-  /** The PDF's author: the business. */
-  author: string;
+  /** The PDF's author: the business; the PDF says "kleaf" when there is none. */
+  author?: string;
 };
 
 /** A business document: header facts, the two parties, lines and totals. */

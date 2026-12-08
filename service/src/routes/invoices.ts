@@ -509,14 +509,15 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
     const { sale, items, customer } = await loadSale(tx, orgId, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, orgId, sale.currency);
     const lines = saleDocumentLines(sale, items);
+    const language = documentLanguage(args.language);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
-      documentKind: (args.kind as "invoice" | "receipt" | undefined) ?? saleDocumentKind(customer), language: args.language,
+      documentKind: (args.kind as "invoice" | "receipt" | undefined) ?? saleDocumentKind(customer), language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, dueDate: args.dueDate,
       currency, paymentMethod: sale.paymentMethod as PaymentMethod | undefined,
       customer, lineItems: lines,
-      sourceMetadata: [{ label: documentWording(documentLanguage(args.language)).source.saleId, value: sale.publicId }],
+      sourceMetadata: [{ label: documentWording(language).source.saleId, value: sale.publicId }],
       notes: args.notes ?? sale.notes ?? undefined,
       totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount),
       syncId: args.syncId, clientMutationId: args.clientMutationId,
@@ -609,14 +610,15 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_repair_order) as PaymentMethod;
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, businessToday(session));
     const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
-    const w = documentWording(documentLanguage(args.language)).source;
-    const lines = source.items.map((item) => repairLine(item, documentLanguage(args.language)));
+    const language = documentLanguage(args.language);
+    const w = documentWording(language).source;
+    const lines = source.items.map((item) => repairLine(item, language));
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "vehicle_repair_order", sourcePublicId: repairOrder.publicId,
       sourceSalePublicId: repairOrder.customerSalePublicId ?? undefined,
       documentKind: saleDocumentKind(source.customer),
-      language: args.language, issueDate, dueDate: args.dueDate, currency, paymentMethod,
+      language, issueDate, dueDate: args.dueDate, currency, paymentMethod,
       customer: source.customer, lineItems: lines,
       sourceMetadata: [
         { label: w.repairOrderId, value: repairOrder.publicId },
@@ -674,12 +676,13 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
     const currency = await loadCurrency(tx, orgId);
     const soldPrice = Number(listing.soldPrice ?? 0);
     const sold = await recordedSaleLine(tx, orgId, listing.customerSalePublicId);
-    const w = documentWording(documentLanguage(args.language)).source;
+    const language = documentLanguage(args.language);
+    const w = documentWording(language).source;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "vehicle_sale_listing", sourcePublicId: listing.publicId,
       sourceSalePublicId: listing.customerSalePublicId ?? undefined,
-      documentKind: saleDocumentKind(customer), language: args.language,
+      documentKind: saleDocumentKind(customer), language,
       issueDate: args.issueDate ?? listing.soldAt ?? undefined, dueDate: args.dueDate, currency, paymentMethod,
       customer,
       lineItems: [{
@@ -738,7 +741,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
       session, draft: args.draft === true,
       sourceType: "vehicle_rental", sourcePublicId: rental.publicId,
       sourceSalePublicId: rental.customerSalePublicId ?? undefined,
-      documentKind: saleDocumentKind(customer), language: args.language,
+      documentKind: saleDocumentKind(customer), language,
       issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, businessToday(session)), dueDate: args.dueDate,
       currency, paymentMethod, customer,
       lineItems: [{
@@ -787,7 +790,7 @@ const createCreditNote: RpcHandler = async ({ pool, session, args }) =>
     if (original.documentNumber == null) throw new HttpError(409, "Issue the document before crediting it");
     const existing = await findActiveInvoiceBySource(tx, orgId, "invoice_credit", original.publicId);
     if (existing) return issued(buildResponse(existing));
-    const language = (args.language as Language | undefined) ?? (original.language as Language);
+    const language = documentLanguage(args.language ?? original.language);
     const lines = original.lineItems as LineSnapshot[];
     const originalTotals = original.totals as { grossAmount?: number };
     const result = await insertInvoiceSnapshot(tx, {
@@ -844,13 +847,14 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
     const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();
     const defaultLoading = [issuerStreet, org.postalCode, org.city].filter(Boolean).join(", ");
     const defaultUnloading = [customer?.address, customer?.postalCode, customer?.city].filter(Boolean).join(", ");
+    const language = documentLanguage(args.language);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale_delivery", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
-      documentKind: "delivery_note", language: args.language,
+      documentKind: "delivery_note", language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, currency, customer,
       lineItems: lines,
-      sourceMetadata: [{ label: documentWording(documentLanguage(args.language)).source.saleId, value: sale.publicId }],
+      sourceMetadata: [{ label: documentWording(language).source.saleId, value: sale.publicId }],
       notes: args.notes ?? undefined, totalOverride: 0,
       deliveryDetails: {
         vehiclePlate: opt(args.vehiclePlate) ?? null,

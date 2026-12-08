@@ -62,6 +62,7 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
       open={open}
       onClose={onClose}
       title={t("Mark as sold")}
+      issueDate={soldAt}
       paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_sale_listing}
       fields={fields}
       quickAdd={[customer.quickAdd]}

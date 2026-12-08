@@ -96,7 +96,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
   return {
     layout: "sheet",
     title,
-    author: invoice.issuerSnapshot.name || "kleaf",
+    author: invoice.issuerSnapshot.name,
     notice: noticeText(invoice.notice, language),
     stamp: isCancelledInvoice(invoice) ? template.cancelled : undefined,
     facts: [

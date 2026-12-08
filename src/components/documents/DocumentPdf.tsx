@@ -22,7 +22,7 @@ const PDF: DocumentPrimitives = {
 
 export function DocumentPdf({ document }: { document: PrintedDocument }) {
   return (
-    <Document title={document.title} author={document.author}>
+    <Document title={document.title} author={document.author || "kleaf"}>
       <DocumentLayout document={document} ui={PDF} />
     </Document>
   );

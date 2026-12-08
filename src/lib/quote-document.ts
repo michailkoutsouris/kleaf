@@ -43,7 +43,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
   return {
     layout: "sheet",
     title,
-    author: name || "kleaf",
+    author: name,
     notice: noticeText(quote.notice, language),
     facts: presentRows([
       [labels.issueDate, quote.issueDate && businessDay(quote.issueDate)],

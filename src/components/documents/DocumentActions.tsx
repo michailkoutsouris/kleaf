@@ -9,6 +9,7 @@ import { useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
+import { DOCUMENT_FONT } from "@/components/documents/paper";
 import { Button } from "@/components/ui/button";
 import { DownloadIcon, EnvelopeIcon, PrinterIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
@@ -62,8 +63,11 @@ export function useDocumentActions() {
         if (!succeeded(reply)) throw new Error(desktopErrorText(reply.body));
         if (reply.body.saved) toast({ title: t("The document was saved and a draft opened in your mail app.") });
       }),
-    print: (document: PrintedDocument) => {
+    print: async (document: PrintedDocument) => {
       if (blockedByDiscreetMode()) return;
+      // The sheet is never on screen, so its block-display font may not have
+      // loaded yet, and Chromium would print the text invisible.
+      await Promise.all([400, 700].map((weight) => window.document.fonts?.load(`${weight} 9pt "${DOCUMENT_FONT}"`)));
       // The sheet is on the page while the print path reads it, and gone after.
       flushSync(() => setPrinting(document));
       window.print();
@@ -87,7 +91,7 @@ export function DocumentActions({ document, label }: { document: PrintedDocument
         <EnvelopeIcon />
         {t("Email draft")}
       </Button>
-      <Button type="button" variant="outline" onClick={() => print(document)} disabled={busy !== null}>
+      <Button type="button" variant="outline" onClick={() => void print(document)} disabled={busy !== null}>
         <PrinterIcon />
         {t("Print")}
       </Button>

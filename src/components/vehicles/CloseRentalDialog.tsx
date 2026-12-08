@@ -50,6 +50,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
       open={open}
       onClose={onClose}
       title={t("Close rental")}
+      issueDate={actualReturnAt.split("T")[0]}
       paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_rental}
       onConfirm={async (values) => {
         if (!rental) return null;

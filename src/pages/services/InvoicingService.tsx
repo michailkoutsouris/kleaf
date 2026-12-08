@@ -314,7 +314,7 @@ const InvoicingService = () => {
 
   /** One of a document's rarer actions, picked in its row's menu. */
   const handleAction = (action: "print" | "email" | "delivery" | "fiscal" | "credit" | "remove", invoice: InvoiceRecord) => {
-    if (action === "print") documents.print(printed(invoice));
+    if (action === "print") void documents.print(printed(invoice));
     else if (action === "email") void documents.emailDraft(printed(invoice));
     else if (action === "delivery") void handleAdvanceDelivery(invoice);
     else if (action === "fiscal") setFiscalFor(invoice);

@@ -36,7 +36,7 @@ export function appointmentConfirmation({
   return {
     layout: "letter",
     title,
-    author: business?.trim() || "kleaf",
+    author: business?.trim(),
     heading: business?.trim() || undefined,
     greeting,
     paragraphs: [message],
