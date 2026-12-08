@@ -156,7 +156,7 @@ describe("CatalogItemDialog", () => {
     const summaryRegion = summary as HTMLElement;
     expect(within(summaryRegion).getByText("Zeta")).toBeInTheDocument();
     expect(within(summaryRegion).getByText("CAT-Z")).toBeInTheDocument();
-    expect(within(summaryRegion).getByText("Sector A")).toBeInTheDocument();
+    expect(within(summaryRegion).getByText("Section A — Agriculture, forestry and fishing")).toBeInTheDocument();
     expect(within(summaryRegion).queryByText("Zulu Template")).not.toBeInTheDocument();
     expect(
       within(summaryRegion).queryByText("Template description from AADE"),

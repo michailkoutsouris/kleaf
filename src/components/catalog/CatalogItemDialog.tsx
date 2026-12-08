@@ -29,6 +29,7 @@ import {
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { NACE_SECTOR } from "@/lib/naceSectors";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -150,7 +151,7 @@ const CatalogItemDialog = ({
     return [
       { label: t("Category label"), value: source.categoryLabel },
       { label: t("Category code (ΚΑΔ)"), value: source.categoryCode ? <span className="font-mono">{source.categoryCode}</span> : null },
-      { label: t("Sector"), value: mode === "create" ? template?.sectorLabel : null },
+      { label: t("Sector"), value: mode === "create" && template ? NACE_SECTOR.label(template.sectorCode) : null },
     ].filter((fact) => Boolean(fact.value));
   }, [item, mode, template]);
 
