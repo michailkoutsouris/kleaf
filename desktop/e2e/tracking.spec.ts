@@ -137,6 +137,8 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   await goTo(page, "/operations/sales");
   await page.getByRole("button", { name: "Record Sale" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+  // A new sale opens on an empty line.
+  await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Camera \(retail\)/);
   await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Camera (retail)");
   await dialog.getByRole("spinbutton").first().fill("2");
   await dialog.getByRole("textbox", { name: "Serial numbers" }).fill("SN-3\nSN-1");

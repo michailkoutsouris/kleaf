@@ -96,7 +96,7 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   const templateRow = (text: string) => library.getByRole("row").filter({ hasText: text });
 
   await library.getByRole("button", { name: /^Sector/ }).click();
-  await page.getByRole("option", { name: /ΔΙΑΜΟΝΗ ΚΑΙ ΥΠΗΡΕΣΙΕΣ ΕΣΤΙΑΣΗΣ/ }).click();
+  await page.getByRole("option", { name: /^Section I — Accommodation and food service activities/ }).click();
   await page.keyboard.press("Escape");
   await expect(templateRow("Ξενοδοχεία και παρόμοια καταλύματα")).toContainText("Nights");
   await expect(templateRow("κομμωτηρίων")).toHaveCount(0);
@@ -129,8 +129,8 @@ test("the owner builds a bundle from catalog items", async () => {
   await row(page, "Wash and cut").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   // Bundle items are a section of the one page, below the item's details.
-  await choose(edit.getByRole("combobox", { name: "Child catalog item" }), /^Shampoo/);
-  await edit.getByRole("button", { name: "Add bundle item" }).click();
+  // Picking an item adds it.
+  await choose(edit.getByRole("combobox", { name: "Add bundle item" }), /^Shampoo/);
   await expect(edit.getByRole("row").filter({ hasText: "Shampoo" })).toBeVisible();
   await edit.getByRole("button", { name: "Cancel" }).click();
   await expect(edit).toBeHidden();

@@ -512,12 +512,21 @@ for (const [key, text] of Object.entries(en)) {
   keysByEnglishText.set(text, [...(keysByEnglishText.get(text) ?? []), key]);
 }
 
+// A period the app words through Intl rather than a key ("15 minutes", "1 hour"),
+// as `lang` words it.
+const periodIn = (text: string, lang: string) => {
+  const match = /^(\d+) (minute|hour)s?$/.exec(text);
+  return match && new Intl.NumberFormat(lang, { style: "unit", unit: match[2], unitDisplay: "long" }).format(Number(match[1]));
+};
+
 // Where `shown` differs from the English texts as `table` translates them: each
-// English UI string must appear as its translation, and anything else (names,
-// numbers, shortcuts) as it is.
-const untranslated = (english: string[], shown: string[], table: Record<string, string>) =>
+// English UI string must appear as its translation, a period as Intl words it in
+// `lang`, and anything else (names, numbers, shortcuts) as it is.
+const untranslated = (english: string[], shown: string[], table: Record<string, string>, lang: string) =>
   english.flatMap((text, i) => {
-    const expected = (keysByEnglishText.get(text) ?? [text]).map((key) => table[key] ?? key);
+    const expected = keysByEnglishText.has(text)
+      ? keysByEnglishText.get(text)!.map((key) => table[key] ?? key)
+      : [periodIn(text, lang) ?? table[text] ?? text];
     return expected.includes(shown[i]) ? [] : [{ english: text, expected, shown: shown[i] ?? null }];
   });
 
@@ -552,12 +561,12 @@ test("each new language translates navigation and settings with no English left,
     await page.getByRole("option", { name: new RegExp(`^${LANGUAGES[lang].name}`) }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
 
-    expect(untranslated(englishPreferences, await preferencesTexts(), table), `${lang} preferences`).toEqual([]);
+    expect(untranslated(englishPreferences, await preferencesTexts(), table, lang), `${lang} preferences`).toEqual([]);
     await page.keyboard.press("Escape");
-    expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} navigation`).toEqual([]);
+    expect(untranslated(englishNavigation, await texts(page, "aside"), table, lang), `${lang} navigation`).toEqual([]);
     await goTo(page, "/settings/organization");
     await expect(page.getByRole("heading", { name: table["Business profile"] })).toBeVisible();
-    expect(untranslated(englishSettings, await texts(page, "main"), table), `${lang} settings`).toEqual([]);
+    expect(untranslated(englishSettings, await texts(page, "main"), table, lang), `${lang} settings`).toEqual([]);
 
     await app.close();
     ({ app, page } = await launch(space.userData, {}, [], { keepLanguage: true }));
@@ -565,7 +574,7 @@ test("each new language translates navigation and settings with no English left,
     await page.getByLabel(table["Passphrase"], { exact: true }).fill(PASSPHRASE);
     await page.getByRole("button", { name: table["Unlock"] }).click();
     await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
-    expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} after restart`).toEqual([]);
+    expect(untranslated(englishNavigation, await texts(page, "aside"), table, lang), `${lang} after restart`).toEqual([]);
     current = table;
   }
 });

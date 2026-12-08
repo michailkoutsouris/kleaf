@@ -114,7 +114,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
 
   // The movements: the initial stock, the 7 taken out and the transfer's two sides.
   await page.getByRole("tab", { name: "Stock Movements" }).click();
-  for (const [type, quantity] of [["Initial", "+10"], ["Adjustment", "-7"], ["transfer_out", "-2"], ["transfer_in", "+2"]]) {
+  for (const [type, quantity] of [["Initial", "+10"], ["Adjustment", "-7"], ["Transfer out", "-2"], ["Transfer in", "+2"]]) {
     const cell = page.getByRole("cell", { name: quantity, exact: true });
     await expect(page.getByRole("row").filter({ hasText: type }).filter({ has: cell })).toHaveCount(1);
   }

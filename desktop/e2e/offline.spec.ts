@@ -426,13 +426,15 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
     await goTo(page, "/operations/sales");
     await page.getByRole("button", { name: "Record Sale" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
-    const choose = async (combobox: string, option: string) => {
+    const choose = async (combobox: string, option: string | RegExp) => {
       await dialog.getByRole("combobox", { name: combobox }).click();
       await page.getByRole("option", { name: option, exact: true }).click();
     };
-    await choose("Customer", "Acme Ltd");
+    // The customer picker's rows carry the contact details after the name.
+    await choose("Customer", /^Acme Ltd\b/);
     await choose("Payment Status", "Unpaid (on credit)");
-    // The dialog starts with one line on the first catalog item.
+    // The dialog starts with one empty line.
+    await choose("Catalog item *", /^Widget/);
     await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Widget");
     await dialog.getByRole("spinbutton").first().fill("3");
     await dialog.getByRole("button", { name: "Add Sale" }).click();

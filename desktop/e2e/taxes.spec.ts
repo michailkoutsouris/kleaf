@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { choose, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -47,6 +47,8 @@ test("the owner renames a seeded tax code in Settings, and a sale line shows its
   await goTo(page, "/operations/sales");
   await page.getByRole("button", { name: "Record Sale" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+  // A new sale opens on an empty line.
+  await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Book/);
   await dialog.getByRole("button", { name: "Tax group and note" }).click();
   await expect(dialog.getByRole("combobox", { name: "Tax group" })).toHaveText("Automatic: VAT 6%");
   await expect(dialog.getByText("Tax", { exact: true }).locator("xpath=following-sibling::*[1]")).toHaveText(/0\.60/);

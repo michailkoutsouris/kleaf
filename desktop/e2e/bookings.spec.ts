@@ -43,8 +43,8 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Booking" });
   await dialog.getByLabel(/^Guest Name/).fill("Ann Guest");
-  await pickDay(page, "Pick a date", "10");
-  await pickDay(page, "Pick a date", "14");
+  await pickDay(page, "Check-in", "10");
+  await pickDay(page, "Check-out", "14");
   await expect(dialog.getByLabel("Nights")).toHaveValue("4");
   await dialog.getByLabel("Total Paid by Guest").fill("400");
   // A Greek business file names the per-stay tax after its country's preset.

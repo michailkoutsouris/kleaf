@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { addCustomer, choose, createBusinessFile, goTo, launch, workspace } from "./app";
+import { addCustomer, choose, createBusinessFile, goTo, holdToConfirm, launch, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -108,7 +108,11 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   // A list a customer uses is not deleted; once unassigned it is.
   await page.getByRole("button", { name: "Price lists" }).click();
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Delete price list" });
+  await holdToConfirm(confirm.getByRole("button", { name: "Hold to delete" }));
   await expect(page.getByText("Price list is assigned to 1 customer(s) — unassign them first")).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Trade")).toBeVisible();
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Close", exact: true }).click();
   failures.length = 0; // the refused delete answered 409 on purpose
@@ -116,6 +120,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await assignPriceList("Default prices");
   await page.getByRole("button", { name: "Price lists" }).click();
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
+  await holdToConfirm(page.getByRole("alertdialog", { name: "Delete price list" }).getByRole("button", { name: "Hold to delete" }));
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("No price lists yet.")).toBeVisible();
   expect(failures).toEqual([]);
 });
