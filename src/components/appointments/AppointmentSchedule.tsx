@@ -1570,17 +1570,17 @@ export function AppointmentSchedule({
                 {
                   value: "locked",
                   label: t("Locked mode"),
-                  content: <LockSimpleIcon className="h-4 w-4" />,
+                  content: <LockSimpleIcon />,
                 },
                 {
                   value: "appointment",
                   label: t("Appointment mode"),
-                  content: <CalendarCheckIcon className="h-4 w-4" />,
+                  content: <CalendarCheckIcon />,
                 },
                 {
                   value: "closure",
                   label: t("Closure mode"),
-                  content: <CalendarXIcon className="h-4 w-4" />,
+                  content: <CalendarXIcon />,
                 },
               ]}
             />
@@ -1598,17 +1598,17 @@ export function AppointmentSchedule({
                 {
                   value: "day",
                   label: t("Day view"),
-                  content: <CalendarBlankIcon className="h-4 w-4" />,
+                  content: <CalendarBlankIcon />,
                 },
                 {
                   value: "week",
                   label: t("Week view"),
-                  content: <ColumnsIcon className="h-4 w-4" />,
+                  content: <ColumnsIcon />,
                 },
                 {
                   value: "list",
                   label: t("List view"),
-                  content: <ListBulletsIcon className="h-4 w-4" />,
+                  content: <ListBulletsIcon />,
                 },
             ]}
           />

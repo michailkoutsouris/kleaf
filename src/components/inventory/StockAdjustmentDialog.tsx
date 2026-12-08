@@ -286,9 +286,9 @@ const StockAdjustmentDialog = ({
                   value={adjustmentType}
                   onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
                   items={[
-                    { value: "add", label: t("Add"), content: <span className="inline-flex items-center gap-1.5"><PlusIcon className="h-4 w-4" />{t("Add")}</span> },
-                    { value: "remove", label: t("Remove"), content: <span className="inline-flex items-center gap-1.5"><MinusIcon className="h-4 w-4" />{t("Remove")}</span> },
-                    { value: "set", label: t("Set To"), content: <span className="inline-flex items-center gap-1.5"><ArrowCounterClockwiseIcon className="h-4 w-4" />{t("Set To")}</span> },
+                    { value: "add", label: t("Add"), content: <><PlusIcon />{t("Add")}</> },
+                    { value: "remove", label: t("Remove"), content: <><MinusIcon />{t("Remove")}</> },
+                    { value: "set", label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> },
                   ]}
                 />
               </Field>

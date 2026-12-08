@@ -288,7 +288,7 @@ const LocationsTable = ({
         rowContextMenu={(location) => (
           <>
             <ContextMenuItem onSelect={() => onEdit(location)}>
-              <PencilIcon className="h-4 w-4" />
+              <PencilIcon />
               {t("Edit location")}
             </ContextMenuItem>
             <ContextMenuSeparator />
@@ -296,7 +296,7 @@ const LocationsTable = ({
               <ContextMenuItem
                 onSelect={() => void copyToClipboard(location.code ?? "")}
               >
-                <CopyIcon className="h-4 w-4" />
+                <CopyIcon />
                 {t("Copy ID")}
                 <span className="ml-auto font-mono text-xs text-muted-foreground">
                   {location.code}
@@ -306,24 +306,24 @@ const LocationsTable = ({
             <ContextMenuItem
               onSelect={() => void copyToClipboard(location.name)}
             >
-              <CopyIcon className="h-4 w-4" />
+              <CopyIcon />
               {t("Copy name")}
             </ContextMenuItem>
             {location.phone ? (
               <ContextMenuItem
                 onSelect={() => void copyToClipboard(location.phone ?? "")}
               >
-                <PhoneIcon className="h-4 w-4" />
+                <PhoneIcon />
                 {t("Copy phone")}
               </ContextMenuItem>
             ) : null}
             <>
               <ContextMenuSeparator />
               <ContextMenuItem
-                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                variant="danger"
                 onSelect={() => setDeleteDialog({ open: true, location })}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon />
                 {t("Delete location")}
               </ContextMenuItem>
             </>

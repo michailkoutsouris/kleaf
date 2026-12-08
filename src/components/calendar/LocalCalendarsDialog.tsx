@@ -68,7 +68,7 @@ export function LocalCalendarsDialog({
           {local.length === 0 ? (
             <EmptyState
               density="compact"
-              icon={<CalendarIcon className="h-5 w-5" />}
+              icon={<CalendarIcon />}
               title={t("No local calendars yet.")}
               description={t("Add, edit or delete your own calendars.")}
             />

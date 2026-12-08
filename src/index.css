@@ -734,6 +734,23 @@
     transition: background-color var(--dur-fast) var(--ease-out);
   }
 
+  /* An option's own icon is one size; call sites pass the bare icon. The
+     check slot keeps its own (the radio dot is smaller). A destructive option
+     (variant="danger" on a menu item) reads red and washes red. */
+  .kleaf-option svg:not(.kleaf-option-check svg) {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .kleaf-option-danger {
+    color: hsl(var(--destructive));
+  }
+
+  .kleaf-option.kleaf-option-danger:is(:focus-visible, [data-highlighted]) {
+    background-color: hsl(var(--destructive) / 0.1);
+  }
+
   /* The row under the pointer or the keys: the hover wash, like every other
      row. Radix and cmdk mark it (data-highlighted, data-selected); a list of
      plain buttons marks it with aria-selected or the pointer. */

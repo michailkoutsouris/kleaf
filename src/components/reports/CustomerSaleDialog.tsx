@@ -872,25 +872,25 @@ const CustomerSaleDialog = ({
                   <SelectContent>
                     <SelectItem value="cash">
                       <span className="inline-flex items-center gap-2">
-                        <MoneyIcon className="h-4 w-4" />
+                        <MoneyIcon />
                         {t("Cash")}
                       </span>
                     </SelectItem>
                     <SelectItem value="card">
                       <span className="inline-flex items-center gap-2">
-                        <CreditCardIcon className="h-4 w-4" />
+                        <CreditCardIcon />
                         {t("Card")}
                       </span>
                     </SelectItem>
                     <SelectItem value="transfer">
                       <span className="inline-flex items-center gap-2">
-                        <BankIcon className="h-4 w-4" />
+                        <BankIcon />
                         {t("Bank Transfer")}
                       </span>
                     </SelectItem>
                     <SelectItem value="other">
                       <span className="inline-flex items-center gap-2">
-                        <WalletIcon className="h-4 w-4" />
+                        <WalletIcon />
                         {t("Other")}
                       </span>
                     </SelectItem>

@@ -461,7 +461,7 @@ const ProductComponentsManager = ({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isSaving}>
-              <XIcon className="h-4 w-4" />
+              <XIcon />
               {t("Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
@@ -470,7 +470,7 @@ const ProductComponentsManager = ({
               holdLabel={t("Hold to remove")}
               loading={isSaving}
             >
-              <TrashIcon className="h-4 w-4" />
+              <TrashIcon />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

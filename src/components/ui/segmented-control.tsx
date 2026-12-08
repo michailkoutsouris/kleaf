@@ -167,7 +167,7 @@ export function SegmentedControl<T extends string>({
             disabled={item.disabled}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              "relative z-10 flex items-center justify-center rounded-[max(0px,calc(var(--radius-md)-2px))] text-xs transition-colors duration-fast ease-kleaf",
+              "relative z-10 flex items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--radius-md)-2px))] text-xs transition-colors duration-fast ease-kleaf [&_svg]:size-4 [&_svg]:shrink-0",
               square
                 ? "h-[calc(var(--control-h)-0.375rem)] w-[calc(var(--control-h)-0.375rem)] p-0"
                 : "h-9 px-3",

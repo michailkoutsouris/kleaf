@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
    and an open popover draw the focus edge, invalid the red one, disabled half
    opacity, and a trigger with no value shows its placeholder in the subtle text. */
 export const FIELD_TRIGGER_CLASS =
-  "kleaf-field-control flex h-[var(--control-h)] w-full items-center justify-between gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-0 text-left text-sm font-normal text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf focus:outline-none data-[state=open]:border-ring disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-subtle";
+  "kleaf-field-control flex h-[var(--control-h)] w-full items-center justify-between gap-2 rounded-md border border-input bg-input px-[var(--control-px)] py-0 text-left text-sm font-normal text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf focus:outline-none data-[state=open]:border-ring disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-subtle [&_svg]:size-4 [&_svg]:shrink-0";
 
 /** The trigger's right-hand icon: the chevron of a list, the calendar of a date. */
 export const FIELD_TRIGGER_ICON_CLASS = "h-4 w-4 shrink-0 opacity-50";

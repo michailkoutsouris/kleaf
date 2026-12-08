@@ -38,13 +38,16 @@ const ContextMenuItem = React.forwardRef<
   React.ElementRef<typeof ContextMenuPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Item> & {
     inset?: boolean;
+    /** A destructive action (delete, remove): red text and a red wash. */
+    variant?: "danger";
   }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, variant, ...props }, ref) => (
   <ContextMenuPrimitive.Item
     ref={ref}
     className={cn(
       "kleaf-option",
       inset && "kleaf-option-inset",
+      variant === "danger" && "kleaf-option-danger",
       className,
     )}
     {...props}

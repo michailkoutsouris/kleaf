@@ -116,15 +116,15 @@ export function ProfileAvatarButton({
               void onUpdate?.();
             }}
           >
-            <PencilIcon className="h-4 w-4" />
+            <PencilIcon />
             {t("Update")}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!onRemove || !hasImage}
             onSelect={() => setConfirmRemoval(true)}
-            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+            variant="danger"
           >
-            <TrashIcon className="h-4 w-4" />
+            <TrashIcon />
             {t("Remove")}
           </DropdownMenuItem>
         </DropdownMenuContent>

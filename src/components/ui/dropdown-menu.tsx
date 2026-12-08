@@ -81,13 +81,16 @@ const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean;
+    /** A destructive action (delete, remove): red text and a red wash. */
+    variant?: "danger";
   }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, variant, ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
       "kleaf-option",
       inset && "kleaf-option-inset",
+      variant === "danger" && "kleaf-option-danger",
       className,
     )}
     {...props}

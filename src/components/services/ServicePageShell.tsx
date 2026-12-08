@@ -112,7 +112,7 @@ const ServicePageShell = ({
           <Card>
             <CardContent className="py-10">
               <EmptyState
-                icon={fatalErrorIcon || <WarningCircleIcon className="h-5 w-5" />}
+                icon={fatalErrorIcon || <WarningCircleIcon />}
                 title={fatalErrorTitle || t("Unable to load this page right now.")}
                 description={fatalErrorDescription}
                 action={

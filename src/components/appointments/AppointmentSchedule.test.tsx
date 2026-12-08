@@ -93,7 +93,8 @@ describe("AppointmentSchedule platform toggles", () => {
         "p-0",
       );
       expect(toggle).not.toHaveClass("h-9", "px-3");
-      expect(toggle.querySelector("svg")).toHaveClass("h-4", "w-4");
+      expect(toggle).toHaveClass("[&_svg]:size-4");
+      expect(toggle.querySelector("svg")).not.toBeNull();
     }
     for (const label of ["Schedule interaction mode", "Schedule views"]) {
       const group = screen.getByRole("radiogroup", { name: label });
