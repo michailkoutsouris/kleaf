@@ -167,18 +167,18 @@ export function BillDetailDialog({
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Item")}</TableHead>
-                <TableHead className="text-right">{t("Ordered")}</TableHead>
-                <TableHead className="text-right">{t("Unit cost")}</TableHead>
-                <TableHead className="text-right">{t("Line total")}</TableHead>
+                <TableHead align="right">{t("Ordered")}</TableHead>
+                <TableHead align="right">{t("Unit cost")}</TableHead>
+                <TableHead align="right">{t("Line total")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((item, index) => (
                 <TableRow key={item.id ?? index}>
                   <TableCell className="font-medium">{item.itemName || item.description || t("Item")}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
+                  <TableCell numeric>{item.quantityOrdered}</TableCell>
+                  <TableCell numeric>{money(item.unitPrice)}</TableCell>
+                  <TableCell numeric>
                     {money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}
                   </TableCell>
                 </TableRow>

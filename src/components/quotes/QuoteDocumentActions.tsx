@@ -56,9 +56,9 @@ export function QuoteDocumentActions({
         <TableHeader>
           <TableRow>
             <TableHead>{labels.item}</TableHead>
-            <TableHead className="text-right">{labels.quantity}</TableHead>
-            <TableHead className="text-right">{labels.unitPrice}</TableHead>
-            <TableHead className="text-right">{labels.total}</TableHead>
+            <TableHead align="right">{labels.quantity}</TableHead>
+            <TableHead align="right">{labels.unitPrice}</TableHead>
+            <TableHead align="right">{labels.total}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -68,9 +68,9 @@ export function QuoteDocumentActions({
                 <p className="font-semibold">{line.name}</p>
                 <p className="text-[#525252]">{line.note}</p>
               </TableCell>
-              <TableCell className="text-right">{line.quantity}</TableCell>
-              <TableCell className="text-right">{line.unitPrice}</TableCell>
-              <TableCell className="text-right">{line.total}</TableCell>
+              <TableCell align="right">{line.quantity}</TableCell>
+              <TableCell align="right">{line.unitPrice}</TableCell>
+              <TableCell align="right">{line.total}</TableCell>
             </TableRow>
           ))}
         </TableBody>

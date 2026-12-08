@@ -163,10 +163,10 @@ export function QuoteDetailDialog({
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("Product")}</TableHead>
-                    <TableHead className="text-right">{t("Quantity")}</TableHead>
-                    <TableHead className="text-right">{t("Unit price")}</TableHead>
-                    <TableHead className="text-right">{t("Discount")}</TableHead>
-                    <TableHead className="text-right">{t("Line total")}</TableHead>
+                    <TableHead align="right">{t("Quantity")}</TableHead>
+                    <TableHead align="right">{t("Unit price")}</TableHead>
+                    <TableHead align="right">{t("Discount")}</TableHead>
+                    <TableHead align="right">{t("Line total")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -178,12 +178,12 @@ export function QuoteDetailDialog({
                           <span className="font-medium">{item.name}</span>
                           {taxes ? <span className="text-muted-foreground"> · {taxes}</span> : null}
                         </TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">{item.quantity}</TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">{money(item.unitPrice)}</TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">
+                        <TableCell numeric>{item.quantity}</TableCell>
+                        <TableCell numeric>{money(item.unitPrice)}</TableCell>
+                        <TableCell numeric>
                           {item.discountAmount ? `−${money(item.discountAmount)}` : "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono font-medium tabular-nums">{money(item.lineTotal)}</TableCell>
+                        <TableCell numeric className="font-medium">{money(item.lineTotal)}</TableCell>
                       </TableRow>
                     );
                   })}

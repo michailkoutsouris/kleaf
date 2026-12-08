@@ -551,7 +551,7 @@ const SupplierDetailPage = () => {
                           <TableHead>{t("Product")}</TableHead>
                           <TableHead>{t("Type")}</TableHead>
                           <TableHead>{t("Supplier SKU")}</TableHead>
-                          <TableHead className="text-right">{t("Unit cost")}</TableHead>
+                          <TableHead align="right">{t("Unit cost")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -568,7 +568,7 @@ const SupplierDetailPage = () => {
                                 <DataTablePlaceholder />
                               )}
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell align="right">
                               {product.costPrice ? (
                                 <DataTableAmountText>
                                   {formatSupplierCurrency(product.costPrice, supplier.currency)}

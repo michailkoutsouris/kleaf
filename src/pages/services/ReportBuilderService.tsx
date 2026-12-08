@@ -218,16 +218,16 @@ function ReportChart({
         <TableHeader>
           <TableRow>
             <TableHead>{groupLabel}</TableHead>
-            <TableHead className="text-right">{valueLabel}</TableHead>
-            <TableHead className="text-right">{t("Records")}</TableHead>
+            <TableHead align="right">{valueLabel}</TableHead>
+            <TableHead align="right">{t("Records")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {result.rows.map((r) => (
             <TableRow key={`${r.key}:${r.currency ?? ""}`}>
               <TableCell className="font-medium">{r.label}</TableCell>
-              <TableCell className="text-right font-mono tabular-nums">{fmt(r.value, r.currency)}</TableCell>
-              <TableCell className="text-right font-mono tabular-nums text-muted-foreground">{r.count}</TableCell>
+              <TableCell numeric>{fmt(r.value, r.currency)}</TableCell>
+              <TableCell numeric className="text-muted-foreground">{r.count}</TableCell>
             </TableRow>
           ))}
         </TableBody>

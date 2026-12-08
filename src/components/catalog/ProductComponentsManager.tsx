@@ -301,7 +301,7 @@ const ProductComponentsManager = ({
                 <TableHead>{t("Item")}</TableHead>
                 <TableHead className="w-24">{t("Qty")}</TableHead>
                 <TableHead className="w-20">{t("Waste %")}</TableHead>
-                <TableHead className="w-24 text-right">{t("Total")}</TableHead>
+                <TableHead align="right" className="w-24">{t("Total")}</TableHead>
                 <TableHead className="w-10">
                   <span className="sr-only">{t("Actions")}</span>
                 </TableHead>
@@ -353,7 +353,7 @@ const ProductComponentsManager = ({
                       aria-label={`${t("Waste %")}: ${component.itemName}`}
                     />
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
+                  <TableCell numeric className="text-xs font-medium">
                     {formatCurrency(
                       component.totalCost ||
                         component.quantityRequired *

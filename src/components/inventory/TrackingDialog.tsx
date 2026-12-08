@@ -195,8 +195,8 @@ export function TrackingDialog({
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("Lot number")}</TableHead>
-                  <TableHead className="text-right">{t("Remaining")}</TableHead>
-                  <TableHead className="text-right">{t("Received")}</TableHead>
+                  <TableHead align="right">{t("Remaining")}</TableHead>
+                  <TableHead align="right">{t("Received")}</TableHead>
                   <TableHead>{t("Expires")}</TableHead>
                   <TableHead>{t("Received on")}</TableHead>
                 </TableRow>
@@ -205,8 +205,8 @@ export function TrackingDialog({
                 {lots.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell className="font-mono text-xs font-medium">{l.lotNumber}</TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">{l.quantityRemaining}</TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">{l.quantityReceived}</TableCell>
+                    <TableCell numeric className="text-xs">{l.quantityRemaining}</TableCell>
+                    <TableCell numeric className="text-xs">{l.quantityReceived}</TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-2">
                         {l.expiryDate ?? t("No expiry")}

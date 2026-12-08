@@ -181,7 +181,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                           {t("Entered by you, not verified")}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell align="right">
                         <DataTableRowActions>
                           <DataTableIconActionButton type="button" aria-label={t("Edit fiscal document")} onClick={() => startEdit(record)}>
                             <PencilIcon />

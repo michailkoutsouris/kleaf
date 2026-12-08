@@ -333,9 +333,9 @@ const ReceiveItemsDialog = ({
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Item")}</TableHead>
-                <TableHead className="w-20 text-right">{t("Ordered")}</TableHead>
-                <TableHead className="w-20 text-right">{t("Received")}</TableHead>
-                <TableHead className="w-20 text-right">{t("Remaining")}</TableHead>
+                <TableHead align="right" className="w-20">{t("Ordered")}</TableHead>
+                <TableHead align="right" className="w-20">{t("Received")}</TableHead>
+                <TableHead align="right" className="w-20">{t("Remaining")}</TableHead>
                 <TableHead className="w-28">{t("To Receive")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -353,9 +353,9 @@ const ReceiveItemsDialog = ({
                           ) : null}
                         </span>
                       </TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">{item.quantityOrdered}</TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">{item.quantityReceived}</TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">{item.remaining}</TableCell>
+                      <TableCell numeric>{item.quantityOrdered}</TableCell>
+                      <TableCell numeric>{item.quantityReceived}</TableCell>
+                      <TableCell numeric>{item.remaining}</TableCell>
                       <TableCell>
                         <Input
                           type="number"

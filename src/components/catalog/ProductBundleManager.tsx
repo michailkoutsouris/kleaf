@@ -214,7 +214,7 @@ export default function ProductBundleManager({
             <TableRow>
               <TableHead>{t("Item")}</TableHead>
               <TableHead>{t("Type")}</TableHead>
-              <TableHead className="text-right">{t("Quantity")}</TableHead>
+              <TableHead align="right">{t("Quantity")}</TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">{t("Actions")}</span>
               </TableHead>
@@ -225,7 +225,7 @@ export default function ProductBundleManager({
               <TableRow key={component.id}>
                 <TableCell className="font-medium">{component.childProductName}</TableCell>
                 <TableCell>{t(component.childProductType)}</TableCell>
-                <TableCell className="text-right font-mono text-xs tabular-nums">
+                <TableCell numeric className="text-xs">
                   {component.quantityRequired}
                 </TableCell>
                 <TableCell>
