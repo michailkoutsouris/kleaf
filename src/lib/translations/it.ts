@@ -1799,7 +1799,6 @@ export const it: Record<string, string> = {
   "Applied to items without a tier below. −10 means 10% discount.": "Applicata agli articoli senza una fascia qui sotto. −10 significa sconto del 10%.",
   "Item price tiers": "Fasce di prezzo per articolo",
   "From quantity": "Da quantità",
-  "Qty ≥": "Qtà ≥",
   "Add tier": "Aggiungi fascia",
   "No adjustment": "Nessuna variazione",
   "tiers": "fasce",

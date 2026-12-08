@@ -6,7 +6,8 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { EmptyState } from "@/components/ui/state";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { Field, FieldHint, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle } from "@/components/ui/field";
+import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -208,43 +209,56 @@ export function PriceListsDialog({
               />
             </FieldToggle>
 
-            <div className="space-y-2">
-              <FieldLabel className="mx-[var(--radius-md)]">{t("Item price tiers")}</FieldLabel>
-              {editor.tiers.map((row, index) => (
-                <div key={index} className="grid grid-cols-[1fr_92px_120px_auto] items-end gap-2">
-                  <ProductPicker
-                    aria-label={t("Catalog item")}
-                    items={productItems}
-                    value={row.catalogItemId}
-                    onChange={(v) => v && patchTier(index, { catalogItemId: v })}
-                  />
-                  <Input
-                    type="number"
-                    min={1}
-                    step="1"
-                    value={row.minQuantity}
-                    onChange={(e) => patchTier(index, { minQuantity: e.target.value })}
-                    aria-label={t("From quantity")}
-                    placeholder={t("Qty ≥")}
-                  />
-                  <MoneyInput
-                    value={row.unitPrice}
-                    onChange={(e) => patchTier(index, { unitPrice: e.target.value })}
-                    aria-label={t("Unit price")}
-                  />
-                  <DataTableIconActionButton
-                    type="button"
-                    tone="danger"
-                    onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
-                    aria-label={t("Remove line")}
-                  >
-                    <TrashIcon />
-                  </DataTableIconActionButton>
-                </div>
-              ))}
+            <FieldSection title={t("Item price tiers")} stacked>
+              {editor.tiers.length > 0 ? (
+                <LineItemList>
+                  {editor.tiers.map((row, index) => (
+                    <LineItemRow key={index}>
+                      <LineItemFields className="grid-cols-[minmax(0,1fr)_5.5rem_8rem_auto]">
+                        <ProductPicker
+                          label={t("Catalog item")}
+                          items={productItems}
+                          value={row.catalogItemId}
+                          onChange={(v) => v && patchTier(index, { catalogItemId: v })}
+                        />
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-pls-tier-qty-${index}`}>{t("From quantity")}</FieldLabel>
+                          <Input
+                            id={`${uid}-pls-tier-qty-${index}`}
+                            type="number"
+                            min={1}
+                            step="1"
+                            value={row.minQuantity}
+                            onChange={(e) => patchTier(index, { minQuantity: e.target.value })}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-pls-tier-price-${index}`}>{t("Unit price")}</FieldLabel>
+                          <MoneyInput
+                            id={`${uid}-pls-tier-price-${index}`}
+                            value={row.unitPrice}
+                            onChange={(e) => patchTier(index, { unitPrice: e.target.value })}
+                          />
+                        </Field>
+                        <LineItemActions>
+                          <DataTableIconActionButton
+                            type="button"
+                            tone="danger"
+                            onClick={() => patch({ tiers: editor.tiers.filter((_, i) => i !== index) })}
+                            aria-label={t("Remove line")}
+                          >
+                            <TrashIcon />
+                          </DataTableIconActionButton>
+                        </LineItemActions>
+                      </LineItemFields>
+                    </LineItemRow>
+                  ))}
+                </LineItemList>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
+                className="justify-self-start"
                 onClick={() =>
                   patch({
                     tiers: [
@@ -254,10 +268,10 @@ export function PriceListsDialog({
                   })
                 }
               >
-                <PlusIcon className="mr-1" />
+                <PlusIcon />
                 {t("Add tier")}
               </Button>
-            </div>
+            </FieldSection>
 
             <Field>
               <FieldLabel htmlFor={`${uid}-pls-notes`}>{t("Notes")}</FieldLabel>

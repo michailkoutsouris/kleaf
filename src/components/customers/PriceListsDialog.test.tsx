@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -70,5 +70,31 @@ describe("The price-list editor", () => {
     expect(screen.getByRole("dialog", { name: "Price lists" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("The price-list tiers", () => {
+  it("lists each tier as a line with labelled fields and saves an edit", async () => {
+    const lists = reads["priceLists.listPriceLists"];
+    reads["priceLists.listPriceLists"] = [
+      { ...lists[0], items: [{ catalogItemId: "PSV-SOAP0001", minQuantity: 10, unitPrice: 2 }] } as (typeof lists)[number],
+    ];
+    reads["catalog.listCatalogItems"] = [{ id: "PSV-SOAP0001", customName: "Soap", defaultPrice: 3 }] as never;
+    const user = userEvent.setup();
+    render(<PriceListsDialog open onClose={() => undefined} />);
+
+    await user.click(screen.getByRole("button", { name: "Edit price list" }));
+    const tier = screen.getByRole("listitem");
+    const from = within(tier).getByLabelText("From quantity");
+    expect(from).toHaveValue(10);
+    await user.clear(from);
+    await user.type(from, "20");
+    await user.click(screen.getByRole("button", { name: "Update price list" }));
+
+    expect(savePriceListMock).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [{ catalogItemId: "PSV-SOAP0001", minQuantity: 20, unitPrice: 2 }] }),
+    );
+    reads["priceLists.listPriceLists"] = lists;
+    reads["catalog.listCatalogItems"] = [];
   });
 });
