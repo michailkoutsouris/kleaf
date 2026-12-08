@@ -29,7 +29,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { optionalLocation, resolveLocation } from "./locations";
 import { readBusinessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
 import { addSaleToCustomer } from "./customerSales";
@@ -345,9 +345,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
     if (args.status != null) assertStatusChange(REPAIR_ORDER_MACHINE, existing?.status ?? null, String(args.status), "repair order");
     const now = Date.now();
     const providedLocationId =
-      args.locationId != null && String(args.locationId).trim() !== ""
-        ? await requireLocation(tx, args.locationId)
-        : undefined;
+      await optionalLocation(tx, args.locationId);
     const header = {
       vehicleId: vehicle.publicId,
       customerId: customerPublicId,
@@ -376,7 +374,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
       await tx.insert(repairOrders).values({
 publicId, createdAt: now, currency: await readBusinessCurrency(tx),
         // A new order is worked on where its vehicle is, unless told otherwise.
-        locationId: providedLocationId ?? vehicle.locationId ?? (await resolveRequiredLocation(tx, undefined)),
+        locationId: providedLocationId ?? (await resolveLocation(tx, undefined, vehicle.locationId)),
         ...buildCreateSyncFields({ now }), ...header,
       });
       ro = (await findByPublicId(tx, repairOrders, publicId))!;

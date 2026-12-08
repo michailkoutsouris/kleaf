@@ -2,20 +2,20 @@
 // subscriptions. Nothing posts on its own: the owner posts a due one, which
 // creates its expense (a header-only purchase order, the Expenses tab's model)
 // and moves the next due date on by the cadence in the same write transaction.
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { inventorySuppliers, purchaseOrders, recurringExpenses, roundTo } from "../local/schema";
 import { HttpError } from "../session";
 import { readBusinessCurrency } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { resolveLocation } from "./locations";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
@@ -70,13 +70,12 @@ const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => 
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = requestedId ? await findByPublicId(tx, recurringExpenses, requestedId) : null;
+      const existing = requestedId ? await findForUpsert(tx, recurringExpenses, requestedId, expectedVersion) : null;
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "recurringExpenses");
       const now = Date.now();
       let saved: Recurring;
       if (existing) {
-        const rows = await tx.update(recurringExpenses).set({ ...payload, updatedAt: now, version: atomicVersionIncrement(recurringExpenses.version) }).where(and(eq(recurringExpenses.publicId, publicId), eq(recurringExpenses.version, expectedVersion ?? existing.version), isNull(recurringExpenses.deletedAt))).returning();
-        saved = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? existing.version, loadCurrent: () => findByPublicId(tx, recurringExpenses, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, nextDueDate: record.nextDueDate, deletedAt: record.deletedAt }) });
+        saved = await updateVersioned(tx, recurringExpenses, existing, expectedVersion, payload);
       } else {
         await tx.insert(recurringExpenses).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload });
         saved = (await findByPublicId(tx, recurringExpenses, publicId))!;
@@ -98,23 +97,18 @@ const deleteRecurringExpense = defineHandler(async ({ pool, session, args }) =>
 const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const rec = await findByPublicId(tx, recurringExpenses, String(args.id));
-      if (!rec || rec.deletedAt != null) throw new HttpError(404, "Recurring expense not found");
+      const rec = await requireRecord(tx, recurringExpenses, args.id, "Recurring expense", expectedVersion);
       const now = Date.now();
       const amount = Number(rec.amount ?? 0);
       const billDate = rec.nextDueDate;
-      let supplierPublicId: string | null = null;
-      if (rec.supplierId) {
-        const norm = safeNormalizePublicId(rec.supplierId);
-        const supRows = norm ? await tx.select().from(inventorySuppliers).where(and(eq(inventorySuppliers.publicId, norm))).limit(1) : [];
-        supplierPublicId = supRows[0] && supRows[0].deletedAt == null ? supRows[0].publicId : null;
-      }
-      const findOrder = async (publicId: string) => (await tx.select().from(purchaseOrders).where(and(eq(purchaseOrders.publicId, publicId))).limit(1))[0];
+      const supplier = rec.supplierId ? await findLive(tx, inventorySuppliers, rec.supplierId) : null;
       const billPublicId = args.billId ? normalizePublicId(String(args.billId)) : allocatePublicId(tx, "purchaseOrders");
-      if (await findOrder(billPublicId)) throw new HttpError(409, "Purchase order ID already exists");
+      if (await findByPublicId(tx, purchaseOrders, billPublicId)) throw new HttpError(409, "Purchase order ID already exists");
       await tx.insert(purchaseOrders).values({
         publicId: billPublicId,
-        supplierId: supplierPublicId ?? "",
+        // An expense with no supplier stores "" like a hand-entered one (the column is not null).
+        supplierId: supplier?.publicId ?? "",
+        locationId: await resolveLocation(tx, undefined),
         status: "draft",
         orderDate: billDate,
         paymentStatus: "unpaid",
@@ -129,9 +123,8 @@ const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool 
         createdAt: now,
         ...buildCreateSyncFields({ now }),
       });
-      const rows = await tx.update(recurringExpenses).set({ nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as Cadence), updatedAt: now, version: atomicVersionIncrement(recurringExpenses.version) }).where(and(eq(recurringExpenses.publicId, rec.publicId), eq(recurringExpenses.version, expectedVersion ?? rec.version), isNull(recurringExpenses.deletedAt))).returning();
-      const advanced = await resolveConditionalWrite({ updated: rows, expectedVersion: expectedVersion ?? rec.version, loadCurrent: () => findByPublicId(tx, recurringExpenses, rec.publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, nextDueDate: record.nextDueDate, deletedAt: record.deletedAt }) });
-      await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "purchase_order", before: null, after: (await findOrder(billPublicId))! });
+      const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, { nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as Cadence) });
+      await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "purchase_order", before: null, after: (await findByPublicId(tx, purchaseOrders, billPublicId))! });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "recurring_expense", before: rec, after: advanced });
       return { result: { billId: billPublicId, generatedForDate: billDate } };
     },

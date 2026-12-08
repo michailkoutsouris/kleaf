@@ -10,7 +10,7 @@ import { logEntityActivity } from "../local/activity";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
 import { HttpError } from "../session";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { optionalLocation, resolveLocation } from "./locations";
 import { readBusinessCurrency, settingsHandlers } from "./settings";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings, type ClosureWarning } from "../../../src/shared/register-closure";
@@ -130,13 +130,11 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
       // one live closure per LOCATION per day (each register closes its own
       // Z), so the lock and the duplicate check are both location-scoped.
       const providedLocationId =
-        args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(tx, args.locationId)
-          : undefined;
+        await optionalLocation(tx, args.locationId);
       const targetLocationId =
         providedLocationId ??
         existing?.locationId ??
-        (existing ? null : await resolveRequiredLocation(tx, undefined));
+        (existing ? null : await resolveLocation(tx, undefined));
       const sameDate = await tx.select().from(registerClosures)
         .where(and(eq(registerClosures.date, date)));
       if (sameDate.some(

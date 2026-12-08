@@ -1066,12 +1066,12 @@ the app, and the dashboard and module pages show it).
    `../local/database`, `runMutation` and `atomicVersionIncrement` from
    `../local/mutations`, `logEntityActivity` from `../local/activity`,
    `guardDelete` from `../local/deleteGuard` (delete handlers),
-   `requireLocation` / `resolveRequiredLocation` from `./locations`, and
+   `resolveLocation` (create) / `optionalLocation` (edit) from `./locations`, and
    `LocalRpcHandler` from `./types`. `pool` always comes from dispatch. Check
    for a duplicate or a missing reference with a read inside the mutation's
    write transaction (nothing else writes the file meanwhile) and throw an
    `RpcError`, rather than catching a constraint violation. Dates of today and periods go through
-   `businessToday(session)` and friends.
+   `session.today` and `session.timeZone`.
 3. Declare each RPC in `src/shared/rpc-catalogue.ts` (kind, and its agent
    area/`agent: false`/`money`/`getter`), then spread the module's handler
    table (`satisfies RpcTable<RpcHandler>`) into `localRpcHandlers` in
@@ -1531,9 +1531,12 @@ directly), and the oldest live one if the marked one is gone. A `locationId`
 create** for `inventory_items`, `products_services`, `personnel`, `vehicles`,
 `repair_orders`, `service_appointments`, `purchase_orders`,
 `inventory_stock_counts` and `register_closures`. Use
-`requireLocation(db, org, id)` or `resolveRequiredLocation(db, org, provided)`
-(explicit → default; 400 if the business file has none). ROs/appointments inherit the vehicle's
-location and stock counts the counted item's. Every reference is a **manual**
+`resolveLocation(db, provided, ...inherited)` on every create, the one rule:
+the explicit id (validated) → the first inherited one → the default; 400 if the
+business file has none. ROs inherit the vehicle's location, appointments the
+staff member's then the vehicle's, stock counts the counted item's, a
+replenishment order its items', a posted recurring expense the default. Edits
+use `optionalLocation` (validated when sent, else unchanged). Every reference is a **manual**
 delete blocker. Client: `useLocationPicker` (`src/components/locations/location-picker.tsx`),
 which shows the default without writing it.
 Test: `service/tests/local/locations.test.ts`.

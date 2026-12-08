@@ -56,6 +56,7 @@ describe("recurring expenses", () => {
 
   it("post a due one: one expense dated on its due date, and the next due date moved on by its cadence", async () => {
     const { service } = await freshBusinessFile();
+    const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Landlord" });
     const monthly = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, supplierId: supplier.id });
 
@@ -74,6 +75,8 @@ describe("recurring expenses", () => {
     ]);
     expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: posted.billId })).toMatchObject({
       notes: "Office rent",
+      // Posted at the default location: an expense is mandatory-located like any order.
+      locationId: shop.publicId,
       total: 800,
       items: [],
     });
@@ -98,6 +101,7 @@ describe("recurring expenses", () => {
 
   it("post again with the same client mutation id: no second expense, and the due date moves once", async () => {
     const { service } = await freshBusinessFile();
+    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
     const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", rent);
     const post = { id: expense.id, clientMutationId: "post-december-rent" };
 
@@ -127,6 +131,7 @@ describe("recurring expenses", () => {
 
   it("post in one transaction: a post whose due-date move is refused creates no expense", async () => {
     const { service } = await freshBusinessFile();
+    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
     const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", rent);
 
     await expect(

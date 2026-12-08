@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { requireLocation, resolveRequiredLocation } from "../../src/routes/locations";
+import { requireLocation, resolveLocation } from "../../src/routes/locations";
 import { freshBusinessFile, inspect } from "./helpers";
 
 type SavedLocation = { publicId: string; name: string; code: string; type: string; isDefault: boolean; version: number };
@@ -79,10 +79,10 @@ describe("locations", () => {
 });
 
 describe("the location of a new record", () => {
-  it("is the explicit one, else the default, and is refused when the business file has none", async () => {
+  it("is the explicit one, else the inherited one, else the default, and is refused when the business file has none", async () => {
     const { service, path } = await freshBusinessFile();
     const { db } = await inspect(path);
-    await expect(resolveRequiredLocation(db, undefined)).rejects.toMatchObject({
+    await expect(resolveLocation(db, undefined)).rejects.toMatchObject({
       status: 400,
       message: "Location is required",
     });
@@ -92,9 +92,12 @@ describe("the location of a new record", () => {
     const gone = await save(service, { name: "Closed Site", type: "site" });
     await call(service, "locations.deleteLocation", { id: gone.publicId, clientMutationId: crypto.randomUUID() });
 
-    expect(await resolveRequiredLocation(db, undefined)).toBe(first.publicId);
-    expect(await resolveRequiredLocation(db, "")).toBe(first.publicId);
-    expect(await resolveRequiredLocation(db, second.publicId.toLowerCase())).toBe(second.publicId);
+    expect(await resolveLocation(db, undefined)).toBe(first.publicId);
+    expect(await resolveLocation(db, "")).toBe(first.publicId);
+    expect(await resolveLocation(db, second.publicId.toLowerCase())).toBe(second.publicId);
+    // A record's own location (its vehicle's, its item's) comes before the default.
+    expect(await resolveLocation(db, undefined, null, second.publicId)).toBe(second.publicId);
+    expect(await resolveLocation(db, first.publicId, second.publicId)).toBe(first.publicId);
     expect(await requireLocation(db, second.publicId)).toBe(second.publicId);
     for (const [id, message] of [
       [undefined, "Location is required"],
@@ -103,7 +106,7 @@ describe("the location of a new record", () => {
       ["not an id", "Location is invalid"],
     ]) {
       await expect(requireLocation(db, id), String(id)).rejects.toMatchObject({ status: 400, message });
-      if (id) await expect(resolveRequiredLocation(db, id)).rejects.toMatchObject({ status: 400, message });
+      if (id) await expect(resolveLocation(db, id)).rejects.toMatchObject({ status: 400, message });
     }
     // Organization-scoped, like every lookup.
     await expect(requireLocation(db, "another-organization", first.publicId)).rejects.toMatchObject({ status: 400 });

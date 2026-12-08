@@ -12,7 +12,7 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { personnel, type Person } from "../local/schema";
 import { HttpError } from "../session";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { softDelete } from "../local/entity-store";
 
@@ -130,9 +130,7 @@ const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
   const payload = buildPayload(args);
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const now = Date.now();
-    const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
-      ? await requireLocation(tx, args.locationId)
-      : undefined;
+    const providedLocationId = await optionalLocation(tx, args.locationId);
     const existing = args.id
       ? await findByPublicId(tx, String(args.id))
       : null;
@@ -165,7 +163,7 @@ const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
       const rows = await tx.insert(personnel).values({
         publicId,
         createdAt: now,
-        locationId: providedLocationId ?? await resolveRequiredLocation(tx, undefined),
+        locationId: providedLocationId ?? await resolveLocation(tx, undefined),
         ...buildCreateSyncFields({ now }),
         ...payload,
       }).returning();

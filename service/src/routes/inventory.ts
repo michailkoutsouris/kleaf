@@ -28,7 +28,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { openingStockCells } from "../validation/inventory";
-import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
+import { importLocationMatcher, optionalLocation, requireLocation, resolveLocation } from "./locations";
 import { requireTaxGroup } from "./settings";
 import {
   applyTrackedDecrease,
@@ -468,9 +468,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
       const primarySupplier = primarySupplierId ? await findLive(tx, inventorySuppliers, primarySupplierId) : null;
       if (primarySupplierId && !primarySupplier) throw new HttpError(404, "Primary supplier not found");
       const locationId =
-        args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(tx, args.locationId)
-          : undefined;
+        await optionalLocation(tx, args.locationId);
       const payload = {
         ...itemFields(args, existing),
         categoryId: category?.publicId ?? null,
@@ -532,7 +530,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
         await tx.insert(inventoryItems).values({
           publicId,
           createdAt: now,
-          locationId: locationId ?? (await resolveRequiredLocation(tx, undefined)),
+          locationId: locationId ?? (await resolveLocation(tx, undefined)),
           ...buildCreateSyncFields({ now }),
           ...payload,
         });
@@ -1042,10 +1040,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
 
       const now = Date.now();
       // The counted location: the one given, else the (first) counted item's.
-      const locationId =
-        args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(tx, args.locationId)
-          : (prepared[0].item.locationId ?? (await resolveRequiredLocation(tx, undefined)));
+      const locationId = await resolveLocation(tx, args.locationId, prepared[0].item.locationId);
       await tx.insert(inventoryStockCounts).values({
         publicId: countPublicId,
         countNumber: toOptionalString(args.countNumber) ?? countPublicId,

@@ -40,7 +40,7 @@ import { customers, personnel, productsServices, repairOrders, serviceAppointmen
 import { HttpError } from "../session";
 import { openCheckInFor } from "./checkInLog";
 import { customerHandlers } from "./customers";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { optionalLocation, resolveLocation } from "./locations";
 import { readBusinessCurrency } from "./settings";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
@@ -298,9 +298,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
       });
       const now = Date.now();
       const providedLocationId =
-        args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(db, args.locationId)
-          : undefined;
+        await optionalLocation(db, args.locationId);
       const payload = {
         vehicleId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehicleId ?? null,
         customerId: customerPublicId,
@@ -346,11 +344,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         await db.insert(serviceAppointments).values({
 publicId, createdAt: now,
           // New appointments follow the assigned staff member's schedule and use their location.
-          locationId:
-            providedLocationId ??
-            assignedPerson?.locationId ??
-            vehicle?.locationId ??
-            (await resolveRequiredLocation(db, undefined)),
+          locationId: providedLocationId ?? (await resolveLocation(db, undefined, assignedPerson?.locationId, vehicle?.locationId)),
           ...buildCreateSyncFields({ now }), ...payload,
         });
       }
@@ -463,7 +457,7 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
         ...buildCreateSyncFields({ now }),
         vehicleId: existing.vehicleId,
         customerId: existing.customerId,
-        locationId: existing.locationId ?? vehicle?.locationId ?? (await resolveRequiredLocation(tx, undefined)),
+        locationId: await resolveLocation(tx, undefined, existing.locationId, vehicle?.locationId),
         status: "draft",
         openedAt: session.today,
         mileageAtService: vehicle?.mileage ?? null,

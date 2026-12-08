@@ -57,9 +57,8 @@ async function findDefault(db: Db): Promise<Location | null> {
 }
 
 /**
- * Enforce the mandatory location reference on entity CREATE paths: the id must
- * be present and point at a live location in THIS org (a 400 otherwise).
- * Update paths call it only when the field is supplied. Returns the normalized id.
+ * A location id a caller names: it must point at a live location (a 400
+ * otherwise). Returns the normalized id.
  */
 export async function requireLocation(db: Db, value: unknown): Promise<string> {
   const raw = typeof value === "string" ? value.trim() : "";
@@ -72,13 +71,26 @@ export async function requireLocation(db: Db, value: unknown): Promise<string> {
   return row.publicId;
 }
 
+/** An edit's location: the validated id when the caller sent one, else undefined (keep the current one). */
+export async function optionalLocation(db: Db, value: unknown): Promise<string | undefined> {
+  return value != null && String(value).trim() !== "" ? requireLocation(db, value) : undefined;
+}
+
 /**
- * Resolve the location for an entity CREATE: the explicit arg wins (validated * org-scoped), else the default location. A business file with no location
- * gets a 400, so every new row HAS a location.
+ * The location for a new record, the one rule every create uses: the id the
+ * caller sent (validated), else the first location the record inherits (its
+ * vehicle's, its staff member's, its item's), else the default location. A file
+ * with no location is a 400, so every new row has one.
  */
-export async function resolveRequiredLocation(db: Db, provided: unknown): Promise<string> {
-  const raw = typeof provided === "string" ? provided.trim() : "";
-  if (raw) return requireLocation(db, raw);
+export async function resolveLocation(
+  db: Db,
+  provided: unknown,
+  ...inherited: Array<string | null | undefined>
+): Promise<string> {
+  const explicit = await optionalLocation(db, provided);
+  if (explicit) return explicit;
+  const fromRecord = inherited.find((id) => id);
+  if (fromRecord) return fromRecord;
   const fallback = await findDefault(db);
   if (!fallback) throw new HttpError(400, "Location is required");
   return fallback.publicId;

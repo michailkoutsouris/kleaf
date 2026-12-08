@@ -24,7 +24,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { catalogImportCells } from "../validation/catalog";
-import { importLocationMatcher, requireLocation, resolveRequiredLocation } from "./locations";
+import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
 import { requireTaxGroup } from "./settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -393,9 +393,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
     const itemType = itemTypeOf(args.itemType ?? manualTemplate?.itemType ?? existing?.itemType ?? template.itemType);
     const now = Date.now();
     const providedLocationId =
-      args.locationId != null && String(args.locationId).trim() !== ""
-        ? await requireLocation(tx, args.locationId)
-        : undefined;
+      await optionalLocation(tx, args.locationId);
     const payload = {
       ...catalogFields(args, template, itemType),
       ...(args.taxGroupId !== undefined ? { taxGroupId: await requireTaxGroup(tx, args.taxGroupId) } : {}),
@@ -437,7 +435,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
       const inserted = await tx.insert(productsServices).values({
         publicId,
         createdAt: now,
-        locationId: providedLocationId ?? (await resolveRequiredLocation(tx, undefined)),
+        locationId: providedLocationId ?? (await resolveLocation(tx, undefined)),
         ...buildCreateSyncFields({ now }),
         ...payload,
       }).returning();

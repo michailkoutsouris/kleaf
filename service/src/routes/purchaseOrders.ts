@@ -36,7 +36,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { inventoryHandlers } from "./inventory";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { optionalLocation, resolveLocation } from "./locations";
 import { readApprovalThreshold, readBusinessCurrency as businessCurrency, readPricesIncludeTax, readTaxSettings, taxLine } from "./settings";
 import { supplierHandlers } from "./suppliers";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
@@ -401,7 +401,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           publicId,
           supplierId: supplier.publicId,
           status,
-          locationId: await resolveRequiredLocation(tx, args.locationId),
+          locationId: await resolveLocation(tx, args.locationId),
           orderDate: toOptionalString(args.orderDate) ?? session.today,
           expectedDeliveryDate: toOptionalString(args.expectedDate),
           notes: toOptionalString(args.notes),
@@ -479,9 +479,8 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       if (args.shippingAddress !== undefined) {
         set.shippingAddress = toOptionalString(args.shippingAddress);
       }
-      if (args.locationId !== undefined && String(args.locationId).trim() !== "") {
-        set.locationId = await requireLocation(tx, args.locationId);
-      }
+      const locationId = await optionalLocation(tx, args.locationId);
+      if (locationId) set.locationId = locationId;
       if (args.notes !== undefined) set.notes = toOptionalString(args.notes);
       if (args.internalNotes !== undefined) {
         set.internalNotes = toOptionalString(args.internalNotes);
@@ -1077,25 +1076,6 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
         supplierId: string;
         lineCount: number;
       }> = [];
-      const explicitLocation =
-        args.locationId != null && String(args.locationId).trim() !== ""
-          ? await requireLocation(tx, args.locationId)
-          : null;
-      let fallbackLocation: string | null = explicitLocation;
-      const resolveGroupLocation = async (group: typeof lowStock) => {
-        if (explicitLocation) return explicitLocation;
-        const fromItem = group.find((item) => item.locationId)?.locationId;
-        if (fromItem) return fromItem;
-        if (!fallbackLocation) {
-          try {
-            fallbackLocation = await resolveRequiredLocation(tx, undefined);
-          } catch {
-            fallbackLocation = candidates.find((item) => item.locationId)?.locationId ?? null;
-          }
-        }
-        if (!fallbackLocation) throw new HttpError(400, "Location is required");
-        return fallbackLocation;
-      };
 
       for (const [supplierPublicId, group] of bySupplier) {
         const supplier = await findLive(tx, inventorySuppliers, supplierPublicId);
@@ -1110,7 +1090,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           publicId,
           supplierId: supplier.publicId,
           status: "draft",
-          locationId: await resolveGroupLocation(group),
+          locationId: await resolveLocation(tx, args.locationId, group.find((item) => item.locationId)?.locationId),
           orderDate: session.today,
           notes: "Auto-replenishment draft",
           paymentStatus: "unpaid",

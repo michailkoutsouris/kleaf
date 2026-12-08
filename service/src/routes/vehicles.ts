@@ -17,7 +17,7 @@ import { HttpError } from "../session";
 import { catalogHandlers } from "./catalog";
 import { customerHandlers } from "./customers";
 import { inventoryHandlers } from "./inventory";
-import { requireLocation, resolveRequiredLocation } from "./locations";
+import { optionalLocation, resolveLocation } from "./locations";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
 import { serviceAppointmentHandlers } from "./serviceAppointments";
@@ -97,9 +97,7 @@ const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
     if (existing?.deletedAt != null) throw new HttpError(409, "Vehicle was deleted");
     // A vehicle saved with no ownership is a customer's (buildPayload), so it keeps its customer.
     const customerPublicId = (args.ownership ?? "customer") === "customer" ? await resolveCustomer(tx, args.customerId) : null;
-    const providedLocationId = args.locationId != null && String(args.locationId).trim() !== ""
-      ? await requireLocation(tx, args.locationId)
-      : undefined;
+    const providedLocationId = await optionalLocation(tx, args.locationId);
     const payload = buildPayload(args, customerPublicId, session.today);
     const now = Date.now();
     let saved: Vehicle;
@@ -120,7 +118,7 @@ const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
       const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "vehicles");
       saved = (await tx.insert(vehicles).values({
 publicId, createdAt: now,
-        locationId: providedLocationId ?? await resolveRequiredLocation(tx, undefined),
+        locationId: providedLocationId ?? await resolveLocation(tx, undefined),
         ...buildCreateSyncFields({ now }), ...payload,
       }).returning())[0]!;
     }
