@@ -169,6 +169,19 @@ for (const f of files) {
     }
   }
 
+  // 4d. Lists with a home in ui/list.tsx.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/<ul\b[^>]*className="[^"]*(?:divide-y|kleaf-inset-list)/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-built list — use <InsetList> / <ListRow>`);
+    }
+    for (const m of text.matchAll(/<label\b[^>]*>\s*<Checkbox\b/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-built checkbox row — use <CheckboxRow>`);
+    }
+    for (const m of text.matchAll(/<button\b[^>]*aria-expanded=[\s\S]{0,200}?<DisclosureChevron/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-wired disclosure — use <DisclosureButton>`);
+    }
+  }
+
   // 4c. A hand-drawn error or warning box or line: notices are <Alert tone>,
   //     a field's refusal <FieldError>.
   if (!isUi(f)) {

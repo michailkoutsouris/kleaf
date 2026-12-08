@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
-import { Checkbox } from "@/components/ui/checkbox";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle } from "@/components/ui/field";
@@ -22,6 +21,7 @@ import { t } from "@/lib/i18n";
 import { api as rpcApi } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "@/lib/storage";
+import { InsetList, CheckboxRow, ListRow, toggleId } from "@/components/ui/list";
 
 type ScheduleSettingsResponse = {
   schedule?: { staffClosures?: StaffClosureRule[] };
@@ -157,14 +157,14 @@ export function StaffClosuresSettings({ personnel }: Props) {
             {t("No staff closures configured.")}
           </p>
         ) : (
-          <ul className="divide-y divide-border">
+          <InsetList bare>
             {rules.map((rule) => (
-              <li key={rule.id} className="flex items-center gap-3 py-2 pr-2 pl-5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-control font-medium">
-                    {rule.staffIds.map((id) => nameById.get(id) || id).join(", ")}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
+              <ListRow
+                key={rule.id}
+                className="py-2 pr-2 pl-5"
+                title={rule.staffIds.map((id) => nameById.get(id) || id).join(", ")}
+                description={
+                  <>
                     {formatDate(new Date(`${rule.dateFrom}T12:00:00`), { dateStyle: "medium" })} –{" "}
                     {formatDate(new Date(`${rule.dateTo}T12:00:00`), { dateStyle: "medium" })} · {t(
                       rule.recurrence === "weekly"
@@ -174,22 +174,24 @@ export function StaffClosuresSettings({ personnel }: Props) {
                           : "No recurrence",
                     )} · {rule.allDay ? t("All day") : `${rule.start}–${rule.end}`}
                     {rule.label ? ` · ${rule.label}` : ""}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() =>
-                    setRules((current) => current.filter((item) => item.id !== rule.id))
-                  }
-                  aria-label={t("Remove closure")}
-                >
-                  <TrashIcon />
-                </Button>
-              </li>
+                  </>
+                }
+                trailing={
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={() =>
+                      setRules((current) => current.filter((item) => item.id !== rule.id))
+                    }
+                    aria-label={t("Remove closure")}
+                  >
+                    <TrashIcon />
+                  </Button>
+                }
+              />
             ))}
-          </ul>
+          </InsetList>
         )}
 
         <div className="border-t border-border px-5">
@@ -200,20 +202,16 @@ export function StaffClosuresSettings({ personnel }: Props) {
               </FieldLabel>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {activePersonnel.map((person) => (
-                  <label key={person.id} className="flex min-h-7 cursor-pointer items-center gap-2 text-control">
-                    <Checkbox
-                      checked={staffIds.includes(person.id)}
-                      onCheckedChange={(checked) => {
-                        setErrors((current) => ({ ...current, staff: undefined }));
-                        setStaffIds((current) =>
-                          checked === true
-                            ? [...new Set([...current, person.id])]
-                            : current.filter((id) => id !== person.id),
-                        );
-                      }}
-                    />
-                    <span className="truncate">{person.preferredName || person.fullName}</span>
-                  </label>
+                  <CheckboxRow
+                    key={person.id}
+                    checked={staffIds.includes(person.id)}
+                    onCheckedChange={(checked) => {
+                      setErrors((current) => ({ ...current, staff: undefined }));
+                      setStaffIds((current) => toggleId(current, person.id, checked));
+                    }}
+                  >
+                    {person.preferredName || person.fullName}
+                  </CheckboxRow>
                 ))}
               </div>
               {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}

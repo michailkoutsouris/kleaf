@@ -18,6 +18,44 @@ function DisclosureChevron({ open, className }: { open: boolean; className?: str
 }
 
 /**
+ * The button that opens and folds a region: the chevron, then its title.
+ * `controls` is the region's id. `wholeRow` stretches its target over the
+ * nearest `relative` ancestor, so the whole row opens it.
+ */
+function DisclosureButton({
+  open,
+  onToggle,
+  controls,
+  wholeRow = false,
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"button">, "onClick" | "aria-expanded" | "aria-controls"> & {
+  open: boolean;
+  onToggle: () => void;
+  controls?: string;
+  wholeRow?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cn(
+        "inline-flex min-w-0 items-center gap-2 rounded-sm text-left",
+        wholeRow && "after:absolute after:inset-0 after:content-['']",
+        className,
+      )}
+      {...props}
+    >
+      <DisclosureChevron open={open} />
+      {children}
+    </button>
+  );
+}
+
+/**
  * Content that slides open and shut in place, such as a card's details or a
  * toolbar's search field. Shut, it is inert as well as hidden from assistive
  * tech, so nothing focusable ever sits in a hidden region.
@@ -48,4 +86,4 @@ function CollapsibleRegion({
   );
 }
 
-export { CollapsibleRegion, DisclosureChevron };
+export { CollapsibleRegion, DisclosureButton, DisclosureChevron };

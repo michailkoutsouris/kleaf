@@ -1821,11 +1821,8 @@ export const el: Record<string, string> = {
   "Update price list": "Ενημέρωση τιμοκαταλόγου",
   "Create price list": "Δημιουργία τιμοκαταλόγου",
   "Price list saved": "Ο τιμοκατάλογος αποθηκεύτηκε",
-  "Price list deleted": "Ο τιμοκατάλογος διαγράφηκε",
   "Couldn't save the price list":
     "Δεν ήταν δυνατή η αποθήκευση του τιμοκαταλόγου",
-  "Couldn't delete the price list":
-    "Δεν ήταν δυνατή η διαγραφή του τιμοκαταλόγου",
   "Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.":
     "Τιμές ανά πελάτη: κλιμακωτές τιμές ανά είδος συν % προσαρμογή για όλα τα υπόλοιπα.",
   "No price lists yet. Create one and assign it to customers.":

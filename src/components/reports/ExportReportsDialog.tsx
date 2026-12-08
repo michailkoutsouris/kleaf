@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { FieldSection, useFormFill } from "@/components/ui/field";
 import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -22,6 +21,7 @@ import {
   resolveReportLabels,
 } from "@/lib/reports-storage";
 import { type ReportPdfSection, downloadReportPdf } from "@/components/reports/ReportPdf";
+import { InsetList, CheckboxRow } from "@/components/ui/list";
 
 type ExportFormat = "pdf" | "csv";
 const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; icon: typeof FileTextIcon }> = [
@@ -165,14 +165,13 @@ export function ExportReportsDialog({
           </FieldSection>
 
           <FieldSection title={t("Select reports to export")} stacked>
-            <div className="kleaf-inset-list">
+            <InsetList>
               {saved.map((r) => (
-                <label key={r.publicId} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-fill-hover">
-                  <Checkbox checked={selected.has(r.publicId)} onCheckedChange={() => toggle(r.publicId)} />
-                  <span className="truncate">{r.name}</span>
-                </label>
+                <CheckboxRow key={r.publicId} row checked={selected.has(r.publicId)} onCheckedChange={() => toggle(r.publicId)}>
+                  {r.name}
+                </CheckboxRow>
               ))}
-            </div>
+            </InsetList>
           </FieldSection>
         </div>
       )}

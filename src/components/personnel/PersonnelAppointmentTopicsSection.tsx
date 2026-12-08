@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 
 import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { FloppyDiskIcon, TagIcon } from "@/components/ui/phosphor-icons";
@@ -19,6 +18,7 @@ import {
   type StoreCatalogItem,
 } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { CheckboxRow, toggleId } from "@/components/ui/list";
 
 type Props = {
   personnel: Personnel[];
@@ -190,24 +190,15 @@ export function PersonnelAppointmentTopicsSection({
                               key={topic.id}
                               className="grid gap-3 border-t border-border py-1.5 grid-cols-[minmax(0,1fr)_9rem_9rem] items-center"
                             >
-                              <label className="flex min-w-0 cursor-pointer items-center gap-3">
-                                <Checkbox
-                                  checked={selected}
-                                  onCheckedChange={(checked) =>
-                                    setSelectedIds((current) =>
-                                      checked === true
-                                        ? [...new Set([...current, topic.id])]
-                                        : current.filter((id) => id !== topic.id),
-                                    )
-                                  }
-                                />
-                                <span className="min-w-0 truncate text-control">
-                                  <span className="font-medium">{topic.customName}</span>
-                                  <span className="text-muted-foreground">
-                                    {" "}· {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
-                                  </span>
+                              <CheckboxRow
+                                checked={selected}
+                                onCheckedChange={(checked) => setSelectedIds((current) => toggleId(current, topic.id, checked))}
+                              >
+                                <span className="font-medium">{topic.customName}</span>
+                                <span className="text-muted-foreground">
+                                  {" "}· {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
                                 </span>
-                              </label>
+                              </CheckboxRow>
                               <MoneyInput
                                 min={0}
                                 step={0.01}

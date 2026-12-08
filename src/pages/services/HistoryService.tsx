@@ -28,6 +28,7 @@ import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { toastLinks } from "@/lib/toast-actions";
+import { InsetList } from "@/components/ui/list";
 
 type ActivityAction = "create" | "update" | "delete" | "reverse";
 
@@ -538,9 +539,9 @@ const HistoryService = () => {
               <h2 id={`history-day-${day}`} className="kleaf-eyebrow px-[var(--radius-lg)]">
                 {dayLabel(day)}
               </h2>
-              <ul className="divide-y divide-border overflow-hidden rounded-lg border-hairline border-border bg-card shadow-xs">
-                {dayEntries.map(renderEntry)}
-              </ul>
+              <Card className="overflow-hidden">
+                <InsetList bare>{dayEntries.map(renderEntry)}</InsetList>
+              </Card>
             </section>
           ))
         )}

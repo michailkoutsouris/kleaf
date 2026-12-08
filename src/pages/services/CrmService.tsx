@@ -78,6 +78,7 @@ import type { Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { formatMoney } from "@/shared/currency";
+import { InsetList } from "@/components/ui/list";
 
 // A stage takes a colour only for how a lead ended; an open stage is neutral.
 const LEAD_STAGE = defineVocabulary<LeadStage>({
@@ -287,7 +288,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
 
   return (
     <DialogScrollBody className="max-h-[40vh]">
-      <ul className="divide-y divide-border">
+      <InsetList bare>
         {activities.map((activity) => (
           <li key={activity.id} className="py-2.5 text-sm first:pt-0">
             <div className="flex items-center justify-between gap-2">
@@ -301,7 +302,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
             {activity.body ? <p className="mt-1">{activity.body}</p> : null}
           </li>
         ))}
-      </ul>
+      </InsetList>
     </DialogScrollBody>
   );
 }

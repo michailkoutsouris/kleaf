@@ -12,7 +12,7 @@ import { clientForAgent, clientIcon, clientName, clientSnippet, clientSteps, MCP
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
+import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -153,35 +153,6 @@ const areaTitle = (area: AgentArea): string =>
     business: t("Business"),
   })[area];
 
-/** A row's title that opens and folds what follows it; its ::after makes the whole row (`relative`) the target. */
-function DisclosureTitle({
-  open,
-  onToggle,
-  controls,
-  label,
-  children,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  controls: string;
-  label?: string;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-expanded={open}
-      aria-controls={controls}
-      onClick={onToggle}
-      className="inline-flex items-center gap-2 text-left after:absolute after:inset-0 after:content-['']"
-    >
-      <DisclosureChevron open={open} />
-      {children}
-    </button>
-  );
-}
-
 /** One agent's grant: every switch saves at once, and the agent's next call follows it. */
 function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () => void }) {
   const { toast } = useToast();
@@ -213,7 +184,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
       <SettingsRow
         className={cn("relative bg-secondary/50", !open && "border-b-0")}
         title={
-          <DisclosureTitle open={open} onToggle={() => setOpen((shown) => !shown)} controls={bodyId}>
+          <DisclosureButton wholeRow open={open} onToggle={() => setOpen((shown) => !shown)} controls={bodyId}>
             <AgentIcon icon={agentIcon(grant.icon, grant.agentName)} />
             <span>{grant.agentName}</span>
             {grant.enabled ? null : (
@@ -221,7 +192,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
                 {t("Paused")}
               </Badge>
             )}
-          </DisclosureTitle>
+          </DisclosureButton>
         }
         description={[
           t("Created {{date}}").replace("{{date}}", formatDate(grant.createdAt)),
@@ -260,14 +231,15 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
           <SettingsRow
             className="relative"
             title={
-              <DisclosureTitle
+              <DisclosureButton
+                wholeRow
                 open={advanced}
                 onToggle={() => setAdvanced((shown) => !shown)}
                 controls={areasId}
-                label={named(t("Advanced settings for {{name}}"))}
+                aria-label={named(t("Advanced settings for {{name}}"))}
               >
                 {t("Advanced")}
-              </DisclosureTitle>
+              </DisclosureButton>
             }
             description={t("The parts of the business this agent reaches: {{count}} of {{total}} are on.")
               .replace("{{count}}", String(grant.areas.length))

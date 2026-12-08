@@ -24,6 +24,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { deleteShift, saveShift, type ShiftRecord } from "@/lib/shifts-storage";
 import type { Personnel } from "@/lib/storage";
+import { InsetList } from "@/components/ui/list";
 
 
 /** Monday-start week containing `anchor`. */
@@ -187,7 +188,7 @@ export function ShiftsSection({
           />
         ) : (
           <>
-            <ul className="divide-y divide-border">
+            <InsetList bare>
               {shifts.map((shift) => (
                 <li key={shift.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 pl-4 pr-2 text-control">
                   <span className="w-28 text-muted-foreground">{day(shift.date)}</span>
@@ -230,7 +231,7 @@ export function ShiftsSection({
                   </DataTableRowActions>
                 </li>
               ))}
-            </ul>
+            </InsetList>
             <p className="flex justify-between border-t border-border bg-fill-sunken px-4 py-2 text-control font-medium">
               <span>{t("Week total")}</span>
               <span className="font-mono tabular-nums">{totalHours}{t("h")}</span>

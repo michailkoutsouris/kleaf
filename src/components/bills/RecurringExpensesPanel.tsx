@@ -6,7 +6,7 @@ import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
+import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
@@ -266,14 +266,12 @@ export default function RecurringExpensesPanel({
           due, and opens on the list when something is. */}
       <Card>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
-          <button
-            type="button"
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left"
-            aria-expanded={sectionOpen}
-            aria-controls={regionId}
-            onClick={() => setSectionOpen((current) => !current)}
+          <DisclosureButton
+            className="flex-1"
+            open={sectionOpen}
+            controls={regionId}
+            onToggle={() => setSectionOpen((current) => !current)}
           >
-            <DisclosureChevron open={sectionOpen} />
             <span className="text-control font-semibold">{t("Recurring expenses")}</span>
             {dueCount > 0 ? (
               <Badge tone="warning" icon={null}>
@@ -286,7 +284,7 @@ export default function RecurringExpensesPanel({
                   : t("{{count}} set up, none due").replace("{{count}}", String(expenses.length))}
               </span>
             ) : null}
-          </button>
+          </DisclosureButton>
           <Button variant="outline" size="sm" onClick={openCreate}>
             <PlusIcon />
             {t("Add recurring expense")}

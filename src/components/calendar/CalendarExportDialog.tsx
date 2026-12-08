@@ -3,7 +3,6 @@ import { useMemo, useState, useId } from "react";
 import { sourceTitle } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DialogClose } from "@/components/ui/dialog";
 import { FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -18,6 +17,7 @@ import type {
 import { downloadCalendarExport } from "@/lib/calendar-export";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { InsetList, CheckboxRow } from "@/components/ui/list";
 
 /** Which calendars go into the calendar file (.ics), and whether each gets its own file. */
 export function CalendarExportDialog({
@@ -94,27 +94,25 @@ export function CalendarExportDialog({
               {allSelected ? t("Clear") : t("Select All")}
             </Button>
           </div>
-          <ul className="kleaf-inset-list overflow-hidden">
+          <InsetList>
             {calendars.map((calendar) => {
               const count = events.filter((event) => event.calendarId === calendar.id).length;
               return (
-                <li key={calendar.id}>
-                  <label className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-3 px-3 py-1.5 text-control hover:bg-fill-hover">
-                    <Checkbox
-                      checked={exportIdSet.has(calendar.id)}
-                      onCheckedChange={() => toggleExportId(calendar.id)}
-                      aria-label={sourceTitle(calendar)}
-                    />
-                    <ColorDot color={calendar.color} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{sourceTitle(calendar)}</span>
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {formatNumber(count)}
-                    </span>
-                  </label>
-                </li>
+                <CheckboxRow
+                  key={calendar.id}
+                  row
+                  checked={exportIdSet.has(calendar.id)}
+                  onCheckedChange={() => toggleExportId(calendar.id)}
+                  leading={<ColorDot color={calendar.color} />}
+                  trailing={
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatNumber(count)}</span>
+                  }
+                >
+                  {sourceTitle(calendar)}
+                </CheckboxRow>
               );
             })}
-          </ul>
+          </InsetList>
         </FieldSection>
         <FieldSection title={t("Files")}>
           <FieldToggle

@@ -1,7 +1,6 @@
 import { Fragment, useState, type FormEvent, type ReactNode, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -17,6 +16,7 @@ import { t } from "@/lib/i18n";
 import { createClientPublicId } from "@/lib/storage";
 import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "@/lib/taxes-storage";
 import { pickWording, TAX_KIND_LABELS, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
+import { InsetList, CheckboxRow } from "@/components/ui/list";
 
 export const formatTaxRate = (rate: number) => formatNumber(rate / 100, { style: "percent", maximumFractionDigits: 4 });
 
@@ -407,17 +407,13 @@ function TaxGroupDialog({
         </Field>
         <Field>
           <FieldLabel>{t("Tax codes")}</FieldLabel>
-          <div className="grid gap-2 grid-cols-2">
+          <InsetList>
             {codes.map((code) => (
-              <label key={code.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
-                <Checkbox
-                  checked={form.codes.includes(code.id)}
-                  onCheckedChange={(checked) => toggle(code.id, checked === true)}
-                />
-                <span className="truncate">{wording(code.label) || code.id}</span>
-              </label>
+              <CheckboxRow key={code.id} row checked={form.codes.includes(code.id)} onCheckedChange={(checked) => toggle(code.id, checked)}>
+                {wording(code.label) || code.id}
+              </CheckboxRow>
             ))}
-          </div>
+          </InsetList>
         </Field>
         {/* The default is changed by making another group the default, never unset. */}
         <SwitchField

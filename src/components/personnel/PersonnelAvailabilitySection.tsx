@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 
 import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { ColorInput } from "@/components/ui/color-input";
@@ -23,6 +22,7 @@ import {
   updatePersonnel,
   type Personnel,
 } from "@/lib/storage";
+import { CheckboxRow, InsetList, ListRow } from "@/components/ui/list";
 
 const WEEKDAYS = [
   ["1", "Monday", "Mon"],
@@ -183,15 +183,9 @@ export function PersonnelAvailabilitySection({
                         const day = hours[key];
                         return (
                           <div key={key} className="kleaf-staff-schedule-day">
-                            <label className="flex cursor-pointer items-center gap-2">
-                              <Checkbox
-                                checked={day.enabled}
-                                onCheckedChange={(checked) =>
-                                  updateDay(key, { enabled: checked === true })
-                                }
-                              />
-                              <span className="text-control font-medium">{t(label)}</span>
-                            </label>
+                            <CheckboxRow checked={day.enabled} onCheckedChange={(enabled) => updateDay(key, { enabled })}>
+                              <span className="font-medium">{t(label)}</span>
+                            </CheckboxRow>
                             <TimePickerField
                               value={day.start}
                               disabled={!day.enabled}
@@ -240,15 +234,9 @@ export function PersonnelAvailabilitySection({
                           onChange={setOverrideDate}
                           placeholder={t("Pick a date")}
                         />
-                        <label className="flex cursor-pointer items-center gap-2">
-                          <Checkbox
-                            checked={overrideEnabled}
-                            onCheckedChange={(checked) =>
-                              setOverrideEnabled(checked === true)
-                            }
-                          />
-                          <span className="text-control">{t("Working")}</span>
-                        </label>
+                        <CheckboxRow checked={overrideEnabled} onCheckedChange={setOverrideEnabled}>
+                          {t("Working")}
+                        </CheckboxRow>
                         <TimePickerField
                           value={overrideStart}
                           disabled={!overrideEnabled}
@@ -272,39 +260,35 @@ export function PersonnelAvailabilitySection({
                         </Button>
                       </div>
                       {Object.keys(hours).some((key) => key.startsWith("date:")) ? (
-                      <ul className="kleaf-inset-list">
+                      <InsetList>
                         {Object.entries(hours)
                           .filter(([key]) => key.startsWith("date:"))
                           .map(([key, day]) => (
-                            <li
+                            <ListRow
                               key={key}
-                              className="flex items-center justify-between gap-3 py-1 pl-3 pr-1 text-control"
-                            >
-                              <span className="tabular-nums">
-                                {formatDate(new Date(`${key.slice(5)}T12:00:00`), { dateStyle: "medium" })} · {day.enabled
-                                  ? `${day.start}–${day.end}`
-                                  : t("Day off")}
-                              </span>
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                onClick={() =>
-                                  setHours((current) =>
-                                    Object.fromEntries(
-                                      Object.entries(current).filter(
-                                        ([entryKey]) => entryKey !== key,
+                              title={`${formatDate(new Date(`${key.slice(5)}T12:00:00`), { dateStyle: "medium" })} · ${
+                                day.enabled ? `${day.start}–${day.end}` : t("Day off")
+                              }`}
+                              trailing={
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    setHours((current) =>
+                                      Object.fromEntries(
+                                        Object.entries(current).filter(([entryKey]) => entryKey !== key),
                                       ),
-                                    ),
-                                  )
-                                }
-                                aria-label={t("Remove special schedule")}
-                              >
-                                <TrashIcon />
-                              </Button>
-                            </li>
+                                    )
+                                  }
+                                  aria-label={t("Remove special schedule")}
+                                >
+                                  <TrashIcon />
+                                </Button>
+                              }
+                            />
                           ))}
-                      </ul>
+                      </InsetList>
                       ) : null}
                     </div>
 

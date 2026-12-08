@@ -20,6 +20,7 @@ import {
 } from "@/lib/calendar-events";
 import { deleteCalendar, saveCalendar } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
+import { InsetList, ListRow } from "@/components/ui/list";
 
 const BUILT_IN = new Set<string>(CALENDAR_SOURCE_IDS);
 
@@ -74,20 +75,25 @@ export function LocalCalendarsDialog({
             description={t("Add, edit or delete your own calendars.")}
           />
         ) : (
-          <ul className="kleaf-inset-list overflow-hidden">
+          <InsetList>
             {local.map((calendar) => (
-              <li key={calendar.id} className="flex items-center gap-3 py-1 pl-3 pr-1 text-control">
-                <ColorDot color={calendar.color} />
-                <span className="min-w-0 flex-1 truncate font-medium">{calendar.title}</span>
-                <Button type="button" variant="ghost" size="icon" aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
-                  <PencilSimpleLineIcon />
-                </Button>
-                <Button type="button" variant="ghost" size="icon" aria-label={t("Delete calendar")} onClick={() => setDeleting(calendar)}>
-                  <TrashIcon />
-                </Button>
-              </li>
+              <ListRow
+                key={calendar.id}
+                leading={<ColorDot color={calendar.color} />}
+                title={calendar.title}
+                trailing={
+                  <>
+                    <Button type="button" variant="ghost" size="icon" aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
+                      <PencilSimpleLineIcon />
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label={t("Delete calendar")} onClick={() => setDeleting(calendar)}>
+                      <TrashIcon />
+                    </Button>
+                  </>
+                }
+              />
             ))}
-          </ul>
+          </InsetList>
         )}
         <FormDialogFooter>
           <DialogClose asChild>

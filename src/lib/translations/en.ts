@@ -2190,9 +2190,7 @@ export const en: Record<string, string> = {
   "Update price list": "Update price list",
   "Create price list": "Create price list",
   "Price list saved": "Price list saved",
-  "Price list deleted": "Price list deleted",
   "Couldn't save the price list": "Couldn't save the price list",
-  "Couldn't delete the price list": "Couldn't delete the price list",
   "Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.":
     "Customer-specific prices: per-item quantity tiers plus a % adjustment for everything else.",
   "No price lists yet. Create one and assign it to customers.":
