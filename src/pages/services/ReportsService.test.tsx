@@ -310,7 +310,8 @@ describe("/operations/sales", () => {
       expect(deleteCustomerSaleMock).toHaveBeenCalledWith("SAL-AAAABBBD");
       expect(toastSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: "Sale deleted",
+          title: "Deleted",
+          description: "SAL-AAAABBBD",
         }),
       );
     });

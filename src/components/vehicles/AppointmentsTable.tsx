@@ -27,14 +27,14 @@ import {
   APPOINTMENT_TYPE,
   formatVehicleDateTime,
 } from "./vehicle-ui";
-import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns } from "./vehicle-columns";
+import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 
 interface AppointmentsTableProps {
   appointments: ServiceAppointmentRecord[];
   vehicles: VehicleRecord[];
   onEdit: (appointment: ServiceAppointmentRecord) => void;
-  /** One vehicle's appointments on its own page: no vehicle columns, toolbar or pager. */
+  /** One vehicle's appointments on its own page: no vehicle columns or toolbar. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
   emptyLabel?: string;
@@ -222,13 +222,14 @@ const AppointmentsTable = ({
     [actingId, onEdit, options, remove.ask, vehiclesByPublicId],
   );
 
+  const preset = vehicleListPreset(related);
   const table = useDataTable({
     data: appointments,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "scheduledStart", desc: false }],
-      columnVisibility: related ? HIDE_VEHICLE_COLUMNS : {},
+      columnVisibility: preset.columnVisibility,
     },
   });
 
@@ -241,7 +242,7 @@ const AppointmentsTable = ({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
-        {related ? null : <DataTableToolbar table={table} />}
+        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Appointment")} />
     </>

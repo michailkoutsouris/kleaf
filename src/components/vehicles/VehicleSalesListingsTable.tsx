@@ -31,7 +31,7 @@ import {
   formatVehicleCurrency,
   formatVehicleDate,
 } from "./vehicle-ui";
-import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns } from "./vehicle-columns";
+import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
@@ -40,7 +40,7 @@ interface VehicleSalesListingsTableProps {
   vehicles: VehicleRecord[];
   onEdit: (listing: VehicleSalesListingRecord) => void;
   onMarkSold: (listing: VehicleSalesListingRecord) => void;
-  /** One vehicle's listings on its own page: no vehicle columns, toolbar or pager. */
+  /** One vehicle's listings on its own page: no vehicle columns or toolbar. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
   emptyLabel?: string;
@@ -185,13 +185,14 @@ const VehicleSalesListingsTable = ({
     [vehiclesByPublicId, actingId, options, onEdit, onMarkSold, currencyCode, remove.ask],
   );
 
+  const preset = vehicleListPreset(related, { acquisitionCost: false });
   const table = useDataTable({
     data: listings,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "listedAt", desc: true }],
-      columnVisibility: related ? { acquisitionCost: false, ...HIDE_VEHICLE_COLUMNS } : { acquisitionCost: false },
+      columnVisibility: preset.columnVisibility,
     },
   });
 
@@ -206,7 +207,7 @@ const VehicleSalesListingsTable = ({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
-        {related ? null : <DataTableToolbar table={table} />}
+        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Listing")} />
     </>

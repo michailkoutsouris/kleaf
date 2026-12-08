@@ -141,17 +141,6 @@ const ProductsServices = () => {
     [activeSectorFilter, activeTypeFilter, debouncedQuery],
   );
   const catalogListArgs = useMemo(() => ({}), []);
-  const catalogNameSort = useMemo(
-    () => (left: StoreCatalogItem, right: StoreCatalogItem) => {
-      const leftActive = left.isActive !== false ? 1 : 0;
-      const rightActive = right.isActive !== false ? 1 : 0;
-      if (leftActive !== rightActive) {
-        return rightActive - leftActive;
-      }
-      return left.customName.localeCompare(right.customName);
-    },
-    [],
-  );
 
   // The rows found last stay up while the next search or filter is read.
   const { data: productsData } = useRpcQuery(
@@ -170,10 +159,7 @@ const ProductsServices = () => {
     api.catalog.listCatalogItems,
     catalogListArgs,
   );
-  const catalog = useMemo(
-    () => [...(catalogRows ?? [])].sort(catalogNameSort),
-    [catalogRows, catalogNameSort],
-  );
+  const catalog = useMemo(() => catalogRows ?? [], [catalogRows]);
   const hasResolvedCatalog = catalogRows !== undefined;
   const remove = useRowDelete<StoreCatalogItem>(
     catalog,
@@ -398,6 +384,7 @@ const ProductsServices = () => {
         id: "name",
         accessorKey: "customName",
         cell: ({ row }) => <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>,
+        sortingFn: (a, b) => a.original.customName.localeCompare(b.original.customName),
         meta: {
           label: t("Name"),
           truncate: true,

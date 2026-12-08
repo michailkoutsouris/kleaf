@@ -92,6 +92,11 @@ const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale_delivery: "Delivery note",
 };
 
+/** Oldest first by issue date, then by when it was made (the table sorts it newest first). */
+const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
+  (left.issueDate ?? "").localeCompare(right.issueDate ?? "") ||
+  Number(left.createdAt ?? 0) - Number(right.createdAt ?? 0);
+
 const InvoicingService = () => {
   const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const { toast } = useToast();
@@ -152,15 +157,9 @@ const InvoicingService = () => {
     [invoicesData],
   );
 
+  // Newest first, for the Drafts tile's list.
   const invoices = useMemo(
-    () =>
-      [...((invoicesData ?? []) as InvoiceRecord[])].sort((left, right) => {
-        const dateCompare = (right.issueDate ?? "").localeCompare(
-          left.issueDate ?? "",
-        );
-        if (dateCompare !== 0) return dateCompare;
-        return Number(right.createdAt ?? 0) - Number(left.createdAt ?? 0);
-      }),
+    () => [...((invoicesData ?? []) as InvoiceRecord[])].sort((left, right) => byIssueDate(right, left)),
     [invoicesData],
   );
   const selectedPublicId = searchParams.get("invoice");
@@ -493,6 +492,7 @@ const InvoicingService = () => {
       {
         id: "issueDate",
         accessorKey: "issueDate",
+        sortingFn: (a, b) => byIssueDate(a.original, b.original),
         cell: ({ row }) => (
           <DataTableDateText>
             {formatInvoiceDate(row.original.issueDate, getDisplayInvoice(row.original).language)}
@@ -574,6 +574,7 @@ const InvoicingService = () => {
     columns: invoiceColumns,
     getRowId: (row) => row.publicId,
     initialState: {
+      sorting: [{ id: "issueDate", desc: true }],
       columnVisibility: { sourceType: false, language: false },
     },
   });

@@ -909,8 +909,8 @@ Checklist:
 3. Edit is the page's primary action in the page head. Other actions are
    outline buttons before it.
 4. `metrics`: four tiles at most, across the page.
-5. Sections follow: related lists as tables (`DataTable hidePagination` for
-   short ones) under a `PageSection` title, facts as `FactList` in a `Card`
+5. Sections follow: related lists as plain `DataTable`s (their page
+   controls appear only when the list is longer than a page) under a `PageSection` title, facts as `FactList` in a `Card`
    with a `CardTitle`, two cards across below a 1280px window and three from
    there, so a value (an email) is never cut in a 1024px window. No icon, watermark or tint per fact row.
 6. Loading is `DetailSkeleton` (the default once `breadcrumbs` is passed); a

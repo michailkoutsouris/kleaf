@@ -31,13 +31,14 @@ declare module "@tanstack/react-table" {
     variant?: DataTableFilterVariant;
     options?: DataTableOption[];
     /** Formats a `range` filter's numeric endpoints (e.g. as currency).
-     *  Bounds come from getFacetedMinMaxValues(), so tables using `range`
-     *  must include that row model. */
+     *  Bounds come from the column's faceted min/max (useDataTable includes it). */
     rangeFormatter?: (value: number) => string;
     /** Figures: the head and the cells sit at the right edge. */
     align?: "right";
     /** Long text: cut at the kit's one width with an ellipsis, the whole text in its tooltip. */
     truncate?: boolean;
+    /** A truncated cell's tooltip when the shown text is not the column's value (e.g. an id rendered as a name). */
+    tooltip?: (row: TData) => string;
     /** On the search column: what the toolbar's search reads for a row
      *  (useDataTable builds the filter from it). */
     search?: (row: TData) => unknown[];

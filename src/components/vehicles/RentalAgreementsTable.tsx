@@ -30,7 +30,7 @@ import {
   formatVehicleCurrency,
   formatVehicleDateTime,
 } from "./vehicle-ui";
-import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns } from "./vehicle-columns";
+import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/lib/storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -41,7 +41,7 @@ interface RentalAgreementsTableProps {
   customers: Customer[];
   onEdit: (rental: RentalAgreementRecord) => void;
   onClose: (rental: RentalAgreementRecord) => void;
-  /** One vehicle's rentals on its own page: no vehicle columns, toolbar or pager. */
+  /** One vehicle's rentals on its own page: no vehicle columns or toolbar. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
   emptyLabel?: string;
@@ -202,13 +202,14 @@ const RentalAgreementsTable = ({
     [vehiclesByPublicId, customersByPublicId, actingId, options, onEdit, onClose, currencyCode, remove.ask],
   );
 
+  const preset = vehicleListPreset(related, { paymentStatus: false });
   const table = useDataTable({
     data: rentals,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "pickupAt", desc: true }],
-      columnVisibility: related ? { paymentStatus: false, ...HIDE_VEHICLE_COLUMNS } : { paymentStatus: false },
+      columnVisibility: preset.columnVisibility,
     },
   });
 
@@ -223,7 +224,7 @@ const RentalAgreementsTable = ({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
-        {related ? null : <DataTableToolbar table={table} />}
+        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Rental")} />
     </>

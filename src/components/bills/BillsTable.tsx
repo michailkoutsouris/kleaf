@@ -151,6 +151,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         meta: {
           label: t("Supplier"),
           truncate: true,
+          tooltip: (bill) => getSupplierName(bill.supplierId),
           variant: "multiSelect",
           options: suppliers.map((supplier) => ({
             value: String(supplier.id),

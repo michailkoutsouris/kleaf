@@ -23,8 +23,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { downloadCsv } from "@/lib/csv-export";
 import { t } from "@/lib/i18n";
@@ -57,20 +56,11 @@ type ReportsPageMetrics = {
 };
 
 const SalesService = () => {
-  const { toast } = useToast();
   const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
   const [saleDialog, setSaleDialog] = useState<{
     open: boolean;
     sale?: CustomerSaleRecord;
   }>({ open: false });
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    sale: CustomerSaleRecord | null;
-    customerName: string | null;
-  }>({ open: false, sale: null, customerName: null });
-  // The sale whose rarer actions (delivery note, fiscal documents, delete) are open.
-  // The sale being deleted steps back in the table until the list is read again.
-  const [pendingRowIds, setPendingRowIds] = useState<ReadonlySet<string>>(new Set());
   const [deliveryDialog, setDeliveryDialog] = useState<{
     open: boolean;
     sale: CustomerSaleRecord | null;
@@ -81,7 +71,6 @@ const SalesService = () => {
   }>({ open: false, sale: null });
   // The sale whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     const appName = "kleaf";
@@ -115,6 +104,10 @@ const SalesService = () => {
   const customers = pageData?.customers ?? [];
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
   const hasResolvedReportsPage = pageData !== undefined;
+  const remove = useRowDelete(sales, (sale) => deleteCustomerSale(sale.id), {
+    rowId: (sale) => sale.id,
+    name: (sale) => sale.customerName?.trim() || sale.id,
+  });
 
   // ── VAT summary (client-side, current year's quarters) ─────────────
   const vatYear = new Date().getFullYear();
@@ -202,14 +195,6 @@ const SalesService = () => {
     setSaleDialog({ open: false });
   }, []);
 
-  const handleDeleteSale = useCallback((sale: CustomerSaleRecord) => {
-    setDeleteDialog({
-      open: true,
-      sale,
-      customerName: sale.customerName?.trim() || null,
-    });
-  }, []);
-
   const handleSendForInvoicing = useCallback(
     (sale: CustomerSaleRecord) => {
       setInvoiceDialog({ open: true, sale });
@@ -229,32 +214,6 @@ const SalesService = () => {
   const formatSaleDisplayId = useCallback((sale: CustomerSaleRecord) => {
     return sale.id;
   }, []);
-
-  const handleDeleteConfirm = useCallback(async () => {
-    if (!deleteDialog.sale) return;
-
-    setIsDeleting(true);
-    setPendingRowIds(new Set([deleteDialog.sale.id]));
-    try {
-      await deleteCustomerSale(deleteDialog.sale.id);
-      toast({
-        title: t("Sale deleted"),
-        description: t("The customer sale has been removed successfully."),
-        actions: [toastLinks.history()],
-      });
-      setDeleteDialog({ open: false, sale: null, customerName: null });
-    } catch (error) {
-      console.error("Error deleting sale:", error);
-      setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete"),
-        description: t("Failed to delete sale. Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  }, [deleteDialog.sale, toast]);
 
   useSetPageActions(
     <>
@@ -432,7 +391,7 @@ const SalesService = () => {
               <CustomerSalesReport
                 customers={customers}
                 sales={sales}
-                pendingRowIds={pendingRowIds}
+                pendingRowIds={remove.pendingRowIds}
                 onEditSale={handleEditSale}
                 onSendForInvoicing={handleSendForInvoicing}
                 moreActions={(sale) => (
@@ -440,7 +399,7 @@ const SalesService = () => {
                     sale={sale}
                     onDeliveryNote={handleIssueDeliveryNote}
                     onFiscalDocuments={handleFiscalDocuments}
-                    onDelete={handleDeleteSale}
+                    onDelete={remove.ask}
                   />
                 )}
               />
@@ -505,27 +464,22 @@ const SalesService = () => {
       />
 
       <DeleteConfirmDialog
-        open={deleteDialog.open}
-        onCancel={() =>
-          setDeleteDialog({ open: false, sale: null, customerName: null })
-        }
-        onConfirm={handleDeleteConfirm}
+        {...remove.dialogProps}
         title={t("Delete Sale")}
         itemName={
-          deleteDialog.sale ? (
+          remove.pending ? (
             <div className="space-y-1">
               <div>
                 <strong>{t("Sale ID")}:</strong>{" "}
-                {formatSaleDisplayId(deleteDialog.sale)}
+                {formatSaleDisplayId(remove.pending)}
               </div>
               <div>
                 <strong>{t("Customer")}:</strong>{" "}
-                {deleteDialog.customerName || t("Unknown customer")}
+                {remove.pending.customerName?.trim() || t("Unknown customer")}
               </div>
             </div>
           ) : undefined
         }
-        isLoading={isDeleting}
       />
 
       {invoiceDialog.open ? (

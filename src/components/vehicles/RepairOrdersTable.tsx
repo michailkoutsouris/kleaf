@@ -31,7 +31,7 @@ import {
   formatVehicleCurrency,
   formatVehicleDate,
 } from "./vehicle-ui";
-import { HIDE_VEHICLE_COLUMNS, useVehicleLookup, vehicleColumns, vehicleSearchFields } from "./vehicle-columns";
+import { useVehicleLookup, vehicleColumns, vehicleSearchFields, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
@@ -40,7 +40,7 @@ interface RepairOrdersTableProps {
   vehicles: VehicleRecord[];
   onEdit: (order: RepairOrderRecord) => void;
   onSendForInvoicing?: (order: RepairOrderRecord) => void;
-  /** One vehicle's orders on its own page: no vehicle columns, toolbar or pager. */
+  /** One vehicle's orders on its own page: no vehicle columns or toolbar. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
   emptyLabel?: string;
@@ -214,13 +214,14 @@ const RepairOrdersTable = ({
     [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, options, remove.ask],
   );
 
+  const preset = vehicleListPreset(related);
   const table = useDataTable({
     data: repairOrders,
     columns,
     getRowId: (row) => row.publicId,
     initialState: {
       sorting: [{ id: "openedAt", desc: true }],
-      columnVisibility: related ? HIDE_VEHICLE_COLUMNS : {},
+      columnVisibility: preset.columnVisibility,
     },
   });
 
@@ -235,7 +236,7 @@ const RepairOrdersTable = ({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
-        {related ? null : <DataTableToolbar table={table} />}
+        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Repair Order")} />
     </>

@@ -89,6 +89,7 @@ const InventoryItemsTable = ({
       {
         id: "name",
         accessorKey: "name",
+        sortingFn: (a, b) => a.original.name.localeCompare(b.original.name),
         // One line per row: whether it is sold is the Sales filter, and the
         // barcode is a column one click away in Columns.
         cell: ({ row }) => (

@@ -81,6 +81,7 @@ const SuppliersTable = ({
       {
         id: "supplier",
         accessorFn: (supplier) => supplier.name,
+        sortingFn: (a, b) => a.original.name.localeCompare(b.original.name),
         cell: ({ row }) => {
           const supplier = row.original;
           const TypeIcon = SUPPLIER_TYPE.icon(supplier.supplierType) ?? SUPPLIER_TYPE.icon("other")!;
@@ -201,6 +202,7 @@ const SuppliersTable = ({
     columns: tableColumns,
     getRowId: (row) => row.id,
     initialState: {
+      sorting: [{ id: "supplier", desc: false }],
       // The avatar's glyph already tells the kind of supplier; the column is one click away in Columns.
       columnVisibility: { type: false },
     },

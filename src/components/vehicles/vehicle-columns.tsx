@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, VisibilityState } from "@tanstack/react-table";
 
 import {
   DataTableCodeText,
@@ -27,8 +27,17 @@ export function vehicleSearchFields(vehicles: VehicleLookup, row: VehicleReferen
   return vehicle ? [formatVehicleHeadline(vehicle), vehicle.licensePlate, vehicle.vin] : [];
 }
 
-/** A vehicle's own page lists its records without the vehicle columns. */
-export const HIDE_VEHICLE_COLUMNS = { vehicle: false, licensePlate: false };
+/**
+ * How a vehicle record table opens: on a vehicle's own page (`related`) it
+ * drops the vehicle columns and the toolbar, since the page is that vehicle.
+ * `hidden` are the columns the table hides anyway.
+ */
+export function vehicleListPreset(related: boolean, hidden: VisibilityState = {}) {
+  return {
+    columnVisibility: related ? { ...hidden, vehicle: false, licensePlate: false } : hidden,
+    toolbar: !related,
+  };
+}
 
 /**
  * The Vehicle and License Plate columns of a record that points at a

@@ -321,7 +321,7 @@ export function DataTable<TData>({
               const cells = row.getVisibleCells().map((cell) => {
                 const meta = cell.column.columnDef.meta;
                 const content = flexRender(cell.column.columnDef.cell, cell.getContext());
-                const value = cell.getValue();
+                const value = meta?.tooltip ? meta.tooltip(row.original) : cell.getValue();
                 return (
                   <TableCell
                     key={cell.id}
