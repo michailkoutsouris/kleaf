@@ -53,7 +53,7 @@ interface PickerListProps {
   options: EntityPickerOption[];
   isSelected: (value: string) => boolean;
   onSelect: (value: string) => void;
-  /** Several values at once: each row has a checkbox and the list stays open. */
+  /** Several values at once: each row is ticked on and off (aria-checked) and the list stays open. */
   multiple?: boolean;
   /** A search field over the list. */
   search?: boolean;
@@ -61,7 +61,7 @@ interface PickerListProps {
   emptyLabel?: string;
   /** A first row that picks nothing, reading this. */
   noneLabel?: string;
-  /** Names the list when it has no search field (a faceted filter). */
+  /** Names the list and its group: the field's label, or a faceted filter's title. */
   "aria-label"?: string;
 }
 
@@ -81,6 +81,7 @@ export function PickerList({
   "aria-label": ariaLabel,
 }: PickerListProps) {
   const { scrollRef, handleWheel } = useContainedWheelScroll<HTMLDivElement>();
+  const rowId = React.useId();
   return (
     <Command
       className="w-full"
@@ -106,8 +107,13 @@ export function PickerList({
               <span className="text-muted-foreground">{noneLabel}</span>
             </CommandItem>
           ) : null}
-          {options.map((option) => {
+          {options.map((option, index) => {
             const selected = isSelected(option.value);
+            // The row is named by its label alone; the description and the count describe it.
+            const id = `${rowId}-${index}`;
+            const described = [option.description ? `${id}-description` : "", option.count ? `${id}-count` : ""]
+              .filter(Boolean)
+              .join(" ");
             return (
               <CommandItem
                 key={option.value}
@@ -115,24 +121,27 @@ export function PickerList({
                 value={option.value || NONE_ROW}
                 keywords={[option.label, option.description ?? "", ...(option.keywords ?? [])].filter(Boolean)}
                 disabled={option.disabled}
-                aria-selected={multiple ? selected : undefined}
-                data-checkable={multiple ? "" : undefined}
+                // cmdk owns aria-selected (the row under the keys), so a ticked row says so with aria-checked.
+                aria-checked={multiple ? selected : undefined}
+                aria-labelledby={`${id}-label`}
+                aria-describedby={described || undefined}
                 onSelect={() => onSelect(option.value)}
               >
                 {multiple ? (
-                  <Checkbox checked={selected} tabIndex={-1} className="pointer-events-none shrink-0" />
+                  // The tick's look only: the row is the control and carries the state.
+                  <Checkbox checked={selected} tabIndex={-1} aria-hidden className="pointer-events-none shrink-0" />
                 ) : (
                   <CommandCheck checked={selected} />
                 )}
                 {option.leftAdornment ? <span className="shrink-0">{option.leftAdornment}</span> : null}
                 <div className="flex min-w-0 flex-col">
-                  <span className="truncate">{option.label}</span>
+                  <span id={`${id}-label`} className="truncate">{option.label}</span>
                   {option.description ? (
-                    <span className="truncate text-xs text-muted-foreground">{option.description}</span>
+                    <span id={`${id}-description`} className="truncate text-xs text-muted-foreground">{option.description}</span>
                   ) : null}
                 </div>
                 {option.count ? (
-                  <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">{option.count}</span>
+                  <span id={`${id}-count`} className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">{option.count}</span>
                 ) : null}
               </CommandItem>
             );
@@ -241,6 +250,8 @@ export function EntityPicker({
             searchPlaceholder={searchPlaceholder}
             emptyLabel={emptyLabel}
             noneLabel={clearable ? (noneLabel ?? t("None")) : undefined}
+            // The list is named after its field, not cmdk's "Suggestions".
+            aria-label={typeof label === "string" ? label : ariaLabel}
           />
         </PopoverContent>
       </Popover>

@@ -52,7 +52,10 @@ test("the owner records a staff member without a job title, adds one later and l
   dialog = page.getByRole("dialog", { name: "Edit Personnel" });
   await dialog.getByRole("combobox").filter({ hasText: "Select official ESCO title" }).click();
   await page.getByPlaceholder("Search ESCO title, code, or ISCO group").fill("vehicle technician");
-  await page.getByRole("option", { name: /^vehicle technician 7231\.10 / }).click();
+  // A row is named by its title; its codes describe it.
+  const technician = page.getByRole("option", { name: "vehicle technician", exact: true }).filter({ hasText: "7231.10" });
+  await expect(technician).toHaveAccessibleDescription(/^7231\.10 · ISCO-08 7231/);
+  await technician.click();
   await dialog.getByRole("button", { name: "Update Personnel" }).click();
   await expect(dialog).toBeHidden();
   await expect(row(page, "Nikos Mastoras").getByText("vehicle technician", { exact: true })).toBeVisible();

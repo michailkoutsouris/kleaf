@@ -240,6 +240,27 @@ describe("DataTableToolbar", () => {
     expect(within(within(popover).getByRole("group", { name: "Status" })).getByRole("option", { name: /^Active/ })).toBeInTheDocument();
   });
 
+  it("says which values are ticked, not which row the keys are on, and names a row by its label", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    const popover = await screen.findByRole("dialog");
+    const active = within(popover).getByRole("option", { name: "Active" });
+    const inactive = within(popover).getByRole("option", { name: "Inactive" });
+    // The first row is under the keys (cmdk's aria-selected) yet ticked off.
+    expect(active).toHaveAttribute("aria-selected", "true");
+    expect(active).toHaveAttribute("aria-checked", "false");
+    // The count describes the row; it is not part of its name.
+    expect(active).toHaveAccessibleDescription(/\d/);
+
+    await user.click(active);
+    expect(active).toHaveAttribute("aria-checked", "true");
+    expect(inactive).toHaveAttribute("aria-checked", "false");
+    // The tick is only its look: no unnamed checkbox in the list.
+    expect(within(popover).queryByRole("checkbox")).toBeNull();
+  });
+
   it("matches faceted filter values exactly, never as substrings", async () => {
     const user = userEvent.setup();
     render(<Harness />);

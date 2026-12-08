@@ -766,13 +766,6 @@
     }
   }
 
-  /* A list of options that are ticked on and off (a table's filter): being
-     chosen is the tick's job, so only the row under the pointer or the keys
-     takes the wash. */
-  .kleaf-option[data-checkable][aria-selected="true"]:not([data-highlighted], :focus-visible) {
-    background-color: transparent;
-  }
-
   .kleaf-option:is([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"]) {
     pointer-events: none;
     opacity: 0.5;
