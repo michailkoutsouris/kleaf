@@ -18,6 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Kbd } from "@/components/ui/kbd";
 import { SearchField } from "@/components/ui/search-field";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
@@ -347,7 +348,6 @@ function useExpandableSearch({
               setSearchOpen(false);
             }
           }}
-          clearLabel={t("Clear search")}
         />
       </div>
     </CollapsibleRegion>
@@ -371,9 +371,7 @@ function useExpandableSearch({
       <span>{t("Search")}</span>
       {/* While the master key is held: the shortcut that opens this (master + /). */}
       {macroLabel && !open ? (
-        <kbd aria-hidden="true" className="kleaf-macro-key">
-          {macroLabel("/")}
-        </kbd>
+        <Kbd macro>{macroLabel("/")}</Kbd>
       ) : null}
     </Button>
   );
@@ -535,11 +533,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
             {active ? (
               <>
                 <Separator orientation="vertical" className="mx-0.5 h-4" />
-                <Badge
-                  tone="neutral"
-                  icon={null}
-                  className="rounded-sm px-1 font-mono font-normal tabular-nums"
-                >
+                <Badge tone="neutral" icon={null}>
                   {formatValue(value[0])} — {formatValue(value[1])}
                 </Badge>
               </>
@@ -554,9 +548,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
       >
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">
-              {title}
-            </span>
+            <span className="kleaf-group-label">{title}</span>
             <span className="font-mono text-xs tabular-nums text-foreground">
               {formatValue(value[0])} — {formatValue(value[1])}
             </span>

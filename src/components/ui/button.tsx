@@ -42,6 +42,9 @@ const buttonVariants = cva(
         /** A removing action that is not the dialog's hold-to-delete: red text, a red wash under the pointer. */
         danger:
           "bg-transparent text-destructive hover:bg-destructive/10 aria-pressed:bg-destructive/10 data-[state=open]:bg-destructive/10",
+        /** The button that opens the search (the top bar's): a sunken box with a hairline edge, text muted until hovered. */
+        search:
+          `border-hairline border-border bg-fill-sunken text-muted-foreground hover:bg-fill-hover hover:text-foreground ${SELECTED}`,
         link: "bg-transparent text-accent-text shadow-none underline-offset-4 hover:underline",
       },
       size: {

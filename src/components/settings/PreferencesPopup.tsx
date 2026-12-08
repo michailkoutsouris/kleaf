@@ -32,6 +32,9 @@ function AppearanceExample({ palette, sharp = false }: { palette?: "light" | "da
   );
 }
 
+/** A segment that shows its label over a small picture of the shell. */
+const PICTURE_SEGMENT = "h-auto flex-col gap-2 p-2";
+
 export function PreferencesPopup() {
   const {
     theme, language, borderRadius, pendingFields,
@@ -56,7 +59,7 @@ export function PreferencesPopup() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label={t("Preferences")}>
+        <Button type="button" variant="quiet" size="icon" className="shrink-0" aria-label={t("Preferences")}>
           <SlidersHorizontalIcon aria-hidden="true" />
         </Button>
       </DialogTrigger>
@@ -66,14 +69,13 @@ export function PreferencesPopup() {
         contentClassName="max-w-xl"
         allowDismiss
       >
-        <div className="">
+        <div>
           <SettingsRow
             stacked
             title={t("Theme")}
             description={t("Choose a light or dark theme, or follow your system setting.")}
           >
-            <SegmentedControl ariaLabel={t("Theme")} value={theme}
-              className="w-full" itemClassName="h-auto min-w-0 flex-1 flex-col gap-2 p-2 text-center"
+            <SegmentedControl ariaLabel={t("Theme")} value={theme} fill itemClassName={PICTURE_SEGMENT}
               onValueChange={value => {
                 if (value === theme) return;
                 const bounds = document.activeElement?.getBoundingClientRect();
@@ -94,8 +96,7 @@ export function PreferencesPopup() {
             title={t("Corner style")}
             description={t("Choose rounded or square corners for the interface.")}
           >
-            <SegmentedControl ariaLabel={t("Corner style")} value={borderRadius}
-              className="w-full" itemClassName="h-auto min-w-0 flex-1 flex-col gap-2 p-2 text-center"
+            <SegmentedControl ariaLabel={t("Corner style")} value={borderRadius} fill itemClassName={PICTURE_SEGMENT}
               onValueChange={value => {
                 if (value !== borderRadius) void setBorderRadiusPreference(value).then(reportFailure);
               }}
@@ -131,7 +132,6 @@ export function PreferencesPopup() {
             description={t("Close Preferences to use navigation shortcuts. Hold the master key and press D for Dashboard, a number for a page, or a top-row letter for a tab.")}
           >
             <SegmentedControl ariaLabel={t("Master key")} value={masterKey} onValueChange={setMasterKey}
-              className="h-[var(--control-h)]" itemClassName="h-[calc(var(--control-h)-0.375rem)] px-2.5"
               items={[
                 { value: "control", label: "Ctrl", content: "CTRL" },
                 { value: "alt", label: mac ? "Option" : "Alt", content: mac ? "OPT" : "ALT" },

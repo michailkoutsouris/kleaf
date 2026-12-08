@@ -1,6 +1,21 @@
 import * as React from "react";
 
+import { CaretDownIcon } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
+
+/** The one open/shut mark of a disclosure: points right while shut, down while open. */
+function DisclosureChevron({ open, className }: { open: boolean; className?: string }) {
+  return (
+    <CaretDownIcon
+      aria-hidden="true"
+      className={cn(
+        "size-4 shrink-0 text-muted-foreground transition-[opacity,transform] duration-fast ease-kleaf motion-reduce:transition-none",
+        !open && "-rotate-90",
+        className,
+      )}
+    />
+  );
+}
 
 /**
  * Content that slides open and shut in place, such as a card's details or a
@@ -33,4 +48,4 @@ function CollapsibleRegion({
   );
 }
 
-export { CollapsibleRegion };
+export { CollapsibleRegion, DisclosureChevron };

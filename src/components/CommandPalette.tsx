@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { SearchField } from "@/components/ui/search-field";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { EmptyState } from "@/components/ui/state";
@@ -44,16 +45,6 @@ const EMPTY_ARGS = {};
 const ENTITY_RESULT_LIMIT = 5;
 
 const optionId = (index: number) => `command-palette-option-${index}`;
-
-/** A key in the footer's hints: decoration beside its meaning, so hidden from assistive tech. */
-const Kbd = ({ children }: { children: React.ReactNode }) => (
-  <kbd
-    aria-hidden="true"
-    className="rounded border border-border px-1 py-px font-mono text-micro font-medium leading-4"
-  >
-    {children}
-  </kbd>
-);
 
 const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const navigate = useNavigate();
@@ -671,9 +662,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             onKeyDown={handleSearchKeyDown}
             onClear={handleClearSearch}
             placeholder={t("Search for actions, pages, and more...")}
-            clearLabel={t("Clear search")}
-            showShortcutHint={false}
-            enableGlobalShortcut={false}
+            shortcut={false}
             aria-controls="command-palette-results"
             aria-activedescendant={hasResults ? optionId(selectedIndex) : undefined}
             autoFocus
@@ -684,7 +673,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           <div className="p-2">
             {!search && recentSearches.length > 0 && (
               <div className="mb-2">
-                <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+                <div className="kleaf-group-label px-2 py-1.5">
                   {t("Recent Searches")}
                 </div>
                 <div className="flex flex-wrap gap-1.5 px-2 pb-1">
@@ -725,7 +714,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
                   >
                     <div
                       aria-hidden="true"
-                      className="px-2 py-1.5 text-xs font-medium text-muted-foreground"
+                      className="kleaf-group-label px-2 py-1.5"
                     >
                       {category}
                     </div>

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PackageIcon, CoinsIcon, CalendarBlankIcon, ArrowClockwiseIcon, CheckCircleIcon, CaretRightIcon, HandshakeIcon, HourglassIcon } from "@/components/ui/phosphor-icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Count } from "@/components/ui/count";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TONE_TEXT } from "@/components/ui/tone";
@@ -77,9 +77,7 @@ export function NeedsAttentionCard() {
         <CardTitle id="needs-attention-title" className="flex items-center gap-2">
           {t("Needs attention")}
           {reminders.length > 0 ? (
-            <Badge icon={null} tone="neutral">
-              {reminders.length}
-            </Badge>
+            <Count>{reminders.length}</Count>
           ) : null}
         </CardTitle>
       </CardHeader>
@@ -109,9 +107,7 @@ export function NeedsAttentionCard() {
                     className="flex items-baseline gap-2 px-2 pb-1 text-control font-semibold"
                   >
                     {t(group.title)}
-                    <span className="font-mono text-xs font-normal tabular-nums text-muted-foreground">
-                      {group.reminders.length}
-                    </span>
+                    <Count>{group.reminders.length}</Count>
                   </h4>
                   <ul>
                     {shown.map((r) => {

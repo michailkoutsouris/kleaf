@@ -313,7 +313,7 @@ const CustomerDetailPage = () => {
                 displayedAvatarUrl ? (
                   customerInitials
                 ) : customerTypeMeta ? (
-                  <customerTypeMeta.icon className="h-6 w-6" />
+                  <customerTypeMeta.icon />
                 ) : (
                   customerInitials
                 )

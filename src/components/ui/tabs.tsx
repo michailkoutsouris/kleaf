@@ -2,6 +2,7 @@ import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
 
+import { Count } from "@/components/ui/count";
 import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
 import { INDICATOR_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -275,7 +276,7 @@ const TabsTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    {count === undefined ? null : <span className="text-xs font-normal tabular-nums text-subtle">{count}</span>}
+    {count === undefined ? null : <Count>{count}</Count>}
   </TabsPrimitive.Trigger>
 ));
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;

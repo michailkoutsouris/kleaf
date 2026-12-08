@@ -2,6 +2,7 @@ import * as React from "react";
 import { MagnifyingGlassIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -10,12 +11,8 @@ interface SearchFieldProps
   extends Omit<React.ComponentProps<typeof Input>, "type"> {
   rootClassName?: string;
   onClear?: () => void;
-  clearOnEscape?: boolean;
-  clearLabel?: string;
-  showShortcutHint?: boolean;
-  shortcutHint?: string;
-  enableGlobalShortcut?: boolean;
-  searchIcon?: React.ReactNode;
+  /** The page's search: "/" focuses it, and its hint shows while it is empty. Off inside the command palette. */
+  shortcut?: boolean;
 }
 
 const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
@@ -26,12 +23,7 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
       value,
       onClear,
       onKeyDown,
-      clearOnEscape = true,
-      clearLabel = t("Clear search"),
-      showShortcutHint = true,
-      shortcutHint = "/",
-      enableGlobalShortcut = true,
-      searchIcon,
+      shortcut = true,
       ...props
     },
     ref
@@ -44,7 +36,7 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
         : Boolean(inputRef.current?.value);
     const accessoryState = hasValue
       ? "clear"
-      : showShortcutHint
+      : shortcut
         ? "shortcut"
         : "none";
 
@@ -81,7 +73,6 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
       if (
         event.defaultPrevented ||
         event.key !== "Escape" ||
-        !clearOnEscape ||
         !hasValue
       ) {
         return;
@@ -97,19 +88,13 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
         className={cn("kleaf-search-field", rootClassName)}
         data-accessory={accessoryState}
       >
-        {searchIcon ? (
-          <span className="kleaf-search-icon" aria-hidden="true">
-            {searchIcon}
-          </span>
-        ) : (
-          <MagnifyingGlassIcon className="kleaf-search-icon" aria-hidden="true" />
-        )}
+        <MagnifyingGlassIcon className="kleaf-search-icon" aria-hidden="true" />
         <Input
           ref={setRefs}
           type="search"
           value={value}
           onKeyDown={handleKeyDown}
-          data-kleaf-search={enableGlobalShortcut ? "true" : undefined}
+          data-kleaf-search={shortcut ? "true" : undefined}
           className={cn("kleaf-search-input pl-9", className)}
           {...props}
         />
@@ -120,14 +105,12 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
             size="icon-sm"
             className="kleaf-search-clear"
             onClick={handleClear}
-            aria-label={clearLabel}
+            aria-label={t("Clear search")}
           >
             <XIcon />
           </Button>
-        ) : showShortcutHint ? (
-          <kbd className="kleaf-search-shortcut" aria-hidden="true">
-            {shortcutHint}
-          </kbd>
+        ) : shortcut ? (
+          <Kbd className="kleaf-search-shortcut">/</Kbd>
         ) : null}
       </div>
     );

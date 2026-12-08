@@ -188,7 +188,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
               const today = dayKey(day[0].createdAt) === dayKey(Date.now());
               return (
                 <section key={id} aria-labelledby={id} className="px-2 pb-2">
-                  <h3 id={id} className="kleaf-eyebrow px-3 pb-1 pt-3">
+                  <h3 id={id} className="kleaf-group-label px-3 pb-1 pt-3">
                     {dayTitle(day[0].createdAt)}
                   </h3>
                   <ul>
@@ -220,11 +220,11 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                               >
                                 {today ? formatTimeAgo(row.createdAt) : formatDate(row.createdAt, { timeStyle: "short" })}
                               </time>
-                              {/* Level with the title's first line however many it wraps to. */}
+                              {/* Centred on the title's first line (20px) however many it wraps to. */}
                               <Button
                                 variant="quiet"
                                 size="icon-sm"
-                                className="shrink-0 self-start rounded-sm h-5 w-5"
+                                className="-my-1 shrink-0 self-start"
                                 aria-label={`${t("Dismiss")}: ${row.title}`}
                                 tooltip={t("Dismiss")}
                                 onClick={() => dismissNotification(row.id).catch(failed)}

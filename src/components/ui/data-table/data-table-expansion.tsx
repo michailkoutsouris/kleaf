@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { CaretRightIcon } from "@/components/ui/phosphor-icons";
+import { DisclosureChevron } from "@/components/ui/collapsible";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formats";
 import { cn } from "@/lib/utils";
@@ -45,15 +45,7 @@ const DataTableExpandButton = ({
       }}
       {...props}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "transition-transform duration-fast ease-kleaf motion-reduce:transition-none",
-          expanded ? "rotate-90" : undefined,
-        )}
-      >
-        <CaretRightIcon />
-      </span>
+      <DisclosureChevron open={expanded} />
     </Button>
   );
 };

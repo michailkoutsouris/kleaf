@@ -25,8 +25,12 @@ type SegmentedControlProps<T extends string> = {
   items: Array<SegmentedControlItem<T>>;
   ariaLabel: string;
   className?: string;
+  /** For segments drawn as pictures (Preferences' appearance choices). */
   itemClassName?: string;
+  /** Icon-only segments, as wide as they are tall. */
   square?: boolean;
+  /** Across its container: the segments share the width. */
+  fill?: boolean;
 };
 
 type IndicatorGeometry = {
@@ -53,6 +57,7 @@ export function SegmentedControl<T extends string>({
   className,
   itemClassName,
   square = false,
+  fill = false,
 }: SegmentedControlProps<T>) {
   const controlRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
@@ -122,7 +127,7 @@ export function SegmentedControl<T extends string>({
       ref={controlRef}
       className={cn(
         "relative inline-flex items-center gap-0.5 rounded-md bg-fill-sunken p-0.5",
-        square && "h-[var(--control-h)]",
+        fill && "flex w-full",
         className,
       )}
       role="radiogroup"
@@ -167,10 +172,10 @@ export function SegmentedControl<T extends string>({
             disabled={item.disabled}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              "relative z-10 flex items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--radius-md)-2px))] text-xs transition-colors duration-fast ease-kleaf [&_svg]:size-4 [&_svg]:shrink-0",
-              square
-                ? "h-[calc(var(--control-h)-0.375rem)] w-[calc(var(--control-h)-0.375rem)] p-0"
-                : "h-9 px-3",
+              // One control high, with the track's 2px padding round the segments.
+              "relative z-10 flex h-[calc(var(--control-h)-0.25rem)] items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--radius-md)-2px))] text-control transition-colors duration-fast ease-kleaf [&_svg]:size-4 [&_svg]:shrink-0",
+              square ? "w-[calc(var(--control-h)-0.25rem)] p-0" : "px-2.5",
+              fill && "min-w-0 flex-1",
               selected
                 ? "font-medium text-heading"
                 : "text-muted-foreground hover:bg-fill-hover hover:text-foreground",

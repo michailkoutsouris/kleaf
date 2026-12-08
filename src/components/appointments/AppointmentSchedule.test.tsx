@@ -87,8 +87,8 @@ describe("AppointmentSchedule platform toggles", () => {
     ]) {
       const toggle = screen.getByRole("radio", { name: label });
       expect(toggle).toHaveClass(
-        "h-[calc(var(--control-h)-0.375rem)]",
-        "w-[calc(var(--control-h)-0.375rem)]",
+        "h-[calc(var(--control-h)-0.25rem)]",
+        "w-[calc(var(--control-h)-0.25rem)]",
         "rounded-[max(0px,calc(var(--radius-md)-2px))]",
         "p-0",
       );
@@ -99,7 +99,6 @@ describe("AppointmentSchedule platform toggles", () => {
     for (const label of ["Schedule interaction mode", "Schedule views"]) {
       const group = screen.getByRole("radiogroup", { name: label });
       expect(group).toHaveClass(
-        "h-[var(--control-h)]",
         "rounded-md",
         "bg-fill-sunken",
         "p-0.5",

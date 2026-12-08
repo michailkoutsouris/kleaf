@@ -1,3 +1,4 @@
+import { Kbd } from "@/components/ui/kbd";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   SettingsPanel,
@@ -17,9 +18,7 @@ const MASTER_KEY_LABELS: Record<MasterKey, string> = {
 
 const MacroHint = ({ chip, children }: { chip: string; children: string }) => (
   <div className="flex items-start gap-2.5 text-sm">
-    <span className="kleaf-macro-key shrink-0" aria-hidden="true">
-      {chip}
-    </span>
+    <Kbd macro className="shrink-0">{chip}</Kbd>
     <p className="text-muted-foreground">{children}</p>
   </div>
 );

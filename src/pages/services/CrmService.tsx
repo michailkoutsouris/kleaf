@@ -16,6 +16,7 @@ import {
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
+import { Count } from "@/components/ui/count";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
@@ -834,9 +835,7 @@ export default function CrmService() {
                           <div className="flex items-center gap-2">
                             <ColorDot tone={tone} />
                             <h2 className="text-control font-medium">{t(label)}</h2>
-                            <span className="font-mono text-xs text-muted-foreground">
-                              {column.length}
-                            </span>
+                            <Count>{column.length}</Count>
                           </div>
                           <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                             {money(columnValue)}

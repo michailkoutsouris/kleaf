@@ -125,7 +125,18 @@ for (const f of files) {
     }
   }
 
-  // 4. Hand-rolled section headings — candidates for <SectionHeader> (or
+  // 4. Hand-drawn primitives with a home in ui/: a <kbd> look (Kbd), a caret
+  //    rotated by hand (DisclosureChevron), a count pill (Count).
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/<kbd\b/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  raw <kbd> — use <Kbd>`);
+    }
+    for (const m of text.matchAll(/<Caret(?:Down|Right)Icon\b[^>]*-?rotate-(?:90|180)/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  caret rotated by hand — use <DisclosureChevron>`);
+    }
+  }
+
+  // 5. Hand-rolled section headings — candidates for <SectionHeader> (or
   //    CardTitle inside cards). Review, don't blindly convert.
   if (!isUi(f)) {
     for (const m of text.matchAll(/<h[2-4]\b[^>]*className="[^"]*text-(?:base|lg)\s+font-semibold[^"]*"/g)) {

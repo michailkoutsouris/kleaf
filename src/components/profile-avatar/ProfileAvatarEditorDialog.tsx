@@ -309,7 +309,7 @@ export function ProfileAvatarEditorDialog({
                 />
                 {/* What falls outside the circle is veiled; the circle is what is saved. */}
                 <span
-                  className="pointer-events-none absolute left-1/2 top-1/2 block rounded-full shadow-[0_0_0_999px_hsl(var(--background)_/_0.55)] border border-white/80"
+                  className="pointer-events-none absolute left-1/2 top-1/2 block rounded-full shadow-[0_0_0_999px_hsl(var(--background)_/_0.55)] border border-foreground/80"
                   style={{
                     width: `${previewGeometry.cropSize}px`,
                     height: `${previewGeometry.cropSize}px`,

@@ -19,7 +19,9 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { Button } from "@/components/ui/button";
-import { BookmarkIcon, CaretDownIcon, LockIcon, SidebarSimpleIcon, MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
+import { Kbd } from "@/components/ui/kbd";
+import { DisclosureChevron } from "@/components/ui/collapsible";
+import { BookmarkIcon, LockIcon, SidebarSimpleIcon, MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { useKeyboardMacro, useMacroLabel } from "@/context/KeyboardMacroContext";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
@@ -164,9 +166,9 @@ const NavLinkItem = memo(function NavLinkItem({
         <span className={tile ? "max-w-full truncate px-1" : "min-w-0 flex-1 truncate"}>{label}</span>
       </Link>
       {macroLabel && macroKey ? (
-        <kbd aria-hidden="true" className={cn("kleaf-macro-key pointer-events-none absolute right-1", tile ? "top-1" : "top-1/2 -translate-y-1/2")}>
+        <Kbd macro className={cn("pointer-events-none absolute right-1", tile ? "top-1" : "top-1/2 -translate-y-1/2")}>
           {macroLabel(macroKey)}
-        </kbd>
+        </Kbd>
       ) : null}
       {/* The pin has no fill of its own: only its glyph changes, so it never shows a second shape inside the row. */}
       {item.path !== DASHBOARD_PATH && <Button variant="quiet" size="icon-sm"
@@ -210,15 +212,13 @@ const NavGroupSection = memo(function NavGroupSection({
           aria-expanded={!closed}
           aria-controls={listId}
           onClick={() => onToggle(group.id)}
-          className="group/heading flex h-[1.625rem] items-center justify-between rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="kleaf-group-label group/heading flex h-[1.625rem] items-center justify-between rounded-md px-2 hover:text-foreground"
         >
           {t(group.label)}
-          <CaretDownIcon
-            aria-hidden
-            className={cn(
-              "size-3 opacity-0 transition-[opacity,transform] duration-fast ease-kleaf group-hover/heading:opacity-100 group-focus-visible/heading:opacity-100",
-              closed && "-rotate-90 opacity-100",
-            )}
+          {/* Shown on the heading's hover or focus, and always while the group is folded. */}
+          <DisclosureChevron
+            open={!closed}
+            className={cn("size-3 text-current opacity-0 group-hover/heading:opacity-100 group-focus-visible/heading:opacity-100", closed && "opacity-100")}
           />
         </button>
       ) : null}
@@ -608,18 +608,16 @@ const Layout = ({ children }: LayoutProps) => {
         </div>
 
         <Button
-          variant="ghost"
+          variant="search"
           data-command-center
-          className="relative h-8 w-full min-w-0 justify-center gap-2 border-hairline border-border bg-fill-sunken px-2.5 text-muted-foreground hover:bg-fill-hover hover:text-foreground"
+          className="relative w-full min-w-0 gap-2"
           onClick={handleSearchOpen}
           aria-keyshortcuts="/ Control+K Meta+K"
         >
           <MagnifyingGlassIcon aria-hidden="true" />
           <span className="truncate">{t("Search")}</span>
           {/* Always shown: "/" opens the search with no master key. Not part of the name: aria-keyshortcuts announces it. */}
-          <kbd aria-hidden="true" className="kleaf-key-hint absolute right-2">
-            /
-          </kbd>
+          <Kbd className="absolute right-2">/</Kbd>
         </Button>
 
         {/* -ml-1.5 takes the grid gap down to the 6px the discreet switch keeps from the divider. */}
@@ -671,10 +669,11 @@ const Layout = ({ children }: LayoutProps) => {
             setSidebarWidth(width => event.key === "Home" ? minWidth : event.key === "End" ? maxWidth : clampWidth(width + (event.key === "ArrowRight" ? 8 : -8)));
           }}
         >
+          {/* A neutral handle: shown on hover or focus, the selected wash while dragged. */}
           <div aria-hidden className={cn(
-            "flex h-10 w-3 flex-col items-center justify-center gap-1 rounded-full bg-secondary text-muted-foreground transition-[opacity,transform,color,background-color] duration-fast motion-reduce:transition-none",
-            resizing ? "scale-95 bg-primary text-primary-foreground opacity-100" :
-              "opacity-0 group-hover/grip:opacity-100 group-focus-visible/grip:opacity-100 hover:scale-110 hover:bg-accent hover:text-accent-foreground",
+            "flex h-10 w-3 flex-col items-center justify-center gap-1 rounded-full bg-secondary text-muted-foreground transition-[opacity,color,background-color] duration-fast ease-kleaf motion-reduce:transition-none",
+            resizing ? "bg-fill-selected text-foreground opacity-100" :
+              "opacity-0 group-hover/grip:opacity-100 group-focus-visible/grip:opacity-100",
           )}>
             {[0, 1, 2].map(dot => <span key={dot} className="size-0.5 rounded-full bg-current" />)}
           </div>
@@ -732,7 +731,7 @@ const Layout = ({ children }: LayoutProps) => {
           </VerticalScrollFades>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-0.5 p-2 [&>button]:size-[var(--sidebar-row-h)] [&>button]:shrink-0 [&>button]:text-muted-foreground">
+        <div className="flex shrink-0 items-center gap-0.5 p-2">
           <SidebarUserPopup />
           {desktop ? (
             <Button
@@ -766,11 +765,7 @@ const Layout = ({ children }: LayoutProps) => {
                 </div>
 
                 {pageActions ? (
-                  <div
-                    data-page-actions
-                    // Every action is one control height, whatever size its page gave it.
-                    className="flex shrink-0 items-center gap-2 [&_button]:h-[var(--control-h)] [&_button]:shrink-0 [&_button_svg]:shrink-0"
-                  >
+                  <div data-page-actions className="flex shrink-0 items-center gap-2">
                     {pageActions}
                   </div>
                 ) : null}

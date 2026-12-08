@@ -281,8 +281,7 @@ const StockAdjustmentDialog = ({
                 <FieldLabel id="adjustment-type-label">{t("Adjustment Type")}</FieldLabel>
                 <SegmentedControl
                   ariaLabel={t("Adjustment Type")}
-                  className="flex w-full"
-                  itemClassName="flex-1 text-control"
+                  fill
                   value={adjustmentType}
                   onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
                   items={[

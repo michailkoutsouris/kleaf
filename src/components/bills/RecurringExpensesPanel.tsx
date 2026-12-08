@@ -4,11 +4,11 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { CaretDownIcon, PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CollapsibleRegion } from "@/components/ui/collapsible";
+import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { Dialog } from "@/components/ui/dialog";
@@ -323,13 +323,7 @@ export default function RecurringExpensesPanel({
             aria-controls={regionId}
             onClick={() => setSectionOpen((current) => !current)}
           >
-            <CaretDownIcon
-              aria-hidden
-              className={cn(
-                "size-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-kleaf",
-                !sectionOpen && "-rotate-90",
-              )}
-            />
+            <DisclosureChevron open={sectionOpen} />
             <span className="text-control font-semibold">{t("Recurring expenses")}</span>
             {dueCount > 0 ? (
               <Badge tone="warning" icon={null}>

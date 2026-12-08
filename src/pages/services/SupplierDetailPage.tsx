@@ -292,7 +292,7 @@ const SupplierDetailPage = () => {
                 displayedAvatarUrl ? (
                   supplierInitials
                 ) : supplierTypeMeta ? (
-                  <supplierTypeMeta.icon className="h-6 w-6" />
+                  <supplierTypeMeta.icon />
                 ) : (
                   supplierInitials
                 )

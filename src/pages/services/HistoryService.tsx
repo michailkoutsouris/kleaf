@@ -6,7 +6,7 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CollapsibleRegion } from "@/components/ui/collapsible";
+import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
 import {
   FilterToolbar,
   type FilterToolbarSection as FilterSection,
@@ -18,7 +18,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon, CaretDownIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { PageSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
@@ -460,7 +460,7 @@ const HistoryService = () => {
                 aria-label={open ? t("Hide details") : t("Show details")}
                 onClick={toggle}
               >
-                <CaretDownIcon className={cn("transition-transform duration-fast ease-kleaf", open && "rotate-180")} />
+                <DisclosureChevron open={open} />
               </Button>
             ) : null}
             {canReverseHere ? (

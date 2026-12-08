@@ -856,10 +856,8 @@
     );
     --kleaf-search-accessory-gap: 0.25rem;
     --kleaf-search-shortcut-inset: var(--control-px);
-    --kleaf-search-shortcut-pad-x: 0.42rem;
-    --kleaf-search-shortcut-min-width: calc(
-      1ch + (var(--kleaf-search-shortcut-pad-x) * 2)
-    );
+    /* The key hint's width (.kleaf-key-hint). */
+    --kleaf-search-shortcut-min-width: 1.125rem;
     width: 100%;
   }
 
@@ -906,22 +904,13 @@
     margin-block: auto;
   }
 
+  /* The "/" hint (Kbd): placed here, drawn by .kleaf-key-hint. */
   .kleaf-search-shortcut {
     pointer-events: none;
     position: absolute;
     right: var(--kleaf-search-shortcut-inset);
     top: 50%;
     transform: translateY(-50%);
-    border-radius: 999px;
-    border: 1px solid hsl(var(--border-strong) / 0.72);
-    background: hsl(var(--fill-sunken));
-    padding: 0.1rem var(--kleaf-search-shortcut-pad-x);
-    min-width: var(--kleaf-search-shortcut-min-width);
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0.02em;
-    color: hsl(var(--muted-foreground));
   }
 
   .kleaf-dialog-rating-active {
@@ -1362,6 +1351,12 @@
     }
   }
 
+  /* A label over a group of rows (a sidebar group, a command group, a day's
+     notifications): caption type in sentence case. */
+  .kleaf-group-label {
+    @apply text-xs font-medium text-muted-foreground;
+  }
+
   /* Uppercase micro-heading (table group headers, stat captions). */
   .kleaf-eyebrow {
     @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
@@ -1407,8 +1402,7 @@
     box-shadow: var(--shadow-soft-xl);
   }
 
-  /* Key labels in the shortcut reference. */
-  /* A key that is always shown beside what it triggers (the "/" on the top bar's search). */
+  /* A key shown beside what it triggers (Kbd): the "/" on a search, the command palette's footer. */
   .kleaf-key-hint {
     display: inline-flex;
     align-items: center;

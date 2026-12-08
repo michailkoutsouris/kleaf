@@ -12,12 +12,12 @@ import { clientForAgent, clientIcon, clientName, clientSnippet, clientSteps, MCP
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CollapsibleRegion } from "@/components/ui/collapsible";
+import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CheckIcon, CaretDownIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -179,7 +179,7 @@ function DisclosureTitle({
       onClick={onToggle}
       className="inline-flex items-center gap-2 text-left after:absolute after:inset-0 after:content-['']"
     >
-      <CaretDownIcon aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-kleaf", !open && "-rotate-90")} />
+      <DisclosureChevron open={open} />
       {children}
     </button>
   );
@@ -478,7 +478,7 @@ function ConnectSections({
   return (
     <>
       <FieldSection title={t("Connect the agent")}>
-        <SegmentedControl<"config" | "prompt"> value={method} onValueChange={setMethod} ariaLabel={t("How to connect the agent")} items={methods} className="w-full" itemClassName="flex-1" />
+        <SegmentedControl<"config" | "prompt"> value={method} onValueChange={setMethod} ariaLabel={t("How to connect the agent")} items={methods} fill />
         {method === "config" ? (
           <>
             <Field>

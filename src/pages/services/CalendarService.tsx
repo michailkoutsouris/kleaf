@@ -477,7 +477,6 @@ const CalendarService = () => {
               onValueChange={changeView}
               ariaLabel={t("Calendar views")}
               className="shrink-0"
-              itemClassName="h-[calc(var(--control-h)-0.25rem)]"
               items={VIEW_OPTIONS.map((view) => ({
                 value: view.value,
                 label: t(view.label),

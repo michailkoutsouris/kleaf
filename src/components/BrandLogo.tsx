@@ -13,7 +13,7 @@ const BrandLogo = ({ className }: BrandLogoProps) => {
     return (
       <span
         className={cn(
-          "font-heading text-sm font-semibold tracking-[0.08em]",
+          "font-heading text-sm font-semibold tracking-heading",
           className,
         )}
       >
