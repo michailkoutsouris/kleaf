@@ -8,6 +8,7 @@ import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 
 import { RpcError } from "../lib/rpc-error";
+import { serialQueue } from "../lib/serial-queue";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import * as schema from "./schema";
 import { businessFileDamaged } from "./upgrade";
@@ -92,14 +93,8 @@ export function connectionSettings({ raw }: Connection) {
 
 // ── one writer at a time ────────────────────────────────────────────────────
 
-let tail: Promise<unknown> = Promise.resolve();
-
 /** Runs `work` once every earlier caller has finished: a process-wide mutex. */
-export function exclusive<T>(work: () => T | Promise<T>): Promise<T> {
-  const run = tail.then(work);
-  tail = run.catch(() => undefined);
-  return run;
-}
+export const exclusive = serialQueue();
 
 /**
  * Drizzle's SQLite transactions are synchronous, but handlers await inside

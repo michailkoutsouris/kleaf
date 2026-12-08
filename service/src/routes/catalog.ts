@@ -6,7 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import starterCatalog from "../../../data/greek-starter-catalog.json";
 import { NACE_SECTIONS, naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
-import { toOptionalString } from "../lib/normalize";
+import { iso, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -52,7 +52,6 @@ const ITEM_TYPES = new Set(["product", "service", "bundle"]);
 /** The owner's choice of item type; anything else reads as a product. */
 const itemTypeOf = (value: unknown) => (typeof value === "string" && ITEM_TYPES.has(value) ? value : "product");
 const DEFAULT_UNIT = "pcs";
-const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
   return Number.isFinite(n) ? roundMoney(n) : f;

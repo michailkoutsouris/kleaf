@@ -4,12 +4,13 @@
 // lifecycle operations and its one dispatch operation. See AGENTS.md, "Local
 // service", for how to port a module onto it.
 import { existsSync } from "node:fs";
-import { mkdir, open as openFile, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { drawPublicIdsFrom, type RandomBytes } from "../lib/publicIds";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
+import { createJsonFile, readFileIfExists, writeFileAtomic } from "../lib/state-file";
 import { isChangeSource } from "../../../src/shared/agent-access";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
@@ -94,19 +95,24 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const localTime = (d: Date) => `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 
+const backupStateFile = (path: string) => createJsonFile<Partial<BackupState>>(join(path, BUSINESS_FILE.backups));
+
+/** The backup settings beside the business file; none until a backup folder is chosen. */
 async function readBackupState(path: string): Promise<BackupState> {
   try {
-    return { ...noBackups(), ...JSON.parse(await readFile(join(path, BUSINESS_FILE.backups), "utf8")) };
-  } catch {
-    return noBackups();
+    return { ...noBackups(), ...(await backupStateFile(path).read()) };
+  } catch (cause) {
+    // Read as none, the backup folder and the automatic backups to prune would be forgotten without a word.
+    throw new RpcError({
+      status: 422,
+      code: "BACKUP_SETTINGS_DAMAGED",
+      message: "This business file's backup settings (backups.json) can't be read.",
+      cause,
+    });
   }
 }
 
-async function saveBackupState(path: string, state: BackupState) {
-  const target = join(path, BUSINESS_FILE.backups);
-  await writeFile(`${target}.tmp`, JSON.stringify(state, null, 2), { mode: 0o600, flush: true });
-  await rename(`${target}.tmp`, target);
-}
+const saveBackupState = (path: string, state: BackupState) => backupStateFile(path).write(state);
 
 /** The file manager's icon and type name for a new business file; only cosmetic, so a failure is logged, never thrown. */
 const markFolder = (path: string) =>
@@ -150,27 +156,9 @@ const requirePassphrase = (passphrase: string) => {
   }
 };
 
-/**
- * Replaces the key envelope atomically: the new one is written and flushed
- * beside it, then renamed over it, so an interruption leaves the old envelope
- * or the new one, never neither.
- */
-export async function writeEnvelope(folder: string, envelope: KeyEnvelope) {
-  const target = join(folder, BUSINESS_FILE.envelope);
-  const next = `${target}.next`;
-  await writeFile(next, JSON.stringify(envelope, null, 2), { mode: 0o600, flush: true });
-  try {
-    await rename(next, target);
-  } catch (error) {
-    await rm(next, { force: true });
-    throw error;
-  }
-  // The rename is durable once the folder itself is flushed (Windows can't open a folder for that).
-  if (process.platform !== "win32") {
-    const dir = await openFile(folder, "r");
-    await dir.sync().finally(() => dir.close());
-  }
-}
+/** Replaces the key envelope atomically: an interruption leaves the old envelope or the new one, never neither. */
+export const writeEnvelope = (folder: string, envelope: KeyEnvelope) =>
+  writeFileAtomic(join(folder, BUSINESS_FILE.envelope), JSON.stringify(envelope, null, 2));
 
 /**
  * `argon2` pins the passphrase-slot cost instead of calibrating it to this
@@ -412,7 +400,7 @@ export function createLocalService(
     async open(path: string) {
       await lock();
       file = null;
-      const text = await readFile(join(path, BUSINESS_FILE.envelope), "utf8").catch(() => null);
+      const text = await readFileIfExists(join(path, BUSINESS_FILE.envelope));
       if (text === null && !existsSync(join(path, BUSINESS_FILE.database))) {
         throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not a kleaf business file." });
       }

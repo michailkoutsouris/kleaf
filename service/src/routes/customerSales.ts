@@ -10,7 +10,7 @@ import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
+import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import {
   applyCustomerSaleStockImpacts,
@@ -21,7 +21,7 @@ import {
   resolveCustomerSaleStockImpacts,
 } from "../local/customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 
 import {
   customers,
@@ -68,7 +68,7 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
       averagePurchaseValue: totalVisits > 0 ? totalPurchases / totalVisits : 0,
       lastPurchaseDate: visitDelta >= 0 && saleDate ? saleDate : customer.lastPurchaseDate,
       customerSegment: deriveCustomerSegment(totalPurchases, totalVisits),
-      ...buildUpdateSyncFields({ now: Date.now(), currentVersion: customer.version }),
+      version: NEXT_VERSION, updatedAt: Date.now(),
     })
     .where(eq(customers.id, customer.id));
 }
@@ -215,7 +215,7 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
     const [row] = prior
       ? await db
           .update(customerSaleItems)
-          .set({ ...values, deletedAt: null, ...buildUpdateSyncFields({ now, currentVersion: prior.version }) })
+          .set({ ...values, deletedAt: null, version: NEXT_VERSION, updatedAt: now })
           .where(eq(customerSaleItems.id, prior.id))
           .returning()
       : await db
@@ -362,7 +362,7 @@ async function retireSaleItems(db: Db, items: SaleItem[]) {
   for (const item of items) {
     await db
       .update(customerSaleItems)
-      .set({ deletedAt: now, version: atomicVersionIncrement(customerSaleItems.version), updatedAt: now })
+      .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
       .where(eq(customerSaleItems.id, item.id));
   }
 }

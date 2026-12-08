@@ -13,7 +13,7 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import {
   customers,
   priceListItems,
@@ -155,7 +155,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
       if (existing) {
         await updateVersioned(tx, priceLists, existing, expectedVersion, { ...fields, pricesIncludeTax });
-        await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
+        await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: NEXT_VERSION }).where(and(eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
       } else {
         await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, createdAt: now, ...buildCreateSyncFields({ now }) });
       }

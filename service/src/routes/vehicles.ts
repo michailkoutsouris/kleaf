@@ -15,13 +15,9 @@ import { customers, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
 type Vehicle = typeof vehicles.$inferSelect;
-
-function buildVehicleResponse(v: Vehicle) {
-  return { ...v, id: v.publicId };
-}
 
 async function resolveCustomer(db: Db, customerPublicId?: string | null) {
   if (!customerPublicId) return null;
@@ -74,13 +70,13 @@ export const listVehicles = defineHandler(async ({ db, session, args }) => {
     .filter((v) => v.isActive !== false && v.deletedAt == null)
     .filter((v) => (args.ownership ? v.ownership === args.ownership : true))
     .sort((l, r) => `${l.make} ${l.model}`.toLowerCase().localeCompare(`${r.make} ${r.model}`.toLowerCase()))
-    .map(buildVehicleResponse);
+    .map(withId);
 });
 
 const getVehicle = defineHandler(async ({ db, session, args }) => {
   const v = await findByPublicId(db, vehicles, String(args.id));
   if (!v || v.isActive === false || v.deletedAt != null) return null;
-  return buildVehicleResponse(v);
+  return withId(v);
 });
 
 const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
@@ -108,7 +104,7 @@ publicId, createdAt: now,
     await logEntityActivity({ db: tx, session, args }, existing
       ? { action: "update", entityType: "vehicle", before: existing, after: saved }
       : { action: "create", entityType: "vehicle", before: null, after: saved });
-    return { result: buildVehicleResponse(saved)};
+    return { result: withId(saved)};
   });
 });
 
@@ -127,7 +123,7 @@ const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
     const existing = await requireRecord(tx, vehicles, args.id, "Vehicle", expectedVersion);
     const updated = await updateVersioned(tx, vehicles, existing, expectedVersion, { mileage, mileageUpdatedAt: session.today });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle", before: existing, after: updated });
-    return { result: buildVehicleResponse(updated)};
+    return { result: withId(updated)};
   });
 });
 

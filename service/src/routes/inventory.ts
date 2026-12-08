@@ -4,14 +4,14 @@
 // low-stock list, stock counts and the count-due list.
 import { and, eq, isNull } from "drizzle-orm";
 
-import { toOptionalString } from "../lib/normalize";
+import { iso, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock } from "../local/stock";
 import {
   inventoryCategories,
@@ -44,7 +44,6 @@ type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
 type CountItem = typeof inventoryStockCountItems.$inferSelect;
 
-const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 
 // ── categories ──────────────────────────────────────────────────────────────
 
@@ -444,7 +443,7 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
           .set({
             deletedAt: now,
             updatedAt: now,
-            version: atomicVersionIncrement(inventoryItemSuppliers.version),
+            version: NEXT_VERSION,
           })
           .where(
             and(

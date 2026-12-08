@@ -2978,4 +2978,7 @@ export const es: Record<string, string> = {
   "This business file is from an older kleaf": "Este archivo de empresa es de una versión anterior de kleaf",
   "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.": "Este archivo de empresa se creó con una versión anterior de kleaf, en un formato que esta versión no puede abrir. Ábralo con la versión que lo creó.",
   "Actions taken in this business file will appear here as they happen.": "Las acciones realizadas en este archivo de empresa aparecerán aquí a medida que ocurran.",
+  "kleaf's settings can't be read": "No se pueden leer los ajustes de kleaf",
+  "Repair or delete this file, then start kleaf again:": "Repare o elimine este archivo y vuelva a iniciar kleaf:",
+  "This business file's backup settings (backups.json) can't be read.": "No se pueden leer los ajustes de copia de seguridad de este archivo de empresa (backups.json).",
 };

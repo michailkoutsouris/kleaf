@@ -18,13 +18,12 @@ import { HttpError } from "../session";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-const buildResponse = (r: Listing) => ({ ...r, id: r.publicId });
 
 export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
   v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
@@ -64,13 +63,13 @@ export const listVehicleSalesListings = defineHandler(async ({ db, session, args
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.listingStatus ? r.listingStatus === args.listingStatus : true))
     .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
-    .map(buildResponse);
+    .map(withId);
 });
 
 const getVehicleSalesListing = defineHandler(async ({ db, session, args }) => {
   const r = await findByPublicId(db, vehicleSalesListings, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
-  return buildResponse(r);
+  return withId(r);
 });
 
 const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
@@ -117,7 +116,7 @@ publicId, createdAt: now,
         ? { action: "update", entityType: "vehicle_sales_listing", before: existing, after: saved }
         : { action: "create", entityType: "vehicle_sales_listing", before: null, after: saved },
     );
-    return { result: buildResponse(saved)};
+    return { result: withId(saved)};
   });
 });
 
@@ -143,7 +142,7 @@ const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, ar
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: updated });
     }
-    return { result: buildResponse(updated)};
+    return { result: withId(updated)};
   });
 });
 

@@ -5,14 +5,14 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { OPEN_PURCHASE_ORDER_STATUSES, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
-import { toOptionalPhone, toOptionalString } from "../lib/normalize";
+import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier } from "../local/schema";
 import { HttpError } from "../session";
 import { inventorySchemas } from "../validation/inventory";
@@ -22,7 +22,6 @@ import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned } f
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
 
-const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 
 function mapContact(c: Contact) {
   return {
@@ -211,7 +210,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
           .set({
             deletedAt: now,
             updatedAt: now,
-            version: atomicVersionIncrement(inventorySupplierContacts.version),
+            version: NEXT_VERSION,
           })
           .where(
             and(

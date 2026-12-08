@@ -22,7 +22,7 @@ import type { LocalSession } from "../routes/types";
 import { logEntityActivity } from "./activity";
 import type { LocalDb } from "./database";
 import { guardDelete } from "./deleteGuard";
-import { atomicVersionIncrement } from "./mutations";
+import { NEXT_VERSION } from "./mutations";
 
 /** A table whose rows are records: a public id, a version, an update stamp and soft delete. */
 export type EntityTable = SQLiteTable & {
@@ -34,6 +34,9 @@ export type EntityTable = SQLiteTable & {
 type Row<T extends EntityTable> = T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null };
 
 /** The record with this public id, deleted or not; null for none or a malformed id. */
+/** A row as a read returns it: its public id is its id. */
+export const withId = <T extends { publicId: string }>(row: T) => ({ ...row, id: row.publicId });
+
 export async function findByPublicId<T extends EntityTable>(db: LocalDb, table: T, id: unknown): Promise<Row<T> | null> {
   const publicId = safeNormalizePublicId(id);
   if (!publicId) return null;
@@ -107,7 +110,7 @@ export async function updateVersioned<T extends EntityTable>(
   const version = expectedVersion ?? row.version;
   const updated = await tx
     .update(table)
-    .set({ ...set, updatedAt: Date.now(), version: atomicVersionIncrement(table.version) } as never)
+    .set({ ...set, updatedAt: Date.now(), version: NEXT_VERSION } as never)
     .where(and(eq(table.publicId, row.publicId), eq(table.version, version), isNull(table.deletedAt), where))
     .returning();
   if (updated[0]) return updated[0] as unknown as Row<T>;
@@ -128,7 +131,7 @@ export async function updateSingleton<T extends SingletonTable>(
   const version = expectedVersion ?? row.version;
   const updated = await tx
     .update(table)
-    .set({ ...set, updatedAt: Date.now(), version: atomicVersionIncrement(table.version) } as never)
+    .set({ ...set, updatedAt: Date.now(), version: NEXT_VERSION } as never)
     .where(and(eq(table.id, row.id), eq(table.version, version)))
     .returning();
   if (updated[0]) return updated[0] as T["$inferSelect"];
@@ -178,7 +181,7 @@ export async function softDelete<T extends EntityTable>(
   for (const child of (entityType && descriptorFor(entityType)?.cascadeRefs) || []) {
     ctx.db.run(sql`
       UPDATE ${sql.identifier(child.table)}
-      SET deleted_at = ${now}, version = COALESCE(version, 1) + 1, updated_at = ${now}
+      SET deleted_at = ${now}, version = ${NEXT_VERSION}, updated_at = ${now}
       WHERE ${sql.identifier(child.column)} = ${row.publicId} AND deleted_at IS NULL`);
   }
   if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: before ?? row, after: null });

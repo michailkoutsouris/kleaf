@@ -13,13 +13,12 @@ import { runMutation } from "../local/mutations";
 import { vehicleCheckIns } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { findByPublicId, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { readSettings } from "../local/business-settings";
 
 type Entry = typeof vehicleCheckIns.$inferSelect;
 type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
 
-const entryResponse = (row: Entry) => ({ ...row, id: row.publicId });
 
 async function findLiveRelated(db: Db, related: RelatedRecord) {
   const [row] = await db.select().from(vehicleCheckIns).where(and(
@@ -85,7 +84,7 @@ const listEntries = defineHandler(async ({ db, session, args }) => {
     .where(and(isNull(vehicleCheckIns.deletedAt)))
     .orderBy(desc(vehicleCheckIns.checkedInAt))
     .limit(Math.min(Number(args.limit ?? 500), 1000));
-  return rows.map(entryResponse);
+  return rows.map(withId);
 });
 
 /** A walk-in (a wash, parking, anything else) or a missed automatic entry. */
@@ -100,7 +99,7 @@ const addEntry = defineHandler(async ({ pool, session, args }) => {
       if (existing.deletedAt != null || existing.vehiclePlate !== plate.toUpperCase() || existing.entryType !== args.entryType || (existing.notes ?? null) !== notes) {
         throw new HttpError(409, "This check-in entry ID already belongs to different data");
       }
-      return { result: entryResponse(existing) };
+      return { result: withId(existing) };
     }
     const created = await insertEntry(tx, {
       publicId: requestedId ?? undefined,
@@ -110,7 +109,7 @@ const addEntry = defineHandler(async ({ pool, session, args }) => {
       notes,
     });
     await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "vehicle_check_in", before: null, after: created });
-    return { result: entryResponse(created) };
+    return { result: withId(created) };
   });
 });
 
@@ -118,10 +117,10 @@ const addEntry = defineHandler(async ({ pool, session, args }) => {
 const closeEntry = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const entry = await requireRecord(tx, vehicleCheckIns, args.id, "Check-in entry", expectedVersion);
-    if (entry.checkedOutAt != null) return { result: entryResponse(entry) };
+    if (entry.checkedOutAt != null) return { result: withId(entry) };
     const closed = await updateVersioned(tx, vehicleCheckIns, entry, expectedVersion, { checkedOutAt: Date.now() });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle_check_in", before: entry, after: closed });
-    return { result: entryResponse(closed) };
+    return { result: withId(closed) };
   }));
 
 const deleteEntry = defineHandler(async ({ pool, session, args }) =>

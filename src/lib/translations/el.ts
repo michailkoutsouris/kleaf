@@ -3484,4 +3484,7 @@ export const el: Record<string, string> = {
   "This business file is from an older kleaf": "Αυτό το αρχείο επιχείρησης είναι από παλαιότερο kleaf",
   "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.": "Αυτό το αρχείο επιχείρησης δημιουργήθηκε από παλαιότερη έκδοση του kleaf, σε μορφή που αυτή η έκδοση δεν μπορεί να ανοίξει. Ανοίξτε το με την έκδοση που το δημιούργησε.",
   "Actions taken in this business file will appear here as they happen.": "Οι ενέργειες σε αυτό το αρχείο επιχείρησης θα εμφανίζονται εδώ καθώς συμβαίνουν.",
+  "kleaf's settings can't be read": "Οι ρυθμίσεις του kleaf δεν μπορούν να διαβαστούν",
+  "Repair or delete this file, then start kleaf again:": "Επιδιορθώστε ή διαγράψτε αυτό το αρχείο και ξεκινήστε ξανά το kleaf:",
+  "This business file's backup settings (backups.json) can't be read.": "Οι ρυθμίσεις αντιγράφων ασφαλείας αυτού του αρχείου επιχείρησης (backups.json) δεν μπορούν να διαβαστούν.",
 };

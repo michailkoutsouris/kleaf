@@ -229,8 +229,21 @@ later browser view are thin adapters over it. Its interface is
   only says whether the passphrase opens the business file that is open
   (`WRONG_PASSPHRASE` otherwise, the recovery key included) and changes
   nothing; discreet mode's switch asks it before it turns off. The envelope is replaced
-  atomically (write, flush, rename, flush the folder) and keeps every slot it
-  does not rewrap.
+  atomically and keeps every slot it does not rewrap.
+- Infrastructure helpers, each defined once (`service/src/lib/`):
+  `writeFileAtomic` (`state-file.ts`: a hidden `.<name>.partial` beside the
+  file, flushed, renamed over it, then a best-effort flush of the folder) for
+  the key envelope, backups and every JSON state file; `createJsonFile` (same
+  file) for small JSON state files (`backups.json`, the desktop's
+  `desktop-settings.json` and `keyring.json`): `{}` only when the file does
+  not exist, any other read or parse failure is thrown, saves are atomic and
+  run in turn; `readFileIfExists` (null only for ENOENT); `serialQueue`
+  (`serial-queue.ts`) for anything that must run one at a time (the database
+  mutex `exclusive`, the connector's start/stop, JSON saves). Snapshot and
+  field-name casing is Drizzle's own `toSnakeCase` (`drizzle-orm/casing`),
+  never a hand-written converter. `toOptionalString` and `iso`
+  (`lib/normalize.ts`) and `withId` (`local/entity-store.ts`, a row with its
+  public id as `id`) are the shared one-liners; routes don't redefine them.
 - "Remember on this computer" (Linux): `addKeyringSlot(passphrase)` adds a
   keyring slot (HKDF over a random 256-bit secret) in place of any earlier
   one and returns its `keyringSecret` for the desktop keyring to keep;
@@ -276,7 +289,10 @@ later browser view are thin adapters over it. Its interface is
   `BUSINESS_FILE_EXISTS` (creating one in a folder that is not new or empty),
   `NO_BUSINESS_FILE` (none open), `PASSPHRASE_REQUIRED`, `NO_BACKUP_FOLDER`,
   `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),
-  `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read).
+  `BACKUP_FAILED`, `BACKUP_NOT_FOUND` (the backup file can't be read),
+  `BACKUP_SETTINGS_DAMAGED` (the business file's `backups.json` exists but
+  can't be read: reading it as empty would forget the backup folder and the
+  automatic backups to prune).
   Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
   `READ_CANNOT_WRITE` (a read tried to write),
   `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
@@ -1108,8 +1124,9 @@ the app, and the dashboard and module pages show it).
    end: never edit or reorder a migration that has shipped, since a file's
    schema version is how many it has applied.
 2. In the route file, import the schema from `../local/schema`, `Db` from
-   `../local/database`, `runMutation` and `atomicVersionIncrement` from
-   `../local/mutations`, `logEntityActivity` from `../local/activity`,
+   `../local/database`, `runMutation` and `NEXT_VERSION` (the one version
+   bump, `"version" + 1` inside the UPDATE, for `.set()` and hand-written SQL
+   alike) from `../local/mutations`, `logEntityActivity` from `../local/activity`,
    `guardDelete` from `../local/deleteGuard` (delete handlers),
    `resolveLocation` (create) / `optionalLocation` (edit) from `./locations`, and
    `LocalRpcHandler` from `./types`. `pool` always comes from dispatch. Check

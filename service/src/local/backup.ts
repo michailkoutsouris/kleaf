@@ -9,11 +9,12 @@
 //   snapshot             a VACUUM INTO copy of the database, still encrypted with the data key
 //   32 bytes             SHA-256 of everything before it
 import { createHash } from "node:crypto";
-import { mkdtemp, open, readFile, rename, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { RpcError } from "../lib/rpc-error";
+import { writeFileAtomic } from "../lib/state-file";
 import { openConnection, type Connection } from "./database";
 import { parseEnvelope, type KeyEnvelope } from "./envelope";
 import { upgrade, type Migrations } from "./upgrade";
@@ -71,9 +72,8 @@ async function snapshot(reader: Connection) {
 }
 
 /**
- * Writes a backup of the open database to `destination`. It goes to a
- * temporary name first, is flushed to disk, then renamed, so an interrupted
- * backup never leaves a partial file under the final name.
+ * Writes a backup of the open database to `destination`, atomically: an
+ * interrupted backup never leaves a partial file under the final name.
  */
 export async function writeBackup(reader: Connection, envelope: KeyEnvelope, destination: string, createdAt: Date) {
   const header = Buffer.from(JSON.stringify({ createdAt: createdAt.toISOString(), envelope: backupEnvelope(envelope) }));
@@ -84,27 +84,7 @@ export async function writeBackup(reader: Connection, envelope: KeyEnvelope, des
   const data = await snapshot(reader);
   const hash = createHash("sha256").update(prefix).update(header).update(data).digest();
 
-  const partial = join(dirname(destination), `.${basename(destination)}.partial`);
-  try {
-    const handle = await open(partial, "w", 0o600);
-    try {
-      for (const part of [prefix, header, data, hash]) await handle.write(part);
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    await rename(partial, destination);
-  } catch (error) {
-    await rm(partial, { force: true });
-    throw error;
-  }
-  // Make the rename itself durable. Windows can't open a folder for this.
-  await open(dirname(destination), "r")
-    .then(async (folder) => {
-      await folder.sync().catch(() => undefined);
-      await folder.close();
-    })
-    .catch(() => undefined);
+  await writeFileAtomic(destination, [prefix, header, data, hash]);
 }
 
 /**

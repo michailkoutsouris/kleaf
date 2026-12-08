@@ -17,6 +17,8 @@
 // ../local/deleteGuard.ts) and names the owned rows an undo puts back
 // (`replacedChildren`, `snapshotLines`), so each entity is declared once.
 
+import { toSnakeCase } from "drizzle-orm/casing";
+
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { APPOINTMENT_UPCOMING, PO_OPEN, RENTAL_OPEN, RO_OPEN, type BlockerRule } from "./deleteGuard";
 
@@ -68,12 +70,9 @@ const firstOf = (...vals: unknown[]): string => {
   return "";
 };
 
-const camelToSnake = (k: string): string =>
-  k.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
-
 /**
  * Convert a Drizzle row (camelCase property keys) to a snake_case-keyed object
- * matching the DB columns. Snapshots are stored snake_case so the reversal
+ * matching the DB columns, by Drizzle's own casing rule (database.ts). Snapshots are stored snake_case so the reversal
  * engine can restore fields directly via SQL and the diff UI stays consistent
  * with the rest of the app (which renders snake_case column names).
  */
@@ -82,7 +81,7 @@ export const toSnakeRow = (
 ): Record<string, any> | null => {
   if (!row || typeof row !== "object") return null;
   const out: Record<string, any> = {};
-  for (const [k, v] of Object.entries(row)) out[camelToSnake(k)] = v;
+  for (const [k, v] of Object.entries(row)) out[toSnakeCase(k)] = v;
   return out;
 };
 

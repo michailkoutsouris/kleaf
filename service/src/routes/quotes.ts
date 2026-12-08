@@ -11,11 +11,11 @@ import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields, buildDeleteSyncFields } from "../lib/sync";
+import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../session";
 import { assertStatusChange } from "../lib/status-change";
@@ -115,7 +115,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
   for (const it of await itemsForQuote(db, quotePublicId)) {
     await db
       .update(quoteItems)
-      .set(buildDeleteSyncFields({ now, currentVersion: it.version }))
+      .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
       .where(eq(quoteItems.id, it.id));
   }
   const lines = Array.isArray(rawItems) ? rawItems : [];

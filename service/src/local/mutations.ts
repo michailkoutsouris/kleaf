@@ -2,7 +2,7 @@
 // (the transaction wrapper's mutex), so there are no serializable retries,
 // advisory locks or row locks: idempotency receipts and version-conditional
 // writes are what keep a mutation exactly-once.
-import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { canonicalRequestHash } from "../lib/request-hash";
 import { RpcError } from "../lib/rpc-error";
@@ -21,10 +21,11 @@ export type LocalMutationExecutionContext = {
 /** What a write handler hands the mutation boundary: its write pool and its arguments. */
 export type MutationCtx = { pool: LocalPool; args: Record<string, any> };
 
-/** Version derived inside the UPDATE, never from a stale read. */
-export function atomicVersionIncrement(column: SQLWrapper) {
-  return sql<number>`max(coalesce(${column}, 0), 1) + 1`;
-}
+/**
+ * The one version bump, for Drizzle `.set()` and hand-written UPDATEs alike:
+ * derived inside the UPDATE from the row's own column, never from a stale read.
+ */
+export const NEXT_VERSION = sql<number>`"version" + 1`;
 
 async function claimMutationReceipt<T>(
   tx: LocalDb,

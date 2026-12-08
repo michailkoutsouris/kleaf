@@ -2,6 +2,7 @@
 // area's switch each one needs (both declared per RPC in the catalogue), and what See prices
 // hides. The operations are the local service's RPCs, so an agent's call is validated,
 // classified and recorded in History like the window's. Fail closed: an unknown name is refused.
+import { toSnakeCase } from "drizzle-orm/casing";
 import type { z } from "zod";
 
 import { AGENT_AREAS, type AgentArea } from "../../../src/shared/agent-access";
@@ -56,16 +57,13 @@ const MONEY_FIELD =
 const SAFE_NUMBER =
   /(^|_)(quantity|qty|stock|count|minutes|months|days|hours|nights|guests|mileage|version|at|time|year|order|number|reorder|point|vat_rate|percent|kg|cc|kw|rating|modulus|weights|min|warning|events|page|limit|offset)(_|$)|^rate$/;
 
-/** A field's name in snake_case, as some reads and every History snapshot spell it. */
-export const words = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
-
 /**
  * Whether See prices hides the field `name` holding `value`. Fail closed: a number is hidden
  * unless its name says it is not money, so a new money column is hidden before anyone lists it.
  */
 export function isHidden(name: string, value: unknown): boolean {
   if (MONEY_FIELD.test(name)) return true;
-  return typeof (Array.isArray(value) ? value[0] : value) === "number" && !SAFE_NUMBER.test(words(name));
+  return typeof (Array.isArray(value) ? value[0] : value) === "number" && !SAFE_NUMBER.test(toSnakeCase(name));
 }
 
 /** `value` without the fields See prices hides, at any depth. */

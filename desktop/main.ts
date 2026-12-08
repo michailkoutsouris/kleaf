@@ -38,7 +38,7 @@ import { businessFileArgument, isBusinessFile } from "./command-line";
 import { mailtoUrl, parseEmailDraft } from "./email-draft";
 import { pickLanguage, translate } from "./messages";
 import { createIdleLock, isPersonInput } from "./idle-lock";
-import { createJsonFile } from "./json-file";
+import { createJsonFile } from "../service/src/lib/state-file";
 import { refuse, type Reply } from "./reply";
 import { createRemember } from "./keyring";
 import {
@@ -134,7 +134,8 @@ type DesktopSettings = {
   language?: string;
 } & UpdateSettings;
 
-const settings = createJsonFile<DesktopSettings>(join(app.getPath("userData"), "desktop-settings.json"));
+const SETTINGS_FILE = join(app.getPath("userData"), "desktop-settings.json");
+const settings = createJsonFile<DesktopSettings>(SETTINGS_FILE);
 const readSettings = settings.read;
 const saveSettings = settings.update;
 
@@ -757,7 +758,14 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     if (!app.isPackaged) app.dock?.setIcon(join(DIST, "favicon.png"));
-    language = pickLanguage([(await readSettings()).language, ...app.getPreferredSystemLanguages()]);
+    // A damaged settings file stops the launch: read as empty it would quietly turn every setting back to its default.
+    const saved = await readSettings().catch((error: Error) => {
+      language = pickLanguage(app.getPreferredSystemLanguages());
+      dialog.showErrorBox(t("kleaf's settings can't be read"), `${t("Repair or delete this file, then start kleaf again:")}\n${SETTINGS_FILE}\n\n${error.message}`);
+      app.exit(1);
+      throw error;
+    });
+    language = pickLanguage([saved.language, ...app.getPreferredSystemLanguages()]);
     if (launchFile && !isBusinessFile(launchFile)) refuseNotBusinessFile(launchFile);
     else if (launchFile) await rememberBusinessFile(launchFile);
     protocol.handle("app", async (request) => {
@@ -801,7 +809,7 @@ if (!app.requestSingleInstanceLock()) {
     // Sleep locks on every OS; Electron reports screen lock on macOS and Windows only.
     powerMonitor.on("suspend", () => void lockEverywhere());
     powerMonitor.on("lock-screen", () => void lockEverywhere());
-    connectorOn = (await readSettings()).localConnector === true;
+    connectorOn = saved.localConnector === true;
     startService();
     createWindow();
     void updates.start(); // at launch, then daily, while the setting is on

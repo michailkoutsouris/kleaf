@@ -8,13 +8,13 @@ import { and, eq } from "drizzle-orm";
 import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields, buildDeleteSyncFields, buildUpdateSyncFields } from "../lib/sync";
+import { buildCreateSyncFields } from "../lib/sync";
 
 import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, moveStock } from "../local/stock";
 import {
   customers,
@@ -32,7 +32,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedDecrease, itemTrackingMode } from "./tracking";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId } from "../local/entity-store";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
@@ -48,7 +48,7 @@ export async function listLineItems(db: Db, roPublicId: string): Promise<RepairO
 
 async function buildResponse(db: Db, ro: RepairOrder) {
   const items = await listLineItems(db, ro.publicId);
-  return { ...ro, id: ro.publicId, items: items.map((i) => ({ ...i, id: i.publicId })) };
+  return { ...withId(ro), items: items.map(withId) };
 }
 
 /** The order with its lines, as History keeps it so undoing an edit puts the lines back. */
@@ -77,7 +77,7 @@ async function replaceLineItems(db: Db, args: {
     if (row.deletedAt != null) continue;
     // Soft-delete like every other line table, so History can see (and restore) removed lines.
     await db.update(repairOrderItems)
-      .set(buildDeleteSyncFields({ now: args.now, currentVersion: row.version }))
+      .set({ deletedAt: args.now, version: NEXT_VERSION, updatedAt: args.now })
       .where(eq(repairOrderItems.id, row.id));
   }
   const lineAmount = (item: Record<string, any>) =>
@@ -117,7 +117,7 @@ async function replaceLineItems(db: Db, args: {
     if (found) {
       await db.update(repairOrderItems).set({
         ...payload, deletedAt: null, 
-        ...buildUpdateSyncFields({ now: args.now, currentVersion: found.version }),
+        version: NEXT_VERSION, updatedAt: args.now,
       }).where(eq(repairOrderItems.id, found.id));
     } else {
       const claimed = await db.select().from(repairOrderItems)
@@ -164,7 +164,7 @@ export async function consumePartStock(db: Db, args: {
   const movementByItem = new Map((args.stockMovements ?? []).map((m) => [normalizePublicId(m.repairOrderItemId), m.movementId]));
   const markConsumed = (item: RepairOrderItem) =>
     db.update(repairOrderItems)
-      .set({ consumedFromStock: true, ...buildUpdateSyncFields({ now: args.now, currentVersion: item.version }) })
+      .set({ consumedFromStock: true, version: NEXT_VERSION, updatedAt: args.now })
       .where(eq(repairOrderItems.id, item.id));
   for (const item of items) {
     if (item.lineType !== "part" || !item.inventoryItemId) continue;

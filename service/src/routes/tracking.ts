@@ -21,11 +21,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
+import { buildCreateSyncFields } from "../lib/sync";
 import { addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import {
   inventoryItems,
   inventoryLots,
@@ -182,7 +182,7 @@ export function applyTrackedIncrease(
             soldRefType: null,
             soldRefId: null,
             warrantyUntil: null,
-            ...buildUpdateSyncFields({ now, currentVersion: prior.version }),
+            version: NEXT_VERSION, updatedAt: now,
           })
           .where(eq(inventorySerials.id, prior.id))
           .run();
@@ -223,7 +223,7 @@ export function applyTrackedIncrease(
           quantityReceived: qty3(prior.quantityReceived + alloc.quantity),
           quantityRemaining: qty3(prior.quantityRemaining + alloc.quantity),
           ...(alloc.expiryDate ? { expiryDate: alloc.expiryDate } : {}),
-          ...buildUpdateSyncFields({ now, currentVersion: prior.version }),
+          version: NEXT_VERSION, updatedAt: now,
         })
         .where(eq(inventoryLots.id, prior.id))
         .run();
@@ -308,7 +308,7 @@ export function applyTrackedDecrease(
           soldRefType: args.refType ?? null,
           soldRefId: args.refId ?? null,
           warrantyUntil: args.consumeStatus === "sold" && months && args.today ? addMonths(args.today, months) : null,
-          ...buildUpdateSyncFields({ now, currentVersion: row.version }),
+          version: NEXT_VERSION, updatedAt: now,
         })
         .where(eq(inventorySerials.id, row.id))
         .run();
@@ -353,7 +353,7 @@ export function applyTrackedDecrease(
     db.update(inventoryLots)
       .set({
         quantityRemaining: qty3(alloc.row.quantityRemaining - alloc.quantity),
-        ...buildUpdateSyncFields({ now, currentVersion: alloc.row.version }),
+        version: NEXT_VERSION, updatedAt: now,
       })
       .where(eq(inventoryLots.id, alloc.row.id))
       .run();

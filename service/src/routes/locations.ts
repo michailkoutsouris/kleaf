@@ -11,7 +11,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { FieldError } from "../local/imports";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { locations, type Location } from "../local/schema";
 import { HttpError } from "../session";
 import { isEnumValue } from "../../../src/shared/vocabulary";
@@ -190,7 +190,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
       if (makeDefault) {
         await tx
           .update(locations)
-          .set({ isDefault: false, version: atomicVersionIncrement(locations.version), updatedAt: now })
+          .set({ isDefault: false, version: NEXT_VERSION, updatedAt: now })
           .where(
             and(
               ne(locations.publicId, saved.publicId),

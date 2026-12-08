@@ -16,13 +16,13 @@ import {
   type PurchaseOrderStatus,
 } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
-import { toOptionalString } from "../lib/normalize";
+import { iso, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { isLowStock, moveStock } from "../local/stock";
 import {
   inventoryItems,
@@ -44,7 +44,6 @@ type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
 type Receipt = typeof purchaseOrderReceipts.$inferSelect;
 
-const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
 // Rounded as the money() and quantity() columns store them, so totals add up the stored values.
 const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
@@ -200,7 +199,7 @@ async function replaceOrderItems(
     await db.update(purchaseOrderItems)
       .set({
         deletedAt: now,
-        version: atomicVersionIncrement(purchaseOrderItems.version),
+        version: NEXT_VERSION,
         updatedAt: now,
       })
       .where(eq(purchaseOrderItems.id, it.id));
@@ -244,7 +243,7 @@ async function replaceOrderItems(
         status: received <= 0 ? "pending" : received >= quantityOrdered ? "received" : "partial",
         inventoryItemId: inv.publicId,
         deletedAt: null,
-        version: atomicVersionIncrement(purchaseOrderItems.version),
+        version: NEXT_VERSION,
         updatedAt: now,
       }).where(eq(purchaseOrderItems.id, found.id));
     } else {
@@ -656,7 +655,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           quantityReceived: nextReceived,
           status: nextReceived >= Number(oi.quantityOrdered ?? 0) ? "received" : "partial",
           notes: toOptionalString(input.notes) ?? oi.notes,
-          version: atomicVersionIncrement(purchaseOrderItems.version),
+          version: NEXT_VERSION,
           updatedAt: now,
         }).where(eq(purchaseOrderItems.id, oi.id));
 
@@ -761,10 +760,10 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       const receipts = await tx.select().from(purchaseOrderReceipts).where(eq(purchaseOrderReceipts.purchaseOrderId, order.publicId));
       for (const receipt of receipts) {
         await tx.update(purchaseOrderReceiptItems)
-          .set({ deletedAt: now, version: atomicVersionIncrement(purchaseOrderReceiptItems.version), updatedAt: now })
+          .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
           .where(and(eq(purchaseOrderReceiptItems.receiptId, receipt.publicId), isNull(purchaseOrderReceiptItems.deletedAt)));
         await tx.update(purchaseOrderReceipts)
-          .set({ deletedAt: now, version: atomicVersionIncrement(purchaseOrderReceipts.version), updatedAt: now })
+          .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
           .where(and(eq(purchaseOrderReceipts.id, receipt.id), isNull(purchaseOrderReceipts.deletedAt)));
       }
       await softDelete({ db: tx, session, args }, purchaseOrders, { id: order.publicId, expectedVersion, what: "Purchase order", entityType: "purchase_order" });

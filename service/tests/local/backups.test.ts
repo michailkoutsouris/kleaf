@@ -111,7 +111,7 @@ describe("backup and restore", () => {
 
 describe("a backup file", () => {
   it("is one file with a format version, the passphrase and recovery slots, no device slot and a checksum", async () => {
-    const { service, path } = await businessWithRecords();
+    const { service, path, folder } = await businessWithRecords();
     // A device slot in the envelope (macOS, Windows and Linux add one later) must stay on this computer.
     await service.lock();
     const envelope = JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
@@ -167,7 +167,7 @@ describe("restore refuses a bad backup", () => {
   }
 
   it("with a clear error and without creating anything, for unknown versions, bad checksums and failed integrity checks", async () => {
-    const { service, path } = await businessWithRecords();
+    const { service, path, folder } = await businessWithRecords();
     const backup = await service.backUp();
     const bytes = await readFile(backup.path!);
     const { headerEnd } = layout(bytes);
@@ -453,5 +453,18 @@ describe("at rest", () => {
     const bytes = await readFile(backup.path!);
     expect(bytes.includes(marker, 0, "utf8")).toBe(false);
     expect(bytes.includes(marker, 0, "utf16le")).toBe(false);
+  });
+});
+
+describe("damaged backup settings", () => {
+  it("refuse to open the business file instead of forgetting the backup folder", async () => {
+    const { service, path } = await businessWithRecords();
+    await service.lock();
+    await writeFile(join(path, BUSINESS_FILE.backups), '{"folder": ');
+    await expect(service.open(path)).rejects.toMatchObject({ code: "BACKUP_SETTINGS_DAMAGED" });
+
+    // Only a file that is not there reads as no backup settings.
+    await rm(join(path, BUSINESS_FILE.backups));
+    await expect(service.open(path)).resolves.toBeUndefined();
   });
 });

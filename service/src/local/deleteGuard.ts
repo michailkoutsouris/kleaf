@@ -13,6 +13,7 @@ import {
 } from "../lib/deleteGuard";
 import { RpcError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
+import { NEXT_VERSION } from "./mutations";
 
 const identifier = (name: string) => sql.raw(`"${name}"`);
 
@@ -78,7 +79,7 @@ export function guardDelete(
         : sql.join(rule.cascade.columns.map((column) => sql`${identifier(column)} = NULL`), sql.raw(", "));
     tx.run(sql`
       UPDATE ${identifier(rule.table)}
-      SET ${set}, version = COALESCE(version, 1) + 1, updated_at = ${now}
+      SET ${set}, version = ${NEXT_VERSION}, updated_at = ${now}
       WHERE ${where}`);
   }
   return analysis;

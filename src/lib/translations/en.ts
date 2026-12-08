@@ -3421,4 +3421,7 @@ export const en: Record<string, string> = {
   "This business file is from an older kleaf": "This business file is from an older kleaf",
   "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.": "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.",
   "Actions taken in this business file will appear here as they happen.": "Actions taken in this business file will appear here as they happen.",
+  "kleaf's settings can't be read": "kleaf's settings can't be read",
+  "Repair or delete this file, then start kleaf again:": "Repair or delete this file, then start kleaf again:",
+  "This business file's backup settings (backups.json) can't be read.": "This business file's backup settings (backups.json) can't be read.",
 };

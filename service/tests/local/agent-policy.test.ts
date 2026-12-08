@@ -1,12 +1,13 @@
 // What an agent grant's switches reach (#81): every operation has a place in the policy or is
 // refused, nothing destructive is reachable, and with See prices off no money leaves the file
 // and none is lost when the agent edits a record. The sample business has records in every module.
+import { toSnakeCase } from "drizzle-orm/casing";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { describeArguments, isHidden, moneyArguments, operationPolicy, words } from "../../src/local/agent-policy";
+import { describeArguments, isHidden, moneyArguments, operationPolicy } from "../../src/local/agent-policy";
 import { runAgentTool } from "../../src/local/agent-tools";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { generateSampleBusiness } from "../../src/local/sample-business";
@@ -176,7 +177,7 @@ describe("over the sample business", () => {
       return Object.fromEntries(Object.entries(record).filter(([name, value]) => takes.includes(name) && value != null && name !== "version"));
     };
     const own = moneyArguments(rpcSchemas[operation as RpcName]).own;
-    const price = (record: Record<string, unknown>, name: string) => record[name] ?? record[words(name)];
+    const price = (record: Record<string, unknown>, name: string) => record[name] ?? record[toSnakeCase(name)];
     // The sample's customers and suppliers have no credit limit: give this one a limit to lose.
     if (own.includes("creditLimit")) {
       await tool(tokens.seeing, "change_records", operation, { ...resend(await get(tokens.seeing), true), id, creditLimit: 500 });

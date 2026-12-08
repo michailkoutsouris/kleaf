@@ -14,9 +14,8 @@ import { bookings, type Booking } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { toOptionalPhone } from "../lib/normalize";
+import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 
-const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
 const optNum = (v: unknown) => (v === undefined || v === null ? undefined : num(v));
 /** A booking as every read and save returns it: the publicId is its id, the amounts and labels never null. */
@@ -37,7 +36,7 @@ export const bookingResponse = (r: Booking) => ({
 
 // Country and phone normalization (src/shared/country.ts and phone.ts).
 function toOptionalAlpha3Country(value: unknown, label: string) {
-  const next = opt(value);
+  const next = toOptionalString(value);
   if (!next) return undefined;
   const normalized = normalizeCountryToAlpha3(next);
   if (!normalized) throw new HttpError(400, `${label} is invalid`);
@@ -53,23 +52,23 @@ function sortBookings(rows: Booking[]) {
 }
 
 function buildPayload(args: Record<string, unknown>) {
-  const guestName = opt(args.guestName);
+  const guestName = toOptionalString(args.guestName);
   if (!guestName) throw new HttpError(400, "Guest name is required");
-  const checkInDate = opt(args.checkInDate);
-  const checkOutDate = opt(args.checkOutDate);
+  const checkInDate = toOptionalString(args.checkInDate);
+  const checkOutDate = toOptionalString(args.checkOutDate);
   if (!checkInDate || !checkOutDate) throw new HttpError(400, "Check-in and check-out dates are required");
-  const bookingDate = opt(args.bookingDate) ?? checkInDate;
+  const bookingDate = toOptionalString(args.bookingDate) ?? checkInDate;
   const guestCountry = toOptionalAlpha3Country(args.guestCountry, "Guest country");
   return {
-    platform: opt(args.platform),
-    platformBookingId: opt(args.platformBookingId),
-    platformConfirmationCode: opt(args.platformConfirmationCode),
-    propertyName: opt(args.propertyName),
+    platform: toOptionalString(args.platform),
+    platformBookingId: toOptionalString(args.platformBookingId),
+    platformConfirmationCode: toOptionalString(args.platformConfirmationCode),
+    propertyName: toOptionalString(args.propertyName),
     guestName,
-    guestEmail: opt(args.guestEmail) ?? "",
-    guestPhone: toOptionalPhone(args.guestPhone, { country: opt(args.guestCountry) }),
+    guestEmail: toOptionalString(args.guestEmail) ?? "",
+    guestPhone: toOptionalPhone(args.guestPhone, { country: toOptionalString(args.guestCountry) }),
     guestCountry,
-    guestTaxId: opt(args.guestTaxId),
+    guestTaxId: toOptionalString(args.guestTaxId),
     checkInDate,
     checkOutDate,
     numNights: num(args.numNights) ?? 0,
@@ -81,7 +80,7 @@ function buildPayload(args: Record<string, unknown>) {
     guestServiceFee: optNum(args.guestServiceFee),
     hostServiceFee: optNum(args.hostServiceFee),
     grossRevenue: optNum(args.grossRevenue),
-    bookingStatus: opt(args.bookingStatus) ?? "confirmed",
+    bookingStatus: toOptionalString(args.bookingStatus) ?? "confirmed",
     bookingDate,
   };
 }

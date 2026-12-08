@@ -32,18 +32,3 @@ export function receiptReplay<T>(receipt: {
 export function buildCreateSyncFields(args: { now: number }) {
   return { version: 1, updatedAt: args.now };
 }
-
-export function buildUpdateSyncFields(args: { now: number; currentVersion?: number | null }) {
-  return {
-    version: Math.max(1, Number(args.currentVersion ?? 0)) + 1,
-    updatedAt: args.now,
-  };
-}
-
-export function buildDeleteSyncFields(args: { now: number; currentVersion?: number | null }) {
-  return {
-    deletedAt: args.now,
-    version: Math.max(1, Number(args.currentVersion ?? 0)) + 1,
-    updatedAt: args.now,
-  };
-}

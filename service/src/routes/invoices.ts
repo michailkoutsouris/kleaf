@@ -12,6 +12,7 @@ import { DOCUMENT_LANGUAGES, documentLanguage as resolveDocumentLanguage, docume
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_PURPOSES } from "../../../src/shared/vocabularies";
+import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { RpcError } from "../lib/rpc-error";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -43,7 +44,7 @@ import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { sellListing, vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
-import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
 export type Language = DocumentLanguage;
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
@@ -71,13 +72,8 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
 }
 
 const roundMoney = (v: number) => (Number.isFinite(v) ? roundCents(v) : 0);
-export const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
-export const normalizeDate = (v: string | undefined, today: string) => { const n = opt(v); return n ? n.split("T")[0] || n : today; };
-
-export function buildResponse<T extends { publicId: string }>(row: T) {
-  return { ...row, id: row.publicId };
-}
+export const normalizeDate = (v: string | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
 
 /** The business profile's issuer details; empty when the owner has not saved one. */
 type IssuerDetails = Partial<Pick<BusinessProfile, "companyName" | "taxId" | "taxOffice" | "gemiNumber" | "gemiOffice" | "businessProfession" | "street" | "streetNumber" | "city" | "postalCode" | "region">>;
@@ -327,7 +323,7 @@ async function issueFields(db: Db, kind: BusinessDocumentKind, issueDate: string
 
 async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   const existing = await findActiveInvoiceBySource(db, args.sourceType, args.sourcePublicId);
-  if (existing) return buildResponse(existing);
+  if (existing) return withId(existing);
 
   const now = Date.now();
   const language = documentLanguage(args.language);
@@ -354,7 +350,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     relatedInvoicePublicId: args.relatedInvoicePublicId,
     language,
     issueDate,
-    dueDate: opt(args.dueDate),
+    dueDate: toOptionalString(args.dueDate),
     currency: args.currency,
     paymentMethod: args.paymentMethod,
     customerSnapshot: args.customerSnapshotOverride ?? buildCustomerSnapshot(args.customer, documentWording(language).source.walkInCustomer),
@@ -362,7 +358,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     totals,
     labels,
     sourceMetadata: translateSourceMetadataLabels(args.sourceMetadata, language),
-    notes: opt(args.notes),
+    notes: toOptionalString(args.notes),
     deliveryDetails: args.deliveryDetails,
   });
   const created = (await findByPublicId(db, invoices, publicId))!;
@@ -370,11 +366,11 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     { db, session: args.session, args: { clientMutationId: args.clientMutationId } },
     { action: "create", entityType: "invoice", before: null, after: created },
   );
-  return buildResponse(created);
+  return withId(created);
 }
 
 /** A document mutation's receipt: the document. */
-const issued = (result: ReturnType<typeof buildResponse<Invoice>>) => ({
+const issued = (result: ReturnType<typeof withId<Invoice>>) => ({
   result,
 });
 
@@ -392,12 +388,12 @@ const listInvoices = defineHandler(async ({ db, session }) => {
   return rows
     .filter((r) => r.deletedAt == null)
     .sort((l, r) => (r.issueDate ?? "").localeCompare(l.issueDate ?? "") || Number(r.createdAt) - Number(l.createdAt))
-    .map(buildResponse);
+    .map(withId);
 });
 
 const getInvoice = defineHandler(async ({ db, session, args }) => {
   const inv = await findByPublicId(db, invoices, args.id);
-  return inv && inv.deletedAt == null ? buildResponse(inv) : null;
+  return inv && inv.deletedAt == null ? withId(inv) : null;
 });
 
 const deleteInvoice = defineHandler(async ({ pool, session, args }) =>
@@ -417,7 +413,7 @@ const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
       labels: await buildLabels(tx, language, inv.documentKind as BusinessDocumentKind),
       ...(sourceMetadata ? { sourceMetadata } : {}),
     });
-    return issued(buildResponse(updated));
+    return issued(withId(updated));
   }));
 
 /** A customer sale's lines as a document shows them (also the accountant export's row for a sale with no document). */
@@ -442,7 +438,7 @@ const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) 
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await findActiveInvoiceBySource(tx, "customer_sale", saleNorm);
-    if (existing) return issued(buildResponse(existing));
+    if (existing) return issued(withId(existing));
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
     const lines = saleDocumentLines(sale, items);
@@ -523,7 +519,7 @@ const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) =
   if (!roNorm) throw new HttpError(404, "Repair order not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_repair_order", roNorm);
-    if (active) return issued(buildResponse(active));
+    if (active) return issued(withId(active));
     const source = await loadRepairOrderSource(tx, roNorm);
     assertVersion(source.repairOrder, expectedVersion);
     if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
@@ -566,7 +562,7 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
   if (!listingNorm) throw new HttpError(404, "Listing not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_sale_listing", listingNorm);
-    if (active) return issued(buildResponse(active));
+    if (active) return issued(withId(active));
     let listing = await findByPublicId(tx, vehicleSalesListings, listingNorm);
     if (!listing || listing.deletedAt != null || listing.isActive === false) throw new HttpError(404, "Listing not found");
     assertVersion(listing, expectedVersion);
@@ -620,7 +616,7 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
   if (!rentalNorm) throw new HttpError(404, "Rental agreement not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const active = await findActiveInvoiceBySource(tx, "vehicle_rental", rentalNorm);
-    if (active) return issued(buildResponse(active));
+    if (active) return issued(withId(active));
     let rental = await findByPublicId(tx, rentalAgreements, rentalNorm);
     if (!rental || rental.deletedAt != null || rental.isActive === false) throw new HttpError(404, "Rental agreement not found");
     assertVersion(rental, expectedVersion);
@@ -630,7 +626,7 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
     if (!customer) throw new HttpError(409, "Rental agreement must have a customer");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_rental) as PaymentMethod;
     if (!rental.customerSaleId) {
-      if (!opt(args.actualReturnAt)) throw new HttpError(409, "Actual return date is required to invoice this rental");
+      if (!toOptionalString(args.actualReturnAt)) throw new HttpError(409, "Actual return date is required to invoice this rental");
       rental = await returnRental(tx, session, args, {
         rental, vehicle, customer, paymentMethod,
         actualReturnAt: String(args.actualReturnAt), returnMileage: args.returnMileage ?? undefined,
@@ -687,7 +683,7 @@ const createCreditNote = defineHandler(async ({ pool, session, args }) =>
     if (original.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be credited");
     if (original.documentNumber == null) throw new HttpError(409, "Issue the document before crediting it");
     const existing = await findActiveInvoiceBySource(tx, "invoice_credit", original.publicId);
-    if (existing) return issued(buildResponse(existing));
+    if (existing) return issued(withId(existing));
     const language = documentLanguage(args.language ?? original.language);
     const lines = original.lineItems as LineSnapshot[];
     const originalTotals = original.totals as { grossAmount?: number };
@@ -726,7 +722,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await findActiveInvoiceBySource(tx, "customer_sale_delivery", saleNorm);
-    if (existing) return issued(buildResponse(existing));
+    if (existing) return issued(withId(existing));
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
     const org = await loadBusinessProfile(tx);
@@ -753,12 +749,12 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
       sourceMetadata: [{ label: documentWording(language).source.saleId, value: sale.publicId }],
       notes: args.notes ?? undefined, totalOverride: 0,
       deliveryDetails: {
-        vehiclePlate: opt(args.vehiclePlate) ?? null,
-        loadingAddress: opt(args.loadingAddress) ?? defaultLoading ?? null,
-        unloadingAddress: opt(args.unloadingAddress) ?? (defaultUnloading || null),
+        vehiclePlate: toOptionalString(args.vehiclePlate) ?? null,
+        loadingAddress: toOptionalString(args.loadingAddress) ?? defaultLoading ?? null,
+        unloadingAddress: toOptionalString(args.unloadingAddress) ?? (defaultUnloading || null),
         purpose,
         dispatchDate: normalizeDate(args.dispatchDate ?? args.issueDate, session.today),
-        dispatchTime: opt(args.dispatchTime) ?? null,
+        dispatchTime: toOptionalString(args.dispatchTime) ?? null,
         status: "issued",
         deliveredAt: null,
       },
@@ -773,10 +769,10 @@ const issueInvoice = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await findByPublicId(tx, invoices, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
-    if (inv.documentNumber != null) return issued(buildResponse(inv));
+    if (inv.documentNumber != null) return issued(withId(inv));
     if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
     const fields = await issueFields(tx, inv.documentKind as BusinessDocumentKind, inv.issueDate);
-    return issued(buildResponse(await updateInvoice(tx, session, args, inv, expectedVersion, fields)));
+    return issued(withId(await updateInvoice(tx, session, args, inv, expectedVersion, fields)));
   }));
 
 const updateDeliveryStatus = defineHandler(async ({ pool, session, args }) =>
@@ -785,11 +781,11 @@ const updateDeliveryStatus = defineHandler(async ({ pool, session, args }) =>
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");
     const current = (inv.deliveryDetails as Record<string, unknown>) ?? {};
-    if (current.status === args.status) return issued(buildResponse(inv));
+    if (current.status === args.status) return issued(withId(inv));
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       deliveryDetails: { ...current, status: args.status, deliveredAt: args.status === "delivered" ? Date.now() : null },
     });
-    return issued(buildResponse(updated));
+    return issued(withId(updated));
   }));
 
 export const invoiceHandlers = {

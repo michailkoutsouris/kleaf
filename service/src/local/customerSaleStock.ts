@@ -7,8 +7,10 @@
 // earliest-expiring lots; the impact and the movement keep which.
 import { and, eq } from "drizzle-orm";
 
+import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields, buildDeleteSyncFields, buildUpdateSyncFields } from "../lib/sync";
+import { buildCreateSyncFields } from "../lib/sync";
+import { NEXT_VERSION } from "./mutations";
 import {
   applyTrackedDecrease,
   invertTrackedDetail,
@@ -62,7 +64,6 @@ const qty = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? roundTo(n, 3) : 0;
 };
-const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
 function deriveEffectId(baseId: string | undefined, index: number, total: number) {
   if (!baseId) return undefined;
@@ -101,7 +102,7 @@ async function resolveProductImpacts(
       const childImpacts = await resolveProductImpacts(db, {
         product: child,
         quantity: quantity * qty(component.quantityRequired),
-        notes: opt(component.notes) ?? `${trail.join(" -> ")} -> ${child.customName}`,
+        notes: toOptionalString(component.notes) ?? `${trail.join(" -> ")} -> ${child.customName}`,
         trail,
       });
       impacts.push(...childImpacts.map((i) => ({ ...i, impactSource: "bundle_child" as const })));
@@ -128,7 +129,7 @@ async function resolveProductImpacts(
         quantityConsumed: qty(quantity * Number(c.quantityRequired ?? 0) * (1 + Number(c.wastagePercent ?? 0) / 100)),
         impactSource: "made_in_house_component" as const,
         sourceProductServiceId: product.publicId,
-        notes: opt(c.notes) ?? `${trail.join(" -> ")} (${product.customName})`,
+        notes: toOptionalString(c.notes) ?? `${trail.join(" -> ")} (${product.customName})`,
       }))
       .filter((i) => i.quantityConsumed > 0);
   }
@@ -271,7 +272,7 @@ export async function applyCustomerSaleStockImpacts(
       referenceType: "customer_sale",
       referenceId: args.salePublicId,
       trackingDetail,
-      notes: opt(args.notes) ?? (args.reverse ? "Customer sale reversal" : "Customer sale"),
+      notes: toOptionalString(args.notes) ?? (args.reverse ? "Customer sale reversal" : "Customer sale"),
     });
   }
 }
@@ -301,13 +302,13 @@ export async function persistCustomerSaleStockImpacts(
       impactSource: impact.impactSource,
       sourceProductServiceId: impact.sourceProductServiceId,
       trackingDetail: impact.trackingDetail ?? null,
-      notes: opt(impact.notes),
+      notes: toOptionalString(impact.notes),
     };
     if (existing) {
       // A save that re-sends the same impact id brings the soft-deleted row back.
       await db
         .update(customerSaleItemStockImpacts)
-        .set({ ...values, deletedAt: null, ...buildUpdateSyncFields({ now, currentVersion: existing.version }) })
+        .set({ ...values, deletedAt: null, version: NEXT_VERSION, updatedAt: now })
         .where(eq(customerSaleItemStockImpacts.id, existing.id));
     } else {
       await db.insert(customerSaleItemStockImpacts).values({
@@ -338,7 +339,7 @@ export async function deleteCustomerSaleStockImpacts(db: Db, impacts: CustomerSa
   for (const impact of impacts) {
     await db
       .update(customerSaleItemStockImpacts)
-      .set(buildDeleteSyncFields({ now, currentVersion: impact.version }))
+      .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
       .where(eq(customerSaleItemStockImpacts.id, impact.id));
   }
 }

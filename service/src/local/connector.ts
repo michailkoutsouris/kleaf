@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { Duplex, PassThrough } from "node:stream";
 
 import { isRpcError, RpcError } from "../lib/rpc-error";
+import { serialQueue } from "../lib/serial-queue";
 import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, OTHER_USER_MESSAGE, runAgentTool } from "./agent-tools";
 import type { LocalService } from "./service";
 
@@ -273,12 +274,7 @@ export function createConnector(
   }
 
   // One start or stop at a time: a stop asked for while a start still waits for its pipe comes after it.
-  let turning: Promise<unknown> = Promise.resolve();
-  const inTurn = <T>(step: () => Promise<T>) => {
-    const done = turning.then(step);
-    turning = done.catch(() => undefined);
-    return done;
-  };
+  const inTurn = serialQueue();
 
   return {
     /** Starts listening. Refuses when the channel can't be kept to this OS user: there is no other one. */

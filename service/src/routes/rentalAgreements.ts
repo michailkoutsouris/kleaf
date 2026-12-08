@@ -23,13 +23,12 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
 export type Rental = typeof rentalAgreements.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-const buildResponse = (r: Rental) => ({ ...r, id: r.publicId });
 
 /** A wall-clock date or date-time as if it were UTC, so a day is always 24 hours (no daylight-saving change in between). */
 const wallClockMs = (value: string) =>
@@ -98,13 +97,13 @@ export const listRentalAgreements = defineHandler(async ({ db, session, args }) 
     .filter((r) => r.isActive !== false && r.deletedAt == null)
     .filter((r) => (args.agreementStatus ? r.agreementStatus === args.agreementStatus : true))
     .sort((a, b) => b.pickupAt.localeCompare(a.pickupAt))
-    .map(buildResponse);
+    .map(withId);
 });
 
 const getRentalAgreement = defineHandler(async ({ db, session, args }) => {
   const r = await findByPublicId(db, rentalAgreements, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
-  return buildResponse(r);
+  return withId(r);
 });
 
 const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
@@ -174,7 +173,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
         : { action: "create", entityType: "rental_agreement", before: null, after },
     );
     return {
-      result: buildResponse(after),
+      result: withId(after),
     };
   });
 });
@@ -198,7 +197,7 @@ const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }
       updated = await updateVersioned(tx, rentalAgreements, existing, expectedVersion, { agreementStatus: status });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: updated });
     }
-    return { result: buildResponse(updated)};
+    return { result: withId(updated)};
   });
 });
 

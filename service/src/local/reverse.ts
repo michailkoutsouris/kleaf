@@ -16,6 +16,7 @@ import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type Track
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../session";
 import type { LocalDb } from "./database";
+import { NEXT_VERSION } from "./mutations";
 import { roundTo } from "./schema";
 import { assertStaffSlotFree } from "./staffSlots";
 import { assertStockAvailable } from "./stock";
@@ -123,7 +124,7 @@ const columnsOf = (db: LocalDb, table: string) =>
 
 /** version + 1 and the update stamp, for the columns this table has. */
 const touched = (columns: Set<string>, now: number): SQL[] => [
-  ...(columns.has("version") ? [sql`"version" = COALESCE("version", 1) + 1`] : []),
+  ...(columns.has("version") ? [sql`"version" = ${NEXT_VERSION}`] : []),
   ...(columns.has("updated_at") ? [sql`"updated_at" = ${now}`] : []),
 ];
 
@@ -324,7 +325,7 @@ function upsertChildRows(
         ${list(Object.values(fields).map((value) => sql`${bindable(value)}`))})
       ON CONFLICT (public_id) DO UPDATE SET
         ${list(columns.map((column) => sql`${identifier(column)} = excluded.${identifier(column)}`))},
-        deleted_at = NULL, "version" = COALESCE("version", 1) + 1, updated_at = ${now}`);
+        deleted_at = NULL, "version" = ${NEXT_VERSION}, updated_at = ${now}`);
   }
 }
 
@@ -482,10 +483,10 @@ function returnSaleStock(tx: LocalDb, entryId: string, salePublicId: string, now
     adjustStock(tx, entryId, item, Number(quantity), now, detail);
   }
   tx.run(sql`
-    UPDATE customer_sale_item_stock_impacts SET deleted_at = ${now}, "version" = COALESCE("version", 1) + 1, updated_at = ${now}
+    UPDATE customer_sale_item_stock_impacts SET deleted_at = ${now}, "version" = ${NEXT_VERSION}, updated_at = ${now}
     WHERE customer_sale_id = ${salePublicId} AND deleted_at IS NULL`);
   tx.run(sql`
-    UPDATE customer_sale_items SET deleted_at = ${now}, "version" = COALESCE("version", 1) + 1, updated_at = ${now}
+    UPDATE customer_sale_items SET deleted_at = ${now}, "version" = ${NEXT_VERSION}, updated_at = ${now}
     WHERE customer_sale_id = ${salePublicId} AND deleted_at IS NULL`);
 }
 
@@ -540,7 +541,7 @@ function addToCustomerTotals(tx: LocalDb, customerPublicId: unknown, amount: num
       total_purchases = ${purchases},
       total_visits = ${totalVisits},
       average_purchase_value = CASE WHEN ${totalVisits} > 0 THEN ${purchases} * 1.0 / ${totalVisits} ELSE 0 END,
-      "version" = COALESCE("version", 1) + 1, updated_at = ${now}
+      "version" = ${NEXT_VERSION}, updated_at = ${now}
     WHERE public_id = ${customerPublicId}`);
   const totals = tx.get<{ purchases: number; visits: number }>(sql`
     SELECT total_purchases AS purchases, total_visits AS visits FROM customers

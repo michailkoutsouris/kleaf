@@ -8,7 +8,7 @@ import { allocatePublicId, safeNormalizePublicId, type PublicIdTable } from "../
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { NEXT_VERSION, runMutation } from "../local/mutations";
 import {
   inventoryItems,
   inventorySuppliers,
@@ -271,7 +271,7 @@ const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
       const target = await findLink(tx, SUPPLIER_LINK, product, args.id, (row) => row.supplierId === supplier.publicId);
       const now = Date.now();
       if (isPrimary) {
-        await tx.update(productServiceSuppliers).set({ isPrimary: false, updatedAt: now, version: atomicVersionIncrement(productServiceSuppliers.version) }).where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt), ...(target ? [sql`${productServiceSuppliers.publicId} <> ${target.publicId}`] : [])));
+        await tx.update(productServiceSuppliers).set({ isPrimary: false, updatedAt: now, version: NEXT_VERSION }).where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt), ...(target ? [sql`${productServiceSuppliers.publicId} <> ${target.publicId}`] : [])));
       }
       const payload = { productServiceId: product.publicId, supplierId: supplier.publicId, supplierSku: toOptionalString(args.supplierSku), costPrice: args.costPrice ?? null, leadTimeDays: args.leadTimeDays ?? null, minimumOrderQty: args.minimumOrderQty ?? null, isPrimary, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, SUPPLIER_LINK, product, target, expectedVersion, payload);

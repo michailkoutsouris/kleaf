@@ -14,7 +14,7 @@
 // (docs/offline-research/native-unlock.md §4, encrypted-local-database.md §5).
 import type { SafeStorage } from "electron";
 
-import { createJsonFile } from "./json-file";
+import { createJsonFile } from "../service/src/lib/state-file";
 import { refuse as refused, type Reply } from "./reply";
 
 export type SafeStorageApi = Pick<SafeStorage, "getSelectedStorageBackend" | "encryptStringAsync" | "decryptStringAsync">;
