@@ -65,11 +65,6 @@ describe("the shell's sidebar", () => {
     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
   });
 
-  it("marks Suppliers & Orders on the page's older addresses", () => {
-    renderShell("/operations/purchase-orders");
-    expect(screen.getByRole("link", { name: "Suppliers & Orders" })).toHaveAttribute("aria-current", "page");
-  });
-
   it("folds a group to its heading, keeps the current page in view and remembers the choice", () => {
     const { unmount } = renderShell("/operations/customers");
 

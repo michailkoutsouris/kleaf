@@ -32,7 +32,7 @@ describe("HistoryService", () => {
     log.entries = [
       entry("a", "desktop", "Maria Example"),
       entry("b", "mcp:Claude Desktop", "Nikos Example"),
-      entry("c", "browser", "Eleni Example"),
+      entry("c", "mcp:Bookkeeper", "Eleni Example"),
     ];
   });
 
@@ -45,7 +45,7 @@ describe("HistoryService", () => {
 
     expect(screen.getByText("Desktop app")).toBeInTheDocument();
     expect(screen.getByText("MCP: Claude Desktop")).toBeInTheDocument();
-    expect(screen.getByText("Browser view")).toBeInTheDocument();
+    expect(screen.getByText("MCP: Bookkeeper")).toBeInTheDocument();
     expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
   });
 

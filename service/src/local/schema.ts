@@ -1832,7 +1832,7 @@ export const activityLog = sqliteTable(
     // Always null in a business file: History shows the change source instead.
     actorUserId: text(),
     actorName: text(),
-    // Where the change came from: "desktop", "browser" or "mcp:<agent name>".
+    // Where the change came from: "desktop" or "mcp:<agent name>".
     changeSource: text(),
     action: text().notNull(), // create | update | delete | reverse
     entityType: text().notNull(),

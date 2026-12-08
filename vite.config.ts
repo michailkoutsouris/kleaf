@@ -7,22 +7,6 @@ import { componentTagger } from "lovable-tagger";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
-  // Parse allowed hosts from environment variable or use defaults
-  const defaultAllowedHosts = [
-    process.env.VITE_ALLOWED_HOSTS,
-  ].filter((host): host is string => Boolean(host));
-  const envAllowedHosts = env.VITE_ALLOWED_HOSTS
-    ? env.VITE_ALLOWED_HOSTS.split(",").map((h) => h.trim())
-    : [];
-  const allowedHosts = [...new Set([...defaultAllowedHosts, ...envAllowedHosts])];
-
-  const port = parseInt(env.VITE_DEV_PORT || env.FRONTEND_PORT || "8080", 10);
-  // Dev: proxy /api → the local service's dev HTTP adapter (`bun run dev:local`).
-  const backendTarget =
-    env.VITE_API_PROXY_TARGET ||
-    process.env.VITE_API_PROXY_TARGET ||
-    "http://127.0.0.1:8787";
-
   // APP_VERSION: from the environment (a release build sets it), else a local .env file.
   const appVersion = process.env.APP_VERSION || env.APP_VERSION || "dev";
 
@@ -30,22 +14,13 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
+    // Dev only: the window on this computer, with /api proxied to the local
+    // service's dev HTTP adapter (`bun run dev:local`).
     server: {
-      middlewareMode: false,
-      host: "0.0.0.0",
+      host: "127.0.0.1",
+      port: 8080,
       strictPort: true,
-      allowedHosts,
-      port,
-      watch: {
-        usePolling: env.CHOKIDAR_USEPOLLING === "true",
-      },
-      proxy: {
-        "/api": {
-          target: backendTarget,
-          changeOrigin: true,
-          secure: false,
-        },
-      },
+      proxy: { "/api": "http://127.0.0.1:8787" },
     },
     plugins: [
       react(),

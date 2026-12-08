@@ -32,7 +32,6 @@ import { toastLinks } from "@/lib/toast-actions";
 import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import { measureAsync } from "@/lib/performanceMarks";
 import { PlusIcon, TrashIcon, StarIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -284,9 +283,7 @@ const SupplierDialog = ({
         })),
       };
 
-      const savedSupplier = await measureAsync("suppliers.save", () =>
-        saveInventorySupplier(supplierData),
-      );
+      const savedSupplier = await saveInventorySupplier(supplierData);
 
       toast({
         title: t("Changes saved"),

@@ -1,7 +1,6 @@
 import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
@@ -26,7 +25,6 @@ interface CategoryDialogProps {
   /** Receives the created/updated category so callers (incl. the sidecar
    *  quick-add) can flow it back into a host form. */
   onSaved?: (category?: InventoryCategory) => void;
-  externalChange?: boolean;
 }
 
 const CategoryDialog = ({
@@ -35,7 +33,6 @@ const CategoryDialog = ({
   category,
   sortOrder = 0,
   onSaved,
-  externalChange,
 }: CategoryDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
@@ -107,8 +104,6 @@ const CategoryDialog = ({
       size="xl"
       title={category ? t("Edit Category") : t("New Category")}
     >
-      {externalChange ? <ExternalChangeBanner /> : null}
-
       <div className="space-y-4">
         <Field name="categoryName">
           <FieldLabel htmlFor={`${uid}-categoryName`} required>

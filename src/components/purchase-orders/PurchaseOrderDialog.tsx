@@ -34,7 +34,6 @@ import { formatUnitLabel } from "@/lib/unit-options";
 import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { measureAsync } from "@/lib/performanceMarks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
@@ -344,9 +343,7 @@ const PurchaseOrderDialog = ({
           items: [],
         };
 
-        await measureAsync("purchase-orders.save", () =>
-          savePurchaseOrder(orderData),
-        );
+        await savePurchaseOrder(orderData);
         toast({
           title: t("Changes saved"),
           description: t("Purchase order saved successfully"),
@@ -421,9 +418,7 @@ const PurchaseOrderDialog = ({
         orderData.status = status;
       }
 
-      await measureAsync("purchase-orders.save", () =>
-        savePurchaseOrder(orderData),
-      );
+      await savePurchaseOrder(orderData);
 
       toast({
         title: t("Changes saved"),

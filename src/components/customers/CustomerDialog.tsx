@@ -17,7 +17,6 @@ import {
 import { CUSTOMER_TYPE } from "@/components/customers/customer-ui";
 import { Switch } from "@/components/ui/switch";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -25,7 +24,6 @@ import { businessCountryAlpha3 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
-import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { customerSchema, validateInput } from "@/lib/validation";
 import { MoneyInput } from "@/components/ui/money-input";
 import { rpcApi, rpcQuery } from "@/lib/rpc-client";
@@ -39,7 +37,6 @@ interface CustomerDialogProps {
   /** Called after a successful save. The created/updated customer is passed so
    *  callers (e.g. the sidecar quick-add) can flow it back into a host form. */
   onSaved?: (customer?: Customer) => void;
-  externalChange?: boolean;
 }
 
 const CustomerDialog = ({
@@ -47,7 +44,6 @@ const CustomerDialog = ({
   onClose,
   customer,
   onSaved,
-  externalChange,
 }: CustomerDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
@@ -141,9 +137,6 @@ const CustomerDialog = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    markLocalFirstTiming("CustomerDialog submit start", {
-      mode: customer ? "edit" : "create",
-    });
 
     const refused = {
       fullName: fullName.trim() ? undefined : t("Customer name is required"),
@@ -223,9 +216,6 @@ const CustomerDialog = ({
       }
 
       onSaved?.(savedCustomer);
-      markLocalFirstTiming("CustomerDialog close", {
-        mode: customer ? "edit" : "create",
-      });
       onClose();
     } catch (error) {
       toast({
@@ -248,8 +238,6 @@ const CustomerDialog = ({
       title={customer ? t("Edit Customer") : t("Add Customer")}
     >
       <div>
-        {externalChange && <ExternalChangeBanner />}
-
         <FieldSection title={t("Basic Info")}>
           <FieldRow>
             <Field>

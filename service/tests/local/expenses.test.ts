@@ -145,7 +145,7 @@ describe("expenses", () => {
     const bill = async (id: string) => (await expensesTab(service)).bills.find((b) => b.id === id);
 
     const expense = await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 50, notes: "Water" });
-    await saveExpense(service, { id: expense.id, supplierId: supplier.id, subtotal: 65, notes: "Water" }, "browser");
+    await saveExpense(service, { id: expense.id, supplierId: supplier.id, subtotal: 65, notes: "Water" }, "mcp:Clerk");
     const recurring = await mutate(service, "recurringExpenses.upsertRecurringExpense", {
       name: "Internet",
       amount: 40,
@@ -160,7 +160,7 @@ describe("expenses", () => {
     );
 
     expect(await entry(expense.id, "create")).toMatchObject({ entityType: "purchase_order", changeSource: "desktop", reversible: true });
-    expect(await entry(expense.id, "update")).toMatchObject({ entityType: "purchase_order", changeSource: "browser", reversible: true });
+    expect(await entry(expense.id, "update")).toMatchObject({ entityType: "purchase_order", changeSource: "mcp:Clerk", reversible: true });
     expect(await entry(posted.billId, "create")).toMatchObject({ entityType: "purchase_order", changeSource: "mcp:Bookkeeper", reversible: true });
     expect(await entry(recurring.id, "update")).toMatchObject({ entityType: "recurring_expense", changeSource: "mcp:Bookkeeper", reversible: true });
 

@@ -42,7 +42,7 @@ const TOKEN_SELECTORS = [
   {
     selector: "Literal[value=/(^|[\\s:])z-\\[[0-9]{2,}\\]/]",
     message:
-      "Use a stacking token (z-shell, z-titlebar, z-dialog, z-dialog-nav, z-popup, z-toast, z-loader, z-tooltip; --z-* in src/index.css) instead of a bare z-[NN].",
+      "Use a stacking token (z-shell, z-titlebar, z-dialog, z-dialog-nav, z-popup, z-toast, z-tooltip; --z-* in src/index.css) instead of a bare z-[NN].",
   },
   {
     selector: "Literal[value=/hsl\\(var\\(--warning-foreground\\)\\)/]",

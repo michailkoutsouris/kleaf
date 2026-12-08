@@ -138,7 +138,6 @@ export default {
         "dialog-nav": "var(--z-dialog-nav)",
         popup: "var(--z-popup)",
         toast: "var(--z-toast)",
-        loader: "var(--z-loader)",
         tooltip: "var(--z-tooltip)",
       },
       // `transition-colors` leaves the background out: a hover wash that faded

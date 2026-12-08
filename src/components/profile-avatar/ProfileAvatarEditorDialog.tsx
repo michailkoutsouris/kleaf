@@ -8,7 +8,6 @@ import { Slider } from "@/components/ui/slider";
 import { EmptyState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import { type LocalAvatarKind } from "@/lib/local-media";
 import {
   AVATAR_PREVIEW_SIZE,
   type AvatarCropState,
@@ -27,13 +26,8 @@ interface ProfileAvatarEditorDialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  localImage?: {
-    kind: LocalAvatarKind;
-    id: string;
-  };
-  /** Stores the cropped image (the page calls its avatar domain function). */
-  onSave: (image: Blob, localImageUrl: string) => Promise<void>;
-  shape?: "circle" | "square";
+  /** Stores the cropped image (the page calls its avatar domain function); the data URL previews it. */
+  onSave: (image: Blob, previewUrl: string) => Promise<void>;
 }
 
 const DEFAULT_CROP: AvatarCropState = {
@@ -49,7 +43,6 @@ export function ProfileAvatarEditorDialog({
   open,
   onClose,
   title,
-  localImage,
   onSave,
 }: ProfileAvatarEditorDialogProps) {
   const uid = useId();
@@ -168,12 +161,12 @@ export function ProfileAvatarEditorDialog({
     setIsSaving(true);
     try {
       const blob = await renderAvatarBlob(source, crop, previewGeometry);
-      const localImageUrl = await blobToDataUrl(blob);
-      if (!localImageUrl) {
+      const previewUrl = await blobToDataUrl(blob);
+      if (!previewUrl) {
         throw new Error("The avatar image could not be cached.");
       }
 
-      await onSave(blob, localImageUrl);
+      await onSave(blob, previewUrl);
       toast({
         title: t("Avatar updated"),
         description: t("The profile photo has been saved."),

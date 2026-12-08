@@ -36,7 +36,6 @@ export function assertStaffSlotFree(
       status: 409,
       code: "SLOT_TAKEN",
       message: "This staff member already has an appointment at that time.",
-      retryable: false,
     });
   }
 }

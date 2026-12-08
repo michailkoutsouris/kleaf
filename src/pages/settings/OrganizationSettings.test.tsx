@@ -104,9 +104,9 @@ describe("Settings sections bar", () => {
 });
 
 describe("About from a link", () => {
-  it("selects the inline About tab for older update links", async () => {
+  it("selects the inline About tab the address names", async () => {
     render(
-      <MemoryRouter initialEntries={["/settings/organization?about"]}>
+      <MemoryRouter initialEntries={["/settings/organization?tab=settings-about"]}>
         <OrganizationSettings />
       </MemoryRouter>,
     );

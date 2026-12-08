@@ -18,40 +18,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { businessDate, formatDate, formatMoney } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
-// Helper function to safely parse and format date strings. Accepts `unknown`
-// so a transient local-first projection that briefly carries a non-string
-// date (Date object, timestamp, null, undefined) cannot throw the entire
-// bookings table into the AppErrorBoundary "Unable to load this section"
-// state — repro path observed once during the 2026-05-14 live validation,
-// hardened here so a single malformed row no longer tears down the page.
-const parseDateString = (dateStr: unknown): string | null => {
-  if (typeof dateStr !== "string") {
-    if (dateStr instanceof Date && !Number.isNaN(dateStr.getTime())) {
-      return businessDate(dateStr);
-    }
-    return null;
-  }
-  if (!dateStr || !dateStr.trim()) {
-    return null;
-  }
-  try {
-    // Extract just the date part (YYYY-MM-DD) from any format
-    const match = dateStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-    if (match) {
-      return match[0];
-    }
-    return null;
-  } catch (e) {
-    return null;
-  }
-};
+/** The YYYY-MM-DD date of a stored booking date, or null when there is none. */
+const parseDateString = (value: string | null | undefined): string | null =>
+  value?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
 
 interface BookingsTableProps {
   bookings: Booking[];
@@ -67,7 +43,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
     name: (booking) => `${t("Booking ID")}: ${booking.id}`,
   });
 
-  const formatDateValue = (value: unknown) => {
+  const formatDateValue = (value: string | null | undefined) => {
     const parsed = parseDateString(value);
     return parsed
       ? formatDate(new Date(`${parsed}T00:00:00`))
@@ -285,9 +261,3 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
 };
 
 export default BookingsTable;
-
-// Test-only export of the date hardening helper used by the search filter.
-// Keeps the production surface tight while letting BookingsTable.parse-date.test.ts
-// assert the regression behavior added for the 2026-05-15 accommodation
-// transient error-boundary hardening.
-export { parseDateString as __parseDateStringForTest };

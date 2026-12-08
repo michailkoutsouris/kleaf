@@ -10,7 +10,6 @@ export function requireClientMutationId(args: Record<string, unknown>): string {
       status: 400,
       code: "MUTATION_IDENTITY_REQUIRED",
       message: "clientMutationId is required for every business change.",
-      retryable: false,
     });
   }
   return clientMutationId;

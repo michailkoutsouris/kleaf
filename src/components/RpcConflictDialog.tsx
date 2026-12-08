@@ -14,7 +14,6 @@ import {
 type ConflictDetails = {
   currentVersion?: number;
   current?: { version?: number } & Record<string, unknown>;
-  tombstone?: boolean;
 };
 
 export function RpcConflictDialog() {
@@ -54,7 +53,7 @@ export function RpcConflictDialog() {
       setConflict(null);
     } catch (error) {
       toast({
-        title: t("Sync conflict"),
+        title: t("Record changed"),
         description:
           error instanceof Error ? error.message : t("Something went wrong"),
         variant: "destructive",
@@ -71,15 +70,11 @@ export function RpcConflictDialog() {
       // xl: the Greek footer labels ("Επαναφόρτωση τρεχουσών τιμών") need the
       // extra column width to sit comfortably.
       size="xl"
-      title={t("Sync conflict")}
-      description={
-        details.tombstone
-          ? t("This record was deleted elsewhere. Your unsaved changes were kept for review.")
-          : t("This record changed elsewhere. Your unsaved changes were kept for review.")
-      }
+      title={t("Record changed")}
+      description={t("This record changed elsewhere. Your unsaved changes were kept for review.")}
       confirmLabel={t("Hold to reapply changes")}
       confirmIcon={<CheckIcon />}
-      onConfirm={typeof currentVersion === "number" && !details.tombstone ? () => void reapply() : undefined}
+      onConfirm={typeof currentVersion === "number" ? () => void reapply() : undefined}
       loading={reapplying}
       cancelLabel={t("Reload current values")}
       cancelIcon={<ArrowClockwiseIcon />}
@@ -87,7 +82,7 @@ export function RpcConflictDialog() {
     >
       {typeof currentVersion === "number" ? (
         <p className="text-sm text-muted-foreground" role="status">
-          {t("Current server version")}: {currentVersion}
+          {t("Current version")}: {currentVersion}
         </p>
       ) : null}
     </ConfirmDialog>

@@ -153,7 +153,6 @@ const CustomerDetailPage = () => {
         media={
           customer ? (
             <RecordPhoto
-              kind="customer"
               id={customer.id}
               name={customerLabel(customer)}
               imageUrl={customer.avatar_url}

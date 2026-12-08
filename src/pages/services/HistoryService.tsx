@@ -35,7 +35,7 @@ type ActivityAction = "create" | "update" | "delete" | "reverse";
 interface ActivityEntry {
   id: string;
   createdAt: number;
-  /** Where the change came from: "desktop", "browser" or "mcp:<agent name>". */
+  /** Where the change came from: "desktop" or "mcp:<agent name>". */
   changeSource: string | null;
   action: ActivityAction;
   entityType: string;
@@ -223,7 +223,6 @@ const reasonMessage = (reason: string | null | undefined): string => {
 /** History shows the change source where it used to show a person. */
 const changeSourceLabel = (source: string | null) => {
   if (source === "desktop") return t("Desktop app");
-  if (source === "browser") return t("Browser view");
   if (source?.startsWith("mcp:")) return `MCP: ${source.slice(4)}`;
   return t("Unknown");
 };

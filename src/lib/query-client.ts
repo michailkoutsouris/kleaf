@@ -3,22 +3,17 @@
 // lives in memory only: records are kept nowhere but the encrypted business
 // file, so nothing of them reaches the browser profile on disk.
 import { QueryClient } from "@tanstack/react-query";
-import { RpcError, rpcApi } from "@/lib/rpc-client";
+import { rpcApi } from "@/lib/rpc-client";
 import { desktop } from "@/lib/desktop";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// An error the local service marks not retryable (a refusal) is not retried.
-const retry = (failureCount: number, error: unknown) =>
-  !(error instanceof RpcError && !error.retryable) && failureCount < 1;
-
+// The local service answers in-process: a failed call is the answer, not a
+// dropped connection, so nothing is retried.
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 30_000, gcTime: DAY_MS, retry },
-    // A transport retry replays the SAME clientMutationId (rpc-hooks stamps
-    // it into the variables before the first attempt), so the local service's
-    // mutation receipts dedupe it.
-    mutations: { retry },
+    queries: { staleTime: 30_000, gcTime: DAY_MS, retry: false },
+    mutations: { retry: false },
   },
 });
 

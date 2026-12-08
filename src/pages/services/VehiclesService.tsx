@@ -86,11 +86,9 @@ type VehiclesPageData = {
   };
 };
 
-// The address keeps the tab, so a reload or a link lands on it. "invoicing"
-// (listings and rentals together), "sales" and "rentals" are older addresses.
+// The address keeps the tab, so a reload or a link lands on it.
 type TabValue = "vehicles" | "repair-orders" | "appointments" | "rentals" | "listings" | "check-in-log";
 const VALID_TABS: TabValue[] = ["vehicles", "repair-orders", "appointments", "rentals", "listings", "check-in-log"];
-const LEGACY_TABS: Record<string, TabValue> = { invoicing: "rentals", sales: "listings" };
 
 // The repair-order statuses the server counts as active.
 const OPEN_REPAIR_STATUSES = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
@@ -104,8 +102,7 @@ const VehiclesService = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab") ?? "";
-  const resolvedTab = LEGACY_TABS[requestedTab] ?? requestedTab;
-  const initialTab: TabValue = VALID_TABS.includes(resolvedTab as TabValue) ? (resolvedTab as TabValue) : "vehicles";
+  const initialTab: TabValue = VALID_TABS.includes(requestedTab as TabValue) ? (requestedTab as TabValue) : "vehicles";
   const [activeTab, setActiveTab] = useState<TabValue>(initialTab);
 
   const handleTabChange = (next: string) => {

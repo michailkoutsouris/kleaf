@@ -4,7 +4,6 @@ import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarBu
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import type { LocalAvatarKind } from "@/lib/local-media";
 
 /**
  * A record's photo on its detail page (a customer, a supplier): the round
@@ -12,14 +11,12 @@ import type { LocalAvatarKind } from "@/lib/local-media";
  * at once, until the record reloads with it.
  */
 export function RecordPhoto({
-  kind,
   id,
   name,
   imageUrl,
   fallback,
   save,
 }: {
-  kind: LocalAvatarKind;
   id: string;
   name: string;
   /** The picture the record was loaded with. */
@@ -57,7 +54,6 @@ export function RecordPhoto({
         imageUrl={override !== undefined ? override : imageUrl}
         name={name}
         fallback={fallback}
-        localImage={{ kind, id }}
         onUpdate={() => setEditing(true)}
         onRemove={remove}
         ariaLabel={t("Change profile photo")}
@@ -66,10 +62,9 @@ export function RecordPhoto({
         open={editing}
         onClose={() => setEditing(false)}
         title={t("Profile photo")}
-        localImage={{ kind, id }}
-        onSave={async (image, localImageUrl) => {
+        onSave={async (image, previewUrl) => {
           await save(image);
-          setOverride(localImageUrl);
+          setOverride(previewUrl);
         }}
       />
     </>

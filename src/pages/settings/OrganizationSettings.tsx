@@ -58,7 +58,7 @@ const EMPTY_PROFILE: BusinessProfile = {
 };
 
 const OrganizationSettings = () => {
-  // Older update notifications link to ?about.
+  // The open section is in the address (?tab=), so a link can land on it.
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Business profile: the issuer details, read and saved through the local service.
@@ -174,14 +174,13 @@ const OrganizationSettings = () => {
     ...(desktop ? [{ id: "settings-agents", label: t("Agents") }] : []),
     { id: "settings-about", label: t("About") },
   ];
-  const requestedTab = searchParams.get("tab") ?? (searchParams.has("about") ? "settings-about" : null);
+  const requestedTab = searchParams.get("tab");
   const selectedTab = groups.find(group => group.id === requestedTab)?.id ?? groups[0].id;
 
   return (
     <ServicePageShell title={t("Settings")} className="kleaf-settings-page">
       <Tabs orientation="vertical" className="kleaf-settings-layout" value={selectedTab}
         onValueChange={tab => setSearchParams(params => {
-          params.delete("about");
           params.set("tab", tab);
           return params;
         }, { replace: true })}

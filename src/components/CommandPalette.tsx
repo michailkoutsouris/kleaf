@@ -107,14 +107,6 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   // Recent searches live in memory only: they can name customers, and browser
   // storage is unencrypted on disk and shared by every business file. Locking
   // or switching the file unmounts the app, which forgets them.
-  useEffect(() => {
-    try {
-      localStorage.removeItem("commandPaletteRecent"); // what earlier versions kept
-    } catch {
-      // Storage can be unavailable; then nothing was kept there either.
-    }
-  }, []);
-
   const saveRecentSearch = useCallback((searchTerm: string) => {
     if (!searchTerm.trim()) return;
     setRecentSearches((current) => [searchTerm, ...current.filter((s) => s !== searchTerm)].slice(0, 5));

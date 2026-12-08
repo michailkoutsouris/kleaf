@@ -10,16 +10,4 @@ import "@fontsource-variable/inter/wght-italic.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./index.css";
 
-// After a deploy the old hashed chunk files are gone; a stale tab loading a
-// not-yet-visited lazy route would hit a 404. Vite signals exactly this via
-// `vite:preloadError` — reload once to pick up the new bundle.
-window.addEventListener("vite:preloadError", (event) => {
-  event.preventDefault();
-  const KEY = "kleaf-chunk-reload";
-  if (sessionStorage.getItem(KEY)) return; // avoid a reload loop
-  sessionStorage.setItem(KEY, "1");
-  window.location.reload();
-});
-window.addEventListener("load", () => sessionStorage.removeItem("kleaf-chunk-reload"));
-
 createRoot(document.getElementById("root")!).render(<App />);

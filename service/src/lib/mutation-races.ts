@@ -23,7 +23,6 @@ export function requireExpectedVersion(
         status: 428,
         code: "PRECONDITION_REQUIRED",
         message: "This change requires the latest record version.",
-        retryable: false,
       });
     }
     return undefined;
@@ -34,7 +33,6 @@ export function requireExpectedVersion(
       status: 400,
       code: "INVALID_EXPECTED_VERSION",
       message: "expectedVersion must be a positive integer.",
-      retryable: false,
     });
   }
   return expectedVersion;
@@ -61,7 +59,6 @@ export async function resolveConditionalWrite<T extends VersionedRecord>(args: {
     message: current?.deletedAt
       ? "The record was deleted by another change."
       : "The record changed since it was loaded.",
-    retryable: false,
     details: {
       expectedVersion: args.expectedVersion,
       currentVersion: current?.version ?? null,

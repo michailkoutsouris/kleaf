@@ -254,11 +254,11 @@ const listCalendarPageData: RpcHandler = async ({ db, session, args }) => {
     return vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : "Vehicle";
   };
   for (const rental of rentalRows.filter(activeRow)) {
-    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", title: `Rental · ${vehicleTitle(rental.vehiclePublicId)}`, start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", sourceRoute: "/operations/vehicles?tab=invoicing", status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
+    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", title: `Rental · ${vehicleTitle(rental.vehiclePublicId)}`, start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", sourceRoute: "/operations/vehicles?tab=rentals", status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
   }
   for (const listing of listingRows.filter(activeRow)) {
     const title = vehicleTitle(listing.vehiclePublicId);
-    const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=invoicing", status: listing.listingStatus ?? undefined };
+    const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=listings", status: listing.listingStatus ?? undefined };
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:acquisition`, calendarId: "vehicles", title: `Acquired · ${title}`, start: listing.acquisitionDate ?? "", amount: listing.acquisitionCost ?? undefined });
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:listed`, calendarId: "vehicles", title: `Listed · ${title}`, start: listing.listedAt ?? "", amount: listing.askingPrice ?? undefined });
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:sold`, calendarId: "vehicles", title: `Sold · ${title}`, start: listing.soldAt ?? "", amount: listing.soldPrice ?? undefined });

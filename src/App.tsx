@@ -12,8 +12,6 @@ import {
   Route,
   Navigate,
   Outlet,
-  useLocation,
-  useParams,
 } from "react-router-dom";
 import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
@@ -26,7 +24,6 @@ import {
   UserPreferencesSyncProvider,
   useUserPreferencesSync,
 } from "@/context/UserPreferencesSyncContext";
-import { UniversalLoaderProvider } from "@/context/UniversalLoaderContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
@@ -113,25 +110,6 @@ const AppLayoutRoute = () => {
   );
 };
 
-const LegacyPathRedirect = ({ to }: { to: string }) => {
-  const location = useLocation();
-
-  return <Navigate to={`${to}${location.search}${location.hash}`} replace />;
-};
-
-const LegacyCustomerDetailRedirect = () => {
-  const { customerId } = useParams();
-  const location = useLocation();
-  const normalizedCustomerId = (customerId ?? "").replace(/^customer-/, "");
-
-  return (
-    <Navigate
-      to={`/operations/customers/customer/${normalizedCustomerId}${location.search}${location.hash}`}
-      replace
-    />
-  );
-};
-
 const AppRoutes = () => {
   return (
     <Suspense fallback={<RouteChunkFallback />}>
@@ -196,107 +174,6 @@ const AppRoutes = () => {
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* Redirect-only routes — no element to render under <Layout>, so they
-          stay at the top level and resolve to a `<Navigate />` immediately. */}
-      {/* The Operations card page is gone: the sidebar lists every module. */}
-      <Route path="/operations" element={<Navigate to="/dashboard" replace />} />
-      {/* /core retired 2026-07: its tabs live in their canonical pages
-          (Suppliers & Orders — incl. the Expenses tab — and Register Closure). */}
-      <Route
-        path="/core"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/products-services"
-        element={<LegacyPathRedirect to="/operations/products-services" />}
-      />
-      <Route
-        path="/settings/webui"
-        element={<Navigate to="/settings/organization" replace />}
-      />
-      <Route
-        path="/operations/customers/:customerId"
-        element={<LegacyCustomerDetailRedirect />}
-      />
-      <Route
-        path="/operations/procurement"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/operations/suppliers"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/operations/purchase-orders"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-
-      {/* Legacy services routes */}
-      <Route path="/services" element={<Navigate to="/dashboard" replace />} />
-      <Route
-        path="/services/products-services"
-        element={<LegacyPathRedirect to="/operations/products-services" />}
-      />
-      <Route
-        path="/services/accommodation"
-        element={<LegacyPathRedirect to="/operations/accommodation" />}
-      />
-      <Route
-        path="/services/inventory"
-        element={<LegacyPathRedirect to="/operations/inventory" />}
-      />
-      <Route
-        path="/services/customers"
-        element={<LegacyPathRedirect to="/operations/customers" />}
-      />
-      <Route
-        path="/services/customers/customer/:customerId"
-        element={<LegacyCustomerDetailRedirect />}
-      />
-      <Route
-        path="/services/customers/:customerId"
-        element={<LegacyCustomerDetailRedirect />}
-      />
-      <Route
-        path="/services/personnel"
-        element={<LegacyPathRedirect to="/operations/personnel" />}
-      />
-      <Route
-        path="/services/reports"
-        element={<LegacyPathRedirect to="/operations/sales" />}
-      />
-      <Route
-        path="/services/sales"
-        element={<LegacyPathRedirect to="/operations/sales" />}
-      />
-      <Route
-        path="/services/invoicing"
-        element={<LegacyPathRedirect to="/operations/invoicing" />}
-      />
-      <Route
-        path="/services/procurement"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/suppliers-orders"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/suppliers"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/purchase-orders"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/calendar"
-        element={<LegacyPathRedirect to="/operations/calendar" />}
-      />
-      <Route
-        path="/services/appointments"
-        element={<LegacyPathRedirect to="/operations/appointments" />}
-      />
       </Routes>
     </Suspense>
   );
@@ -335,9 +212,7 @@ const App = () => (
             >
               {/* Inside the gate and the router: toast actions navigate, and locking clears them. */}
               <Toaster />
-              <UniversalLoaderProvider>
-                <PreferenceAwareAppShell />
-              </UniversalLoaderProvider>
+              <PreferenceAwareAppShell />
             </BrowserRouter>
           </BusinessFileGate>
         </UserPreferencesSyncProvider>

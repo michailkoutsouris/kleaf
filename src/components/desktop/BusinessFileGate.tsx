@@ -970,5 +970,13 @@ export function DesktopGate({ api, children }: { api: KleafDesktop; children: Re
 
 /** Outside the desktop app (the dev web build) there is no gate. */
 export function BusinessFileGate({ children, api = desktop }: { children: ReactNode; api?: KleafDesktop }) {
-  return api ? <DesktopGate api={api}>{children}</DesktopGate> : <>{children}</>;
+  return api ? <DesktopGate api={api}>{children}</DesktopGate> : <NoGate>{children}</NoGate>;
+}
+
+/** The web dev build has no business file to open: the splash goes as soon as the app renders. */
+function NoGate({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    document.getElementById("boot-loader")?.remove();
+  }, []);
+  return <>{children}</>;
 }

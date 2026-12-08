@@ -53,7 +53,6 @@ function versionConflict(expectedVersion: number, current: Appointment | null): 
     status: 409,
     code: "VERSION_CONFLICT",
     message: "This appointment changed elsewhere. Review the current values before saving again.",
-    retryable: false,
     details: {
       expectedVersion,
       currentVersion: current?.version ?? null,
@@ -143,7 +142,6 @@ function assertStaffNotClosed(
       code: "STAFF_CLOSED",
       message: "This staff member is off at that time.",
       details: { rule: rule.id, label: rule.label ?? null },
-      retryable: false,
     });
   }
 }

@@ -1,12 +1,10 @@
 import type { ComponentType, ReactNode } from "react";
 
-import { LocalAvatarImage } from "@/components/profile-avatar/LocalAvatarImage";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FactList } from "@/components/ui/page-header";
 import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
 import { getLanguage, t } from "@/lib/i18n";
-import type { LocalAvatarKind } from "@/lib/local-media";
 
 /* ── A record's identity: a customer, a supplier, a vehicle ────────────
    The same pieces wherever the record shows: its picture (or what stands
@@ -37,14 +35,10 @@ function avatarFallback(name: string | null | undefined, icon?: IconLike | null)
 
 /** A record's small picture in a list row, or what stands in for it (see avatarFallback). */
 function RecordAvatar({
-  kind,
-  id,
   src,
   name,
   icon,
 }: {
-  kind: LocalAvatarKind;
-  id: string;
   src?: string | null;
   name: string;
   /** The record's type icon, for anything that is not a person. */
@@ -52,7 +46,7 @@ function RecordAvatar({
 }) {
   return (
     <Avatar className="kleaf-icon-tile h-6 w-6 rounded-sm">
-      <LocalAvatarImage kind={kind} id={id} src={src} alt={name} className="object-cover" />
+      <AvatarImage src={src ?? undefined} alt={name} className="object-cover" />
       <AvatarFallback className="rounded-sm bg-transparent text-micro font-medium [&_svg]:size-3.5">
         {avatarFallback(name, icon)}
       </AvatarFallback>

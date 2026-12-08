@@ -91,7 +91,7 @@ const SuppliersTable = ({
             supplier.legalName && supplier.legalName !== supplier.name ? supplier.legalName : null;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              <RecordAvatar kind="supplier" id={supplier.id} src={supplier.avatarUrl} name={supplier.name} icon={TypeIcon} />
+              <RecordAvatar src={supplier.avatarUrl} name={supplier.name} icon={TypeIcon} />
               <DataTableTextStack>
                 <DataTablePrimaryText>{supplier.name}</DataTablePrimaryText>
                 {legalName ? <DataTableSecondaryText>{legalName}</DataTableSecondaryText> : null}

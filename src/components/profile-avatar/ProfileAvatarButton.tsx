@@ -10,47 +10,32 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { t } from "@/lib/i18n";
-import { type LocalAvatarKind, useLocalAvatarUrl } from "@/lib/local-media";
 
 interface ProfileAvatarButtonProps {
   imageUrl?: string | null;
   name: string;
   /** Initials, or a type's icon (sized here). */
   fallback: ReactNode;
-  localImage?: {
-    kind: LocalAvatarKind;
-    id: string;
-  };
-  onUpdate?: () => void | Promise<void>;
-  onRemove?: () => void | Promise<void>;
+  onUpdate: () => void;
+  onRemove: () => void | Promise<void>;
   ariaLabel: string;
 }
 
-/** A record's round picture on its detail page: a menu to update or remove it when the caller allows. */
+/** A record's round picture on its detail page, with a menu to update or remove it. */
 export function ProfileAvatarButton({
   imageUrl,
   name,
   fallback,
-  localImage,
   onUpdate,
   onRemove,
   ariaLabel,
 }: ProfileAvatarButtonProps) {
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const resolvedImageUrl = useLocalAvatarUrl(
-    localImage?.kind ?? "profile",
-    localImage?.id,
-    imageUrl,
-  );
-  const avatarMode = resolvedImageUrl ? "image" : "fallback";
+  const avatarMode = imageUrl ? "image" : "fallback";
   const avatar = (
     <Avatar key={avatarMode} className="h-full w-full">
-      <AvatarImage
-        src={resolvedImageUrl ?? undefined}
-        alt={name}
-        referrerPolicy="no-referrer"
-      />
+      <AvatarImage src={imageUrl ?? undefined} alt={name} />
       <AvatarFallback className="text-sm font-semibold [&_svg]:size-6">
         {fallback || <UserIcon />}
       </AvatarFallback>
@@ -58,12 +43,6 @@ export function ProfileAvatarButton({
   );
   const surfaceClassName =
     "group relative aspect-square size-14 shrink-0 rounded-full border-hairline border-border bg-secondary p-0 text-muted-foreground";
-  const canManageAvatar = Boolean(onUpdate || onRemove);
-  const hasImage = Boolean(resolvedImageUrl);
-
-  if (!canManageAvatar) {
-    return <span className={surfaceClassName}>{avatar}</span>;
-  }
 
   return (
     <>
@@ -78,17 +57,12 @@ export function ProfileAvatarButton({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="bottom">
-          <DropdownMenuItem
-            disabled={!onUpdate}
-            onClick={() => {
-              void onUpdate?.();
-            }}
-          >
+          <DropdownMenuItem onClick={onUpdate}>
             <PencilIcon />
             {t("Update")}
           </DropdownMenuItem>
           <DropdownMenuItem
-            disabled={!onRemove || !hasImage}
+            disabled={!imageUrl}
             onSelect={() => setConfirmRemoval(true)}
             variant="danger"
           >
@@ -109,7 +83,7 @@ export function ProfileAvatarButton({
         onConfirm={async () => {
           setRemoving(true);
           try {
-            await onRemove?.();
+            await onRemove();
             setConfirmRemoval(false);
           } finally {
             setRemoving(false);

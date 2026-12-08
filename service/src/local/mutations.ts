@@ -180,7 +180,6 @@ async function claimMutationReceipt<T>(
       status: 503,
       code: "RECEIPT_CLAIM_FAILED",
       message: "The mutation receipt could not be claimed.",
-      retryable: true,
     });
   }
   return receiptReplay<T>(existing, args.requestHash);
@@ -242,7 +241,6 @@ export async function runOrgMutation<T>(
         status: 409,
         code: "RECEIPT_STATE_CONFLICT",
         message: "The mutation receipt is no longer claimable.",
-        retryable: true,
       });
     }
     await args.faultInjector?.("after_receipt_completion");

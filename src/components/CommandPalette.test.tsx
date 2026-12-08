@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,18 +26,15 @@ describe("the command palette's recent searches", () => {
 
     await user.type(screen.getByRole("searchbox"), "Anna");
     await user.keyboard("{Enter}");
-    expect(localStorage.getItem("commandPaletteRecent")).toBeNull();
+    expect(localStorage.length).toBe(0);
 
     rerender(palette(false));
     rerender(palette(true));
     expect(await screen.findByRole("button", { name: "Anna" })).toBeInTheDocument();
   });
 
-  it("drops the searches an earlier version kept in browser storage", async () => {
-    localStorage.setItem("commandPaletteRecent", JSON.stringify(["Anna Konstantinou"]));
+  it("starts with no recent searches", () => {
     render(palette(true));
-
-    await waitFor(() => expect(localStorage.getItem("commandPaletteRecent")).toBeNull());
     expect(screen.queryByText("Recent Searches")).not.toBeInTheDocument();
   });
 });

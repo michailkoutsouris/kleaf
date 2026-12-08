@@ -1,7 +1,7 @@
 import type { LocalDb, LocalPool } from "../local/database";
 
 /** Where a change came from; History shows it in place of a person. */
-export type ChangeSource = "desktop" | "browser" | `mcp:${string}`;
+export type ChangeSource = "desktop" | `mcp:${string}`;
 
 /**
  * The fixed local owner every local-service call runs as: one constant

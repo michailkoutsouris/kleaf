@@ -9,8 +9,6 @@ export type NavItem = {
   path: string;
   label: string;
   icon: PhosphorIcon;
-  /** Older addresses of the same page. */
-  aliases?: string[];
 };
 
 export type NavGroup = {
@@ -55,7 +53,6 @@ export const NAV_GROUPS: NavGroup[] = [
         path: "/operations/suppliers-orders",
         label: "Suppliers & Orders",
         icon: OPERATION_MODULE_ICONS["suppliers-orders"],
-        aliases: ["/operations/procurement", "/operations/suppliers", "/operations/purchase-orders"],
       },
     ],
   },
@@ -94,8 +91,6 @@ export const NAV_MODULES: NavItem[] = NAV_GROUPS.flatMap((group) => group.items)
   (item) => item.path !== DASHBOARD_PATH,
 );
 
-const under = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
-
 /** Whether `pathname` is the item's page or a page under it (a customer's page is under Customers). */
 export const isNavItemActive = (pathname: string, item: NavItem) =>
-  under(pathname, item.path) || (item.aliases ?? []).some((alias) => under(pathname, alias));
+  pathname === item.path || pathname.startsWith(`${item.path}/`);

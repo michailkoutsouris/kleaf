@@ -39,7 +39,6 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { measureAsync } from "@/lib/performanceMarks";
 import {
   approvePurchaseOrder,
   deletePurchaseOrder,
@@ -207,9 +206,7 @@ const PurchaseOrdersTable = ({
     setRemovingId(deletingOrder.id);
     setDeletingOrder(null);
     try {
-      await measureAsync("purchase-orders.delete", () =>
-        deletePurchaseOrder(deletingOrder.id),
-      );
+      await deletePurchaseOrder(deletingOrder.id);
       toast({
         title: t("Changes saved"),
         description:
@@ -267,10 +264,8 @@ const PurchaseOrdersTable = ({
     if (newStatus === order.status) return;
     setBusyId(order.id);
     try {
-      await measureAsync("purchase-orders.status", () =>
-        // No items: the status-only path, which the service checks against the order's machine.
-        savePurchaseOrder({ id: order.id, status: newStatus, items: [] }),
-      );
+      // No items: the status-only path, which the service checks against the order's machine.
+      await savePurchaseOrder({ id: order.id, status: newStatus, items: [] });
       toast({
         title: t("Changes saved"),
         description: t("Order status updated successfully"),

@@ -18,7 +18,6 @@ import { Switch } from "@/components/ui/switch";
 import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { parseLots, parseSerials } from "@/lib/tracking-entry";
-import { measureAsync } from "@/lib/performanceMarks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
@@ -242,12 +241,10 @@ const ReceiveItemsDialog = ({
         ...(detailByOrderItem.get(entry.orderItemId) ?? {}),
       }));
 
-      const result = await measureAsync("purchase-orders.receive", () =>
-        receivePurchaseOrder(
-          order.id,
-          receiptItems,
-          validation.data.receiptNotes,
-        ),
+      const result = await receivePurchaseOrder(
+        order.id,
+        receiptItems,
+        validation.data.receiptNotes,
       );
 
       toast({

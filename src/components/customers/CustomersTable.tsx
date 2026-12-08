@@ -16,7 +16,6 @@ import {
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t } from "@/lib/i18n";
-import { markLocalFirstTiming } from "@/lib/local-first-timing";
 import { deleteCustomer, type Customer } from "@/lib/storage";
 import {
   formatPhoneDisplayValue,
@@ -61,13 +60,6 @@ const CustomersTable = ({
   );
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
-  useEffect(() => {
-    markLocalFirstTiming("CustomersTable render customers", {
-      count: customers.length,
-      firstCustomerId: customers[0]?.id ?? null,
-    });
-  }, [customers]);
-
   const tableColumns = useMemo<ColumnDef<Customer>[]>(() => {
     const defs: ColumnDef<Customer>[] = [
       {
@@ -80,8 +72,6 @@ const CustomersTable = ({
           return (
             <div className="flex min-w-0 items-center gap-2.5">
               <RecordAvatar
-                kind="customer"
-                id={customer.id}
                 src={customer.avatar_url}
                 name={customerLabel(customer)}
                 icon={customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null}

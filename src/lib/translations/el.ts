@@ -91,9 +91,6 @@ export const el: Record<string, string> = {
   "Repair Order": "Εντολή Επισκευής",
   "Opened": "Ημερομηνία Ανοίγματος",
   "Request failed": "Το αίτημα απέτυχε",
-  "Network request failed": "Το αίτημα δικτύου απέτυχε",
-  "The server is taking too long to respond. Please try again.": "Ο διακομιστής αργεί πολύ να απαντήσει. Παρακαλώ δοκιμάστε ξανά.",
-  "Network connection lost. Please check your internet connection and try again.": "Η σύνδεση δικτύου χάθηκε. Παρακαλώ ελέγξτε τη σύνδεσή σας στο διαδίκτυο και δοκιμάστε ξανά.",
   "Failed to update preferences": "Αποτυχία ενημέρωσης προτιμήσεων",
   "Please select a valid currency": "Παρακαλώ επιλέξτε έγκυρο νόμισμα",
   "Currency must not exceed 10 characters": "Το νόμισμα δεν πρέπει να υπερβαίνει τους 10 χαρακτήρες",
@@ -468,7 +465,6 @@ export const el: Record<string, string> = {
   "Save Settings": "Αποθήκευση Ρυθμίσεων",
 
   // 404 Page
-  "404": "404",
   "Return to Home": "Επιστροφή στην Αρχική",
   "Go Back": "Πίσω",
 
@@ -1216,7 +1212,6 @@ export const el: Record<string, string> = {
   bank_transfer: "Τραπεζική Μεταφορά",
   cash: "Μετρητά",
   check: "Επιταγή",
-  credit_card: "Πιστωτική Κάρτα",
   other: "Άλλο",
   // removed duplicate: "Supplier deleted"
   "Supplier updated successfully": "Ο προμηθευτής ενημερώθηκε επιτυχώς",
@@ -1530,8 +1525,6 @@ export const el: Record<string, string> = {
   "No suppliers linked yet": "Δεν έχουν συνδεθεί ακόμη προμηθευτές",
   "Number of Guests": "Αριθμός Επισκεπτών",
   "Out of Stock": "Εκτός Αποθέματος",
-  "Please complete the security check":
-    "Παρακαλώ ολοκληρώστε τον έλεγχο ασφαλείας",
   "Please enter a valid quantity": "Παρακαλώ εισαγάγετε έγκυρη ποσότητα",
   "Please provide valid numeric values.":
     "Παρακαλώ δώστε έγκυρες αριθμητικές τιμές.",
@@ -1590,8 +1583,6 @@ export const el: Record<string, string> = {
   "Supplier's product code": "Κωδικός προϊόντος προμηθευτή",
   "This adjustment would result in negative stock":
     "Αυτή η προσαρμογή θα οδηγούσε σε αρνητικό απόθεμα",
-  "This record was modified by another session. Close and reopen to see the latest data.":
-    "Αυτή η εγγραφή τροποποιήθηκε από άλλη συνεδρία. Κλείστε και ανοίξτε ξανά για να δείτε τα πιο πρόσφατα δεδομένα.",
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
     "Αυτό θα ακυρώσει την παραγγελία αγοράς. Η παραγγελία θα σημειωθεί ως ακυρωμένη αλλά δεν θα διαγραφεί.",
   "Total Suppliers": "Σύνολο Προμηθευτών",
@@ -1623,7 +1614,6 @@ export const el: Record<string, string> = {
   Editor: "Συντάκτης",
 
   // ── Notifications ──────────────────────────────────────────────────
-  as: "ως",
 
   // ── Organization Settings Tabs ─────────────────────────────────────
   "Base Register Amount": "Βασικό Ποσό Ταμείου",
@@ -1632,12 +1622,8 @@ export const el: Record<string, string> = {
   "Enter number": "Εισαγάγετε αριθμό",
   "Enter region": "Εισαγάγετε περιφέρεια",
   from: "από",
-  "Sync conflict": "Σφάλμα συγχρονισμού",
   "This record changed elsewhere. Your unsaved changes were kept for review.":
     "Αυτή η εγγραφή άλλαξε αλλού. Οι μη αποθηκευμένες αλλαγές σας διατηρήθηκαν για έλεγχο.",
-  "This record was deleted elsewhere. Your unsaved changes were kept for review.":
-    "Αυτή η εγγραφή διαγράφηκε αλλού. Οι μη αποθηκευμένες αλλαγές σας διατηρήθηκαν για έλεγχο.",
-  "Current server version": "Τρέχουσα έκδοση διακομιστή",
   "Reload current values": "Επαναφόρτωση τρεχουσών τιμών",
   // ── Vehicles operation ─────────────────────────────────────────────
   Vehicles: "Οχήματα",
@@ -1916,18 +1902,6 @@ export const el: Record<string, string> = {
     "Αυτή η ευκαιρία διαγράφηκε από άλλη συνεδρία. Κλείστε την επεξεργασία και χρησιμοποιήστε την ενημερωμένη διοχέτευση.",
   "This lead was changed by another session. Reload the CRM page and try again.":
     "Αυτή η ευκαιρία άλλαξε από άλλη συνεδρία. Επαναφορτώστε τη σελίδα CRM και δοκιμάστε ξανά.",
-  "Your active organization changed. Return to the CRM page and try again.":
-    "Ο ενεργός οργανισμός σας άλλαξε. Επιστρέψτε στη σελίδα CRM και δοκιμάστε ξανά.",
-  "The request was cancelled because your session or organization changed. Try again.":
-    "Το αίτημα ακυρώθηκε επειδή άλλαξε η συνεδρία ή ο οργανισμός σας. Δοκιμάστε ξανά.",
-  "You are offline. Reconnect before changing CRM leads.":
-    "Είστε εκτός σύνδεσης. Συνδεθείτε ξανά πριν αλλάξετε ευκαιρίες στο CRM.",
-  "Your session expired. Sign in again before changing CRM leads.":
-    "Η συνεδρία σας έληξε. Συνδεθείτε ξανά πριν αλλάξετε ευκαιρίες στο CRM.",
-  "You do not have permission to change CRM leads.":
-    "Δεν έχετε δικαίωμα να αλλάξετε ευκαιρίες στο CRM.",
-  "CRM is receiving too many requests. Wait a moment and try again.":
-    "Το CRM δέχεται πάρα πολλά αιτήματα. Περιμένετε λίγο και δοκιμάστε ξανά.",
   "We couldn't save this lead. Review the details and try again.":
     "Δεν ήταν δυνατή η αποθήκευση αυτής της ευκαιρίας. Ελέγξτε τα στοιχεία και δοκιμάστε ξανά.",
   "We couldn't update this lead. Reload the pipeline and try again.":
@@ -2328,7 +2302,6 @@ export const el: Record<string, string> = {
   Purple: "Μωβ",
   Magenta: "Φούξια",
   // Mileage display
-  km: "χλμ",
   "Pick a make first": "Επιλέξτε πρώτα μάρκα",
   "17 characters": "17 χαρακτήρες",
 
@@ -2476,8 +2449,6 @@ export const el: Record<string, string> = {
   Sent: "Στάλθηκε",
   Expires: "Λήγει",
   "Unable to load this section": "Δεν ήταν δυνατή η φόρτωση αυτής της ενότητας",
-  "A connection issue prevented the page from loading. This is usually temporary.":
-    "Ένα πρόβλημα σύνδεσης εμπόδισε τη φόρτωση της σελίδας. Αυτό είναι συνήθως προσωρινό.",
   Command: "Εντολή",
   "Rounded corners": "Στρογγυλεμένες γωνίες",
   "Sharp corners": "Αιχμηρές γωνίες",
@@ -2757,7 +2728,6 @@ export const el: Record<string, string> = {
     "Τα στοιχεία εκδότη που τυπώνονται στα παραστατικά σας. Όλα είναι προαιρετικά.",
   "Business profile saved": "Το προφίλ επιχείρησης αποθηκεύτηκε",
   "Desktop app": "Εφαρμογή υπολογιστή",
-  "Browser view": "Προβολή σε πρόγραμμα περιήγησης",
 
   // Desktop app: business file setup, recovery key and unlock
   "Create your business file": "Δημιουργήστε το αρχείο της επιχείρησής σας",
@@ -3541,4 +3511,6 @@ export const el: Record<string, string> = {
   "31–60 days": "31–60 ημέρες",
   "61–90 days": "61–90 ημέρες",
   "90+ days": "90+ ημέρες",
+  "Record changed": "Η εγγραφή άλλαξε",
+  "Current version": "Τρέχουσα έκδοση",
 };

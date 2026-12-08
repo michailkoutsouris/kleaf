@@ -66,7 +66,7 @@ export const AUTOMATIC_BACKUPS_KEPT = 14;
 export const LOCAL_ORGANIZATION_ID = "local";
 
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle-local", import.meta.url).href);
-const CHANGE_SOURCE = /^(desktop|browser|mcp:.+)$/;
+const CHANGE_SOURCE = /^(desktop|mcp:.+)$/;
 
 export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 /** "Remember on this computer": the keyring slot's secret, which only unlocks (it proves nothing else). */

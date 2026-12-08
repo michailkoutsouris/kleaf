@@ -29,7 +29,6 @@ export function receiptReplay<T>(receipt: {
       status: 409,
       code: "IDEMPOTENCY_KEY_REUSED",
       message: "This mutation ID was already used with different arguments.",
-      retryable: false,
     });
   }
   if (receipt.status !== "completed") {
@@ -37,7 +36,6 @@ export function receiptReplay<T>(receipt: {
       status: 409,
       code: "MUTATION_IN_PROGRESS",
       message: "This mutation is already being processed.",
-      retryable: true,
     });
   }
   return { kind: "replay", result: receipt.result as T };

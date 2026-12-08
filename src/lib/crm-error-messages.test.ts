@@ -51,7 +51,7 @@ describe("CRM mutation error messages", () => {
     );
   });
 
-  it("maps common RPC failure categories to actionable localized copy", () => {
+  it("maps a version conflict to actionable localized copy", () => {
     setLanguage("el");
 
     const cases = [
@@ -62,30 +62,6 @@ describe("CRM mutation error messages", () => {
           message: "The record changed since it was loaded.",
         }),
         "Αυτή η ευκαιρία άλλαξε από άλλη συνεδρία. Επαναφορτώστε τη σελίδα CRM και δοκιμάστε ξανά.",
-      ],
-      [
-        new RpcError({
-          status: 409,
-          code: "ORG_CONTEXT_CHANGED",
-          message: "Organization changed",
-        }),
-        "Ο ενεργός οργανισμός σας άλλαξε. Επιστρέψτε στη σελίδα CRM και δοκιμάστε ξανά.",
-      ],
-      [
-        new RpcError({
-          status: 0,
-          code: "NETWORK_UNAVAILABLE",
-          message: "Network request failed",
-        }),
-        "Είστε εκτός σύνδεσης. Συνδεθείτε ξανά πριν αλλάξετε ευκαιρίες στο CRM.",
-      ],
-      [
-        new RpcError({ status: 403, code: "FORBIDDEN", message: "Forbidden" }),
-        "Δεν έχετε δικαίωμα να αλλάξετε ευκαιρίες στο CRM.",
-      ],
-      [
-        new RpcError({ status: 429, code: "RPC_ERROR", message: "Too many requests" }),
-        "Το CRM δέχεται πάρα πολλά αιτήματα. Περιμένετε λίγο και δοκιμάστε ξανά.",
       ],
     ] as const;
 

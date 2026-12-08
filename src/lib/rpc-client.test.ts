@@ -27,14 +27,13 @@ describe("rpc-client transport", () => {
     );
   });
 
-  it("rpcQuery POSTs to /api/rpc/<name> with credentials and returns JSON", async () => {
+  it("rpcQuery POSTs to /api/rpc/<name> and returns JSON", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([{ id: "CUS-1" }]));
     const result = await rpcQuery(rpcApi.customers.listCustomers, { q: "x" });
     expect(result).toEqual([{ id: "CUS-1" }]);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/api\/rpc\/customers\.listCustomers$/);
     expect(init.method).toBe("POST");
-    expect(init.credentials).toBe("include");
     expect(JSON.parse(init.body)).toEqual({ q: "x" });
   });
 
@@ -57,24 +56,16 @@ describe("rpc-client transport", () => {
   });
 
   it("surfaces server error messages on non-OK responses", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ error: "Boom" }, 500));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ code: "INTERNAL_ERROR", message: "Boom" }, 500));
     await expect(
       rpcMutation(rpcApi.customers.upsertCustomer, {}),
     ).rejects.toThrow("Boom");
   });
 
-  it("reports a failed connection as a retryable error", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    await expect(rpcQuery(rpcApi.customers.listCustomers, {})).rejects.toMatchObject({
-      code: "NETWORK_UNAVAILABLE",
-      retryable: true,
-    });
-  });
-
   it("sends no organization or session header: there is no sign-in", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
     await rpcQuery(rpcApi.customers.listCustomers, {});
-    expect(Object.keys(fetchMock.mock.calls[0][1].headers)).toEqual(["Content-Type", "X-Kleaf-Request-Id"]);
+    expect(Object.keys(fetchMock.mock.calls[0][1].headers)).toEqual(["Content-Type"]);
   });
 
   it("maps structured conflict responses to RpcError", async () => {
@@ -83,8 +74,6 @@ describe("rpc-client transport", () => {
         JSON.stringify({
           code: "VERSION_CONFLICT",
           message: "This record changed",
-          retryable: false,
-          requestId: "request-1",
           details: { currentVersion: 4 },
         }),
         { status: 409, headers: { "Content-Type": "application/json" } },
@@ -97,8 +86,6 @@ describe("rpc-client transport", () => {
     expect(error).toMatchObject({
       code: "VERSION_CONFLICT",
       status: 409,
-      retryable: false,
-      requestId: "request-1",
       details: { currentVersion: 4 },
     });
   });

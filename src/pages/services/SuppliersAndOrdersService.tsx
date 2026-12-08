@@ -33,10 +33,6 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import {
-  markInteractionStart,
-  markInteractionEndSoon,
-} from "@/lib/performanceMarks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
@@ -93,7 +89,6 @@ const SuppliersAndOrdersService = () => {
   const [editingBill, setEditingBill] = useState<Bill | undefined>(undefined);
 
   const handleTabChange = (next: string) => {
-    markInteractionStart("suppliers-orders.tab");
     setActiveTab(next);
     const nextParams = new URLSearchParams(searchParams);
     // The tab is in the address, so a reload or a link lands on it.
@@ -103,7 +98,6 @@ const SuppliersAndOrdersService = () => {
       nextParams.delete("tab");
     }
     setSearchParams(nextParams, { replace: true });
-    markInteractionEndSoon("suppliers-orders.tab");
   };
 
   const [supplierDialogOpen, setSupplierDialogOpen] = useState(false);

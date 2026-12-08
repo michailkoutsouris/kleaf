@@ -235,7 +235,6 @@ export const en: Record<string, string> = {
   "Save Settings": "Save Settings",
 
   // 404 Page
-  "404": "404",
   "Return to Home": "Return to Home",
   "Go Back": "Go Back",
 
@@ -902,7 +901,6 @@ export const en: Record<string, string> = {
   bank_transfer: "Bank Transfer",
   cash: "Cash",
   check: "Check",
-  credit_card: "Credit Card",
   other: "Other",
   // removed duplicate: "Supplier deleted"
   "Supplier updated successfully": "Supplier updated successfully",
@@ -1208,7 +1206,6 @@ export const en: Record<string, string> = {
   "No suppliers linked yet": "No suppliers linked yet",
   "Number of Guests": "Number of Guests",
   "Out of Stock": "Out of Stock",
-  "Please complete the security check": "Please complete the security check",
   "Please enter a valid quantity": "Please enter a valid quantity",
   "Please provide valid numeric values.":
     "Please provide valid numeric values.",
@@ -1264,8 +1261,6 @@ export const en: Record<string, string> = {
   "Supplier's product code": "Supplier's product code",
   "This adjustment would result in negative stock":
     "This adjustment would result in negative stock",
-  "This record was modified by another session. Close and reopen to see the latest data.":
-    "This record was modified by another session. Close and reopen to see the latest data.",
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
     "This will cancel the purchase order. The order will be marked as cancelled but not deleted.",
   "Total Suppliers": "Total Suppliers",
@@ -1297,7 +1292,6 @@ export const en: Record<string, string> = {
   Editor: "Editor",
 
   // ── Notifications ──────────────────────────────────────────────────
-  as: "as",
 
   // ── Organization Settings Tabs ─────────────────────────────────────
   "Base Register Amount": "Base Register Amount",
@@ -1306,12 +1300,8 @@ export const en: Record<string, string> = {
   "Enter number": "Enter number",
   "Enter region": "Enter region",
   from: "from",
-  "Sync conflict": "Sync conflict",
   "This record changed elsewhere. Your unsaved changes were kept for review.":
     "This record changed elsewhere. Your unsaved changes were kept for review.",
-  "This record was deleted elsewhere. Your unsaved changes were kept for review.":
-    "This record was deleted elsewhere. Your unsaved changes were kept for review.",
-  "Current server version": "Current server version",
   "Reload current values": "Reload current values",
   // ── Vehicles operation ─────────────────────────────────────────────
   Vehicles: "Vehicles",
@@ -1612,7 +1602,6 @@ export const en: Record<string, string> = {
   Purple: "Purple",
   Magenta: "Magenta",
   // Mileage display
-  km: "km",
   "Pick a make first": "Pick a make first",
   "17 characters": "17 characters",
 
@@ -1658,8 +1647,6 @@ export const en: Record<string, string> = {
   Sent: "Sent",
   Expires: "Expires",
   "Unable to load this section": "Unable to load this section",
-  "A connection issue prevented the page from loading. This is usually temporary.":
-    "A connection issue prevented the page from loading. This is usually temporary.",
   Command: "Command",
   "Rounded corners": "Rounded corners",
   "Sharp corners": "Sharp corners",
@@ -1834,11 +1821,6 @@ export const en: Record<string, string> = {
   "Repair Order": "Repair Order",
   Opened: "Opened",
   "Request failed": "Request failed",
-  "Network request failed": "Network request failed",
-  "The server is taking too long to respond. Please try again.":
-    "The server is taking too long to respond. Please try again.",
-  "Network connection lost. Please check your internet connection and try again.":
-    "Network connection lost. Please check your internet connection and try again.",
   "Failed to update preferences": "Failed to update preferences",
   "Please select a valid currency": "Please select a valid currency",
   "Currency must not exceed 10 characters":
@@ -2279,18 +2261,6 @@ export const en: Record<string, string> = {
     "This lead was deleted by another session. Close the editor and use the latest pipeline.",
   "This lead was changed by another session. Reload the CRM page and try again.":
     "This lead was changed by another session. Reload the CRM page and try again.",
-  "Your active organization changed. Return to the CRM page and try again.":
-    "Your active organization changed. Return to the CRM page and try again.",
-  "The request was cancelled because your session or organization changed. Try again.":
-    "The request was cancelled because your session or organization changed. Try again.",
-  "You are offline. Reconnect before changing CRM leads.":
-    "You are offline. Reconnect before changing CRM leads.",
-  "Your session expired. Sign in again before changing CRM leads.":
-    "Your session expired. Sign in again before changing CRM leads.",
-  "You do not have permission to change CRM leads.":
-    "You do not have permission to change CRM leads.",
-  "CRM is receiving too many requests. Wait a moment and try again.":
-    "CRM is receiving too many requests. Wait a moment and try again.",
   "We couldn't save this lead. Review the details and try again.":
     "We couldn't save this lead. Review the details and try again.",
   "We couldn't update this lead. Reload the pipeline and try again.":
@@ -2695,7 +2665,6 @@ export const en: Record<string, string> = {
     "The issuer details printed on your business documents. All of them are optional.",
   "Business profile saved": "Business profile saved",
   "Desktop app": "Desktop app",
-  "Browser view": "Browser view",
 
   // Desktop app: business file setup, recovery key and unlock
   "Create your business file": "Create your business file",
@@ -3479,4 +3448,6 @@ export const en: Record<string, string> = {
   "31–60 days": "31–60 days",
   "61–90 days": "61–90 days",
   "90+ days": "90+ days",
+  "Record changed": "Record changed",
+  "Current version": "Current version",
 };

@@ -238,7 +238,6 @@ const SupplierDetailPage = () => {
         media={
           supplier ? (
             <RecordPhoto
-              kind="supplier"
               id={supplier.id}
               name={supplier.name}
               imageUrl={supplier.avatarUrl}

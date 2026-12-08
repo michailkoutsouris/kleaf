@@ -10,7 +10,6 @@ vi.mock("@/lib/rpc-client", async () => {
   const { api } = await vi.importActual<typeof import("./rpc-api")>("./rpc-api");
   return {
     rpcApi: api,
-    isRpcConfigured: true,
     createClientMutationId: () => `cmid-${++mutationIds}`,
     rpcQuery: vi.fn(),
     rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),

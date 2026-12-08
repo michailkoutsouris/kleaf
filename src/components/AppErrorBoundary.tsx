@@ -45,7 +45,7 @@ export class AppErrorBoundary extends Component<Props, State> {
         <ErrorState
           className="min-h-[50vh]"
           title={t("Unable to load this section")}
-          message={t("A connection issue prevented the page from loading. This is usually temporary.")}
+          message={t("Something went wrong. Please try again.")}
           onRetry={this.handleRetry}
         />
       );
