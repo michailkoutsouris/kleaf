@@ -24,6 +24,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { isLowStock } from "../local/stock";
 import {
   inventoryItems,
   inventoryStockMovements,
@@ -1044,13 +1045,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
     async ({ tx }) => {
       const candidates = (
         await tx.select().from(inventoryItems)
-      ).filter(
-        (item) =>
-          item.deletedAt == null &&
-          item.isActive !== false &&
-          item.trackStock !== false &&
-          Number(item.currentStock ?? 0) <= Number(item.minimumStock ?? 0),
-      );
+      ).filter((item) => item.deletedAt == null && isLowStock(item));
       const scoped = Array.isArray(args.itemIds) && args.itemIds.length > 0
         ? new Set(args.itemIds.map((value: unknown) =>
             normalizePublicId(String(value))))

@@ -29,6 +29,7 @@ import {
   type CustomerSaleItemStockImpact,
 } from "./schema";
 import { findLive } from "./entity-store";
+import { assertStockAvailable, mayGoNegative } from "./stock";
 
 type Product = typeof productsServices.$inferSelect;
 
@@ -196,7 +197,7 @@ export async function assertCustomerSaleStockAvailability(db: Db, impacts: Resol
   for (const [publicId, total] of aggregate(impacts)) {
     const item = await findLive(db, inventoryItems, publicId);
     if (!item) throw new HttpError(409, `A required inventory item is missing: ${publicId}`);
-    if (item.trackStock === false || item.allowNegativeStock) continue;
+    if (mayGoNegative(item)) continue;
     const available = Number(item.currentStock ?? 0);
     if (available < total.quantityConsumed) {
       shortages.push(`${item.itemName}: ${available.toFixed(3)} available, ${total.quantityConsumed.toFixed(3)} required`);
@@ -224,9 +225,7 @@ export async function applyCustomerSaleStockImpacts(
     const stockBefore = Number(item.currentStock ?? 0);
     const stockDelta = args.reverse ? total.quantityConsumed : -total.quantityConsumed;
     const stockAfter = qty(stockBefore + stockDelta);
-    if (!args.reverse && item.trackStock !== false && !item.allowNegativeStock && stockAfter < 0) {
-      throw new HttpError(409, `Insufficient stock for "${item.itemName}"`);
-    }
+    if (!args.reverse) assertStockAvailable(item, stockAfter);
     const movementPublicId =
       (args.reverse ? total.stockReversalMovementId : total.stockMovementId) ??
       allocatePublicId(db, "inventoryStockMovements");

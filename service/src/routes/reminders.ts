@@ -21,6 +21,7 @@ import { listDueFollowUps } from "./crm";
 import type { LocalDb } from "../local/database";
 import type { NotificationAction } from "../local/schema";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { isLowStock } from "../local/stock";
 
 type Severity = "info" | "warning";
 export interface Reminder {
@@ -70,13 +71,11 @@ export async function remindersOn(db: LocalDb, today: string) {
   const itemName = new Map(items.map((i) => [i.publicId, i.itemName]));
   const reminders: Reminder[] = [];
 
-  // Low stock: tracked, active, at or below minimum.
+  // Low stock, but only for items with a reorder point: one at 0 would remind about every unstocked item.
   for (const it of items) {
-    if (it.isActive === false || it.trackStock === false) continue;
     const min = num(it.minimumStock);
-    if (min <= 0) continue;
+    if (!isLowStock(it) || min <= 0) continue;
     const stock = num(it.currentStock);
-    if (stock > min) continue;
     reminders.push({
       id: `low_stock:${it.publicId}`,
       category: "low_stock",

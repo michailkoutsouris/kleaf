@@ -13,6 +13,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { assertStockAvailable, isLowStock, movementDelta } from "../local/stock";
 import {
   inventoryCategories,
   inventoryItems,
@@ -233,7 +234,7 @@ function itemBase(
     createdAt: iso(item.createdAt),
     updatedAt: iso(item.updatedAt ?? item.createdAt),
     version: item.version,
-    lowStock: item.trackStock === false ? false : currentStock <= reorderPoint,
+    lowStock: isLowStock(item),
   };
 }
 
@@ -363,7 +364,7 @@ const listInventoryItems = defineHandler(async ({ db, session, args }) => {
     items = items.filter((i) => (i.isActive !== false) === wantActive);
   }
   if (args.lowStock) {
-    items = items.filter((i) => Number(i.currentStock ?? 0) <= Number(i.minimumStock ?? 0));
+    items = items.filter(isLowStock);
   }
   if (q) {
     items = items.filter((i) => [i.itemName, i.sku, i.barcode].filter(Boolean).join(" ").toLowerCase().includes(q));
@@ -644,16 +645,9 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
       if (!item) throw new HttpError(404, "Item not found");
       const movementType = String(args.movementType ?? "");
       const stockBefore = Number(item.currentStock ?? 0);
-      let stockChange = Number(args.quantity ?? 0);
-      if (["out", "sale", "damaged", "expired"].includes(movementType)) {
-        stockChange = -Math.abs(stockChange);
-      } else if (["in", "return", "initial"].includes(movementType)) {
-        stockChange = Math.abs(stockChange);
-      }
+      const stockChange = movementDelta(movementType, Number(args.quantity ?? 0));
       const stockAfter = sanitizeQuantity(stockBefore + stockChange);
-      if (stockAfter < 0 && !item.allowNegativeStock && item.trackStock !== false) {
-        throw new HttpError(409, "Insufficient stock");
-      }
+      assertStockAvailable(item, stockAfter);
       const referenceType = toOptionalString(args.referenceType) ?? "manual";
       const referenceId = toOptionalString(args.referenceId);
       const trackingDetail = !itemTrackingMode(item)
@@ -740,9 +734,7 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
 /** Active items that track stock and sit at or below their reorder point. */
 const listLowStockItems = defineHandler(async ({ db, session }) => {
   const items = await liveItems(db);
-  const low = items.filter(
-    (i) => i.isActive !== false && i.trackStock !== false && Number(i.currentStock ?? 0) <= Number(i.minimumStock ?? 0),
-  );
+  const low = items.filter(isLowStock);
   return Promise.all(low.map((i) => mapInventoryItem(db, i)));
 });
 
@@ -770,9 +762,7 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
       }
       const sourceBefore = Number(source.currentStock ?? 0);
       const sourceAfter = sanitizeQuantity(sourceBefore - quantity);
-      if (sourceAfter < 0 && !source.allowNegativeStock && source.trackStock !== false) {
-        throw new HttpError(409, "Insufficient stock");
-      }
+      assertStockAvailable(source, sourceAfter);
       const [destination] = await tx
         .select()
         .from(inventoryItems)

@@ -94,7 +94,7 @@ describe("stock movements", () => {
     expect(await move({ movementType: "out", quantity: 3 })).toMatchObject({ quantity: -3, stockAfter: 12 });
     await expect(move({ movementType: "out", quantity: 100 })).rejects.toMatchObject({
       status: 409,
-      message: "Insufficient stock",
+      message: expect.stringMatching(/^Insufficient stock for "/),
     });
 
     expect(await stockOf(service, item.id)).toBe(12);

@@ -18,6 +18,7 @@ import { HttpError } from "../session";
 import type { LocalDb } from "./database";
 import { roundTo } from "./schema";
 import { assertStaffSlotFree } from "./staffSlots";
+import { assertStockAvailable } from "./stock";
 
 type Row = Record<string, any>;
 
@@ -449,8 +450,12 @@ function adjustStock(
   if (!item) throw new HttpError(409, "An inventory item this undo needs is missing");
   const stockBefore = Number(item.current_stock ?? 0);
   const stockAfter = roundTo(stockBefore + delta, 3);
-  if (delta < 0 && item.track_stock !== 0 && item.allow_negative_stock !== 1 && stockAfter < 0) {
-    throw new HttpError(409, `Insufficient stock for "${item.item_name}" to undo this change`);
+  if (delta < 0) {
+    assertStockAvailable(
+      { trackStock: item.track_stock !== 0, allowNegativeStock: item.allow_negative_stock === 1 },
+      stockAfter,
+      `Insufficient stock for "${item.item_name}" to undo this change`,
+    );
   }
   const tracked = trackedItem(item);
   if (itemTrackingMode(tracked)) {

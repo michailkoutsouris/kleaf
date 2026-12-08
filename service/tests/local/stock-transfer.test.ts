@@ -108,7 +108,7 @@ describe("a stock transfer", () => {
     const { path, locA, transfer } = await twoLocations();
     const before = await stockState(path);
 
-    await expect(transfer({ quantity: 999 })).rejects.toMatchObject({ status: 409, message: "Insufficient stock" });
+    await expect(transfer({ quantity: 999 })).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/^Insufficient stock for "/) });
     await expect(transfer({ toLocationId: locA.publicId, quantity: 1 })).rejects.toMatchObject({
       status: 409,
       message: "The item is already at that location",

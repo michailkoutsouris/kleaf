@@ -16,6 +16,7 @@ import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { assertStockAvailable } from "../local/stock";
 import {
   customers,
   customerSaleItems,
@@ -207,7 +208,7 @@ export async function consumePartStock(db: Db, args: {
     const quantity = Number(item.quantity ?? 0);
     const previous = Number(inv.currentStock ?? 0);
     const next = previous - quantity;
-    if (inv.allowNegativeStock !== true && next < 0) throw new HttpError(409, `Insufficient stock for ${inv.itemName}`);
+    assertStockAvailable(inv, next);
     let trackingDetail: TrackingDetail = {};
     if (itemTrackingMode(inv)) {
       trackingDetail = applyTrackedDecrease(db, {

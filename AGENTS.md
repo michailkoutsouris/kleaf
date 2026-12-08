@@ -301,6 +301,12 @@ later browser view are thin adapters over it. Its interface is
   entry. A deletion is `deletedAt` alone: it never also sets `isActive`.
   Public ids come from `allocatePublicId(db, table)` (`src/lib/publicIds.ts`),
   which checks the table itself.
+- Stock: every writer of an item's stock uses `src/local/stock.ts`:
+  `movementDelta` signs a movement by its type, `assertStockAvailable` refuses
+  stock below zero unless the item does not track stock or allows negative
+  stock, and `isLowStock` is the one low-stock rule (active, tracked, at or
+  below its reorder point) for the item flag, the list filter, replenishment
+  and the low-stock reminder.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule
