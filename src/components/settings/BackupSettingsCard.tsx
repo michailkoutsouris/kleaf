@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { desktopOnly } from "@/components/desktop/desktop-only";
 import { Button } from "@/components/ui/button";
 import { FolderOpenIcon, ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -6,7 +7,6 @@ import { useToast } from "@/hooks/use-toast";
 import { retryAction } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import {
-  desktop,
   desktopErrorText,
   showRestoreScreen,
   type BackupRecord,
@@ -130,6 +130,4 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
 }
 
 /** Settings → Backups, in the desktop app only: the web build has no business file. */
-export function BackupSettingsCard() {
-  return desktop ? <BackupSettings api={desktop} /> : null;
-}
+export const BackupSettingsCard = desktopOnly(BackupSettings);

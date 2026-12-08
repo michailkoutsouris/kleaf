@@ -316,7 +316,7 @@ const OrganizationSettings = () => {
           <FormatsSettingsCard />
 
           {/* ── Updates (desktop app only) ─────────────── */}
-          {desktop ? <UpdateSettingsCard api={desktop} /> : null}
+          <UpdateSettingsCard />
         </TabsContent>
 
         <TabsContent value="settings-security" keepMounted>
@@ -324,7 +324,7 @@ const OrganizationSettings = () => {
           <BusinessFileSecurity />
 
           {/* ── Lock (desktop app only) ───────────────── */}
-          {desktop ? <IdlePeriodSettingsCard api={desktop} /> : null}
+          <IdlePeriodSettingsCard />
 
           {/* ── Backups (desktop app only) ────────────────────────── */}
           <BackupSettingsCard />
@@ -335,7 +335,7 @@ const OrganizationSettings = () => {
         {/* ── Agents: the local connector and each agent's grant (desktop app only) ── */}
         {desktop ? (
           <TabsContent value="settings-agents" keepMounted>
-            <AgentAccessSettingsCard api={desktop} />
+            <AgentAccessSettingsCard />
           </TabsContent>
         ) : null}
         <TabsContent value="settings-about">

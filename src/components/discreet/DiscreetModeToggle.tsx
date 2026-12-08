@@ -1,6 +1,7 @@
 // The top bar's discreet mode switch (docs/discreet-mode.md). On at one click, with nothing to
 // confirm; off only with the business file's passphrase, so the person the screen was turned
 // towards cannot turn it off.
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { useEffect, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { isDiscreet, setDiscreet, useDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
+export const DiscreetModeToggle = desktopOnly(function DiscreetModeToggle({ api, className }: DesktopProps & { className?: string }) {
   const discreet = useDiscreet();
   const { toast } = useToast();
   const [asking, setAsking] = useState(false);
@@ -34,7 +35,7 @@ export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
         variant="quiet"
         size="icon"
         data-discreet-toggle
-        className={cn("shrink-0", discreet && "bg-fill-selected text-foreground")}
+        className={cn("shrink-0", discreet && "bg-fill-selected text-foreground", className)}
         aria-label={t("Discreet mode")}
         aria-pressed={discreet}
         tooltip={discreet ? t("Discreet mode is on: amounts are hidden") : t("Hide amounts (discreet mode)")}
@@ -45,7 +46,7 @@ export function DiscreetModeToggle({ api }: { api: KleafDesktop }) {
       {asking ? <TurnOffDialog api={api} onClose={() => setAsking(false)} /> : null}
     </>
   );
-}
+});
 
 function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => void }) {
   const uid = useId();

@@ -1028,6 +1028,6 @@ export function DesktopGate({ api, children }: { api: KleafDesktop; children: Re
 }
 
 /** Outside the desktop app (the dev web build) there is no gate. */
-export function BusinessFileGate({ children }: { children: ReactNode }) {
-  return desktop ? <DesktopGate api={desktop}>{children}</DesktopGate> : <>{children}</>;
+export function BusinessFileGate({ children, api = desktop }: { children: ReactNode; api?: KleafDesktop }) {
+  return api ? <DesktopGate api={api}>{children}</DesktopGate> : <>{children}</>;
 }

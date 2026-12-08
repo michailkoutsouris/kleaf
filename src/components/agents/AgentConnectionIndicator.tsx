@@ -3,6 +3,7 @@
 // attach only for each call, so the label follows the time of the last call (saved to the business
 // file, service/src/local/service.ts) rather than the attachment. It opens Settings > Agents. Absent
 // until agents are set up on this computer. It also turns what agents change into toasts.
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -56,7 +57,7 @@ function useAgentActivityToasts(api: KleafDesktop) {
   );
 }
 
-export function AgentConnectionIndicator({ api }: { api: KleafDesktop }) {
+export const AgentConnectionIndicator = desktopOnly(function AgentConnectionIndicator({ api }: DesktopProps) {
   const navigate = useNavigate();
   const { data: grants, dataUpdatedAt } = useRpcQuery<AgentGrant[]>(rpc.agentGrants.listGrants, {});
   const [on, setOn] = useState(false);
@@ -112,6 +113,6 @@ export function AgentConnectionIndicator({ api }: { api: KleafDesktop }) {
       {when ? <span className="shrink-0 tabular-nums text-muted-foreground">· {when}</span> : null}
     </Button>
   );
-}
+});
 
 const STATE_TONE = { off: "neutral", idle: "warning", connected: "success", working: "success" } as const satisfies Record<string, Tone>;

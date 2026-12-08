@@ -3,6 +3,7 @@
 // grants, kept in the business file. Each grant has its own switches for what
 // its agent may do. A grant's token is shown once, in the dialog that creates
 // it, and never again.
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { useEffect, useId, useState } from "react";
 
 import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
@@ -43,7 +44,7 @@ import { SecretText } from "@/components/ui/secret-text";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
 
-export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
+export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api }: DesktopProps) {
   const { toast } = useToast();
   const [connector, setConnector] = useState<LocalConnectorState>();
   const [saving, setSaving] = useState(false);
@@ -140,7 +141,7 @@ export function AgentAccessSettingsCard({ api }: { api: KleafDesktop }) {
       {creating ? <CreateGrantDialog api={api} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
     </SettingsSection>
   );
-}
+});
 
 /** Each area's name and what it holds, as the person reads them. */
 const areaTitle = (area: AgentArea): string =>

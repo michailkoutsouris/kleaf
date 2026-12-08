@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import {
   Select,
   SelectContent,
@@ -16,7 +17,6 @@ import { useToast } from "@/hooks/use-toast";
 import {
   desktopErrorText,
   IDLE_PERIOD_MINUTES,
-  type KleafDesktop,
 } from "@/lib/desktop";
 import { formatNumber } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
@@ -31,7 +31,7 @@ const periodLabel = (minutes: number) =>
  * Desktop app only: how long the business file stays unlocked with no input.
  * The main process keeps it on this computer and applies a new one at once.
  */
-export function IdlePeriodSettingsCard({ api }: { api: KleafDesktop }) {
+export const IdlePeriodSettingsCard = desktopOnly(function IdlePeriodSettingsCard({ api }: DesktopProps) {
   const { toast } = useToast();
   const [minutes, setMinutes] = useState<number>();
   const [saving, setSaving] = useState(false);
@@ -92,4 +92,4 @@ export function IdlePeriodSettingsCard({ api }: { api: KleafDesktop }) {
       </SettingsPanel>
     </SettingsSection>
   );
-}
+});

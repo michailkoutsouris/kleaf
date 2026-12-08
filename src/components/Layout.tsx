@@ -14,6 +14,7 @@ import BrandLogo from "@/components/BrandLogo";
 import { AgentConnectionIndicator } from "@/components/agents/AgentConnectionIndicator";
 import CommandPalette from "@/components/CommandPalette";
 import { DiscreetModeToggle } from "@/components/discreet/DiscreetModeToggle";
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
@@ -234,6 +235,22 @@ const NavGroupSection = memo(function NavGroupSection({
         ))}
       </div>
     </div>
+  );
+});
+
+// The sidebar footer's lock: the dev web build has no business file to lock.
+const LockButton = desktopOnly(function LockButton({ api }: DesktopProps) {
+  return (
+    <Button
+      variant="quiet"
+      size="icon"
+      className="shrink-0"
+      aria-label={t("Lock")}
+      aria-keyshortcuts="Control+L Meta+L"
+      onClick={() => void api.lock()}
+    >
+      <LockIcon aria-hidden="true" />
+    </Button>
   );
 });
 
@@ -601,11 +618,7 @@ const Layout = ({ children }: LayoutProps) => {
             </Button>
           </div>
           {/* Past the divider, where the page begins: the discreet mode switch. */}
-          {desktop ? (
-            <span className={cn("flex shrink-0", !sidebarCollapsed && "ml-1.5")}>
-              <DiscreetModeToggle api={desktop} />
-            </span>
-          ) : null}
+          <DiscreetModeToggle className={cn(!sidebarCollapsed && "ml-1.5")} />
         </div>
 
         <Button
@@ -624,7 +637,7 @@ const Layout = ({ children }: LayoutProps) => {
         {/* -ml-1.5 takes the grid gap down to the 6px the discreet switch keeps from the divider. */}
         <div className={cn("-ml-1.5 flex min-w-0 items-center self-stretch", !ownWindowControls && "pr-2")}>
           {/* The agent label starts the bar's right part, beside the search. */}
-          {desktop ? <AgentConnectionIndicator api={desktop} /> : null}
+          <AgentConnectionIndicator />
           <span className="flex-1" />
           <NotificationBell ref={bellRef} open={notificationsOpen} onClick={toggleNotifications} />
           <WindowControls />
@@ -735,18 +748,7 @@ const Layout = ({ children }: LayoutProps) => {
         {/* The footer is one nav row high: its icon buttons take the row's height, like the Settings link. */}
         <div className="flex shrink-0 items-center gap-0.5 p-2 [--control-h:var(--sidebar-row-h)]">
           <SidebarUserPopup />
-          {desktop ? (
-            <Button
-              variant="quiet"
-              size="icon"
-              className="shrink-0"
-              aria-label={t("Lock")}
-              aria-keyshortcuts="Control+L Meta+L"
-              onClick={() => void desktop?.lock()}
-            >
-              <LockIcon aria-hidden="true" />
-            </Button>
-          ) : null}
+          <LockButton />
         </div>
       </aside>
 

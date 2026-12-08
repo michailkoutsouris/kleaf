@@ -32,7 +32,6 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
-import { desktop } from "@/lib/desktop";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
@@ -331,7 +330,7 @@ const App = () => (
         <TooltipLayer />
         <UserPreferencesSyncProvider>
           <BusinessFileGate>
-            {desktop ? <UpdateReadyNotice api={desktop} /> : null}
+            <UpdateReadyNotice />
             <BrowserRouter
               future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
             >

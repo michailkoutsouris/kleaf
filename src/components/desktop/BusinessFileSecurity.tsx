@@ -5,6 +5,7 @@
 // rewraps only one slot of the key envelope, so each takes effect at once.
 // On Linux with a real desktop keyring, "Remember on this computer" adds or
 // removes the keyring slot.
+import { desktopOnly } from "@/components/desktop/desktop-only";
 import { useEffect, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
@@ -17,7 +18,6 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import {
-  desktop,
   desktopErrorText,
   succeeded,
   type KeyringSettings,
@@ -33,14 +33,10 @@ type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
 type DialogProps = { api: KleafDesktop; onClose: () => void };
 
 /** Outside the desktop app (the dev web build) there is no business file to protect. */
-export function BusinessFileSecurity() {
-  return desktop ? <BusinessFileSecuritySection api={desktop} /> : null;
-}
+export const BusinessFileSecurity = desktopOnly(BusinessFileSecuritySection);
 
 /** The danger section: Settings mounts it last on the page. */
-export function BusinessFileKeys() {
-  return desktop ? <BusinessFileKeysSection api={desktop} /> : null;
-}
+export const BusinessFileKeys = desktopOnly(BusinessFileKeysSection);
 
 // A danger action (a new recovery key, the database key) reads in the danger colour.
 function SectionAction({

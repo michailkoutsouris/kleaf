@@ -189,6 +189,14 @@ for (const f of files) {
     }
   }
 
+  // 4f. The desktop gate: a desktop-only component wraps itself in desktopOnly
+  //     (components/desktop/desktop-only.tsx); callers never hand it the API.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/api=\{desktop\}|\bdesktop \? </g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-gated desktop component — wrap it in desktopOnly()`);
+    }
+  }
+
   // 4c. A hand-drawn error or warning box or line: notices are <Alert tone>,
   //     a field's refusal <FieldError>.
   if (!isUi(f)) {

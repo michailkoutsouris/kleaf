@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { useToast } from "@/hooks/use-toast";
 import { desktopErrorText, type KleafDesktop, type UpdateState } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
@@ -32,7 +33,7 @@ export function useUpdateState(api: KleafDesktop) {
 }
 
 /** Announces a downloaded update once, with Restart to update (desktop app, unlocked). */
-export function UpdateReadyNotice({ api }: { api: KleafDesktop }) {
+export const UpdateReadyNotice = desktopOnly(function UpdateReadyNotice({ api }: DesktopProps) {
   const { toast } = useToast();
   const restart = useRestartToUpdate(api);
   const [state] = useUpdateState(api);
@@ -56,4 +57,4 @@ export function UpdateReadyNotice({ api }: { api: KleafDesktop }) {
   }, [ready, restart, toast]);
 
   return null;
-}
+});
