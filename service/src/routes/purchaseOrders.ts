@@ -409,15 +409,12 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           0,
         );
         await assertOrderStatusChange(tx, null, status, total);
-        await tx.update(purchaseOrders).set({
+        const created = await updateVersioned(tx, purchaseOrders, order, undefined, {
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
           totalAmount: total,
           paidAmount: computePaidAmount(paymentStatus, total, args.paidAmount),
-          version: atomicVersionIncrement(purchaseOrders.version),
-          updatedAt: now,
-        }).where(eq(purchaseOrders.id, order.id));
-        const created = (await findLive(tx, purchaseOrders, publicId))!;
+        });
         const result = await mapPurchaseOrder(tx, created, {
           includeItems: true,
           includeReceipts: true,
@@ -862,14 +859,11 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           };
         });
         const totals = await replaceOrderItems(tx, order, lines);
-        await tx.update(purchaseOrders).set({
+        const savedOrder = await updateVersioned(tx, purchaseOrders, order, undefined, {
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
           totalAmount: totals.total,
-          version: atomicVersionIncrement(purchaseOrders.version),
-          updatedAt: now,
-        }).where(eq(purchaseOrders.id, order.id));
-        const savedOrder = (await findLive(tx, purchaseOrders, publicId))!;
+        });
         await logEntityActivity(
           { db: tx, session, args },
           {

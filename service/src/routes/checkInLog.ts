@@ -9,7 +9,7 @@ import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { vehicleCheckIns } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
@@ -76,12 +76,7 @@ export async function openCheckInFor(
 export async function closeCheckInFor(db: Db, session: LocalSession, related: RelatedRecord) {
   const entry = await findLiveRelated(db, related);
   if (!entry || entry.checkedOutAt != null) return;
-  const now = Date.now();
-  await db.update(vehicleCheckIns).set({
-    checkedOutAt: now,
-    updatedAt: now,
-    version: atomicVersionIncrement(vehicleCheckIns.version),
-  }).where(and(eq(vehicleCheckIns.id, entry.id), isNull(vehicleCheckIns.checkedOutAt)));
+  await updateVersioned(db, vehicleCheckIns, entry, undefined, { checkedOutAt: Date.now() });
 }
 
 

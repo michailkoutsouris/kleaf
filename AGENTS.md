@@ -290,7 +290,14 @@ later browser view are thin adapters over it. Its interface is
   soft delete. `findByPublicId` / `findLive` read one by public id (a malformed
   id finds nothing); `findForUpsert` gives the record an upsert changes, or
   null to create one; `requireRecord` the one a call changes; `updateVersioned`
-  writes it (bumping its version) and `softDelete` deletes it. The rules are the
+  writes it (bumping its version) and `softDelete` deletes it (its `before`
+  is what History keeps when the row is not all of it, a sale with its
+  lines). `assertVersion` checks the version for a call that reads a record
+  without changing it; `updateSingleton` is `updateVersioned` for a table
+  with one row per business file (settings, the business profile). No
+  module builds a `VERSION_CONFLICT` itself: every conflict has the store's
+  one shape (`details: { expectedVersion, currentVersion, current:
+  { publicId, version, deletedAt } }`). The rules are the
   same for every kind of record: changing or deleting one that never existed is
   404 "<What> not found"; a write checks `expectedVersion` when the caller sent
   one, else the version it read, and anything else (a record deleted
@@ -312,8 +319,17 @@ later browser view are thin adapters over it. Its interface is
   below its reorder point) for the item flag, the list filter, replenishment
   and the low-stock reminder. `moveStock(tx, item, …)` is the one writer of a
   stock change with its movement (manual movements, purchase order receipts,
-  repair order parts): it guards, saves the item at its read version and
-  stores the movement's quantity signed (negative going out).
+  repair order parts, sales, transfers, stock counts, opening stock): it
+  guards, saves the item at its read version and stores the movement's
+  quantity as the signed change it made (negative going out).
+  `recordOpeningStock` records the stock a new item was created with (a new
+  item, a transfer's new destination, an imported item), without saving the
+  item again.
+- Cross-module writes go through the owning module's exported domain
+  function, never its handler table: `createSale` / `recordSale`
+  (customerSales), `createRepairOrder` (repairOrders: the order form and an
+  appointment's conversion), `insertCustomer` with `customerFields`
+  (customers: a save, an import row, a converted lead), `moveStock` (stock).
 - Balances: what a sale or bill still owes is `saleBalance` / `billBalance`
   (`src/local/balances.ts`): nothing once paid, all of it while unpaid, the
   rest while partly paid. A sale is overdue once it leaves the current aging

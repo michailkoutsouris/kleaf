@@ -32,7 +32,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedDecrease, itemTrackingMode } from "./tracking";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
@@ -263,6 +263,41 @@ const getRepairOrder = defineHandler(async ({ db, session, args }) => {
   return buildResponse(db, o);
 });
 
+/** What a repair order holds besides its lines, totals, currency and location. */
+type RepairOrderHeader = Omit<typeof repairOrders.$inferInsert, "publicId" | "createdAt" | "version" | "updatedAt" | "currency" | "locationId">;
+
+/**
+ * Creates a repair order with its lines, in the caller's transaction: the
+ * business currency, its lines through the tax engine and their totals, the
+ * vehicle's check-in entry opened, logged to History. The one way an order
+ * is created: the order form and an appointment's conversion both use it.
+ */
+export async function createRepairOrder(ctx: HistoryCtx, a: {
+  publicId: string; vehicle: typeof vehicles.$inferSelect | null; customer: Customer | null;
+  header: RepairOrderHeader; locationId: string; items?: Array<Record<string, any>>; discountAmount?: number;
+}): Promise<RepairOrder> {
+  const { db, session } = ctx;
+  const now = Date.now();
+  const [ro] = await db.insert(repairOrders).values({
+    publicId: a.publicId, createdAt: now, currency: (await readSettings(db)).currency,
+    locationId: a.locationId, ...buildCreateSyncFields({ now }), ...a.header,
+  }).returning();
+  await replaceLineItems(db, { roPublicId: a.publicId, items: a.items ?? [], now, customer: a.customer, discountAmount: a.discountAmount ?? 0 });
+  const saved = await recalculateTotals(db, ro!, a.discountAmount ?? 0);
+  if (a.vehicle) {
+    await openCheckInFor(db, session, {
+      vehiclePlate: a.vehicle.licensePlate,
+      vehiclePublicId: a.vehicle.publicId,
+      customerPublicId: a.header.customerId ?? null,
+      entryType: "service",
+      relatedEntityType: "repair_order",
+      relatedPublicId: a.publicId,
+    });
+  }
+  await logEntityActivity(ctx, { action: "create", entityType: "repair_order", before: null, after: await withItems(db, saved) });
+  return saved;
+}
+
 const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   const items = (Array.isArray(args.items) ? args.items : []).map((item: Record<string, unknown>) => ({ ...item }));
@@ -287,7 +322,6 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
     const header = {
       vehicleId: vehicle.publicId,
       customerId: customerPublicId,
-      customerPublicId,
       status: String(args.status ?? existing?.status ?? "draft"),
       openedAt: toOptionalString(args.openedAt) ?? session.today,
       mileageAtService: args.mileageAtService ?? null,
@@ -300,39 +334,25 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
       notes: toOptionalString(args.notes),
       isActive: true as const,
     };
-    const before = existing && (await withItems(tx, existing));
-    const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "repairOrders");
-    let ro: RepairOrder;
+    const discountAmount = Number(args.discountAmount ?? 0);
+    let savedRo: RepairOrder;
     if (existing) {
-      ro = await updateVersioned(tx, repairOrders, existing, expectedVersion, {
+      const before = await withItems(tx, existing);
+      const ro = await updateVersioned(tx, repairOrders, existing, expectedVersion, {
         ...header,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
       });
+      await replaceLineItems(tx, { roPublicId: ro.publicId, items, now, customer, discountAmount });
+      savedRo = await recalculateTotals(tx, ro, discountAmount);
+      await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before, after: await withItems(tx, savedRo) });
     } else {
-      await tx.insert(repairOrders).values({
-publicId, createdAt: now, currency: (await readSettings(tx)).currency,
+      savedRo = await createRepairOrder({ db: tx, session, args }, {
+        publicId: requestedPublicId ?? allocatePublicId(tx, "repairOrders"),
+        vehicle, customer, header, items, discountAmount,
         // A new order is worked on where its vehicle is, unless told otherwise.
         locationId: providedLocationId ?? (await resolveLocation(tx, undefined, vehicle.locationId)),
-        ...buildCreateSyncFields({ now }), ...header,
-      });
-      ro = (await findByPublicId(tx, repairOrders, publicId))!;
-    }
-    await replaceLineItems(tx, { roPublicId: publicId, items, now, customer, discountAmount: Number(args.discountAmount ?? 0) });
-    const savedRo = await recalculateTotals(tx, ro, Number(args.discountAmount ?? 0));
-    if (!existing) {
-      await openCheckInFor(tx, session, {
-        vehiclePlate: vehicle.licensePlate,
-        vehiclePublicId: vehicle.publicId,
-        customerPublicId,
-        entryType: "service",
-        relatedEntityType: "repair_order",
-        relatedPublicId: publicId,
       });
     }
-    await logEntityActivity(
-      { db: tx, session, args },
-      { action: existing ? "update" : "create", entityType: "repair_order", before, after: await withItems(tx, savedRo) },
-    );
     const result = await buildResponse(tx, savedRo);
     return {
       result,
