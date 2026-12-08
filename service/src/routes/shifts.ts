@@ -7,14 +7,13 @@ import { and, eq, gte, isNull, lte } from "drizzle-orm";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { DATE_RE, TIME_RE, toMin } from "../../../src/shared/schedule";
 import { buildCreateSyncFields } from "../lib/sync";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {
@@ -114,45 +113,11 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
       }
 
       const now = Date.now();
-      let publicId: string;
-      let existing: WorkShift | null = null;
-      if (args.id) {
-        publicId = normalizePublicId(String(args.id));
-        existing = await findByPublicId(tx, workShifts, publicId);
-        if (!existing || existing.deletedAt != null) {
-          throw new HttpError(404, "Shift not found");
-        }
-        const updated = await tx
-          .update(workShifts)
-          .set({
-            ...fields,
-            version: atomicVersionIncrement(workShifts.version),
-            updatedAt: now,
-          })
-          .where(
-            expectedVersion == null
-              ? and(eq(workShifts.id, existing.id), isNull(workShifts.deletedAt))
-              : and(
-                  eq(workShifts.id, existing.id),
-                  eq(workShifts.version, expectedVersion),
-                  isNull(workShifts.deletedAt),
-                ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, workShifts, publicId),
-            safeCurrent: (row) => ({
-              ...shiftResponse(row, person.fullName),
-              version: row.version,
-              deletedAt: row.deletedAt,
-            }),
-          });
-        }
+      const existing = args.id ? await findForUpsert(tx, workShifts, args.id, expectedVersion) : null;
+      const publicId = existing?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "workShifts"));
+      if (existing) {
+        await updateVersioned(tx, workShifts, existing, expectedVersion, fields);
       } else {
-        publicId = allocatePublicId(tx, "workShifts");
         await tx.insert(workShifts).values({
           publicId,
           ...fields,

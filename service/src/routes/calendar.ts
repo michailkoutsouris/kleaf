@@ -5,21 +5,19 @@
 // later module port brings its own entries back into listCalendarPageData; the
 // web-era projection of every module is service/src/routes/calendar.ts at commit
 // 1a8d00c.
-import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -188,8 +186,6 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   return events;
 }
 
-const safeCalendar = (row: CalendarSourceRow) => ({ ...buildCustomCalendarSource(row), deletedAt: row.deletedAt });
-
 const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
   const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, rentalRows, listingRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers),
@@ -280,8 +276,7 @@ const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
 
   const newCalendarTitle = toOptionalString(args.newCalendarTitle);
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = args.id ? await findByPublicId(tx, calendarEvents, String(args.id)) : null;
-    if (existing?.deletedAt != null) throw new HttpError(409, "Calendar event was deleted");
+    const existing = args.id ? await findForUpsert(tx, calendarEvents, args.id, expectedVersion) : null;
     const now = Date.now();
     let createdCalendar: CalendarSourceRow | null = null;
     let calendarId = toOptionalString(args.calendarId) ?? existing?.calendarId ?? "custom";
@@ -306,16 +301,7 @@ publicId, title: normalizeCalendarTitle(newCalendarTitle),
     };
     let saved: CalendarEvent;
     if (existing) {
-      const updated = await tx.update(calendarEvents).set({
-        ...payload, version: atomicVersionIncrement(calendarEvents.version), updatedAt: now, 
-      }).where(and(
-        eq(calendarEvents.publicId, existing.publicId), isNull(calendarEvents.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(calendarEvents.version, expectedVersion)]),
-      )).returning();
-      saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => findByPublicId(tx, calendarEvents, existing.publicId),
-        safeCurrent: (row) => ({ id: row.publicId, title: row.title, startAt: row.startAt, endAt: row.endAt, version: row.version, deletedAt: row.deletedAt }),
-      });
+      saved = await updateVersioned(tx, calendarEvents, existing, expectedVersion, payload);
     } else {
       const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "calendarEvents");
       saved = (await tx.insert(calendarEvents).values({
@@ -348,21 +334,13 @@ const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
   const title = normalizeCalendarTitle(args.title);
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = args.id ? await findByPublicId(tx, calendarSources, String(args.id)) : null;
-    if (args.id && (!existing || !activeRow(existing))) throw new HttpError(404, "Calendar not found");
+    // Calendars get their ids here, so an id names one that must exist.
+    const existing = args.id ? await requireRecord(tx, calendarSources, args.id, "Calendar", expectedVersion) : null;
     const now = Date.now();
     const payload = { title, color, defaultVisible: args.defaultVisible ?? existing?.defaultVisible ?? true };
     let saved: CalendarSourceRow;
     if (existing) {
-      const updated = await tx.update(calendarSources).set({
-        ...payload, version: atomicVersionIncrement(calendarSources.version), updatedAt: now, 
-      }).where(and(
-        eq(calendarSources.publicId, existing.publicId), isNull(calendarSources.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(calendarSources.version, expectedVersion)]),
-      )).returning();
-      saved = expectedVersion == null ? updated[0]! : await resolveConditionalWrite({
-        updated, expectedVersion, loadCurrent: () => findByPublicId(tx, calendarSources, existing.publicId), safeCurrent: safeCalendar,
-      });
+      saved = await updateVersioned(tx, calendarSources, existing, expectedVersion, payload);
     } else {
       const publicId = allocatePublicId(tx, "calendarSources");
       saved = (await tx.insert(calendarSources).values({

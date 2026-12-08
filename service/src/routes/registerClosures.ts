@@ -4,10 +4,9 @@ import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
 import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
@@ -15,7 +14,7 @@ import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 // The money columns round to the cent on save; a missing amount is 0.
 const amount = (v: unknown) => (v == null ? 0 : Number(v));
@@ -125,7 +124,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
   };
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = args.id ? await findByPublicId(tx, registerClosures, String(args.id)) : null;
+      const existing = args.id ? await findForUpsert(tx, registerClosures, args.id, expectedVersion) : null;
       // Resolve the target location BEFORE the conflict check: the rule is
       // one live closure per LOCATION per day (each register closes its own
       // Z), so the lock and the duplicate check are both location-scoped.
@@ -151,33 +150,10 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
 
       const now = Date.now();
       if (existing) {
-        const updated = await tx.update(registerClosures).set({
+        await updateVersioned(tx, registerClosures, existing, expectedVersion, {
           ...payload,
-          deletedAt: null,
           ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-          version: atomicVersionIncrement(registerClosures.version),
-          updatedAt: now,
-        }).where(
-          expectedVersion == null
-            ? eq(registerClosures.id, existing.id)
-            : and(
-                eq(registerClosures.id, existing.id),
-                eq(registerClosures.version, expectedVersion),
-              ),
-        ).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, registerClosures, existing.publicId),
-            safeCurrent: (current) => ({
-              id: current.publicId,
-              date: current.date,
-              version: current.version,
-              deletedAt: current.deletedAt,
-            }),
-          });
-        }
+        });
         await logEntityActivity(
           { db: tx, session, args },
           {

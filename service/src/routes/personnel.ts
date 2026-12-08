@@ -6,32 +6,14 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { logEntityActivity } from "../local/activity";
-import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { personnel, type Person } from "../local/schema";
 import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { softDelete } from "../local/entity-store";
+import { findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
-async function findByPublicId(
-  db: Db,
-  publicId: string,
-): Promise<Person | null> {
-  const normalized = normalizePublicId(publicId);
-  const rows = await db
-    .select()
-    .from(personnel)
-    .where(
-      and(
-        eq(personnel.publicId, normalized),
-      ),
-    )
-    .limit(1);
-  return rows[0] ?? null;
-}
 
 /** A staff member as every read and save returns it: the publicId is its id. */
 function personnelResponse(row: Person) {
@@ -131,30 +113,13 @@ const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const now = Date.now();
     const providedLocationId = await optionalLocation(tx, args.locationId);
-    const existing = args.id
-      ? await findByPublicId(tx, String(args.id))
-      : null;
-    if (existing?.deletedAt != null) throw new HttpError(409, "Personnel record was deleted");
+    const existing = args.id ? await findForUpsert(tx, personnel, args.id, expectedVersion) : null;
     let saved: Person;
     if (existing) {
-      const updated = await tx.update(personnel).set({
+      saved = await updateVersioned(tx, personnel, existing, expectedVersion, {
         ...payload,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
-        version: atomicVersionIncrement(personnel.version),
-        updatedAt: now,
-      }).where(and(
-        eq(personnel.publicId, existing.publicId),
-        isNull(personnel.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(personnel.version, expectedVersion)]),
-      )).returning();
-      saved = expectedVersion == null
-        ? updated[0]!
-        : await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, existing.publicId),
-            safeCurrent: (row) => ({ id: row.publicId, fullName: row.fullName, employmentStatus: row.employmentStatus, version: row.version, deletedAt: row.deletedAt }),
-          });
+      });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "personnel", before: existing, after: saved });
     } else {
       const publicId = args.id

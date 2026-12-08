@@ -5,7 +5,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import starterCatalog from "../../../data/greek-starter-catalog.json";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { NACE_SECTIONS, naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -13,7 +12,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import {
   inventoryItems,
   productInventoryComponents,
@@ -30,7 +29,7 @@ import { itemTrackingMode, type TrackingMode } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { appointmentMinutes } from "../../../src/shared/schedule";
 import { roundMoney } from "../../../src/shared/tax-engine";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 type Product = typeof productsServices.$inferSelect;
 /** What a catalog item takes from its template: a starter template or one of the owner's own. */
@@ -385,10 +384,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
       throw new HttpError(404, "Template not found or inactive");
     }
 
-    const existing = args.id
-      ? await findByPublicId(tx, productsServices, String(args.id))
-      : null;
-    if (existing?.deletedAt != null) throw new HttpError(409, "Catalog item was deleted");
+    const existing = args.id ? await findForUpsert(tx, productsServices, args.id, expectedVersion) : null;
     // The owner's choice, else what the item or its template already says.
     const itemType = itemTypeOf(args.itemType ?? manualTemplate?.itemType ?? existing?.itemType ?? template.itemType);
     const now = Date.now();
@@ -401,31 +397,11 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
 
     let saved: Product;
     if (existing) {
-      const updated = await tx.update(productsServices).set({
+      saved = await updateVersioned(tx, productsServices, existing, expectedVersion, {
         ...payload,
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
         isAppointmentTopic: args.isAppointmentTopic === undefined ? existing.isAppointmentTopic ?? true : Boolean(args.isAppointmentTopic),
-        version: atomicVersionIncrement(productsServices.version),
-        updatedAt: now,
-      }).where(and(
-        eq(productsServices.publicId, existing.publicId),
-        isNull(productsServices.deletedAt),
-        ...(expectedVersion == null ? [] : [eq(productsServices.version, expectedVersion)]),
-      )).returning();
-      saved = expectedVersion == null
-        ? updated[0]!
-        : await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, productsServices, existing.publicId),
-            safeCurrent: (row) => ({
-              id: row.publicId,
-              customName: row.customName,
-              templateId: row.templatePublicId,
-              version: row.version,
-              deletedAt: row.deletedAt,
-            }),
-          });
+      });
     } else {
       if (await templateInCatalog(tx, template.publicId)) throw new HttpError(409, "Template already added to catalog");
 

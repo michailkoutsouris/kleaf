@@ -16,20 +16,19 @@
 //     report definitions. They are disposable config (not reversible business
 //     records), so they carry idempotency receipts and soft delete but write no
 //     History entries.
-import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 // ── registry types (server-only; hold SQL fragments) ─────────────────────────
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
@@ -494,33 +493,10 @@ const saveReport = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       const now = Date.now();
       let publicId: string;
-      const existing = args.id ? await findByPublicId(tx, savedReports, normalizePublicId(String(args.id))) : null;
+      const existing = args.id ? await findForUpsert(tx, savedReports, args.id, expectedVersion) : null;
       if (existing) {
         publicId = existing.publicId;
-        const updated = await tx
-          .update(savedReports)
-          .set({
-            name,
-            config,
-            version: atomicVersionIncrement(savedReports.version),
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(savedReports.id, existing.id),
-              isNull(savedReports.deletedAt),
-              ...(expectedVersion == null ? [] : [eq(savedReports.version, expectedVersion)]),
-            ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findByPublicId(tx, savedReports, publicId),
-            safeCurrent: savedReportResponse,
-          });
-        }
+        await updateVersioned(tx, savedReports, existing, expectedVersion, { name, config });
       } else {
         publicId = args.id
           ? normalizePublicId(String(args.id))
