@@ -20,10 +20,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { ProductPicker } from "@/components/ui/product-picker";
@@ -33,7 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { NUMERIC_DATE } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
-import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
+import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { getResolvedPrices, type ResolvedPricesResult } from "@/lib/price-lists-storage";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
@@ -341,18 +337,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-quote-language`}>{t("Document language")}</FieldLabel>
-              <Select value={language} onValueChange={(value) => setLanguage(value as DocumentLanguage)}>
-                <SelectTrigger id={`${uid}-quote-language`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <DocumentLanguageSelect value={language} onChange={setLanguage} id={`${uid}-quote-language`} />
             </Field>
           </FieldRow>
         </FieldSection>

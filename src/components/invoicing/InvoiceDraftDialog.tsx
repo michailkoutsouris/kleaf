@@ -29,7 +29,7 @@ import type {
   InvoiceRecord,
 } from "@/lib/invoices-storage";
 import { businessToday } from "@/lib/formats";
-import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
+import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 
 
 type InvoiceDraftValues = {
@@ -199,18 +199,7 @@ const InvoiceDraftDialog = ({
               ) : null}
               <Field>
                 <FieldLabel>{t("Invoice language")}</FieldLabel>
-                <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <DocumentLanguageSelect value={language} onChange={setLanguage} />
               </Field>
               <DatePickerField
                 label={t("Issue date")}

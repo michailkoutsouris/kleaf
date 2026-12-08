@@ -197,6 +197,13 @@ for (const f of files) {
     }
   }
 
+  // 4h. The document-language picker is one component.
+  if (!f.endsWith("DocumentLanguageSelect.tsx")) {
+    for (const m of text.matchAll(/DOCUMENT_LANGUAGE_OPTIONS\.map\(/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-built language picker — use <DocumentLanguageSelect>`);
+    }
+  }
+
   // 4f. The desktop gate: a desktop-only component wraps itself in desktopOnly
   //     (components/desktop/desktop-only.tsx); callers never hand it the API.
   if (!isUi(f)) {

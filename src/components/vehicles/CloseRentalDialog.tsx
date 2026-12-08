@@ -14,7 +14,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
-  SelectItem,
   SelectOptions,
   SelectTrigger,
   SelectValue,
@@ -37,7 +36,7 @@ import {
   type RentalAgreementRecord,
 } from "@/lib/vehicles-storage";
 import { businessToday } from "@/lib/formats";
-import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
+import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 
 
 interface CloseRentalDialogProps {
@@ -228,18 +227,7 @@ const CloseRentalDialog = ({
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${uid}-close-rental-language`}>{t("Invoice language")}</FieldLabel>
-                <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-                  <SelectTrigger id={`${uid}-close-rental-language`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <DocumentLanguageSelect value={language} onChange={setLanguage} id={`${uid}-close-rental-language`} />
               </Field>
             </FieldRow>
             <Field>

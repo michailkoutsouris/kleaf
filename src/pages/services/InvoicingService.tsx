@@ -36,13 +36,6 @@ import {
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
@@ -88,6 +81,7 @@ import { api } from "@/lib/rpc-api";
 import type { PaymentSettings } from "@/lib/payment-details";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
+import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale: "Customer sale",
@@ -691,22 +685,7 @@ const InvoicingService = () => {
             <FormDialogFooter>
               {/* The document's wording follows its language: changed here, where the result shows. */}
               <div className="mr-auto w-40">
-                <Select
-                  value={languageOverrides[previewInvoice.publicId] ?? previewInvoice.language}
-                  onValueChange={(value) => void handleLanguageChange(previewInvoice, value as InvoiceLanguage)}
-                  disabled={languageUpdatingId === previewInvoice.publicId}
-                >
-                  <SelectTrigger aria-label={t("Invoice language")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <DocumentLanguageSelect value={languageOverrides[previewInvoice.publicId] ?? previewInvoice.language} onChange={(value) => void handleLanguageChange(previewInvoice, value)} aria-label={t("Invoice language")} disabled={languageUpdatingId === previewInvoice.publicId} />
               </div>
               <Button
                 type="button"

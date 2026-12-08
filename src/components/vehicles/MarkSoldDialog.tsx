@@ -14,7 +14,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
-  SelectItem,
   SelectOptions,
   SelectTrigger,
   SelectValue,
@@ -45,7 +44,7 @@ import {
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { businessToday } from "@/lib/formats";
-import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
+import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 
 
 interface MarkSoldDialogProps {
@@ -248,18 +247,7 @@ const MarkSoldDialog = ({
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${uid}-mark-sold-language`}>{t("Invoice language")}</FieldLabel>
-                <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-                  <SelectTrigger id={`${uid}-mark-sold-language`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <DocumentLanguageSelect value={language} onChange={setLanguage} id={`${uid}-mark-sold-language`} />
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${uid}-mark-sold-tax-group`}>{t("Tax group")}</FieldLabel>

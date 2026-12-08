@@ -10,14 +10,13 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { EnvelopeIcon, PrinterIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { desktop, desktopErrorText, mailtoHref, type KleafDesktop } from "@/lib/desktop";
 import { getLanguage, t } from "@/lib/i18n";
 import type { InvoiceLanguage } from "@/lib/invoices-storage";
 import { api as rpc } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
+import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 
 export type PaymentReminder = {
   customerId: string;
@@ -68,18 +67,7 @@ export function PaymentReminderDialog({
       <div className="space-y-4">
         <Field>
           <FieldLabel>{t("Document language")}</FieldLabel>
-          <Select value={language} onValueChange={(value) => setLanguage(value as InvoiceLanguage)}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DOCUMENT_LANGUAGE_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <DocumentLanguageSelect value={language} onChange={setLanguage} />
         </Field>
         {/* The letter as it will be sent or printed; its shape holds the place while it is prepared. */}
         <div className="kleaf-subpanel space-y-2 text-sm">
