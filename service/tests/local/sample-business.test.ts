@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import presets from "../../../data/country-presets.json";
-import { addDays, dateInTimeZone } from "../../src/lib/zonedDateTime";
+import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import { openConnection } from "../../src/local/database";
 import { ARGON2_FLOOR, parseEnvelope, unwrapWithPassphrase } from "../../src/local/envelope";
 import {

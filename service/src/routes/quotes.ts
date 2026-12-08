@@ -19,6 +19,9 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../session";
+import { assertStatusChange } from "../lib/status-change";
+import { isEnumValue } from "../../../src/shared/vocabulary";
+import { QUOTE_MACHINE, QUOTE_STATUSES } from "../../../src/shared/vocabularies";
 import { createSale } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
@@ -33,7 +36,6 @@ const qty = (v: unknown, f = 1) => {
   const n = Number(v);
   return Math.max(0, roundTo(Number.isFinite(n) ? n : f, 3));
 };
-const STATUSES = new Set(["draft", "sent", "accepted", "declined"]);
 const POLICY = { versionPolicy: "optional", externalEffects: "none" } as const;
 
 // Resolve a client-supplied id to the string to match against a stored
@@ -288,16 +290,15 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
 
 const updateQuoteStatus: RpcHandler = async ({ pool, session, args }) => {
   const orgId = session.organizationId;
-  const status = String(args.status ?? "");
-  if (!STATUSES.has(status)) throw new HttpError(400, "Invalid status");
-  if (status === "accepted") throw new HttpError(409, "Use convertToSale to accept a quote");
+  const status = args.status;
+  if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
   return runOrgMutation(
     { pool, organizationId: orgId, operationName: "quotes.updateQuoteStatus", clientMutationId: String(args.clientMutationId ?? ""), request: args, expectedVersion: args.expectedVersion, deviceId: args.deviceId, actorUserId: null, policy: { isolation: "read-committed", ...POLICY } },
     async ({ tx, expectedVersion }) => {
       await lockMutationResources(tx, [{ table: "quotes", publicId: String(args.id) }]);
       const quote = await getQuote(tx, orgId, String(args.id));
       if (!quote || quote.deletedAt != null) throw new HttpError(404, "Quote not found");
-      if (quote.status === "accepted") throw new HttpError(409, "Accepted quotes cannot change status");
+      assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
       const rows = await tx
         .update(quotes)
         .set({ status, updatedAt: Date.now(), version: atomicVersionIncrement(quotes.version) })

@@ -3,7 +3,7 @@
 // One record per category; each leaves the list once it is resolved.
 import { describe, expect, it } from "vitest";
 
-import { addDays, dateInTimeZone } from "../../src/lib/zonedDateTime";
+import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
 import { freshBusinessFile } from "./helpers";
 

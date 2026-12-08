@@ -132,11 +132,11 @@ describe("purchase orders (scripts/po-test.ts)", () => {
       date: "2026-01-15",
       amount: 300,
       paidAmount: 100,
-      status: "partially_paid",
+      status: "partial",
     });
     expect(core).toMatchObject({ total: 300, paidAmount: 100, paymentStatus: "partial" });
     expect(await call(service, "purchaseOrders.listCoreSupplierOrders")).toContainEqual(
-      expect.objectContaining({ id: core.id, status: "partially_paid" }),
+      expect.objectContaining({ id: core.id, status: "partial" }),
     );
     expect(await stockOf(service, item.id)).toBe(15);
   });
@@ -250,11 +250,34 @@ describe("approval (scripts/po-approval-test.ts)", () => {
     ).rejects.toMatchObject(refusal);
     expect(await stockOf(service, item.id)).toBe(10);
 
-    // Cancelling needs no approval.
+    // Cancelling needs no approval. A second order, as a cancelled one is final.
+    const other = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+      supplierId: supplier.id,
+      locationId: location.publicId,
+      items: [{ itemId: item.id, quantityOrdered: 2, unitPrice: 300 }],
+    });
     expect(
-      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "cancelled" }),
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: other.id, status: "cancelled" }),
     ).toMatchObject({ status: "cancelled" });
-    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "draft" });
+    await expect(
+      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: other.id, status: "draft" }),
+    ).rejects.toMatchObject({ status: 409, message: "A purchase order cannot move from cancelled to draft" });
+
+    // Regression: the plain save once set any status, approval or not.
+    await expect(
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: po.id, status: "ordered" }),
+    ).rejects.toMatchObject(refusal);
+    await expect(
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", {
+        supplierId: supplier.id,
+        locationId: location.publicId,
+        status: "ordered",
+        items: [{ itemId: item.id, quantityOrdered: 2, unitPrice: 300 }],
+      }),
+    ).rejects.toMatchObject(refusal);
+    await expect(
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: po.id, status: "received" }),
+    ).rejects.toMatchObject({ status: 409, message: "A purchase order becomes received only through its receive action" });
 
     const approve = { id: po.id, clientMutationId: "ap-1" };
     const approved = await call(service, "purchaseOrders.approvePurchaseOrder", approve);
@@ -453,7 +476,9 @@ describe("delete guards that waited for purchase orders", () => {
         items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }],
       });
     const open = await order("ordered");
-    const closed = await order("closed");
+    // Only a status change closes an order: none starts closed.
+    const closed = await order("ordered");
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: closed.id, status: "cancelled" });
     const OPEN_LINES = { key: "open_po_items", label: "open purchase order", kind: "cascade", count: 1 };
 
     expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toMatchObject({

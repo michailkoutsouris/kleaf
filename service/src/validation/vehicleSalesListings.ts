@@ -13,6 +13,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
+import { LISTING_STATUSES } from "../../../src/shared/vocabularies";
 
 const upsertVehicleSalesListing = z
   .object({
@@ -25,7 +26,7 @@ const upsertVehicleSalesListing = z
     askingPrice: money.optional().nullable(),
     taxGroupId,
     minimumPrice: money.optional().nullable(),
-    listingStatus: z.string().max(50).optional().nullable(),
+    listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable(),
     description: longText.optional().nullable(),
     featurePoints: z.array(shortText).max(1000).optional().nullable(),
   })
@@ -33,7 +34,7 @@ const upsertVehicleSalesListing = z
 
 export const vehicleSalesListingsSchemas: Record<string, z.ZodTypeAny> = {
   "vehicleSalesListings.listVehicleSalesListings": z
-    .object({ listingStatus: z.string().max(50).optional().nullable() })
+    .object({ listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable() })
     .passthrough(),
   "vehicleSalesListings.getVehicleSalesListing": z
     .object({ id: optionalIdArg })
@@ -43,7 +44,7 @@ export const vehicleSalesListingsSchemas: Record<string, z.ZodTypeAny> = {
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
   "vehicleSalesListings.updateVehicleSalesListingStatus": z
-    .object({ ...mutationBase, id: idArg, listingStatus: z.string().min(1).max(50) })
+    .object({ ...mutationBase, id: idArg, listingStatus: z.enum(LISTING_STATUSES.values) })
     .passthrough(),
   "vehicleSalesListings.markVehicleSalesListingSold": z
     .object({

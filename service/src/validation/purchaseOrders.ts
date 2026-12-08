@@ -16,17 +16,16 @@ import {
   taxGroupId,
   z,
 } from "./common";
+import { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 
-// Status/payment columns are plain text and the handlers tolerate arbitrary
-// strings (only specific values get special-cased) — bounded string, no enum.
-const boundedStatus = z.string().max(50).optional().nullable();
+const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
 
 const listPurchaseOrders = z
   .object({
     q: shortText.optional().nullable(),
     limit: listLimit,
     supplierId: optionalIdArg,
-    status: boundedStatus,
+    status,
     from: dateString.optional().nullable(),
     to: dateString.optional().nullable(),
   })
@@ -54,12 +53,12 @@ const upsertPurchaseOrder = z
     supplierId: optionalIdArg,
     items: z.array(orderLineItem).max(1000).optional().nullable(),
     subtotal: money.optional().nullable(), // header-only bill path
-    status: boundedStatus,
+    status,
     orderDate: dateString.optional().nullable(),
     expectedDate: dateString.optional().nullable(),
     notes: longText.optional().nullable(),
     internalNotes: longText.optional().nullable(),
-    paymentStatus: boundedStatus,
+    paymentStatus: z.enum(PAYMENT_STATUSES.values).optional().nullable(),
     paymentMethod: z.string().max(50).optional().nullable(),
     paymentReference: shortText.optional().nullable(),
     shippingAddress: shortText.optional().nullable(),
@@ -108,8 +107,8 @@ const upsertCoreSupplierOrder = z
     id: optionalIdArg,
     supplierId: idArg, // both create and update paths 404 without it
     amount: money.optional().nullable(),
-    // Core-bill status; anything other than paid/partially_paid maps to unpaid.
-    status: boundedStatus,
+    // The expense's payment status; none is unpaid.
+    status: z.enum(PAYMENT_STATUSES.values).optional().nullable(),
     paidAmount: money.optional().nullable(),
     // Written verbatim as orderDate — a missing value would persist "undefined".
     date: z.string().min(1).max(64),
@@ -128,7 +127,7 @@ export const purchaseOrdersSchemas: Record<string, z.ZodTypeAny> = {
       ...mutationBase,
       id: idArg,
       // Written verbatim via String(args.status) — require a real value.
-      status: z.string().min(1).max(50),
+      status: z.enum(PURCHASE_ORDER_STATUSES.values),
     })
     .passthrough(),
   "purchaseOrders.approvePurchaseOrder": z.object({ ...mutationBase, id: idArg }).passthrough(),

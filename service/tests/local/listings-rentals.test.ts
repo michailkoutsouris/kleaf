@@ -89,6 +89,19 @@ describe("vehicle sales listings on the business file", () => {
       /Sold listings cannot be deleted/,
     );
   });
+  // Regression: the status change once sold a listing with no buyer, price or sale.
+  it("sells only through Mark sold, never a plain status change", async () => {
+    const { service, dealerId } = await dealership();
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available", askingPrice: 15000 });
+    await expect(
+      mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, listingStatus: "sold" }),
+    ).rejects.toMatchObject({ status: 409, message: "A listing becomes sold only through its sell action" });
+    await expect(
+      mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, vehicleId: dealerId, listingStatus: "sold", askingPrice: 15000 }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).listingStatus).toBe("available");
+  });
+
   it("the Vehicles page reads the live listings and rentals with their counts", async () => {
     const { service, customerId, dealerId, fleetId } = await dealership();
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available" });
@@ -143,6 +156,18 @@ describe("rental agreements on the business file", () => {
     expect((await refused(mutate(service, "rentalAgreements.deleteRentalAgreement", { id: rental.id }))).message).toMatch(
       /Completed rentals cannot be deleted/,
     );
+  });
+
+  // Regression: the status change once completed a rental with no return mileage, final amount or sale.
+  it("completes only through Close rental, never a plain status change", async () => {
+    const { service, customerId, fleetId } = await dealership();
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
+      vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, paymentStatus: "unpaid", agreementStatus: "active",
+    });
+    await expect(
+      mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "completed" }),
+    ).rejects.toMatchObject({ status: 409, message: "A rental becomes completed only through its return action" });
+    expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("active");
   });
 });
 

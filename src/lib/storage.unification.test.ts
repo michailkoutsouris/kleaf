@@ -149,7 +149,7 @@ describe("Core page server-authoritative routing", () => {
         supplierId: "SUP-7",
         amount: 150,
         paidAmount: 50,
-        status: "partially_paid",
+        status: "partial",
         hasItemLines: false,
         orderStatus: "draft",
       }),

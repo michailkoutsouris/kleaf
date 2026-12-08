@@ -15,6 +15,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
+import { REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 
 const repairOrderLineItem = z
   .object({
@@ -38,7 +39,7 @@ const upsertRepairOrder = z
     locationId: optionalIdArg,
     vehicleId: idArg,
     customerId: optionalIdArg,
-    status: z.string().max(50).optional().nullable(),
+    status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable(),
     openedAt: dateString.optional().nullable(),
     mileageAtService: quantity.optional().nullable(),
     complaint: longText.optional().nullable(),
@@ -62,7 +63,7 @@ const stockMovementRef = z
 
 export const repairOrdersSchemas: Record<string, z.ZodTypeAny> = {
   "repairOrders.listRepairOrders": z
-    .object({ status: z.string().max(50).optional().nullable() })
+    .object({ status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable() })
     .passthrough(),
   "repairOrders.getRepairOrder": z.object({ id: optionalIdArg }).passthrough(),
   "repairOrders.upsertRepairOrder": upsertRepairOrder,
@@ -70,7 +71,7 @@ export const repairOrdersSchemas: Record<string, z.ZodTypeAny> = {
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
   "repairOrders.updateRepairOrderStatus": z
-    .object({ ...mutationBase, id: idArg, status: z.string().min(1).max(50) })
+    .object({ ...mutationBase, id: idArg, status: z.enum(REPAIR_ORDER_STATUSES.values) })
     .passthrough(),
   "repairOrders.completeRepairOrder": z
     .object({

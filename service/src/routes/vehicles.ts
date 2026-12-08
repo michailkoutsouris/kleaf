@@ -8,6 +8,7 @@ import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, businessToday, startOfDayInTimeZone } from "../../../src/shared/business-dates";
+import { ON_RENT_STATUSES, OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { guardDelete } from "../local/deleteGuard";
@@ -283,20 +284,19 @@ function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; app
   const sunday = addDays(today, -new Date(`${today}T00:00:00Z`).getUTCDay());
   const startOfWeek = startOfDayInTimeZone(sunday, timeZone);
   const endOfWeek = startOfDayInTimeZone(addDays(sunday, 7), timeZone);
-  const openStatuses = new Set(["draft", "estimate", "approved", "in_progress", "awaiting_parts"]);
   return {
     totalVehicles: a.vehicles.length,
     customerVehicles: a.vehicles.filter((v) => v.ownership === "customer").length,
     dealerStock: a.vehicles.filter((v) => v.ownership === "dealer_stock").length,
     rentalFleet: a.vehicles.filter((v) => v.ownership === "rental_fleet").length,
-    openRepairOrders: a.repairOrders.filter((o) => openStatuses.has(o.status ?? "")).length,
+    openRepairOrders: a.repairOrders.filter((o) => OPEN_REPAIR_ORDER_STATUSES.includes(o.status)).length,
     upcomingThisWeek: a.appointments.filter((ap) => {
       if (ap.source === "closure" || !ap.scheduledStartUtc) return false;
       const ts = Date.parse(ap.scheduledStartUtc);
-      return ts >= startOfWeek && ts < endOfWeek && ap.status !== "cancelled" && ap.status !== "completed";
+      return ts >= startOfWeek && ts < endOfWeek && UPCOMING_APPOINTMENT_STATUSES.includes(ap.status);
     }).length,
     listingsAvailable: a.listings.filter((l) => l.listingStatus === "available").length,
-    activeRentals: a.rentals.filter((r) => r.agreementStatus === "active" || r.agreementStatus === "overdue").length,
+    activeRentals: a.rentals.filter((r) => ON_RENT_STATUSES.includes(r.agreementStatus)).length,
   };
 }
 

@@ -36,7 +36,9 @@ import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { type Customer, type InventoryCategory, type InventoryItem } from "@/lib/storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { REPAIR_ORDER_STATUS_VALUES, repairOrderSchema, validateInput } from "@/lib/validation";
+import { repairOrderSchema, validateInput } from "@/lib/validation";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 import { lookupSerial } from "@/lib/tracking-storage";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -552,7 +554,12 @@ const RepairOrderDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectOptions options={REPAIR_ORDER_STATUS.options()} />
+                  {/* Completing and invoicing are their own actions in the repair order list. */}
+                  <SelectOptions
+                    options={REPAIR_ORDER_STATUS.options(
+                      statusesOutOfReach(REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES.values, repairOrder?.status ?? null),
+                    )}
+                  />
                 </SelectContent>
               </Select>
             </Field>

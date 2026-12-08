@@ -43,6 +43,8 @@ import {
   LISTING_STATUS,
 } from "./vehicle-ui";
 import { businessToday } from "@/lib/formats";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
 
 
 interface VehicleSalesListingDialogProps {
@@ -217,7 +219,12 @@ const VehicleSalesListingDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectOptions options={LISTING_STATUS.options()} />
+                  {/* Selling is its own action, Mark sold. */}
+                  <SelectOptions
+                    options={LISTING_STATUS.options(
+                      statusesOutOfReach(LISTING_MACHINE, LISTING_STATUSES.values, listing?.listingStatus ?? null),
+                    )}
+                  />
                 </SelectContent>
               </Select>
             </Field>

@@ -3,14 +3,10 @@
 // useRpcQuery(api.locations.listLocations) on the pages).
 import { rpcApi, rpcMutation, createClientMutationId } from "@/lib/rpc-client";
 import { invalidateRpc, upsertRpcListRow } from "@/lib/query-client";
+import type { EnumValue } from "@/shared/vocabulary";
+import type { LOCATION_TYPES } from "@/shared/vocabularies";
 
-export type LocationType =
-  | "warehouse"
-  | "store"
-  | "office"
-  | "garage"
-  | "site"
-  | "other";
+export type LocationType = EnumValue<typeof LOCATION_TYPES>;
 
 export interface LocationRecord {
   /** The version this record was loaded at: a save on an older one is refused. */

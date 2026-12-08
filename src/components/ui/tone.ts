@@ -1,10 +1,11 @@
+import type { Tone } from "@/shared/vocabulary";
+
 /**
- * What a colour means: a status, never a module. The one vocabulary for
- * badges, alerts, action menus, metric tiles, charts, status dots and notice
- * text. `info` is the accent (the one status that matters in a list, the step
- * that moves a record on); `neutral` is no status at all.
+ * The colours of a Tone (src/shared/vocabulary.ts: what a colour means, a
+ * status and never a module) for badges, alerts, action menus, metric tiles,
+ * charts, status dots and notice text.
  */
-export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
+export type { Tone };
 
 /** A tinted chip or box: the `.kleaf-tone-*` classes in index.css. */
 export const TONE_TINT: Record<Tone, string> = {

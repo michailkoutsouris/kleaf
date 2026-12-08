@@ -36,6 +36,8 @@ import {
   RENTAL_STATUS,
 } from "./vehicle-ui";
 import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 
 interface RentalAgreementDialogProps {
   open: boolean;
@@ -238,7 +240,12 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectOptions options={RENTAL_STATUS.options()} />
+                  {/* Returning a rental is its own action, Close rental. */}
+                  <SelectOptions
+                    options={RENTAL_STATUS.options(
+                      statusesOutOfReach(RENTAL_MACHINE, RENTAL_STATUSES.values, rental?.agreementStatus ?? null),
+                    )}
+                  />
                 </SelectContent>
               </Select>
             </Field>

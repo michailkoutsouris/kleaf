@@ -6,6 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { addDays, businessToday } from "../../../src/shared/business-dates";
+import { UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import {
   customerSales,
   customers,
@@ -140,7 +141,7 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
   const apptHorizon = daysFromNow(APPOINTMENT_HORIZON_DAYS);
   for (const ap of appts) {
     if (ap.source === "closure") continue;
-    if (ap.status === "cancelled" || ap.status === "completed" || ap.status === "no_show") continue;
+    if (!UPCOMING_APPOINTMENT_STATUSES.includes(ap.status as AppointmentStatus)) continue;
     const start = ap.scheduledStart.slice(0, 10); // a business date and time
     if (start < today || start > apptHorizon) continue;
     reminders.push({

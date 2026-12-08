@@ -13,6 +13,7 @@ import {
   quantity,
   z,
 } from "./common";
+import { PAYMENT_STATUSES } from "../../../src/shared/vocabularies";
 
 const saleItem = z
   .object({
@@ -45,7 +46,7 @@ const upsertCustomerSale = z
     // date would persist the literal "undefined", so require it here.
     date: dateString.min(1),
     paymentMethod: z.string().min(1).max(100),
-    paymentStatus: z.enum(["paid", "partial", "unpaid"]).optional(),
+    paymentStatus: z.enum(PAYMENT_STATUSES.values).optional(),
     paidAmount: money.optional(),
     notes: mediumText.optional().nullable(),
     items: z.array(saleItem).min(1).max(1000),

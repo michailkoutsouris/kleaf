@@ -14,6 +14,16 @@
 // allow-list, never user input.
 import { sql, type SQL } from "drizzle-orm";
 
+import {
+  APPOINTMENT_STATUSES,
+  OPEN_PURCHASE_ORDER_STATUSES,
+  PURCHASE_ORDER_STATUSES,
+  REPAIR_ORDER_STATUSES,
+  OPEN_RENTAL_STATUSES,
+  OPEN_REPAIR_ORDER_STATUSES,
+  UPCOMING_APPOINTMENT_STATUSES,
+} from "../../../src/shared/vocabularies";
+
 export type BlockerKind = "cascade" | "manual";
 export type CascadeOp =
   | { op: "delete" }
@@ -38,8 +48,15 @@ export interface EntityDeleteGuard {
   blockers: BlockerRule[];
 }
 
-// Status filters mirror the handlers verbatim.
-const PO_OPEN = "status NOT IN ('cancelled','closed') AND deleted_at IS NULL";
+// The status sets are the shared ones (src/shared/vocabularies.ts), written into the SQL as literals.
+const inList = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(",")})`;
+// Open is "not done" here: a row with a status the app no longer knows still blocks, as before.
+const notDone = (column: string, all: readonly string[], open: readonly string[]) =>
+  `${column} NOT IN ${inList(all.filter((status) => !open.includes(status)))}`;
+const PO_OPEN = `${notDone("status", PURCHASE_ORDER_STATUSES.values, OPEN_PURCHASE_ORDER_STATUSES)} AND deleted_at IS NULL`;
+const RO_OPEN = notDone("status", REPAIR_ORDER_STATUSES.values, OPEN_REPAIR_ORDER_STATUSES);
+const APPOINTMENT_UPCOMING = notDone("status", APPOINTMENT_STATUSES.values, UPCOMING_APPOINTMENT_STATUSES);
+const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
 
 export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
   calendar_source: {
@@ -115,7 +132,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "open purchase order",
         kind: "cascade",
         table: "purchase_order_items",
-        where: "inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE organization_id = $2 AND status NOT IN ('cancelled','closed') AND deleted_at IS NULL)",
+        where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE organization_id = $2 AND ${PO_OPEN})`,
         cascade: { op: "delete" },
       },
       {
@@ -209,7 +226,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "upcoming appointment",
         kind: "cascade",
         table: "service_appointments",
-        where: "organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND status NOT IN ('completed','cancelled','no_show')",
+        where: `organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
         cascade: { op: "delete" },
       },
       {
@@ -225,14 +242,14 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "open repair order",
         kind: "manual",
         table: "repair_orders",
-        where: "organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND status NOT IN ('completed','invoiced','cancelled')",
+        where: `organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
       },
       {
         key: "active_rental",
         label: "active rental agreement",
         kind: "manual",
         table: "rental_agreements",
-        where: "organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND agreement_status IN ('reserved','active','overdue')",
+        where: `organization_id = $2 AND customer_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
       },
     ],
   },
@@ -317,7 +334,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "open repair order",
         kind: "cascade",
         table: "repair_orders",
-        where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND status NOT IN ('completed','invoiced','cancelled')",
+        where: `organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
         cascade: { op: "delete" },
       },
       {
@@ -325,7 +342,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "upcoming appointment",
         kind: "cascade",
         table: "service_appointments",
-        where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND status NOT IN ('completed','cancelled','no_show')",
+        where: `organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
         cascade: { op: "delete" },
       },
       {
@@ -333,7 +350,7 @@ export const DELETE_GUARDS: Record<string, EntityDeleteGuard> = {
         label: "active rental agreement",
         kind: "manual",
         table: "rental_agreements",
-        where: "organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND agreement_status IN ('reserved','active','overdue')",
+        where: `organization_id = $2 AND vehicle_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
       },
       // A sold listing (like a completed rental) is history that can't be
       // deleted, so it never blocks: the vehicle is then the buyer's.

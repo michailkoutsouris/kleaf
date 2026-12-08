@@ -6,6 +6,16 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { isEnumValue } from "../../../src/shared/vocabulary";
+import {
+  ACTIVE_PURCHASE_ORDER_STATUSES,
+  APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
+  PAYMENT_STATUSES,
+  PURCHASE_ORDER_MACHINE,
+  type PaymentStatus,
+  type PurchaseOrderStatus,
+} from "../../../src/shared/vocabularies";
+import { assertStatusChange } from "../lib/status-change";
 import { toOptionalString } from "../lib/normalize";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -88,14 +98,10 @@ async function getReceipt(db: Db, orgId: string, publicId?: string | null) {
   return rows[0] && rows[0].deletedAt == null ? rows[0] : null;
 }
 
-function expenseStatus(s: string | null | undefined) {
-  return s === "paid" ? "paid" : s === "partial" ? "partially_paid" : "unpaid";
-}
-function paymentStatusOfExpense(s: "unpaid" | "partially_paid" | "paid") {
-  return s === "paid" ? "paid" : s === "partially_paid" ? "partial" : "unpaid";
-}
+/** A stored or sent payment status; none (or an unknown one) is unpaid. */
+const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
 function computePaidAmount(
-  status: "unpaid" | "partial" | "paid",
+  status: PaymentStatus,
   totalAmount: number,
   nextPaid: number | undefined,
   fallback = 0,
@@ -387,7 +393,7 @@ export const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
             .where(eq(purchaseOrderItems.purchaseOrderId, o.publicId))
         ).length;
         const amount = Number(o.totalAmount ?? 0);
-        const ps = (o.paymentStatus as "unpaid" | "partial" | "paid") ?? "unpaid";
+        const ps = paymentStatusOf(o.paymentStatus);
         return {
           id: o.publicId,
           supplierId: supById.get(o.supplierId ?? "")?.publicId ?? "",
@@ -397,7 +403,7 @@ export const listCoreSupplierOrders: RpcHandler = async ({ db, session }) => {
           // An expense that names no currency is in the business currency (as in the accountant export).
           currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
           paidAmount: computePaidAmount(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
-          status: expenseStatus(ps),
+          status: ps,
           date: o.orderDate ?? isoDate(o.createdAt),
           createdAt: o.createdAt,
           updatedAt: o.updatedAt ?? o.createdAt,
@@ -490,13 +496,13 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         if (stableExisting) {
           throw new HttpError(409, "Purchase order ID already exists");
         }
-        const paymentStatus = (toOptionalString(args.paymentStatus) ?? "unpaid") as
-          "unpaid" | "partial" | "paid";
+        const paymentStatus = paymentStatusOf(args.paymentStatus);
+        const status = toOptionalString(args.status) ?? "draft";
         await tx.insert(purchaseOrders).values({
           organizationId: orgId,
           publicId,
           supplierId: supplier.publicId,
-          status: toOptionalString(args.status) ?? "draft",
+          status,
           locationId: await resolveRequiredLocation(tx, orgId, args.locationId),
           orderDate: toOptionalString(args.orderDate) ?? businessToday(session),
           expectedDeliveryDate: toOptionalString(args.expectedDate),
@@ -528,6 +534,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
           totals.total + money(args.shippingCost, 0) - money(args.discountAmount, 0),
           0,
         );
+        await assertOrderStatusChange(tx, orgId, null, status, total);
         await tx.update(purchaseOrders).set({
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
@@ -559,7 +566,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
       }
 
       const set: Record<string, any> = {};
-      if (args.status !== undefined) set.status = args.status;
+      if (args.status != null) set.status = args.status;
       if (args.orderDate !== undefined) set.orderDate = toOptionalString(args.orderDate);
       if (args.expectedDate !== undefined) {
         set.expectedDeliveryDate = toOptionalString(args.expectedDate);
@@ -591,9 +598,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         if (!supplier) throw new HttpError(404, "Supplier not found");
         set.supplierId = supplier.publicId;
       }
-      const nextPaymentStatus = (toOptionalString(args.paymentStatus) ??
-        (existing.paymentStatus as string) ?? "unpaid") as
-        "unpaid" | "partial" | "paid";
+      const nextPaymentStatus = paymentStatusOf(args.paymentStatus ?? existing.paymentStatus);
       const shippingCost = args.shippingCost !== undefined
         ? money(args.shippingCost, 0)
         : money(existing.shippingCost, 0);
@@ -619,6 +624,7 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         set.totalAmount = money(totals.total + shippingCost - discountAmount, 0);
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), 0);
+      if (args.status != null) await assertOrderStatusChange(tx, orgId, existing, String(args.status), nextTotal);
       set.paidAmount = computePaidAmount(
         nextPaymentStatus,
         nextTotal,
@@ -682,14 +688,34 @@ const upsertPurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
 // ── approval workflow (Tier 2): orders at/over the org threshold need an
 //    approval before they can advance or receive stock ─────────────────────
 
-function orderNeedsApproval(order: Order, threshold: number | null): boolean {
+function orderNeedsApproval(order: Pick<Order, "totalAmount" | "approvedAt">, threshold: number | null): boolean {
   return threshold != null && Number(order.totalAmount ?? 0) >= threshold && order.approvedAt == null;
 }
 
 const APPROVAL_REQUIRED = "This purchase order requires approval first";
 
-/** Statuses an unapproved over-threshold order may NOT enter. */
-const APPROVAL_GATED_STATUSES = new Set(["ordered", "partial", "received", "closed"]);
+/**
+ * A plain status change (the status RPC, or an upsert that names a status):
+ * one the machine allows, and for an order at or over the approval threshold
+ * not past approval before it is approved. `order` is null for a new order;
+ * `totalAmount` is the order's total once this write is saved.
+ */
+async function assertOrderStatusChange(
+  tx: Db,
+  orgId: string,
+  order: Order | null,
+  next: string,
+  totalAmount: number,
+) {
+  assertStatusChange(PURCHASE_ORDER_MACHINE, order ? (order.status ?? "draft") : null, next, "purchase order");
+  if (
+    next !== order?.status &&
+    APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(next as PurchaseOrderStatus) &&
+    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, await readApprovalThreshold(tx, orgId))
+  ) {
+    throw new HttpError(409, APPROVAL_REQUIRED);
+  }
+}
 
 const approvePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
@@ -792,12 +818,7 @@ const updatePurchaseOrderStatus: RpcHandler = async ({ pool, session, args }) =>
       ]);
       const order = await getOrder(tx, orgId, String(args.id));
       if (!order) throw new HttpError(404, "Purchase order not found");
-      if (
-        APPROVAL_GATED_STATUSES.has(String(args.status)) &&
-        orderNeedsApproval(order, await readApprovalThreshold(tx, orgId))
-      ) {
-        throw new HttpError(409, APPROVAL_REQUIRED);
-      }
+      await assertOrderStatusChange(tx, orgId, order, String(args.status), Number(order.totalAmount ?? 0));
       const updated = await tx.update(purchaseOrders).set({
         status: String(args.status),
         version: atomicVersionIncrement(purchaseOrders.version),
@@ -1313,7 +1334,7 @@ const upsertCoreSupplierOrder: RpcHandler = async ({ pool, session, args }) => {
       if (!supplier) throw new HttpError(404, "Supplier not found");
       const now = Date.now();
       const amount = money(args.amount, 0);
-      const paymentStatus = paymentStatusOfExpense(args.status) as "unpaid" | "partial" | "paid";
+      const paymentStatus = paymentStatusOf(args.status);
       const date = String(args.date);
 
       if (orderId) {
@@ -1581,7 +1602,7 @@ const getProcurementPageData: RpcHandler = async (ctx) => {
       ? inventoryHandlers["inventory.listInventoryItems"]({ ...ctx, args: {} })
       : [],
   ])) as [unknown[], Array<{ status: string; total: number }>, unknown[]];
-  const active = orders.filter((o) => ["pending", "approved", "ordered", "partial"].includes(o.status));
+  const active = orders.filter((o) => (ACTIVE_PURCHASE_ORDER_STATUSES as readonly string[]).includes(o.status));
   return {
     suppliers,
     orders,

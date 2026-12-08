@@ -12,6 +12,7 @@ import type { LocalDb as Db } from "../local/database";
 import { customers, customerSales, roundTo, settings } from "../local/schema";
 import { HttpError } from "../session";
 import type { LocalRpcHandler as RpcHandler } from "./types";
+import { agingBucketOf } from "../../../src/shared/vocabularies";
 
 const DAY = 24 * 60 * 60 * 1000;
 const round = (v: number) => roundTo(v, 2);
@@ -39,14 +40,6 @@ function ageDays(saleDate: string | null, today: string): number {
   return Number.isFinite(days) ? Math.max(0, days) : 0;
 }
 
-function bucketOf(age: number): "current" | "d30" | "d60" | "d90" | "d90plus" {
-  if (age <= 30) return "current";
-  if (age <= 60) return "d30";
-  if (age <= 90) return "d60";
-  if (age <= 120) return "d90";
-  return "d90plus";
-}
-
 /** What a live sale still has open: its amount less what was paid on it. */
 function outstandingOf(sale: SaleRow): number {
   const status = sale.paymentStatus ?? "paid";
@@ -70,18 +63,17 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
     d30: number;
     d60: number;
     d90: number;
-    d90plus: number;
     oldestDays: number;
     openCount: number;
   };
   const byCustomer = new Map<string, Row>();
-  const totals = { outstanding: 0, current: 0, d30: 0, d60: 0, d90: 0, d90plus: 0 };
+  const totals = { outstanding: 0, current: 0, d30: 0, d60: 0, d90: 0 };
 
   for (const sale of sales) {
     const outstanding = outstandingOf(sale);
     if (outstanding <= 0) continue;
     const age = ageDays(sale.saleDate, today);
-    const bucket = bucketOf(age);
+    const bucket = agingBucketOf(age);
     const key = sale.customerPublicId ?? "__walkin__";
     const customer = sale.customerPublicId ? byPublicId.get(sale.customerPublicId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
@@ -93,7 +85,6 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
       d30: 0,
       d60: 0,
       d90: 0,
-      d90plus: 0,
       oldestDays: 0,
       openCount: 0,
     };

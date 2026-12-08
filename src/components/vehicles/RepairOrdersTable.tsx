@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -68,9 +70,11 @@ const RepairOrdersTable = ({
   const vehiclesByPublicId = useVehicleLookup(vehicles);
 
   // Invoicing is its own dialog: without it (a vehicle's page) the status can't be picked here.
-  const options = useMemo(
-    () => REPAIR_ORDER_STATUS.options(onSendForInvoicing ? [] : ["invoiced"]),
-    [onSendForInvoicing],
+  const actionsHere = useMemo(() => (onSendForInvoicing ? ["complete", "invoice"] : ["complete"]), [onSendForInvoicing]);
+  const optionsFor = useCallback(
+    (from: RepairOrderStatus) =>
+      REPAIR_ORDER_STATUS.options(statusesOutOfReach(REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES.values, from, actionsHere)),
+    [actionsHere],
   );
 
   const runStatusChange = async (
@@ -145,7 +149,7 @@ const RepairOrdersTable = ({
           <StatusSelect
             label={t("Status")}
             value={row.original.status}
-            options={options}
+            options={optionsFor(row.original.status)}
             disabled={actingId === row.original.publicId}
             onChange={(next) => void runStatusChange(row.original, next)}
           />
@@ -155,7 +159,7 @@ const RepairOrdersTable = ({
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: options.map(({ value, label }) => ({ value, label })),
+          options: REPAIR_ORDER_STATUS.options().map(({ value, label }) => ({ value, label })),
         },
       },
       {
@@ -211,7 +215,7 @@ const RepairOrdersTable = ({
         { buttons: 3 },
       ),
     ],
-    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, options, remove.ask],
+    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, remove.ask],
   );
 
   const preset = vehicleListPreset(related);

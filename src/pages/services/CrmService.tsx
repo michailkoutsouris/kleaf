@@ -65,7 +65,6 @@ import {
   deleteLead,
   saveLead,
   updateLeadStage,
-  type LeadActivityKind,
   type LeadActivityRecord,
   type LeadRecord,
   type LeadStage,
@@ -77,17 +76,12 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Customer } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
+import { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
 
 // A stage takes a colour only for how a lead ended; an open stage is neutral.
-const LEAD_STAGE = defineVocabulary<LeadStage>({
-  new: { label: "New", tone: "neutral" },
-  contacted: { label: "Contacted", tone: "neutral" },
-  offer: { label: "Offer", tone: "neutral" },
-  won: { label: "Won", tone: "success" },
-  lost: { label: "Lost", tone: "danger" },
-});
+const LEAD_STAGE = defineVocabulary(LEAD_STAGES.entries);
 
 const LEAD_SOURCE = defineVocabulary({
   referral: { label: "Referral" },
@@ -97,13 +91,7 @@ const LEAD_SOURCE = defineVocabulary({
   other: { label: "Other" },
 });
 
-const LEAD_ACTIVITY = defineVocabulary<LeadActivityKind>({
-  note: { label: "Note" },
-  call: { label: "Call" },
-  email: { label: "Email" },
-  meeting: { label: "Meeting" },
-  stage_change: { label: "Stage change" },
-});
+const LEAD_ACTIVITY = defineVocabulary(LEAD_ACTIVITY_KINDS.entries);
 
 interface LeadForm {
   id?: string;

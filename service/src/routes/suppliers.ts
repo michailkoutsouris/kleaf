@@ -6,6 +6,7 @@ import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizePhoneToE164 } from "../../../src/shared/phone";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { OPEN_PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -101,7 +102,7 @@ const DEPENDENT_COUNTS = [
     key: "openOrderCount",
     table: "purchase_orders",
     column: "supplier_id",
-    where: " AND coalesce(status, '') NOT IN ('cancelled', 'closed')",
+    where: ` AND status IN (${OPEN_PURCHASE_ORDER_STATUSES.map((status) => `'${status}'`).join(",")})`,
   },
 ] as const;
 type DependentCounts = Record<(typeof DEPENDENT_COUNTS)[number]["key"], number>;

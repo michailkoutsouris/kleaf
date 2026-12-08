@@ -16,15 +16,12 @@ import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { savePayment, type Bill, type PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/lib/formats";
+import { PAYMENT_STATUSES } from "@/shared/vocabularies";
 
 type BillStatus = Bill["status"];
 
 /** How a payment status reads everywhere an expense shows it. */
-export const BILL_STATUS = defineVocabulary<BillStatus>({
-  unpaid: { label: "Unpaid", tone: "danger" },
-  partially_paid: { label: "Partially paid", tone: "warning" },
-  paid: { label: "Paid", tone: "success" },
-});
+export const BILL_STATUS = defineVocabulary(PAYMENT_STATUSES.entries);
 
 export const BillStatusBadge = ({ status }: { status: BillStatus }) => (
   <Badge tone={BILL_STATUS.tone(status)}>{BILL_STATUS.label(status)}</Badge>
@@ -43,7 +40,7 @@ const OPTIONS: Array<{
     description: "Nothing has been paid yet.",
   },
   {
-    value: "partially_paid",
+    value: "partial",
     icon: WalletIcon,
     title: "Mark as partially paid",
     description: "Record the amount paid so far.",
@@ -67,12 +64,7 @@ export function billFromOrder(order: PurchaseOrder): Bill {
     supplierId: order.supplierId,
     name: order.id,
     amount: order.total,
-    status:
-      order.paymentStatus === "paid"
-        ? "paid"
-        : order.paymentStatus === "partial"
-          ? "partially_paid"
-          : "unpaid",
+    status: order.paymentStatus ?? "unpaid",
     paidAmount: order.paidAmount ?? 0,
     date: order.orderDate,
     hasItemLines: (order.itemCount ?? order.items?.length ?? 0) > 0,
@@ -128,14 +120,14 @@ export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
         tone: BILL_STATUS.tone(option.value),
         title: t(option.title),
         description: t(option.description),
-        enabled: option.value === "partially_paid" || option.value !== bill?.status,
+        enabled: option.value === "partial" || option.value !== bill?.status,
       })),
     },
   ];
 
   const onAction = (key: string, openPartial: () => void) => {
     if (!bill) return;
-    if (key === "partially_paid") openPartial();
+    if (key === "partial") openPartial();
     else if (key === "paid" || key === "unpaid") void save(key, key === "paid" ? bill.amount : 0);
   };
 
@@ -207,7 +199,7 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (await onSave("partially_paid", paid)) onClose();
+    if (await onSave("partial", paid)) onClose();
   };
 
   return (

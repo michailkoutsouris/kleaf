@@ -39,6 +39,7 @@ import {
 } from "@/lib/performanceMarks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
 type ProcurementPageMetrics = {
   suppliers: number;
@@ -51,8 +52,6 @@ type ProcurementPageMetrics = {
   /** What the open orders are worth, one total per currency. */
   pendingValue: string;
 };
-
-const OPEN_ORDER_STATUSES = ["pending", "approved", "ordered", "partial"];
 
 const SuppliersAndOrdersService = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -282,7 +281,7 @@ const SuppliersAndOrdersService = () => {
   const { currencyCode } = useOrganizationCurrency();
   const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const metrics = useMemo<ProcurementPageMetrics>(() => {
-    const openOrders = orders.filter((order) => OPEN_ORDER_STATUSES.includes(order.status));
+    const openOrders = orders.filter((order) => ACTIVE_PURCHASE_ORDER_STATUSES.includes(order.status));
     const received = orders.filter((order) => order.status === "received");
 
     return {
@@ -374,7 +373,7 @@ const SuppliersAndOrdersService = () => {
               unit={ofTotal(formatNumber(metrics.totalOrders))}
               chart={<Meter part={metrics.activeOrders} total={metrics.totalOrders} />}
               icon={ClockIcon}
-              onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
+              onSelect={() => showTab("orders", [{ id: "status", value: [...ACTIVE_PURCHASE_ORDER_STATUSES] }])}
             />
             <MetricTile
               title={t("Received")}
@@ -394,7 +393,7 @@ const SuppliersAndOrdersService = () => {
               title={t("Pending Value")}
               value={metrics.pendingValue}
               icon={CoinsIcon}
-              onSelect={() => showTab("orders", [{ id: "status", value: OPEN_ORDER_STATUSES }])}
+              onSelect={() => showTab("orders", [{ id: "status", value: [...ACTIVE_PURCHASE_ORDER_STATUSES] }])}
             />
           </div>
         }

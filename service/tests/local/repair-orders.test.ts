@@ -121,6 +121,19 @@ describe("repair orders on the business file", () => {
     expect((await refused(mutate(service, "repairOrders.deleteRepairOrder", { id: order.id }))).message).toMatch(/cannot be deleted/);
   });
 
+  // Regression: a plain status change once completed or invoiced an order without taking its parts or making its sale.
+  it("completes and invoices only through their own actions, never a plain status change", async () => {
+    const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
+
+    for (const status of ["completed", "invoiced"]) {
+      await expect(mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, status })).rejects.toMatchObject({ status: 409 });
+      await expect(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, vehicleId, status, items: lines(laborId, partId) })).rejects.toMatchObject({ status: 409 });
+    }
+    expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).status).toBe("in_progress");
+    expect(stock()).toBe(20);
+  });
+
   it("under the Greek preset's defaults the line prices include VAT: a 50 service and a 10 part total 60, of which 11.62 is VAT", async () => {
     // The desktop vehicles e2e's order: catalog prices follow the preset's "prices include tax" and its 24% default group.
     const { service } = await freshBusinessFile({}, { country: "GR" });

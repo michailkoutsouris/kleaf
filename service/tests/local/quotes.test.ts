@@ -72,7 +72,8 @@ describe("the quotes parity fixture", () => {
     expect((await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "sent" })).status).toBe("sent");
     // Accepting goes through the conversion, never the status action.
     await expect(mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "accepted" })).rejects.toMatchObject({
-      code: "VALIDATION_ERROR",
+      status: 409,
+      message: "A quote becomes accepted only through its accept action",
     });
 
     const conversion = await mutate(service, "quotes.convertToSale", { id: quote.id });

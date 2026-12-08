@@ -14,6 +14,7 @@ import {
   z,
 } from "./common";
 import { avatarUpload } from "./files";
+import { CUSTOMER_SEGMENTS } from "../../../src/shared/vocabularies";
 
 const upsertCustomer = z
   .object({
@@ -31,7 +32,7 @@ const upsertCustomer = z
     city: z.string().max(120).optional().nullable(),
     postalCode: z.string().max(32).optional().nullable(),
     country: shortText.optional().nullable(),
-    customerSegment: z.enum(["new", "regular", "vip", "inactive"]).optional(),
+    customerSegment: z.enum(CUSTOMER_SEGMENTS.values).optional(),
     preferredContactMethod: z.string().max(50).optional(),
     marketingConsent: z.boolean().optional(),
     notes: longText.optional().nullable(),

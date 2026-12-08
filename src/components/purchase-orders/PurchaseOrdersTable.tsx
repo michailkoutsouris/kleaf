@@ -48,6 +48,11 @@ import {
   type PurchaseOrderStatus,
   type InventorySupplier,
 } from "@/lib/storage";
+import {
+  CLOSED_PURCHASE_ORDER_STATUSES,
+  PURCHASE_ORDER_MACHINE,
+  RECEIVABLE_PURCHASE_ORDER_STATUSES,
+} from "@/shared/vocabularies";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
@@ -62,20 +67,6 @@ interface PurchaseOrdersTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-// Valid manual status transitions surfaced in the inline status dropdown.
-// `partial` and `received` are intentionally NOT exposed here — those are owned
-// by the Receive Items workflow so quantities and status stay in sync.
-const STATUS_TRANSITIONS: Record<PurchaseOrderStatus, PurchaseOrderStatus[]> = {
-  draft: ["pending", "approved", "cancelled"],
-  pending: ["approved", "draft", "cancelled"],
-  approved: ["ordered", "cancelled"],
-  ordered: ["cancelled"],
-  partial: ["cancelled"],
-  received: ["closed"],
-  cancelled: [],
-  closed: [],
-};
 
 const formatCurrency = (amount: number, currencyCode?: string) =>
   formatMoney(amount, currencyCode);
@@ -251,7 +242,7 @@ const PurchaseOrdersTable = ({
     approvalThreshold != null &&
     Number(order.total ?? 0) >= approvalThreshold &&
     !order.approvedAt &&
-    !["cancelled", "received", "closed"].includes(order.status);
+    !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
 
   const handleApprove = async (order: PurchaseOrder) => {
     setBusyId(order.id);
@@ -277,11 +268,8 @@ const PurchaseOrdersTable = ({
     setBusyId(order.id);
     try {
       await measureAsync("purchase-orders.status", () =>
-        savePurchaseOrder({
-          id: order.id,
-          status: newStatus,
-          items: order.items || [],
-        }),
+        // No items: the status-only path, which the service checks against the order's machine.
+        savePurchaseOrder({ id: order.id, status: newStatus, items: [] }),
       );
       toast({
         title: t("Changes saved"),
@@ -304,21 +292,21 @@ const PurchaseOrdersTable = ({
   };
 
   const canEdit = (order: PurchaseOrder) => {
-    return !["received", "cancelled", "closed"].includes(order.status);
+    return !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
   };
 
   const canReceive = (order: PurchaseOrder) => {
-    return ["approved", "ordered", "partial"].includes(order.status);
+    return RECEIVABLE_PURCHASE_ORDER_STATUSES.includes(order.status);
   };
 
   const canDelete = (order: PurchaseOrder) => {
     return ["draft", "pending", "approved", "ordered"].includes(order.status);
   };
 
-  // Valid status transitions surfaced in the Actions dialog — `cancelled` is
-  // excluded because cancelling is the dialog's own, confirmed, last option.
+  // The plain moves the order's machine allows; receiving owns partial and received.
+  // Cancelled is left out because cancelling is the dialog's own, confirmed, last option.
   const availableStatusesFor = (order: PurchaseOrder): PurchaseOrderStatus[] =>
-    STATUS_TRANSITIONS[order.status].filter((s) => s !== "cancelled");
+    PURCHASE_ORDER_MACHINE.moves[order.status].filter((s) => s !== "cancelled");
 
   // Opening the receive flow closes our dialogs first so it isn't stacked.
   const openReceive = (order: PurchaseOrder) => {

@@ -6,8 +6,10 @@ import { CUSTOMER_SALE_RPC_QUERIES } from "@/lib/storage";
 import type { DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
 import type { DocumentLanguage } from "@/shared/document-wording";
+import type { EnumValue } from "@/shared/vocabulary";
+import type { QUOTE_STATUSES } from "@/shared/vocabularies";
 
-export type QuoteStatus = "draft" | "sent" | "accepted" | "declined";
+export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
 
 export type QuoteLine = {
   id?: string;

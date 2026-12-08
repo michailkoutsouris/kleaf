@@ -18,6 +18,8 @@ import {
 } from "@/lib/rpc-client";
 import { invalidateRpc, removeRpcPageRow, upsertRpcPageRow } from "@/lib/query-client";
 import { saveSettingsChange } from "@/lib/settings-storage";
+import type { EnumValue } from "@/shared/vocabulary";
+import type { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
 
 // The command palette searches vehicles.listVehicles.
 const VEHICLES_RPC_QUERIES = ["pageData.getVehiclesPageData", "vehicles.listVehicles"] as const;
@@ -41,76 +43,18 @@ export const APPOINTMENTS_RPC_QUERIES = [
   "calendar.listCalendarPageData",
 ] as const;
 
-export type VehicleOwnership =
-  | "customer"
-  | "dealer_stock"
-  | "rental_fleet";
-export type VehicleFuelType =
-  | "petrol"
-  | "diesel"
-  | "hybrid"
-  | "electric"
-  | "lpg"
-  | "cng"
-  | "other";
-export type VehicleTransmission =
-  | "manual"
-  | "automatic"
-  | "cvt"
-  | "dct"
-  | "other";
-export type RepairOrderStatus =
-  | "draft"
-  | "estimate"
-  | "approved"
-  | "in_progress"
-  | "awaiting_parts"
-  | "completed"
-  | "invoiced"
-  | "cancelled";
+export type VehicleOwnership = EnumValue<typeof VEHICLE_OWNERSHIPS>;
+export type VehicleFuelType = EnumValue<typeof VEHICLE_FUEL_TYPES>;
+export type VehicleTransmission = EnumValue<typeof VEHICLE_TRANSMISSIONS>;
+export type RepairOrderStatus = EnumValue<typeof REPAIR_ORDER_STATUSES>;
 export type RepairOrderLineType = "labor" | "part" | "misc";
-export type ServiceAppointmentStatus =
-  | "scheduled"
-  | "confirmed"
-  | "in_progress"
-  | "completed"
-  | "no_show"
-  | "cancelled";
-export type ServiceAppointmentType =
-  | "service"
-  | "diagnosis"
-  | "mot"
-  | "tire_swap"
-  | "bodywork"
-  | "other";
-export type VehicleSalesListingStatus =
-  | "draft"
-  | "available"
-  | "reserved"
-  | "sold"
-  | "withdrawn";
-export type VehicleAcquisitionSource =
-  | "trade_in"
-  | "auction"
-  | "private"
-  | "dealer"
-  | "other";
-export type RentalAgreementStatus =
-  | "reserved"
-  | "active"
-  | "completed"
-  | "cancelled"
-  | "overdue";
-export type RentalPaymentStatus =
-  | "unpaid"
-  | "deposit_paid"
-  | "paid"
-  | "refunded";
-export type CustomerSalePaymentMethod =
-  | "cash"
-  | "card"
-  | "transfer"
-  | "other";
+export type ServiceAppointmentStatus = EnumValue<typeof APPOINTMENT_STATUSES>;
+export type ServiceAppointmentType = EnumValue<typeof APPOINTMENT_TYPES>;
+export type VehicleSalesListingStatus = EnumValue<typeof LISTING_STATUSES>;
+export type VehicleAcquisitionSource = EnumValue<typeof ACQUISITION_SOURCES>;
+export type RentalAgreementStatus = EnumValue<typeof RENTAL_STATUSES>;
+export type RentalPaymentStatus = EnumValue<typeof RENTAL_PAYMENT_STATUSES>;
+export type CustomerSalePaymentMethod = EnumValue<typeof SALE_PAYMENT_METHODS>;
 
 export type VehicleRecord = {
   id: string;
@@ -547,7 +491,7 @@ export async function completeRepairOrder(id: string) {
 
 // ── Vehicle check-in log ────────────────────────────────────────────
 
-export type CheckInEntryType = "service" | "rental" | "wash" | "parking" | "other";
+export type CheckInEntryType = EnumValue<typeof CHECK_IN_ENTRY_TYPES>;
 
 /** A walk-in, or an entry a repair order did not open on its own. */
 export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: CheckInEntryType; notes?: string }) {

@@ -7,6 +7,8 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
+import { assertStatusChange } from "../lib/status-change";
+import { LISTING_MACHINE } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { businessToday } from "../../../src/shared/business-dates";
@@ -164,8 +166,10 @@ const upsertVehicleSalesListing: RpcHandler = async ({ pool, session, args }) =>
     if (vehicle.ownership !== "dealer_stock") throw new HttpError(409, "Only dealer-stock vehicles can have sales listings");
 
     const now = Date.now();
-    const listingStatus = String(args.listingStatus ?? "draft");
     const existing = requestedPublicId ? await getListing(tx, orgId, requestedPublicId) : null;
+    // Selling is its own action: an edit only makes a plain status change.
+    if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
+    const listingStatus = String(args.listingStatus ?? existing?.listingStatus ?? "draft");
     const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, vehicleSalesListings, "vehicleSalesListings", orgId);
     const payload = {
       // An edit that leaves the tax group out keeps the listing's.
@@ -262,8 +266,8 @@ const updateVehicleSalesListingStatus: RpcHandler = async ({ pool, session, args
     await lockMutationResources(tx, [{ table: "vehicle_sales_listings", publicId: String(args.id) }]);
     const existing = await getListing(tx, orgId, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Listing not found");
-    if (existing.listingStatus === "sold") throw new HttpError(409, "Sold listings cannot change status");
     const status = String(args.listingStatus);
+    assertStatusChange(LISTING_MACHINE, existing.listingStatus, status, "listing");
     let updated = existing;
     if (existing.listingStatus !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
       const rows = await tx.update(vehicleSalesListings).set({

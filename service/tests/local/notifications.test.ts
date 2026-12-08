@@ -4,7 +4,7 @@
 // retention, and the Needs attention feed.
 import { describe, expect, it } from "vitest";
 
-import { addDays, dateInTimeZone } from "../../src/lib/zonedDateTime";
+import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
 import { NOTIFICATION_RETENTION } from "../../src/routes/notifications";
 import { freshBusinessFile, inspect } from "./helpers";

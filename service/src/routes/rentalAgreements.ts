@@ -9,6 +9,8 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { toOptionalString } from "../lib/normalize";
+import { assertStatusChange } from "../lib/status-change";
+import { RENTAL_MACHINE } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -185,6 +187,10 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
     const expectedReturnAt = String(args.expectedReturnAt ?? "");
     const dailyRate = Number(args.dailyRate ?? 0);
     const existing = requestedPublicId ? await getRental(tx, orgId, requestedPublicId) : null;
+    const currentStatus = existing && existing.deletedAt == null ? existing.agreementStatus : null;
+    if (currentStatus === "completed") throw new HttpError(409, "Completed rentals cannot be edited");
+    // Returning the vehicle is its own action: an edit only makes a plain status change.
+    if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, String(args.agreementStatus), "rental");
     // An edit that leaves the tax group out keeps the rental's.
     const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(tx, orgId, args.taxGroupId) : existing?.taxGroupId ?? null;
     const taxes = rentalTotals(await rentalTaxes(tx, orgId, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer), taxGroupId);
@@ -201,7 +207,7 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
       depositAmount: args.depositAmount ?? null,
       ...taxes,
       paymentStatus: String(args.paymentStatus ?? "unpaid"),
-      agreementStatus: String(args.agreementStatus ?? "reserved"),
+      agreementStatus: String(args.agreementStatus ?? currentStatus ?? "reserved"),
       pickupLocation: toOptionalString(args.pickupLocation),
       returnLocation: toOptionalString(args.returnLocation),
       damageNotes: toOptionalString(args.damageNotes),
@@ -211,9 +217,6 @@ const upsertRentalAgreement: RpcHandler = async ({ pool, session, args }) => {
     const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, rentalAgreements, "rentalAgreements", orgId);
     let after: Rental;
     if (existing) {
-      if (existing.deletedAt == null && existing.agreementStatus === "completed") {
-        throw new HttpError(409, "Completed rentals cannot be edited");
-      }
       const rows = await tx.update(rentalAgreements).set({
         ...payload,
         ...(args.syncId ? { syncId: args.syncId } : {}),
@@ -308,8 +311,8 @@ const updateRentalAgreementStatus: RpcHandler = async ({ pool, session, args }) 
     await lockMutationResources(tx, [{ table: "rental_agreements", publicId: String(args.id) }]);
     const existing = await getRental(tx, orgId, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
-    if (existing.agreementStatus === "completed") throw new HttpError(409, "Completed rentals cannot change status");
     const status = String(args.agreementStatus);
+    assertStatusChange(RENTAL_MACHINE, existing.agreementStatus, status, "rental");
     let updated = existing;
     if (existing.agreementStatus !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
       const rows = await tx.update(rentalAgreements).set({

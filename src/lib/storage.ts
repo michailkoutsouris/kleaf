@@ -21,6 +21,8 @@ import { normalizeCountryToAlpha3 } from "@/shared/country";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
+import type { EnumValue } from "@/shared/vocabulary";
+import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 
 const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
@@ -144,7 +146,7 @@ export interface Bill {
   amount: number;
   /** The bill's own currency (ISO 4217); null means the business currency. */
   currency?: string | null;
-  status: "unpaid" | "partially_paid" | "paid";
+  status: PurchaseOrderPaymentStatus;
   paidAmount: number;
   date: string;
   createdAt?: string;
@@ -178,7 +180,7 @@ export interface CustomerSaleRecord {
   netAmount?: number;
   taxAmount?: number;
   paymentMethod: string;
-  paymentStatus?: "paid" | "partial" | "unpaid";
+  paymentStatus?: PurchaseOrderPaymentStatus;
   paidAmount?: number;
   notes?: string;
   items: CustomerSaleItemRecord[];
@@ -345,28 +347,9 @@ function normalizeSettingsRecord(
 // ============ INVENTORY TYPES ============
 
 type InventorySupplierStatus = "active" | "inactive" | "pending";
-export type InventorySupplierType =
-  | "manufacturer"
-  | "distributor"
-  | "wholesaler"
-  | "retailer"
-  | "service_provider"
-  | "other";
-export type InventorySupplierPaymentMethod =
-  | "bank_transfer"
-  | "cash"
-  | "check"
-  | "credit_card"
-  | "other";
-export type InventorySupplierPaymentTerms =
-  | "immediate"
-  | "net_7"
-  | "net_15"
-  | "net_30"
-  | "net_45"
-  | "net_60"
-  | "net_90"
-  | "custom";
+export type InventorySupplierType = EnumValue<typeof SUPPLIER_TYPES>;
+export type InventorySupplierPaymentMethod = EnumValue<typeof SUPPLIER_PAYMENT_METHODS>;
+export type InventorySupplierPaymentTerms = EnumValue<typeof SUPPLIER_PAYMENT_TERMS>;
 
 export interface InventorySupplierContact {
   id?: string;
@@ -423,7 +406,7 @@ export interface InventoryCategory {
   itemCount?: number;
 }
 
-export type InventoryItemStatus = "active" | "inactive";
+export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
 
 export interface InventoryItemSupplier {
   id?: string;
@@ -439,17 +422,7 @@ export interface InventoryItemSupplier {
 export interface InventoryStockMovement {
   id: string;
   itemId?: string;
-  movementType:
-    | "in"
-    | "out"
-    | "adjustment"
-    | "transfer_out"
-    | "transfer_in"
-    | "sale"
-    | "return"
-    | "damaged"
-    | "expired"
-    | "initial";
+  movementType: StockMovementType;
   quantity: number;
   stockBefore?: number;
   stockAfter?: number;
@@ -574,16 +547,8 @@ export interface ProductBundleComponent {
   notes?: string;
 }
 
-export type PurchaseOrderStatus =
-  | "draft"
-  | "pending"
-  | "approved"
-  | "ordered"
-  | "partial"
-  | "received"
-  | "cancelled"
-  | "closed";
-export type PurchaseOrderPaymentStatus = "unpaid" | "partial" | "paid";
+export type PurchaseOrderStatus = EnumValue<typeof PURCHASE_ORDER_STATUSES>;
+export type PurchaseOrderPaymentStatus = EnumValue<typeof PAYMENT_STATUSES>;
 
 export interface PurchaseOrderItem {
   id?: string;
@@ -786,7 +751,7 @@ type SavedCorePurchaseOrder = {
   orderDate: string;
   total: number;
   paidAmount?: number;
-  paymentStatus?: "unpaid" | "partial" | "paid";
+  paymentStatus?: PurchaseOrderPaymentStatus;
   createdAt?: string;
   updatedAt?: string;
   itemCount?: number;
@@ -827,12 +792,7 @@ export const saveBill = async (bill: BillHeader): Promise<Bill> => {
     name: (saved.itemCount ?? 0) > 0 ? null : bill.name?.trim() || null,
     amount: saved.total,
     paidAmount: saved.paidAmount ?? 0,
-    status:
-      saved.paymentStatus === "paid"
-        ? "paid"
-        : saved.paymentStatus === "partial"
-          ? "partially_paid"
-          : "unpaid",
+    status: saved.paymentStatus ?? "unpaid",
     date: saved.orderDate,
     createdAt: saved.createdAt,
     updatedAt: saved.updatedAt,
@@ -866,11 +826,9 @@ export const savePayment = async (
   status: Bill["status"],
   paidAmount: number,
 ): Promise<void> => {
-  const paymentStatus =
-    status === "paid" ? "paid" : status === "partially_paid" ? "partial" : "unpaid";
   await rpcMutation(rpcApi.purchaseOrders.upsertPurchaseOrder, {
     id: String(id),
-    paymentStatus,
+    paymentStatus: status,
     paidAmount,
     clientMutationId: createClientMutationId(),
   });
@@ -2157,16 +2115,10 @@ export const reverseActivity = async (id: string) => {
 
 // ============ PERSONNEL ============
 
-export type PersonnelEmploymentType =
-  | "full_time"
-  | "part_time"
-  | "seasonal"
-  | "contractor"
-  | "temporary"
-  | "intern";
+export type PersonnelEmploymentType = EnumValue<typeof PERSONNEL_EMPLOYMENT_TYPES>;
 
-export type PersonnelStatus = "active" | "on_leave" | "offboarded";
-export type PersonnelPayType = "salary" | "hourly" | "contract";
+export type PersonnelStatus = EnumValue<typeof PERSONNEL_STATUSES>;
+export type PersonnelPayType = EnumValue<typeof PERSONNEL_PAY_TYPES>;
 
 export type PersonnelAppointmentTopicOverride = {
   durationMinutes?: number | null;

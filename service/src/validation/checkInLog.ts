@@ -1,5 +1,6 @@
 // Argument schemas for service/src/routes/checkInLog.ts.
 import { idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import { CHECK_IN_ENTRY_TYPES } from "../../../src/shared/vocabularies";
 
 export const checkInLogSchemas: Record<string, z.ZodTypeAny> = {
   "checkInLog.listEntries": z
@@ -10,7 +11,7 @@ export const checkInLogSchemas: Record<string, z.ZodTypeAny> = {
       ...mutationBase,
       id: optionalIdArg,
       vehiclePlate: z.string().min(1).max(20),
-      entryType: z.enum(["service", "rental", "wash", "parking", "other"]),
+      entryType: z.enum(CHECK_IN_ENTRY_TYPES.values),
       checkedInAt: z.number().int().positive().optional().nullable(),
       notes: mediumText.optional().nullable(),
     })

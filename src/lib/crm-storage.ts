@@ -2,9 +2,11 @@
 // are awaited RPC mutations (fresh clientMutationId + invalidate).
 import { createClientMutationId, rpcApi, rpcMutation } from "@/lib/rpc-client";
 import { invalidateRpc } from "@/lib/query-client";
+import type { EnumValue } from "@/shared/vocabulary";
+import type { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
 
-export type LeadStage = "new" | "contacted" | "offer" | "won" | "lost";
-export type LeadActivityKind = "note" | "call" | "email" | "meeting" | "stage_change";
+export type LeadStage = EnumValue<typeof LEAD_STAGES>;
+export type LeadActivityKind = EnumValue<typeof LEAD_ACTIVITY_KINDS>;
 
 export interface LeadRecord {
   /** The version this record was loaded at: a save on an older one is refused. */

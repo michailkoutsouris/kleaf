@@ -9,6 +9,8 @@ import {
 import { INVENTORY_STOCK_RPC_QUERIES } from "@/lib/storage";
 import { LISTING_RPC_QUERIES, RENTAL_RPC_QUERIES } from "@/lib/vehicles-storage";
 import type { DocumentLanguage } from "@/shared/document-wording";
+import type { EnumValue } from "@/shared/vocabulary";
+import type { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "@/shared/vocabularies";
 
 export type InvoiceSourceType =
   | "customer_sale"
@@ -21,13 +23,9 @@ export type InvoiceSourceType =
 /** The business document kinds an invoice record holds (quotes are the fifth, kept apart). */
 export type InvoiceDocumentKind = Exclude<BusinessDocumentKind, "quote">;
 
-export type DeliveryPurpose =
-  | "sale"
-  | "return"
-  | "storage"
-  | "internal_transfer";
+export type DeliveryPurpose = EnumValue<typeof DELIVERY_PURPOSES>;
 
-export type DeliveryStatus = "issued" | "in_transit" | "delivered";
+export type DeliveryStatus = EnumValue<typeof DELIVERY_STATUSES>;
 
 export type DeliveryDetails = {
   vehiclePlate?: string | null;

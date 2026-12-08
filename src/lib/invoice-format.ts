@@ -1,9 +1,11 @@
 import { formatDate, formatMoney, formatNumber, numberFormat, NUMERIC_DATE } from "@/lib/formats";
-import type { DeliveryPurpose, InvoiceDocumentKind, InvoiceLanguage } from "@/lib/invoices-storage";
+import type { InvoiceDocumentKind, InvoiceLanguage } from "@/lib/invoices-storage";
 import { LANGUAGES } from "@/lib/i18n";
 import type { BusinessDocumentKind } from "@/shared/business-documents";
 import { DOCUMENT_LANGUAGES } from "@/shared/document-wording";
-import { defineVocabulary, type VocabularyEntry } from "@/lib/vocabulary";
+import { defineVocabulary } from "@/lib/vocabulary";
+import type { EnumEntry } from "@/shared/vocabulary";
+import { DELIVERY_PURPOSES } from "@/shared/vocabularies";
 
 /** The languages a document can be issued in, each by its own name, for a language picker. */
 export const DOCUMENT_LANGUAGE_OPTIONS = DOCUMENT_LANGUAGES.map((value) => ({ value, label: LANGUAGES[value].name }));
@@ -13,7 +15,7 @@ const INVOICE_KIND_ENTRIES = {
   receipt: { label: "Receipt" },
   credit_note: { label: "Credit note" },
   delivery_note: { label: "Delivery note" },
-} satisfies Record<InvoiceDocumentKind, VocabularyEntry>;
+} satisfies Record<InvoiceDocumentKind, EnumEntry>;
 
 /** The kinds of document the invoicing page lists, by their names in the interface. */
 export const INVOICE_DOCUMENT_KIND = defineVocabulary<InvoiceDocumentKind>(INVOICE_KIND_ENTRIES);
@@ -25,12 +27,7 @@ export const DOCUMENT_KIND = defineVocabulary<BusinessDocumentKind>({
 });
 
 /** Why goods move under a delivery note. */
-export const DELIVERY_PURPOSE = defineVocabulary<DeliveryPurpose>({
-  sale: { label: "Sale" },
-  return: { label: "Return" },
-  storage: { label: "Storage" },
-  internal_transfer: { label: "Internal transfer" },
-});
+export const DELIVERY_PURPOSE = defineVocabulary(DELIVERY_PURPOSES.entries);
 
 // A business document formats in its own language, whatever the computer's locale.
 

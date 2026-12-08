@@ -5,42 +5,19 @@ import { formatCountryDisplayName } from "@/shared/country";
 import { formatDate, formatMoney } from "@/lib/formats";
 import {
   type InventorySupplier,
-  type InventorySupplierPaymentMethod,
-  type InventorySupplierPaymentTerms,
   type InventorySupplierType,
 } from "@/lib/storage";
 import { getLanguage, t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
+import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS as PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 import { cn } from "@/lib/utils";
 
 /** A supplier's kind; its icon stands in for the supplier's photo until it has one. */
-export const SUPPLIER_TYPE = defineVocabulary<InventorySupplierType>({
-  manufacturer: { label: "Manufacturer", icon: FactoryIcon },
-  distributor: { label: "Distributor", icon: TruckIcon },
-  wholesaler: { label: "Wholesaler", icon: StorefrontIcon },
-  retailer: { label: "Retailer", icon: ShoppingBagIcon },
-  service_provider: { label: "Service Provider", icon: WrenchIcon },
-  other: { label: "Other", icon: HandshakeIcon },
-});
+export const SUPPLIER_TYPE = defineVocabulary(SUPPLIER_TYPES.entries, { manufacturer: FactoryIcon, distributor: TruckIcon, wholesaler: StorefrontIcon, retailer: ShoppingBagIcon, service_provider: WrenchIcon, other: HandshakeIcon });
 
-export const SUPPLIER_PAYMENT_TERMS = defineVocabulary<InventorySupplierPaymentTerms>({
-  immediate: { label: "Immediate" },
-  net_7: { label: "Net 7 days" },
-  net_15: { label: "Net 15 days" },
-  net_30: { label: "Net 30 days" },
-  net_45: { label: "Net 45 days" },
-  net_60: { label: "Net 60 days" },
-  net_90: { label: "Net 90 days" },
-  custom: { label: "Custom" },
-});
+export const SUPPLIER_PAYMENT_TERMS = defineVocabulary(PAYMENT_TERMS.entries);
 
-export const SUPPLIER_PAYMENT_METHOD = defineVocabulary<InventorySupplierPaymentMethod>({
-  bank_transfer: { label: "Bank Transfer" },
-  cash: { label: "Cash" },
-  check: { label: "Check" },
-  credit_card: { label: "Credit Card" },
-  other: { label: "Other" },
-});
+export const SUPPLIER_PAYMENT_METHOD = defineVocabulary(SUPPLIER_PAYMENT_METHODS.entries);
 
 function formatSupplierDate(dateString: string | null | undefined) {
   if (!dateString) return t("Not recorded");

@@ -6,15 +6,8 @@ import {
   StorefrontIcon,
   WarehouseIcon,
 } from "@/components/ui/phosphor-icons";
-import type { LocationType } from "@/lib/locations-storage";
 import { defineVocabulary } from "@/lib/vocabulary";
+import { LOCATION_TYPES } from "@/shared/vocabularies";
 
 /** A location's kind. It is not a status, so its chip stays neutral and the icon tells the types apart. */
-export const LOCATION_TYPE = defineVocabulary<LocationType>({
-  warehouse: { label: "Warehouse", icon: WarehouseIcon },
-  store: { label: "Store", icon: StorefrontIcon },
-  office: { label: "Office", icon: BuildingsIcon },
-  garage: { label: "Garage", icon: CarIcon },
-  site: { label: "Site", icon: MapPinIcon },
-  other: { label: "Other", icon: BuildingApartmentIcon },
-});
+export const LOCATION_TYPE = defineVocabulary(LOCATION_TYPES.entries, { warehouse: WarehouseIcon, store: StorefrontIcon, office: BuildingsIcon, garage: CarIcon, site: MapPinIcon, other: BuildingApartmentIcon });

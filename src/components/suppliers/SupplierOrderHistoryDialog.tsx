@@ -85,8 +85,6 @@ function SupplierOrderHistoryDialog({
   );
 }
 
-const PAYMENT_STATUS = { unpaid: "unpaid", partial: "partially_paid", paid: "paid" } as const;
-
 /** One supplier's purchase orders, newest first: the related list of its page and of its Orders dialog. */
 function SupplierOrdersTable({
   orders,
@@ -129,7 +127,7 @@ function SupplierOrdersTable({
       {
         id: "payment",
         accessorKey: "paymentStatus",
-        cell: ({ row }) => <BillStatusBadge status={PAYMENT_STATUS[row.original.paymentStatus] ?? "unpaid"} />,
+        cell: ({ row }) => <BillStatusBadge status={row.original.paymentStatus ?? "unpaid"} />,
         meta: { label: t("Payment") },
       },
       {

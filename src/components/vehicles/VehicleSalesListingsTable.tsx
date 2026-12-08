@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -36,6 +38,10 @@ import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-c
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
+// A sale takes the buyer, the price and the payment: only its own dialog reaches "Sold".
+const optionsFor = (from: VehicleSalesListingStatus) =>
+  LISTING_STATUS.options(statusesOutOfReach(LISTING_MACHINE, LISTING_STATUSES.values, from));
+
 interface VehicleSalesListingsTableProps {
   listings: VehicleSalesListingRecord[];
   vehicles: VehicleRecord[];
@@ -67,8 +73,6 @@ const VehicleSalesListingsTable = ({
   );
   const vehiclesByPublicId = useVehicleLookup(vehicles);
 
-  // A sale takes the buyer, the price and the payment: only its own dialog reaches "Sold".
-  const options = useMemo(() => LISTING_STATUS.options(["sold"]), []);
 
   const runStatusChange = async (listing: VehicleSalesListingRecord, next: VehicleSalesListingStatus) => {
     if (next === listing.listingStatus) return;
@@ -117,7 +121,7 @@ const VehicleSalesListingsTable = ({
           <StatusSelect
             label={t("Status")}
             value={row.original.listingStatus}
-            options={options}
+            options={optionsFor(row.original.listingStatus)}
             disabled={actingId === row.original.publicId}
             onChange={(next) => void runStatusChange(row.original, next)}
           />
@@ -127,7 +131,7 @@ const VehicleSalesListingsTable = ({
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: options.map(({ value, label }) => ({ value, label })),
+          options: LISTING_STATUS.options().map(({ value, label }) => ({ value, label })),
         },
       },
       {
@@ -182,7 +186,7 @@ const VehicleSalesListingsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, actingId, options, onEdit, onMarkSold, currencyCode, remove.ask],
+    [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, remove.ask],
   );
 
   const preset = vehicleListPreset(related, { acquisitionCost: false });

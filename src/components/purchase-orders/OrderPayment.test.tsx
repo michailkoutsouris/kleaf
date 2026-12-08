@@ -50,7 +50,7 @@ describe("PaymentMenu", () => {
     await user.type(amount, "40");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(savePayment).toHaveBeenCalledWith("POR-1", "partially_paid", 40);
+    expect(savePayment).toHaveBeenCalledWith("POR-1", "partial", 40);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

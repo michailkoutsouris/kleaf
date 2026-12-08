@@ -30,7 +30,8 @@ import { addDays, appointmentUtcRange, businessToday } from "../../../src/shared
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
-import { assertStaffSlotFree, FREEING_STATUSES } from "../local/staffSlots";
+import { assertStaffSlotFree } from "../local/staffSlots";
+import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, settings, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { openCheckInFor } from "./checkInLog";
@@ -117,7 +118,7 @@ async function staffAppointments(db: Db, orgId: string, personnelPublicId: strin
     eq(serviceAppointments.personnelPublicId, personnelPublicId),
     isNull(serviceAppointments.deletedAt),
   ));
-  return rows.filter((row) => row.isActive !== false && !FREEING_STATUSES.includes(row.status));
+  return rows.filter((row) => row.isActive !== false && !FREEING_APPOINTMENT_STATUSES.includes(row.status));
 }
 
 /** Refuses an appointment inside one of the staff member's closure rules (time off, recurring days off). */
@@ -125,7 +126,7 @@ function assertStaffNotClosed(
   schedule: ScheduleSettings,
   appointment: { personnelPublicId: string | null; source: string; status: string; scheduledStart: string; durationMinutes: number },
 ) {
-  if (!appointment.personnelPublicId || appointment.source === "closure" || FREEING_STATUSES.includes(appointment.status)) return;
+  if (!appointment.personnelPublicId || appointment.source === "closure" || FREEING_APPOINTMENT_STATUSES.includes(appointment.status)) return;
   const date = appointment.scheduledStart.slice(0, 10);
   const time = appointment.scheduledStart.slice(11, 16);
   if (!DATE_RE.test(date) || !TIME_RE.test(time)) return;
@@ -166,7 +167,7 @@ const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
   ]);
   const now = Date.now();
   const weekEnd = now + 7 * 86_400_000;
-  const openStatuses = new Set(["scheduled", "confirmed", "in_progress"]);
+
   return {
     appointments,
     customers: customerRows.map(mapCustomer),
@@ -174,7 +175,7 @@ const getAppointmentsPageData: RpcHandler = async (ctx: LocalRpcCtx) => {
       upcomingThisWeek: appointments.filter((appointment) => {
         if (appointment.source === "closure") return false;
         const start = Date.parse(appointment.scheduledStartUtc ?? "");
-        return start >= now && start < weekEnd && openStatuses.has(appointment.status ?? "scheduled");
+        return start >= now && start < weekEnd && UPCOMING_APPOINTMENT_STATUSES.includes((appointment.status ?? "scheduled") as AppointmentStatus);
       }).length,
     },
   };

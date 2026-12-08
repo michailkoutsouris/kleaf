@@ -3,7 +3,7 @@
 // ported: its bills, the register closures' takings and what is still unpaid.
 import { describe, expect, it } from "vitest";
 
-import { dateInTimeZone } from "../../src/lib/zonedDateTime";
+import { dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
 import { freshBusinessFile } from "./helpers";

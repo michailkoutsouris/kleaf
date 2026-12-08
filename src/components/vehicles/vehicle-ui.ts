@@ -4,84 +4,25 @@
 
 import { formatDate, formatMoney } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
-import type {
-  RentalAgreementStatus,
-  RentalPaymentStatus,
-  RepairOrderStatus,
-  VehicleAcquisitionSource,
-  VehicleFuelType,
-  VehicleOwnership,
-  VehicleSalesListingStatus,
-  VehicleTransmission,
-} from "@/lib/vehicles-storage";
+import { ACQUISITION_SOURCES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
 
-export const VEHICLE_OWNERSHIP = defineVocabulary<VehicleOwnership>({
-  customer: { label: "Customer-owned" },
-  dealer_stock: { label: "Dealer Stock" },
-  rental_fleet: { label: "Rental Fleet" },
-});
+export const VEHICLE_OWNERSHIP = defineVocabulary(VEHICLE_OWNERSHIPS.entries);
 
-export const VEHICLE_FUEL = defineVocabulary<VehicleFuelType>({
-  petrol: { label: "Petrol" },
-  diesel: { label: "Diesel" },
-  hybrid: { label: "Hybrid" },
-  electric: { label: "Electric" },
-  lpg: { label: "LPG" },
-  cng: { label: "CNG" },
-  other: { label: "Other" },
-});
+export const VEHICLE_FUEL = defineVocabulary(VEHICLE_FUEL_TYPES.entries);
 
-export const VEHICLE_TRANSMISSION = defineVocabulary<VehicleTransmission>({
-  manual: { label: "Manual" },
-  automatic: { label: "Automatic" },
-  cvt: { label: "CVT" },
-  dct: { label: "DCT" },
-  other: { label: "Other" },
-});
+export const VEHICLE_TRANSMISSION = defineVocabulary(VEHICLE_TRANSMISSIONS.entries);
 
 // Status tones (DESIGN.md): the accent marks the one status that is live work,
 // green a finished step, amber one that waits on something, red one that stopped.
-export const REPAIR_ORDER_STATUS = defineVocabulary<RepairOrderStatus>({
-  draft: { label: "Draft", tone: "neutral" },
-  estimate: { label: "Estimate", tone: "neutral" },
-  approved: { label: "Approved", tone: "neutral" },
-  in_progress: { label: "In Progress", tone: "info" },
-  awaiting_parts: { label: "Awaiting Parts", tone: "warning" },
-  completed: { label: "Completed", tone: "success" },
-  invoiced: { label: "Invoiced", tone: "neutral" },
-  cancelled: { label: "Cancelled", tone: "danger" },
-});
+export const REPAIR_ORDER_STATUS = defineVocabulary(REPAIR_ORDER_STATUSES.entries);
 
-export const LISTING_STATUS = defineVocabulary<VehicleSalesListingStatus>({
-  draft: { label: "Draft", tone: "neutral" },
-  available: { label: "Available", tone: "info" },
-  reserved: { label: "Reserved", tone: "warning" },
-  sold: { label: "Sold", tone: "success" },
-  withdrawn: { label: "Withdrawn", tone: "neutral" },
-});
+export const LISTING_STATUS = defineVocabulary(LISTING_STATUSES.entries);
 
-export const ACQUISITION_SOURCE = defineVocabulary<VehicleAcquisitionSource>({
-  trade_in: { label: "Trade-in" },
-  auction: { label: "Auction" },
-  private: { label: "Private" },
-  dealer: { label: "Dealer" },
-  other: { label: "Other" },
-});
+export const ACQUISITION_SOURCE = defineVocabulary(ACQUISITION_SOURCES.entries);
 
-export const RENTAL_STATUS = defineVocabulary<RentalAgreementStatus>({
-  reserved: { label: "Reserved", tone: "neutral" },
-  active: { label: "Active", tone: "info" },
-  completed: { label: "Completed", tone: "success" },
-  cancelled: { label: "Cancelled", tone: "danger" },
-  overdue: { label: "Overdue", tone: "warning" },
-});
+export const RENTAL_STATUS = defineVocabulary(RENTAL_STATUSES.entries);
 
-export const RENTAL_PAYMENT_STATUS = defineVocabulary<RentalPaymentStatus>({
-  unpaid: { label: "Unpaid" },
-  deposit_paid: { label: "Deposit Paid" },
-  paid: { label: "Paid" },
-  refunded: { label: "Refunded" },
-});
+export const RENTAL_PAYMENT_STATUS = defineVocabulary(RENTAL_PAYMENT_STATUSES.entries);
 
 /** An amount in the business currency (useOrganizationCurrency). */
 export function formatVehicleCurrency(amount: number | undefined | null, currencyCode: string | null) {

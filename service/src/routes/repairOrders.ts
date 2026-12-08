@@ -11,6 +11,8 @@ import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId, type PublicIdTableName } from "../lib/publicIds";
 import { buildCreateSyncFields, buildDeleteSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { businessToday } from "../../../src/shared/business-dates";
+import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
+import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, lockMutationResources, runOrgMutation } from "../local/mutations";
@@ -382,6 +384,11 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
     const customerPublicId = customer?.publicId ?? vehicle.customerPublicId ?? null;
     customer ??= customerPublicId ? await getActive<Customer>(tx, customers, orgId, customerPublicId) : null;
 
+    const existing = requestedPublicId ? await getRO(tx, orgId, requestedPublicId) : null;
+    if (existing?.deletedAt != null) throw new HttpError(409, "Repair order was deleted");
+    if (existing?.status === "invoiced") throw new HttpError(409, "Invoiced repair orders cannot be edited");
+    // Completing and invoicing are their own actions: an edit only makes a plain status change.
+    if (args.status != null) assertStatusChange(REPAIR_ORDER_MACHINE, existing?.status ?? null, String(args.status), "repair order");
     const now = Date.now();
     const providedLocationId =
       args.locationId != null && String(args.locationId).trim() !== ""
@@ -392,7 +399,7 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
       vehiclePublicId: vehicle.publicId,
       customerId: customerPublicId,
       customerPublicId,
-      status: String(args.status ?? "draft"),
+      status: String(args.status ?? existing?.status ?? "draft"),
       openedAt: toOptionalString(args.openedAt) ?? businessToday(session),
       mileageAtService: args.mileageAtService ?? null,
       complaint: toOptionalString(args.complaint),
@@ -404,9 +411,6 @@ const upsertRepairOrder: RpcHandler = async ({ pool, session, args }) => {
       notes: toOptionalString(args.notes),
       isActive: true as const,
     };
-    const existing = requestedPublicId ? await getRO(tx, orgId, requestedPublicId) : null;
-    if (existing?.deletedAt != null) throw new HttpError(409, "Repair order was deleted");
-    if (existing?.status === "invoiced") throw new HttpError(409, "Invoiced repair orders cannot be edited");
     const before = existing && (await withItems(tx, existing));
     const publicId = existing?.publicId ?? requestedPublicId ?? await alloc(tx, repairOrders, "repairOrders", orgId);
     let ro: RepairOrder;
@@ -468,8 +472,8 @@ const updateRepairOrderStatus: RpcHandler = async ({ pool, session, args }) =>
   runOrgMutation({ pool, ...mutation(session, "repairOrders.updateRepairOrderStatus", args) }, async ({ tx, expectedVersion }) => {
     const existing = await getRO(tx, session.organizationId, String(args.id));
     if (!existing || existing.deletedAt != null) throw new HttpError(404, "Repair order not found");
-    if (existing.status === "invoiced") throw new HttpError(409, "Invoiced repair orders cannot change status");
     const status = String(args.status);
+    assertStatusChange(REPAIR_ORDER_MACHINE, existing.status, status, "repair order");
     let updated = existing;
     if (existing.status !== status || (expectedVersion !== undefined && expectedVersion !== existing.version)) {
       updated = await updateHeader(tx, existing, expectedVersion, { status });

@@ -12,6 +12,7 @@ import {
   shortText,
   z,
 } from "./common";
+import { APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 
 const upsertServiceAppointment = z
   .object({
@@ -32,7 +33,7 @@ const upsertServiceAppointment = z
     scheduledEnd: dateString.optional().nullable(),
     bayLabel: shortText.optional().nullable(),
     assignedTechnicianName: shortText.optional().nullable(),
-    status: z.string().max(50).optional().nullable(),
+    status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable(),
     appointmentType: z.string().max(50).optional().nullable(),
     notes: longText.optional().nullable(),
   })
@@ -40,7 +41,7 @@ const upsertServiceAppointment = z
 
 export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
   "serviceAppointments.listServiceAppointments": z
-    .object({ status: z.string().max(50).optional().nullable() })
+    .object({ status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable() })
     .passthrough(),
   "serviceAppointments.getServiceAppointment": z
     .object({ id: optionalIdArg })
@@ -61,7 +62,7 @@ export const serviceAppointmentsSchemas: Record<string, z.ZodTypeAny> = {
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
   "serviceAppointments.updateServiceAppointmentStatus": z
-    .object({ ...mutationBase, id: idArg, status: z.string().min(1).max(50) })
+    .object({ ...mutationBase, id: idArg, status: z.enum(APPOINTMENT_STATUSES.values) })
     .passthrough(),
   "serviceAppointments.convertAppointmentToRepairOrder": z
     .object({ ...mutationBase, id: idArg, repairOrderId: optionalIdArg })

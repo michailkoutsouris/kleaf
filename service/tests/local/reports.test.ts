@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { startOfDayInTimeZone } from "../../src/lib/zonedDateTime";
+import { startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>

@@ -16,6 +16,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
+import { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "../../../src/shared/vocabularies";
 
 const language = z.enum(DOCUMENT_LANGUAGES).optional().nullable();
 const paymentMethod = z.string().max(50).optional().nullable();
@@ -108,7 +109,7 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
       vehiclePlate: z.string().max(20).optional().nullable(),
       loadingAddress: z.string().max(500).optional().nullable(),
       unloadingAddress: z.string().max(500).optional().nullable(),
-      purpose: z.enum(["sale", "return", "storage", "internal_transfer"]).optional().nullable(),
+      purpose: z.enum(DELIVERY_PURPOSES.values).optional().nullable(),
       dispatchDate: dateString.optional().nullable(),
       dispatchTime: z.string().max(8).optional().nullable(),
       notes: mediumText.optional().nullable(),
@@ -118,7 +119,7 @@ export const invoicesSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
-      status: z.enum(["issued", "in_transit", "delivered"]),
+      status: z.enum(DELIVERY_STATUSES.values),
     })
     .passthrough(),
   // Credit note: id = the credited invoice's publicId; everything else is

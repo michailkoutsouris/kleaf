@@ -98,7 +98,7 @@ describe("expense writes", () => {
   it("record a payment and delete an expense, each with its own client mutation id", async () => {
     const { deleteBill, savePayment } = await import("./storage");
 
-    await savePayment("POR-1", "partially_paid", 40);
+    await savePayment("POR-1", "partial", 40);
     await deleteBill("POR-1");
 
     expect(calls()).toEqual([

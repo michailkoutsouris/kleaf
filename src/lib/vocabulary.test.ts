@@ -4,10 +4,13 @@ import { setLanguage } from "@/lib/i18n";
 import { CrownIcon } from "@/components/ui/phosphor-icons";
 import { defineVocabulary } from "@/lib/vocabulary";
 
-const STATUS = defineVocabulary<"draft" | "sold">({
-  draft: { label: "Draft", tone: "neutral" },
-  sold: { label: "Sold", tone: "success", icon: CrownIcon },
-});
+const STATUS = defineVocabulary<"draft" | "sold">(
+  {
+    draft: { label: "Draft", tone: "neutral" },
+    sold: { label: "Sold", tone: "success" },
+  },
+  { sold: CrownIcon },
+);
 
 afterEach(() => setLanguage("en"));
 

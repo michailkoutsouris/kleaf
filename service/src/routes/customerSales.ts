@@ -43,9 +43,10 @@ import { resolveCustomerPrices } from "./priceLists";
 import { readBusinessCurrency, readTaxSettings, taxLine } from "./settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import type { LocalRpcCtx, LocalRpcHandler as RpcHandler, LocalSession } from "./types";
+import { isEnumValue } from "../../../src/shared/vocabulary";
+import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
 
 type Product = typeof productsServices.$inferSelect;
-type PaymentStatus = "paid" | "partial" | "unpaid";
 
 
 const money = (v: unknown, fallback = 0) => {
@@ -402,9 +403,7 @@ async function readSaleFields(tx: Db, orgId: string, args: Record<string, any>) 
   if (customerPid && !customer) throw new HttpError(400, "Invalid customerId");
   const prepared = await prepareSaleItems(tx, orgId, Array.isArray(args.items) ? args.items : [], customer);
   // Receivables: fully paid by default; a partial payment is clamped to [0, total].
-  const paymentStatus: PaymentStatus = ["paid", "partial", "unpaid"].includes(String(args.paymentStatus))
-    ? (String(args.paymentStatus) as PaymentStatus)
-    : "paid";
+  const paymentStatus: PaymentStatus = isEnumValue(PAYMENT_STATUSES, args.paymentStatus) ? args.paymentStatus : "paid";
   const paidAmount =
     paymentStatus === "paid" ? prepared.total : paymentStatus === "unpaid" ? 0 : Math.max(0, Math.min(prepared.total, money(args.paidAmount)));
   const fields: SaleFields = {

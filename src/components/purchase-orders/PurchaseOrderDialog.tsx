@@ -57,6 +57,7 @@ import { purchaseOrderSchema, validateInput } from "@/lib/validation";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
+import { CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
 
 interface PurchaseOrderDialogProps {
@@ -153,7 +154,7 @@ const PurchaseOrderDialog = ({
 
   const isEditing = !!order;
   const isReadOnly =
-    order && ["received", "cancelled", "closed"].includes(order.status);
+    order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
   const isEditingItemlessOrder =
     Boolean(order) && (order.itemCount ?? 0) === 0 && items.length === 0;
 
@@ -455,7 +456,7 @@ const PurchaseOrderDialog = ({
   };
 
   const payment = usePaymentActions(order ? billFromOrder(order) : null, ({ status }) => {
-    setPaymentStatus(status === "partially_paid" ? "partial" : status);
+    setPaymentStatus(status);
     onSaved?.();
   });
   const sidecarActions: SidecarAction[] = [

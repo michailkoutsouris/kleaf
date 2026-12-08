@@ -14,6 +14,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
+import { RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 
 const upsertRentalAgreement = z
   .object({
@@ -27,8 +28,8 @@ const upsertRentalAgreement = z
     dailyRate: money.optional().nullable(),
     taxGroupId,
     depositAmount: money.optional().nullable(),
-    paymentStatus: z.string().max(50).optional().nullable(),
-    agreementStatus: z.string().max(50).optional().nullable(),
+    paymentStatus: z.enum(RENTAL_PAYMENT_STATUSES.values).optional().nullable(),
+    agreementStatus: z.enum(RENTAL_STATUSES.values).optional().nullable(),
     pickupLocation: shortText.optional().nullable(),
     returnLocation: shortText.optional().nullable(),
     damageNotes: longText.optional().nullable(),
@@ -38,7 +39,7 @@ const upsertRentalAgreement = z
 
 export const rentalAgreementsSchemas: Record<string, z.ZodTypeAny> = {
   "rentalAgreements.listRentalAgreements": z
-    .object({ agreementStatus: z.string().max(50).optional().nullable() })
+    .object({ agreementStatus: z.enum(RENTAL_STATUSES.values).optional().nullable() })
     .passthrough(),
   "rentalAgreements.getRentalAgreement": z
     .object({ id: optionalIdArg })
@@ -48,7 +49,7 @@ export const rentalAgreementsSchemas: Record<string, z.ZodTypeAny> = {
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
   "rentalAgreements.updateRentalAgreementStatus": z
-    .object({ ...mutationBase, id: idArg, agreementStatus: z.string().min(1).max(50) })
+    .object({ ...mutationBase, id: idArg, agreementStatus: z.enum(RENTAL_STATUSES.values) })
     .passthrough(),
   "rentalAgreements.closeRentalAgreement": z
     .object({

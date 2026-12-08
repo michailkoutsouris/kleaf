@@ -19,11 +19,9 @@ import { customers, leadActivities, leads, type Lead, type LeadActivity } from "
 import { HttpError } from "../session";
 import { readBusinessCountry } from "./settings";
 import type { LocalRpcHandler as RpcHandler } from "./types";
+import { isEnumValue } from "../../../src/shared/vocabulary";
+import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 
-export const LEAD_STAGES = ["new", "contacted", "offer", "won", "lost"] as const;
-export type LeadStage = (typeof LEAD_STAGES)[number];
-const STAGES: ReadonlySet<string> = new Set(LEAD_STAGES);
-const ACTIVITY_KINDS: ReadonlySet<string> = new Set(["note", "call", "email", "meeting", "stage_change"]);
 
 function leadResponse(row: Lead) {
   return {
@@ -115,7 +113,7 @@ export async function listDueFollowUps(db: Db, orgId: string, onOrBefore: string
   return rows
     .filter(
       (l) =>
-        !["won", "lost"].includes(l.stage) &&
+        !CLOSED_LEAD_STAGES.includes(l.stage as LeadStage) &&
         l.nextFollowUpAt != null &&
         l.nextFollowUpAt <= onOrBefore,
     )
@@ -130,7 +128,7 @@ const listLeads: RpcHandler = async ({ db, session, args }) => {
     .select()
     .from(leads)
     .where(and(eq(leads.organizationId, session.organizationId), isNull(leads.deletedAt)));
-  const stage = typeof args.stage === "string" && STAGES.has(args.stage) ? args.stage : null;
+  const stage = isEnumValue(LEAD_STAGES, args.stage) ? args.stage : null;
   return rows
     .filter((l) => !stage || l.stage === stage)
     .sort((a, b) => Number(b.updatedAt ?? b.createdAt) - Number(a.updatedAt ?? a.createdAt))
@@ -273,7 +271,7 @@ const updateLeadStage: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const id = safeNormalizePublicId(args.id);
   const stage = String(args.stage ?? "");
-  if (!STAGES.has(stage)) throw new HttpError(400, "Unknown pipeline stage");
+  if (!isEnumValue(LEAD_STAGES, stage)) throw new HttpError(400, "Unknown pipeline stage");
   if (!id) throw new HttpError(400, "A lead is required");
   return await runOrgMutation(
     {
@@ -343,7 +341,7 @@ const addActivity: RpcHandler = async ({ pool, session, args }) => {
   const { organizationId: orgId, userId } = session;
   const leadId = safeNormalizePublicId(args.leadId);
   const kind = String(args.kind ?? "note");
-  if (!ACTIVITY_KINDS.has(kind) || kind === "stage_change") {
+  if (!(LOGGED_LEAD_ACTIVITY_KINDS as readonly string[]).includes(kind)) {
     throw new HttpError(400, "Activity kind must be note, call, email or meeting");
   }
   const body = String(args.body ?? "").trim();

@@ -4,8 +4,9 @@
 // letter and never sends. On a fresh business file through dispatch.
 import { describe, expect, it } from "vitest";
 
-import { addDays, dateInTimeZone } from "../../src/lib/zonedDateTime";
+import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
+import { agingOf } from "../../src/routes/receivables";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -69,8 +70,7 @@ describe("receivables aging", () => {
         current: 100,
         d30: 150,
         d60: 0,
-        d90: 0,
-        d90plus: 300,
+        d90: 300,
         oldestDays: 200,
         openCount: 3,
       },
@@ -83,12 +83,11 @@ describe("receivables aging", () => {
         d30: 0,
         d60: 80,
         d90: 0,
-        d90plus: 0,
         oldestDays: 70,
         openCount: 1,
       },
     ]);
-    expect(aging.totals).toEqual({ outstanding: 630, current: 100, d30: 150, d60: 80, d90: 0, d90plus: 300 });
+    expect(aging.totals).toEqual({ outstanding: 630, current: 100, d30: 150, d60: 80, d90: 300 });
   });
 
   it("recording a payment on a sale lowers the customer's balance", async () => {
@@ -112,7 +111,28 @@ describe("receivables aging", () => {
 
     expect(await balance()).toBe(360);
     const row = (await call(service, "receivables.getAging")).rows[0];
-    expect(row).toMatchObject({ customerName: "Acme", outstanding: 360, current: 60, d30: 0, d90plus: 300, openCount: 2 });
+    expect(row).toMatchObject({ customerName: "Acme", outstanding: 360, current: 60, d30: 0, d90: 300, openCount: 2 });
+  });
+});
+
+describe("the aging buckets", () => {
+  // Regression: the over-90 total once left out sales 91 to 120 days old, which sat in a bucket of their own.
+  it("puts every sale older than 90 days in the 90+ bucket", () => {
+    const sale = (saleDate: string, amount: number) => ({
+      customerPublicId: null,
+      saleDate,
+      amount,
+      paymentStatus: "unpaid",
+      paidAmount: 0,
+      deletedAt: null,
+    });
+    const today = "2026-06-30";
+    const { totals } = agingOf(
+      [sale(addDays(today, -30), 1), sale(addDays(today, -31), 2), sale(addDays(today, -91), 4), sale(addDays(today, -100), 8), sale(addDays(today, -200), 16)],
+      [],
+      today,
+    );
+    expect(totals).toEqual({ outstanding: 31, current: 1, d30: 2, d60: 0, d90: 28 });
   });
 });
 

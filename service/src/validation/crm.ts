@@ -1,5 +1,6 @@
 // Argument schemas for service/src/routes/crm.ts (CRM-lite leads pipeline).
 import { calendarDate, dateString, idArg, mediumText, money, mutationBase, optionalIdArg, shortText, z } from "./common";
+import { LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS } from "../../../src/shared/vocabularies";
 
 export const crmSchemas: Record<string, z.ZodTypeAny> = {
   "crm.listLeads": z.object({ stage: z.string().max(20).optional().nullable() }).passthrough(),
@@ -27,7 +28,7 @@ export const crmSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       id: idArg,
-      stage: z.enum(["new", "contacted", "offer", "won", "lost"]),
+      stage: z.enum(LEAD_STAGES.values),
       lostReason: shortText.optional().nullable(),
     })
     .passthrough(),
@@ -35,7 +36,7 @@ export const crmSchemas: Record<string, z.ZodTypeAny> = {
     .object({
       ...mutationBase,
       leadId: idArg,
-      kind: z.enum(["note", "call", "email", "meeting"]),
+      kind: z.enum(LOGGED_LEAD_ACTIVITY_KINDS),
       body: z.string().min(1).max(4000),
       happenedAt: z.number().optional().nullable(),
     })

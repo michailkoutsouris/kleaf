@@ -1,14 +1,9 @@
 import { BankIcon, CreditCardIcon, MoneyIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { defineVocabulary } from "@/lib/vocabulary";
-import type { CustomerSalePaymentMethod } from "@/lib/vehicles-storage";
+import { SALE_PAYMENT_METHODS } from "@/shared/vocabularies";
 
 /** How a sale (and the invoice made from it) was paid. */
-export const SALE_PAYMENT_METHOD = defineVocabulary<CustomerSalePaymentMethod>({
-  cash: { label: "Cash", icon: MoneyIcon },
-  card: { label: "Card", icon: CreditCardIcon },
-  transfer: { label: "Bank Transfer", icon: BankIcon },
-  other: { label: "Other", icon: WalletIcon },
-});
+export const SALE_PAYMENT_METHOD = defineVocabulary(SALE_PAYMENT_METHODS.entries, { cash: MoneyIcon, card: CreditCardIcon, transfer: BankIcon, other: WalletIcon });
 
 /**
  * Some sales were saved with the supplier enum's "bank_transfer"; they read as "transfer".

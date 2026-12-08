@@ -4,6 +4,7 @@ import { businessCountryAlpha2 } from "./business-countries";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { normalizeCurrencyCode } from "../shared/currency";
+import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import {
   isPhonePrefixOnly,
   normalizePhoneToE164,
@@ -238,45 +239,6 @@ type SupplierInput = z.infer<typeof supplierSchema>;
 const USER_THEME_VALUES = ["light", "dark", "system"] as const;
 const USER_LANGUAGE_VALUES = ["el", "en"] as const;
 const USER_BORDER_RADIUS_VALUES = ["rounded", "sharp"] as const;
-const BILL_STATUS_VALUES = ["unpaid", "partially_paid", "paid"] as const;
-const CUSTOMER_SALE_PAYMENT_METHOD_VALUES = [
-  "cash",
-  "card",
-  "transfer",
-  "other",
-] as const;
-const BOOKING_PLATFORM_VALUES = [
-  "airbnb",
-  "booking",
-  "vrbo",
-  "other",
-] as const;
-const INVENTORY_ITEM_STATUS_VALUES = ["active", "inactive"] as const;
-const INVENTORY_SUPPLIER_TYPE_VALUES = [
-  "manufacturer",
-  "distributor",
-  "wholesaler",
-  "retailer",
-  "service_provider",
-  "other",
-] as const;
-const INVENTORY_SUPPLIER_PAYMENT_METHOD_VALUES = [
-  "bank_transfer",
-  "cash",
-  "check",
-  "credit_card",
-  "other",
-] as const;
-const INVENTORY_SUPPLIER_PAYMENT_TERMS_VALUES = [
-  "immediate",
-  "net_7",
-  "net_15",
-  "net_30",
-  "net_45",
-  "net_60",
-  "net_90",
-  "custom",
-] as const;
 const userThemeSchema = z.enum(USER_THEME_VALUES, {
   errorMap: () => ({ message: "Invalid theme" }),
 });
@@ -286,32 +248,32 @@ const userLanguageSchema = z.enum(USER_LANGUAGE_VALUES, {
 const userBorderRadiusSchema = z.enum(USER_BORDER_RADIUS_VALUES, {
   errorMap: () => ({ message: "Invalid border radius" }),
 });
-const billStatusSchema = z.enum(BILL_STATUS_VALUES, {
+const billStatusSchema = z.enum(PAYMENT_STATUSES.values, {
   errorMap: () => ({ message: "Invalid status" }),
 });
 const customerSalePaymentMethodSchema = z.enum(
-  CUSTOMER_SALE_PAYMENT_METHOD_VALUES,
+  SALE_PAYMENT_METHODS.values,
   {
     errorMap: () => ({ message: "Invalid payment method" }),
   },
 );
-const bookingPlatformSchema = z.enum(BOOKING_PLATFORM_VALUES, {
+const bookingPlatformSchema = z.enum(BOOKING_PLATFORMS.values, {
   errorMap: () => ({ message: "Invalid booking platform" }),
 });
-const inventoryItemStatusSchema = z.enum(INVENTORY_ITEM_STATUS_VALUES, {
+const inventoryItemStatusSchema = z.enum(INVENTORY_ITEM_STATUSES.values, {
   errorMap: () => ({ message: "Invalid item status" }),
 });
-const inventorySupplierTypeSchema = z.enum(INVENTORY_SUPPLIER_TYPE_VALUES, {
+const inventorySupplierTypeSchema = z.enum(SUPPLIER_TYPES.values, {
   errorMap: () => ({ message: "Invalid supplier type" }),
 });
 const inventorySupplierPaymentMethodSchema = z.enum(
-  INVENTORY_SUPPLIER_PAYMENT_METHOD_VALUES,
+  SUPPLIER_PAYMENT_METHODS.values,
   {
     errorMap: () => ({ message: "Invalid supplier payment method" }),
   },
 );
 const inventorySupplierPaymentTermsSchema = z.enum(
-  INVENTORY_SUPPLIER_PAYMENT_TERMS_VALUES,
+  SUPPLIER_PAYMENT_TERMS.values,
   {
     errorMap: () => ({ message: "Invalid supplier payment terms" }),
   },
@@ -339,7 +301,7 @@ export const billSchema = z
   })
   .refine(
     (data) => {
-      if (data.status === "partially_paid") {
+      if (data.status === "partial") {
         return data.paidAmount > 0 && data.paidAmount < data.amount;
       }
       if (data.status === "paid") {
@@ -570,27 +532,12 @@ export const inventoryItemSchema = z.object({
 export type InventoryItemInput = z.infer<typeof inventoryItemSchema>;
 export type { InventoryItemSupplierInput };
 
-const PURCHASE_ORDER_STATUS_VALUES = [
-  "draft",
-  "pending",
-  "approved",
-  "ordered",
-  "partial",
-  "received",
-  "cancelled",
-  "closed",
-] as const;
 
-const purchaseOrderStatusSchema = z.enum(PURCHASE_ORDER_STATUS_VALUES);
+const purchaseOrderStatusSchema = z.enum(PURCHASE_ORDER_STATUSES.values);
 
-const PURCHASE_ORDER_PAYMENT_STATUS_VALUES = [
-  "unpaid",
-  "partial",
-  "paid",
-] as const;
 
 const purchaseOrderPaymentStatusSchema = z.enum(
-  PURCHASE_ORDER_PAYMENT_STATUS_VALUES,
+  PAYMENT_STATUSES.values,
 );
 
 export const purchaseOrderSchema = z.object({
@@ -1126,84 +1073,10 @@ export type UserPreferencesPatchInput = z.infer<typeof userPreferencesPatchSchem
 // service appointments, sales listings, and rental agreements.
 // ────────────────────────────────────────────────────────────────────
 
-export const VEHICLE_OWNERSHIP_VALUES = [
-  "customer",
-  "dealer_stock",
-  "rental_fleet",
-] as const;
-export const VEHICLE_FUEL_TYPE_VALUES = [
-  "petrol",
-  "diesel",
-  "hybrid",
-  "electric",
-  "lpg",
-  "cng",
-  "other",
-] as const;
-export const VEHICLE_TRANSMISSION_VALUES = [
-  "manual",
-  "automatic",
-  "cvt",
-  "dct",
-  "other",
-] as const;
-export const REPAIR_ORDER_STATUS_VALUES = [
-  "draft",
-  "estimate",
-  "approved",
-  "in_progress",
-  "awaiting_parts",
-  "completed",
-  "invoiced",
-  "cancelled",
-] as const;
 const REPAIR_ORDER_ITEM_LINE_TYPE_VALUES = [
   "labor",
   "part",
   "misc",
-] as const;
-export const SERVICE_APPOINTMENT_STATUS_VALUES = [
-  "scheduled",
-  "confirmed",
-  "in_progress",
-  "completed",
-  "no_show",
-  "cancelled",
-] as const;
-export const SERVICE_APPOINTMENT_TYPE_VALUES = [
-  "service",
-  "diagnosis",
-  "mot",
-  "tire_swap",
-  "bodywork",
-  "other",
-] as const;
-export const VEHICLE_SALES_LISTING_STATUS_VALUES = [
-  "draft",
-  "available",
-  "reserved",
-  "sold",
-  "withdrawn",
-] as const;
-export const VEHICLE_ACQUISITION_SOURCE_VALUES = [
-  "trade_in",
-  "auction",
-  "private",
-  "dealer",
-  "other",
-] as const;
-export const RENTAL_AGREEMENT_STATUS_VALUES = [
-  "reserved",
-  "active",
-  "completed",
-  "cancelled",
-  "overdue",
-] as const;
-export const RENTAL_PAYMENT_STATUS_VALUES = [
-  "unpaid",
-  "deposit_paid",
-  "paid",
-  "refunded",
 ] as const;
 
 const CURRENT_YEAR = new Date().getUTCFullYear();
@@ -1229,7 +1102,7 @@ const vehicleLicensePlateSchema = z
 
 export const vehicleSchema = z
   .object({
-    ownership: z.enum(VEHICLE_OWNERSHIP_VALUES, {
+    ownership: z.enum(VEHICLE_OWNERSHIPS.values, {
       errorMap: () => ({ message: "Invalid ownership type" }),
     }),
     customerId: z.string().min(1).optional().nullable(),
@@ -1246,12 +1119,12 @@ export const vehicleSchema = z
     trim: z.string().max(100).trim().optional(),
     bodyType: z.string().max(60).trim().optional(),
     fuelType: z
-      .enum(VEHICLE_FUEL_TYPE_VALUES, {
+      .enum(VEHICLE_FUEL_TYPES.values, {
         errorMap: () => ({ message: "Invalid fuel type" }),
       })
       .optional(),
     transmission: z
-      .enum(VEHICLE_TRANSMISSION_VALUES, {
+      .enum(VEHICLE_TRANSMISSIONS.values, {
         errorMap: () => ({ message: "Invalid transmission" }),
       })
       .optional(),
@@ -1370,7 +1243,7 @@ type RepairOrderItemInput = z.infer<typeof repairOrderItemSchema>;
 export const repairOrderSchema = z.object({
   vehicleId: z.string().min(1, "Vehicle is required"),
   customerId: z.string().min(1).optional().nullable(),
-  status: z.enum(REPAIR_ORDER_STATUS_VALUES, {
+  status: z.enum(REPAIR_ORDER_STATUSES.values, {
     errorMap: () => ({ message: "Invalid status" }),
   }),
   openedAt: z
@@ -1427,10 +1300,10 @@ export const serviceAppointmentSchema = z
       ),
     bayLabel: z.string().max(60).trim().optional(),
     assignedTechnicianName: z.string().max(200).trim().optional(),
-    status: z.enum(SERVICE_APPOINTMENT_STATUS_VALUES, {
+    status: z.enum(APPOINTMENT_STATUSES.values, {
       errorMap: () => ({ message: "Invalid status" }),
     }),
-    appointmentType: z.enum(SERVICE_APPOINTMENT_TYPE_VALUES, {
+    appointmentType: z.enum(APPOINTMENT_TYPES.values, {
       errorMap: () => ({ message: "Invalid appointment type" }),
     }),
     notes: z.string().max(2000).trim().optional(),
@@ -1463,7 +1336,7 @@ export const vehicleSalesListingSchema = z.object({
       "Invalid date format",
     ),
   acquisitionSource: z
-    .enum(VEHICLE_ACQUISITION_SOURCE_VALUES, {
+    .enum(ACQUISITION_SOURCES.values, {
       errorMap: () => ({ message: "Invalid acquisition source" }),
     })
     .optional(),
@@ -1477,7 +1350,7 @@ export const vehicleSalesListingSchema = z.object({
     .min(0, "Price cannot be negative")
     .max(99999999.99, "Price is too large")
     .optional(),
-  listingStatus: z.enum(VEHICLE_SALES_LISTING_STATUS_VALUES, {
+  listingStatus: z.enum(LISTING_STATUSES.values, {
     errorMap: () => ({ message: "Invalid listing status" }),
   }),
   description: z.string().max(4000).trim().optional(),
@@ -1535,10 +1408,10 @@ export const rentalAgreementSchema = z
       .min(0, "Deposit cannot be negative")
       .max(99999999.99, "Deposit is too large")
       .optional(),
-    paymentStatus: z.enum(RENTAL_PAYMENT_STATUS_VALUES, {
+    paymentStatus: z.enum(RENTAL_PAYMENT_STATUSES.values, {
       errorMap: () => ({ message: "Invalid payment status" }),
     }),
-    agreementStatus: z.enum(RENTAL_AGREEMENT_STATUS_VALUES, {
+    agreementStatus: z.enum(RENTAL_STATUSES.values, {
       errorMap: () => ({ message: "Invalid agreement status" }),
     }),
     pickupLocation: z.string().max(255).trim().optional(),
@@ -1585,26 +1458,8 @@ type RentalAgreementCloseInput = z.infer<
   typeof rentalAgreementCloseSchema
 >;
 
-const PERSONNEL_EMPLOYMENT_TYPE_VALUES = [
-  "full_time",
-  "part_time",
-  "seasonal",
-  "contractor",
-  "temporary",
-  "intern",
-] as const;
 
-const PERSONNEL_STATUS_VALUES = [
-  "active",
-  "on_leave",
-  "offboarded",
-] as const;
 
-const PERSONNEL_PAY_TYPE_VALUES = [
-  "salary",
-  "hourly",
-  "contract",
-] as const;
 
 export const personnelSchema = z
   .object({
@@ -1626,8 +1481,8 @@ export const personnelSchema = z
     iscoGroup: z.string().max(240).trim().optional(),
     department: z.string().max(120).trim().optional(),
     workLocation: z.string().max(160).trim().optional(),
-    employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPE_VALUES),
-    employmentStatus: z.enum(PERSONNEL_STATUS_VALUES),
+    employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
+    employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: z
       .string()
       .optional()
@@ -1643,7 +1498,7 @@ export const personnelSchema = z
         "Invalid end date",
       ),
     weeklyHours: z.number().min(0).max(168).optional(),
-    payType: z.enum(PERSONNEL_PAY_TYPE_VALUES).optional(),
+    payType: z.enum(PERSONNEL_PAY_TYPES.values).optional(),
     salaryAmount: z.number().min(0).max(99999999.99).optional(),
     hourlyRate: z.number().min(0).max(999999.99).optional(),
     email: z.string().email("Invalid email").max(255).trim().optional(),

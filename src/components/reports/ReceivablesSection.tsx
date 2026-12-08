@@ -18,6 +18,7 @@ import { t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
+import { AGING_BUCKETS } from "@/shared/vocabularies";
 
 export type AgingRow = {
   customerPublicId: string | null;
@@ -28,7 +29,6 @@ export type AgingRow = {
   d30: number;
   d60: number;
   d90: number;
-  d90plus: number;
   oldestDays: number;
   openCount: number;
 };
@@ -41,7 +41,6 @@ export type Aging = {
     d30: number;
     d60: number;
     d90: number;
-    d90plus: number;
   };
 };
 
@@ -114,10 +113,7 @@ export function ReceivablesSection({
       enableSorting: false,
       meta: { label: t("Oldest (days)"), align: "right" },
     },
-    bucket("current", t("Current"), (row) => row.current),
-    bucket("d30", t("31–60 days"), (row) => row.d30),
-    bucket("d60", t("61–90 days"), (row) => row.d60),
-    bucket("d90", t("90+ days"), (row) => row.d90 + row.d90plus, true),
+    ...AGING_BUCKETS.map(({ id, label }) => bucket(id, t(label), (row) => row[id], id === "d90")),
     {
       id: "outstanding",
       accessorKey: "outstanding",
@@ -167,12 +163,11 @@ export function ReceivablesSection({
           totals && rows.length > 0 ? (
             <p className="text-control text-muted-foreground">
               {t("Outstanding")}: <Figure className="font-semibold text-foreground">{money(totals.outstanding)}</Figure>
-              {/* Over 90 days is the 91–120 bucket plus the older one, as the 90+ column sums them. */}
-              {totals.d90 + totals.d90plus > 0 ? (
+              {totals.d90 > 0 ? (
                 <>
                   {" · "}
                   <span className="text-destructive">
-                    <Figure>{money(totals.d90 + totals.d90plus)}</Figure> {t("over 90 days")}
+                    <Figure>{money(totals.d90)}</Figure> {t("over 90 days")}
                   </span>
                 </>
               ) : null}

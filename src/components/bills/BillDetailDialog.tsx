@@ -16,13 +16,8 @@ import { t } from "@/lib/i18n";
 import type { Bill } from "@/lib/storage";
 import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
 import { Figure } from "@/components/ui/figure";
-
-// The activity log stores the local service's payment status ("unpaid" | "partial" | "paid").
-const BILL_STATUS_OF: Record<string, Bill["status"]> = {
-  unpaid: "unpaid",
-  partial: "partially_paid",
-  paid: "paid",
-};
+import { isEnumValue } from "@/shared/vocabulary";
+import { PAYMENT_STATUSES } from "@/shared/vocabularies";
 
 // The fields whose changes make the payment history.
 const PAYMENT_FIELDS = ["paymentStatus", "paidAmount"];
@@ -106,7 +101,7 @@ export function BillDetailDialog({
           const status = String(change.after.paymentStatus);
           return (
             <>
-              <BillStatusBadge status={BILL_STATUS_OF[status] ?? "unpaid"} />
+              <BillStatusBadge status={isEnumValue(PAYMENT_STATUSES, status) ? status : "unpaid"} />
               {status !== "unpaid" ? <Figure>{money(Number(change.after.paidAmount ?? 0))}</Figure> : null}
             </>
           );

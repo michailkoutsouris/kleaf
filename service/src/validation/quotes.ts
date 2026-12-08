@@ -12,6 +12,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
+import { QUOTE_STATUSES } from "../../../src/shared/vocabularies";
 
 const quoteLine = z
   .object({
@@ -44,7 +45,7 @@ export const quotesSchemas: Record<string, z.ZodTypeAny> = {
     })
     .passthrough(),
   "quotes.updateQuoteStatus": z
-    .object({ ...mutationBase, id: idArg, status: z.enum(["draft", "sent", "declined"]) })
+    .object({ ...mutationBase, id: idArg, status: z.enum(QUOTE_STATUSES.values) })
     .passthrough(),
   "quotes.deleteQuote": z.object({ ...mutationBase, id: idArg }).passthrough(),
   "quotes.convertToSale": z

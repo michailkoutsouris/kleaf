@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -37,6 +39,10 @@ import type { Customer } from "@/lib/storage";
 import { customerLabel } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
+// Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
+const optionsFor = (from: RentalAgreementStatus) =>
+  RENTAL_STATUS.options(statusesOutOfReach(RENTAL_MACHINE, RENTAL_STATUSES.values, from));
+
 interface RentalAgreementsTableProps {
   rentals: RentalAgreementRecord[];
   vehicles: VehicleRecord[];
@@ -71,8 +77,6 @@ const RentalAgreementsTable = ({
     [customers],
   );
 
-  // Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
-  const options = useMemo(() => RENTAL_STATUS.options(["completed"]), []);
 
   const runStatusChange = async (rental: RentalAgreementRecord, next: RentalAgreementStatus) => {
     if (next === rental.agreementStatus) return;
@@ -135,7 +139,7 @@ const RentalAgreementsTable = ({
           <StatusSelect
             label={t("Status")}
             value={row.original.agreementStatus}
-            options={options}
+            options={optionsFor(row.original.agreementStatus)}
             disabled={actingId === row.original.publicId}
             onChange={(next) => void runStatusChange(row.original, next)}
           />
@@ -145,7 +149,7 @@ const RentalAgreementsTable = ({
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: options.map(({ value, label }) => ({ value, label })),
+          options: RENTAL_STATUS.options().map(({ value, label }) => ({ value, label })),
         },
       },
       {
@@ -199,7 +203,7 @@ const RentalAgreementsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, customerNames, actingId, options, onEdit, onClose, currencyCode, remove.ask],
+    [vehiclesByPublicId, customerNames, actingId, onEdit, onClose, currencyCode, remove.ask],
   );
 
   const preset = vehicleListPreset(related, { paymentStatus: false });

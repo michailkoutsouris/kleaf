@@ -39,6 +39,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
+import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -64,13 +65,7 @@ export type CheckInEntry = {
   notes?: string | null;
 };
 
-const ENTRY_TYPE = defineVocabulary<CheckInEntryType>({
-  service: { label: "Service" },
-  rental: { label: "Rental" },
-  wash: { label: "Wash" },
-  parking: { label: "Parking" },
-  other: { label: "Other" },
-});
+const ENTRY_TYPE = defineVocabulary(CHECK_IN_ENTRY_TYPES.entries);
 
 const formatWhen = (ms?: number | null) =>
   ms ? formatDate(ms, { dateStyle: "short", timeStyle: "short" }) : null;

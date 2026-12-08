@@ -1,0 +1,404 @@
+// Every enum of the business domain, once: its values in list order, label
+// keys and tones (vocabulary.ts says how). The local service validates input
+// with `X.values`; the window shows them through defineVocabulary. Named
+// lists beside an enum are the rules that group its values (an open order);
+// a status machine says how a record's status may change.
+import { defineEnum, type EnumValue, type StatusMachine } from "./vocabulary";
+
+// Status tones (DESIGN.md): the accent marks the one status that is live work,
+// green a finished step, amber one that waits on something, red one that stopped.
+
+// ── Workshop ────────────────────────────────────────────────────────────────
+
+export const REPAIR_ORDER_STATUSES = defineEnum({
+  draft: { label: "Draft", tone: "neutral" },
+  estimate: { label: "Estimate", tone: "neutral" },
+  approved: { label: "Approved", tone: "neutral" },
+  in_progress: { label: "In Progress", tone: "info" },
+  awaiting_parts: { label: "Awaiting Parts", tone: "warning" },
+  completed: { label: "Completed", tone: "success" },
+  invoiced: { label: "Invoiced", tone: "neutral" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+});
+export type RepairOrderStatus = EnumValue<typeof REPAIR_ORDER_STATUSES>;
+
+const RO_PLAIN = ["draft", "estimate", "approved", "in_progress", "awaiting_parts", "cancelled"] as const;
+/** Completing takes the parts from stock and invoicing makes the sale: neither is a plain status change. An invoiced order is final. */
+export const REPAIR_ORDER_MACHINE: StatusMachine<RepairOrderStatus> = {
+  starts: RO_PLAIN,
+  moves: {
+    draft: RO_PLAIN,
+    estimate: RO_PLAIN,
+    approved: RO_PLAIN,
+    in_progress: RO_PLAIN,
+    awaiting_parts: RO_PLAIN,
+    completed: RO_PLAIN,
+    cancelled: RO_PLAIN,
+    invoiced: [],
+  },
+  actions: { completed: "complete", invoiced: "invoice" },
+};
+/** A repair order still being worked on. */
+export const OPEN_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
+
+export const APPOINTMENT_STATUSES = defineEnum({
+  scheduled: { label: "Scheduled", tone: "neutral" },
+  confirmed: { label: "Confirmed", tone: "neutral" },
+  in_progress: { label: "In Progress", tone: "info" },
+  completed: { label: "Completed", tone: "success" },
+  no_show: { label: "No Show", tone: "warning" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+});
+export type AppointmentStatus = EnumValue<typeof APPOINTMENT_STATUSES>;
+/** An appointment that still holds its slot. */
+export const UPCOMING_APPOINTMENT_STATUSES: readonly AppointmentStatus[] = ["scheduled", "confirmed", "in_progress"];
+/** An appointment that gives its staff member's slot back. */
+export const FREEING_APPOINTMENT_STATUSES: readonly string[] = ["cancelled", "no_show"] satisfies AppointmentStatus[];
+
+export const APPOINTMENT_TYPES = defineEnum({
+  service: { label: "Service" },
+  diagnosis: { label: "Diagnosis" },
+  mot: { label: "MOT / KTEO" },
+  tire_swap: { label: "Tire Swap" },
+  bodywork: { label: "Bodywork" },
+  other: { label: "Other" },
+});
+
+export const LISTING_STATUSES = defineEnum({
+  draft: { label: "Draft", tone: "neutral" },
+  available: { label: "Available", tone: "info" },
+  reserved: { label: "Reserved", tone: "warning" },
+  sold: { label: "Sold", tone: "success" },
+  withdrawn: { label: "Withdrawn", tone: "neutral" },
+});
+export type ListingStatus = EnumValue<typeof LISTING_STATUSES>;
+
+const LISTING_PLAIN = ["draft", "available", "reserved", "withdrawn"] as const;
+/** A sale takes the buyer, the price and the payment: only selling reaches "sold", which is final. */
+export const LISTING_MACHINE: StatusMachine<ListingStatus> = {
+  starts: LISTING_PLAIN,
+  moves: { draft: LISTING_PLAIN, available: LISTING_PLAIN, reserved: LISTING_PLAIN, withdrawn: LISTING_PLAIN, sold: [] },
+  actions: { sold: "sell" },
+};
+
+export const RENTAL_STATUSES = defineEnum({
+  reserved: { label: "Reserved", tone: "neutral" },
+  active: { label: "Active", tone: "info" },
+  completed: { label: "Completed", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+  overdue: { label: "Overdue", tone: "warning" },
+});
+export type RentalStatus = EnumValue<typeof RENTAL_STATUSES>;
+
+const RENTAL_PLAIN = ["reserved", "active", "cancelled", "overdue"] as const;
+/** Returning the vehicle takes the mileage and the final amount: only it reaches "completed", which is final. */
+export const RENTAL_MACHINE: StatusMachine<RentalStatus> = {
+  starts: RENTAL_PLAIN,
+  moves: { reserved: RENTAL_PLAIN, active: RENTAL_PLAIN, cancelled: RENTAL_PLAIN, overdue: RENTAL_PLAIN, completed: [] },
+  actions: { completed: "return" },
+};
+/** A rental that holds its vehicle: it blocks deleting the vehicle or the customer. */
+export const OPEN_RENTAL_STATUSES: readonly RentalStatus[] = ["reserved", "active", "overdue"];
+/** A rental whose vehicle is out now. */
+export const ON_RENT_STATUSES: readonly RentalStatus[] = ["active", "overdue"];
+
+export const RENTAL_PAYMENT_STATUSES = defineEnum({
+  unpaid: { label: "Unpaid" },
+  deposit_paid: { label: "Deposit Paid" },
+  paid: { label: "Paid" },
+  refunded: { label: "Refunded" },
+});
+
+export const VEHICLE_OWNERSHIPS = defineEnum({
+  customer: { label: "Customer-owned" },
+  dealer_stock: { label: "Dealer Stock" },
+  rental_fleet: { label: "Rental Fleet" },
+});
+
+export const VEHICLE_FUEL_TYPES = defineEnum({
+  petrol: { label: "Petrol" },
+  diesel: { label: "Diesel" },
+  hybrid: { label: "Hybrid" },
+  electric: { label: "Electric" },
+  lpg: { label: "LPG" },
+  cng: { label: "CNG" },
+  other: { label: "Other" },
+});
+
+export const VEHICLE_TRANSMISSIONS = defineEnum({
+  manual: { label: "Manual" },
+  automatic: { label: "Automatic" },
+  cvt: { label: "CVT" },
+  dct: { label: "DCT" },
+  other: { label: "Other" },
+});
+
+export const ACQUISITION_SOURCES = defineEnum({
+  trade_in: { label: "Trade-in" },
+  auction: { label: "Auction" },
+  private: { label: "Private" },
+  dealer: { label: "Dealer" },
+  other: { label: "Other" },
+});
+
+export const CHECK_IN_ENTRY_TYPES = defineEnum({
+  service: { label: "Service" },
+  rental: { label: "Rental" },
+  wash: { label: "Wash" },
+  parking: { label: "Parking" },
+  other: { label: "Other" },
+});
+
+// ── Procurement ─────────────────────────────────────────────────────────────
+
+// The accent marks the status an order waits in for its delivery.
+export const PURCHASE_ORDER_STATUSES = defineEnum({
+  draft: { label: "Draft", tone: "neutral" },
+  pending: { label: "Pending", tone: "neutral" },
+  approved: { label: "Approved", tone: "neutral" },
+  ordered: { label: "Ordered", tone: "info" },
+  partial: { label: "Partial", tone: "warning" },
+  received: { label: "Received", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+  closed: { label: "Closed", tone: "neutral" },
+});
+export type PurchaseOrderStatus = EnumValue<typeof PURCHASE_ORDER_STATUSES>;
+
+/** Receiving sets "partial" and "received" so quantities and status agree; cancelled and closed orders are final. */
+export const PURCHASE_ORDER_MACHINE: StatusMachine<PurchaseOrderStatus> = {
+  // An order placed before it was entered starts as ordered.
+  starts: ["draft", "pending", "approved", "ordered"],
+  moves: {
+    // An order may be placed straight from draft; the approval gate still holds it if it is over the threshold.
+    draft: ["pending", "approved", "ordered", "cancelled"],
+    pending: ["approved", "draft", "ordered", "cancelled"],
+    approved: ["ordered", "cancelled"],
+    ordered: ["cancelled"],
+    partial: ["cancelled"],
+    received: ["closed"],
+    cancelled: [],
+    closed: [],
+  },
+  actions: { partial: "receive", received: "receive" },
+};
+/** Statuses an order over the approval threshold may not enter before it is approved. */
+export const APPROVAL_GATED_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["ordered", "partial", "received", "closed"];
+/** An order still waiting on its supplier: it can be received. */
+export const RECEIVABLE_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["approved", "ordered", "partial"];
+/** An order that is done with: no edit, no approval. */
+export const CLOSED_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["received", "cancelled", "closed"];
+/** An order placed and not yet fully received: the Active orders count. */
+export const ACTIVE_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["pending", "approved", "ordered", "partial"];
+/** An order still open with its supplier (a supplier's open orders, the delete guard). */
+export const OPEN_PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatus[] = ["draft", "pending", "approved", "ordered", "partial", "received"];
+
+/** How much of an amount is paid: purchase orders, expenses and sales alike. */
+export const PAYMENT_STATUSES = defineEnum({
+  unpaid: { label: "Unpaid", tone: "danger" },
+  partial: { label: "Partially paid", tone: "warning" },
+  paid: { label: "Paid", tone: "success" },
+});
+export type PaymentStatus = EnumValue<typeof PAYMENT_STATUSES>;
+
+export const SUPPLIER_TYPES = defineEnum({
+  manufacturer: { label: "Manufacturer" },
+  distributor: { label: "Distributor" },
+  wholesaler: { label: "Wholesaler" },
+  retailer: { label: "Retailer" },
+  service_provider: { label: "Service Provider" },
+  other: { label: "Other" },
+});
+
+export const SUPPLIER_PAYMENT_TERMS = defineEnum({
+  immediate: { label: "Immediate" },
+  net_7: { label: "Net 7 days" },
+  net_15: { label: "Net 15 days" },
+  net_30: { label: "Net 30 days" },
+  net_45: { label: "Net 45 days" },
+  net_60: { label: "Net 60 days" },
+  net_90: { label: "Net 90 days" },
+  custom: { label: "Custom" },
+});
+
+export const SUPPLIER_PAYMENT_METHODS = defineEnum({
+  bank_transfer: { label: "Bank Transfer" },
+  cash: { label: "Cash" },
+  check: { label: "Check" },
+  credit_card: { label: "Credit Card" },
+  other: { label: "Other" },
+});
+
+/** What a new supplier starts with. */
+export const SUPPLIER_DEFAULTS = { type: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer" } as const;
+
+// ── Sales and documents ─────────────────────────────────────────────────────
+
+/** How a sale (and the invoice made from it) was paid. */
+export const SALE_PAYMENT_METHODS = defineEnum({
+  cash: { label: "Cash" },
+  card: { label: "Card" },
+  transfer: { label: "Bank Transfer" },
+  other: { label: "Other" },
+});
+export type SalePaymentMethod = EnumValue<typeof SALE_PAYMENT_METHODS>;
+
+// Sent is the status that waits on someone, so it alone takes the accent.
+export const QUOTE_STATUSES = defineEnum({
+  draft: { label: "Draft", tone: "neutral" },
+  sent: { label: "Sent", tone: "info" },
+  accepted: { label: "Accepted", tone: "success" },
+  declined: { label: "Declined", tone: "danger" },
+});
+export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
+
+const QUOTE_PLAIN = ["draft", "sent", "declined"] as const;
+/** Accepting a quote makes its sale: only that reaches "accepted", which is final. */
+export const QUOTE_MACHINE: StatusMachine<QuoteStatus> = {
+  starts: ["draft", "sent"],
+  moves: { draft: QUOTE_PLAIN, sent: QUOTE_PLAIN, declined: QUOTE_PLAIN, accepted: [] },
+  actions: { accepted: "accept" },
+};
+/** A quote that can still be edited and sent. */
+export const EDITABLE_QUOTE_STATUSES: readonly QuoteStatus[] = ["draft", "sent"];
+
+export const DELIVERY_PURPOSES = defineEnum({
+  sale: { label: "Sale" },
+  return: { label: "Return" },
+  storage: { label: "Storage" },
+  internal_transfer: { label: "Internal transfer" },
+});
+
+/** A delivery note's way to its customer. */
+export const DELIVERY_STATUSES = defineEnum({
+  issued: { label: "Issued", tone: "neutral" },
+  in_transit: { label: "In transit", tone: "info" },
+  delivered: { label: "Delivered", tone: "success" },
+});
+export type DeliveryStatus = EnumValue<typeof DELIVERY_STATUSES>;
+/** The step after each delivery status; delivered is the last. */
+export const NEXT_DELIVERY_STATUS: Readonly<Record<DeliveryStatus, DeliveryStatus | null>> = {
+  issued: "in_transit",
+  in_transit: "delivered",
+  delivered: null,
+};
+
+// ── Customers and leads ─────────────────────────────────────────────────────
+
+/** Only VIP takes the accent; the other segments stay neutral. */
+export const CUSTOMER_SEGMENTS = defineEnum({
+  new: { label: "New", tone: "neutral" },
+  regular: { label: "Regular", tone: "neutral" },
+  vip: { label: "VIP", tone: "info" },
+  inactive: { label: "Inactive", tone: "neutral" },
+});
+export type CustomerSegment = EnumValue<typeof CUSTOMER_SEGMENTS>;
+
+export const CUSTOMER_TYPES = defineEnum({
+  individual: { label: "Individual" },
+  business: { label: "Business" },
+});
+
+export const LEAD_STAGES = defineEnum({
+  new: { label: "New", tone: "neutral" },
+  contacted: { label: "Contacted", tone: "neutral" },
+  offer: { label: "Offer", tone: "neutral" },
+  won: { label: "Won", tone: "success" },
+  lost: { label: "Lost", tone: "danger" },
+});
+export type LeadStage = EnumValue<typeof LEAD_STAGES>;
+/** A lead that is decided: no follow-up is due on it. */
+export const CLOSED_LEAD_STAGES: readonly LeadStage[] = ["won", "lost"];
+
+export const LEAD_ACTIVITY_KINDS = defineEnum({
+  note: { label: "Note" },
+  call: { label: "Call" },
+  email: { label: "Email" },
+  meeting: { label: "Meeting" },
+  stage_change: { label: "Stage change" },
+});
+/** The kinds a person logs by hand; stage changes are logged by moving the lead. */
+export const LOGGED_LEAD_ACTIVITY_KINDS = ["note", "call", "email", "meeting"] as const;
+
+// ── Stock ───────────────────────────────────────────────────────────────────
+
+// The common status is neutral: the accent is not spent on every row.
+export const INVENTORY_ITEM_STATUSES = defineEnum({
+  active: { label: "Active", tone: "neutral" },
+  inactive: { label: "Inactive", tone: "neutral" },
+});
+
+export const STOCK_MOVEMENT_TYPES = defineEnum({
+  in: { label: "Stock In", tone: "neutral" },
+  out: { label: "Stock Out", tone: "neutral" },
+  adjustment: { label: "Adjustment", tone: "neutral" },
+  transfer_out: { label: "Transfer out", tone: "neutral" },
+  transfer_in: { label: "Transfer in", tone: "neutral" },
+  sale: { label: "Sale", tone: "neutral" },
+  return: { label: "Return", tone: "neutral" },
+  damaged: { label: "Damaged", tone: "danger" },
+  expired: { label: "Expired", tone: "danger" },
+  initial: { label: "Initial", tone: "neutral" },
+});
+export type StockMovementType = EnumValue<typeof STOCK_MOVEMENT_TYPES>;
+
+// ── People and places ───────────────────────────────────────────────────────
+
+// These labels are the enum codes' own translation keys ("full_time" → "Full-time").
+export const PERSONNEL_EMPLOYMENT_TYPES = defineEnum({
+  full_time: { label: "full_time" },
+  part_time: { label: "part_time" },
+  seasonal: { label: "seasonal" },
+  contractor: { label: "contractor" },
+  temporary: { label: "temporary" },
+  intern: { label: "intern" },
+});
+
+export const PERSONNEL_STATUSES = defineEnum({
+  active: { label: "active", tone: "neutral" },
+  on_leave: { label: "on_leave", tone: "warning" },
+  offboarded: { label: "offboarded", tone: "neutral" },
+});
+
+export const PERSONNEL_PAY_TYPES = defineEnum({
+  salary: { label: "salary" },
+  hourly: { label: "hourly" },
+  contract: { label: "contract" },
+});
+
+/** A location's kind. It is not a status, so its chip stays neutral. */
+export const LOCATION_TYPES = defineEnum({
+  warehouse: { label: "Warehouse" },
+  store: { label: "Store" },
+  office: { label: "Office" },
+  garage: { label: "Garage" },
+  site: { label: "Site" },
+  other: { label: "Other" },
+});
+export type LocationType = EnumValue<typeof LOCATION_TYPES>;
+
+/** Where a booking came from. */
+export const BOOKING_PLATFORMS = defineEnum({
+  airbnb: { label: "Airbnb" },
+  booking: { label: "Booking.com" },
+  vrbo: { label: "VRBO" },
+  other: { label: "Other" },
+});
+
+// ── Receivables ─────────────────────────────────────────────────────────────
+
+/**
+ * How long an open sale has been due, by days since its sale date: each bucket
+ * holds the ages from its `from` up to the next bucket's. The last one is
+ * everything over 90 days.
+ */
+export const AGING_BUCKETS = [
+  { id: "current", from: 0, label: "Current" },
+  { id: "d30", from: 31, label: "31–60 days" },
+  { id: "d60", from: 61, label: "61–90 days" },
+  { id: "d90", from: 91, label: "90+ days" },
+] as const;
+export type AgingBucket = (typeof AGING_BUCKETS)[number]["id"];
+
+/** The bucket a sale `days` past its date falls in. */
+export const agingBucketOf = (days: number): AgingBucket =>
+  [...AGING_BUCKETS].reverse().find((bucket) => days >= bucket.from)?.id ?? "current";

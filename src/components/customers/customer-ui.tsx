@@ -16,20 +16,13 @@ import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
+import { CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "@/shared/vocabularies";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 /** A customer's segment. Only VIP takes the accent; the other segments stay neutral. */
-export const CUSTOMER_SEGMENT = defineVocabulary<Customer["customer_segment"]>({
-  new: { label: "New", tone: "neutral", icon: SparkleIcon },
-  regular: { label: "Regular", tone: "neutral", icon: UserCheckIcon },
-  vip: { label: "VIP", tone: "info", icon: CrownIcon },
-  inactive: { label: "Inactive", tone: "neutral", icon: ProhibitIcon },
-});
+export const CUSTOMER_SEGMENT = defineVocabulary(CUSTOMER_SEGMENTS.entries, { new: SparkleIcon, regular: UserCheckIcon, vip: CrownIcon, inactive: ProhibitIcon });
 
-export const CUSTOMER_TYPE = defineVocabulary<Customer["customer_type"]>({
-  individual: { label: "Individual", icon: UserIcon },
-  business: { label: "Business", icon: BuildingsIcon },
-});
+export const CUSTOMER_TYPE = defineVocabulary(CUSTOMER_TYPES.entries, { individual: UserIcon, business: BuildingsIcon });
 
 type NamedCustomer = Pick<Customer, "customer_type" | "full_name" | "company_name">;
 const nameFields = (customer: NamedCustomer) => ({
