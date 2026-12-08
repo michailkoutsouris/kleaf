@@ -238,7 +238,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listTemplates = defineHandler(async ({ args }) => {
+export const listTemplates = defineHandler(async ({ args }) => {
   const q = String(args.query ?? "").trim().toLowerCase();
   const sector = normalizeNaceSection(args.sector as string | undefined);
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 2000);
@@ -252,7 +252,7 @@ const listTemplates = defineHandler(async ({ args }) => {
     .map(mapTemplate);
 });
 
-const listCatalogItems = defineHandler(async ({ db, session }) => {
+export const listCatalogItems = defineHandler(async ({ db, session }) => {
   const [items, supplierLinks, invComponents, bundleComponents, invItems] = await Promise.all([
     db.select().from(productsServices),
     db.select().from(productServiceSuppliers),
@@ -469,24 +469,6 @@ const deleteCatalogItem = defineHandler(async ({ session, args, pool }) =>
     return { result: { success: true } };
   }));
 
-/** The products & services page's read: the templates it adds from and, unless left out, the catalog. */
-const getProductsServicesPageData = defineHandler(async (ctx) => {
-  const { query, type, sector, limit, includeCatalog } = ctx.args;
-  const templates = (await listTemplates({ ...ctx, args: { query, type, sector, limit: limit ?? 2000 } })) as unknown[];
-  const catalog = includeCatalog === false ? [] : ((await listCatalogItems(ctx)) as Array<{ isActive: boolean }>);
-  const activeCatalogCount = catalog.filter((item) => item.isActive).length;
-  return {
-    templates,
-    catalog,
-    metrics: {
-      catalogCount: catalog.length,
-      activeCatalogCount,
-      inactiveCatalogCount: catalog.length - activeCatalogCount,
-      templateCount: templates.length,
-    },
-  };
-});
-
 // ── import from a file ──────────────────────────────────────────────────────
 
 const IMPORT_FIELDS = ["name", "itemType", "categoryCode", "defaultPrice", "vatRate", "unit", "location", "notes"] as const;
@@ -560,7 +542,6 @@ const importCatalogItems = defineHandler(async ({ pool, session, args }) => {
 });
 
 export const catalogHandlers = {
-  "pageData.getProductsServicesPageData": getProductsServicesPageData,
   "catalog.listTemplates": listTemplates,
   "catalog.listCatalogItems": listCatalogItems,
   "catalog.getCatalogItem": getCatalogItem,

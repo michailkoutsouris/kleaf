@@ -116,7 +116,7 @@ const NOT_DELETED = () =>
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
-const listCustomers = defineHandler(async ({ db, session }) => {
+export const listCustomers = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(customers)

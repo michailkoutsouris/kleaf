@@ -18,7 +18,7 @@ import { serviceAppointmentHandlers } from "./serviceAppointments";
 import { vehicleHandlers } from "./vehicles";
 import { personnelHandlers } from "./personnel";
 import { productCatalogLinkHandlers } from "./productCatalogLinks";
-import { dashboardHandlers } from "./dashboard";
+import { pageDataHandlers } from "./pageData";
 import { purchaseOrderHandlers } from "./purchaseOrders";
 import { locationHandlers } from "./locations";
 import { checkInLogHandlers } from "./checkInLog";
@@ -77,7 +77,7 @@ export const localRpcHandlers = {
   ...rentalAgreementHandlers,
   ...checkInLogHandlers,
   ...bookingHandlers,
-  ...dashboardHandlers,
+  ...pageDataHandlers,
   ...reminderHandlers,
   ...notificationHandlers,
   ...accountantHandlers,

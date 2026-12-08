@@ -8,7 +8,6 @@ import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import {
-  ACTIVE_PURCHASE_ORDER_STATUSES,
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
   PAYMENT_STATUSES,
   PURCHASE_ORDER_MACHINE,
@@ -36,10 +35,8 @@ import {
   roundTo,
 } from "../local/schema";
 import { HttpError } from "../session";
-import { inventoryHandlers } from "./inventory";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
-import { supplierHandlers } from "./suppliers";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findLive } from "../local/entity-store";
@@ -269,7 +266,7 @@ async function replaceOrderItems(
 
 // ── queries ─────────────────────────────────────────────────────────────────
 
-const listPurchaseOrders = defineHandler(async ({ db, session, args }) => {
+export const listPurchaseOrders = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 200)), 1), 500);
   const q = String(args.q ?? "").trim().toLowerCase();
   const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
@@ -1146,41 +1143,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
   );
 });
 
-/** The Suppliers & Orders page: suppliers, orders, optionally items, and its metrics. */
-const getProcurementPageData = defineHandler(async (ctx) => {
-  const [suppliers, orders, items] = (await Promise.all([
-    supplierHandlers["inventory.listInventorySuppliers"]({ ...ctx, args: {} }),
-    listPurchaseOrders({ ...ctx, args: {} }),
-    ctx.args.includeInventoryItems === true
-      ? inventoryHandlers["inventory.listInventoryItems"]({ ...ctx, args: {} })
-      : [],
-  ])) as [unknown[], Array<{ status: string; total: number }>, unknown[]];
-  const active = orders.filter((o) => (ACTIVE_PURCHASE_ORDER_STATUSES as readonly string[]).includes(o.status));
-  return {
-    suppliers,
-    orders,
-    inventoryItems: items,
-    metrics: {
-      suppliers: suppliers.length,
-      activeOrders: active.length,
-      receivedOrders: orders.filter((o) => o.status === "received").length,
-      pendingValue: money(active.reduce((sum, o) => sum + o.total, 0)),
-    },
-  };
-});
-
-/** The Expenses tab: the suppliers and every live order as an expense, header-only ones by their title. */
-const getExpensesPageData = defineHandler(async (ctx) => {
-  const [suppliers, bills] = await Promise.all([
-    supplierHandlers["inventory.listInventorySuppliers"]({ ...ctx, args: {} }),
-    listExpenses({ ...ctx, args: {} }),
-  ]);
-  return { suppliers, bills };
-});
-
 export const purchaseOrderHandlers = {
-  "pageData.getProcurementPageData": getProcurementPageData,
-  "pageData.getExpensesPageData": getExpensesPageData,
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
   "purchaseOrders.getPurchaseOrder": getPurchaseOrder,
   "purchaseOrders.upsertPurchaseOrder": upsertPurchaseOrder,

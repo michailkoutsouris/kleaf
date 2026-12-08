@@ -301,6 +301,10 @@ later browser view are thin adapters over it. Its interface is
   entry. A deletion is `deletedAt` alone: it never also sets `isActive`.
   Public ids come from `allocatePublicId(db, table)` (`src/lib/publicIds.ts`),
   which checks the table itself.
+- Page reads: every `pageData.*` RPC lives in `routes/pageData.ts`, which
+  composes the entity modules' exported list reads (`listCustomers`,
+  `listVehicles`, ...) and adds the page's metrics. An entity module never
+  imports another module's handler table for a page.
 - Stock: every writer of an item's stock uses `src/local/stock.ts`:
   `movementDelta` signs a movement by its type, `assertStockAvailable` refuses
   stock below zero unless the item does not track stock or allows negative
@@ -494,7 +498,7 @@ History. A serial- or lot-tracked item's receipt line must carry its
 An expense is a header-only purchase order: no lines, its amount the subtotal
 it is saved with (`upsertPurchaseOrder` with `items: []`, also on an edit),
 its title in the notes; it never changes stock. The Expenses tab reads
-`pageData.getExpensesPageData` (`routes/purchaseOrders.ts`: the suppliers and every
+`pageData.getExpensesPageData` (`routes/pageData.ts`: the suppliers and every
 live order as an expense). Recurring expenses (`routes/recurringExpenses.ts`,
 REX-) keep an amount, a cadence (weekly, monthly, quarterly, yearly) and a
 calendar-date `nextDueDate` (its schema refuses one that does not exist).
@@ -759,7 +763,7 @@ delete guard went with them. Bookings are in History and undo there. Tests:
 `src/components/bookings/BookingDialog.test.tsx`
 and `desktop/e2e/bookings.spec.ts`.
 
-**The dashboard and Needs attention** (`routes/dashboard.ts`,
+**The dashboard and Needs attention** (`routes/pageData.ts`,
 `routes/reminders.ts`, spec stories 110-111) run on the business file.
 `pageData.getDashboardPageData` reads the Expenses tab's suppliers and
 expenses (each with its currency, the business currency when it names none),

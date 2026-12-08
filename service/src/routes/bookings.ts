@@ -20,7 +20,7 @@ const opt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : unde
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
 const optNum = (v: unknown) => (v === undefined || v === null ? undefined : num(v));
 /** A booking as every read and save returns it: the publicId is its id, the amounts and labels never null. */
-const bookingResponse = (r: Booking) => ({
+export const bookingResponse = (r: Booking) => ({
   ...r,
   id: r.publicId,
   platform: r.platform ?? "",
@@ -86,7 +86,7 @@ function buildPayload(args: Record<string, unknown>) {
   };
 }
 
-const listBookings = defineHandler(async ({ db, session }) => {
+export const listBookings = defineHandler(async ({ db, session }) => {
   const rows = await db.select().from(bookings).where(isNull(bookings.deletedAt));
   return sortBookings(rows).map(bookingResponse);
 });
@@ -94,17 +94,6 @@ const listBookings = defineHandler(async ({ db, session }) => {
 const getBooking = defineHandler(async ({ db, args }) => {
   const row = await findLive(db, bookings, args.id);
   return row ? bookingResponse(row) : null;
-});
-
-const getAccommodationPageData = defineHandler(async (ctx) => {
-  const rows = (await listBookings(ctx)) as ReturnType<typeof bookingResponse>[];
-  return {
-    bookings: rows,
-    metrics: {
-      totalBookings: rows.length,
-      confirmedBookings: rows.filter((b) => b.bookingStatus === "confirmed").length,
-    },
-  };
 });
 
 const upsertBooking = defineHandler(async ({ pool, session, args }) => {
@@ -138,5 +127,4 @@ export const bookingHandlers = {
   "bookings.getBooking": getBooking,
   "bookings.upsertBooking": upsertBooking,
   "bookings.deleteBooking": deleteBooking,
-  "pageData.getAccommodationPageData": getAccommodationPageData,
 } satisfies RpcTable<RpcHandler>;

@@ -346,7 +346,7 @@ async function createMovementRecord(
 
 const DEFAULT_UNIT = "pcs";
 
-const listInventoryItems = defineHandler(async ({ db, session, args }) => {
+export const listInventoryItems = defineHandler(async ({ db, session, args }) => {
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 500)), 1), 500);
   const q = String(args.q ?? "").trim().toLowerCase();
 

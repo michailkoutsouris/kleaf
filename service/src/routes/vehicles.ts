@@ -14,15 +14,8 @@ import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customers, vehicles } from "../local/schema";
 import { HttpError } from "../session";
-import { catalogHandlers } from "./catalog";
-import { customerHandlers } from "./customers";
-import { inventoryHandlers } from "./inventory";
 import { optionalLocation, resolveLocation } from "./locations";
-import { rentalAgreementHandlers } from "./rentalAgreements";
-import { repairOrderHandlers } from "./repairOrders";
-import { serviceAppointmentHandlers } from "./serviceAppointments";
-import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { vehicleSalesListingHandlers } from "./vehicleSalesListings";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, softDelete } from "../local/entity-store";
 
 type Vehicle = typeof vehicles.$inferSelect;
@@ -76,7 +69,7 @@ function buildPayload(args: Record<string, any>, customerPublicId: string | null
   };
 }
 
-const listVehicles = defineHandler(async ({ db, session, args }) => {
+export const listVehicles = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicles);
   return rows
     .filter((v) => v.isActive !== false && v.deletedAt == null)
@@ -161,7 +154,7 @@ const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, timeZone: string, today: string) {
+export function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, timeZone: string, today: string) {
   // This week, Sunday to Sunday, from midnight to midnight in the business time zone.
   const sunday = addDays(today, -new Date(`${today}T00:00:00Z`).getUTCDay());
   const startOfWeek = startOfDayInTimeZone(sunday, timeZone);
@@ -182,39 +175,7 @@ function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; app
   };
 }
 
-/**
- * The Vehicles page's read: vehicles, repair orders, appointments, sales
- * listings, rentals, the customers, catalog and inventory items its dialogs
- * pick from, and the metrics.
- */
-const getVehiclesPageData = defineHandler(async (ctx: LocalRpcCtx) => {
-  const run = (handler: RpcHandler, args: Record<string, unknown> = {}) => handler({ ...ctx, args }) as Promise<any[]>;
-  const [vehicleRows, repairOrders, appointments, listings, rentals, customerRows, productsServices, inventoryItems] = await Promise.all([
-    run(listVehicles),
-    run(repairOrderHandlers["repairOrders.listRepairOrders"]),
-    run(serviceAppointmentHandlers["serviceAppointments.listServiceAppointments"]),
-    run(vehicleSalesListingHandlers["vehicleSalesListings.listVehicleSalesListings"]),
-    run(rentalAgreementHandlers["rentalAgreements.listRentalAgreements"]),
-    run(customerHandlers["customers.listCustomers"]),
-    run(catalogHandlers["catalog.listCatalogItems"]),
-    run(inventoryHandlers["inventory.listInventoryItems"]),
-  ]);
-  return {
-    vehicles: vehicleRows, repairOrders, appointments, listings, rentals,
-    customers: customerRows,
-    // The repair order dialog keys catalog items by publicId.
-    productsServices: productsServices.map((item) => ({ ...item, publicId: item.id })),
-    inventoryItems,
-    metrics: calculateVehiclesMetrics(
-      { vehicles: vehicleRows, repairOrders, appointments, listings, rentals },
-      ctx.session.timeZone,
-      ctx.session.today,
-    ),
-  };
-});
-
 export const vehicleHandlers = {
-  "pageData.getVehiclesPageData": getVehiclesPageData,
   "vehicles.listVehicles": listVehicles,
   "vehicles.getVehicle": getVehicle,
   "vehicles.upsertVehicle": upsertVehicle,

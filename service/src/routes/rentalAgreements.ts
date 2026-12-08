@@ -131,7 +131,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   return rental;
 }
 
-const listRentalAgreements = defineHandler(async ({ db, session, args }) => {
+export const listRentalAgreements = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(rentalAgreements);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)

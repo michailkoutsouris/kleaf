@@ -34,14 +34,13 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
-import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
+import { FREEING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { openCheckInFor } from "./checkInLog";
-import { customerHandlers } from "./customers";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings } from "../local/business-settings";
-import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
@@ -114,7 +113,7 @@ function assertStaffNotClosed(
   }
 }
 
-const listServiceAppointments = defineHandler(async ({ db, session, args }) => {
+export const listServiceAppointments = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(serviceAppointments);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)
@@ -127,28 +126,6 @@ const getServiceAppointment = defineHandler(async ({ db, session, args }) => {
   const r = await findByPublicId(db, serviceAppointments, String(args.id));
   if (!r || r.isActive === false || r.deletedAt != null) return null;
   return buildResponse(r);
-});
-
-/** The appointments page's read: every appointment and closure, the customers to book, and this week's count. */
-const getAppointmentsPageData = defineHandler(async (ctx: LocalRpcCtx) => {
-  const [appointments, customerRows] = await Promise.all([
-    listServiceAppointments({ ...ctx, args: {} }) as Promise<Array<ReturnType<typeof buildResponse>>>,
-    customerHandlers["customers.listCustomers"]({ ...ctx, args: {} }) as Promise<unknown[]>,
-  ]);
-  const now = Date.now();
-  const weekEnd = now + 7 * 86_400_000;
-
-  return {
-    appointments,
-    customers: customerRows,
-    metrics: {
-      upcomingThisWeek: appointments.filter((appointment) => {
-        if (appointment.source === "closure") return false;
-        const start = Date.parse(appointment.scheduledStartUtc ?? "");
-        return start >= now && start < weekEnd && UPCOMING_APPOINTMENT_STATUSES.includes((appointment.status ?? "scheduled") as AppointmentStatus);
-      }).length,
-    },
-  };
 });
 
 /**
@@ -501,7 +478,6 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
 });
 
 export const serviceAppointmentHandlers = {
-  "pageData.getAppointmentsPageData": getAppointmentsPageData,
   "serviceAppointments.listServiceAppointments": listServiceAppointments,
   "serviceAppointments.getServiceAppointment": getServiceAppointment,
   "serviceAppointments.getAvailableSlots": getAvailableSlots,

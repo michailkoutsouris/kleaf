@@ -11,10 +11,9 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
 import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
-import { settingsHandlers } from "./settings";
 import { readSettings } from "../local/business-settings";
-import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { computeClosureWarnings, type ClosureWarning } from "../../../src/shared/register-closure";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { computeClosureWarnings } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 import { findByPublicId, softDelete } from "../local/entity-store";
 
@@ -226,31 +225,8 @@ const deleteRegisterClosure = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-/** The Register Closure page's read: the reconciled closures, the days to close, the opening float and the totals. */
-const getRegisterClosurePageData = defineHandler(async (ctx: LocalRpcCtx) => {
-  const [{ items, suggestions }, settings] = await Promise.all([
-    listRegisterClosures(ctx) as Promise<ReturnType<typeof buildRegisterClosureViews>>,
-    settingsHandlers["settings.getSettings"]({ ...ctx, args: {} }) as Promise<{ baseRegisterAmount: number; currency: string | null }>,
-  ]);
-  const cashMismatch = (warnings: ClosureWarning[]) =>
-    warnings.reduce((sum, w) => (w.type === "cash_total_mismatch" ? sum + Math.abs(w.variance) : sum), 0);
-  return {
-    closures: items,
-    suggestions,
-    baseRegisterAmount: settings.baseRegisterAmount,
-    currency: settings.currency,
-    metrics: {
-      totalCashSales: r2(items.reduce((sum, c) => sum + c.cashSales, 0)),
-      totalDeclaredSales: r2(items.reduce((sum, c) => sum + c.totalSales, 0)),
-      totalCardSales: r2(items.reduce((sum, c) => sum + c.cardSales, 0)),
-      totalCashMismatch: r2(items.reduce((sum, c) => sum + cashMismatch(c.warnings), 0)),
-    },
-  };
-});
-
 export const registerClosureHandlers = {
   "registerClosures.listRegisterClosures": listRegisterClosures,
   "registerClosures.upsertRegisterClosure": upsertRegisterClosure,
   "registerClosures.deleteRegisterClosure": deleteRegisterClosure,
-  "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
 } satisfies RpcTable<RpcHandler>;

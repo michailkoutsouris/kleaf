@@ -100,7 +100,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   return listing;
 }
 
-const listVehicleSalesListings = defineHandler(async ({ db, session, args }) => {
+export const listVehicleSalesListings = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicleSalesListings);
   return rows
     .filter((r) => r.isActive !== false && r.deletedAt == null)

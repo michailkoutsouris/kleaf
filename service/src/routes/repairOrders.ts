@@ -309,7 +309,7 @@ export async function insertRepairOrderSale(db: Db, a: {
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listRepairOrders = defineHandler(async ({ db, session, args }) => {
+export const listRepairOrders = defineHandler(async ({ db, session, args }) => {
   const orders = await db.select().from(repairOrders);
   const filtered = orders
     .filter((o) => o.isActive !== false && o.deletedAt == null)

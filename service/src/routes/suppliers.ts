@@ -126,7 +126,7 @@ async function liveSuppliers(db: LocalDb) {
     .where(and(isNull(inventorySuppliers.deletedAt)));
 }
 
-const listInventorySuppliers = defineHandler(async ({ db, session, args }) => {
+export const listInventorySuppliers = defineHandler(async ({ db, session, args }) => {
   const q = String(args.q ?? "").trim().toLowerCase();
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 500)), 1), 500);
   let suppliers = await liveSuppliers(db);

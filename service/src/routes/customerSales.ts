@@ -37,11 +37,10 @@ import {
   type CustomerSaleItemStockImpact,
 } from "../local/schema";
 import { HttpError } from "../session";
-import { customerHandlers } from "./customers";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
-import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
 import { findByPublicId, findLive } from "../local/entity-store";
@@ -477,7 +476,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listCustomerSales = defineHandler(async ({ db, session }) => {
+export const listCustomerSales = defineHandler(async ({ db, session }) => {
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales),
     // In the order the lines were written (rowid), which is the order they were entered.
@@ -589,29 +588,8 @@ const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-/** The Sales page's read: customers for the sale dialog, every sale and the page's totals. */
-const getReportsPageData = defineHandler(async (ctx: LocalRpcCtx) => {
-  const [customerRows, sales] = await Promise.all([
-    customerHandlers["customers.listCustomers"]({ ...ctx, args: {} }) as Promise<unknown[]>,
-    listCustomerSales({ ...ctx, args: {} }) as Promise<Array<{ amount: number; customerId: string | null }>>,
-  ]);
-  const totalRevenue = money(sales.reduce((sum, sale) => sum + sale.amount, 0));
-  const totalTransactions = sales.length;
-  return {
-    customers: customerRows,
-    sales,
-    metrics: {
-      customersWithSales: new Set(sales.filter((s) => s.customerId != null).map((s) => s.customerId)).size,
-      totalRevenue,
-      totalTransactions,
-      averageTransaction: totalTransactions > 0 ? money(totalRevenue / totalTransactions) : 0,
-    },
-  };
-});
-
 export const customerSaleHandlers = {
   "customerSales.listCustomerSales": listCustomerSales,
   "customerSales.upsertCustomerSale": upsertCustomerSale,
   "customerSales.deleteCustomerSale": deleteCustomerSale,
-  "pageData.getReportsPageData": getReportsPageData,
 } satisfies RpcTable<RpcHandler>;
