@@ -54,15 +54,14 @@ import { businessToday } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 
 type ProductServiceOption = {
-  publicId: string;
+  id: string;
   customName: string;
   defaultPrice?: number;
   taxGroupId?: string | null;
 };
 
 type InventoryItemOption = {
-  publicId?: string;
-  id?: string;
+  id: string;
   itemName?: string;
   name?: string;
   retailPrice?: number;
@@ -165,7 +164,7 @@ const RepairOrderDialog = ({
   const [lines, setLines] = useState<LineFormShape[]>([{ ...emptyLine }]);
   const [extraInventory, setExtraInventory] = useState<InventoryItemOption[]>([]);
   const allInventory = useMemo(
-    () => [...inventoryItems, ...extraInventory.filter((extra) => !inventoryItems.some((item) => (item.publicId ?? item.id) === extra.id))],
+    () => [...inventoryItems, ...extraInventory.filter((extra) => !inventoryItems.some((item) => item.id === extra.id))],
     [inventoryItems, extraInventory],
   );
   // Categories for the "New inventory item" quick-add.
@@ -219,7 +218,7 @@ const RepairOrderDialog = ({
   const allProducts = useMemo(
     () => [
       ...productsServices,
-      ...extraProducts.filter((e) => !productsServices.some((p) => p.publicId === e.publicId)),
+      ...extraProducts.filter((e) => !productsServices.some((p) => p.id === e.id)),
     ],
     [productsServices, extraProducts],
   );
@@ -227,7 +226,7 @@ const RepairOrderDialog = ({
   const serviceItems = useMemo(
     () =>
       allProducts.map((item) => ({
-        id: item.publicId,
+        id: item.id,
         name: item.customName,
         details: [typeof item.defaultPrice === "number" && formatVehicleCurrency(item.defaultPrice, currencyCode)],
       })),
@@ -239,8 +238,8 @@ const RepairOrderDialog = ({
       allInventory.map((item) => {
         const price = item.retailPrice ?? item.sellingPrice;
         return {
-          id: item.publicId ?? item.id ?? "",
-          name: item.itemName ?? item.name ?? item.publicId ?? item.id ?? "",
+          id: item.id,
+          name: item.itemName ?? item.name ?? item.id,
           details: [
             typeof item.currentStock === "number" && `${t("Stock")}: ${item.currentStock}`,
             typeof price === "number" && formatVehicleCurrency(price, currencyCode),
@@ -322,8 +321,8 @@ const RepairOrderDialog = ({
   const customerTaxGroup = allCustomers.find((c) => c.id === customerId)?.taxGroupId;
   const productTaxGroup = (line: LineFormShape) =>
     line.lineType === "labor"
-      ? allProducts.find((ps) => ps.publicId === line.productServiceId)?.taxGroupId
-      : allInventory.find((item) => (item.publicId ?? item.id) === line.inventoryItemId)?.taxGroupId;
+      ? allProducts.find((ps) => ps.id === line.productServiceId)?.taxGroupId
+      : allInventory.find((item) => item.id === line.inventoryItemId)?.taxGroupId;
   const automaticTaxGroup = (line: LineFormShape) =>
     lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
   const totals = (() => {
@@ -367,7 +366,7 @@ const RepairOrderDialog = ({
       updateLine(index, { productServiceId: "" });
       return;
     }
-    const found = allProducts.find((ps) => ps.publicId === publicId);
+    const found = allProducts.find((ps) => ps.id === publicId);
     updateLine(index, {
       productServiceId: publicId,
       inventoryItemId: "",
@@ -381,7 +380,7 @@ const RepairOrderDialog = ({
       updateLine(index, { inventoryItemId: "" });
       return;
     }
-    updateLine(index, partPatch(publicId, allInventory.find((it) => (it.publicId ?? it.id) === publicId), lines[index].unitPrice));
+    updateLine(index, partPatch(publicId, allInventory.find((it) => it.id === publicId), lines[index].unitPrice));
   };
 
   // A part made from the quick-add fills the first blank line, else a new one.
@@ -498,12 +497,12 @@ const RepairOrderDialog = ({
           onClose={close}
           onSaved={(created) => {
             setExtraProducts((prev) =>
-              prev.some((p) => p.publicId === created.id)
+              prev.some((p) => p.id === created.id)
                 ? prev
                 : [
                     ...prev,
                     {
-                      publicId: created.id,
+                      id: created.id,
                       customName: created.customName,
                       defaultPrice: created.defaultPrice,
                       taxGroupId: created.taxGroupId,

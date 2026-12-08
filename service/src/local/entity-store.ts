@@ -126,12 +126,12 @@ export async function updateSingleton<T extends SingletonTable>(
   set: Partial<T["$inferInsert"]>,
 ): Promise<T["$inferSelect"]> {
   const version = expectedVersion ?? row.version;
-  const [updated] = await tx
+  const updated = await tx
     .update(table)
     .set({ ...set, updatedAt: Date.now(), version: atomicVersionIncrement(table.version) } as never)
     .where(and(eq(table.id, row.id), eq(table.version, version)))
     .returning();
-  if (updated) return updated as T["$inferSelect"];
+  if (updated[0]) return updated[0] as T["$inferSelect"];
   const [current] = await tx.select().from(table as SQLiteTable).where(eq(table.id, row.id)).limit(1);
   throw versionConflict((current as Versioned | undefined) ?? null, version);
 }

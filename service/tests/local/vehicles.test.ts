@@ -144,7 +144,7 @@ describe("vehicles on the business file", () => {
     expect(page.customers.map((row: any) => row.id)).toEqual([customerId]);
     expect(page.listings).toEqual([]);
     // The repair order dialog picks catalog items by publicId.
-    expect(page.productsServices).toMatchObject([{ id: labor.id, publicId: labor.id, customName: "Labor" }]);
+    expect(page.productsServices).toMatchObject([{ id: labor.id, customName: "Labor" }]);
     expect(page.metrics).toMatchObject({ totalVehicles: 2, customerVehicles: 1, dealerStock: 1, rentalFleet: 0, openRepairOrders: 1 });
   });
 });

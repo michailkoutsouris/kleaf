@@ -101,16 +101,11 @@ export interface Bill {
   orderStatus?: string;
 }
 
-/** A day's takings on the dashboard: one register closure (service dashboard.ts mapSale). */
+/** A day's takings on the dashboard: a register closure, as registerClosures.list returns it. */
 export interface DailySale {
   id: string;
   date: string;
-  posAmount: number;
-  totalAmount: number;
-  registerAmount: number;
-  openingCash?: number;
-  createdAt?: string;
-  updatedAt?: string;
+  totalSales: number;
 }
 
 export interface CustomerSaleRecord {

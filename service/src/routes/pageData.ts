@@ -26,28 +26,14 @@ import { listVehicleSalesListings } from "./vehicleSalesListings";
 const all = <T>(read: (ctx: LocalRpcCtx) => Promise<T>, ctx: LocalRpcCtx) => read({ ...ctx, args: {} });
 
 // ── dashboard (spec story 110) ──────────────────────────────────────────────
-// The Expenses tab's expenses, the register closures as the days' takings, and
+// The Expenses tab's expenses, the register closures (as registerClosures.list
+// returns them) as the days' takings, and
 // today's, this month's and all-time totals. Its Needs attention list is
 // reminders.listReminders.
 
 type Expense = { amount: number; currency: string | null; paidAmount: number; status: string };
-type ClosureView = { id: string; date: string; cardSales: number; totalSales: number; closingCash: number; openingCash: number; createdAt: number; updatedAt: number | null };
-type DaySale = ReturnType<typeof mapSale>;
-
-
-/** A register closure as the dashboard's day of takings. */
-function mapSale(c: ClosureView) {
-  return {
-    id: c.id,
-    date: c.date,
-    posAmount: c.cardSales,
-    totalAmount: c.totalSales,
-    registerAmount: c.closingCash,
-    openingCash: c.openingCash,
-    createdAt: new Date(c.createdAt).toISOString(),
-    updatedAt: new Date(c.updatedAt ?? c.createdAt).toISOString(),
-  };
-}
+/** A register closure is the dashboard's day of takings: its date and totalSales. */
+type DaySale = { date: string; totalSales: number };
 
 /**
  * What the bills still owe, one total per currency (a bill keeps its own; one
@@ -61,7 +47,7 @@ function unpaidAmounts(bills: Expense[], businessCurrency: string | null) {
 function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, businessCurrency: string | null) {
   const month = today.slice(0, 7);
   const lastMonth = addMonths(`${month}-01`, -1).slice(0, 7);
-  const sum = (rows: DaySale[]) => r2(rows.reduce((s, x) => s + x.totalAmount, 0));
+  const sum = (rows: DaySale[]) => r2(rows.reduce((s, x) => s + x.totalSales, 0));
   return {
     totalBills: bills.length,
     unpaidAmounts: unpaidAmounts(bills, businessCurrency),
@@ -75,7 +61,7 @@ function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, bus
 
 const getDashboardPageData = defineHandler(async (ctx) => {
   const [bills, closures, settings] = await Promise.all([all(listExpenses, ctx), all(listRegisterClosures, ctx), readSettings(ctx.db)]);
-  const sales = closures.items.map(mapSale);
+  const sales = closures.items;
   return { bills, sales, metrics: dashboardMetrics(bills, sales, ctx.session.today, settings.currency) };
 });
 
@@ -195,10 +181,7 @@ const getVehiclesPageData = defineHandler(async (ctx) => {
     all(listInventoryItems, ctx),
   ]);
   return {
-    vehicles, repairOrders, appointments, listings, rentals, customers,
-    // The repair order dialog keys catalog items by publicId.
-    productsServices: productsServices.map((item) => ({ ...item, publicId: item.id })),
-    inventoryItems,
+    vehicles, repairOrders, appointments, listings, rentals, customers, productsServices, inventoryItems,
     metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }, ctx.session.timeZone, ctx.session.today),
   };
 });

@@ -10,7 +10,7 @@ import Dashboard from "@/pages/Dashboard";
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 // Two days of sales: the business's 30 November and its 1 December.
-const sale = (date: string, totalAmount: number) => ({ id: date, date, posAmount: 0, totalAmount, registerAmount: totalAmount });
+const sale = (date: string, totalSales: number) => ({ id: date, date, totalSales });
 const page = vi.hoisted(() => ({ bills: [] as unknown[] }));
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (name: string) =>

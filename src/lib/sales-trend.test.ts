@@ -4,7 +4,7 @@ import { buildSeasonalWeekdaySeries } from "@/lib/sales-trend";
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const sale = (date: string, totalAmount: number) => ({ date, totalAmount });
+const sale = (date: string, totalSales: number) => ({ date, totalSales });
 
 describe("buildSeasonalWeekdaySeries (Dashboard sparkline aggregator)", () => {
   it("aggregates sales into weekday buckets for the requested season only", () => {

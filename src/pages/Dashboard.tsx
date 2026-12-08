@@ -112,7 +112,7 @@ const buildMonthlyRevenueSeries = (
     sales.forEach((sale) => {
       const monthKey = sale.date.slice(0, 7);
       monthlyTotals[monthKey] =
-        (monthlyTotals[monthKey] || 0) + clampMoney(sale.totalAmount);
+        (monthlyTotals[monthKey] || 0) + clampMoney(sale.totalSales);
     });
   } else {
     const now = businessTodayDate();
@@ -126,7 +126,7 @@ const buildMonthlyRevenueSeries = (
     sales.forEach((sale) => {
       const monthKey = sale.date.slice(0, 7);
       if (monthKey in monthlyTotals) {
-        monthlyTotals[monthKey] += clampMoney(sale.totalAmount);
+        monthlyTotals[monthKey] += clampMoney(sale.totalSales);
       }
     });
   }
@@ -169,7 +169,7 @@ const buildDailyRevenueSeries = (
 
   sales.forEach((sale) => {
     if (sale.date in dayTotals) {
-      dayTotals[sale.date] += clampMoney(sale.totalAmount);
+      dayTotals[sale.date] += clampMoney(sale.totalSales);
     }
   });
 
@@ -280,22 +280,22 @@ const Dashboard = () => {
 
     const todaySales = sales
       .filter((sale) => sale.date === todayKey)
-      .reduce((sum, sale) => sum + clampMoney(sale.totalAmount), 0);
+      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
 
     const yesterdaySales = sales
       .filter((sale) => sale.date === yesterdayKey)
-      .reduce((sum, sale) => sum + clampMoney(sale.totalAmount), 0);
+      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
 
     const monthSales = sales
       .filter((sale) => sale.date.startsWith(currentMonthKey))
-      .reduce((sum, sale) => sum + clampMoney(sale.totalAmount), 0);
+      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
 
     const lastMonthSales = sales
       .filter((sale) => sale.date.startsWith(lastMonthKey))
-      .reduce((sum, sale) => sum + clampMoney(sale.totalAmount), 0);
+      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
 
     const allTimeIncome = sales.reduce(
-      (sum, sale) => sum + clampMoney(sale.totalAmount),
+      (sum, sale) => sum + clampMoney(sale.totalSales),
       0,
     );
 
@@ -312,11 +312,11 @@ const Dashboard = () => {
 
   // The tiles' pictures: the days' takings, and every month's since the first sale.
   const salesSeries = useMemo(
-    () => dailySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalAmount)),
+    () => dailySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalSales)),
     [sales, businessTimeZone],
   );
   const monthlyIncome = useMemo(
-    () => monthlySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalAmount)),
+    () => monthlySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalSales)),
     [sales, businessTimeZone],
   );
 

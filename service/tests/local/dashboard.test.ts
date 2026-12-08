@@ -69,8 +69,8 @@ describe("the dashboard's page data", () => {
     });
     expect(dashboard.bills).toEqual([expect.objectContaining({ id: order.id, amount: 62, currency: null, status: "unpaid" })]);
     expect(dashboard.sales).toEqual([
-      expect.objectContaining({ date: today, totalAmount: 20, posAmount: 0, registerAmount: 120, openingCash: 100 }),
-      expect.objectContaining({ date: "2026-07-15", totalAmount: 80, posAmount: 50, registerAmount: 130, openingCash: 100 }),
+      expect.objectContaining({ date: today, totalSales: 20, cardSales: 0, closingCash: 120, openingCash: 100 }),
+      expect.objectContaining({ date: "2026-07-15", totalSales: 80, cardSales: 50, closingCash: 130, openingCash: 100 }),
     ]);
   });
 

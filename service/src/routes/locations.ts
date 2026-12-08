@@ -31,7 +31,7 @@ const TYPE_CODE_PREFIX: Record<string, string> = {
 };
 
 function locationResponse(row: Location, defaultId: string | undefined) {
-  return { ...row, isDefault: row.publicId === defaultId };
+  return { ...row, id: row.publicId, isDefault: row.publicId === defaultId };
 }
 
 const NOT_DELETED = () =>

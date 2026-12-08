@@ -60,14 +60,13 @@ type VehiclesPageData = {
   rentals: RentalAgreementRecord[];
   customers: Customer[];
   productsServices: Array<{
-    publicId: string;
+    id: string;
     customName: string;
     defaultPrice?: number;
     taxGroupId?: string | null;
   }>;
   inventoryItems: Array<{
-    publicId?: string;
-    id?: string;
+    id: string;
     itemName?: string;
     name?: string;
     retailPrice?: number;

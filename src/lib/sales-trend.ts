@@ -30,7 +30,7 @@ const parseDateKey = (value: string) => {
 const clampMoney = (value: number) => (Number.isFinite(value) ? value : 0);
 
 export function buildSeasonalWeekdaySeries(
-  sales: Array<Pick<DailySale, "date" | "totalAmount">>,
+  sales: Array<Pick<DailySale, "date" | "totalSales">>,
   season: SeasonTimeframe,
   dayLabels: string[],
 ): SalesTrendDatum[] {
@@ -42,7 +42,7 @@ export function buildSeasonalWeekdaySeries(
     const saleMonth = saleDate.getMonth() + 1;
     if (!seasonMonths.includes(saleMonth)) return;
     const weekdayIndex = saleDate.getDay();
-    buckets[weekdayIndex].total += clampMoney(sale.totalAmount);
+    buckets[weekdayIndex].total += clampMoney(sale.totalSales);
     buckets[weekdayIndex].count += 1;
   });
 
