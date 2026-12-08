@@ -39,7 +39,6 @@ import {
   getCatalogItems,
   saveCustomerSale,
   updateCustomerSale,
-  createCatalogItem,
   type Customer,
   type StoreCatalogItem,
   type CustomerSaleRecord,
@@ -536,13 +535,7 @@ const CustomerSaleDialog = ({
           mode="create"
           manualMode
           onClose={close}
-          onSubmit={async (payload) => {
-            const created = await createCatalogItem({
-              ...payload,
-              manualTemplate: payload.manualTemplate,
-            });
-            handleCatalogItemCreated(created);
-          }}
+          onSaved={handleCatalogItemCreated}
         />
       ),
     },

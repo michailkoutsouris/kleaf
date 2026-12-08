@@ -55,7 +55,6 @@ interface RepairOrdersTableProps {
   vehicles: VehicleRecord[];
   onEdit: (order: RepairOrderRecord) => void;
   onSendForInvoicing?: (order: RepairOrderRecord) => void;
-  onChanged?: () => void;
   /** One vehicle's orders on its own page: no vehicle columns, toolbar or pager. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
@@ -69,7 +68,6 @@ const RepairOrdersTable = ({
   vehicles,
   onEdit,
   onSendForInvoicing,
-  onChanged,
   related = false,
   emptyLabel,
   filterRequest,
@@ -77,7 +75,7 @@ const RepairOrdersTable = ({
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
-  const remove = useRowDelete<RepairOrderRecord>((order) => deleteRepairOrder(order.publicId), onChanged);
+  const remove = useRowDelete<RepairOrderRecord>((order) => deleteRepairOrder(order.publicId));
 
   const vehiclesByPublicId = useMemo(() => {
     const map = new Map<string, VehicleRecord>();
@@ -114,7 +112,6 @@ const RepairOrdersTable = ({
         description: t("Your updates have been saved."),
         actions: [toastLinks.vehicleTab("repair-orders")],
       });
-      onChanged?.();
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),

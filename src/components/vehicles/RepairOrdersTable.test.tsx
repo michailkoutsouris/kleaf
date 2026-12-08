@@ -109,7 +109,6 @@ describe("RepairOrdersTable", () => {
         repairOrders={[repairOrder]}
         vehicles={[vehicle]}
         onEdit={vi.fn()}
-        onChanged={vi.fn()}
       />,
     );
 

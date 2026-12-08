@@ -23,6 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  createCatalogItem,
+  updateCatalogItem,
   type CatalogItemFormValues,
   type ManualTemplatePayload,
   type ProductServiceItemType,
@@ -72,11 +74,13 @@ type CatalogDialogSubmitPayload = CatalogItemFormValues & {
 interface CatalogItemDialogProps {
   open: boolean;
   mode: "create" | "edit";
+  /** Create from this classification template (the catalog's template list). */
   template?: ProductServiceTemplate | null;
   item?: StoreCatalogItem | null;
+  /** Create with a hand-typed classification instead of a template. */
   manualMode?: boolean;
   onClose: () => void;
-  onSubmit: (payload: CatalogDialogSubmitPayload) => Promise<void>;
+  onSaved?: (item: StoreCatalogItem) => void;
 }
 
 interface FormState {
@@ -111,7 +115,7 @@ const CatalogItemDialog = ({
   item,
   manualMode = false,
   onClose,
-  onSubmit,
+  onSaved,
 }: CatalogItemDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
@@ -317,9 +321,23 @@ const CatalogItemDialog = ({
       };
     }
 
+    if (mode === "create" && !manualMode && !template) {
+      toast({ title: t("Couldn't save changes"), description: t("Select a template first."), variant: "destructive" });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      await onSubmit(payload);
+      const saved =
+        mode === "edit" && item
+          ? await updateCatalogItem(item.id, payload)
+          : await createCatalogItem({ ...payload, templateId: template?.id, template: template ?? undefined });
+      toast(
+        mode === "edit"
+          ? { title: t("Catalog item updated"), description: t("Changes saved successfully."), actions: [toastLinks.catalog()] }
+          : { title: t("Catalog item added"), description: t("The template is now available in your catalog."), actions: [toastLinks.catalog()] },
+      );
+      onSaved?.(saved);
       onClose();
     } catch (submitError) {
       toast({

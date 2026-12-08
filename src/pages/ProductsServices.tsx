@@ -52,12 +52,9 @@ import {
 } from "@/components/services/ServicePageShell";
 import { SECTION_IDENTITY_ICONS } from "@/lib/section-icons";
 import {
-  type CatalogItemFormValues,
-  type ManualTemplatePayload,
   type ProductServiceItemType,
   type ProductServiceTemplate,
   type StoreCatalogItem,
-  createCatalogItem,
   deleteCatalogItem,
   updateCatalogItem,
 } from "@/lib/storage";
@@ -286,70 +283,6 @@ const ProductsServices = () => {
   const closeEditDialog = () => {
     setEditDialogOpen(false);
     setEditingItem(null);
-  };
-
-  const handleCreateSubmit = async (
-    values: CatalogItemFormValues & { manualTemplate?: ManualTemplatePayload },
-  ) => {
-    const templateId =
-      createMode === "template" ? selectedTemplate?.id : undefined;
-    if (createMode === "template" && !templateId) {
-      throw new Error(t("Select a template first."));
-    }
-    try {
-      await createCatalogItem({
-        ...values,
-        templateId,
-        template: selectedTemplate ?? undefined,
-        manualTemplate:
-          createMode === "manual" ? values.manualTemplate : undefined,
-      });
-      toast({
-        title: t("Catalog item added"),
-        description: t("The template is now available in your catalog."),
-        actions: [toastLinks.catalog()],
-      });
-      closeCreateDialog();
-      // The flow ends where the new row is.
-      setTab("catalog");
-    } catch (error) {
-      console.error("Failed to create catalog item", error);
-      toast({
-        title: t("Unable to save catalog item"),
-        description: t("Check your input and try again."),
-        variant: "destructive",
-      });
-      throw error instanceof Error
-        ? error
-        : new Error(t("Unable to save catalog item"));
-    }
-  };
-
-  const handleEditSubmit = async (
-    values: CatalogItemFormValues & { manualTemplate?: ManualTemplatePayload },
-  ) => {
-    if (!editingItem) {
-      throw new Error(t("Select a catalog entry first."));
-    }
-    try {
-      await updateCatalogItem(editingItem.id, values);
-      toast({
-        title: t("Catalog item updated"),
-        description: t("Changes saved successfully."),
-        actions: [toastLinks.catalog()],
-      });
-      closeEditDialog();
-    } catch (error) {
-      console.error("Failed to update catalog item", error);
-      toast({
-        title: t("Unable to update item"),
-        description: t("Please try again."),
-        variant: "destructive",
-      });
-      throw error instanceof Error
-        ? error
-        : new Error(t("Unable to update item"));
-    }
   };
 
   const handleToggleActive = async (
@@ -973,7 +906,8 @@ const ProductsServices = () => {
         template={createMode === "template" ? selectedTemplate : null}
         manualMode={createMode === "manual"}
         onClose={closeCreateDialog}
-        onSubmit={handleCreateSubmit}
+        // The flow ends where the new row is.
+        onSaved={() => setTab("catalog")}
       />
 
       <CatalogItemDialog
@@ -981,7 +915,6 @@ const ProductsServices = () => {
         mode="edit"
         item={editingItem}
         onClose={closeEditDialog}
-        onSubmit={handleEditSubmit}
       />
 
       <DeleteConfirmDialog

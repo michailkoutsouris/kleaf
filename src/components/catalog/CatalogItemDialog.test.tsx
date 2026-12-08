@@ -1,9 +1,17 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import type { ProductServiceTemplate, StoreCatalogItem } from "@/lib/storage";
+
+// The dialog saves through these; the tests check what it sends.
+const { createCatalogItem, updateCatalogItem } = vi.hoisted(() => ({ createCatalogItem: vi.fn(), updateCatalogItem: vi.fn() }));
+vi.mock("@/lib/storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage")),
+  createCatalogItem,
+  updateCatalogItem,
+}));
 
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({
@@ -88,11 +96,16 @@ const catalogItemFixture: StoreCatalogItem = {
   notes: null,
 };
 
+beforeEach(() => {
+  createCatalogItem.mockReset().mockResolvedValue(catalogItemFixture);
+  updateCatalogItem.mockReset().mockResolvedValue(catalogItemFixture);
+});
+
 describe("CatalogItemDialog", () => {
-  it("closes after the local submit promise resolves", async () => {
+  it("creates the item from its template, reports it and closes", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const onSaved = vi.fn();
 
     render(
       <CatalogItemDialog
@@ -100,21 +113,36 @@ describe("CatalogItemDialog", () => {
         mode="create"
         template={templateFixture}
         onClose={onClose}
-        onSubmit={onSubmit}
+        onSaved={onSaved}
       />,
     );
 
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith(
+      expect(createCatalogItem).toHaveBeenCalledWith(
         expect.objectContaining({
           customName: "Zulu Template",
           defaultPrice: 0,
+          templateId: templateFixture.id,
+          template: templateFixture,
         }),
       );
+      expect(onSaved).toHaveBeenCalledWith(catalogItemFixture);
       expect(onClose).toHaveBeenCalled();
     });
+  });
+
+  it("updates the item it edits", async () => {
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    render(<CatalogItemDialog open mode="edit" item={catalogItemFixture} onClose={vi.fn()} onSaved={onSaved} />);
+
+    await user.click(screen.getByRole("button", { name: "Update Catalog Item" }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(catalogItemFixture));
+    expect(updateCatalogItem).toHaveBeenCalledWith(catalogItemFixture.id, expect.objectContaining({ customName: "Zulu Product" }));
+    expect(createCatalogItem).not.toHaveBeenCalled();
   });
 
   it("shows template reference metadata without repeating prefilled title and description in the summary", () => {
@@ -124,7 +152,6 @@ describe("CatalogItemDialog", () => {
         mode="create"
         template={templateFixture}
         onClose={vi.fn()}
-        onSubmit={vi.fn()}
       />,
     );
 
@@ -156,7 +183,6 @@ describe("CatalogItemDialog", () => {
         mode="create"
         template={templateFixture}
         onClose={vi.fn()}
-        onSubmit={vi.fn()}
       />,
     );
 
@@ -172,14 +198,12 @@ describe("CatalogItemDialog", () => {
 
   it("saves the item type the owner picks, whatever the template's classification", async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
       <CatalogItemDialog
         open
         mode="create"
         template={{ ...templateFixture, itemType: "service", unitLabel: "service" }}
         onClose={vi.fn()}
-        onSubmit={onSubmit}
       />,
     );
 
@@ -190,14 +214,13 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ itemType: "product", unitLabel: "service" })),
+      expect(createCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ itemType: "product", unitLabel: "service" })),
     );
   });
 
   it("offers the business file's tax groups, starting from the business default, and saves the one picked", async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
-    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} onSubmit={onSubmit} />);
+    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} />);
 
     await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
     const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
@@ -208,7 +231,7 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
     // vatRate follows the group for the documents still on a single rate (#45).
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ taxGroupId: "vat-13", vatRate: 13 })));
+    await waitFor(() => expect(createCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ taxGroupId: "vat-13", vatRate: 13 })));
   });
 
   it("shows an item's own tax group when editing it", () => {
@@ -218,7 +241,6 @@ describe("CatalogItemDialog", () => {
         mode="edit"
         item={{ ...catalogItemFixture, taxGroupId: "vat-13" }}
         onClose={vi.fn()}
-        onSubmit={vi.fn()}
       />,
     );
 
@@ -230,14 +252,12 @@ describe("CatalogItemDialog", () => {
     ["a non-numeric", "n/a", "product"],
   ])("keeps the owner's item type with %s classification code (regression: the old classifiers disagreed on these)", async (_, code, itemType) => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
       <CatalogItemDialog
         open
         mode="create"
         template={{ ...templateFixture, categoryCode: code, itemType: itemType === "service" ? "product" : "service" }}
         onClose={vi.fn()}
-        onSubmit={onSubmit}
       />,
     );
 
@@ -245,13 +265,12 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("option", { name: itemType === "service" ? "Service" : "Product" }));
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ itemType })));
+    await waitFor(() => expect(createCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ itemType })));
   });
 
   it("saves a manual item with no classification code", async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
-    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} onSubmit={onSubmit} />);
+    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} />);
 
     await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
     await user.click(screen.getByRole("combobox", { name: "Item type" }));
@@ -259,7 +278,7 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith(
+      expect(createCatalogItem).toHaveBeenCalledWith(
         expect.objectContaining({
           customName: "Window cleaning",
           itemType: "service",
@@ -267,7 +286,7 @@ describe("CatalogItemDialog", () => {
         }),
       ),
     );
-    expect(onSubmit.mock.calls[0][0].manualTemplate.categoryCode).toBeUndefined();
+    expect(createCatalogItem.mock.calls[0][0].manualTemplate.categoryCode).toBeUndefined();
   });
 
   it("shows a saved item's suppliers on the same page as its details, under the same footer", () => {
@@ -277,7 +296,6 @@ describe("CatalogItemDialog", () => {
         mode="edit"
         item={catalogItemFixture}
         onClose={vi.fn()}
-        onSubmit={vi.fn()}
       />,
     );
 

@@ -11,7 +11,6 @@ import { t } from "@/lib/i18n";
  */
 export function useRowDelete<T extends { publicId: string }>(
   remove: (row: T, options: { cascade: boolean }) => Promise<unknown>,
-  onChanged?: () => void,
 ) {
   const { toast } = useToast();
   const [pending, setPending] = useState<T | null>(null);
@@ -25,7 +24,6 @@ export function useRowDelete<T extends { publicId: string }>(
     try {
       await remove(pending, options);
       toast({ title: t("Deleted"), description: t("The item has been removed."), actions: [toastLinks.history()] });
-      onChanged?.();
       setPending(null);
     } catch (error) {
       setPendingRowIds(new Set());

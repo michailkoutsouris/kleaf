@@ -56,7 +56,6 @@ interface RentalAgreementsTableProps {
   customers: Customer[];
   onEdit: (rental: RentalAgreementRecord) => void;
   onClose: (rental: RentalAgreementRecord) => void;
-  onChanged?: () => void;
   /** One vehicle's rentals on its own page: no vehicle columns, toolbar or pager. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
@@ -69,14 +68,13 @@ const RentalAgreementsTable = ({
   customers,
   onEdit,
   onClose,
-  onChanged,
   related = false,
   emptyLabel,
 }: RentalAgreementsTableProps) => {
   const { currencyCode } = useOrganizationCurrency();
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
-  const remove = useRowDelete<RentalAgreementRecord>((rental) => deleteRentalAgreement(rental.publicId), onChanged);
+  const remove = useRowDelete<RentalAgreementRecord>((rental) => deleteRentalAgreement(rental.publicId));
 
   const vehiclesByPublicId = useMemo(() => {
     const map = new Map<string, VehicleRecord>();
@@ -102,7 +100,6 @@ const RentalAgreementsTable = ({
     try {
       await updateRentalAgreementStatus(rental.publicId, next);
       toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("rentals")] });
-      onChanged?.();
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),

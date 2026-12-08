@@ -54,7 +54,6 @@ interface VehicleSalesListingsTableProps {
   vehicles: VehicleRecord[];
   onEdit: (listing: VehicleSalesListingRecord) => void;
   onMarkSold: (listing: VehicleSalesListingRecord) => void;
-  onChanged?: () => void;
   /** One vehicle's listings on its own page: no vehicle columns, toolbar or pager. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
@@ -68,7 +67,6 @@ const VehicleSalesListingsTable = ({
   vehicles,
   onEdit,
   onMarkSold,
-  onChanged,
   related = false,
   emptyLabel,
   filterRequest,
@@ -77,8 +75,7 @@ const VehicleSalesListingsTable = ({
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<VehicleSalesListingRecord>(
-    (listing) => deleteVehicleSalesListing(listing.publicId),
-    onChanged,
+    (listing) => deleteVehicleSalesListing(listing.publicId)
   );
 
   const vehiclesByPublicId = useMemo(() => {
@@ -100,7 +97,6 @@ const VehicleSalesListingsTable = ({
     try {
       await updateVehicleSalesListingStatus(listing.publicId, next);
       toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("listings")] });
-      onChanged?.();
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),

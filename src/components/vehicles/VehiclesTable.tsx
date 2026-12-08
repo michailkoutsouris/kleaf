@@ -48,7 +48,6 @@ interface VehiclesTableProps {
   vehicles: VehicleRecord[];
   customers: Customer[];
   onEdit: (vehicle: VehicleRecord) => void;
-  onChanged?: () => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
@@ -57,13 +56,11 @@ const VehiclesTable = ({
   vehicles,
   customers,
   onEdit,
-  onChanged,
   filterRequest,
 }: VehiclesTableProps) => {
   const navigate = useNavigate();
   const remove = useRowDelete<VehicleRecord>(
-    (vehicle, { cascade }) => deleteVehicle(vehicle.publicId, cascade),
-    onChanged,
+    (vehicle, { cascade }) => deleteVehicle(vehicle.publicId, cascade)
   );
 
   const customerByPublicId = useMemo(() => {

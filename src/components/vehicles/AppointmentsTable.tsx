@@ -52,7 +52,6 @@ interface AppointmentsTableProps {
   appointments: ServiceAppointmentRecord[];
   vehicles: VehicleRecord[];
   onEdit: (appointment: ServiceAppointmentRecord) => void;
-  onChanged?: () => void;
   /** One vehicle's appointments on its own page: no vehicle columns, toolbar or pager. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
@@ -63,15 +62,13 @@ const AppointmentsTable = ({
   appointments,
   vehicles,
   onEdit,
-  onChanged,
   related = false,
   emptyLabel,
 }: AppointmentsTableProps) => {
   const { toast } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<ServiceAppointmentRecord>(
-    (appointment) => deleteServiceAppointment(appointment.publicId, { expectedVersion: appointment.version }),
-    onChanged,
+    (appointment) => deleteServiceAppointment(appointment.publicId, { expectedVersion: appointment.version })
   );
 
   const vehiclesByPublicId = useMemo(() => {
@@ -96,7 +93,6 @@ const AppointmentsTable = ({
         description: t("Your updates have been saved."),
         actions: [toastLinks.vehicleTab("appointments")],
       });
-      onChanged?.();
     } catch (error) {
       toast({
         title: t("Couldn't update"),
@@ -118,7 +114,6 @@ const AppointmentsTable = ({
         description: t("The appointment is now a repair order."),
         actions: [toastLinks.vehicleTab("repair-orders")],
       });
-      onChanged?.();
     } catch (error) {
       toast({
         title: t("Couldn't update"),

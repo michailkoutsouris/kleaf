@@ -39,7 +39,7 @@ import { getResolvedPrices, type ResolvedPricesResult } from "@/lib/price-lists-
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { createCatalogItem, type Customer } from "@/lib/storage";
+import { type Customer } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 import type { DocumentLanguage } from "@/shared/document-wording";
 import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
@@ -344,13 +344,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
           mode="create"
           manualMode
           onClose={close}
-          onSubmit={async (payload) => {
-            const created = await createCatalogItem({
-              ...payload,
-              manualTemplate: payload.manualTemplate,
-            });
-            handleCatalogCreated(created);
-          }}
+          onSaved={handleCatalogCreated}
         />
       ),
     },

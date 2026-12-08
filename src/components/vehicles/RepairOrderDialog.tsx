@@ -34,7 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
-import { createCatalogItem, getPersonnel, type Customer, type InventoryCategory, type InventoryItem, type Personnel } from "@/lib/storage";
+import { getPersonnel, type Customer, type InventoryCategory, type InventoryItem, type Personnel } from "@/lib/storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { REPAIR_ORDER_STATUS_VALUES, repairOrderSchema, validateInput } from "@/lib/validation";
@@ -81,7 +81,6 @@ interface RepairOrderDialogProps {
   customers: Customer[];
   productsServices: ProductServiceOption[];
   inventoryItems: InventoryItemOption[];
-  onSaved?: (order: RepairOrderRecord) => void;
 }
 
 type LineFormShape = {
@@ -138,7 +137,6 @@ const RepairOrderDialog = ({
   customers,
   productsServices,
   inventoryItems,
-  onSaved,
 }: RepairOrderDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
@@ -506,7 +504,7 @@ const RepairOrderDialog = ({
         ...item,
         publicId: items[index]?.publicId,
       }));
-      const saved = await saveRepairOrder(
+      await saveRepairOrder(
         {
           vehicleId: validation.data.vehicleId,
           customerId: validation.data.customerId ?? null,
@@ -531,7 +529,6 @@ const RepairOrderDialog = ({
         description: t("Your updates have been saved."),
         actions: [toastLinks.vehicleTab("repair-orders")],
       });
-      onSaved?.(saved);
       onClose();
     } catch (error) {
       toast({
@@ -588,11 +585,7 @@ const RepairOrderDialog = ({
           mode="create"
           manualMode
           onClose={close}
-          onSubmit={async (payload) => {
-            const created = await createCatalogItem({
-              ...payload,
-              manualTemplate: payload.manualTemplate,
-            });
+          onSaved={(created) => {
             setExtraProducts((prev) =>
               prev.some((p) => p.publicId === created.id)
                 ? prev
