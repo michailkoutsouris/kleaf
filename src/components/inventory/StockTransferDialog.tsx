@@ -16,6 +16,8 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { parseSerials } from "@/lib/tracking-entry";
+import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { transferStock, type InventoryItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 
@@ -48,7 +50,7 @@ const StockTransferDialog = ({
   const [checked, setChecked] = useState(false);
   // Unit tracking (strict): serial/lot detail for tracked items.
   const [serialsText, setSerialsText] = useState("");
-  const [lotsText, setLotsText] = useState("");
+  const [lotRows, setLotRows] = useState<LotDraft[]>([]);
 
   useFormFill(open, [item], () => {
     setChecked(false);
@@ -56,7 +58,7 @@ const StockTransferDialog = ({
     setQuantity("1");
     setNotes("");
     setSerialsText("");
-    setLotsText("");
+    setLotRows([]);
   });
 
   // The item's own location is not a destination.
@@ -86,18 +88,8 @@ const StockTransferDialog = ({
     }
     setBusy(true);
     try {
-      const serials = serialsText.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
-      // "LOT-A x 5" or "LOT-A 5" per line
-      const lots = lotsText
-        .split(/\n+/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-          const m = line.match(/^(.+?)[\s×x]+([\d.,]+)$/i);
-          return m
-            ? { lotNumber: m[1].trim(), quantity: Number(m[2].replace(",", ".")) }
-            : { lotNumber: line, quantity: qty };
-        });
+      const serials = parseSerials(serialsText);
+      const lots = lotsFromRows(lotRows);
       const result = await transferStock(
         item.id,
         destination,
@@ -199,18 +191,7 @@ const StockTransferDialog = ({
           </Field>
         ) : null}
         {item.trackingMode === "lot" ? (
-          <Field>
-            <FieldLabel htmlFor={`${uid}-transfer-lots`} required>
-              {t("Lot allocations")}
-            </FieldLabel>
-            <Textarea
-              id={`${uid}-transfer-lots`}
-              value={lotsText}
-              onChange={(e) => setLotsText(e.target.value)}
-              placeholder={t("One per line: lot number x quantity")}
-              rows={3}
-            />
-          </Field>
+          <LotRows id={`${uid}-transfer-lots`} rows={lotRows} onChange={setLotRows} newQuantity={String(qty || "")} required />
         ) : null}
 
         <Field>

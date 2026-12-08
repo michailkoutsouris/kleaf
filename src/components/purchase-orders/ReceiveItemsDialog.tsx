@@ -17,6 +17,7 @@ import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { parseLots, parseSerials } from "@/lib/tracking-entry";
 import { measureAsync } from "@/lib/performanceMarks";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -225,20 +226,11 @@ const ReceiveItemsDialog = ({
       const detailByOrderItem = new Map<string, LineDetail>(
         itemsWithQuantity.map((line): [string, LineDetail] => {
           if (line.trackingMode === "serial") {
-            const serials = line.trackingText.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+            const serials = parseSerials(line.trackingText);
             return [line.orderItemId, serials.length ? { serials } : {}];
           }
           if (line.trackingMode === "lot") {
-            const lots = line.trackingText
-              .split(/[\n,;]+/)
-              .map((raw) => raw.trim())
-              .filter(Boolean)
-              .map((raw) => {
-                const m = raw.match(/^(.+?)[\s×x]+([\d.,]+)$/i);
-                return m
-                  ? { lotNumber: m[1].trim(), quantity: Number(m[2].replace(",", ".")) }
-                  : { lotNumber: raw, quantity: line.quantityToReceive };
-              });
+            const lots = parseLots(line.trackingText, line.quantityToReceive);
             return [line.orderItemId, lots.length ? { lots } : {}];
           }
           return [line.orderItemId, {}];

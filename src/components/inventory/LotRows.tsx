@@ -1,0 +1,90 @@
+import type { ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { FieldHint, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { t } from "@/lib/i18n";
+
+/** A lot as typed: the quantity stays text until the save reads it. */
+export type LotDraft = { lotNumber: string; quantity: string; expiryDate?: string };
+
+/** The lots a save sends: named ones with a quantity above zero. */
+export function lotsFromRows(rows: LotDraft[]): Array<{ lotNumber: string; quantity: number; expiryDate?: string }> {
+  return rows
+    .filter((row) => row.lotNumber.trim() && Number(row.quantity) > 0)
+    .map((row) => ({ lotNumber: row.lotNumber.trim(), quantity: Number(row.quantity), ...(row.expiryDate ? { expiryDate: row.expiryDate } : {}) }));
+}
+
+/**
+ * THE lot entry of a stock movement: a row per lot (number, quantity and,
+ * with `expiry`, its expiry date for lots coming in), added and removed.
+ */
+export function LotRows({
+  id,
+  rows,
+  onChange,
+  newQuantity = "",
+  expiry = false,
+  required = false,
+  hint,
+}: {
+  id: string;
+  rows: LotDraft[];
+  onChange: (rows: LotDraft[]) => void;
+  /** The quantity a new row starts with (the line's own). */
+  newQuantity?: string;
+  expiry?: boolean;
+  required?: boolean;
+  hint?: ReactNode;
+}) {
+  const set = (index: number, patch: Partial<LotDraft>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  return (
+    <div className="space-y-2" role="group" aria-labelledby={`${id}-label`}>
+      <FieldLabel id={`${id}-label`} required={required}>
+        {t("Lot allocations")}
+      </FieldLabel>
+      {rows.map((row, index) => (
+        <div key={index} className={expiry ? "grid grid-cols-[1fr_88px_160px_auto] items-center gap-2" : "grid grid-cols-[1fr_88px_auto] items-center gap-2"}>
+          <Input
+            value={row.lotNumber}
+            onChange={(e) => set(index, { lotNumber: e.target.value })}
+            placeholder={t("Lot number")}
+            aria-label={t("Lot number")}
+          />
+          <Input
+            type="number"
+            min={0}
+            step="any"
+            value={row.quantity}
+            onChange={(e) => set(index, { quantity: e.target.value })}
+            placeholder={t("Qty")}
+            aria-label={t("Quantity")}
+          />
+          {expiry ? (
+            <DatePickerField
+              value={row.expiryDate ?? ""}
+              onChange={(expiryDate) => set(index, { expiryDate })}
+              aria-label={t("Expiry date")}
+              placeholder={t("Expiry date")}
+              displayFormat={{ dateStyle: "medium" }}
+              clearable
+            />
+          ) : null}
+          <DataTableIconActionButton type="button" tone="danger" onClick={() => onChange(rows.filter((_, i) => i !== index))} aria-label={t("Remove line")}>
+            <TrashIcon />
+          </DataTableIconActionButton>
+        </div>
+      ))}
+      <div>
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, { lotNumber: "", quantity: newQuantity }])}>
+          <PlusIcon />
+          {t("Add lot")}
+        </Button>
+      </div>
+      {hint ? <FieldHint>{hint}</FieldHint> : null}
+    </div>
+  );
+}

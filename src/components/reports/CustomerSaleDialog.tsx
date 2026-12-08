@@ -36,6 +36,8 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { parseSerials } from "@/lib/tracking-entry";
+import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { businessToday } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -68,7 +70,7 @@ type DraftSaleItem = {
   notes: string;
   /** A tracked item's chosen units: serial numbers one per line, or lots with their quantities. */
   serials: string;
-  lots: Array<{ lotNumber: string; quantity: string }>;
+  lots: LotDraft[];
   /** The line's tax group and note are shown (they are folded away until asked for, or already set). */
   showMore: boolean;
 };
@@ -80,13 +82,11 @@ const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"]
 /** The units a line chose of its tracked item, as the sale saves them (none: the oldest go first). */
 const chosenUnits = (row: DraftSaleItem, trackingMode: StoreCatalogItem["trackingMode"]) => {
   if (trackingMode === "serial") {
-    const serials = row.serials.split(/[\n,;]+/).map((serial) => serial.trim()).filter(Boolean);
+    const serials = parseSerials(row.serials);
     return serials.length ? { serials } : {};
   }
   if (trackingMode === "lot") {
-    const lots = row.lots
-      .filter((lot) => lot.lotNumber.trim() && Number(lot.quantity) > 0)
-      .map((lot) => ({ lotNumber: lot.lotNumber.trim(), quantity: Number(lot.quantity) }));
+    const lots = lotsFromRows(row.lots);
     return lots.length ? { lots } : {};
   }
   return {};
@@ -720,53 +720,13 @@ const CustomerSaleDialog = ({
                       </Field>
                     ) : null}
                     {catalog?.trackingMode === "lot" ? (
-                      <div className="space-y-2">
-                        <FieldLabel className="mx-[var(--radius-md)]">{t("Lot allocations")}</FieldLabel>
-                        {row.lots.map((lot, lotIndex) => {
-                          const setLot = (updates: Partial<DraftSaleItem["lots"][number]>) =>
-                            updateItemRow(index, { lots: row.lots.map((l, i) => (i === lotIndex ? { ...l, ...updates } : l)) });
-                          return (
-                            <div key={lotIndex} className="grid grid-cols-[1fr_88px_auto] items-center gap-2">
-                              <Input
-                                value={lot.lotNumber}
-                                onChange={(e) => setLot({ lotNumber: e.target.value })}
-                                placeholder={t("Lot number")}
-                                aria-label={t("Lot number")}
-                              />
-                              <Input
-                                type="number"
-                                min={0}
-                                step="any"
-                                value={lot.quantity}
-                                onChange={(e) => setLot({ quantity: e.target.value })}
-                                placeholder={t("Qty")}
-                                aria-label={t("Quantity")}
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => updateItemRow(index, { lots: row.lots.filter((_, i) => i !== lotIndex) })}
-                                aria-label={t("Remove line")}
-                              >
-                                <XIcon />
-                              </Button>
-                            </div>
-                          );
-                        })}
-                        <div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => updateItemRow(index, { lots: [...row.lots, { lotNumber: "", quantity: row.quantity }] })}
-                          >
-                            <PlusIcon />
-                            {t("Add lot")}
-                          </Button>
-                        </div>
-                        <FieldHint>{t("Leave empty to take the earliest-expiring lots first")}</FieldHint>
-                      </div>
+                      <LotRows
+                        id={`${uid}-sale-line-lots-${index}`}
+                        rows={row.lots}
+                        onChange={(lots) => updateItemRow(index, { lots })}
+                        newQuantity={row.quantity}
+                        hint={t("Leave empty to take the earliest-expiring lots first")}
+                      />
                     ) : null}
                   </LineItemRow>
                 );

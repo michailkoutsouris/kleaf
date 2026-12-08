@@ -23,6 +23,8 @@ import { createStockMovement, type InventoryItem } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { parseSerials } from "@/lib/tracking-entry";
+import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, TrashIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -75,7 +77,7 @@ const StockAdjustmentDialog = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Unit tracking (strict): serial/lot detail for tracked items.
   const [serialsText, setSerialsText] = useState("");
-  const [lotRows, setLotRows] = useState<Array<{ lotNumber: string; quantity: string; expiryDate: string }>>([]);
+  const [lotRows, setLotRows] = useState<LotDraft[]>([]);
   const trackingMode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
 
   const form = useForm<FormShape, unknown, StockAdjustmentInput>({
@@ -161,17 +163,8 @@ const StockAdjustmentDialog = ({
 
     setIsSubmitting(true);
 
-    const serials = serialsText
-      .split(/[\n,;]+/)
-      .map((x) => x.trim())
-      .filter(Boolean);
-    const lots = lotRows
-      .filter((r) => r.lotNumber.trim() && Number(r.quantity) > 0)
-      .map((r) => ({
-        lotNumber: r.lotNumber.trim(),
-        quantity: Number(r.quantity),
-        expiryDate: r.expiryDate || undefined,
-      }));
+    const serials = parseSerials(serialsText);
+    const lots = lotsFromRows(lotRows);
 
     try {
       await createStockMovement(item.id, {
@@ -371,55 +364,7 @@ const StockAdjustmentDialog = ({
               </Field>
             ) : null}
             {trackingMode === "lot" ? (
-              <div className="space-y-2" role="group" aria-labelledby={`${uid}-adj-lots-label`}>
-                <FieldLabel className="mx-[var(--radius-md)]" id={`${uid}-adj-lots-label`} required>
-                  {t("Lot allocations")}
-                </FieldLabel>
-                {lotRows.map((row, index) => (
-                  <div key={index} className="grid grid-cols-[1fr_88px_160px_auto] items-center gap-2">
-                    <Input
-                      value={row.lotNumber}
-                      onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, lotNumber: e.target.value } : r)))}
-                      placeholder={t("Lot number")}
-                      aria-label={t("Lot number")}
-                    />
-                    <Input
-                      type="number"
-                      min={0}
-                      step="any"
-                      value={row.quantity}
-                      onChange={(e) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, quantity: e.target.value } : r)))}
-                      placeholder={t("Qty")}
-                      aria-label={t("Quantity")}
-                    />
-                    <DatePickerField
-                      value={row.expiryDate}
-                      onChange={(expiryDate) => setLotRows((cur) => cur.map((r, i) => (i === index ? { ...r, expiryDate } : r)))}
-                      aria-label={t("Expiry date")}
-                      placeholder={t("Expiry date")}
-                      displayFormat={{ dateStyle: "medium" }}
-                      clearable
-                    />
-                    <DataTableIconActionButton
-                      type="button"
-                      tone="danger"
-                      onClick={() => setLotRows((cur) => cur.filter((_, i) => i !== index))}
-                      aria-label={t("Remove line")}
-                    >
-                      <TrashIcon />
-                    </DataTableIconActionButton>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setLotRows((cur) => [...cur, { lotNumber: "", quantity: "", expiryDate: "" }])}
-                >
-                  <PlusIcon />
-                  {t("Add lot")}
-                </Button>
-              </div>
+              <LotRows id={`${uid}-adj-lots`} rows={lotRows} onChange={setLotRows} expiry required />
             ) : null}
 
             {/* What is rarely filled in comes last. */}
