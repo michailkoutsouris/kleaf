@@ -12,7 +12,7 @@ import {
   CustomerSegmentBadge,
   formatCustomerDate,
   getCustomerAddress,
-  getCustomerTypeMeta,
+  CUSTOMER_TYPE,
 } from "@/components/customers/customer-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
@@ -169,10 +169,7 @@ const CustomerDetailPage = () => {
       : `kleaf - ${t("Customers")}`;
   }, [customer]);
 
-  const customerTypeMeta = useMemo(
-    () => (customer ? getCustomerTypeMeta(customer.customer_type) : null),
-    [customer],
-  );
+  const CustomerTypeIcon = customer ? CUSTOMER_TYPE.icon(customer.customer_type) ?? CUSTOMER_TYPE.icon("individual") : undefined;
   const customerInitials = useMemo(() => {
     if (!customer) return "";
     return (customer.full_name ?? "")
@@ -311,8 +308,8 @@ const CustomerDetailPage = () => {
               fallback={
                 displayedAvatarUrl ? (
                   customerInitials
-                ) : customerTypeMeta ? (
-                  <customerTypeMeta.icon />
+                ) : CustomerTypeIcon ? (
+                  <CustomerTypeIcon />
                 ) : (
                   customerInitials
                 )
@@ -339,7 +336,7 @@ const CustomerDetailPage = () => {
             <DetailFacts
               items={[
                 { label: t("Code"), value: <span className="font-mono tabular-nums">{customer.id}</span> },
-                ...(customerTypeMeta ? [{ label: t("Type"), value: customerTypeMeta.label }] : []),
+                ...(customer ? [{ label: t("Type"), value: CUSTOMER_TYPE.label(customer.customer_type) }] : []),
                 ...(customer.notes ? [{ label: t("Notes"), value: customer.notes }] : []),
               ]}
             />

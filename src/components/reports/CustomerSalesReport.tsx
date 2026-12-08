@@ -42,6 +42,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { normalizeSalePaymentMethod, SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
+import { CUSTOMER_TYPE } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const formatSaleDate = (date: string | undefined | null): string => {
@@ -250,7 +251,7 @@ const CustomerSalesReport = ({
           return customerType === "unknown" ? (
             <DataTablePlaceholder />
           ) : (
-            <DataTableSecondaryText>{customerType === "business" ? t("Business") : t("Individual")}</DataTableSecondaryText>
+            <DataTableSecondaryText>{CUSTOMER_TYPE.label(customerType)}</DataTableSecondaryText>
           );
         },
         enableSorting: false,

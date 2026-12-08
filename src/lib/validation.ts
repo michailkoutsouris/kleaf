@@ -251,11 +251,7 @@ const BOOKING_PLATFORM_VALUES = [
   "vrbo",
   "other",
 ] as const;
-const INVENTORY_ITEM_STATUS_VALUES = [
-  "active",
-  "inactive",
-  "discontinued",
-] as const;
+const INVENTORY_ITEM_STATUS_VALUES = ["active", "inactive"] as const;
 const INVENTORY_SUPPLIER_TYPE_VALUES = [
   "manufacturer",
   "distributor",

@@ -20,7 +20,8 @@ import {
   CustomerSegmentBadge,
   formatCustomerDate,
   getCustomerInitials,
-  getCustomerTypeMeta,
+  CUSTOMER_SEGMENT,
+  CUSTOMER_TYPE,
 } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -54,7 +55,6 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import type { DataTableOption } from "@/components/ui/data-table/types";
 
 interface CustomersTableProps {
   customers: Customer[];
@@ -90,23 +90,6 @@ const CustomersTable = ({
       firstCustomerId: customers[0]?.id ?? null,
     });
   }, [customers]);
-
-  const segmentFilterOptions = useMemo<DataTableOption[]>(
-    () => [
-      { value: "new", label: t("New") },
-      { value: "regular", label: t("Regular") },
-      { value: "vip", label: t("VIP") },
-      { value: "inactive", label: t("Inactive") },
-    ],
-    [],
-  );
-  const typeFilterOptions = useMemo<DataTableOption[]>(
-    () => [
-      { value: "individual", label: t("Individual") },
-      { value: "business", label: t("Business") },
-    ],
-    [],
-  );
 
   const filteredCustomers = useMemo(() => {
     const normalizedSearchPhone = normalizePhoneSearchToken(searchQuery);
@@ -227,11 +210,11 @@ const CustomersTable = ({
           <DataTableColumnHeader column={column} label={t("Type")} />
         ),
         cell: ({ row }) => {
-          const typeMeta = getCustomerTypeMeta(row.original.customer_type);
+          const TypeIcon = CUSTOMER_TYPE.icon(row.original.customer_type) ?? CUSTOMER_TYPE.icon("individual")!;
           return (
             <div className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
-              <typeMeta.icon className="h-3.5 w-3.5" />
-              {typeMeta.label}
+              <TypeIcon className="h-3.5 w-3.5" />
+              {CUSTOMER_TYPE.label(row.original.customer_type)}
             </div>
           );
         },
@@ -239,7 +222,7 @@ const CustomersTable = ({
         meta: {
           label: t("Type"),
           variant: "multiSelect",
-          options: typeFilterOptions,
+          options: CUSTOMER_TYPE.options(),
         },
       },
       {
@@ -315,7 +298,7 @@ const CustomersTable = ({
         meta: {
           label: t("Segment"),
           variant: "multiSelect",
-          options: segmentFilterOptions,
+          options: CUSTOMER_SEGMENT.options(),
         },
       },
     ];
@@ -354,7 +337,7 @@ const CustomersTable = ({
       size: 112,
     });
     return defs;
-  }, [onEdit, segmentFilterOptions, typeFilterOptions, currencyCode]);
+  }, [onEdit, currencyCode]);
 
   const customerTable = useReactTable({
     data: sortedCustomers,

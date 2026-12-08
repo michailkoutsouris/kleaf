@@ -13,7 +13,7 @@ import {
 import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
-import { BillStatusBadge, PaymentMenu } from "@/components/bills/ExpensePayment";
+import { BILL_STATUS, BillStatusBadge, PaymentMenu } from "@/components/bills/ExpensePayment";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -276,11 +276,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         meta: {
           label: t("Payment status"),
           variant: "multiSelect",
-          options: [
-            { value: "unpaid", label: t("Unpaid") },
-            { value: "partially_paid", label: t("Partially paid") },
-            { value: "paid", label: t("Paid") },
-          ],
+          options: BILL_STATUS.options(),
         },
       },
       {

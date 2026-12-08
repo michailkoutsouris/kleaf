@@ -3641,4 +3641,6 @@ export const el: Record<string, string> = {
   "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.": "Σε πρόγραμμα με φόρμα, επιλέξτε stdio και συμπληρώστε την εντολή και τις μεταβλητές περιβάλλοντος που φαίνονται παρακάτω, χωρίς ορίσματα.",
   "Reload the client.": "Φορτώστε ξανά το πρόγραμμα.",
   "New staff member": "Νέος εργαζόμενος",
+  "Transfer out": "Εξερχόμενη μεταφορά",
+  "Transfer in": "Εισερχόμενη μεταφορά",
 };

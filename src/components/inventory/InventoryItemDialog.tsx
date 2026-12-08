@@ -22,9 +22,11 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -1195,9 +1197,7 @@ const InventoryItemDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="active">{t("Active")}</SelectItem>
-                  <SelectItem value="inactive">{t("Inactive")}</SelectItem>
-                  <SelectItem value="discontinued">{t("Discontinued")}</SelectItem>
+                  <SelectOptions options={INVENTORY_ITEM_STATUS.options()} />
                 </SelectContent>
               </Select>
             </Field>

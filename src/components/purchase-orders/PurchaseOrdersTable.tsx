@@ -39,9 +39,8 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { PurchaseOrderActionsMenu } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
 import {
-  PO_STATUS_LABELS,
+  PO_STATUS,
   PurchaseOrderStatusBadge,
-  purchaseOrderStatusLabel,
 } from "@/components/purchase-orders/purchase-order-ui";
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -507,12 +506,7 @@ const PurchaseOrdersTable = ({
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: (Object.keys(PO_STATUS_LABELS) as PurchaseOrderStatus[]).map(
-            (status) => ({
-              value: status,
-              label: purchaseOrderStatusLabel(status),
-            }),
-          ),
+          options: PO_STATUS.options(),
         },
       },
       {

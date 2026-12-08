@@ -9,9 +9,11 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CUSTOMER_TYPE } from "@/components/customers/customer-ui";
 import { Switch } from "@/components/ui/switch";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
@@ -265,10 +267,7 @@ const CustomerDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="individual">
-                    {t("Individual")}
-                  </SelectItem>
-                  <SelectItem value="business">{t("Business")}</SelectItem>
+                  <SelectOptions options={CUSTOMER_TYPE.options()} />
                 </SelectContent>
               </Select>
             </Field>

@@ -13,10 +13,11 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { STOCK_MOVEMENT_TYPE } from "@/components/inventory/inventory-ui";
 import { formatNumber } from "@/lib/formats";
 import { createStockMovement, type InventoryItem } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
@@ -37,10 +38,18 @@ interface StockAdjustmentDialogProps {
   onSaved?: () => void;
 }
 
+type Reason = "in" | "out" | "adjustment" | "return" | "damaged" | "expired";
+
+// The reasons an adjustment can give, in the order its Reason list shows them.
+const ADD_REASONS: readonly Reason[] = ["in", "return", "adjustment"];
+const REMOVE_REASONS: readonly Reason[] = ["out", "damaged", "expired", "adjustment"];
+const reasonOptions = (reasons: readonly Reason[]) =>
+  reasons.map((value) => ({ value, label: STOCK_MOVEMENT_TYPE.label(value) }));
+
 type FormShape = {
   adjustmentType: "add" | "remove" | "set";
   quantity: string;
-  movementType: "in" | "out" | "adjustment" | "return" | "damaged" | "expired";
+  movementType: Reason;
   batchNumber: string;
   notes: string;
 };
@@ -103,11 +112,11 @@ const StockAdjustmentDialog = ({
     if (adjustmentType === "set") {
       setValue("movementType", "adjustment", { shouldValidate: false });
     } else if (adjustmentType === "add") {
-      if (!["in", "return", "adjustment"].includes(movementType)) {
+      if (!ADD_REASONS.includes(movementType)) {
         setValue("movementType", "adjustment", { shouldValidate: false });
       }
     } else if (adjustmentType === "remove") {
-      if (!["out", "damaged", "expired", "adjustment"].includes(movementType)) {
+      if (!REMOVE_REASONS.includes(movementType)) {
         setValue("movementType", "adjustment", { shouldValidate: false });
       }
     }
@@ -340,24 +349,7 @@ const StockAdjustmentDialog = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {adjustmentType === "add" ? (
-                        <>
-                          <SelectItem value="in">{t("Stock In")}</SelectItem>
-                          <SelectItem value="return">{t("Return")}</SelectItem>
-                          <SelectItem value="adjustment">
-                            {t("Adjustment")}
-                          </SelectItem>
-                        </>
-                      ) : (
-                        <>
-                          <SelectItem value="out">{t("Stock Out")}</SelectItem>
-                          <SelectItem value="damaged">{t("Damaged")}</SelectItem>
-                          <SelectItem value="expired">{t("Expired")}</SelectItem>
-                          <SelectItem value="adjustment">
-                            {t("Adjustment")}
-                          </SelectItem>
-                        </>
-                      )}
+                      <SelectOptions options={reasonOptions(adjustmentType === "add" ? ADD_REASONS : REMOVE_REASONS)} />
                     </SelectContent>
                   </Select>
                 </Field>

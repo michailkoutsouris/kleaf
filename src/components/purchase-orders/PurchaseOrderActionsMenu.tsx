@@ -3,7 +3,7 @@ import { type ComponentType } from "react";
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import type { Tone } from "@/components/ui/tone";
 import { ArrowLeftIcon, CheckCircleIcon, PackageIcon, PaperPlaneRightIcon, ShieldCheckIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { purchaseOrderStatusLabel } from "@/components/purchase-orders/purchase-order-ui";
+import { PO_STATUS } from "@/components/purchase-orders/purchase-order-ui";
 import { t } from "@/lib/i18n";
 import type {
   PurchaseOrder,
@@ -83,7 +83,7 @@ export function purchaseOrderActions(
     onDelete,
   }: PurchaseOrderActionOptions,
 ) {
-  const statusLabel = order ? purchaseOrderStatusLabel(order.status) : "";
+  const statusLabel = order ? PO_STATUS.label(order.status) : "";
   const unavailable = t("Not available for a {{status}} order.").replace("{{status}}", statusLabel);
 
   const orderActions: Array<ActionsMenuOption & { run: () => void }> = order

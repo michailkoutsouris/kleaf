@@ -424,7 +424,7 @@ export interface InventoryCategory {
   itemCount?: number;
 }
 
-export type InventoryItemStatus = "active" | "inactive" | "discontinued";
+export type InventoryItemStatus = "active" | "inactive";
 
 export interface InventoryItemSupplier {
   id?: string;
@@ -444,7 +444,8 @@ export interface InventoryStockMovement {
     | "in"
     | "out"
     | "adjustment"
-    | "transfer"
+    | "transfer_out"
+    | "transfer_in"
     | "sale"
     | "return"
     | "damaged"

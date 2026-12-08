@@ -18,7 +18,7 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
-import type { Tone } from "@/components/ui/tone";
+import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber } from "@/lib/formats";
 import {
@@ -55,23 +55,6 @@ interface InventoryItemsTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-// The common status is neutral: the accent is not spent on every row.
-const getStatusBadge = (status: InventoryItemStatus) => {
-  const variants: Record<InventoryItemStatus, Tone> = {
-    active: "neutral",
-    inactive: "neutral",
-    discontinued: "neutral",
-  };
-
-  const labels: Record<InventoryItemStatus, string> = {
-    active: t("Active"),
-    inactive: t("Inactive"),
-    discontinued: t("Discontinued"),
-  };
-
-  return <Badge tone={variants[status]}>{labels[status]}</Badge>;
-};
 
 // Colour is the stock's status: red when there is none, amber when it is low.
 const getStockBadge = (item: InventoryItem) => {
@@ -339,16 +322,16 @@ const InventoryItemsTable = ({
         header: ({ column }) => (
           <DataTableColumnHeader column={column} label={t("Status")} />
         ),
-        cell: ({ row }) => getStatusBadge(row.original.status),
+        cell: ({ row }) => (
+          <Badge tone={INVENTORY_ITEM_STATUS.tone(row.original.status)}>
+            {INVENTORY_ITEM_STATUS.label(row.original.status)}
+          </Badge>
+        ),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Status"),
           variant: "multiSelect",
-          options: [
-            { value: "active", label: t("Active") },
-            { value: "inactive", label: t("Inactive") },
-            { value: "discontinued", label: t("Discontinued") },
-          ],
+          options: INVENTORY_ITEM_STATUS.options(),
         },
       },
     ];

@@ -34,7 +34,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
-import { StackPlusIcon, StackMinusIcon, ArrowClockwiseIcon, ArrowCounterClockwiseIcon, WarningIcon, ClockIcon } from "@/components/ui/phosphor-icons";
+import { ClockIcon } from "@/components/ui/phosphor-icons";
+import { STOCK_IN_MOVEMENTS, STOCK_MOVEMENT_TYPE } from "@/components/inventory/inventory-ui";
 
 interface StockMovementsTableProps {
   itemId?: string;
@@ -57,40 +58,11 @@ const sortStockMovementsDescending = (
   );
 };
 
-// One chip per movement: its own glyph says the kind. Colour is kept for
-// what is a loss (damaged, expired); the rest are neutral.
-const MOVEMENT_ICONS: Record<string, typeof ClockIcon> = {
-  in: StackPlusIcon,
-  initial: StackPlusIcon,
-  out: StackMinusIcon,
-  sale: StackMinusIcon,
-  return: ArrowCounterClockwiseIcon,
-  adjustment: ArrowClockwiseIcon,
-  transfer: ArrowClockwiseIcon,
-  damaged: WarningIcon,
-  expired: WarningIcon,
-};
-
-const getMovementBadge = (type: string) => {
-  const labels: Record<string, string> = {
-    in: t("Stock In"),
-    out: t("Stock Out"),
-    adjustment: t("Adjustment"),
-    transfer: t("Transfer"),
-    sale: t("Sale"),
-    return: t("Return"),
-    damaged: t("Damaged"),
-    expired: t("Expired"),
-    initial: t("Initial"),
-  };
-  const loss = type === "damaged" || type === "expired";
-
-  return (
-    <Badge tone={loss ? "danger" : "neutral"} icon={MOVEMENT_ICONS[type] ?? ClockIcon}>
-      {labels[type] || type}
-    </Badge>
-  );
-};
+const getMovementBadge = (type: string) => (
+  <Badge tone={STOCK_MOVEMENT_TYPE.tone(type) ?? "neutral"} icon={STOCK_MOVEMENT_TYPE.icon(type) ?? ClockIcon}>
+    {STOCK_MOVEMENT_TYPE.label(type)}
+  </Badge>
+);
 
 const formatDate = (dateString: string | undefined) => {
   if (!dateString) return "-";
@@ -112,9 +84,7 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
   if (quantity !== 0) {
     return quantity > 0 ? "in" : "out";
   }
-  return ["in", "return", "initial"].includes(movement.movementType)
-    ? "in"
-    : "out";
+  return STOCK_IN_MOVEMENTS.includes(movement.movementType) ? "in" : "out";
 };
 
 const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovementsTableProps) => {
@@ -203,16 +173,7 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
         meta: {
           label: t("Type"),
           variant: "multiSelect",
-          options: [
-            { value: "in", label: t("Stock In") },
-            { value: "out", label: t("Stock Out") },
-            { value: "adjustment", label: t("Adjustment") },
-            { value: "sale", label: t("Sale") },
-            { value: "return", label: t("Return") },
-            { value: "damaged", label: t("Damaged") },
-            { value: "expired", label: t("Expired") },
-            { value: "initial", label: t("Initial") },
-          ],
+          options: STOCK_MOVEMENT_TYPE.options(),
         },
         enableSorting: false,
       },

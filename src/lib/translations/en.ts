@@ -3573,4 +3573,6 @@ export const en: Record<string, string> = {
   "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.": "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.",
   "Reload the client.": "Reload the client.",
   "New staff member": "New staff member",
+  "Transfer out": "Transfer out",
+  "Transfer in": "Transfer in",
 };

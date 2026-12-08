@@ -2,7 +2,6 @@ import { useState, type ComponentType, type FormEvent, type ReactElement, useId 
 
 import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
 import { Badge } from "@/components/ui/badge";
-import type { Tone } from "@/components/ui/tone";
 import { Button } from "@/components/ui/button";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
@@ -14,50 +13,44 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { savePayment, type Bill, type PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 
 type BillStatus = Bill["status"];
 
-/** How a payment status reads everywhere an expense shows it: one label and one tone each. */
-export const BILL_STATUS: Record<
-  BillStatus,
-  { label: string; tone: Tone }
-> = {
+/** How a payment status reads everywhere an expense shows it. */
+export const BILL_STATUS = defineVocabulary<BillStatus>({
   unpaid: { label: "Unpaid", tone: "danger" },
   partially_paid: { label: "Partially paid", tone: "warning" },
   paid: { label: "Paid", tone: "success" },
-};
+});
 
 export const BillStatusBadge = ({ status }: { status: BillStatus }) => (
-  <Badge tone={BILL_STATUS[status].tone}>{t(BILL_STATUS[status].label)}</Badge>
+  <Badge tone={BILL_STATUS.tone(status)}>{BILL_STATUS.label(status)}</Badge>
 );
 
 const OPTIONS: Array<{
   value: BillStatus;
   icon: ComponentType<{ className?: string }>;
-  tone: Tone;
   title: string;
   description: string;
 }> = [
   {
     value: "unpaid",
     icon: ProhibitIcon,
-    tone: "danger",
     title: "Mark as unpaid",
     description: "Nothing has been paid yet.",
   },
   {
     value: "partially_paid",
     icon: WalletIcon,
-    tone: "warning",
     title: "Mark as partially paid",
     description: "Record the amount paid so far.",
   },
   {
     value: "paid",
     icon: CheckCircleIcon,
-    tone: "success",
     title: "Mark as paid",
     description: "The expense is fully paid.",
   },
@@ -133,7 +126,7 @@ export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
       options: OPTIONS.map((option) => ({
         key: option.value,
         icon: option.icon,
-        tone: option.tone,
+        tone: BILL_STATUS.tone(option.value),
         title: t(option.title),
         description: t(option.description),
         enabled: option.value === "partially_paid" || option.value !== bill?.status,

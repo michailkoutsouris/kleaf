@@ -1,7 +1,6 @@
-import { BuildingsIcon, ProhibitIcon, CrownIcon, SparkleIcon, UserIcon, UserCheckIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
+import { BuildingsIcon, ProhibitIcon, CrownIcon, SparkleIcon, UserIcon, UserCheckIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
-import type { Tone } from "@/components/ui/tone";
 import {
   Tooltip,
   TooltipContent,
@@ -18,31 +17,20 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { type Customer } from "@/lib/storage";
 import { getLanguage, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { defineVocabulary } from "@/lib/vocabulary";
 
-const CUSTOMER_SEGMENT_STYLES: Record<
-  Customer["customer_segment"],
-  {
-    tone: Tone;
-    icon: PhosphorIcon;
-  }
-> = {
-  // Only VIP takes the accent; the other segments stay neutral.
-  new: { tone: "neutral", icon: SparkleIcon },
-  regular: { tone: "neutral", icon: UserCheckIcon },
-  vip: { tone: "info", icon: CrownIcon },
-  inactive: {
-    tone: "neutral",
-    icon: ProhibitIcon,
-  },
-};
+/** A customer's segment. Only VIP takes the accent; the other segments stay neutral. */
+export const CUSTOMER_SEGMENT = defineVocabulary<Customer["customer_segment"]>({
+  new: { label: "New", tone: "neutral", icon: SparkleIcon },
+  regular: { label: "Regular", tone: "neutral", icon: UserCheckIcon },
+  vip: { label: "VIP", tone: "info", icon: CrownIcon },
+  inactive: { label: "Inactive", tone: "neutral", icon: ProhibitIcon },
+});
 
-
-function getSegmentLabel(segment: Customer["customer_segment"]) {
-  if (!segment) return t("New");
-  return segment === "vip"
-    ? "VIP"
-    : t(segment.charAt(0).toUpperCase() + segment.slice(1));
-}
+export const CUSTOMER_TYPE = defineVocabulary<Customer["customer_type"]>({
+  individual: { label: "Individual", icon: UserIcon },
+  business: { label: "Business", icon: BuildingsIcon },
+});
 
 function getCustomerSegmentCriteria(
   segment: Customer["customer_segment"],
@@ -96,17 +84,6 @@ function getCustomerInitials(customer: Customer) {
   return parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
-function getCustomerTypeMeta(customerType: Customer["customer_type"]): {
-  icon: PhosphorIcon;
-  label: string;
-} {
-  if (customerType === "business") {
-    return { icon: BuildingsIcon, label: t("Business") };
-  }
-
-  return { icon: UserIcon, label: t("Individual") };
-}
-
 function getCustomerAddress(customer: Customer) {
   return (
     formatAddressDisplay(
@@ -130,14 +107,11 @@ function CustomerSegmentBadge({
   showTooltip?: boolean;
 }) {
   const { formatAmount } = useOrganizationCurrency();
-  // Defensive: a raw/legacy local record can carry an undefined or unknown
-  // segment — fall back to the "new" style rather than crashing the whole list.
-  const badge = CUSTOMER_SEGMENT_STYLES[segment] ?? CUSTOMER_SEGMENT_STYLES.new;
-  const badgeLabel = getSegmentLabel(segment);
+  const badgeLabel = CUSTOMER_SEGMENT.label(segment);
   const badgeNode = (
     <Badge
-      icon={badge.icon}
-      tone={badge.tone}
+      icon={CUSTOMER_SEGMENT.icon(segment)}
+      tone={CUSTOMER_SEGMENT.tone(segment)}
       className={cn("cursor-default", className)}
     >
       {badgeLabel}
@@ -169,5 +143,4 @@ export {
   formatCustomerDate,
   getCustomerAddress,
   getCustomerInitials,
-  getCustomerTypeMeta,
 };

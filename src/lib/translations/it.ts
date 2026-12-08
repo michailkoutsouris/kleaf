@@ -3084,4 +3084,6 @@ export const it: Record<string, string> = {
   "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.": "In un client con un modulo, scelga stdio e inserisca il comando e le variabili d'ambiente qui sotto, senza argomenti.",
   "Reload the client.": "Ricarichi il client.",
   "New staff member": "Nuovo membro del personale",
+  "Transfer out": "Trasferimento in uscita",
+  "Transfer in": "Trasferimento in entrata",
 };
