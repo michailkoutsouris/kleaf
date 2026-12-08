@@ -1,10 +1,9 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { motion } from "motion/react";
 
 import { Count } from "@/components/ui/count";
 import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
-import { INDICATOR_SPRING } from "@/lib/motion";
+import { SlidingIndicator, useActiveBox } from "@/components/ui/sliding-indicator";
 import { cn } from "@/lib/utils";
 
 /* Two looks, picked by the root's `orientation`: a horizontal bar of text tabs
@@ -21,30 +20,6 @@ const Tabs = React.forwardRef<
   </OrientationContext.Provider>
 ));
 Tabs.displayName = TabsPrimitive.Root.displayName;
-
-// The moving indicator behind the active tab. The geometry fields double as the
-// motion `animate` target (CSS `left`/`top`/`width`/`height`/`opacity`); motion
-// only re-animates reliably when handed a stable object, so a memoized subset is
-// what's passed to `<motion.div animate>`. `wrapped` drives the shape/colour via
-// className (single-row underline vs. a rounded pill) — the pill's corner radius
-// is the universal `rounded-md` (`var(--radius-md)`), which follows the app's
-// sharp/rounded border-radius theme rather than a hardcoded value.
-type IndicatorStyle = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  opacity: number;
-  wrapped: boolean;
-};
-const HIDDEN_INDICATOR_STYLE: IndicatorStyle = {
-  left: 0,
-  top: 0,
-  width: 0,
-  height: 2,
-  opacity: 0,
-  wrapped: false,
-};
 
 /**
  * Opt-in `macroKeys` marks this list as a page-level tab bar for the keyboard
@@ -64,10 +39,6 @@ const TabsList = React.forwardRef<
 >(({ className, children, macroKeys, ...props }, ref) => {
   const vertical = React.useContext(OrientationContext) === "vertical";
   const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List>>(null);
-  const [indicatorStyle, setIndicatorStyle] = React.useState<IndicatorStyle>(
-    HIDDEN_INDICATOR_STYLE,
-  );
-
   const setListRef = React.useCallback(
     (node: React.ElementRef<typeof TabsPrimitive.List> | null) => {
       listRef.current = node;
@@ -84,124 +55,18 @@ const TabsList = React.forwardRef<
     [ref],
   );
 
-  const updateUnderline = React.useCallback(() => {
-    const list = listRef.current;
-
-    if (!list) {
-      return;
-    }
-
-    const activeTab = list.querySelector<HTMLElement>(
-      '[role="tab"][data-state="active"]',
-    );
-
-    if (!activeTab) {
-      setIndicatorStyle((current) =>
-        current.opacity === 0 ? current : HIDDEN_INDICATOR_STYLE,
-      );
-      return;
-    }
-
-    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = activeTab;
-    // The bar has wrapped onto multiple rows when the list is taller than one tab
-    // row — the cue to render a pill (which points at the active tab in any row)
-    // instead of the single-row underline.
-    const wrapped = list.offsetHeight > offsetHeight + 4;
-
-    const nextStyle: IndicatorStyle = wrapped
-      ? {
-          // Inset pill filling the active cell (corners via `rounded-md`).
-          left: offsetLeft + 4,
-          top: offsetTop + 4,
-          width: Math.max(offsetWidth - 8, 0),
-          height: Math.max(offsetHeight - 8, 0),
-          opacity: 1,
-          wrapped: true,
-        }
-      : {
-          // 2px underline along the active tab's own bottom edge.
-          left: offsetLeft,
-          top: offsetTop + offsetHeight - 2,
-          width: offsetWidth,
-          height: 2,
-          opacity: 1,
-          wrapped: false,
-        };
-
-    setIndicatorStyle((current) =>
-      current.left === nextStyle.left &&
-      current.top === nextStyle.top &&
-      current.width === nextStyle.width &&
-      current.height === nextStyle.height &&
-      current.opacity === nextStyle.opacity &&
-      current.wrapped === nextStyle.wrapped
-        ? current
-        : nextStyle,
-    );
-  }, []);
-
-  React.useLayoutEffect(() => {
-    updateUnderline();
+  const box = useActiveBox(listRef, {
+    active: '[role="tab"][data-state="active"]',
+    items: '[role="tab"]',
+    attributes: ["data-state"],
   });
-
-  React.useEffect(() => {
-    const list = listRef.current;
-
-    if (!list) {
-      return undefined;
-    }
-
-    let animationFrame = 0;
-
-    const scheduleUnderlineUpdate = () => {
-      cancelAnimationFrame(animationFrame);
-      animationFrame = window.requestAnimationFrame(updateUnderline);
-    };
-
-    scheduleUnderlineUpdate();
-
-    const mutationObserver =
-      typeof MutationObserver === "function"
-        ? new MutationObserver(scheduleUnderlineUpdate)
-        : null;
-    mutationObserver?.observe(list, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["data-state"],
-    });
-
-    const resizeObserver =
-      typeof ResizeObserver === "function"
-        ? new ResizeObserver(scheduleUnderlineUpdate)
-        : null;
-    resizeObserver?.observe(list);
-    list.querySelectorAll<HTMLElement>('[role="tab"]').forEach((tab) => {
-      resizeObserver?.observe(tab);
-    });
-
-    window.addEventListener("resize", scheduleUnderlineUpdate);
-
-    return () => {
-      mutationObserver?.disconnect();
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", scheduleUnderlineUpdate);
-      cancelAnimationFrame(animationFrame);
-    };
-  }, [updateUnderline]);
-
-  // A stable object (only changes when the measured position does) so motion
-  // re-animates reliably; the `wrapped` flag drives the className, not motion.
-  const animateTarget = React.useMemo(
-    () => ({
-      left: indicatorStyle.left,
-      top: indicatorStyle.top,
-      width: indicatorStyle.width,
-      height: indicatorStyle.height,
-      opacity: indicatorStyle.opacity,
-    }),
-    [indicatorStyle],
-  );
+  // The bar has wrapped onto rows when the list is taller than one tab row: the
+  // indicator is then a pill filling the active cell (it points at a tab in any
+  // row) instead of the 2px line along the active tab's bottom edge.
+  const wrapped = box.opacity > 0 && box.frameHeight > box.height + 4;
+  const indicator = wrapped
+    ? { left: box.left + 4, top: box.top + 4, width: Math.max(box.width - 8, 0), height: Math.max(box.height - 8, 0), opacity: 1 }
+    : { left: box.left, top: box.top + box.height - 2, width: box.width, height: 2, opacity: box.opacity };
 
   if (vertical) {
     return (
@@ -230,21 +95,10 @@ const TabsList = React.forwardRef<
     >
       {children}
 
-      <motion.div
-        aria-hidden="true"
-        // z-0 keeps the indicator BEHIND the tab labels (z-10). Shape follows the
-        // layout: an accent underline for single-row bars; a subtle filled pill
-        // behind the active cell when the bar wraps. The pill's corners use the
-        // universal `rounded-md` so they track the app's sharp/rounded theme.
-        className={cn(
-          "pointer-events-none absolute left-0 top-0 z-0",
-          indicatorStyle.wrapped
-            ? "rounded-md bg-fill-selected"
-            : "rounded-none bg-foreground",
-        )}
-        initial={false}
-        animate={animateTarget}
-        transition={INDICATOR_SPRING}
+      {/* Behind the labels (z-10): an underline on one row, a pill (`rounded-md`, so it follows the radius theme) when the bar wraps. */}
+      <SlidingIndicator
+        box={indicator}
+        className={wrapped ? "rounded-md bg-fill-selected" : "rounded-none bg-foreground"}
       />
     </TabsPrimitive.List>
   );

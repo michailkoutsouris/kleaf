@@ -1015,9 +1015,14 @@
   }
 
   /* The chosen segment of a SegmentedControl, gliding under its label. */
+  /* A segment and the chip under it share one radius: the track's, less its 2px padding. */
+  .kleaf-segment,
+  .kleaf-segment-indicator {
+    border-radius: max(0px, calc(var(--radius-md) - 2px));
+  }
+
   .kleaf-segment-indicator {
     border: var(--hairline-w) solid hsl(var(--border-strong));
-    border-radius: max(0px, calc(var(--radius-md) - 2px));
     background-color: hsl(var(--segment-selected));
     box-shadow: var(--shadow-soft-sm);
   }

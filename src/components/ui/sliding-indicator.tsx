@@ -1,0 +1,91 @@
+import { useCallback, useLayoutEffect, useMemo, useState, type DependencyList, type RefObject } from "react";
+import { motion, useReducedMotion } from "motion/react";
+
+import { INDICATOR_SPRING } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+/** Where the current item sits in its container (offset box); `frameHeight` is the container's height. */
+export type ActiveBox = { left: number; top: number; width: number; height: number; opacity: number; frameHeight: number };
+
+const HIDDEN_BOX: ActiveBox = { left: 0, top: 0, width: 0, height: 0, opacity: 0, frameHeight: 0 };
+
+const sameBox = (a: ActiveBox, b: ActiveBox) =>
+  a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
+  && a.opacity === b.opacity && a.frameHeight === b.frameHeight;
+
+/**
+ * THE measure for a sliding indicator (the tabs' line, the segmented
+ * control's chip): the box of the item `active` selects inside `ref`,
+ * measured again when an item's `attributes` change, the container or an
+ * item (`items`) resizes, or `deps` change. Updates are batched to one per
+ * frame; `deps` measure at once, before paint.
+ */
+export function useActiveBox(
+  ref: RefObject<HTMLElement | null>,
+  { active, items, attributes, deps = [] }: { active: string; items: string; attributes: string[]; deps?: DependencyList },
+): ActiveBox {
+  const [box, setBox] = useState<ActiveBox>(HIDDEN_BOX);
+
+  const measure = useCallback(() => {
+    const frame = ref.current;
+    const item = frame?.querySelector<HTMLElement>(active);
+    const next = frame && item
+      ? { left: item.offsetLeft, top: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight, opacity: 1, frameHeight: frame.offsetHeight }
+      : HIDDEN_BOX;
+    setBox((current) => (sameBox(current, next) ? current : next));
+  }, [ref, active]);
+
+  useLayoutEffect(measure, [measure, ...deps]);
+
+  const watched = attributes.join(" ");
+  useLayoutEffect(() => {
+    const frame = ref.current;
+    if (!frame) return undefined;
+    let animationFrame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = requestAnimationFrame(measure);
+    };
+    const mutations = typeof MutationObserver === "function" ? new MutationObserver(schedule) : null;
+    mutations?.observe(frame, { subtree: true, childList: true, attributes: true, attributeFilter: watched.split(" ") });
+    const resizes = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
+    resizes?.observe(frame);
+    frame.querySelectorAll<HTMLElement>(items).forEach((item) => resizes?.observe(item));
+    window.addEventListener("resize", schedule);
+    return () => {
+      mutations?.disconnect();
+      resizes?.disconnect();
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(animationFrame);
+    };
+  }, [ref, items, watched, measure]);
+
+  return box;
+}
+
+/**
+ * The indicator itself: placed at `box` (or `box` reshaped by the caller),
+ * behind the items, springing between them; it jumps for a person who asked
+ * for less motion.
+ */
+export function SlidingIndicator({
+  box,
+  className,
+}: {
+  box: Pick<ActiveBox, "left" | "top" | "width" | "height" | "opacity">;
+  className?: string;
+}) {
+  const reducedMotion = useReducedMotion();
+  // A stable target, so motion animates only when the measured box moves.
+  const { left, top, width, height, opacity } = box;
+  const target = useMemo(() => ({ left, top, width, height, opacity }), [left, top, width, height, opacity]);
+  return (
+    <motion.span
+      aria-hidden="true"
+      className={cn("pointer-events-none absolute left-0 top-0 z-0", className)}
+      initial={false}
+      animate={target}
+      transition={reducedMotion ? { duration: 0 } : INDICATOR_SPRING}
+    />
+  );
+}

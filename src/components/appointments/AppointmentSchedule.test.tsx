@@ -89,7 +89,7 @@ describe("AppointmentSchedule platform toggles", () => {
       expect(toggle).toHaveClass(
         "h-[calc(var(--control-h)-0.25rem)]",
         "w-[calc(var(--control-h)-0.25rem)]",
-        "rounded-[max(0px,calc(var(--radius-md)-2px))]",
+        "kleaf-segment",
         "p-0",
       );
       expect(toggle).not.toHaveClass("h-9", "px-3");
