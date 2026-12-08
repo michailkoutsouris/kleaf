@@ -205,7 +205,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       <div>
         <FieldSection title={t("Details")}>
           <Field name="supplier">
-            <FieldLabel htmlFor="supplier">{t("Supplier")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+            <FieldLabel htmlFor={`${uid}-supplier`}>{t("Supplier")} <span className="kleaf-dialog-required">*</span></FieldLabel>
             <Select
               value={supplierId}
               onValueChange={(value) => {
@@ -214,7 +214,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               }}
             >
               <SelectTrigger
-                id="supplier"
+                id={`${uid}-supplier`}
                 aria-required="true"
                 aria-invalid={errors.supplier ? true : undefined}
                 aria-describedby={errors.supplier ? `${uid}-supplier-error` : undefined}

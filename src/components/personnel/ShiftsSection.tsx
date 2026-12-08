@@ -301,9 +301,9 @@ export function ShiftsSection({
                     }}
                     displayFormat={{ dateStyle: "medium" }}
                     invalid={Boolean(errors.date)}
-                    describedBy={errors.date ? "shift-date-error" : undefined}
+                    describedBy={errors.date ? `${uid}-shift-date-error` : undefined}
                   />
-                  {errors.date ? <FieldError id="shift-date-error">{errors.date}</FieldError> : null}
+                  {errors.date ? <FieldError id={`${uid}-shift-date-error`}>{errors.date}</FieldError> : null}
                 </Field>
               </div>
               <div className="grid gap-4 grid-cols-3">

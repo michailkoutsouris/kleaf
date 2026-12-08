@@ -53,7 +53,8 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   // 12 litres into lot L-2401, expiring 15 September 2027.
   await row("Engine oil").getByRole("button", { name: "Adjust Stock" }).click();
   const adjust = page.getByRole("dialog", { name: "Adjust Stock" });
-  await adjust.locator("#quantity").fill("12");
+  // Field ids carry a per-dialog prefix (useId); the adjustment's own quantity is the first.
+  await adjust.locator('input[id$="-quantity"]').first().fill("12");
   await adjust.getByRole("button", { name: "Add lot" }).click();
   await adjust.getByRole("textbox", { name: "Lot number", exact: true }).fill("L-2401");
   await adjust.getByRole("spinbutton", { name: "Quantity", exact: true }).fill("12");

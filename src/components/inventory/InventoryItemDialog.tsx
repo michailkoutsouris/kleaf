@@ -620,11 +620,11 @@ const InventoryItemDialog = ({
         <FieldSection title={t("Basic Info")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="sku">
-              <FieldLabel htmlFor="sku">
+              <FieldLabel htmlFor={`${uid}-sku`}>
                 {t("SKU")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="sku"
+                id={`${uid}-sku`}
                 value={sku}
                 onChange={(e) => {
                   setSku(e.target.value.toUpperCase());
@@ -656,11 +656,11 @@ const InventoryItemDialog = ({
           </div>
 
           <Field name="name">
-            <FieldLabel htmlFor="name">
+            <FieldLabel htmlFor={`${uid}-name`}>
               {t("Item Name")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
-              id="name"
+              id={`${uid}-name`}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -721,11 +721,11 @@ const InventoryItemDialog = ({
         <FieldSection title={t("Pricing")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="costPrice">
-              <FieldLabel htmlFor="costPrice">
+              <FieldLabel htmlFor={`${uid}-costPrice`}>
                 {t("Cost Price")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <MoneyInput
-                id="costPrice"
+                id={`${uid}-costPrice`}
                 currencyCode={organizationCurrency}
                 min="0"
                 max="99999999.99"
@@ -743,14 +743,14 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field name="sellingPrice">
-              <FieldLabel htmlFor="sellingPrice">
+              <FieldLabel htmlFor={`${uid}-sellingPrice`}>
                 {t("Selling Price")}
                 {isSellable ? (
                   <> <span className="kleaf-dialog-required">*</span></>
                 ) : null}
               </FieldLabel>
               <MoneyInput
-                id="sellingPrice"
+                id={`${uid}-sellingPrice`}
                 currencyCode={organizationCurrency}
                 min="0"
                 max="99999999.99"
@@ -984,7 +984,7 @@ const InventoryItemDialog = ({
 
                 {salesTemplateMode === "template" ? (
                   <Field name="catalogTemplateId">
-                    <FieldLabel htmlFor="catalogTemplateId">
+                    <FieldLabel htmlFor={`${uid}-catalogTemplateId`}>
                       {t("Catalog template")} <span className="kleaf-dialog-required">*</span>
                     </FieldLabel>
                     <Select
@@ -995,7 +995,7 @@ const InventoryItemDialog = ({
                       }}
                     >
                       <SelectTrigger
-                        id="catalogTemplateId"
+                        id={`${uid}-catalogTemplateId`}
                         aria-required="true"
                         aria-invalid={errors.catalogTemplateId ? true : undefined}
                         aria-describedby={errors.catalogTemplateId ? `${uid}-catalogTemplateId-error` : undefined}

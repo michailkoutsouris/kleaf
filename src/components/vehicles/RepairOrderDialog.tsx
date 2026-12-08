@@ -649,7 +649,7 @@ const RepairOrderDialog = ({
               <EntityPicker
                 id={`${uid}-repair-order-vehicle`}
                 invalid={vehicleError}
-                describedBy={vehicleError ? "repair-order-vehicle-error" : undefined}
+                describedBy={vehicleError ? `${uid}-repair-order-vehicle-error` : undefined}
                 options={vehicleOptions}
                 value={vehicleId || undefined}
                 onChange={(next) => {
@@ -662,7 +662,7 @@ const RepairOrderDialog = ({
                 allowClear={false}
               />
               {vehicleError ? (
-                <FieldError id="repair-order-vehicle-error">{t("Vehicle is required")}</FieldError>
+                <FieldError id={`${uid}-repair-order-vehicle-error`}>{t("Vehicle is required")}</FieldError>
               ) : null}
             </Field>
             <Field>

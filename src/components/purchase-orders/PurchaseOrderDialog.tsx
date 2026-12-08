@@ -548,7 +548,7 @@ const PurchaseOrderDialog = ({
           <FieldSection title={t("Order")}>
             <div className="grid gap-4 grid-cols-2">
               <Field name="supplier">
-                <FieldLabel htmlFor="supplier">
+                <FieldLabel htmlFor={`${uid}-supplier`}>
                   {t("Supplier")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Select
@@ -560,7 +560,7 @@ const PurchaseOrderDialog = ({
                   disabled={isReadOnly}
                 >
                   <SelectTrigger
-                    id="supplier"
+                    id={`${uid}-supplier`}
                     aria-required="true"
                     aria-invalid={supplierError ? true : undefined}
                     aria-describedby={supplierError ? `${uid}-supplier-error` : undefined}
@@ -611,7 +611,7 @@ const PurchaseOrderDialog = ({
             {!isReadOnly ? (
               <Field name="purchase-order-item-search" className="gap-2">
                 <ProductPicker
-                  id="purchase-order-item-search"
+                  id={`${uid}-purchase-order-item-search`}
                   aria-label={t("Add item")}
                   items={availableItems.map((item) => ({
                     id: item.id,
@@ -630,14 +630,14 @@ const PurchaseOrderDialog = ({
                   emptyLabel={t("No inventory items found matching your search.")}
                   disabled={allInventoryItems.length === 0}
                   invalid={Boolean(itemsError)}
-                  describedBy={itemsError ? "purchase-order-items-error" : undefined}
+                  describedBy={itemsError ? `${uid}-purchase-order-items-error` : undefined}
                 />
                 {allInventoryItems.length === 0 ? (
                   <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
                 ) : null}
               </Field>
             ) : null}
-            {itemsError && <FieldError id="purchase-order-items-error">{itemsError}</FieldError>}
+            {itemsError && <FieldError id={`${uid}-purchase-order-items-error`}>{itemsError}</FieldError>}
 
             {items.length > 0 ? (
               <LineItemList>

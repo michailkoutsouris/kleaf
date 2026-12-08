@@ -266,7 +266,7 @@ const VehicleSalesListingDialog = ({
               <EntityPicker
                 id={`${uid}-listing-vehicle`}
                 invalid={vehicleError}
-                describedBy={vehicleError ? "listing-vehicle-error" : undefined}
+                describedBy={vehicleError ? `${uid}-listing-vehicle-error` : undefined}
                 options={vehicleOptions}
                 value={vehicleId || undefined}
                 onChange={(next) => {
@@ -279,7 +279,7 @@ const VehicleSalesListingDialog = ({
                 allowClear={false}
                 disabled={isEdit}
               />
-              {vehicleError ? <FieldError id="listing-vehicle-error">{t("Vehicle is required")}</FieldError> : null}
+              {vehicleError ? <FieldError id={`${uid}-listing-vehicle-error`}>{t("Vehicle is required")}</FieldError> : null}
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-status`}>{t("Status")}</FieldLabel>

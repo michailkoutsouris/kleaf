@@ -410,11 +410,11 @@ const SupplierDialog = ({
         <FieldSection title={t("Basic Info")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="name">
-              <FieldLabel htmlFor="name">
+              <FieldLabel htmlFor={`${uid}-name`}>
                 {t("Supplier Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="name"
+                id={`${uid}-name`}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -491,9 +491,9 @@ const SupplierDialog = ({
         <FieldSection title={t("Contact Details")}>
           <div className="grid gap-4 grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>
               <Input
-                id="email"
+                id={`${uid}-email`}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -515,9 +515,9 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="phone">{t("Phone")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-phone`}>{t("Phone")}</FieldLabel>
               <PhoneInput
-                id="phone"
+                id={`${uid}-phone`}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder={t("Enter phone number")}
@@ -529,9 +529,9 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="mobile">{t("Mobile")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-mobile`}>{t("Mobile")}</FieldLabel>
               <PhoneInput
-                id="mobile"
+                id={`${uid}-mobile`}
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
                 placeholder={t("Enter mobile number")}

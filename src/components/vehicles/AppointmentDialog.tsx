@@ -398,7 +398,7 @@ const AppointmentDialog = ({
               <DateTimePickerField
                 id={`${uid}-appointment-start`}
                 invalid={startError}
-                describedBy={startError ? "appointment-start-error" : undefined}
+                describedBy={startError ? `${uid}-appointment-start-error` : undefined}
                 label={t("Start Time")}
                 required
                 value={startAt}
@@ -408,7 +408,7 @@ const AppointmentDialog = ({
                 }}
                 placeholder={t("Pick date & time")}
               />
-              {startError ? <FieldError id="appointment-start-error">{t("Pick when the appointment starts.")}</FieldError> : null}
+              {startError ? <FieldError id={`${uid}-appointment-start-error`}>{t("Pick when the appointment starts.")}</FieldError> : null}
             </Field>
             <DateTimePickerField
               label={t("End Time")}

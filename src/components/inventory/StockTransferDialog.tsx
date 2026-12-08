@@ -153,7 +153,7 @@ const StockTransferDialog = ({
               value={toLocationId}
               onChange={setToLocationId}
               label={t("Destination location")}
-              id="transfer-to-location"
+              id={`${uid}-transfer-to-location`}
               showQuickAdd={false}
               excludeId={item.locationId ?? undefined}
             />
@@ -162,13 +162,13 @@ const StockTransferDialog = ({
         </div>
 
         <Field name="transfer-qty">
-          <FieldLabel htmlFor="transfer-qty">
+          <FieldLabel htmlFor={`${uid}-transfer-qty`}>
             {t("Quantity")}{" "}
             <span className="kleaf-dialog-required">*</span>
           </FieldLabel>
           <div className="flex items-center gap-2">
             <Input
-              id="transfer-qty"
+              id={`${uid}-transfer-qty`}
               type="number"
               min="0"
               step="any"

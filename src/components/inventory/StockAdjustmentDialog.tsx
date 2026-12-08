@@ -296,7 +296,7 @@ const StockAdjustmentDialog = ({
 
             <div className="grid gap-4 grid-cols-2">
               <Field name="quantity">
-                <FieldLabel htmlFor="quantity">
+                <FieldLabel htmlFor={`${uid}-quantity`}>
                   {adjustmentType === "set"
                     ? t("New Stock Level")
                     : t("Quantity")}{" "}
@@ -304,7 +304,7 @@ const StockAdjustmentDialog = ({
                 </FieldLabel>
                 <div className="flex items-center gap-2">
                   <Input
-                    id="quantity"
+                    id={`${uid}-quantity`}
                     type="number"
                     min="0"
                     step="0.01"
@@ -436,11 +436,11 @@ const StockAdjustmentDialog = ({
 
             {/* What is rarely filled in comes last. */}
             <Field>
-              <FieldLabel htmlFor="notes">
+              <FieldLabel htmlFor={`${uid}-notes`}>
                 {t("Notes")}
               </FieldLabel>
               <Textarea
-                id="notes"
+                id={`${uid}-notes`}
                 value={notes}
                 onChange={(e) =>
                   setValue("notes", e.target.value, { shouldValidate: false })
@@ -451,11 +451,11 @@ const StockAdjustmentDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="batchNumber">
+              <FieldLabel htmlFor={`${uid}-batchNumber`}>
                 {t("Batch/Lot Number")}
               </FieldLabel>
               <Input
-                id="batchNumber"
+                id={`${uid}-batchNumber`}
                 value={batchNumber}
                 onChange={(e) =>
                   setValue("batchNumber", e.target.value, {

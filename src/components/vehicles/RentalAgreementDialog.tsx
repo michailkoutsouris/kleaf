@@ -409,8 +409,8 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               placeholder={t("Pick a date")}
             />
             <Field>
-              <FieldLabel htmlFor="rental-pickup-time">{t("Pickup Time")}</FieldLabel>
-              {timeSelect("rental-pickup-time", pickupTime, setPickupTime)}
+              <FieldLabel htmlFor={`${uid}-rental-pickup-time`}>{t("Pickup Time")}</FieldLabel>
+              {timeSelect(`${uid}-rental-pickup-time`, pickupTime, setPickupTime)}
             </Field>
             <DatePickerField
               valueType="string"

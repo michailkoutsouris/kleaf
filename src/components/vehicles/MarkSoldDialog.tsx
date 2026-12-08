@@ -236,7 +236,7 @@ const MarkSoldDialog = ({
                 <EntityPicker
                   id={`${uid}-mark-sold-customer`}
                   invalid={customerError}
-                  describedBy={customerError ? "mark-sold-customer-error" : undefined}
+                  describedBy={customerError ? `${uid}-mark-sold-customer-error` : undefined}
                   options={customerOptions}
                   value={customerId || undefined}
                   onChange={(next) => {
@@ -248,7 +248,7 @@ const MarkSoldDialog = ({
                   emptyLabel={t("No customers found")}
                   allowClear={false}
                 />
-                {customerError ? <FieldError id="mark-sold-customer-error">{t("Customer is required")}</FieldError> : null}
+                {customerError ? <FieldError id={`${uid}-mark-sold-customer-error`}>{t("Customer is required")}</FieldError> : null}
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${uid}-mark-sold-price`}>

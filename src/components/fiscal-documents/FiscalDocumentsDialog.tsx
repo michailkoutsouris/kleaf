@@ -222,11 +222,11 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               </Select>
             </Field>
             <Field name="fiscal-number">
-              <FieldLabel htmlFor="fiscal-number">
+              <FieldLabel htmlFor={`${uid}-fiscal-number`}>
                 {t("Document number")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="fiscal-number"
+                id={`${uid}-fiscal-number`}
                 aria-label={t("Document number")}
                 value={form.documentNumber}
                 onChange={(e) => {
@@ -241,11 +241,11 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               {errors.documentNumber && <FieldError id={`${uid}-fiscal-number-error`}>{errors.documentNumber}</FieldError>}
             </Field>
             <Field name="fiscal-mark">
-              <FieldLabel htmlFor="fiscal-mark">
+              <FieldLabel htmlFor={`${uid}-fiscal-mark`}>
                 {t("Authority mark")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="fiscal-mark"
+                id={`${uid}-fiscal-mark`}
                 aria-label={t("Authority mark")}
                 value={form.authorityMark}
                 onChange={(e) => {

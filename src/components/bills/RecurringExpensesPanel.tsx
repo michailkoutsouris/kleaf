@@ -386,11 +386,11 @@ export default function RecurringExpensesPanel({
       >
         <div className="grid gap-4 grid-cols-2">
           <Field name="recurring-name" className="col-span-2">
-            <FieldLabel htmlFor="recurring-name">
+            <FieldLabel htmlFor={`${uid}-recurring-name`}>
               {t("Name")} <span className="kleaf-dialog-required">*</span>
             </FieldLabel>
             <Input
-              id="recurring-name"
+              id={`${uid}-recurring-name`}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);

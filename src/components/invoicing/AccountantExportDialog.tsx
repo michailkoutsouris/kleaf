@@ -101,10 +101,10 @@ export function AccountantExportDialog({
                 onChange={setTo}
                 displayFormat={{ dateStyle: "medium" }}
                 invalid={!rangeValid}
-                describedBy={rangeValid ? undefined : "acc-range-error"}
+                describedBy={rangeValid ? undefined : `${uid}-acc-range-error`}
               />
               {rangeValid ? null : (
-                <FieldError id="acc-range-error">{t("The period must end on or after the day it starts.")}</FieldError>
+                <FieldError id={`${uid}-acc-range-error`}>{t("The period must end on or after the day it starts.")}</FieldError>
               )}
             </Field>
           </div>

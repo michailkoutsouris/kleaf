@@ -124,6 +124,15 @@ for (const f of files) {
     }
   }
 
+  // 2c. A literal DOM id in a dialog: a sidecar pane can render a second
+  //     dialog beside its host, and a shared id sends a label's click to the
+  //     other pane. Field ids come from useId (`${uid}-name`).
+  if (!isUi(f) && /<FormDialogShell\b/.test(text)) {
+    for (const m of text.matchAll(/\b(id|htmlFor|aria-describedby|aria-labelledby|aria-controls)="[^"]+"/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  literal ${m[1]} in a dialog — use useId: {\`\${uid}-…\`}`);
+    }
+  }
+
   // 3. Raw <label>/<Label htmlFor> directly above a form control — field
   //    labels are <FieldLabel>.
   if (!isUi(f)) {

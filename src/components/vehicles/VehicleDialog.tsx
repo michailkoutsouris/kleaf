@@ -467,9 +467,9 @@ const VehicleDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-year">{t("Year")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-year`}>{t("Year")}</FieldLabel>
               {optionalSelect(
-                "vehicle-year",
+                `${uid}-vehicle-year`,
                 year,
                 setYear,
                 VEHICLE_YEAR_OPTIONS.map((option) => ({ value: String(option), label: String(option) })),
@@ -564,27 +564,27 @@ const VehicleDialog = ({
         <FieldSection title={t("Specifications")}>
           <div className="grid gap-4 grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="vehicle-fuel">{t("Fuel Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-fuel`}>{t("Fuel Type")}</FieldLabel>
               {optionalSelect(
-                "vehicle-fuel",
+                `${uid}-vehicle-fuel`,
                 fuelType,
                 (value) => setFuelType(value as VehicleFuelType | ""),
                 VEHICLE_FUEL_TYPE_VALUES.map((value) => ({ value, label: t(VEHICLE_FUEL_LABELS[value]) })),
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-transmission">{t("Transmission")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-transmission`}>{t("Transmission")}</FieldLabel>
               {optionalSelect(
-                "vehicle-transmission",
+                `${uid}-vehicle-transmission`,
                 transmission,
                 (value) => setTransmission(value as VehicleTransmission | ""),
                 VEHICLE_TRANSMISSION_VALUES.map((value) => ({ value, label: t(VEHICLE_TRANSMISSION_LABELS[value]) })),
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-body">{t("Body Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-body`}>{t("Body Type")}</FieldLabel>
               {optionalSelect(
-                "vehicle-body",
+                `${uid}-vehicle-body`,
                 bodyType,
                 setBodyType,
                 VEHICLE_BODY_TYPES.map((value) => ({ value, label: t(VEHICLE_BODY_TYPE_LABELS[value]) })),
@@ -611,9 +611,9 @@ const VehicleDialog = ({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="vehicle-drive">{t("Drive Type")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-drive`}>{t("Drive Type")}</FieldLabel>
               {optionalSelect(
-                "vehicle-drive",
+                `${uid}-vehicle-drive`,
                 driveType,
                 setDriveType,
                 VEHICLE_DRIVE_TYPES.map((value) => ({ value, label: t(VEHICLE_DRIVE_TYPE_LABELS[value]) })),

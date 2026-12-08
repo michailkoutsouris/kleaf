@@ -272,11 +272,11 @@ const BookingDialog = ({
         <FieldSection title={t("Guest")}>
             <div className="grid gap-4 grid-cols-2">
               <Field name="guestName">
-                <FieldLabel htmlFor="guestName">
+                <FieldLabel htmlFor={`${uid}-guestName`}>
                   {t("Guest Name")} <span className="kleaf-dialog-required">*</span>
                 </FieldLabel>
                 <Input
-                  id="guestName"
+                  id={`${uid}-guestName`}
                   value={guestName}
                   onChange={(e) => {
                     setGuestName(e.target.value);

@@ -411,9 +411,9 @@ const CatalogItemDialog = ({
           ) : null}
 
           <Field name="customName">
-            <FieldLabel htmlFor="customName">{t("Display name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+            <FieldLabel htmlFor={`${uid}-customName`}>{t("Display name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
             <Input
-              id="customName"
+              id={`${uid}-customName`}
               value={formState.customName}
               onChange={(event) =>
                 handleInputChange("customName", event.target.value)
@@ -447,13 +447,13 @@ const CatalogItemDialog = ({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="unitLabel">{t("Unit label")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-unitLabel`}>{t("Unit label")}</FieldLabel>
               <Select
                 value={formState.unitLabel}
                 onValueChange={(value) => handleInputChange("unitLabel", value)}
                 disabled={isManagedFromInventory}
               >
-                <SelectTrigger id="unitLabel">
+                <SelectTrigger id={`${uid}-unitLabel`}>
                   <SelectValue placeholder={t("Select unit")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -471,9 +471,9 @@ const CatalogItemDialog = ({
 
           <div className="grid gap-4 grid-cols-2">
             <Field name="defaultPrice">
-              <FieldLabel htmlFor="defaultPrice">{t("Default price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-defaultPrice`}>{t("Default price")}</FieldLabel>
               <MoneyInput
-                id="defaultPrice"
+                id={`${uid}-defaultPrice`}
                 currencyCode={organizationCurrency}
                 min="0"
                 step="0.01"
@@ -488,9 +488,9 @@ const CatalogItemDialog = ({
               {errors.defaultPrice && <FieldError id={`${uid}-defaultPrice-error`}>{errors.defaultPrice}</FieldError>}
             </Field>
             <Field>
-              <FieldLabel htmlFor="taxGroupId">{t("Tax group")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-taxGroupId`}>{t("Tax group")}</FieldLabel>
               <TaxGroupSelect
-                id="taxGroupId"
+                id={`${uid}-taxGroupId`}
                 value={formState.taxGroupId || taxSettings.defaultTaxGroup || ""}
                 onChange={(value) => handleInputChange("taxGroupId", value)}
                 disabled={isManagedFromInventory}
@@ -507,9 +507,9 @@ const CatalogItemDialog = ({
           />
 
           <Field>
-            <FieldLabel htmlFor="notes">{t("Notes / description")}</FieldLabel>
+            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes / description")}</FieldLabel>
             <Textarea
-              id="notes"
+              id={`${uid}-notes`}
               value={formState.notes}
               onChange={(event) => handleInputChange("notes", event.target.value)}
               placeholder={t("Optional notes that appear when selecting the item")}

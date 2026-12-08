@@ -291,7 +291,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
           </Button>
         </Field>
         <PassphraseField
-          id="next-passphrase"
+          id={`${uid}-next-passphrase`}
           label={t("New passphrase")}
           value={next}
           onChange={(value) => {
@@ -301,7 +301,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
           error={errors.next}
         />
         <PassphraseField
-          id="repeat-next-passphrase"
+          id={`${uid}-repeat-next-passphrase`}
           label={t("Repeat the new passphrase")}
           value={repeated}
           onChange={(value) => {

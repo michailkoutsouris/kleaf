@@ -281,11 +281,11 @@ const CustomerDialog = ({
             </Field>
 
             <Field name="fullName">
-              <FieldLabel htmlFor="fullName">
+              <FieldLabel htmlFor={`${uid}-fullName`}>
                 {t("Full Name")} <span className="kleaf-dialog-required">*</span>
               </FieldLabel>
               <Input
-                id="fullName"
+                id={`${uid}-fullName`}
                 value={fullName}
                 onChange={(e) => {
                   setFullName(e.target.value);
@@ -344,9 +344,9 @@ const CustomerDialog = ({
         <FieldSection title={t("Contact Details")}>
           <div className="grid gap-4 grid-cols-2">
             <Field name="email">
-              <FieldLabel htmlFor="email">{t("Email")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>
               <Input
-                id="email"
+                id={`${uid}-email`}
                 type="email"
                 value={email}
                 onChange={(e) => {
@@ -362,9 +362,9 @@ const CustomerDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="phone">{t("Phone")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-phone`}>{t("Phone")}</FieldLabel>
               <PhoneInput
-                id="phone"
+                id={`${uid}-phone`}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder={t("Enter phone number")}

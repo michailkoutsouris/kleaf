@@ -431,12 +431,12 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
               })}
               {askType ? (
                 <Field name="import-type-choice">
-                  <FieldLabel htmlFor="import-type-choice">
+                  <FieldLabel htmlFor={`${uid}-import-type-choice`}>
                     {t("Type of every item")} <span className="kleaf-dialog-required">*</span>
                   </FieldLabel>
                   <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
                     <SelectTrigger
-                      id="import-type-choice"
+                      id={`${uid}-import-type-choice`}
                       aria-required="true"
                       aria-invalid={checked && missingType ? true : undefined}
                       aria-describedby={checked && missingType ? `${uid}-import-type-choice-error` : undefined}
