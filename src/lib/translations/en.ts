@@ -135,12 +135,10 @@ export const en: Record<string, string> = {
   "New category": "New category",
   None: "None",
   Phone: "Phone",
-  "Phone number": "Phone number",
   "Bill created": "Bill created",
   "The bill has been saved successfully.":
     "The bill has been saved successfully.",
   "Bill updated": "Bill updated",
-  "Supplier created": "Supplier created",
   "Validation error": "Validation error",
   "Validation failed": "Validation failed",
   "Please fill in all required fields": "Please fill in all required fields",
@@ -156,11 +154,6 @@ export const en: Record<string, string> = {
   "Tax ID": "Tax ID",
   "Edit Supplier": "Edit Supplier",
   "Update Supplier": "Update Supplier",
-  "Supplier updated": "Supplier updated",
-  "The supplier has been updated successfully.":
-    "The supplier has been updated successfully.",
-  "Failed to save supplier. Please try again.":
-    "Failed to save supplier. Please try again.",
   "Search bills (date, supplier, amount, status, etc.)":
     "Search bills (date, supplier, amount, status, etc.)",
   "Clear search": "Clear search",
@@ -309,8 +302,6 @@ export const en: Record<string, string> = {
   "Changes saved": "Changes saved",
   "Failed to save bill. Please try again.":
     "Failed to save bill. Please try again.",
-  "Failed to create supplier. Please try again.":
-    "Failed to create supplier. Please try again.",
   "Failed to save sale. Please try again.":
     "Failed to save sale. Please try again.",
   "Failed to delete bill. Please try again.":
@@ -387,7 +378,6 @@ export const en: Record<string, string> = {
   "Select a country": "Select a country",
   "Search country": "Search country",
   "No country found": "No country found",
-  "Clear country": "Clear country",
   "Total Revenue": "Total Revenue",
   "Total Amount": "Total Amount",
 
@@ -450,7 +440,6 @@ export const en: Record<string, string> = {
   "No personnel yet": "No personnel yet",
   "Add your first personnel record with an official ESCO title.":
     "Add your first personnel record with an official ESCO title.",
-  "No personnel found": "No personnel found",
   "Search personnel": "Search personnel",
   "Search ESCO official occupations and start a personnel record with the selected title.":
     "Search ESCO official occupations and start a personnel record with the selected title.",
@@ -616,10 +605,8 @@ export const en: Record<string, string> = {
   purchases: "purchases",
   Customer: "Customer",
   Optional: "Optional",
-  Anonymous: "Anonymous",
   "Not recorded": "Not recorded",
   "Independent account": "Independent account",
-  "No contact details yet": "No contact details yet",
   "Customer since": "Customer since",
   "No customer found": "No customer found",
   "This customer record could not be located.":
@@ -673,7 +660,6 @@ export const en: Record<string, string> = {
     "Customer sale has been saved successfully.",
   "Edit Customer Sale": "Edit Customer Sale",
   "Record Customer Sale": "Record Customer Sale",
-  "Select customer": "Select customer",
   "Pick a date": "Pick a date",
   "Purchase cost": "Purchase cost",
   "No purchase cost recorded": "No purchase cost recorded",
@@ -1121,7 +1107,6 @@ export const en: Record<string, string> = {
   "Internal notes (not visible to supplier)":
     "Internal notes (not visible to supplier)",
   // removed duplicate: "Add Item"
-  "Search inventory items...": "Search inventory items...",
   Item: "Item",
   Qty: "Qty",
   // removed duplicate: Price
@@ -1162,8 +1147,6 @@ export const en: Record<string, string> = {
 
   // Product Components Manager - Additional translations
   Stock: "Stock",
-  "No inventory items found matching your search.":
-    "No inventory items found matching your search.",
   "No components added yet.": "No components added yet.",
   "Search and add inventory items as components above.":
     "Search and add inventory items as components above.",
@@ -1344,15 +1327,12 @@ export const en: Record<string, string> = {
   "Search items (name, SKU, barcode)...":
     "Search items (name, SKU, barcode)...",
   "Select a catalog item": "Select a catalog item",
-  "Select category": "Select category",
   "Set To": "Set To",
   "Stock Settings": "Stock Settings",
   "Stock Status": "Stock Status",
   "Stock adjusted successfully": "Stock adjusted successfully",
   "Supplier SKU": "Supplier SKU",
   "Supplier's product code": "Supplier's product code",
-  "The supplier has been created successfully.":
-    "The supplier has been created successfully.",
   "This adjustment would result in negative stock":
     "This adjustment would result in negative stock",
   "This record was modified by another session. Close and reopen to see the latest data.":
@@ -1483,7 +1463,6 @@ export const en: Record<string, string> = {
   "Room / resource": "Room / resource",
   "Optional room or resource": "Optional room or resource",
   "Optional bay or lift": "Optional bay or lift",
-  "Link a vehicle if relevant": "Link a vehicle if relevant",
   "Repair Orders": "Repair Orders",
   "Sales Listings": "Sales Listings",
   "Rental Fleet": "Rental Fleet",
@@ -1602,7 +1581,6 @@ export const en: Record<string, string> = {
   Complaint: "Complaint",
   Recommendation: "Recommendation",
   Technician: "Technician",
-  "Select technician": "Select technician",
   "Bay / Lift": "Bay / Lift",
   "Start Time": "Start Time",
   "End Time": "End Time",
@@ -1620,7 +1598,6 @@ export const en: Record<string, string> = {
   "Sold To": "Sold To",
   "Sold On": "Sold On",
   Pickup: "Pickup",
-  "Pickup Time": "Pickup Time",
   "Expected Return": "Expected Return",
   "Actual Return": "Actual Return",
   "Pickup Mileage": "Pickup Mileage",
@@ -1682,7 +1659,6 @@ export const en: Record<string, string> = {
   "Search vehicles": "Search vehicles",
   "Search customers": "Search customers",
   "Search services": "Search services",
-  "Search parts": "Search parts",
   "Search makes": "Search makes",
   "Search models": "Search models",
   "Free text": "Free text",
@@ -1801,7 +1777,6 @@ export const en: Record<string, string> = {
   All: "All",
   "Search locations...": "Search locations...",
   Reset: "Reset",
-  filter: "filter",
   Sector: "Sector",
   "No templates available right now": "No templates available right now",
   "Your catalog is empty": "Your catalog is empty",
@@ -1921,9 +1896,7 @@ export const en: Record<string, string> = {
   "Failed to load bundle items.": "Failed to load bundle items.",
   "Failed to add bundle item.": "Failed to add bundle item.",
   "Failed to remove bundle item.": "Failed to remove bundle item.",
-  "Search catalog items...": "Search catalog items...",
   "Child catalog item": "Child catalog item",
-  "Select catalog item": "Select catalog item",
   "Quantity required": "Quantity required",
   "Add bundle item": "Add bundle item",
   "No bundle items yet": "No bundle items yet",
@@ -2188,8 +2161,6 @@ export const en: Record<string, string> = {
   "VAT collected": "VAT collected",
   Gross: "Gross",
   "Saving…": "Saving…",
-  "Create your first location with the New location button.":
-    "Create your first location with the New location button.",
   Locations: "Locations",
   locations: "locations",
   "Warehouses, stores and business sites":
@@ -2523,8 +2494,6 @@ export const en: Record<string, string> = {
   "Next 30 days": "Next 30 days",
   "Shifts per person — exported to your accountant with the monthly package.":
     "Shifts per person — exported to your accountant with the monthly package.",
-  "Previous week": "Previous week",
-  "Next week": "Next week",
   "Add shift": "Add shift",
   "Edit shift": "Edit shift",
   "Update shift": "Update shift",
@@ -3493,7 +3462,6 @@ export const en: Record<string, string> = {
   "Recovery key and database key": "Recovery key and database key",
   "Registration": "Registration",
   "Rent out a car from your rental fleet: its pickup, return and price.": "Rent out a car from your rental fleet: its pickup, return and price.",
-  "Return Time": "Return Time",
   "Revoke agent grant?": "Revoke agent grant?",
   "Security and data": "Security and data",
   "Settings sections": "Settings sections",
@@ -3604,6 +3572,5 @@ export const en: Record<string, string> = {
   "kleaf is a stdio server. In a client with a settings file, add the entry below under mcpServers, next to any servers already there.": "kleaf is a stdio server. In a client with a settings file, add the entry below under mcpServers, next to any servers already there.",
   "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.": "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.",
   "Reload the client.": "Reload the client.",
-  "Choose an inventory item": "Choose an inventory item",
   "New staff member": "New staff member",
 };

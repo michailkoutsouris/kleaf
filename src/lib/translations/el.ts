@@ -66,9 +66,7 @@ export const el: Record<string, string> = {
   "Failed to load bundle items.": "Αποτυχία φόρτωσης στοιχείων πακέτου.",
   "Failed to add bundle item.": "Αποτυχία προσθήκης στοιχείου πακέτου.",
   "Failed to remove bundle item.": "Αποτυχία αφαίρεσης στοιχείου πακέτου.",
-  "Search catalog items...": "Αναζήτηση στοιχείων καταλόγου...",
   "Child catalog item": "Θυγατρικό στοιχείο καταλόγου",
-  "Select catalog item": "Επιλέξτε στοιχείο καταλόγου",
   "Quantity required": "Απαιτούμενη ποσότητα",
   "Add bundle item": "Προσθήκη στοιχείου πακέτου",
   "No bundle items yet": "Δεν υπάρχουν ακόμη στοιχεία πακέτου",
@@ -367,12 +365,10 @@ export const el: Record<string, string> = {
   "New category": "Νέα κατηγορία",
   None: "Κανένα",
   Phone: "Τηλέφωνο",
-  "Phone number": "Αριθμός τηλεφώνου",
   "Bill created": "Λογαριασμός δημιουργήθηκε",
   "The bill has been saved successfully.":
     "Ο λογαριασμός έχει αποθηκευθεί με επιτυχία.",
   "Bill updated": "Λογαριασμός ενημερώθηκε",
-  "Supplier created": "Προμηθευτής δημιουργήθηκε",
   "Validation error": "Σφάλμα Επικύρωσης",
   "Validation failed": "Η επικύρωση απέτυχε",
   "Please fill in all required fields":
@@ -389,11 +385,6 @@ export const el: Record<string, string> = {
   "Tax ID": "ΑΦΜ",
   "Edit Supplier": "Επεξεργασία Προμηθευτή",
   "Update Supplier": "Ενημέρωση Προμηθευτή",
-  "Supplier updated": "Προμηθευτής ενημερώθηκε",
-  "The supplier has been updated successfully.":
-    "Ο προμηθευτής έχει ενημερωθεί με επιτυχία.",
-  "Failed to save supplier. Please try again.":
-    "Αποτυχία αποθήκευσης προμηθευτή. Παρακαλώ προσπαθήστε ξανά.",
   "Search bills (date, supplier, amount, status, etc.)":
     "Αναζήτηση λογαριασμών (ημερομηνία, προμηθευτής, ποσό, κατάσταση, κλπ.)",
   "Clear search": "Εκκαθάριση αναζήτησης",
@@ -549,8 +540,6 @@ export const el: Record<string, string> = {
   "Changes saved": "Αλλαγές αποθηκεύτηκαν",
   "Failed to save bill. Please try again.":
     "Αποτυχία αποθήκευσης λογαριασμού. Παρακαλώ προσπαθήστε ξανά.",
-  "Failed to create supplier. Please try again.":
-    "Αποτυχία δημιουργίας προμηθευτή. Παρακαλώ προσπαθήστε ξανά.",
   "Failed to save sale. Please try again.":
     "Αποτυχία αποθήκευσης πώλησης. Παρακαλώ προσπαθήστε ξανά.",
   "Failed to delete bill. Please try again.":
@@ -685,7 +674,6 @@ export const el: Record<string, string> = {
   "No personnel yet": "Δεν υπάρχει ακόμη προσωπικό",
   "Add your first personnel record with an official ESCO title.":
     "Προσθέστε την πρώτη εγγραφή προσωπικού με επίσημο τίτλο ESCO.",
-  "No personnel found": "Δεν βρέθηκε προσωπικό",
   "Search personnel": "Αναζήτηση προσωπικού",
   "Search ESCO official occupations and start a personnel record with the selected title.":
     "Αναζητήστε επίσημα επαγγέλματα ESCO και ξεκινήστε εγγραφή προσωπικού με τον επιλεγμένο τίτλο.",
@@ -792,7 +780,6 @@ export const el: Record<string, string> = {
   "Select a country": "Επιλέξτε χώρα",
   "Search country": "Αναζήτηση χώρας",
   "No country found": "Δεν βρέθηκε χώρα",
-  "Clear country": "Καθαρισμός χώρας",
   New: "Νέος",
   Regular: "Τακτικός",
   VIP: "VIP",
@@ -856,10 +843,8 @@ export const el: Record<string, string> = {
   purchase: "αγορά",
   purchases: "αγορές",
   Optional: "Προαιρετικό",
-  Anonymous: "Ανώνυμος",
   "Not recorded": "Δεν έχει καταγραφεί",
   "Independent account": "Ανεξάρτητος λογαριασμός",
-  "No contact details yet": "Δεν υπάρχουν ακόμη στοιχεία επικοινωνίας",
   "Customer since": "Πελάτης από",
   "No customer found": "Δεν βρέθηκε πελάτης",
   "This customer record could not be located.":
@@ -950,7 +935,6 @@ export const el: Record<string, string> = {
     "Η πώληση πελάτη αποθηκεύτηκε με επιτυχία.",
   "Edit Customer Sale": "Επεξεργασία Πώλησης Πελάτη",
   "Record Customer Sale": "Καταχώρηση Πώλησης Πελάτη",
-  "Select customer": "Επιλέξτε πελάτη",
   "Pick a date": "Επιλέξτε ημερομηνία",
   "Purchase cost": "Κόστος αγοράς",
   "No purchase cost recorded": "Δεν έχει καταγραφεί κόστος αγοράς",
@@ -1095,8 +1079,6 @@ export const el: Record<string, string> = {
   "Report name is required": "Απαιτείται όνομα αναφοράς.",
   "Saving…": "Αποθήκευση…",
   // Locations module
-  "Create your first location with the New location button.":
-    "Δημιουργήστε την πρώτη σας τοποθεσία με το κουμπί Νέα τοποθεσία.",
   Locations: "Τοποθεσίες",
   locations: "τοποθεσίες",
   "Warehouses, stores and business sites":
@@ -1453,7 +1435,6 @@ export const el: Record<string, string> = {
   "Internal notes (not visible to supplier)":
     "Εσωτερικές σημειώσεις (μη ορατές στον προμηθευτή)",
   // removed duplicate: "Add Item"
-  "Search inventory items...": "Αναζήτηση ειδών αποθήκης...",
   Item: "Είδος",
   Qty: "Ποσ.",
   // removed duplicate: Price
@@ -1497,8 +1478,6 @@ export const el: Record<string, string> = {
 
   // Product Components Manager - Additional translations (Greek)
   Stock: "Απόθεμα",
-  "No inventory items found matching your search.":
-    "Δεν βρέθηκαν είδη αποθήκης που να ταιριάζουν με την αναζήτησή σας.",
   "No components added yet.": "Δεν έχουν προστεθεί συστατικά ακόμα.",
   "Search and add inventory items as components above.":
     "Αναζητήστε και προσθέστε είδη αποθήκης ως συστατικά παραπάνω.",
@@ -1686,15 +1665,12 @@ export const el: Record<string, string> = {
   "Search items (name, SKU, barcode)...":
     "Αναζήτηση ειδών (όνομα, SKU, barcode)...",
   "Select a catalog item": "Επιλέξτε ένα είδος καταλόγου",
-  "Select category": "Επιλέξτε κατηγορία",
   "Set To": "Ορισμός σε",
   "Stock Settings": "Ρυθμίσεις Αποθέματος",
   "Stock Status": "Κατάσταση Αποθέματος",
   "Stock adjusted successfully": "Το απόθεμα προσαρμόστηκε επιτυχώς",
   "Supplier SKU": "SKU Προμηθευτή",
   "Supplier's product code": "Κωδικός προϊόντος προμηθευτή",
-  "The supplier has been created successfully.":
-    "Ο προμηθευτής δημιουργήθηκε επιτυχώς.",
   "This adjustment would result in negative stock":
     "Αυτή η προσαρμογή θα οδηγούσε σε αρνητικό απόθεμα",
   "This record was modified by another session. Close and reopen to see the latest data.":
@@ -1826,7 +1802,6 @@ export const el: Record<string, string> = {
   "Room / resource": "Χώρος / πόρος",
   "Optional room or resource": "Προαιρετικός χώρος ή πόρος",
   "Optional bay or lift": "Προαιρετική θέση ή ανυψωτήρας",
-  "Link a vehicle if relevant": "Συνδέστε όχημα, αν είναι σχετικό",
   "Repair Orders": "Εντολές Επισκευής",
   "Sales Listings": "Αγγελίες Πώλησης",
   "Rental Fleet": "Στόλος Ενοικιάσεων",
@@ -2152,8 +2127,6 @@ export const el: Record<string, string> = {
   "Next 30 days": "Επόμενες 30 ημέρες",
   "Shifts per person — exported to your accountant with the monthly package.":
     "Βάρδιες ανά άτομο — εξάγονται στον λογιστή σας με το μηνιαίο πακέτο.",
-  "Previous week": "Προηγούμενη εβδομάδα",
-  "Next week": "Επόμενη εβδομάδα",
   "Add shift": "Προσθήκη βάρδιας",
   "Edit shift": "Επεξεργασία βάρδιας",
   "Update shift": "Ενημέρωση βάρδιας",
@@ -2347,7 +2320,6 @@ export const el: Record<string, string> = {
   Complaint: "Παρατήρηση πελάτη",
   Recommendation: "Προτάσεις",
   Technician: "Τεχνικός",
-  "Select technician": "Επιλογή τεχνικού",
   "Bay / Lift": "Θέση / Ανυψωτήρας",
   "Start Time": "Ώρα έναρξης",
   "End Time": "Ώρα λήξης",
@@ -2365,7 +2337,6 @@ export const el: Record<string, string> = {
   "Sold To": "Πωλήθηκε σε",
   "Sold On": "Ημερομηνία Πώλησης",
   Pickup: "Παραλαβή",
-  "Pickup Time": "Ώρα Παραλαβής",
   "Expected Return": "Αναμενόμενη Επιστροφή",
   "Actual Return": "Πραγματική Επιστροφή",
   "Pickup Mileage": "Χιλιόμετρα Παραλαβής",
@@ -2427,7 +2398,6 @@ export const el: Record<string, string> = {
   "Search vehicles": "Αναζήτηση οχημάτων",
   "Search customers": "Αναζήτηση πελατών",
   "Search services": "Αναζήτηση υπηρεσιών",
-  "Search parts": "Αναζήτηση ανταλλακτικών",
   "Search makes": "Αναζήτηση μάρκας",
   "Search models": "Αναζήτηση μοντέλου",
   "Free text": "Ελεύθερο κείμενο",
@@ -2650,7 +2620,6 @@ export const el: Record<string, string> = {
   All: "Όλα",
   "Search locations...": "Αναζήτηση τοποθεσιών...",
   Reset: "Επαναφορά",
-  filter: "φίλτρο",
   Sector: "Τομέας",
   "No templates available right now":
     "Δεν υπάρχουν διαθέσιμα πρότυπα αυτή τη στιγμή",
@@ -3561,7 +3530,6 @@ export const el: Record<string, string> = {
   "Recovery key and database key": "Κλειδί ανάκτησης και κλειδί βάσης δεδομένων",
   "Registration": "Ταξινόμηση",
   "Rent out a car from your rental fleet: its pickup, return and price.": "Ενοικιάστε ένα αυτοκίνητο του στόλου σας: παραλαβή, επιστροφή και τιμή.",
-  "Return Time": "Ώρα επιστροφής",
   "Revoke agent grant?": "Ανάκληση της άδειας πράκτορα;",
   "Security and data": "Ασφάλεια και δεδομένα",
   "Settings sections": "Ενότητες ρυθμίσεων",
@@ -3672,6 +3640,5 @@ export const el: Record<string, string> = {
   "kleaf is a stdio server. In a client with a settings file, add the entry below under mcpServers, next to any servers already there.": "Το kleaf είναι διακομιστής stdio. Σε πρόγραμμα με αρχείο ρυθμίσεων, προσθέστε την παρακάτω καταχώριση κάτω από το mcpServers, δίπλα σε όσους διακομιστές υπάρχουν ήδη.",
   "In a client with a form, choose stdio and enter the command and the environment variables shown below, with no arguments.": "Σε πρόγραμμα με φόρμα, επιλέξτε stdio και συμπληρώστε την εντολή και τις μεταβλητές περιβάλλοντος που φαίνονται παρακάτω, χωρίς ορίσματα.",
   "Reload the client.": "Φορτώστε ξανά το πρόγραμμα.",
-  "Choose an inventory item": "Επιλέξτε είδος αποθήκης",
   "New staff member": "Νέος εργαζόμενος",
 };
