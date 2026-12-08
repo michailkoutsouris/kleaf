@@ -11,7 +11,7 @@ const Card = React.forwardRef<
     className={cn(
       // --dt-surface lets a nested data-table's pinned cells match the card
       // fill instead of the page background (see index.css .kleaf-dt rules).
-      "rounded-lg border-hairline border-border bg-card text-card-foreground shadow-xs [--dt-surface:hsl(var(--card))]",
+      "kleaf-frame text-card-foreground shadow-xs [--dt-surface:hsl(var(--card))]",
       className,
     )}
     {...props}

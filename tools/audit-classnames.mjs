@@ -211,6 +211,13 @@ for (const f of files) {
     }
   }
 
+  // 4j. A card frame typed by hand: <Card> or .kleaf-frame.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/rounded-lg border(?:-hairline)? border-border bg-card/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-typed frame — use <Card> or kleaf-frame`);
+    }
+  }
+
   // 4f. The desktop gate: a desktop-only component wraps itself in desktopOnly
   //     (components/desktop/desktop-only.tsx); callers never hand it the API.
   if (!isUi(f)) {

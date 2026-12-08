@@ -33,7 +33,7 @@ const SettingsPanel = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "overflow-hidden rounded-lg border-hairline border-border bg-card",
+      "kleaf-frame overflow-hidden",
       className,
     )}
     {...props}

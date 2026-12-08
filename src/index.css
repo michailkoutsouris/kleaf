@@ -837,7 +837,7 @@
     padding-inline: var(--radius-md);
   }
 
-  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.rounded-lg.border, .rounded-lg.border-hairline)) {
+  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.kleaf-frame, .rounded-lg.border, .rounded-lg.border-hairline)) {
     padding-inline: var(--radius-lg);
   }
 
@@ -845,7 +845,7 @@
     padding-inline: var(--radius-md);
   }
 
-  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.rounded-lg, div > .rounded-lg)) {
+  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.kleaf-frame, .rounded-lg, div > .kleaf-frame, div > .rounded-lg)) {
     --field-label-inset: var(--radius-lg);
   }
 
@@ -1000,6 +1000,12 @@
     color: hsl(var(--primary-foreground));
     font-weight: var(--font-weight-semibold);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* THE frame: a Card, a settings panel, the calendar and the schedule, and
+     the skeletons standing in for them. A hairline edge at the cards' radius. */
+  .kleaf-frame {
+    @apply rounded-lg border-hairline border-border bg-card;
   }
 
   /* Every modal's card: a dialog, a confirmation and a sidecar pane look the same. */

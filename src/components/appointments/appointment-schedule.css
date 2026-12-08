@@ -60,9 +60,7 @@
 
 .kleaf-schedule-frame {
   overflow: hidden;
-  border: var(--hairline-w) solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--card));
+  @apply kleaf-frame;
 }
 
 /* The grid scrolls inside its frame, so the staff names and the hours stay in sight. */

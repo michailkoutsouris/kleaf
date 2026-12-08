@@ -52,7 +52,7 @@ const CELL_WIDTHS = ["w-32", "w-44", "w-28", "w-20", "w-24", "w-16"];
 /** A list table that is loading: its frame, a header line and `rows` rows. */
 function TableSkeleton({ rows = 8, columns = 5, className }: { rows?: number; columns?: number; className?: string }) {
   return (
-    <div aria-hidden="true" className={cn("overflow-hidden rounded-lg border-hairline border-border bg-card", className)}>
+    <div aria-hidden="true" className={cn("kleaf-frame overflow-hidden", className)}>
       {Array.from({ length: rows + 1 }, (_, row) => (
         <div
           key={row}
@@ -75,7 +75,7 @@ function MetricTilesSkeleton({ count = 4, className }: { count?: number; classNa
   return (
     <div aria-hidden="true" className={cn("kleaf-metric-grid", className)}>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex flex-col gap-3 rounded-lg border-hairline border-border bg-card p-4 shadow-xs">
+        <div key={index} className="kleaf-frame flex flex-col gap-3 p-4 shadow-xs">
           <Skeleton className="my-1 h-3 w-24" />
           <div className="space-y-2">
             <Skeleton className="h-6 w-24" />

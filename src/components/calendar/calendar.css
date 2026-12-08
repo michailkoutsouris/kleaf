@@ -12,9 +12,7 @@
   flex-direction: column;
   height: max(26rem, calc(100dvh - var(--shell-chrome-h) - 7.25rem));
   overflow: hidden;
-  border: var(--hairline-w) solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--card));
+  @apply kleaf-frame;
 }
 
 .kleaf-calendar-bar {
