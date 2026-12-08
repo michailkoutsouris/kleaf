@@ -405,7 +405,6 @@ const SuppliersAndOrdersService = () => {
         <Tabs
           value={activeTab}
           onValueChange={handleTabChange}
-          className="w-full space-y-4"
         >
           <TabsList macroKeys>
             <TabsTrigger value="suppliers">{t("Suppliers")}</TabsTrigger>
@@ -413,12 +412,11 @@ const SuppliersAndOrdersService = () => {
             <TabsTrigger value="bills">{t("Expenses")}</TabsTrigger>
           </TabsList>
 
-          {supplierServerError && suppliers.length > 0 ? <StaleDataNotice /> : null}
-
           {/* Each tab: its label, then one home per state (DESIGN.md, "List page"):
               the zero state invites the first record, the table draws loading,
               a failed load and "no match". */}
-          <TabsContent value="suppliers" className="space-y-4">
+          <TabsContent value="suppliers">
+            {supplierServerError && suppliers.length > 0 ? <StaleDataNotice /> : null}
             {suppliersData !== undefined && suppliers.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
@@ -448,7 +446,7 @@ const SuppliersAndOrdersService = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="orders" className="space-y-4">
+          <TabsContent value="orders">
             {hasResolvedProcurementPage && orders.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
@@ -478,7 +476,7 @@ const SuppliersAndOrdersService = () => {
 
           {/* Expenses: header-only supplier bills (formerly the /core Bills
               tab). Rows are canonical purchase orders with no line items. */}
-          <TabsContent value="bills" className="space-y-4">
+          <TabsContent value="bills">
             <RecurringExpensesPanel suppliers={coreSuppliers} />
             {coreData !== undefined && coreBills.length === 0 ? (
               <DataTableZeroState

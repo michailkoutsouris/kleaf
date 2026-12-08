@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { List as SettingsTabsList } from "@radix-ui/react-tabs";
 import { useSearchParams } from "react-router-dom";
 
 import { AboutSettingsCard } from "@/components/AboutDialog";
@@ -39,9 +38,7 @@ import {
   SettingsSection,
 
 } from "@/components/ui/settings-panel";
-import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
-import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMoney } from "@/shared/currency";
@@ -190,16 +187,14 @@ const OrganizationSettings = () => {
           return params;
         }, { replace: true })}
       >
-        <SettingsTabsList data-macro-tabs="" aria-label={t("Settings sections")}
-          className="flex flex-col gap-px bg-transparent">
+        <TabsList macroKeys aria-label={t("Settings sections")}>
           {groups.map(({ id, label }) => (
-            <TabsTrigger key={id} value={id} title={label}
-              className={cn(NAV_ITEM_CLASS, "w-full flex-none")}>
-              <span className="truncate">{label}</span>
+            <TabsTrigger key={id} value={id} title={label}>
+              {label}
             </TabsTrigger>
           ))}
-        </SettingsTabsList>
-        <TabsContent value="settings-business" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
+        </TabsList>
+        <TabsContent value="settings-business" keepMounted>
           {/* ── Business profile ───────────────────────────────────── */}
           <SettingsSection
             title={t("Business profile")}
@@ -298,7 +293,7 @@ const OrganizationSettings = () => {
           <BusinessTimeZoneSettingsCard />
         </TabsContent>
 
-        <TabsContent value="settings-documents" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
+        <TabsContent value="settings-documents" keepMounted>
           {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
           <TaxSettingsCard />
 
@@ -316,7 +311,7 @@ const OrganizationSettings = () => {
         </TabsContent>
 
 
-        <TabsContent value="settings-computer" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
+        <TabsContent value="settings-computer" keepMounted>
           {/* ── Formats (this computer) ───────────────── */}
           <FormatsSettingsCard />
 
@@ -324,7 +319,7 @@ const OrganizationSettings = () => {
           {desktop ? <UpdateSettingsCard api={desktop} /> : null}
         </TabsContent>
 
-        <TabsContent value="settings-security" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
+        <TabsContent value="settings-security" keepMounted>
           {/* ── Passphrase and keyring (desktop app) ─ */}
           <BusinessFileSecurity />
 
@@ -339,11 +334,11 @@ const OrganizationSettings = () => {
         </TabsContent>
         {/* ── Agents: the local connector and each agent's grant (desktop app only) ── */}
         {desktop ? (
-          <TabsContent value="settings-agents" forceMount className="mt-0 min-w-0 space-y-8 data-[state=inactive]:hidden">
+          <TabsContent value="settings-agents" keepMounted>
             <AgentAccessSettingsCard api={desktop} />
           </TabsContent>
         ) : null}
-        <TabsContent value="settings-about" className="mt-0 min-w-0">
+        <TabsContent value="settings-about">
           <AboutSettingsCard />
         </TabsContent>
       </Tabs>

@@ -422,7 +422,7 @@ const SalesService = () => {
           </div>
         }
       >
-        <Tabs value={tab} onValueChange={setTab} className="w-full space-y-4">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList macroKeys>
             <TabsTrigger value="ledger">{t("Sales ledger")}</TabsTrigger>
             <TabsTrigger value="receivables" className="gap-2">
@@ -438,7 +438,7 @@ const SalesService = () => {
 
           {pageError && hasResolvedReportsPage ? <StaleDataNotice /> : null}
 
-          <TabsContent value="ledger" className="space-y-4">
+          <TabsContent value="ledger">
             {hasResolvedReportsPage && sales.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="sales" />}
@@ -470,7 +470,7 @@ const SalesService = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="receivables" className="space-y-4">
+          <TabsContent value="receivables">
             <ReceivablesSection
               aging={aging}
               loading={agingLoading}
@@ -480,7 +480,7 @@ const SalesService = () => {
             />
           </TabsContent>
 
-          <TabsContent value="tax" className="space-y-4">
+          <TabsContent value="tax">
             <SectionHeader className="pt-1" title={`${t("Collected by quarter")} · ${vatYear}`} actions={vatQuarterSwitcher} />
             {vatSummary.lines > 0 ? (
               <>

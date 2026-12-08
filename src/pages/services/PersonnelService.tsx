@@ -188,7 +188,7 @@ const PersonnelService = () => {
         }
       >
         {personnelServerError && personnel.length > 0 ? <StaleDataNotice /> : null}
-        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList macroKeys>
             <TabsTrigger value="team" count={personnel.length}>
               {t("Team")}
@@ -198,7 +198,7 @@ const PersonnelService = () => {
             <TabsTrigger value="job-titles">{t("Job titles")}</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="team" className="space-y-4">
+          <TabsContent value="team">
             {hasResolvedPersonnelPage && personnel.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="personnel" />}

@@ -304,7 +304,6 @@ const AppointmentsService = () => {
           <Tabs
             value={activeTab}
             onValueChange={handleTabChange}
-            className="space-y-4"
           >
             <TabsList macroKeys>
               <TabsTrigger value="appointments" count={regularAppointments.length}>
@@ -318,7 +317,7 @@ const AppointmentsService = () => {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="appointments" className="space-y-4">
+            <TabsContent value="appointments">
               <AppointmentSchedule
                 appointments={appointments}
                 personnel={personnel}
@@ -332,7 +331,7 @@ const AppointmentsService = () => {
               />
             </TabsContent>
 
-            <TabsContent value="potential-sales" className="space-y-4">
+            <TabsContent value="potential-sales">
               {/* PotentialSalesManager renders this tab's own header. */}
               <PotentialSalesManager items={catalog} />
             </TabsContent>

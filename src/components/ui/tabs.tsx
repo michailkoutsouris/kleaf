@@ -2,10 +2,24 @@ import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
 
+import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
 import { INDICATOR_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-const Tabs = TabsPrimitive.Root;
+/* Two looks, picked by the root's `orientation`: a horizontal bar of text tabs
+   over a sliding underline (a page's sections), or a vertical list of
+   navigation rows beside the panels (Settings). */
+const OrientationContext = React.createContext<"horizontal" | "vertical">("horizontal");
+
+const Tabs = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
+>(({ orientation = "horizontal", ...props }, ref) => (
+  <OrientationContext.Provider value={orientation}>
+    <TabsPrimitive.Root ref={ref} orientation={orientation} {...props} />
+  </OrientationContext.Provider>
+));
+Tabs.displayName = TabsPrimitive.Root.displayName;
 
 // The moving indicator behind the active tab. The geometry fields double as the
 // motion `animate` target (CSS `left`/`top`/`width`/`height`/`opacity`); motion
@@ -47,6 +61,7 @@ const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
 >(({ className, children, macroKeys, ...props }, ref) => {
+  const vertical = React.useContext(OrientationContext) === "vertical";
   const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List>>(null);
   const [indicatorStyle, setIndicatorStyle] = React.useState<IndicatorStyle>(
     HIDDEN_INDICATOR_STYLE,
@@ -187,6 +202,19 @@ const TabsList = React.forwardRef<
     [indicatorStyle],
   );
 
+  if (vertical) {
+    return (
+      <TabsPrimitive.List
+        ref={setListRef}
+        className={cn("flex flex-col gap-px", className)}
+        data-macro-tabs={macroKeys ? "" : undefined}
+        {...props}
+      >
+        {children}
+      </TabsPrimitive.List>
+    );
+  }
+
   return (
     <TabsPrimitive.List
       ref={setListRef}
@@ -226,12 +254,18 @@ TabsList.displayName = TabsPrimitive.List.displayName;
  * A tab: text only. Under the pointer its colour deepens and nothing else
  * changes (no fill, so the bar never reads as a row of cells); the current
  * one is in the heading colour over the list's sliding line. `count` prints
- * how many things the tab holds as a quiet number after its label.
+ * how many things the tab holds as a quiet number after its label. In a
+ * vertical list a tab is a navigation row (NAV_ITEM_CLASS), its label cut
+ * with an ellipsis.
  */
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> & { count?: number | string }
->(({ className, children, count, ...props }, ref) => (
+>(({ className, children, count, ...props }, ref) => React.useContext(OrientationContext) === "vertical" ? (
+  <TabsPrimitive.Trigger ref={ref} className={cn(NAV_ITEM_CLASS, "w-full flex-none", className)} {...props}>
+    <span className="truncate">{children}</span>
+  </TabsPrimitive.Trigger>
+) : (
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
@@ -246,14 +280,21 @@ const TabsTrigger = React.forwardRef<
 ));
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 
+/**
+ * A tab's panel: its blocks stacked 1rem apart under the bar (2rem apart beside
+ * a vertical list). `keepMounted` keeps a hidden panel's state (an edit in
+ * progress) while another tab is shown.
+ */
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
+  Omit<React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>, "forceMount"> & { keepMounted?: boolean }
+>(({ className, keepMounted, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
+    forceMount={keepMounted || undefined}
     className={cn(
-      "mt-4",
+      React.useContext(OrientationContext) === "vertical" ? "min-w-0 space-y-8" : "mt-4 space-y-4",
+      keepMounted && "data-[state=inactive]:hidden",
       className,
     )}
     {...props}

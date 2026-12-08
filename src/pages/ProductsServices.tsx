@@ -884,13 +884,13 @@ const ProductsServices = () => {
           </div>
         }
       >
-        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList macroKeys>
             <TabsTrigger value="catalog">{t("Store catalog")}</TabsTrigger>
             <TabsTrigger value="templates">{t("Template library")}</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="catalog" className="space-y-4">
+          <TabsContent value="catalog">
             {/* No section label here: the tab already names the list. */}
             {catalogServerError && catalog.length > 0 ? <StaleDataNotice /> : null}
             {hasResolvedCatalog && catalog.length === 0 ? (
@@ -925,7 +925,7 @@ const ProductsServices = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="templates" className="space-y-4">
+          <TabsContent value="templates">
             {hasResolvedProductsPage && templates.length === 0 && !hasActiveTemplateFilters ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="products-services" />}

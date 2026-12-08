@@ -419,7 +419,7 @@ const InventoryService = () => {
           </div>
         }
       >
-        <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList macroKeys>
             <TabsTrigger value="items" count={metrics.totalItems}>
               {t("Inventory Items")}
@@ -434,7 +434,7 @@ const InventoryService = () => {
           {inventoryServerError && items.length > 0 ? <StaleDataNotice /> : null}
 
           {/* The items tab has no section label: the tab already names the list. */}
-          <TabsContent value="items" className="space-y-4">
+          <TabsContent value="items">
             {hasResolvedInventoryPage && items.length === 0 ? (
               <DataTableZeroState
                 icon={<StaticModuleIcon module="inventory" />}
@@ -471,15 +471,15 @@ const InventoryService = () => {
           </TabsContent>
 
           {/* The categories tab's header (with its Add action) is the manager's own. */}
-          <TabsContent value="categories" className="space-y-4">
+          <TabsContent value="categories">
             <CategoriesManager categories={categories} onUpdate={() => {}} />
           </TabsContent>
 
-          <TabsContent value="movements" className="space-y-4">
+          <TabsContent value="movements">
             <StockMovementsTable refreshNonce={movementsNonce} itemNames={itemNames} />
           </TabsContent>
 
-          <TabsContent value="counts-due" className="space-y-4">
+          <TabsContent value="counts-due">
             <CountDueTable onCount={handleCountDueItem} />
           </TabsContent>
         </Tabs>

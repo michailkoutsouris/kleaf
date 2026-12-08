@@ -344,7 +344,7 @@ const VehiclesService = () => {
           </div>
         }
       >
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-4">
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList macroKeys>
             <TabsTrigger value="vehicles">{t("Vehicles")}</TabsTrigger>
             <TabsTrigger value="repair-orders">{t("Repair Orders")}</TabsTrigger>
@@ -356,14 +356,14 @@ const VehiclesService = () => {
 
           {pageError && hasResolved ? <StaleDataNotice /> : null}
 
-          <TabsContent value="vehicles" className="space-y-4">
+          <TabsContent value="vehicles">
             {hasResolved && vehicles.length === 0 ? (
               zeroState(t("No vehicles yet"), t("Add your first vehicle to start tracking service history."), "vehicles")
             ) : (
               <VehiclesTable vehicles={vehicles} customers={customers} onEdit={openEditVehicle} filterRequest={requested("vehicles")} />
             )}
           </TabsContent>
-          <TabsContent value="repair-orders" className="space-y-4">
+          <TabsContent value="repair-orders">
             {hasResolved && repairOrders.length === 0 ? (
               zeroState(
                 t("No repair orders yet"),
@@ -380,7 +380,7 @@ const VehiclesService = () => {
               />
             )}
           </TabsContent>
-          <TabsContent value="appointments" className="space-y-4">
+          <TabsContent value="appointments">
             {hasResolved && appointments.length === 0 ? (
               zeroState(
                 t("No appointments yet"),
@@ -391,7 +391,7 @@ const VehiclesService = () => {
               <AppointmentsTable appointments={appointments} vehicles={vehicles} onEdit={openEditAppointment} />
             )}
           </TabsContent>
-          <TabsContent value="rentals" className="space-y-4">
+          <TabsContent value="rentals">
             {hasResolved && rentals.length === 0 ? (
               zeroState(
                 t("No rental agreements yet"),
@@ -408,7 +408,7 @@ const VehiclesService = () => {
               />
             )}
           </TabsContent>
-          <TabsContent value="listings" className="space-y-4">
+          <TabsContent value="listings">
             {hasResolved && listings.length === 0 ? (
               zeroState(
                 t("No sales listings yet"),
@@ -425,7 +425,7 @@ const VehiclesService = () => {
               />
             )}
           </TabsContent>
-          <TabsContent value="check-in-log" className="space-y-4">
+          <TabsContent value="check-in-log">
             <CheckInLogTab checkInOpen={checkInOpen} onCheckInOpenChange={setCheckInOpen} />
           </TabsContent>
         </Tabs>
