@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-/* The look lives in index.css (`.kleaf-cal*`, DESIGN.md "Pickers"): a compact
+/* The look lives in calendar.css (`.kleaf-cal*`, DESIGN.md "Pickers"): a compact
    head (the month and year as quiet text buttons, the arrows at its right),
    day cells the size of a control, today in the accent with a dot, the chosen
    day filled with the accent and a range washed between its ends.

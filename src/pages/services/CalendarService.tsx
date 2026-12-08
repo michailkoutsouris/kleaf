@@ -63,7 +63,7 @@ import { saveCalendarEvent } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 
-/** An event chip takes its calendar's colour as a quiet tint and edge (index.css), and names itself in full on hover. */
+/** An event chip takes its calendar's colour as a quiet tint and edge (components/calendar/calendar.css), and names itself in full on hover. */
 function dressEvent(arg: EventMountArg) {
   arg.el.style.setProperty("--kleaf-event-color", arg.backgroundColor || CUSTOM_CALENDAR_COLOR);
   arg.el.setAttribute("data-tip", arg.event.title);

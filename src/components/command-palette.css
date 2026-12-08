@@ -1,0 +1,28 @@
+/* The command palette (CommandPalette.tsx).
+   Imported by index.css, so it shares Tailwind's layers and order. */
+
+/* The command palette, opened on the top bar's search (CommandPalette): it
+   grows down out of the field, which stays put, and folds back into it. */
+.kleaf-dialog-pop.kleaf-palette[data-state="open"] {
+  animation: kleaf-palette-in var(--dur-med) var(--ease-out);
+}
+
+.kleaf-dialog-pop.kleaf-palette[data-state="closed"] {
+  animation: kleaf-palette-out var(--dur-fast) var(--ease-in) forwards;
+}
+
+@keyframes kleaf-palette-in {
+  from {
+    clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0.5rem);
+  }
+}
+
+@keyframes kleaf-palette-out {
+  to {
+    opacity: 0;
+    clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
+  }
+}

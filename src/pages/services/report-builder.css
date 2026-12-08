@@ -1,0 +1,19 @@
+/* The report builder's controls (ReportBuilderService.tsx).
+   Imported by index.css, so it shares Tailwind's layers and order. */
+
+@layer components {
+  /* Report-builder control grid: 1 → 2 → 4 columns by content width. */
+  .kleaf-report-grid {
+    @apply grid gap-3;
+  }
+  @container shell (min-width: 40rem) {
+    .kleaf-report-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container shell (min-width: 64rem) {
+    .kleaf-report-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}

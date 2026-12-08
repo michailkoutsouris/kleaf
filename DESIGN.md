@@ -438,7 +438,7 @@ it opens.
   under the pointer or the keys takes the neutral fill; a disabled one is
   half opacity. Select, command lists (entity, country, currency), menus and
   the faceted filters share it.
-- **The calendar** (`Calendar`, `.kleaf-cal*` in index.css) opens under its
+- **The calendar** (`Calendar`, `.kleaf-cal*` in `ui/calendar.css`) opens under its
   trigger's start edge, with focus on the chosen day (or today) so the arrow
   keys move at once. Its head is the month and year as quiet text buttons
   (a native select over each) with the two arrows at its right; day cells are

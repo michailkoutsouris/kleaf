@@ -10,10 +10,10 @@ import { t } from "@/lib/i18n";
 /**
  * The toast viewport: Sileo's toasts in the page panel's bottom-right corner,
  * above dialogs; each rises into place and, done, flies up into the top bar's
- * bell (index.css).
+ * bell (toaster.css).
  * Sileo draws them; this file makes them ours:
  *
- * - the look is tokens in index.css (`--toast-*`, `--sileo-state-*`): the
+ * - the look is tokens in index.css (`--toast-*`, `--sileo-state-*`) drawn by toaster.css: the
  *   floating surface with its edge and shadow, the popup radius, a solid status
  *   badge, outline actions;
  * - the viewport sits in an always-present live region named Notifications
@@ -22,7 +22,7 @@ import { t } from "@/lib/i18n";
  *   assistive tech, and makes Sileo's <button> a group named by the title, out
  *   of the tab order: the toast holds links and buttons, which a button may not;
  * - a folded body stays in the accessibility tree and the tab order (it is only
- *   transparent, index.css), and focus inside a toast opens it like hover does
+ *   transparent, toaster.css), and focus inside a toast opens it like hover does
  *   (and pauses its timer); Escape dismisses the toast that has focus;
  * - reduced motion skips Sileo's springs (its own CSS stops its transitions).
  *
