@@ -307,6 +307,11 @@ later browser view are thin adapters over it. Its interface is
   stock, and `isLowStock` is the one low-stock rule (active, tracked, at or
   below its reorder point) for the item flag, the list filter, replenishment
   and the low-stock reminder.
+- Balances: what a sale or bill still owes is `saleBalance` / `billBalance`
+  (`src/local/balances.ts`): nothing once paid, all of it while unpaid, the
+  rest while partly paid. A sale is overdue once it leaves the current aging
+  bucket (`isOverdue`, over 30 days), and money across documents is summed
+  with `totalsByCurrency`, never across currencies.
 - Deletes and History undo run on the business file: `src/local/deleteGuard.ts`
   takes its allow-list from `lib/deleteGuard.ts` (`DELETE_GUARDS`) and
   `src/local/reverse.ts` its from `ENTITY_REGISTRY` in `lib/activity.ts`. A rule

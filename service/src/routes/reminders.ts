@@ -22,6 +22,7 @@ import type { LocalDb } from "../local/database";
 import type { NotificationAction } from "../local/schema";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isLowStock } from "../local/stock";
+import { billBalance, isOverdue, saleBalance } from "../local/balances";
 
 type Severity = "info" | "warning";
 export interface Reminder {
@@ -44,7 +45,6 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const RECEIVABLE_OVERDUE_DAYS = 30;
 const APPOINTMENT_HORIZON_DAYS = 2;
 const RECURRING_HORIZON_DAYS = 7;
 const LOT_EXPIRY_HORIZON_DAYS = 30;
@@ -88,14 +88,11 @@ export async function remindersOn(db: LocalDb, today: string) {
     });
   }
 
-  // Overdue receivables: unpaid/partial customer sales older than N days.
-  const overdueBefore = daysFromNow(-RECEIVABLE_OVERDUE_DAYS);
+  // Overdue receivables: open customer sales past the current aging bucket.
   for (const sale of sales) {
-    const status = sale.paymentStatus ?? "paid";
-    if (status === "paid") continue;
     const saleDate = sale.saleDate ?? "";
-    if (!saleDate || saleDate > overdueBefore) continue;
-    const outstanding = Math.max(0, num(sale.amount) - num(sale.paidAmount));
+    if (!saleDate || !isOverdue(saleDate, today)) continue;
+    const outstanding = saleBalance(sale);
     if (outstanding <= 0) continue;
     reminders.push({
       id: `receivable:${sale.publicId}`,
@@ -116,10 +113,7 @@ export async function remindersOn(db: LocalDb, today: string) {
   // Unpaid supplier bills and purchase orders with payment actions.
   const ordersWithLines = new Set(orderLines.map(({ orderId }) => orderId));
   for (const order of orders) {
-    if (order.status === "cancelled") continue;
-    const status = order.paymentStatus ?? "unpaid";
-    if (status === "paid") continue;
-    const outstanding = Math.max(0, num(order.totalAmount) - num(order.paidAmount));
+    const outstanding = billBalance(order);
     if (outstanding <= 0) continue;
     reminders.push({
       id: `bill_due:${order.publicId}`,

@@ -25,6 +25,7 @@ import { requireTaxGroup } from "./settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 import { softDelete } from "../local/entity-store";
+import { saleBalance } from "../local/balances";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
@@ -369,15 +370,7 @@ const getCreditStatus = defineHandler(async ({ db, session, args }) => {
     })
     .from(customerSales)
     .where(and(eq(customerSales.customerId, customerId)));
-  let outstanding = 0;
-  for (const s of sales) {
-    if (s.deletedAt != null) continue;
-    const status = s.paymentStatus ?? "paid";
-    if (status === "paid") continue;
-    const paid = status === "partial" ? Number(s.paidAmount ?? 0) : 0;
-    outstanding += Math.max(0, Number(s.amount ?? 0) - paid);
-  }
-  outstanding = roundMoney(outstanding);
+  const outstanding = roundMoney(sales.reduce((sum, sale) => sum + saleBalance(sale), 0));
   return {
     creditLimit: cust.creditLimit == null ? null : Number(cust.creditLimit),
     outstanding,

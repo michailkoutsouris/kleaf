@@ -8,6 +8,7 @@ import { listRegisterClosures } from "./registerClosures";
 import { getSettings } from "./settings";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
+import { owed, totalsByCurrency } from "../local/balances";
 
 type Expense = { amount: number; currency: string | null; paidAmount: number; status: string };
 type ClosureView = { id: string; date: string; cardSales: number; totalSales: number; closingCash: number; openingCash: number; createdAt: number; updatedAt: number | null };
@@ -33,16 +34,7 @@ function mapSale(c: ClosureView) {
  * with none is in the business currency), never added across currencies.
  */
 function unpaidAmounts(bills: Expense[], businessCurrency: string | null) {
-  const totals = new Map<string | null, number>();
-  for (const b of bills) {
-    if (b.status === "paid") continue;
-    const currency = b.currency ?? businessCurrency;
-    totals.set(currency, (totals.get(currency) ?? 0) + Math.max(0, b.amount - b.paidAmount));
-  }
-  return [...totals]
-    .map(([currency, amount]) => ({ currency, amount: r2(amount) }))
-    .filter(({ amount }) => amount > 0)
-    .sort((a, b) => String(a.currency).localeCompare(String(b.currency)));
+  return totalsByCurrency(bills.map((b) => ({ currency: b.currency, amount: owed(b.amount, b.paidAmount, b.status) })), businessCurrency);
 }
 
 /** `today` is the business date: today's, this month's and last month's sales are the business time zone's. */

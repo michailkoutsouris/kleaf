@@ -13,8 +13,8 @@ import { customers, customerSales, roundTo, settings } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
+import { daysOpen, saleBalance } from "../local/balances";
 
-const DAY = 24 * 60 * 60 * 1000;
 const round = (v: number) => roundTo(v, 2);
 
 type SaleRow = {
@@ -33,20 +33,6 @@ type CustomerRow = {
   email: string | null;
   deletedAt: number | null;
 };
-
-/** Days from a YYYY-MM-DD sale date to `today` (0 for a future, blank or unreadable date). */
-function ageDays(saleDate: string | null, today: string): number {
-  const days = Math.round((Date.parse(today) - Date.parse(saleDate ?? "")) / DAY);
-  return Number.isFinite(days) ? Math.max(0, days) : 0;
-}
-
-/** What a live sale still has open: its amount less what was paid on it. */
-function outstandingOf(sale: SaleRow): number {
-  const status = sale.paymentStatus ?? "paid";
-  if (sale.deletedAt != null || status === "paid") return 0;
-  const paid = status === "partial" ? Number(sale.paidAmount ?? 0) : 0;
-  return round(Math.max(0, Number(sale.amount ?? 0) - paid));
-}
 
 /**
  * Aging of the sales' open balances on `today`, one row per customer (walk-in
@@ -70,9 +56,9 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
   const totals = { outstanding: 0, current: 0, d30: 0, d60: 0, d90: 0 };
 
   for (const sale of sales) {
-    const outstanding = outstandingOf(sale);
+    const outstanding = saleBalance(sale);
     if (outstanding <= 0) continue;
-    const age = ageDays(sale.saleDate, today);
+    const age = daysOpen(sale.saleDate, today);
     const bucket = agingBucketOf(age);
     const key = sale.customerId ?? "__walkin__";
     const customer = sale.customerId ? byPublicId.get(sale.customerId) : undefined;
@@ -132,7 +118,7 @@ const getReminder = defineHandler(async ({ db, session, args }) => {
     .select()
     .from(customerSales)
     .where(and(eq(customerSales.customerId, customer.publicId)));
-  const outstanding = round(sales.reduce((sum, sale) => sum + outstandingOf(sale), 0));
+  const outstanding = round(sales.reduce((sum, sale) => sum + saleBalance(sale), 0));
   if (outstanding <= 0) throw new HttpError(409, "This customer has no outstanding balance");
 
   const language = args.language as DocumentLanguage;
