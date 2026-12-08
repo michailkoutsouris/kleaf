@@ -19,8 +19,6 @@ import { atomicVersionIncrement, runMutation } from "../local/mutations";
 import { assertStockAvailable } from "../local/stock";
 import {
   customers,
-  customerSaleItems,
-  customerSales,
   inventoryItems,
   inventoryStockMovements,
   productsServices,
@@ -33,7 +31,7 @@ import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedDecrease, itemTrackingMode, type TrackingDetail } from "./tracking";
-import { addSaleToCustomer } from "./customerSales";
+import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
@@ -272,22 +270,10 @@ async function updateHeader(db: Db, ro: RepairOrder, expectedVersion: number | u
 export async function insertRepairOrderSale(db: Db, a: {
   ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: string; items: RepairOrderItem[];
 }) {
-  const now = Date.now();
-  const salePublicId = allocatePublicId(db, "customerSales");
-  await db.insert(customerSales).values({
-    publicId: salePublicId, createdAt: now,
-    ...buildCreateSyncFields({ now }),
-    customerId: a.customerPublicId,
-    saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), paymentMethod: a.paymentMethod,
-    currency: a.ro.currency ?? ((await readSettings(db)).currency),
-    notes: `Repair order ${a.ro.publicId}`,
-  });
-  for (const item of a.items) {
-    const linePublicId = allocatePublicId(db, "customerSaleItems");
-    await db.insert(customerSaleItems).values({
-      publicId: linePublicId, createdAt: now,
-      ...buildCreateSyncFields({ now }),
-      customerSaleId: salePublicId,
+  return recordSale(db, {
+    customerId: a.customerPublicId, saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), currency: a.ro.currency,
+    paymentMethod: a.paymentMethod, notes: `Repair order ${a.ro.publicId}`,
+    lines: a.items.map((item) => ({
       productServiceId: item.productServiceId,
       quantity: Number(item.quantity ?? 0),
       unitPrice: Number(item.unitPrice ?? 0),
@@ -301,10 +287,8 @@ export async function insertRepairOrderSale(db: Db, a: {
       notes: item.notes,
       name: item.description ?? "Line item",
       unitLabel: item.lineType === "labor" ? "hour" : "pcs",
-    });
-  }
-  await addSaleToCustomer(db, a.customerPublicId, Number(a.ro.totalAmount ?? 0), a.saleDate);
-  return salePublicId;
+    })),
+  });
 }
 
 // ── handlers ────────────────────────────────────────────────────────────────

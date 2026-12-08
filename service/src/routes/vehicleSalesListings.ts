@@ -15,10 +15,10 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { customers, customerSaleItems, customerSales, vehicles, vehicleSalesListings } from "../local/schema";
+import { customers, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
-import { addSaleToCustomer } from "./customerSales";
+import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete } from "../local/entity-store";
 
@@ -49,21 +49,11 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
   const settings = await readSettings(db);
   const { gross, ...line } = taxLine(settings.tax, a.soldPrice, settings.taxIncluded, taxGroupId, customer.taxGroupId);
-  const salePublicId = allocatePublicId(db, "customerSales");
-  await db.insert(customerSales).values({
-    publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
-    customerId: customer.publicId, saleDate: a.soldAt, amount: gross,
-    currency: settings.currency,
+  const salePublicId = await recordSale(db, {
+    customerId: customer.publicId, saleDate: a.soldAt, amount: gross, currency: settings.currency,
     paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
+    lines: [{ quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle), notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined }],
   });
-  const linePublicId = allocatePublicId(db, "customerSaleItems");
-  await db.insert(customerSaleItems).values({
-    publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
-    customerSaleId: salePublicId, quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line,
-    name: vehicleHeadline(vehicle),
-    notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
-  });
-  await addSaleToCustomer(db, customer.publicId, gross, a.soldAt);
   const listingRows = await db.update(vehicleSalesListings).set({
     listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
     soldToCustomerId: customer.publicId, 

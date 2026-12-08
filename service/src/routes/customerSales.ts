@@ -79,10 +79,32 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
  * an invoiced repair order) counts in its customer's purchases and visits,
  * as a sale saved here does, so deleting it later takes off what was added.
  */
-export async function addSaleToCustomer(db: Db, customerPublicId: string, amount: number, saleDate: string) {
-  const [customer] = await db.select().from(customers)
-    .where(and(eq(customers.publicId, customerPublicId))).limit(1);
-  await applyCustomerDelta(db, customer && customer.deletedAt == null ? customer : null, amount, 1, saleDate);
+type SaleLine = Omit<typeof customerSaleItems.$inferInsert, "publicId" | "createdAt" | "customerSaleId" | "version" | "updatedAt" | "deletedAt">;
+
+/**
+ * Records the customer sale another record makes (an invoiced repair order, a
+ * returned rental, a sold listing): the sale, its already-taxed lines and the
+ * customer's purchase totals, in the caller's transaction. Takes no stock: the
+ * record took its own. Returns the sale's public id.
+ */
+export async function recordSale(db: Db, sale: {
+  customerId: string; saleDate: string; amount: number; currency: string | null; paymentMethod: string; notes: string; lines: SaleLine[];
+}) {
+  const now = Date.now();
+  const salePublicId = allocatePublicId(db, "customerSales");
+  await db.insert(customerSales).values({
+    publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
+    customerId: sale.customerId, saleDate: sale.saleDate, amount: sale.amount,
+    currency: sale.currency ?? (await readSettings(db)).currency,
+    paymentMethod: sale.paymentMethod, notes: sale.notes,
+  });
+  for (const line of sale.lines) {
+    await db.insert(customerSaleItems).values({
+      ...line, publicId: allocatePublicId(db, "customerSaleItems"), createdAt: now, ...buildCreateSyncFields({ now }), customerSaleId: salePublicId,
+    });
+  }
+  await applyCustomerDelta(db, await findLive(db, customers, sale.customerId), sale.amount, 1, sale.saleDate);
+  return salePublicId;
 }
 
 interface PreparedItem {

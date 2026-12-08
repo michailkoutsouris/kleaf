@@ -16,11 +16,11 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { atomicVersionIncrement, runMutation } from "../local/mutations";
-import { customers, customerSaleItems, customerSales, rentalAgreements, vehicles } from "../local/schema";
+import { customers, rentalAgreements, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
-import { addSaleToCustomer } from "./customerSales";
+import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { vehicleHeadline } from "./vehicleSalesListings";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
@@ -77,20 +77,11 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     : dayCount(existing.pickupAt, existing.expectedReturnAt) * Number(existing.dailyRate ?? 0);
   const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
 
-  const salePublicId = allocatePublicId(db, "customerSales");
-  await db.insert(customerSales).values({
-    publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
-    customerId: customer.publicId,
-    saleDate: returnDate, amount: gross, currency: existing.currency ?? ((await readSettings(db)).currency),
+  const salePublicId = await recordSale(db, {
+    customerId: customer.publicId, saleDate: returnDate, amount: gross, currency: existing.currency,
     paymentMethod: a.paymentMethod, notes: `Rental ${existing.publicId} (${vehicleHeadline(vehicle)})`,
+    lines: [{ quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line, name: `${vehicleHeadline(vehicle)} rental`, notes: existing.publicId }],
   });
-  const linePublicId = allocatePublicId(db, "customerSaleItems");
-  await db.insert(customerSaleItems).values({
-    publicId: linePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
-    customerSaleId: salePublicId, quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line,
-    name: `${vehicleHeadline(vehicle)} rental`, notes: existing.publicId,
-  });
-  await addSaleToCustomer(db, customer.publicId, gross, returnDate);
   if (typeof a.returnMileage === "number") {
     const vehicleRows = await db.update(vehicles).set({
       mileage: a.returnMileage, mileageUpdatedAt: returnDate,
