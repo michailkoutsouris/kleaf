@@ -106,7 +106,7 @@ describe("supplier saves", () => {
       status: 409,
       code: "VERSION_CONFLICT",
       message: "The record changed since it was loaded.",
-      details: { expectedVersion: 1, currentVersion: 2, current: { id: created.id, name: "Acme Ltd", version: 2 } },
+      details: { expectedVersion: 1, currentVersion: 2, current: { publicId: created.id, version: 2, deletedAt: null } },
     });
     const db = await inspect(path);
     expect(db.all("SELECT company_name, version FROM inventory_suppliers")).toEqual([{ company_name: "Acme Ltd", version: 2 }]);

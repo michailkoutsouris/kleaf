@@ -20,13 +20,12 @@
 // (../local/reverse.ts) runs them inside its own synchronous inverse.
 import { and, eq, isNull } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields, buildUpdateSyncFields } from "../lib/sync";
 import { addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { atomicVersionIncrement, runMutation } from "../local/mutations";
+import { runMutation } from "../local/mutations";
 import {
   inventoryItems,
   inventoryLots,
@@ -37,6 +36,7 @@ import {
 } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { requireRecord, updateVersioned } from "../local/entity-store";
 
 export type TrackingMode = "serial" | "lot";
 
@@ -529,46 +529,17 @@ const updateSerial = defineHandler(async ({ pool, session, args }) => {
   if (!id) throw new HttpError(400, "A serial is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const loadCurrent = async () =>
-        tx
-          .select()
-          .from(inventorySerials)
-          .where(and(eq(inventorySerials.publicId, id)))
-          .get() ?? null;
-      const existing = await loadCurrent();
-      if (!existing || existing.deletedAt != null) throw new HttpError(404, "Serial not found");
-      const updated = tx
-        .update(inventorySerials)
-        .set({
-          ...(args.warrantyMonths !== undefined
-            ? { warrantyMonths: args.warrantyMonths == null ? null : Math.max(0, Math.trunc(Number(args.warrantyMonths))) }
-            : {}),
-          ...(args.warrantyUntil !== undefined
-            ? { warrantyUntil: args.warrantyUntil ? String(args.warrantyUntil).slice(0, 10) : null }
-            : {}),
-          ...(args.notes !== undefined ? { notes: String(args.notes ?? "").trim() || null } : {}),
-          version: atomicVersionIncrement(inventorySerials.version),
-          updatedAt: Date.now(),
-        })
-        .where(
-          and(
-            eq(inventorySerials.id, existing.id),
-            isNull(inventorySerials.deletedAt),
-            ...(expectedVersion == null ? [] : [eq(inventorySerials.version, expectedVersion)]),
-          ),
-        )
-        .returning()
-        .all();
+      const existing = await requireRecord(tx, inventorySerials, id, "Serial", expectedVersion);
+      const current = await updateVersioned(tx, inventorySerials, existing, expectedVersion, {
+        ...(args.warrantyMonths !== undefined
+          ? { warrantyMonths: args.warrantyMonths == null ? null : Math.max(0, Math.trunc(Number(args.warrantyMonths))) }
+          : {}),
+        ...(args.warrantyUntil !== undefined
+          ? { warrantyUntil: args.warrantyUntil ? String(args.warrantyUntil).slice(0, 10) : null }
+          : {}),
+        ...(args.notes !== undefined ? { notes: String(args.notes ?? "").trim() || null } : {}),
+      });
       const today = session.today;
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated,
-          expectedVersion,
-          loadCurrent,
-          safeCurrent: (row) => ({ ...serialResponse(row, today), version: row.version, deletedAt: row.deletedAt }),
-        });
-      }
-      const current = (await loadCurrent())!;
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_serial", before: existing, after: current });
       return {
         result: serialResponse(current, today),

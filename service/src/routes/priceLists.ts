@@ -9,7 +9,6 @@
 //   3. the item's plain defaultPrice
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -27,7 +26,7 @@ import { HttpError } from "../session";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
-import { findByPublicId, softDelete } from "../local/entity-store";
+import { findByPublicId, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 const money = (v: unknown): number => roundMoney(Number(v));
 
@@ -147,17 +146,15 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
         return { catalogItemId, minQuantity, unitPrice };
       });
       const now = Date.now();
-      const existing = requestedId ? await findByPublicId(tx, priceLists, requestedId) : null;
-      if (requestedId && (!existing || existing.deletedAt != null)) throw new HttpError(404, "Price list not found");
+      // Price lists get their ids here, so an id names one that must exist.
+      const existing = requestedId ? await requireRecord(tx, priceLists, requestedId, "Price list", expectedVersion) : null;
       const pricesIncludeTax: boolean =
         args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? ((await readSettings(tx)).taxIncluded);
       const publicId = existing?.publicId ?? allocatePublicId(tx, "priceLists");
       // History keeps the tiers with the list, so undoing an edit puts them back (local/reverse.ts).
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
       if (existing) {
-        const version = expectedVersion ?? existing.version;
-        const rows = await tx.update(priceLists).set({ ...fields, pricesIncludeTax, updatedAt: now, version: atomicVersionIncrement(priceLists.version) }).where(and(eq(priceLists.publicId, publicId), eq(priceLists.version, version), isNull(priceLists.deletedAt))).returning();
-        await resolveConditionalWrite({ updated: rows, expectedVersion: version, loadCurrent: () => findByPublicId(tx, priceLists, publicId), safeCurrent: (record) => ({ publicId: record.publicId, version: record.version, deletedAt: record.deletedAt }) });
+        await updateVersioned(tx, priceLists, existing, expectedVersion, { ...fields, pricesIncludeTax });
         await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: atomicVersionIncrement(priceListItems.version) }).where(and(eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
       } else {
         await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, createdAt: now, ...buildCreateSyncFields({ now }) });

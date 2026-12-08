@@ -3,7 +3,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { OPEN_PURCHASE_ORDER_STATUSES, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
@@ -19,7 +18,7 @@ import { HttpError } from "../session";
 import { inventorySchemas } from "../validation/inventory";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
-import { findLive, softDelete } from "../local/entity-store";
+import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
 
@@ -186,7 +185,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-      const existing = requestedId ? await findLive(tx, inventorySuppliers, requestedId) : null;
+      const existing = requestedId ? await findForUpsert(tx, inventorySuppliers, requestedId, expectedVersion) : null;
       const publicId =
         existing?.publicId ??
         requestedId ??
@@ -195,30 +194,7 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
       // A supplier that names no currency keeps its own, or takes the business currency.
       const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
       if (existing) {
-        const updated = await tx
-          .update(inventorySuppliers)
-          .set({
-            ...payload,
-            currency,
-            updatedAt: now,
-            version: atomicVersionIncrement(inventorySuppliers.version),
-          })
-          .where(
-            and(
-              eq(inventorySuppliers.id, existing.id),
-              isNull(inventorySuppliers.deletedAt),
-              ...(expectedVersion == null ? [] : [eq(inventorySuppliers.version, expectedVersion)]),
-            ),
-          )
-          .returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findLive(tx, inventorySuppliers, publicId),
-            safeCurrent: (current) => ({ id: current.publicId, name: current.companyName, version: current.version }),
-          });
-        }
+        await updateVersioned(tx, inventorySuppliers, existing, expectedVersion, { ...payload, currency });
       } else {
         await tx.insert(inventorySuppliers).values({
           publicId,
@@ -285,34 +261,10 @@ const updateInventorySupplierAvatar = defineHandler(async ({ pool, session, args
   const publicId = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const supplier = await findLive(tx, inventorySuppliers, publicId);
-      if (!supplier) throw new HttpError(404, "Supplier not found");
+      const supplier = await requireRecord(tx, inventorySuppliers, publicId, "Supplier", expectedVersion);
       // The new file and the superseded one's removal commit with the supplier row.
       const nextKey = await replaceFile(tx, supplier.avatarKey, args.file);
-      const updatedRows = await tx
-        .update(inventorySuppliers)
-        .set({
-          avatarKey: nextKey,
-          updatedAt: Date.now(),
-          version: atomicVersionIncrement(inventorySuppliers.version),
-        })
-        .where(
-          and(
-            eq(inventorySuppliers.id, supplier.id),
-            isNull(inventorySuppliers.deletedAt),
-            ...(expectedVersion == null ? [] : [eq(inventorySuppliers.version, expectedVersion)]),
-          ),
-        )
-        .returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: updatedRows,
-          expectedVersion,
-          loadCurrent: () => findLive(tx, inventorySuppliers, publicId),
-          safeCurrent: (current) => ({ id: current.publicId, avatarKey: current.avatarKey, version: current.version }),
-        });
-      }
-      const updated = (await findLive(tx, inventorySuppliers, publicId))!;
+      const updated = await updateVersioned(tx, inventorySuppliers, supplier, expectedVersion, { avatarKey: nextKey });
       return {
         result: supplierBase(updated),
       };
