@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Badge } from "@/components/ui/badge";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
+import { FieldHint } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
@@ -267,9 +267,9 @@ const ProductComponentsManager = ({
         if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
       }}
     >
-      <Field>
-        <FieldLabel>{t("Add Component")}</FieldLabel>
+      <div className="grid gap-1.5">
         <ProductPicker
+          label={t("Add Component")}
           items={availableItems.map((item) => ({
             id: item.id,
             name: item.name,
@@ -285,7 +285,7 @@ const ProductComponentsManager = ({
         {inventoryItems.length === 0 ? (
           <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
         ) : null}
-      </Field>
+      </div>
 
       {components.length === 0 ? (
         <EmptyState

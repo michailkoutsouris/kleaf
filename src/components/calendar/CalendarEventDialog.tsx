@@ -420,12 +420,14 @@ export function CalendarEventDialog({
             {values.allDay ? (
               <DatePickerField
                 label={t("End")}
+                clearable
                 value={values.endAt ?? ""}
                 onChange={(date) => updateValue("endAt", date)}
               />
             ) : (
               <DateTimePickerField
                 label={t("End")}
+                clearable
                 value={localValueOf(values.endAt)}
                 onChange={(value) => updateValue("endAt", instantOf(value))}
                 placeholder={t("Pick date & time")}
@@ -503,18 +505,14 @@ export function CalendarEventDialog({
               </Field>
 
               {values.repeatEndMode === "on" ? (
-                <Field
+                <DatePickerField
                   name="repeatUntil"
-                  invalid={Boolean(errors.repeatUntil)}
-                >
-                  <DatePickerField
-                    label={t("Repeat until")}
-                    required
-                    value={values.repeatUntil ?? ""}
-                    onChange={(date) => updateValue("repeatUntil", date)}
-                  />
-                  {errors.repeatUntil ? <FieldError>{errors.repeatUntil}</FieldError> : null}
-                </Field>
+                  label={t("Repeat until")}
+                  required
+                  error={errors.repeatUntil}
+                  value={values.repeatUntil ?? ""}
+                  onChange={(date) => updateValue("repeatUntil", date)}
+                />
               ) : values.repeatEndMode === "after" ? (
                 <Field>
                   <FieldLabel htmlFor={`${uid}-calendar-repeat-count`}>{t("Occurrences")}</FieldLabel>

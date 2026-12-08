@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { TimePickerField } from "@/components/ui/datetime-picker-field";
+import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-picker-field";
 import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
 
 afterEach(() => setFormatOverride(null));
@@ -229,6 +229,31 @@ describe("the time picker", () => {
     );
     expect(screen.getByRole("button", { name: "Start" })).toHaveAccessibleDescription("9:30 AM");
     expect(screen.getByRole("button", { name: "From" })).toHaveAccessibleDescription("May 1, 2026");
+  });
+
+  it("describes a picker named by its own label (no id) with the chosen value", () => {
+    setFormatOverride("en-US");
+    render(
+      <>
+        <DatePickerField label="Due" value="2026-05-01" onChange={() => {}} />
+        <DateTimePickerField label="Ends" value="2026-05-01T09:30" onChange={() => {}} />
+        <TimePickerField label="Opens" value="09:30" onChange={() => {}} />
+        <DateRangePicker label="Period" value={{ from: "2026-05-01", to: "2026-05-03" }} onChange={() => {}} />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Due" })).toHaveAccessibleDescription("May 1, 2026");
+    expect(screen.getByRole("button", { name: "Ends" })).toHaveAccessibleDescription(/May 1, 2026.*9:30/);
+    expect(screen.getByRole("button", { name: "Opens" })).toHaveAccessibleDescription("9:30 AM");
+    expect(screen.getByRole("button", { name: "Period" })).toHaveAccessibleDescription(/May 1, 2026 – May 3, 2026/);
+  });
+
+  it("clears a date-time to an empty string when clearable", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<DateTimePickerField value="2026-05-01T09:30" onChange={onChange} aria-label="End" clearable />);
+    await user.click(screen.getByRole("button", { name: /^End, / }));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onChange).toHaveBeenCalledWith("");
   });
 
   it("clears to an empty string only when clearable", async () => {

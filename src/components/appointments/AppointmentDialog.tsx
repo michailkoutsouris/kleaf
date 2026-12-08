@@ -369,6 +369,7 @@ export default function AppointmentDialog({
             />
             <DateTimePickerField
               label={t("End Time")}
+              clearable
               value={endAt ? toDateTimeValue(endAt) : ""}
               onChange={(value) => setEndAt(parseDateTimeValue(value))}
             />

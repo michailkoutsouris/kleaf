@@ -61,7 +61,7 @@ interface CustomerSalesReportProps {
 }
 
 const customerTypeOf = (customer: Customer | undefined) =>
-  customer ? (customer.customer_type === "business" ? "business" : "individual") : "unknown";
+  customer ? (customer.customer_type === "business" ? "business" : "individual") : "";
 
 const CustomerSalesReport = ({
   customers,
@@ -140,7 +140,8 @@ const CustomerSalesReport = ({
       },
       {
         id: "customer",
-        accessorFn: (sale) => sale.customerId?.toString() ?? "unknown",
+        // "" is a customer-less sale's value, as in every faceted filter.
+        accessorFn: (sale) => sale.customerId?.toString() ?? "",
         cell: ({ row }) => {
           const sale = row.original;
           const customerDetails =
@@ -181,7 +182,7 @@ const CustomerSalesReport = ({
           label: t("Customer"),
           variant: "multiSelect",
           options: [
-            { value: "unknown", label: t("Unknown customer") },
+            { value: "", label: t("Unknown customer") },
             ...customers.map((customer) => ({
               value: customer.id.toString(),
               label: customer.full_name,
@@ -195,7 +196,7 @@ const CustomerSalesReport = ({
           customerTypeOf(typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined),
         cell: ({ getValue }) => {
           const customerType = getValue<string>();
-          return customerType === "unknown" ? (
+          return customerType === "" ? (
             <DataTablePlaceholder />
           ) : (
             <DataTableSecondaryText>{CUSTOMER_TYPE.label(customerType)}</DataTableSecondaryText>

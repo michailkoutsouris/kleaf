@@ -1,13 +1,14 @@
 import * as React from "react";
 
 import { EntityPicker, type EntityPickerOption } from "@/components/ui/entity-picker";
+import type { PickerFieldProps } from "@/components/ui/field";
 import {
   OFFICIAL_JOB_TITLES,
   type OfficialJobTitle,
 } from "@/lib/official-job-titles";
 import { getLanguage, t } from "@/lib/i18n";
 
-interface OfficialJobTitlePickerProps {
+interface OfficialJobTitlePickerProps extends PickerFieldProps {
   value?: string;
   onChange: (title: OfficialJobTitle | null) => void;
   disabled?: boolean;
@@ -37,12 +38,14 @@ export function OfficialJobTitlePicker({
   value,
   onChange,
   disabled,
+  ...field
 }: OfficialJobTitlePickerProps) {
   const language = getLanguage();
   const options = React.useMemo(() => buildJobTitleOptions(language), [language]);
 
   return (
     <EntityPicker
+      {...field}
       options={options}
       value={value}
       onChange={(nextValue) => {

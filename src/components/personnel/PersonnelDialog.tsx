@@ -304,14 +304,12 @@ const PersonnelDialog = ({
                 maxLength={120}
               />
             </Field>
-            <Field>
-              <FieldLabel>{t("Official Title")}</FieldLabel>
-              <OfficialJobTitlePicker
-                value={selectedTitle?.uri}
-                onChange={setSelectedTitle}
-                disabled={isSubmitting}
-              />
-            </Field>
+            <OfficialJobTitlePicker
+              label={t("Official Title")}
+              value={selectedTitle?.uri}
+              onChange={setSelectedTitle}
+              disabled={isSubmitting}
+            />
           </div>
           <div className="grid gap-4 grid-cols-2">
             <Field name="email">

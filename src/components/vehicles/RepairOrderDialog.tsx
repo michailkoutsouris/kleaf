@@ -655,31 +655,27 @@ const RepairOrderDialog = ({
                         </Select>
                       </Field>
                       {line.lineType === "labor" ? (
-                        <Field>
-                          <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Service")}</FieldLabel>
-                          <ProductPicker
-                            id={`${uid}-repair-line-item-${index}`}
-                            items={serviceItems}
-                            value={line.productServiceId}
-                            onChange={(next) => handleProductServicePick(index, next)}
-                            placeholder={t("Pick a service")}
-                            clearable
-                            noneLabel={t("Free text")}
-                          />
-                        </Field>
+                        <ProductPicker
+                          id={`${uid}-repair-line-item-${index}`}
+                          label={t("Service")}
+                          items={serviceItems}
+                          value={line.productServiceId}
+                          onChange={(next) => handleProductServicePick(index, next)}
+                          placeholder={t("Pick a service")}
+                          clearable
+                          noneLabel={t("Free text")}
+                        />
                       ) : line.lineType === "part" ? (
-                        <Field>
-                          <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Part")}</FieldLabel>
-                          <ProductPicker
-                            id={`${uid}-repair-line-item-${index}`}
-                            items={partItems}
-                            value={line.inventoryItemId}
-                            onChange={(next) => handleInventoryPick(index, next)}
-                            placeholder={t("Pick a part")}
-                            clearable
-                            noneLabel={t("Free text")}
-                          />
-                        </Field>
+                        <ProductPicker
+                          id={`${uid}-repair-line-item-${index}`}
+                          label={t("Part")}
+                          items={partItems}
+                          value={line.inventoryItemId}
+                          onChange={(next) => handleInventoryPick(index, next)}
+                          placeholder={t("Pick a part")}
+                          clearable
+                          noneLabel={t("Free text")}
+                        />
                       ) : (
                         <Field>
                           <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Description")}</FieldLabel>

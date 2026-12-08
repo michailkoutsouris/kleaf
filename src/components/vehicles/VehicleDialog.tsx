@@ -398,19 +398,17 @@ const VehicleDialog = ({
                 VEHICLE_YEAR_OPTIONS.map((option) => ({ value: String(option), label: String(option) })),
               )}
             </Field>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-color`}>{t("Color")}</FieldLabel>
-              <EntityPicker
-                id={`${uid}-vehicle-color`}
-                options={colorOptions}
-                value={color}
-                onChange={setColor}
-                clearable
-                placeholder={t("Select")}
-                searchPlaceholder={t("Search...")}
-                emptyLabel={t("No matches")}
-              />
-            </Field>
+            <EntityPicker
+              id={`${uid}-vehicle-color`}
+              label={t("Color")}
+              options={colorOptions}
+              value={color}
+              onChange={setColor}
+              clearable
+              placeholder={t("Select")}
+              searchPlaceholder={t("Search...")}
+              emptyLabel={t("No matches")}
+            />
           </div>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Field>

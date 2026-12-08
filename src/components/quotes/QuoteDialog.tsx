@@ -382,24 +382,22 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                 return (
                   <LineItemRow key={index}>
                     <LineItemFields>
-                      <Field name={index === 0 ? "catalogItemId" : undefined}>
-                        <FieldLabel>
-                          {t("Catalog item")} <span className="kleaf-dialog-required">*</span>
-                        </FieldLabel>
-                        <ProductPicker
-                          items={productItems}
-                          value={row.catalogItemId}
-                          onChange={(v) => {
-                            if (!v) return;
-                            onPickCatalog(index, v);
-                            clear("catalogItemId");
-                            // The item's price comes with it.
-                            if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
-                          }}
-                          error={Boolean(wrong("catalogItemId"))}
-                          aria-describedby={invalid("catalogItemId")["aria-describedby"]}
-                        />
-                      </Field>
+                      <ProductPicker
+                        name={index === 0 ? "catalogItemId" : undefined}
+                        label={t("Catalog item")}
+                        required
+                        items={productItems}
+                        value={row.catalogItemId}
+                        onChange={(v) => {
+                          if (!v) return;
+                          onPickCatalog(index, v);
+                          clear("catalogItemId");
+                          // The item's price comes with it.
+                          if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
+                        }}
+                        error={Boolean(wrong("catalogItemId"))}
+                        aria-describedby={invalid("catalogItemId")["aria-describedby"]}
+                      />
                       <Field name={index === 0 ? "quantity" : undefined}>
                         <FieldLabel htmlFor={`${uid}-quote-line-quantity-${index}`}>
                           {t("Quantity")} <span className="kleaf-dialog-required">*</span>

@@ -581,14 +581,12 @@ export default function ReportBuilderService() {
 
             {/* The period: a range, or one of the usual ones in a click. */}
             <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-              <Field className="w-64">
-                <FieldLabel>{t("Date range")}</FieldLabel>
-                <DateRangePicker
-                  className="w-full"
-                  value={{ from: state?.from || undefined, to: state?.to || undefined }}
-                  onChange={(v) => patch({ from: v.from ?? "", to: v.to ?? "" })}
-                />
-              </Field>
+              <DateRangePicker
+                label={t("Date range")}
+                className="w-64"
+                value={{ from: state?.from || undefined, to: state?.to || undefined }}
+                onChange={(v) => patch({ from: v.from ?? "", to: v.to ?? "" })}
+              />
               <div role="group" aria-label={t("Date range")} className="flex flex-wrap items-center gap-1">
                 {DATE_PRESETS.map((p) => (
                   <Toggle

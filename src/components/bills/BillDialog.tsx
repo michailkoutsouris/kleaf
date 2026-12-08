@@ -221,19 +221,18 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               {errors.amount && <FieldError id={`${uid}-amount-error`}>{errors.amount}</FieldError>}
             </Field>
 
-            <Field name="date">
-              <DatePickerField
-                label={t("Bill Date")}
-                value={billDate}
-                onChange={(value) => {
-                  setBillDate(value);
-                  if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
-                }}
-                disabledDates={(date) => date > new Date()}
-                required
-              />
-              {errors.date && <FieldError>{errors.date}</FieldError>}
-            </Field>
+            <DatePickerField
+              name="date"
+              label={t("Bill Date")}
+              required
+              error={errors.date}
+              value={billDate}
+              onChange={(value) => {
+                setBillDate(value);
+                if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+              }}
+              disabledDates={(date) => date > new Date()}
+            />
           </div>
           {bill?.hasItemLines ? (
             <FieldHint id={`${uid}-amount-help`}>

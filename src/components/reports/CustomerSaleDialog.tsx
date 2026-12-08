@@ -563,22 +563,20 @@ const CustomerSaleDialog = ({
                 return (
                   <LineItemRow key={index}>
                     <LineItemFields>
-                      <Field name={`${index}.catalogItemId`}>
-                        <FieldLabel>
-                          {t("Catalog item")} <span className="kleaf-dialog-required">*</span>
-                        </FieldLabel>
-                        <ProductPicker
-                          items={productItems}
-                          value={row.catalogItemId}
-                          onChange={(value) => {
-                            if (!value) return;
-                            handleCatalogChange(index, value);
-                            clearError(`${index}.catalogItemId`);
-                          }}
-                          error={Boolean(errors[`${index}.catalogItemId`])}
-                          aria-describedby={invalid(`${index}.catalogItemId`)["aria-describedby"]}
-                        />
-                      </Field>
+                      <ProductPicker
+                        name={`${index}.catalogItemId`}
+                        label={t("Catalog item")}
+                        required
+                        items={productItems}
+                        value={row.catalogItemId}
+                        onChange={(value) => {
+                          if (!value) return;
+                          handleCatalogChange(index, value);
+                          clearError(`${index}.catalogItemId`);
+                        }}
+                        error={Boolean(errors[`${index}.catalogItemId`])}
+                        aria-describedby={invalid(`${index}.catalogItemId`)["aria-describedby"]}
+                      />
                       <Field name={`${index}.quantity`}>
                         <FieldLabel htmlFor={`${uid}-sale-line-quantity-${index}`}>
                           {t("Quantity")} <span className="kleaf-dialog-required">*</span>

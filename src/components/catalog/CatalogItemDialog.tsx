@@ -52,7 +52,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
-import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import { supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
@@ -362,12 +362,7 @@ const CatalogItemDialog = ({
         } satisfies SidecarAction]
       : []),
     ...(showSuppliers && item
-      ? [{
-          id: "supplier",
-          label: t("New supplier"),
-          icon: OPERATION_MODULE_ICONS["suppliers-orders"],
-          render: ({ close }) => <SupplierDialog open onClose={close} onSaved={(created) => created && refreshLists()} />,
-        } satisfies SidecarAction]
+      ? [supplierQuickAdd(refreshLists)]
       : []),
     location.quickAdd,
   ];

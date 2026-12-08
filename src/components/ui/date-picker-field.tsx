@@ -82,8 +82,8 @@ function DatePickerField({
             // A label replaces a button's text as its name, so the chosen date joins it.
             aria-label={ariaLabel && displayText ? `${ariaLabel}, ${displayText}` : ariaLabel}
             aria-invalid={error ? true : undefined}
-            // An outside label (htmlFor=id) also replaces the text, so the date describes the trigger.
-            aria-describedby={[describedBy, id && !ariaLabel ? valueId : undefined].filter(Boolean).join(" ") || undefined}
+            // A field label (htmlFor or aria-labelledby) also replaces the text, so the date describes the trigger.
+            aria-describedby={[describedBy, ariaLabel ? undefined : valueId].filter(Boolean).join(" ") || undefined}
           >
             <span id={valueId} className="truncate">
               {displayText ?? (placeholder || t("Pick a date"))}

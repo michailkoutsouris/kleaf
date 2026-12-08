@@ -270,22 +270,18 @@ export function ShiftsSection({
                 />
               </div>
               <div className="grid gap-4 grid-cols-3">
-                <Field>
-                  <FieldLabel htmlFor={`${uid}-shift-start`}>{t("Start")}</FieldLabel>
-                  <TimePickerField
-                    id={`${uid}-shift-start`}
-                    value={dialog.startTime}
-                    onChange={(startTime) => setDialog((d) => (d ? { ...d, startTime } : d))}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${uid}-shift-end`}>{t("End")}</FieldLabel>
-                  <TimePickerField
-                    id={`${uid}-shift-end`}
-                    value={dialog.endTime}
-                    onChange={(endTime) => setDialog((d) => (d ? { ...d, endTime } : d))}
-                  />
-                </Field>
+                <TimePickerField
+                  id={`${uid}-shift-start`}
+                  label={t("Start")}
+                  value={dialog.startTime}
+                  onChange={(startTime) => setDialog((d) => (d ? { ...d, startTime } : d))}
+                />
+                <TimePickerField
+                  id={`${uid}-shift-end`}
+                  label={t("End")}
+                  value={dialog.endTime}
+                  onChange={(endTime) => setDialog((d) => (d ? { ...d, endTime } : d))}
+                />
                 <Field>
                   <FieldLabel htmlFor={`${uid}-shift-break`}>{t("Break (min)")}</FieldLabel>
                   <Input

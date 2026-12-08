@@ -254,7 +254,7 @@ const AppointmentDialog = ({
                 setStartError(false);
               }}
             />
-            <DateTimePickerField label={t("End Time")} value={endAt} onChange={setEndAt} />
+            <DateTimePickerField label={t("End Time")} clearable value={endAt} onChange={setEndAt} />
           </div>
         </FieldSection>
 

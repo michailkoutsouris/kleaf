@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import BarcodeScanButton from "@/components/inventory/BarcodeScanButton";
 import CategoryDialog from "@/components/inventory/CategoryDialog";
-import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -69,7 +68,7 @@ import CatalogManualTemplateFields, {
   type CatalogManualTemplateState,
 } from "@/components/catalog/CatalogManualTemplateFields";
 import { useLocationPicker } from "@/components/locations/location-picker";
-import { supplierOption } from "@/components/suppliers/supplier-picker";
+import { supplierOption, supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -548,8 +547,7 @@ const InventoryItemDialog = ({
     setCategoryId(created.id.toString());
   };
 
-  const handleSupplierCreated = (created?: InventorySupplier) => {
-    if (!created) return;
+  const handleSupplierCreated = (created: InventorySupplier) => {
     setAvailableSuppliers((prev) =>
       prev.some((s) => s.id === created.id) ? prev : [...prev, created],
     );
@@ -572,14 +570,7 @@ const InventoryItemDialog = ({
   };
 
   const sidecarActions: SidecarAction[] = [
-    {
-      id: "supplier",
-      label: t("New supplier"),
-      icon: OPERATION_MODULE_ICONS["suppliers-orders"],
-      render: ({ close }) => (
-        <SupplierDialog open onClose={close} onSaved={handleSupplierCreated} />
-      ),
-    },
+    supplierQuickAdd(handleSupplierCreated),
     {
       id: "category",
       label: t("New category"),

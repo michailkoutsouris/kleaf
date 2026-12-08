@@ -162,18 +162,16 @@ export default function ProductBundleManager({
       }}
     >
       <div className="grid gap-4 grid-cols-[minmax(0,1fr)_8rem]">
-        <Field>
-          <FieldLabel>{t("Child catalog item")}</FieldLabel>
-          <ProductPicker
-            items={availableChildren.map((item) => ({
-              id: item.id,
-              name: item.customName,
-              details: [item.categoryLabel],
-            }))}
-            value={childProductId}
-            onChange={setChildProductId}
-          />
-        </Field>
+        <ProductPicker
+          label={t("Child catalog item")}
+          items={availableChildren.map((item) => ({
+            id: item.id,
+            name: item.customName,
+            details: [item.categoryLabel],
+          }))}
+          value={childProductId}
+          onChange={setChildProductId}
+        />
         <Field>
           <FieldLabel htmlFor={`${uid}-bundle-quantity`}>{t("Quantity required")}</FieldLabel>
           <Input

@@ -42,6 +42,7 @@ export function DateRangePicker({
   align = "start",
 }: DateRangePickerProps) {
   const [open, setOpen] = React.useState(false);
+  const valueId = React.useId();
   // The first month shown; undefined until Today moves it, so it opens on the range's start.
   const [month, setMonth] = React.useState<Date | undefined>();
 
@@ -72,8 +73,17 @@ export function DateRangePicker({
         }}
       >
         <PopoverTrigger asChild>
-          <FieldTrigger id={id} icon={CalendarBlankIcon} placeholder={!hasValue} aria-invalid={error ? true : undefined}>
-            <span className="truncate">{text}</span>
+          <FieldTrigger
+            id={id}
+            icon={CalendarBlankIcon}
+            placeholder={!hasValue}
+            aria-invalid={error ? true : undefined}
+            // A field label replaces a button's text as its name, so the range describes the trigger.
+            aria-describedby={valueId}
+          >
+            <span id={valueId} className="truncate">
+              {text}
+            </span>
           </FieldTrigger>
         </PopoverTrigger>
         <CalendarPopoverContent align={align}>

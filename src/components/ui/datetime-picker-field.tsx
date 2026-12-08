@@ -237,7 +237,11 @@ interface DateTimePickerFieldProps extends PickerFieldProps {
   disabledDates?: (date: Date) => boolean;
   /** The trigger's id, so the label names it and a failed check can focus it. */
   id?: string;
+  /** Names the trigger when no label is shown. */
+  "aria-label"?: string;
   "aria-describedby"?: string;
+  /** An optional moment: the footer gets Clear, which gives "". */
+  clearable?: boolean;
 }
 
 /**
@@ -259,7 +263,9 @@ function DateTimePickerField({
   align = "start",
   disabledDates,
   id,
+  "aria-label": ariaLabel,
   "aria-describedby": describedBy,
+  clearable = false,
 }: DateTimePickerFieldProps) {
   const [open, setOpen] = React.useState(false);
   const valueId = React.useId();
@@ -269,6 +275,7 @@ function DateTimePickerField({
   const observerRef = React.useRef<ResizeObserver | null>(null);
   const moment = parseDateTimeValue(value);
 
+  const displayText = moment ? formatDate(moment, displayFormat) : null;
   const selectedHour = moment ? moment.getHours() : null;
   const selectedMinute = moment ? moment.getMinutes() : null;
 
@@ -311,12 +318,14 @@ function DateTimePickerField({
             icon={CalendarBlankIcon}
             disabled={disabled}
             placeholder={!moment}
+            // A label replaces a button's text as its name, so the chosen moment joins it.
+            aria-label={ariaLabel && displayText ? `${ariaLabel}, ${displayText}` : ariaLabel}
             aria-invalid={error ? true : undefined}
-            // The label replaces the text as the name, so the chosen moment describes the trigger.
-            aria-describedby={[describedBy, id ? valueId : undefined].filter(Boolean).join(" ") || undefined}
+            // A field label (htmlFor or aria-labelledby) also replaces the text, so the moment describes the trigger.
+            aria-describedby={[describedBy, ariaLabel ? undefined : valueId].filter(Boolean).join(" ") || undefined}
           >
             <span id={valueId} className="truncate">
-              {moment ? formatDate(moment, displayFormat) : placeholder || t("Pick date & time")}
+              {displayText ?? (placeholder || t("Pick date & time"))}
             </span>
           </FieldTrigger>
         </PopoverTrigger>
@@ -367,6 +376,14 @@ function DateTimePickerField({
               setMonth(today);
             }}
             todayDisabled={!canPickToday(disabledDates)}
+            onClear={
+              clearable && moment
+                ? () => {
+                    onChange("");
+                    setOpen(false);
+                  }
+                : undefined
+            }
           />
         </CalendarPopoverContent>
       </Popover>
@@ -438,8 +455,8 @@ function TimePickerField({
             disabled={disabled}
             placeholder={!match}
             aria-invalid={error ? true : undefined}
-            // An outside label (htmlFor=id) replaces the text as the name, so the time describes it.
-            aria-describedby={[describedBy, id && !ariaLabel ? valueId : undefined].filter(Boolean).join(" ") || undefined}
+            // A field label (htmlFor or aria-labelledby) replaces the text as the name, so the time describes it.
+            aria-describedby={[describedBy, ariaLabel ? undefined : valueId].filter(Boolean).join(" ") || undefined}
           >
             <span id={valueId} className="truncate">
               {shown ?? (placeholder || t("Pick a time"))}
