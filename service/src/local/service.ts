@@ -19,7 +19,7 @@ import { agentTokenHash } from "../routes/agentGrants";
 import { AGENT_CALLS_PER_MINUTE } from "./agent-tools";
 import { localRpcHandlers } from "../routes/registry";
 import { countrySettings, createSettings, readBusinessTimeZone, type CountrySetup } from "../routes/settings";
-import type { ChangeSource, LocalSession } from "../routes/types";
+import type { ChangeSource, LocalSession, LoggedChange } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
 import { BACKUP_EXTENSION, checkRestoredDatabase, readBackup, writeBackup } from "./backup";
@@ -70,7 +70,12 @@ export type UnlockSecret = { passphrase: string } | { recoveryKey: string };
 /** "Remember on this computer": the keyring slot's secret, which only unlocks (it proves nothing else). */
 export type KeyringSecret = { keyringSecret: string };
 /** Announced after an RPC committed a change, so every surface can refresh what it shows. */
-export type LocalChange = { kind: ChangeKind; changeSource: ChangeSource };
+export type LocalChange = {
+  kind: ChangeKind;
+  changeSource: ChangeSource;
+  /** The History entries the committed call wrote. */
+  changes?: LoggedChange[];
+};
 export type LocalService = ReturnType<typeof createLocalService>;
 
 /** How often an agent's last call is saved to the business file; the window shows the exact time from memory. */
@@ -771,15 +776,22 @@ export function createLocalService(
         agentLabels,
         agentLastUsed,
         agentConnections,
+        logged: [],
       };
       let committed = false;
       const writes = writePool(current.writer);
       const pool: LocalPool = {
         operation: name,
         transaction: async (work) => {
-          const result = await writes.transaction(work);
-          committed = true;
-          return result;
+          const before = session.logged!.length;
+          try {
+            const result = await writes.transaction(work);
+            committed = true;
+            return result;
+          } catch (error) {
+            session.logged!.length = before; // rolled back: those entries were never written
+            throw error;
+          }
         },
       };
       try {
@@ -803,7 +815,7 @@ export function createLocalService(
           const kind = changeKindOf(name);
           // Notifications are no records: a toast alone doesn't call for an automatic backup.
           if (kind === "records") current.changed = true;
-          announce({ kind, changeSource });
+          announce({ kind, changeSource, changes: session.logged });
         }
       }
     },

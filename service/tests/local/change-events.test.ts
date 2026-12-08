@@ -18,7 +18,12 @@ describe("change events", () => {
     await service.dispatch("customers.upsertCustomer", saveCustomer("Announced Customer"), "mcp:Test agent");
 
     expect(seen).toHaveLength(1);
-    expect(seen[0].change).toEqual({ kind: "records", changeSource: "mcp:Test agent" });
+    // It carries the History entries the call wrote, so a notice needs no second read of History.
+    expect(seen[0].change).toEqual({
+      kind: "records",
+      changeSource: "mcp:Test agent",
+      changes: [{ id: expect.any(String), action: "create", entityType: "customer", entityLabel: "Announced Customer" }],
+    });
     expect(await seen[0].customers).toEqual([expect.objectContaining({ fullName: "Announced Customer" })]);
   });
 

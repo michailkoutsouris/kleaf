@@ -21,7 +21,8 @@ export async function logEntityActivity(
   },
 ): Promise<void> {
   const row = input.after ?? input.before ?? null;
-  await ctx.db
+  const entityLabel = activityLabel(input.entityType, row) || null;
+  const [written] = await ctx.db
     .insert(activityLog)
     .values({
       createdAt: Date.now(),
@@ -29,10 +30,12 @@ export async function logEntityActivity(
       action: input.action,
       entityType: input.entityType,
       entityPublicId: row?.publicId ?? null,
-      entityLabel: activityLabel(input.entityType, row) || null,
+      entityLabel,
       before: toSnakeRow(input.before),
       after: toSnakeRow(input.after),
       clientMutationId: ctx.args?.clientMutationId || null,
     })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: activityLog.id });
+  if (written) ctx.session.logged?.push({ id: written.id, action: input.action, entityType: input.entityType, entityLabel });
 }

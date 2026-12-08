@@ -252,8 +252,11 @@ later browser view are thin adapters over it. Its interface is
   the open business file and returns `{ grantId, changeSource }`, the change
   source being `"mcp:<agent name>"`; a missing, unknown or revoked token is
   `AGENT_GRANT_REFUSED` (see "Agent access" below).
-- `onChange(listener)` announces `{ kind, changeSource }` after every RPC that
-  committed a change (also when the handler threw after committing); `kind` is
+- `onChange(listener)` announces `{ kind, changeSource, changes }` after every RPC that
+  committed a change (also when the handler threw after committing); `changes`
+  are the History entries the call wrote (`session.logged`, dropped for a
+  transaction that rolled back), which the shell's agent notices
+  (`desktop/agent-notice.ts`) word without reading History again; `kind` is
   the catalogue's `ChangeKind`: `records`, `notifications` (the module's
   `change`), or `agents` (an agent attached, called or left, or the connector
   turned). The desktop shell forwards it to every window; nothing polls.

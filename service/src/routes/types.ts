@@ -17,7 +17,12 @@ export interface LocalSession {
   agentLastUsed?: ReadonlyMap<string, number>;
   /** The bridges attached this moment, counted by token hash. */
   agentConnections?: ReadonlyMap<string, number>;
+  /** The History entries this call wrote, in order; dispatch announces the committed ones with the change. */
+  logged?: LoggedChange[];
 }
+
+/** A History entry as a change announcement carries it: enough to word a notice. */
+export type LoggedChange = { id: string; action: string; entityType: string; entityLabel: string | null };
 
 export interface LocalRpcCtx {
   /** Read connection: sees committed data only and refuses writes. */

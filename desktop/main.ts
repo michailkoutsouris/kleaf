@@ -457,10 +457,6 @@ const attentionNotice = createAttentionNotice({
 
 /** What an agent changes: a toast in every window, and the operating system's notification while kleaf is in the background. */
 const agentNotice = createAgentNotice({
-  entries: async () => {
-    const reply = await call({ op: "api", method: "POST", path: `/api/rpc/${"activity.list" satisfies RpcName}`, body: JSON.stringify({ limit: 50 }) });
-    return reply.status === 200 ? (reply.body as RpcResult<"activity.list">).entries : [];
-  },
   deliver: (activity) => {
     for (const win of BrowserWindow.getAllWindows()) win.webContents.send("kleaf:agent-activity", activity);
     // Background windows (the e2e runs) never have focus: no notification then, to keep the runs off the screen.

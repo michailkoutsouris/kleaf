@@ -1,56 +1,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { agentActivityText } from "../src/lib/activity-labels";
-import { createAgentNotice, type ActivityEntry } from "./agent-notice";
+import { createAgentNotice } from "./agent-notice";
 
-const entry = (id: string, createdAt: number, changeSource: string | null, entityLabel = id): ActivityEntry => ({
-  id,
-  createdAt,
-  changeSource,
-  action: "create",
-  entityType: "customer",
-  entityLabel,
-});
+const entry = (id: string) => ({ id, action: "create", entityType: "customer", entityLabel: id });
 
 afterEach(() => vi.useRealTimers());
 
 describe("agent notices", () => {
   it("gathers an agent's changes for a moment and hands each on once, grouped by agent, oldest first", async () => {
-    vi.useFakeTimers({ now: 100_000 });
-    let listed: ActivityEntry[] = [];
+    vi.useFakeTimers();
     const deliver = vi.fn();
-    const notice = createAgentNotice({ entries: async () => listed, deliver });
+    const notice = createAgentNotice({ deliver });
 
-    listed = [
-      entry("4", 99_900, "mcp:Cursor"),
-      entry("3", 99_800, "desktop"),
-      entry("2", 99_700, "mcp:Claude"),
-      entry("1", 99_600, "mcp:Claude"),
-      entry("0", 80_000, "mcp:Claude"), // before this change: an older one, already told or from another run
-    ];
-    notice.changed({ kind: "records", changeSource: "mcp:Claude" });
-    notice.changed({ kind: "records", changeSource: "mcp:Cursor" });
+    notice.changed({ kind: "records", changeSource: "mcp:Claude", changes: [entry("1")] });
+    notice.changed({ kind: "records", changeSource: "mcp:Cursor", changes: [entry("2")] });
+    notice.changed({ kind: "records", changeSource: "mcp:Claude", changes: [entry("3")] });
     await vi.advanceTimersByTimeAsync(400);
     expect(deliver.mock.calls.map(([activity]) => activity)).toEqual([
-      { agent: "Claude", changes: [expect.objectContaining({ id: "1" }), expect.objectContaining({ id: "2" })] },
-      { agent: "Cursor", changes: [expect.objectContaining({ id: "4" })] },
+      { agent: "Claude", changes: [entry("1"), entry("3")] },
+      { agent: "Cursor", changes: [entry("2")] },
     ]);
 
     deliver.mockClear();
-    listed = [entry("5", 100_500, "mcp:Claude"), ...listed];
-    notice.changed({ kind: "records", changeSource: "mcp:Claude" });
+    notice.changed({ kind: "records", changeSource: "mcp:Claude", changes: [entry("4")] });
     await vi.advanceTimersByTimeAsync(400);
-    expect(deliver.mock.calls.map(([activity]) => activity.changes.map((change: { id: string }) => change.id))).toEqual([["5"]]);
+    expect(deliver.mock.calls.map(([activity]) => activity.changes.map((change: { id: string }) => change.id))).toEqual([["4"]]);
   });
 
-  it("ignores the window's own changes and an agent's reads, which only refresh the grants list", async () => {
+  it("ignores the window's own changes, an agent's reads and a call that wrote no History", async () => {
     vi.useFakeTimers();
-    const entries = vi.fn(async () => [entry("1", Date.now(), "mcp:Claude")]);
-    const notice = createAgentNotice({ entries, deliver: vi.fn() });
-    notice.changed({ kind: "records", changeSource: "desktop" });
+    const deliver = vi.fn();
+    const notice = createAgentNotice({ deliver });
+    notice.changed({ kind: "records", changeSource: "desktop", changes: [entry("1")] });
     notice.changed({ kind: "agents", changeSource: "mcp:Claude" });
+    notice.changed({ kind: "records", changeSource: "mcp:Claude", changes: [] });
     await vi.advanceTimersByTimeAsync(1000);
-    expect(entries).not.toHaveBeenCalled();
+    expect(deliver).not.toHaveBeenCalled();
   });
 
   it("words a notice as History does, with at most three changes", () => {
