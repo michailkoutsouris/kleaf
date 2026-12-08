@@ -2,7 +2,7 @@
 // receipts (partial, full and receive-now), reorder-driven replenishment
 // drafts and approval. Only receiving changes stock. Approval has no role
 // gate: a business file has none, and its owner approves.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
@@ -16,7 +16,6 @@ import {
 } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { toOptionalString } from "../lib/normalize";
-import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
@@ -38,7 +37,7 @@ import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findLive } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
@@ -363,34 +362,17 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   }
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const initial = args.id ? await findLive(tx, purchaseOrders, String(args.id)) : null;
-      const initialItems = initial
-        ? await tx.select().from(purchaseOrderItems).where(
-            and(
-              eq(purchaseOrderItems.purchaseOrderId, initial.publicId),
-            ),
-          )
+      const existing = args.id ? await findForUpsert(tx, purchaseOrders, args.id, expectedVersion) : null;
+      const initialItems = existing
+        ? await tx.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.purchaseOrderId, existing.publicId))
         : [];
-      const existing = args.id ? await findLive(tx, purchaseOrders, String(args.id)) : null;
 
       if (!existing) {
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: [],
-            expectedVersion,
-            loadCurrent: async () => null,
-            safeCurrent: (current) => current,
-          });
-        }
         const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
         if (!supplier) throw new HttpError(404, "Supplier not found");
         const publicId = args.id
           ? normalizePublicId(String(args.id))
           : allocatePublicId(tx, "purchaseOrders");
-        const stableExisting = await findLive(tx, purchaseOrders, publicId);
-        if (stableExisting) {
-          throw new HttpError(409, "Purchase order ID already exists");
-        }
         const paymentStatus = paymentStatusOf(args.paymentStatus);
         const status = toOptionalString(args.status) ?? "draft";
         await tx.insert(purchaseOrders).values({
@@ -517,33 +499,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         args.paidAmount,
         Number(existing.paidAmount ?? 0),
       );
-      const updatedRows = await tx.update(purchaseOrders).set({
-        ...set,
-        deletedAt: null,
-        version: atomicVersionIncrement(purchaseOrders.version),
-        updatedAt: now,
-      }).where(
-        expectedVersion == null
-          ? eq(purchaseOrders.id, existing.id)
-          : and(
-              eq(purchaseOrders.id, existing.id),
-              eq(purchaseOrders.version, expectedVersion),
-            ),
-      ).returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: updatedRows,
-          expectedVersion,
-          loadCurrent: () => findLive(tx, purchaseOrders, existing.publicId),
-          safeCurrent: (current) => ({
-            id: current.publicId,
-            status: current.status,
-            version: current.version,
-            deletedAt: current.deletedAt,
-          }),
-        });
-      }
-      const updated = (await findLive(tx, purchaseOrders, existing.publicId))!;
+      const updated = await updateVersioned(tx, purchaseOrders, existing, expectedVersion, set);
       const result = await mapPurchaseOrder(tx, updated, {
         includeItems: true,
         includeReceipts: true,
@@ -598,38 +554,12 @@ async function assertOrderStatusChange(
 const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const order = await findLive(tx, purchaseOrders, String(args.id));
-      if (!order) throw new HttpError(404, "Purchase order not found");
+      const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
       if (order.approvedAt == null) {
-        const updated = await tx.update(purchaseOrders).set({
+        await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
           approvedAt: Date.now(),
-          ...(order.status === "draft" || order.status === "pending"
-            ? { status: "approved" }
-            : {}),
-          version: atomicVersionIncrement(purchaseOrders.version),
-          updatedAt: Date.now(),
-        }).where(
-          expectedVersion == null
-            ? eq(purchaseOrders.id, order.id)
-            : and(
-                eq(purchaseOrders.id, order.id),
-                eq(purchaseOrders.version, expectedVersion),
-              ),
-        ).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated,
-            expectedVersion,
-            loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
-            safeCurrent: (current) => ({
-              id: current.publicId,
-              status: current.status,
-              approvedAt: current.approvedAt,
-              version: current.version,
-              deletedAt: current.deletedAt,
-            }),
-          });
-        }
+          ...(order.status === "draft" || order.status === "pending" ? { status: "approved" } : {}),
+        });
       }
       const after = (await findLive(tx, purchaseOrders, order.publicId))!;
       const result = await mapPurchaseOrder(tx, after);
@@ -652,35 +582,9 @@ const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const order = await findLive(tx, purchaseOrders, String(args.id));
-      if (!order) throw new HttpError(404, "Purchase order not found");
+      const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
       await assertOrderStatusChange(tx, order, String(args.status), Number(order.totalAmount ?? 0));
-      const updated = await tx.update(purchaseOrders).set({
-        status: String(args.status),
-        version: atomicVersionIncrement(purchaseOrders.version),
-        updatedAt: Date.now(),
-      }).where(
-        expectedVersion == null
-          ? eq(purchaseOrders.id, order.id)
-          : and(
-              eq(purchaseOrders.id, order.id),
-              eq(purchaseOrders.version, expectedVersion),
-            ),
-      ).returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated,
-          expectedVersion,
-          loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
-          safeCurrent: (current) => ({
-            id: current.publicId,
-            status: current.status,
-            version: current.version,
-            deletedAt: current.deletedAt,
-          }),
-        });
-      }
-      const after = (await findLive(tx, purchaseOrders, order.publicId))!;
+      const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: String(args.status) });
       const result = await mapPurchaseOrder(tx, after);
       await logEntityActivity(
         { db: tx, session, args },
@@ -702,10 +606,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
   const received = await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const initialOrder = await findLive(tx, purchaseOrders, String(args.id));
-      if (!initialOrder) throw new HttpError(404, "Purchase order not found");
-      const order = await findLive(tx, purchaseOrders, initialOrder.publicId);
-      if (!order) throw new HttpError(404, "Purchase order not found");
+      const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
       if (orderNeedsApproval(order, (await readSettings(tx)).approvalThreshold)) {
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
@@ -802,32 +703,10 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         (item) => item.deletedAt != null || Number(item.quantityReceived ?? 0) >= Number(item.quantityOrdered ?? 0),
       );
       const nextStatus = isComplete ? "received" : "partial";
-      const updatedOrder = await tx.update(purchaseOrders).set({
+      await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
         status: nextStatus,
         receivedDate: isComplete ? session.today : order.receivedDate,
-        version: atomicVersionIncrement(purchaseOrders.version),
-        updatedAt: now,
-      }).where(
-        expectedVersion == null
-          ? eq(purchaseOrders.id, order.id)
-          : and(
-              eq(purchaseOrders.id, order.id),
-              eq(purchaseOrders.version, expectedVersion),
-            ),
-      ).returning();
-      if (expectedVersion != null) {
-        await resolveConditionalWrite({
-          updated: updatedOrder,
-          expectedVersion,
-          loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
-          safeCurrent: (current) => ({
-            id: current.publicId,
-            status: current.status,
-            version: current.version,
-            deletedAt: current.deletedAt,
-          }),
-        });
-      }
+      });
 
       const receiptPublicId = args.receiptId
         ? normalizePublicId(String(args.receiptId))
@@ -879,136 +758,27 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const initialOrder = await findLive(tx, purchaseOrders, String(args.id));
-      if (!initialOrder) throw new HttpError(404, "Purchase order not found");
-      const [initialItems, initialReceipts] = await Promise.all([
-        tx.select().from(purchaseOrderItems).where(
-          and(
-            eq(purchaseOrderItems.purchaseOrderId, initialOrder.publicId),
-          ),
-        ),
-        tx.select().from(purchaseOrderReceipts).where(
-          and(
-            eq(purchaseOrderReceipts.purchaseOrderId, initialOrder.publicId),
-          ),
-        ),
-      ]);
-      const initialReceiptItems = (
-        await Promise.all(initialReceipts.map((receipt) =>
-          tx.select().from(purchaseOrderReceiptItems).where(
-            and(
-              eq(purchaseOrderReceiptItems.receiptId, receipt.publicId),
-            ),
-          ),
-        ))
-      ).flat();
-      const order = await findLive(tx, purchaseOrders, initialOrder.publicId);
+      const order = await findByPublicId(tx, purchaseOrders, args.id);
       if (!order) throw new HttpError(404, "Purchase order not found");
-      if (order.deletedAt != null) {
-        return {
-          result: { success: true, status: "deleted" },
-        };
+      if (order.deletedAt != null) return { result: { success: true, status: "deleted" } };
+      // A draft is deleted, with its lines (cascadeRefs); an order already sent is cancelled instead.
+      if (order.status !== "draft") {
+        const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: "cancelled" });
+        await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "purchase_order", before: order, after });
+        return { result: { success: true, status: "cancelled" } };
       }
       const now = Date.now();
-      let result: { success: true; status: string };
-
-      if (order.status === "draft") {
-        for (const receiptItem of initialReceiptItems) {
-          await tx.update(purchaseOrderReceiptItems).set({
-            deletedAt: now,
-            version: atomicVersionIncrement(purchaseOrderReceiptItems.version),
-            updatedAt: now,
-          }).where(eq(purchaseOrderReceiptItems.id, receiptItem.id));
-        }
-        for (const receipt of initialReceipts) {
-          await tx.update(purchaseOrderReceipts).set({
-            deletedAt: now,
-            version: atomicVersionIncrement(purchaseOrderReceipts.version),
-            updatedAt: now,
-          }).where(eq(purchaseOrderReceipts.id, receipt.id));
-        }
-        for (const item of initialItems) {
-          await tx.update(purchaseOrderItems).set({
-            deletedAt: now,
-            version: atomicVersionIncrement(purchaseOrderItems.version),
-            updatedAt: now,
-          }).where(eq(purchaseOrderItems.id, item.id));
-        }
-        const deleted = await tx.update(purchaseOrders).set({
-          deletedAt: now,
-          version: atomicVersionIncrement(purchaseOrders.version),
-          updatedAt: now,
-        }).where(
-          expectedVersion == null
-            ? eq(purchaseOrders.id, order.id)
-            : and(
-                eq(purchaseOrders.id, order.id),
-                eq(purchaseOrders.version, expectedVersion),
-              ),
-        ).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: deleted,
-            expectedVersion,
-            loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
-            safeCurrent: (current) => ({
-              id: current.publicId,
-              status: current.status,
-              version: current.version,
-              deletedAt: current.deletedAt,
-            }),
-          });
-        }
-        result = { success: true, status: "deleted" };
-        await logEntityActivity(
-          { db: tx, session, args },
-          {
-            action: "delete",
-            entityType: "purchase_order",
-            before: order,
-            after: null,
-          },
-        );
-      } else {
-        const cancelled = await tx.update(purchaseOrders).set({
-          status: "cancelled",
-          version: atomicVersionIncrement(purchaseOrders.version),
-          updatedAt: now,
-        }).where(
-          expectedVersion == null
-            ? eq(purchaseOrders.id, order.id)
-            : and(
-                eq(purchaseOrders.id, order.id),
-                eq(purchaseOrders.version, expectedVersion),
-              ),
-        ).returning();
-        if (expectedVersion != null) {
-          await resolveConditionalWrite({
-            updated: cancelled,
-            expectedVersion,
-            loadCurrent: () => findLive(tx, purchaseOrders, order.publicId),
-            safeCurrent: (current) => ({
-              id: current.publicId,
-              status: current.status,
-              version: current.version,
-              deletedAt: current.deletedAt,
-            }),
-          });
-        }
-        result = { success: true, status: "cancelled" };
-        await logEntityActivity(
-          { db: tx, session, args },
-          {
-            action: "update",
-            entityType: "purchase_order",
-            before: order,
-            after: await findLive(tx, purchaseOrders, order.publicId),
-          },
-        );
+      const receipts = await tx.select().from(purchaseOrderReceipts).where(eq(purchaseOrderReceipts.purchaseOrderId, order.publicId));
+      for (const receipt of receipts) {
+        await tx.update(purchaseOrderReceiptItems)
+          .set({ deletedAt: now, version: atomicVersionIncrement(purchaseOrderReceiptItems.version), updatedAt: now })
+          .where(and(eq(purchaseOrderReceiptItems.receiptId, receipt.publicId), isNull(purchaseOrderReceiptItems.deletedAt)));
+        await tx.update(purchaseOrderReceipts)
+          .set({ deletedAt: now, version: atomicVersionIncrement(purchaseOrderReceipts.version), updatedAt: now })
+          .where(and(eq(purchaseOrderReceipts.id, receipt.id), isNull(purchaseOrderReceipts.deletedAt)));
       }
-      return {
-        result,
-      };
+      await softDelete({ db: tx, session, args }, purchaseOrders, { id: order.publicId, expectedVersion, what: "Purchase order", entityType: "purchase_order" });
+      return { result: { success: true, status: "deleted" } };
     },
   );
 });
