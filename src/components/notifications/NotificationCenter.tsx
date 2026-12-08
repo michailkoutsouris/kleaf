@@ -11,6 +11,7 @@ import { TONE_TEXT } from "@/components/ui/tone";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { formatAttentionDetail } from "@/lib/attention-detail";
+import { resolveLink } from "@/lib/toast-actions";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import {
@@ -195,7 +196,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                     {day.map((row) => {
                       const kind = KIND[row.kind] ?? KIND.info;
                       const Icon = kind.icon;
-                      const body = row.attention ? formatAttentionDetail(row.attention, formatAmount, row.body ?? "") : row.body;
+                      const body = row.attention ? formatAttentionDetail(row.attention, formatAmount) : row.body;
                       return (
                         <li
                           key={row.id}
@@ -238,7 +239,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                             {body ? <p className="mt-0.5 break-words text-control text-muted-foreground">{body}</p> : null}
                             {row.actions.length > 0 ? (
                               <div className="mt-2 flex flex-wrap gap-1.5">
-                                {row.actions.map((action) => (
+                                {row.actions.map(resolveLink).map((action) => (
                                   <Button key={action.to + action.label} variant="outline" size="sm" onClick={() => runAction(row, action.to)}>
                                     {t(action.label)}
                                   </Button>

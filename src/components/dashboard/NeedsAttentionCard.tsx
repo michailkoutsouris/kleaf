@@ -9,6 +9,7 @@ import { TONE_TEXT } from "@/components/ui/tone";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { formatAttentionDetail, type AttentionCategory } from "@/lib/attention-detail";
+import { resolveLink } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -103,7 +104,7 @@ export function NeedsAttentionCard() {
                         <li key={r.id}>
                           <button
                             type="button"
-                            onClick={() => navigate(r.action.to)}
+                            onClick={() => navigate(resolveLink(r.link).to)}
                             className="group/row kleaf-option w-full gap-2.5 text-left text-control"
                           >
                             {/* Colour is the status: what is overdue or out takes the warning tone. */}
@@ -116,7 +117,7 @@ export function NeedsAttentionCard() {
                             />
                             <span className="min-w-0 shrink truncate font-medium">{r.title}</span>
                             <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                              {formatAttentionDetail(r, formatAmount, r.detail)}
+                              {formatAttentionDetail(r, formatAmount)}
                             </span>
                             <CaretRightIcon
                               aria-hidden

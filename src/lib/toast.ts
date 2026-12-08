@@ -19,12 +19,15 @@
  *   toast. A toast raised with no viewport waits for the next one.
  */
 import { recordNotification, type NotificationKind } from "@/lib/notifications-storage";
+import type { Link } from "@/shared/links";
 import { NOTIFICATION_LIMITS } from "@/shared/notification-limits";
 
 export type ToastVariant = "default" | "success" | "destructive" | "warning" | "info";
 
 /** A related action: a route to open (kept in the notification history) or a live callback (this toast only). */
-export type ToastAction = { label: string; to: string; onClick?: never } | { label: string; onClick: () => void; to?: never };
+/** A toast action leads somewhere (`link`, resolved to its route `to` by src/lib/toast-actions.ts) or runs a callback. */
+export type LinkAction = { label: string; to: string; link: Link; onClick?: never };
+export type ToastAction = LinkAction | { label: string; onClick: () => void; to?: never; link?: never };
 
 export type Toast = {
   id?: string;
@@ -89,7 +92,7 @@ const record = ({ title, description, variant = "default", actions = [], history
     title: title.slice(0, NOTIFICATION_LIMITS.title),
     body: description ? description.slice(0, NOTIFICATION_LIMITS.body) : null,
     actions: actions
-      .flatMap((action) => (action.to ? [{ label: action.label, to: action.to }] : []))
+      .flatMap((action) => (action.link ? [action.link] : []))
       .slice(0, NOTIFICATION_LIMITS.actions),
     dedupeKey: history?.dedupeKey ?? null,
   }).catch(() => {

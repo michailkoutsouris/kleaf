@@ -3424,4 +3424,6 @@ export const en: Record<string, string> = {
   "kleaf's settings can't be read": "kleaf's settings can't be read",
   "Repair or delete this file, then start kleaf again:": "Repair or delete this file, then start kleaf again:",
   "This business file's backup settings (backups.json) can't be read.": "This business file's backup settings (backups.json) can't be read.",
+  "Last purchase": "Last purchase",
+  "Acquired": "Acquired",
 };

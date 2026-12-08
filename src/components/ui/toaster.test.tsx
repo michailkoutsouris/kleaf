@@ -6,6 +6,7 @@ vi.mock("@/lib/notifications-storage", () => ({ recordNotification: vi.fn(() => 
 
 import { Toaster } from "@/components/ui/toaster";
 import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
 
 const renderShell = () =>
   render(
@@ -24,7 +25,7 @@ describe("the toast viewport", () => {
   it("shows the related actions in the body; a link opens its route and closes the toast", async () => {
     renderShell();
     act(() => {
-      toast({ title: "Changes saved", description: "Customer added successfully", actions: [{ label: "Open customer", to: "/operations/customers/customer/CUS-1" }] });
+      toast({ title: "Changes saved", description: "Customer added successfully", actions: [toastLinks.customer("CUS-1")] });
     });
 
     const link = await screen.findByRole("link", { name: "Open customer" });

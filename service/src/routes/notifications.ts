@@ -7,7 +7,8 @@ import { and, desc, eq, isNotNull, isNull, lt, ne, notInArray, or, sql } from "d
 
 import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { notifications, type NotificationAction, type NotificationRow } from "../local/schema";
+import type { Link } from "../../../src/shared/links";
+import { notifications, type NotificationRow } from "../local/schema";
 import { remindersOn, type Reminder } from "./reminders";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
@@ -20,7 +21,7 @@ type NewNotification = {
   kind: "success" | "error" | "warning" | "info";
   title: string;
   body?: string | null;
-  actions: NotificationAction[];
+  actions: Link[];
   attention?: Record<string, unknown> | null;
   dedupeKey?: string | null;
 };
@@ -195,8 +196,8 @@ const syncAttention = defineHandler(async (ctx) => {
           source: "attention",
           kind: r.severity === "warning" ? "warning" : "info",
           title: r.title,
-          body: r.detail,
-          actions: [r.action],
+          body: null,
+          actions: [r.link],
           attention: { category: r.category, entityId: r.entityId, amount: r.amount, date: r.date, meta: r.meta },
           dedupeKey: keys[i],
         },

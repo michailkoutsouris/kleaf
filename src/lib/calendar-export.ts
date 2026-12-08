@@ -2,10 +2,11 @@ import { strToU8, zipSync } from "fflate";
 
 import { downloadBlob } from "@/lib/download";
 
-import type {
-  CalendarEventRecord,
-  CalendarSourceId,
-  CalendarSourceRecord,
+import {
+  eventRoute,
+  type CalendarEventRecord,
+  type CalendarSourceId,
+  type CalendarSourceRecord,
 } from "@/lib/calendar-events";
 
 type CalendarExportFile = {
@@ -110,7 +111,7 @@ function eventLines(event: CalendarEventRecord, now: Date) {
     event.description,
     event.status ? `Status: ${event.status}` : undefined,
     event.recordId ? `Record: ${event.recordId}` : undefined,
-    event.sourceRoute ? `kleaf path: ${event.sourceRoute}` : undefined,
+    event.link ? `kleaf path: ${eventRoute(event)}` : undefined,
   ]
     .filter(Boolean)
     .join("\n");

@@ -58,9 +58,10 @@ import {
   getCalendarRangeForDate,
   getDefaultVisibleCalendarIds,
   toFullCalendarEvent,
+  withEventTitle,
 } from "@/lib/calendar-events";
 import { saveCalendarEvent } from "@/lib/calendar-storage";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 
 /** An event chip takes its calendar's colour as a quiet tint and edge (components/calendar/calendar.css), and names itself in full on hover. */
@@ -140,7 +141,9 @@ const CalendarService = () => {
 
   const data = (calendarData as CalendarPageData | undefined) ?? stableData;
   const calendars = data?.calendars ?? [];
-  const events = useMemo(() => data?.events ?? [], [data?.events]);
+  const language = useLanguage();
+  // `language`: the titles are worded in the window's language.
+  const events = useMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events, language]);
   const hasResolved =
     hasLoadedCalendarPageData || calendarData !== undefined;
   const allCalendarIds = useMemo(

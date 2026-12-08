@@ -16,6 +16,7 @@ import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
+import type { Link } from "../../../src/shared/links";
 import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
 import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
@@ -27,26 +28,30 @@ const MAX_RECURRENCE_INSTANCES = 500;
 
 type CalendarRecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
 type CalendarRecurrenceRule = { frequency: CalendarRecurrenceFrequency; interval: number; until?: string; count?: number };
-type CalendarSource = { id: string; title: string; color: string; defaultVisible: boolean; route?: string; version?: number };
+type CalendarSource = { id: string; title: string; color: string; defaultVisible: boolean; version?: number };
 type CalendarEventProjection = {
   id: string; calendarId: string; title: string; start: string; end?: string; allDay: boolean;
   editable: boolean; source: "operation" | "custom"; recordId?: string; recordTable?: string;
-  sourceRoute?: string; status?: string; description?: string; location?: string; color?: string;
+  /** An operation event's kind, an English key the window words before `title` (the record's name). */
+  label?: string;
+  /** Where the event's record opens. */
+  link?: Link;
+  status?: string; description?: string; location?: string; color?: string;
   amount?: number; recurrence?: CalendarRecurrenceRule; recurrenceMasterStart?: string; recurrenceMasterEnd?: string;
   version?: number;
 };
 
 const CALENDAR_SOURCES: CalendarSource[] = [
-  { id: "accommodation", title: "Accommodation", color: "#10b981", defaultVisible: true, route: "/operations/accommodation" },
-  { id: "inventory", title: "Inventory", color: "#f59e0b", defaultVisible: true, route: "/operations/inventory" },
-  { id: "products-services", title: "Products & Services", color: "#8b5cf6", defaultVisible: false, route: "/operations/products-services" },
-  { id: "customers", title: "Customers", color: "#06b6d4", defaultVisible: false, route: "/operations/customers" },
-  { id: "personnel", title: "Working Personnel", color: "#14b8a6", defaultVisible: true, route: "/operations/personnel" },
-  { id: "sales", title: "Sales", color: "#f43f5e", defaultVisible: true, route: "/operations/sales" },
-  { id: "invoicing", title: "Invoicing", color: "#0ea5e9", defaultVisible: true, route: "/operations/invoicing" },
-  { id: "suppliers-orders", title: "Suppliers & Orders", color: "#f97316", defaultVisible: true, route: "/operations/suppliers-orders" },
-  { id: "register-closure", title: "Register Closure", color: "#22c55e", defaultVisible: true, route: "/operations/register-closure" },
-  { id: "vehicles", title: "Vehicles", color: "#6366f1", defaultVisible: true, route: "/operations/vehicles" },
+  { id: "accommodation", title: "Accommodation", color: "#10b981", defaultVisible: true },
+  { id: "inventory", title: "Inventory", color: "#f59e0b", defaultVisible: true },
+  { id: "products-services", title: "Products & Services", color: "#8b5cf6", defaultVisible: false },
+  { id: "customers", title: "Customers", color: "#06b6d4", defaultVisible: false },
+  { id: "personnel", title: "Working Personnel", color: "#14b8a6", defaultVisible: true },
+  { id: "sales", title: "Sales", color: "#f43f5e", defaultVisible: true },
+  { id: "invoicing", title: "Invoicing", color: "#0ea5e9", defaultVisible: true },
+  { id: "suppliers-orders", title: "Suppliers & Orders", color: "#f97316", defaultVisible: true },
+  { id: "register-closure", title: "Register Closure", color: "#22c55e", defaultVisible: true },
+  { id: "vehicles", title: "Vehicles", color: "#6366f1", defaultVisible: true },
   { id: "custom", title: "Custom Events", color: DEFAULT_CALENDAR_COLOR, defaultVisible: true },
 ];
 const BUILT_IN_CALENDAR_SOURCE_IDS = new Set<string>(CALENDAR_SOURCES.map((s) => s.id));
@@ -207,41 +212,41 @@ const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
   const events: CalendarEventProjection[] = [];
 
   for (const customer of customerRows.filter(activeRow)) {
-    const route = `/operations/customers/customer/${customer.publicId}`;
-    pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", title: `Customer since · ${customerDisplayName(customer)}`, start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined });
-    pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", title: `Last purchase · ${customerDisplayName(customer)}`, start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", sourceRoute: route, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
+    const link: Link = { to: "customer", id: customer.publicId };
+    pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", label: "Customer since", title: customerDisplayName(customer), start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", link, status: customer.customerSegment ?? undefined });
+    pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", label: "Last purchase", title: customerDisplayName(customer), start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", link, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
   }
   const customerByPublicId = new Map(customerRows.map((c) => [c.publicId, c] as const));
   for (const sale of saleRows.filter(activeRow)) {
     const customer = sale.customerId ? customerByPublicId.get(sale.customerId) : undefined;
-    pushEvent(events, { id: `customer-sale:${sale.publicId}`, calendarId: "sales", title: `Sale: ${(customer && customerDisplayName(customer)) || sale.publicId}`, start: sale.saleDate ?? "", allDay: true, editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales", sourceRoute: "/operations/sales", amount: sale.amount ?? undefined });
+    pushEvent(events, { id: `customer-sale:${sale.publicId}`, calendarId: "sales", label: "Sale", title: (customer && customerDisplayName(customer)) || sale.publicId, start: sale.saleDate ?? "", allDay: true, editable: false, source: "operation", recordId: sale.publicId, recordTable: "customerSales", link: { to: "sales" }, amount: sale.amount ?? undefined });
   }
   for (const closure of closureRows.filter(activeRow)) {
-    pushEvent(events, { id: `register-closure:${closure.publicId}`, calendarId: "register-closure", title: "Register closure", start: closure.date, allDay: true, editable: false, source: "operation", recordId: closure.publicId, recordTable: "registerClosures", sourceRoute: "/operations/register-closure", amount: closure.totalSales });
+    pushEvent(events, { id: `register-closure:${closure.publicId}`, calendarId: "register-closure", label: "Register closure", title: "", start: closure.date, allDay: true, editable: false, source: "operation", recordId: closure.publicId, recordTable: "registerClosures", link: { to: "registerClosures" }, amount: closure.totalSales });
   }
   for (const booking of bookingRows.filter(activeRow)) {
-    pushEvent(events, { id: `booking:${booking.publicId}`, calendarId: "accommodation", title: ["Booking", booking.guestName].filter(Boolean).join(": "), start: booking.checkInDate ?? "", end: booking.checkOutDate ?? undefined, allDay: true, editable: false, source: "operation", recordId: booking.publicId, recordTable: "bookings", sourceRoute: "/operations/accommodation", status: booking.bookingStatus ?? undefined, description: booking.propertyName ?? booking.platformConfirmationCode ?? undefined, amount: booking.totalPrice ?? undefined });
+    pushEvent(events, { id: `booking:${booking.publicId}`, calendarId: "accommodation", label: "Booking", title: booking.guestName ?? "", start: booking.checkInDate ?? "", end: booking.checkOutDate ?? undefined, allDay: true, editable: false, source: "operation", recordId: booking.publicId, recordTable: "bookings", link: { to: "bookings" }, status: booking.bookingStatus ?? undefined, description: booking.propertyName ?? booking.platformConfirmationCode ?? undefined, amount: booking.totalPrice ?? undefined });
   }
   const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
   // A closure only blocks a staff member's time, so the calendar leaves it out.
   for (const appointment of appointmentRows.filter((row) => activeRow(row) && row.source !== "closure")) {
     const vehicle = appointment.vehicleId ? vehicleByPublicId.get(appointment.vehicleId) : undefined;
     const who = vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : appointment.customerName;
-    pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", title: who ? `Appointment · ${who}` : "Appointment", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", sourceRoute: "/operations/appointments", status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
+    pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", label: "Appointment", title: who ?? "", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", link: { to: "appointments" }, status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
   }
   const vehicleTitle = (publicId: string | null) => {
     const vehicle = publicId ? vehicleByPublicId.get(publicId) : undefined;
-    return vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : "Vehicle";
+    return vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : "";
   };
   for (const rental of rentalRows.filter(activeRow)) {
-    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", title: `Rental · ${vehicleTitle(rental.vehicleId)}`, start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", sourceRoute: "/operations/vehicles?tab=rentals", status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
+    pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", label: "Rental", title: vehicleTitle(rental.vehicleId), start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", link: { to: "rentals" }, status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });
   }
   for (const listing of listingRows.filter(activeRow)) {
     const title = vehicleTitle(listing.vehicleId);
-    const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings", sourceRoute: "/operations/vehicles?tab=listings", status: listing.listingStatus ?? undefined };
-    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:acquisition`, calendarId: "vehicles", title: `Acquired · ${title}`, start: listing.acquisitionDate ?? "", amount: listing.acquisitionCost ?? undefined });
-    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:listed`, calendarId: "vehicles", title: `Listed · ${title}`, start: listing.listedAt ?? "", amount: listing.askingPrice ?? undefined });
-    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:sold`, calendarId: "vehicles", title: `Sold · ${title}`, start: listing.soldAt ?? "", amount: listing.soldPrice ?? undefined });
+    const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings", link: { to: "listings" } satisfies Link, status: listing.listingStatus ?? undefined };
+    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:acquisition`, calendarId: "vehicles", label: "Acquired", title, start: listing.acquisitionDate ?? "", amount: listing.acquisitionCost ?? undefined });
+    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:listed`, calendarId: "vehicles", label: "Listed", title, start: listing.listedAt ?? "", amount: listing.askingPrice ?? undefined });
+    pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:sold`, calendarId: "vehicles", label: "Sold", title, start: listing.soldAt ?? "", amount: listing.soldPrice ?? undefined });
   }
   const calendarIds = new Set(calendars.map((c) => c.id));
   for (const customEvent of customEventRows.filter(activeRow)) {

@@ -1,5 +1,8 @@
 import type { EventInput } from "@fullcalendar/core";
+import { t } from "@/lib/i18n";
+import { resolveLink } from "@/lib/toast-actions";
 import { DEFAULT_CALENDAR_COLOR } from "@/shared/calendar";
+import type { Link } from "@/shared/links";
 
 export const CALENDAR_SOURCE_IDS = [
   "accommodation",
@@ -23,7 +26,6 @@ export type CalendarSourceRecord = {
   title: string;
   color: string;
   defaultVisible: boolean;
-  route?: string;
   /** Set on local calendars (CLS- ids), which the owner edits. */
   version?: number;
 };
@@ -52,7 +54,10 @@ export type CalendarEventRecord = {
   source: "operation" | "custom";
   recordId?: string;
   recordTable?: string;
-  sourceRoute?: string;
+  /** An operation event's kind (an English key), worded before `title`, the record's name. */
+  label?: string;
+  /** Where an operation event's record opens. */
+  link?: Link;
   status?: string;
   description?: string;
   location?: string;
@@ -139,6 +144,13 @@ export function filterCalendarEvents(
   });
 }
 
+/** The event as the window shows it: an operation event's kind in the window's language, then its record's name. */
+export const withEventTitle = (event: CalendarEventRecord): CalendarEventRecord =>
+  event.label ? { ...event, title: [t(event.label), event.title].filter(Boolean).join(" · ") } : event;
+
+/** The in-app route of the event's record, if it has one. */
+export const eventRoute = (event: CalendarEventRecord) => (event.link ? resolveLink(event.link).to : undefined);
+
 export function toFullCalendarEvent(event: CalendarEventRecord): EventInput {
   const color = event.color ?? CUSTOM_CALENDAR_COLOR;
   return {
@@ -156,7 +168,6 @@ export function toFullCalendarEvent(event: CalendarEventRecord): EventInput {
       rawEvent: event,
       source: event.source,
       recordId: event.recordId,
-      sourceRoute: event.sourceRoute,
     },
   };
 }

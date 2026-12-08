@@ -18,7 +18,7 @@ import {
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
 import type { LocalDb } from "../local/database";
-import type { NotificationAction } from "../local/schema";
+import type { Link } from "../../../src/shared/links";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isLowStock } from "../local/stock";
 import { billBalance, isOverdue, saleBalance } from "../local/balances";
@@ -28,15 +28,14 @@ export interface Reminder {
   id: string;
   category: "low_stock" | "receivable" | "bill_due" | "appointment" | "recurring_due" | "expiring_lot" | "follow_up";
   severity: Severity;
+  /** The record's own name or id: the window words the rest from the category, amount, date and meta. */
   title: string;
-  detail: string;
   entityId?: string;
   amount?: number;
   date?: string;
-  // Structured extras so the client can localize the detail line.
   meta?: Record<string, number | string | boolean>;
-  /** Where it is resolved: the label is an English t() key, `to` an in-app route. */
-  action: NotificationAction;
+  /** Where it is resolved. */
+  link: Link;
 }
 
 const num = (v: unknown) => {
@@ -47,7 +46,6 @@ const num = (v: unknown) => {
 const APPOINTMENT_HORIZON_DAYS = 2;
 const RECURRING_HORIZON_DAYS = 7;
 const LOT_EXPIRY_HORIZON_DAYS = 30;
-const EXPENSES: NotificationAction = { label: "Open expenses", to: "/operations/suppliers-orders?tab=bills" };
 
 /** What needs attention on the business date `today`: the dashboard's list and the notification center's attention items. */
 export async function remindersOn(db: LocalDb, today: string) {
@@ -78,10 +76,9 @@ export async function remindersOn(db: LocalDb, today: string) {
       category: "low_stock",
       severity: stock <= 0 ? "warning" : "info",
       title: it.itemName,
-      detail: stock <= 0 ? "Out of stock" : `Low stock: ${stock} left (min ${min})`,
       entityId: it.publicId,
       meta: { stock, min },
-      action: { label: "Open inventory", to: "/operations/inventory" },
+      link: { to: "inventory" },
     });
   }
 
@@ -95,15 +92,12 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `receivable:${sale.publicId}`,
       category: "receivable",
       severity: "warning",
-      title: customerName.get(sale.customerId ?? "") ?? "Customer",
-      detail: `Owes ${outstanding.toFixed(2)} since ${saleDate}`,
+      title: customerName.get(sale.customerId ?? "") ?? sale.publicId,
       entityId: sale.publicId,
       amount: outstanding,
       date: saleDate,
       meta: { customerId: sale.customerId ?? "" },
-      action: sale.customerId
-        ? { label: "Open customer", to: `/operations/customers/customer/${sale.customerId}` }
-        : { label: "View sales", to: "/operations/sales" },
+      link: sale.customerId ? { to: "customer", id: sale.customerId } : { to: "sales" },
     });
   }
 
@@ -116,13 +110,10 @@ export async function remindersOn(db: LocalDb, today: string) {
       category: "bill_due",
       severity: "info",
       title: order.publicId,
-      detail: `Unpaid bill: ${outstanding.toFixed(2)}`,
       entityId: order.publicId,
       amount: outstanding,
       date: order.orderDate ?? undefined,
-      action: order.kind === "expense"
-        ? EXPENSES
-        : { label: "Open orders", to: "/operations/suppliers-orders?tab=orders" },
+      link: { to: order.kind === "expense" ? "expenses" : "orders" },
     });
   }
 
@@ -138,10 +129,9 @@ export async function remindersOn(db: LocalDb, today: string) {
       category: "appointment",
       severity: "info",
       title: ap.customerName || ap.appointmentType,
-      detail: `Appointment ${start === today ? "today" : `on ${start}`}`,
       entityId: ap.publicId,
       date: start,
-      action: { label: "Open appointments", to: "/operations/appointments" },
+      link: { to: "appointments" },
     });
   }
 
@@ -156,12 +146,11 @@ export async function remindersOn(db: LocalDb, today: string) {
       category: "recurring_due",
       severity: overdue ? "warning" : "info",
       title: rec.name,
-      detail: `${overdue ? "Overdue" : "Due"} ${num(rec.amount).toFixed(2)} on ${rec.nextDueDate}`,
       entityId: rec.publicId,
       amount: num(rec.amount),
       date: rec.nextDueDate,
       meta: { overdue },
-      action: EXPENSES,
+      link: { to: "expenses" },
     });
   }
 
@@ -175,12 +164,11 @@ export async function remindersOn(db: LocalDb, today: string) {
       category: "expiring_lot",
       severity: expired ? "warning" : "info",
       title: itemName.get(lot.inventoryItemId) ?? lot.inventoryItemId,
-      detail: `Lot ${lot.lotNumber} (${num(lot.quantityRemaining)}) ${expired ? "expired" : "expires"} on ${lot.expiryDate}`,
       entityId: lot.inventoryItemId,
       date: lot.expiryDate,
       meta: { lotNumber: lot.lotNumber, quantity: num(lot.quantityRemaining), expired },
       // The lot's item, with its lot register open.
-      action: { label: "Open lots", to: `/operations/inventory?lots=${lot.inventoryItemId}` },
+      link: { to: "lots", id: lot.inventoryItemId },
     });
   }
 
@@ -191,10 +179,9 @@ export async function remindersOn(db: LocalDb, today: string) {
       category: "follow_up",
       severity: "info",
       title: lead.title,
-      detail: `Follow up on ${lead.nextFollowUpAt}`,
       entityId: lead.id,
       date: lead.nextFollowUpAt ?? undefined,
-      action: { label: "Open lead", to: `/operations/crm?lead=${lead.id}` },
+      link: { to: "lead", id: lead.id },
     });
   }
 

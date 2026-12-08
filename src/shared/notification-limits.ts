@@ -3,6 +3,4 @@ export const NOTIFICATION_LIMITS = {
   title: 500,
   body: 5_000,
   actions: 5,
-  actionLabel: 200,
-  route: 500,
 } as const;

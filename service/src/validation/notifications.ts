@@ -1,13 +1,11 @@
 // Argument schemas for service/src/routes/notifications.ts. An action is kept as
-// a descriptor only: a label and an in-app route (a path, never a URL).
+// a link (src/shared/links.ts): a target and maybe a record id, never a route.
+import { LINK_TARGETS } from "../../../src/shared/links";
 import { NOTIFICATION_LIMITS as LIMITS } from "../../../src/shared/notification-limits";
 import { mutationBase, noArgs, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
-const action = z.object({
-  label: z.string().min(1).max(LIMITS.actionLabel),
-  to: z.string().max(LIMITS.route).refine((path) => /^\/(?!\/)/.test(path) && !/[\\\p{Cc}]/u.test(path), "Expected an in-app route"),
-});
+const action = z.object({ to: z.enum(LINK_TARGETS), id: z.string().min(1).max(64).optional() });
 
 export const notificationsSchemas = {
   "notifications.list": noArgs,

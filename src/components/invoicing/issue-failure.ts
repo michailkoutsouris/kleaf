@@ -3,6 +3,7 @@
 // leads to the business profile: the app asks for them only at issue.
 import { t } from "@/lib/i18n";
 import { RpcError } from "@/lib/rpc-client";
+import { toastLinks } from "@/lib/toast-actions";
 
 const ISSUER_DETAILS: Record<string, string> = {
   companyName: "Company Name",
@@ -11,8 +12,6 @@ const ISSUER_DETAILS: Record<string, string> = {
   city: "City",
   postalCode: "Postal Code",
 };
-
-export const BUSINESS_PROFILE_PATH = "/settings/organization";
 
 export function issueFailureToast(title: string, error: unknown) {
   if (error instanceof RpcError && error.code === "BUSINESS_PROFILE_INCOMPLETE") {
@@ -24,7 +23,7 @@ export function issueFailureToast(title: string, error: unknown) {
         missing.join(", "),
       ),
       variant: "destructive" as const,
-      actions: [{ label: "Business profile", to: BUSINESS_PROFILE_PATH }],
+      actions: [toastLinks.businessProfile()],
     };
   }
   return { title, description: error instanceof Error ? error.message : t("Please try again."), variant: "destructive" as const };

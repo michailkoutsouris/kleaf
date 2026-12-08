@@ -112,14 +112,12 @@ const CALENDAR_DATA: CalendarPageData = {
       title: "Sales",
       color: "#f43f5e",
       defaultVisible: true,
-      route: "/operations/sales",
     },
     {
       id: "customers",
       title: "Customers",
       color: "#06b6d4",
       defaultVisible: false,
-      route: "/operations/customers",
     },
     {
       id: "custom",

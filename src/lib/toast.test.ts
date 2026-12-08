@@ -4,6 +4,7 @@ const recordNotification = vi.hoisted(() => vi.fn(() => Promise.resolve({})));
 vi.mock("@/lib/notifications-storage", () => ({ recordNotification }));
 
 import { CONFIRMATION_MS, connectToastViewport, toast, type ShownToast } from "./toast";
+import { toastLinks } from "./toast-actions";
 
 const viewport = { show: vi.fn<(toast: ShownToast) => void>(), dismiss: vi.fn<(id: string) => void>() };
 const shown = () => viewport.show.mock.calls.at(-1)?.[0];
@@ -29,7 +30,7 @@ describe("toast", () => {
   it("keeps a toast with a live action until it is dismissed, but not one with a link", () => {
     toast({ title: "Deleted", actions: [{ label: "Undo", onClick: () => {} }] });
     expect(shown()).toMatchObject({ duration: null });
-    toast({ title: "Customer saved", actions: [{ label: "Open customer", to: "/operations/customers/customer/CUS-1" }] });
+    toast({ title: "Customer saved", actions: [toastLinks.customer("CUS-1")] });
     expect(shown()).toMatchObject({ duration: CONFIRMATION_MS });
   });
 
@@ -53,12 +54,12 @@ describe("toast", () => {
     expect(viewport.dismiss).toHaveBeenCalledWith(one.id);
   });
 
-  it("records the toast in the notification history with its links only", () => {
+  it("records the toast in the notification history with its links only, never their routes", () => {
     toast({
       title: "Invoice issued",
       description: "INV-1",
       actions: [
-        { label: "Open invoice", to: "/operations/invoicing?invoice=INV-1" },
+        toastLinks.invoice("INV-1"),
         { label: "Undo", onClick: () => {} },
       ],
     });
@@ -67,7 +68,7 @@ describe("toast", () => {
       kind: "success",
       title: "Invoice issued",
       body: "INV-1",
-      actions: [{ label: "Open invoice", to: "/operations/invoicing?invoice=INV-1" }],
+      actions: [{ to: "invoice", id: "INV-1" }],
       dedupeKey: null,
     });
   });

@@ -505,14 +505,15 @@ describe("appointments on the calendar", () => {
     expect(events.filter((event: any) => event.recordTable === "serviceAppointments")).toEqual([
       expect.objectContaining({
         id: `service-appointment:${booked.publicId}`,
-        title: "Appointment · Calendar Client",
+        label: "Appointment",
+        title: "Calendar Client",
         start: `${MONDAY}T09:00`,
         end: `${MONDAY}T10:00`,
         allDay: false,
         editable: false,
         source: "operation",
         recordId: booked.publicId,
-        sourceRoute: "/operations/appointments",
+        link: { to: "appointments" },
         status: "scheduled",
         description: "Bring the form",
       }),

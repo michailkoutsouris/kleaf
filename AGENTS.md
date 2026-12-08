@@ -830,9 +830,20 @@ is empty, and none for later unlocks. Tests:
 `service/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
 `src/components/dashboard/NeedsAttentionCard.test.tsx`,
 `desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`. Each
-reminder carries its `action` (`{ label, to }`: an English `t()` key and the
-in-app route where it is resolved), which the card opens and the notification
-center keeps.
+reminder is data only: its category, the record's own name or id as `title`,
+`amount`, `date`, `meta`, and its `link` (where it is resolved, see "Links"
+below), which the card opens and the notification center keeps. It carries no
+text: the window words the detail line (`src/lib/attention-detail.ts`).
+
+**Links** (`src/shared/links.ts`): where a toast, a notification, a Needs
+attention item or a calendar event leads is a `Link`, `{ to, id? }`: a target
+(`LINK_TARGETS`: a page, a tab of Vehicles, or a record for `customer`,
+`supplier`, `vehicle`, `invoice`, `lead` and `lots`) and the record's public
+id. The service and the business file hold only links, never an in-app route,
+a label or a colour; `resolveLink` in `src/lib/toast-actions.ts` is the one
+place that turns a link into its route and button label (an English key), and
+`toastLinks` builds the toast actions from it. A new place to lead to is a new
+target there, never a route string in a handler.
 
 **Notifications** (`routes/notifications.ts`, table `notifications`, migration
 `0036_notifications`) are the notification center's history in the business
@@ -841,8 +852,8 @@ for that business only. They are not business records: no History entry, no
 version, no public id, and they never reach `localStorage`, IndexedDB or a
 file outside the business file. A row has `source` (`toast`, `update` or
 `attention`), `kind` (`success`, `error`, `warning`, `info`), `title`, `body`,
-`actions` (descriptors `{ label, to }` only, `to` an in-app path; a live-only
-callback such as Undo is never stored), `attention` (an attention row's
+`actions` (links only, see "Links"; a live-only callback such as Undo is
+never stored), `attention` (an attention row's
 reminder: category, record, amount, date, meta, so the window words it in its
 language), `readAt`, `dismissedAt` and `dedupeKey` (unique per business when
 set). Reads: `notifications.list` (the shown rows, newest first) and
@@ -855,7 +866,7 @@ and `notifications.syncAttention`, which records each Needs attention item not
 recorded yet under `attention:<category>:<record>:<condition>` (low or out of
 stock; overdue; unpaid; the appointment's or follow-up's date; the recurring
 expense's due date and due or overdue; a lot expiring or expired) with its
-reminder's action. An item that no longer applies gives up its key, so it is
+reminder's link (its `body` is empty: the window words the detail). An item that no longer applies gives up its key, so it is
 recorded again if it comes back; dismissing or clearing only hides a row, so a
 dismissed item that still applies is not recorded again. Retention: every
 record keeps the newest 1000 rows of the last 90 days
@@ -864,9 +875,9 @@ key: it stays while the item applies, or the next sync would record it
 again. Client: `src/lib/notifications-storage.ts`; every toast is recorded by `toast()` itself (`lib/toast.ts`: fire and forget,
 only while the toast viewport is connected, which is only while a business file
 is open and unlocked), the update alert as `source: "update"` with
-`dedupeKey: "update:<version>"` (its kept action is About kleaf,
-`/settings/organization?about`, which opens Settings on its About section (`?tab=settings-about`); Restart to
-update is the live toast's only). Needs attention is recorded silently by
+`dedupeKey: "update:<version>"` (its kept action is the `about` link, which
+opens Settings on its About section; Restart to update is the live toast's
+only). Needs attention is recorded silently by
 `useAttentionSync` (in `Layout`): it reads the dashboard's
 `reminders.listReminders` query and calls `syncAttention` when it first loads
 after unlock and whenever it changes (structural sharing keeps `data` the same
@@ -900,7 +911,10 @@ and `calendar.deleteCalendar` edit local calendars, and an event saved with
 the event dialog's "New Calendar" sidecar); a local calendar with live events refuses
 deletion (`DELETE_BLOCKED`). The projection shows records only from modules
 on the business file (customers, sales, register closures, appointments,
-bookings, rentals and sales listings so far). Leads (`LED-`) move through new,
+bookings, rentals and sales listings so far). An operation event carries
+data only: `label` (its kind, an English key such as `Sale` or `Rental`),
+`title` (the record's name) and `link` (see "Links"); the window words
+`label · title` (`withEventTitle` in `src/lib/calendar-events.ts`). Leads (`LED-`) move through new,
 contacted, offer, won and lost, each stage change logged as a lead activity
 (`LDA-`); `crm.convertLead` creates one customer in the business country
 (none for Other; a repeated conversion returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
@@ -1378,7 +1392,7 @@ it.** Canonical homes:
 | Status in a table row | `StatusSelect` (`ui/status-select.tsx`) | The status badge itself opens a menu to move the record to another status, one line tall so the row stays one line. Use it when the change is a plain status move with no extra input; a move that needs input or has side effects stays in the record's `ActionsMenu`. Build the options with the status's vocabulary, `X.options(statusesOutOfReach(MACHINE, VALUES, row.status, actionsHere))` (`src/shared/vocabulary.ts`): each status carries its badge tone, and a status the row's machine does not reach by a plain move (invoiced, a completed rental, sold, anything out of a final status) is listed but disabled, unless the menu runs that action itself (`actionsHere`). Reference: `appointments/AppointmentsTable.tsx` |
 | Dialog footer buttons | icons required | every footer button carries an action-matched Phosphor icon (`XIcon` cancel/close, `FloppyDiskIcon` save, `PlusIcon` add/create, `CheckIcon` confirm/apply, `TrashIcon` delete, `PaperPlaneRightIcon` send, `DownloadIcon` export). While the action runs the button is `loading` (the spinner takes the icon's place; the label does not change); never swap in a `LoadingSpinner` by hand |
 | Section headers | `SectionHeader` (`ui/section-header.tsx`); card titles: `CardTitle` | don't hand-roll `<h2/h3 className="text-lg font-semibold">` |
-| Toasts | `toast()` (`lib/toast.ts`, the store: how long a toast stays, recording it in the notification history, limits from `shared/notification-limits.ts`), drawn by Sileo (its look comes from the `--toast-*` tokens and the `[data-sileo-viewport]` rules in `ui/toaster.css`; never restyle a toast per call) in `Toaster` (`ui/toaster.tsx`, the viewport, mounted inside the business file gate and the router; it connects to the store and is the only file that knows Sileo); related actions from `toastLinks` / `retryAction` (`lib/toast-actions.ts`) | `import { toast } from "@/lib/toast"` and call `toast({ title, description, variant, actions })` (there is no hook); it returns `{ dismiss, update }`. Variants: `default`/`success`, `destructive`, `warning`, `info`. A toast about a record or a fixable problem carries `actions`: `{ label, to }` opens an in-app route the page already reads (a record's own page, `?invoice=`, `?lead=`, a `?tab=`, else its list; History after a deletion; Settings' About section, `?about` or `?tab=settings-about`) and is kept in the notification history; `{ label, onClick }` (Try again, Restart to update) is live only and keeps the toast until dismissed. Labels are English keys (the toast and the notification center translate them). Never import `sileo` outside `ui/toaster.tsx` (ESLint fails it), never pass a toast an `id` unless it replaces itself (Sileo replaces toasts that share one), and never invent a deep link a page does not read |
+| Toasts | `toast()` (`lib/toast.ts`, the store: how long a toast stays, recording it in the notification history, limits from `shared/notification-limits.ts`), drawn by Sileo (its look comes from the `--toast-*` tokens and the `[data-sileo-viewport]` rules in `ui/toaster.css`; never restyle a toast per call) in `Toaster` (`ui/toaster.tsx`, the viewport, mounted inside the business file gate and the router; it connects to the store and is the only file that knows Sileo); related actions from `toastLinks` / `retryAction` (`lib/toast-actions.ts`) | `import { toast } from "@/lib/toast"` and call `toast({ title, description, variant, actions })` (there is no hook); it returns `{ dismiss, update }`. Variants: `default`/`success`, `destructive`, `warning`, `info`. A toast about a record or a fixable problem carries `actions`: a `toastLinks` action follows a link (a record's own page, `?invoice=`, `?lead=`, a `?tab=`, else its list; History after a deletion; Settings' About section) and only its link is kept in the notification history; `{ label, onClick }` (Try again, Restart to update) is live only and keeps the toast until dismissed. Never hand-write `{ label, to }`: a new destination is a new link target (`src/shared/links.ts` + `resolveLink`). Labels are English keys (the toast and the notification center translate them). Never import `sileo` outside `ui/toaster.tsx` (ESLint fails it), never pass a toast an `id` unless it replaces itself (Sileo replaces toasts that share one), and never invent a deep link a page does not read |
 | Keyboard shortcuts | the keyboard layer, `lib/keyboard-macros.ts` (`installKeyboardLayer`, installed once by `Layout` with the shell's actions) | Every global shortcut is matched there and nowhere else: Ctrl/Cmd+K (palette), "/" (the showing search, else the palette) and the master-key macros (pages, Dashboard, master + / for a collapsed table search, the page's tabs, Backspace toggle/peek). One typing rule (`isTextEntryElement`) and one dialog rule (`isModalOpen`). A control a shortcut reaches registers a handle with it: `SearchField` (`registerSearchField`, unless `shortcut={false}`), the table toolbar's Search button (`registerSearchOpener`), `TabsList macroKeys` (`registerTabBar`, which picks a tab through the `Tabs` value, never a synthetic event). Never find a control by a data attribute or click it to reach it. The master key is a store there (`useMasterKey`, `setMasterKey`, `useMacroHeld`, `useMacroLabel` for a chip), named one way per platform by `masterKeyLabel` (`keyboardPlatform()` is the one Mac/Windows/Linux check); `ui/` reads it from lib, there is no macro context. A dialog's Enter is the dialog engine's (`ui/dialog-keys.ts`), and a menu's own keys stay in the menu |
 | Empty states | `EmptyState` (`ui/state.tsx`) + `StaticModuleIcon` | an icon tile, title, one line and the action; it has no frame of its own, so put it in the `Card` or table it explains. `action` lays out one button or several side by side (pass a fragment, outline first and the primary last). A short list inside a dialog or section with nothing in it yet is one quiet `EmptyLine` (same file), never a hand-typed muted `<p>` |
 | Content that slides open and shut in place (card details, a toolbar's search field) | `CollapsibleRegion` (`ui/collapsible.tsx`) | shut, it is `inert` as well as `aria-hidden`, so nothing focusable sits in a hidden region; never hand-roll an `aria-hidden` max-height or grid-rows wrapper |

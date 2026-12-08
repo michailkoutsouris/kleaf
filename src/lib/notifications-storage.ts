@@ -5,15 +5,11 @@
 // history lives only in the encrypted business file.
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcName } from "@/lib/rpc-api";
+import type { Link } from "@/shared/links";
 
 export type NotificationSource = "toast" | "update" | "attention";
 export type NotificationKind = "success" | "error" | "warning" | "info";
 
-/** A related action as history keeps it: a label and an in-app route (a path such as `/operations/invoices`). */
-export interface NotificationAction {
-  label: string;
-  to: string;
-}
 
 export interface NotificationRecord {
   id: string;
@@ -23,7 +19,8 @@ export interface NotificationRecord {
   kind: NotificationKind;
   title: string;
   body: string | null;
-  actions: NotificationAction[];
+  /** Its related actions, as links the window resolves to a label and a route. */
+  actions: Link[];
   /**
    * An attention row's reminder, to word it in the window's language: the
    * Needs attention category, the record, and its amount, date and meta.
@@ -49,7 +46,7 @@ export const recordNotification = (input: {
   kind: NotificationKind;
   title: string;
   body?: string | null;
-  actions?: NotificationAction[];
+  actions?: Link[];
   dedupeKey?: string | null;
 }) => write(api.notifications.record, input);
 

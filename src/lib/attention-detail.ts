@@ -15,8 +15,8 @@ export interface AttentionFacts {
   meta?: Record<string, number | string | boolean>;
 }
 
-/** The detail line; `fallback` (the service's English text) for a category this window does not know. */
-export function formatAttentionDetail(r: AttentionFacts, money: (amount: number | undefined) => string, fallback = ""): string {
+/** The detail line, from the facts the service sent (it sends no text of its own). */
+export function formatAttentionDetail(r: AttentionFacts, money: (amount: number | undefined) => string): string {
   switch (r.category as AttentionCategory) {
     case "low_stock": {
       const stock = Number(r.meta?.stock ?? 0);
@@ -36,6 +36,6 @@ export function formatAttentionDetail(r: AttentionFacts, money: (amount: number 
     case "follow_up":
       return `${t("Follow-up due")} · ${formatDate(r.date)}`;
     default:
-      return fallback;
+      return "";
   }
 }

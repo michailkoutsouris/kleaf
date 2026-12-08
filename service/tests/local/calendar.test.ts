@@ -78,7 +78,9 @@ describe("the projection of other modules", () => {
       expect.objectContaining({
         id: `customer:${customer.publicId}:since`,
         calendarId: "customers",
-        title: "Customer since · Jane Doe",
+        label: "Customer since",
+        title: "Jane Doe",
+        link: { to: "customer", id: customer.publicId },
         start: "2026-05-02",
         source: "operation",
         editable: false,
@@ -108,7 +110,9 @@ describe("the projection of other modules", () => {
     expect((await page(service)).events.filter((e) => e.calendarId === "sales")).toEqual([
       expect.objectContaining({
         id: "customer-sale:SAL-CAL00001",
-        title: "Sale: Jane Doe",
+        label: "Sale",
+        title: "Jane Doe",
+        link: { to: "sales" },
         start: "2026-07-10",
         source: "operation",
         editable: false,
@@ -129,7 +133,9 @@ describe("the projection of other modules", () => {
     expect((await page(service)).events.filter((e) => e.calendarId === "register-closure")).toEqual([
       expect.objectContaining({
         id: "register-closure:RCL-CAL00001",
-        title: "Register closure",
+        label: "Register closure",
+        title: "",
+        link: { to: "registerClosures" },
         start: "2026-07-10",
         allDay: true,
         source: "operation",
@@ -150,14 +156,15 @@ describe("the projection of other modules", () => {
     expect((await page(service)).events.filter((e) => e.calendarId === "accommodation")).toEqual([
       expect.objectContaining({
         id: "booking:BKG-CAL00001",
-        title: "Booking: Ann Guest",
+        label: "Booking",
+        title: "Ann Guest",
         start: "2026-08-01",
         end: "2026-08-05",
         allDay: true,
         source: "operation",
         editable: false,
         recordId: "BKG-CAL00001",
-        sourceRoute: "/operations/accommodation",
+        link: { to: "bookings" },
         status: "confirmed",
         description: "Sea View",
         amount: 400,
@@ -186,24 +193,27 @@ describe("the projection of other modules", () => {
     expect((await page(service)).events.filter((e) => e.calendarId === "vehicles")).toEqual([
       expect.objectContaining({
         id: `vehicle-listing:${listing.id}:acquisition`,
-        title: "Acquired · Audi A4",
+        label: "Acquired",
+        title: "Audi A4",
         start: "2026-07-20",
         allDay: true,
         recordId: listing.id,
-        sourceRoute: "/operations/vehicles?tab=listings",
+        // A listing opens the Listings tab of Vehicles (it once opened Rentals).
+        link: { to: "listings" },
         status: "draft",
         amount: 8000,
       }),
       expect.objectContaining({
         id: `rental-agreement:${rental.id}`,
-        title: "Rental · Fiat 500 KHO-5678",
+        label: "Rental",
+        title: "Fiat 500 KHO-5678",
         start: "2026-08-01T09:00",
         end: "2026-08-03T09:00",
         allDay: false,
         editable: false,
         source: "operation",
         recordId: rental.id,
-        sourceRoute: "/operations/vehicles?tab=rentals",
+        link: { to: "rentals" },
         status: "reserved",
         amount: 80,
       }),

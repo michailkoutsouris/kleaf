@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ColorDot } from "@/components/ui/color-dot";
 import { TONE_TEXT, type Tone } from "@/components/ui/tone";
 import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
 import { agentActivityText } from "@/lib/activity-labels";
 import type { AgentGrant } from "@/lib/agent-grants-storage";
 import type { KleafDesktop } from "@/lib/desktop";
@@ -49,7 +50,7 @@ function useAgentActivityToasts(bridge: KleafDesktop) {
           title,
           description: body,
           variant: "info",
-          actions: [{ label: t("Open History"), to: "/operations/history" }],
+          actions: [toastLinks.history()],
           history: { source: "toast", dedupeKey: `agent:${activity.changes[0]?.id}` },
         });
       }),

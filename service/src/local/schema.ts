@@ -12,6 +12,7 @@ import {
   type SQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import type { AgentArea } from "../../../src/shared/agent-access";
+import type { Link } from "../../../src/shared/links";
 import type { PurchaseOrderKind } from "../../../src/shared/vocabularies";
 
 /**
@@ -1813,7 +1814,6 @@ export type SavedReport = typeof savedReports.$inferSelect;
 // ── notifications ───────────────────────────────────────────────────────────
 
 /** A related action a notification keeps: a label (an English t() key or text as shown) and an in-app route. */
-export type NotificationAction = { label: string; to: string };
 
 /**
  * The notification center's history (routes/notifications.ts): every toast
@@ -1832,7 +1832,7 @@ export const notifications = sqliteTable(
     kind: text().notNull(), // success | error | warning | info
     title: text().notNull(),
     body: text(),
-    actions: text({ mode: "json" }).$type<NotificationAction[]>().notNull(),
+    actions: text({ mode: "json" }).$type<Link[]>().notNull(),
     // An attention row's reminder (category, entityId, amount, date, meta), so the window can word it in its language.
     attention: text({ mode: "json" }).$type<Record<string, unknown>>(),
     readAt: integer(),

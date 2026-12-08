@@ -12,7 +12,7 @@ import { FactList, type Fact } from "@/components/ui/page-header";
 import { PencilSimpleLineIcon, LinkIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import type { CalendarEventRecord, CalendarSourceRecord } from "@/lib/calendar-events";
+import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from "@/lib/calendar-events";
 import { deleteCalendarEvent } from "@/lib/calendar-storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -157,9 +157,9 @@ export function CalendarEventDetailDialog({
               {t("Close")}
             </Button>
           </DialogClose>
-          {event?.sourceRoute ? (
+          {event?.link ? (
             <Button asChild variant={canModifyCustomEvent ? "outline" : "default"}>
-              <Link to={event.sourceRoute}>
+              <Link to={eventRoute(event)!}>
                 <LinkIcon />
                 {t("Open Source")}
               </Link>

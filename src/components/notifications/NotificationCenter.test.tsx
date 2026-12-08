@@ -94,8 +94,8 @@ describe("the notification center", () => {
     expect(items[0]).toHaveTextContent("Low stock: 2 (min 5)");
   });
 
-  it("runs an action: opens its route, marks the notification read and closes", () => {
-    state.list = [row({ actions: [{ label: "Open customer", to: "/operations/customers/customer/CUS-1" }] })];
+  it("runs an action: opens its link's route, marks the notification read and closes", () => {
+    state.list = [row({ actions: [{ to: "customer", id: "CUS-1" }] })];
     renderCenter();
     fireEvent.click(screen.getByRole("button", { name: "Open customer" }));
     expect(screen.getByRole("status", { name: "where" })).toHaveTextContent("/operations/customers/customer/CUS-1");

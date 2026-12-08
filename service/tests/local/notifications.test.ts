@@ -26,7 +26,7 @@ describe("notifications", () => {
     const first = await call(service, "notifications.record", {
       ...toast("Invoice issued", {
         body: "INV-0001 for Jane",
-        actions: [{ label: "Open invoice", to: "/operations/invoices?invoice=INV-0001", onClick: "ignored" }],
+        actions: [{ to: "invoice", id: "INV-0001", onClick: "ignored" }],
       }),
       clientMutationId: "cmid-1",
     });
@@ -42,14 +42,14 @@ describe("notifications", () => {
       kind: "success",
       title: "Invoice issued",
       body: "INV-0001 for Jane",
-      actions: [{ label: "Open invoice", to: "/operations/invoices?invoice=INV-0001" }],
+      actions: [{ to: "invoice", id: "INV-0001" }],
       attention: null,
       readAt: null,
       dedupeKey: null,
     });
     // A retry of the same submit replays its receipt: no second row.
     const retry = {
-      ...toast("Invoice issued", { body: "INV-0001 for Jane", actions: [{ label: "Open invoice", to: "/operations/invoices?invoice=INV-0001", onClick: "ignored" }] }),
+      ...toast("Invoice issued", { body: "INV-0001 for Jane", actions: [{ to: "invoice", id: "INV-0001", onClick: "ignored" }] }),
       clientMutationId: "cmid-1",
     };
     expect(await call(service, "notifications.record", retry)).toEqual(first);
@@ -75,10 +75,10 @@ describe("notifications", () => {
     expect(await call(service, "notifications.list")).toMatchObject([{ id: ready.id, title: "Update ready", readAt: expect.any(Number) }]);
   });
 
-  it("refuses an action that leaves the app, and a source only the service records", async () => {
+  it("refuses an action that is not a link (a route or a URL), and a source only the service records", async () => {
     const { service } = await freshBusinessFile();
-    for (const to of ["https://example.com", "//example.com/x", "/\\example.com/x", "/\t/example.com", "/operations/sales\n", "javascript:alert(1)"]) {
-      await expect(mutate(service, "notifications.record", toast("Bad", { actions: [{ label: "Go", to }] }))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    for (const action of [{ to: "https://example.com" }, { to: "/operations/sales" }, { label: "Go", to: "/operations/sales" }, { to: "customer", id: "" }]) {
+      await expect(mutate(service, "notifications.record", toast("Bad", { actions: [action] }))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     }
     await expect(mutate(service, "notifications.record", toast("Bad", { source: "attention" }))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     await expect(mutate(service, "notifications.record", toast("Bad", { dedupeKey: "attention:low_stock:test:low" }))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
@@ -148,14 +148,15 @@ describe("the Needs attention feed", () => {
       source: "attention",
       kind: "info",
       dedupeKey: `attention:low_stock:${pads.id}:low`,
-      actions: [{ label: "Open inventory", to: "/operations/inventory" }],
+      actions: [{ to: "inventory" }],
+      body: null,
       attention: { category: "low_stock", entityId: pads.id, meta: { stock: 2, min: 5 } },
       readAt: null,
     });
     const followUp = rows.find((n: any) => n.title === "Fleet contract");
     expect(followUp).toMatchObject({
       dedupeKey: `attention:follow_up:${lead.id}:${day(0)}`,
-      actions: [{ label: "Open lead", to: `/operations/crm?lead=${lead.id}` }],
+      actions: [{ to: "lead", id: lead.id }],
     });
 
     // Dismissed, it stays dismissed while it applies; moved to a new date, it is new.

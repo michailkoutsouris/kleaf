@@ -2981,4 +2981,6 @@ export const it: Record<string, string> = {
   "kleaf's settings can't be read": "Impossibile leggere le impostazioni di kleaf",
   "Repair or delete this file, then start kleaf again:": "Ripari o elimini questo file, poi avvii di nuovo kleaf:",
   "This business file's backup settings (backups.json) can't be read.": "Impossibile leggere le impostazioni di backup di questo file aziendale (backups.json).",
+  "Last purchase": "Ultimo acquisto",
+  "Acquired": "Acquisito",
 };
