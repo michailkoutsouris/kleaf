@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -143,8 +143,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     [allCustomers],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [rental], () => {
     setErrors({});
     if (rental) {
       setVehicleId(rental.vehiclePublicId ?? "");
@@ -186,7 +185,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       setNotes("");
       setTaxGroupId("");
     }
-  }, [open, rental]);
+  });
 
   const onSubmit = async () => {
     const pickupAt = combineDateTime(pickupDate, pickupTime);

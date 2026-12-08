@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, useId } from "react";
+import { useRef, useState, useId } from "react";
 
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -42,10 +42,7 @@ const CoreSupplierDialog = ({
   const [errors, setErrors] = useState<{ name?: string; taxId?: string; email?: string }>({});
   const fields = useFieldRegistry();
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+  useFormFill(open, [supplier], () => {
     setErrors({});
 
     if (supplier) {
@@ -60,7 +57,7 @@ const CoreSupplierDialog = ({
     setTaxId("");
     setPhone("");
     setEmail("");
-  }, [open, supplier]);
+  });
 
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();

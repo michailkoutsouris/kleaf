@@ -1,8 +1,8 @@
-import { useEffect, useState, useId } from "react";
+import { useState, useId } from "react";
 
 import { LocationSelect } from "@/components/locations/LocationSelect";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { ArrowsLeftRightIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -49,15 +49,14 @@ const StockTransferDialog = ({
   const [serialsText, setSerialsText] = useState("");
   const [lotsText, setLotsText] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [item], () => {
     setChecked(false);
     setToLocationId("");
     setQuantity("1");
     setNotes("");
     setSerialsText("");
     setLotsText("");
-  }, [open, item]);
+  });
 
   if (!item) return null;
 

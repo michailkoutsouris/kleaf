@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 
 import { sourceTitle } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogClose } from "@/components/ui/dialog";
-import { FieldSection, FieldToggle } from "@/components/ui/field";
+import { FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
@@ -38,16 +38,14 @@ export function CalendarExportDialog({
   const [exportIds, setExportIds] = useState<CalendarSourceId[]>([]);
   const [separateFiles, setSeparateFiles] = useState(true);
 
-  useEffect(() => {
-    if (open) {
-      setExportIds(
-        calendars
-          .filter((calendar) => selectedCalendarIds.has(calendar.id))
-          .map((calendar) => calendar.id),
-      );
-      setSeparateFiles(true);
-    }
-  }, [calendars, open, selectedCalendarIds]);
+  useFormFill(open, [calendars, selectedCalendarIds], () => {
+    setExportIds(
+      calendars
+        .filter((calendar) => selectedCalendarIds.has(calendar.id))
+        .map((calendar) => calendar.id),
+    );
+    setSeparateFiles(true);
+  });
 
   const exportIdSet = useMemo(() => new Set(exportIds), [exportIds]);
   const allSelected = calendars.length > 0 && exportIds.length === calendars.length;

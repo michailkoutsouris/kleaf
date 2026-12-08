@@ -11,7 +11,7 @@ import { LocationDialog } from "@/components/locations/LocationDialog";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -99,30 +99,25 @@ export default function ClosureDialog({
     [allPersonnel],
   );
 
-  // Filled while rendering, keyed on the record, so nothing of the last closure opened is left behind.
-  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string; start?: Date }>({ open: false });
-  if (filledFor.open !== open || filledFor.id !== closure?.publicId || filledFor.start !== initialStart) {
-    setFilledFor({ open, id: closure?.publicId, start: initialStart });
-    if (open) {
-      const start = parseDateTime(closure?.scheduledStart) ?? initialStart;
-      const personId =
-        closure?.personnelPublicId ?? initialPersonnelId ?? personnel[0]?.id ?? "";
-      const person = personnel.find((candidate) => candidate.id === personId);
-      setPersonnelId(personId);
-      setLocationId(
-        closure?.locationId ?? initialLocationId ?? person?.locationId ?? "",
-      );
-      setStartAt(start);
-      setEndAt(
-        parseDateTime(closure?.scheduledEnd) ??
-          initialEnd ??
-          (start ? new Date(start.getTime() + 30 * 60_000) : undefined),
-      );
-      setNotes(closure?.notes ?? "");
-      setDeleteOpen(false);
-      setErrors({});
-    }
-  }
+  useFormFill(open, [closure?.publicId, initialStart], () => {
+    const start = parseDateTime(closure?.scheduledStart) ?? initialStart;
+    const personId =
+      closure?.personnelPublicId ?? initialPersonnelId ?? personnel[0]?.id ?? "";
+    const person = personnel.find((candidate) => candidate.id === personId);
+    setPersonnelId(personId);
+    setLocationId(
+      closure?.locationId ?? initialLocationId ?? person?.locationId ?? "",
+    );
+    setStartAt(start);
+    setEndAt(
+      parseDateTime(closure?.scheduledEnd) ??
+        initialEnd ??
+        (start ? new Date(start.getTime() + 30 * 60_000) : undefined),
+    );
+    setNotes(closure?.notes ?? "");
+    setDeleteOpen(false);
+    setErrors({});
+  });
 
   const changePersonnel = (nextId: string | undefined) => {
     const next = nextId ?? "";

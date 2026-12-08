@@ -8,7 +8,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -114,54 +114,47 @@ const PersonnelDialog = ({
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<Partial<Record<"firstName" | "lastName" | "email", string>>>({});
 
-  // Filled while rendering, keyed on the record: with every section on one
-  // page each field mounts at once, and the phone fields write a calling code
-  // into an empty value as they mount, which an effect's later fill would lose to.
-  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string; title?: OfficialJobTitle | null }>({ open: false });
-  if (filledFor.open !== open || filledFor.id !== personnel?.id || filledFor.title !== initialTitle) {
-    setFilledFor({ open, id: personnel?.id, title: initialTitle });
-    if (open) {
-      setErrors({});
-      setFirstName(personnel?.firstName ?? "");
-      setLastName(personnel?.lastName ?? "");
-      setPreferredName(personnel?.preferredName ?? "");
-      setSelectedTitle(
-        personnel
-          ? findOfficialJobTitleByUri(personnel.officialTitleUri)
-          : initialTitle ?? null,
-      );
-      setDepartment(personnel?.department ?? "");
-      setWorkLocation(personnel?.workLocation ?? "");
-      setLocationId(personnel?.locationId ?? "");
-      setEmploymentType(personnel?.employmentType ?? "full_time");
-      setEmploymentStatus(personnel?.employmentStatus ?? "active");
-      setStartDate(personnel?.startDate ?? "");
-      setEndDate(personnel?.endDate ?? "");
-      setWeeklyHours(
-        personnel?.weeklyHours !== null && personnel?.weeklyHours !== undefined
-          ? String(personnel.weeklyHours)
-          : "",
-      );
-      setPayType(personnel?.payType ?? "none");
-      setSalaryAmount(
-        personnel?.salaryAmount !== null && personnel?.salaryAmount !== undefined
-          ? String(personnel.salaryAmount)
-          : "",
-      );
-      setHourlyRate(
-        personnel?.hourlyRate !== null && personnel?.hourlyRate !== undefined
-          ? String(personnel.hourlyRate)
-          : "",
-      );
-      setEmail(personnel?.email ?? "");
-      setPhone(personnel?.phone ?? "");
-      setTaxId(personnel?.taxId ?? "");
-      setSocialInsuranceNumber(personnel?.socialInsuranceNumber ?? "");
-      setEmergencyContactName(personnel?.emergencyContactName ?? "");
-      setEmergencyContactPhone(personnel?.emergencyContactPhone ?? "");
-      setNotes(personnel?.notes ?? "");
-    }
-  }
+  useFormFill(open, [personnel?.id, initialTitle], () => {
+    setErrors({});
+    setFirstName(personnel?.firstName ?? "");
+    setLastName(personnel?.lastName ?? "");
+    setPreferredName(personnel?.preferredName ?? "");
+    setSelectedTitle(
+      personnel
+        ? findOfficialJobTitleByUri(personnel.officialTitleUri)
+        : initialTitle ?? null,
+    );
+    setDepartment(personnel?.department ?? "");
+    setWorkLocation(personnel?.workLocation ?? "");
+    setLocationId(personnel?.locationId ?? "");
+    setEmploymentType(personnel?.employmentType ?? "full_time");
+    setEmploymentStatus(personnel?.employmentStatus ?? "active");
+    setStartDate(personnel?.startDate ?? "");
+    setEndDate(personnel?.endDate ?? "");
+    setWeeklyHours(
+      personnel?.weeklyHours !== null && personnel?.weeklyHours !== undefined
+        ? String(personnel.weeklyHours)
+        : "",
+    );
+    setPayType(personnel?.payType ?? "none");
+    setSalaryAmount(
+      personnel?.salaryAmount !== null && personnel?.salaryAmount !== undefined
+        ? String(personnel.salaryAmount)
+        : "",
+    );
+    setHourlyRate(
+      personnel?.hourlyRate !== null && personnel?.hourlyRate !== undefined
+        ? String(personnel.hourlyRate)
+        : "",
+    );
+    setEmail(personnel?.email ?? "");
+    setPhone(personnel?.phone ?? "");
+    setTaxId(personnel?.taxId ?? "");
+    setSocialInsuranceNumber(personnel?.socialInsuranceNumber ?? "");
+    setEmergencyContactName(personnel?.emergencyContactName ?? "");
+    setEmergencyContactPhone(personnel?.emergencyContactPhone ?? "");
+    setNotes(personnel?.notes ?? "");
+  });
 
   const handleSubmit = async () => {
     const refused = {

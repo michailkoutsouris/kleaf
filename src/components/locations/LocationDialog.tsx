@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, useId } from "react";
+import { useRef, useState, type FormEvent, useId } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
@@ -88,8 +88,7 @@ export function LocationDialog({
   const [nameError, setNameError] = useState<string>();
   const nameRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [location], () => {
     setNameError(undefined);
     setForm(
       location
@@ -108,7 +107,7 @@ export function LocationDialog({
           }
         : emptyForm,
     );
-  }, [open, location]);
+  });
 
   const update = <K extends keyof LocationForm>(
     field: K,

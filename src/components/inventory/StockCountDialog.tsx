@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent, useId } from "react";
+import { useState, type FormEvent, useId } from "react";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formats";
@@ -37,12 +37,11 @@ const StockCountDialog = ({
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (open && item) {
-      setCountedQuantity(String(item.currentStock ?? 0));
-      setNotes("");
-    }
-  }, [item, open]);
+  useFormFill(open, [item], () => {
+    if (!item) return;
+    setCountedQuantity(String(item.currentStock ?? 0));
+    setNotes("");
+  });
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {

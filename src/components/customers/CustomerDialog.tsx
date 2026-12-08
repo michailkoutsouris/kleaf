@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldSection, FieldWarning, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -95,55 +95,48 @@ const CustomerDialog = ({
     };
   }, [open]);
 
-  // The form is filled while rendering, not in an effect, so each field mounts
-  // with the customer's value: the phone field writes a calling code into an
-  // empty value as it mounts, which an effect's later fill would lose to.
-  const [filledFor, setFilledFor] = useState<{ open: boolean; customer?: Customer }>({ open: false });
-  if (filledFor.open !== open || filledFor.customer !== customer) {
-    setFilledFor({ open, customer });
-    if (open) {
-      setErrors({});
-      if (customer) {
-        // Editing existing customer
-        setCustomerType(customer.customer_type);
-        setFullName(customer.full_name);
-        setCompanyName(customer.company_name || "");
-        setTaxId(customer.tax_id || "");
-        setTaxOffice(customer.tax_office || "");
-        setEmail(customer.email || "");
-        setPhone(customer.phone || "");
-        setAddress(customer.address || "");
-        setCity(customer.city || "");
-        setPostalCode(customer.postal_code || "");
-        setCountry(customer.country);
-        setPreferredContact(customer.preferred_contact_method);
-        setMarketingConsent(customer.marketing_consent);
-        setNotes(customer.notes || "");
-        setPriceListId(customer.price_list_id || "");
-        setCreditLimit(customer.credit_limit == null ? "" : String(customer.credit_limit));
-        setTaxGroupId(customer.tax_group_id || "");
-      } else {
-        // Adding new customer - reset form
-        setCustomerType("individual");
-        setFullName("");
-        setCompanyName("");
-        setTaxId("");
-        setTaxOffice("");
-        setEmail("");
-        setPhone("");
-        setAddress("");
-        setCity("");
-        setPostalCode("");
-        setCountry(businessCountryAlpha3());
-        setPreferredContact("email");
-        setMarketingConsent(false);
-        setNotes("");
-        setPriceListId("");
-        setCreditLimit("");
-        setTaxGroupId("");
-      }
+  useFormFill(open, [customer], () => {
+    setErrors({});
+    if (customer) {
+      // Editing existing customer
+      setCustomerType(customer.customer_type);
+      setFullName(customer.full_name);
+      setCompanyName(customer.company_name || "");
+      setTaxId(customer.tax_id || "");
+      setTaxOffice(customer.tax_office || "");
+      setEmail(customer.email || "");
+      setPhone(customer.phone || "");
+      setAddress(customer.address || "");
+      setCity(customer.city || "");
+      setPostalCode(customer.postal_code || "");
+      setCountry(customer.country);
+      setPreferredContact(customer.preferred_contact_method);
+      setMarketingConsent(customer.marketing_consent);
+      setNotes(customer.notes || "");
+      setPriceListId(customer.price_list_id || "");
+      setCreditLimit(customer.credit_limit == null ? "" : String(customer.credit_limit));
+      setTaxGroupId(customer.tax_group_id || "");
+    } else {
+      // Adding new customer - reset form
+      setCustomerType("individual");
+      setFullName("");
+      setCompanyName("");
+      setTaxId("");
+      setTaxOffice("");
+      setEmail("");
+      setPhone("");
+      setAddress("");
+      setCity("");
+      setPostalCode("");
+      setCountry(businessCountryAlpha3());
+      setPreferredContact("email");
+      setMarketingConsent(false);
+      setNotes("");
+      setPriceListId("");
+      setCreditLimit("");
+      setTaxGroupId("");
     }
-  }
+  });
 
   const taxIdHint = taxIdWarning(country, taxId);
 

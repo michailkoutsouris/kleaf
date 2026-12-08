@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { LocationSelect } from "@/components/locations/LocationSelect";
@@ -8,7 +8,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -201,8 +201,7 @@ const VehicleDialog = ({
     [],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [vehicle, defaultOwnership], () => {
     setErrors({});
     if (vehicle) {
       setOwnership(vehicle.ownership);
@@ -253,7 +252,7 @@ const VehicleDialog = ({
       setNotes("");
       setLocationId("");
     }
-  }, [open, vehicle, defaultOwnership]);
+  });
 
   const onSubmit = async () => {
     const refused: Partial<Record<VehicleField, string>> = {

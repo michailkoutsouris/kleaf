@@ -13,7 +13,9 @@ import {
   FieldHint,
   FieldLabel,
   FieldSection,
-  FieldToggle, useFieldRegistry } from "@/components/ui/field";
+  FieldToggle, useFieldRegistry,
+  useFormFill,
+} from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -212,83 +214,81 @@ const InventoryItemDialog = ({
   }, [open, item?.id]);
 
   // Reset form when dialog opens/closes or item changes
-  useEffect(() => {
-    if (open) {
-      setErrors({});
-      if (item) {
-        // Editing existing item
-        setSku(item.sku);
-        setBarcode(item.barcode || "");
-        setName(item.name);
-        setDescription(item.description || "");
-        setCategoryId(item.categoryId?.toString() || "");
-        setUnit(normalizeInventoryUnitValue(item.unit));
-        setStatus(item.status);
-        setLocation(item.location || "");
-        setLocationId(item.locationId ?? "");
-        setWeightKg(item.weightKg?.toString() || "");
-        setNotes(item.notes || "");
-        setCostPrice(item.costPrice.toString());
-        setSellingPrice(item.sellingPrice?.toString() || "");
-        setWholesalePrice(item.wholesalePrice?.toString() || "");
-        setCurrentStock(item.currentStock.toString());
-        setMinimumStock(item.minimumStock.toString());
-        setReorderPoint(item.reorderPoint.toString());
-        setReorderQuantity(item.reorderQuantity.toString());
-        setTrackStock(item.trackStock);
-        setAllowNegativeStock(item.allowNegativeStock);
-        setTrackingMode(item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : "");
-        setWarrantyMonths(item.warrantyMonths == null ? "" : String(item.warrantyMonths));
-        setTaxGroupId(item.taxGroupId ?? "");
-        setPrimarySupplierId(item.primarySupplierId || "");
-        setIsSellable(Boolean(item.isSellable));
-        setIsMadeInHouse(Boolean(item.linkedCatalogSummary?.isMadeInHouse));
-        setCatalogTemplateId(item.linkedCatalogSummary?.templateId || "");
-        setSalesTemplateMode("template");
-        setManualTemplateState({
-          ...defaultManualTemplateState,
-          templateName: item.linkedCatalogItemName || item.name,
-        });
-        // This item's supplier links load separately; the last item's must not linger.
-        setSuppliers(item.suppliers ?? []);
-      } else {
-        // Adding new item - reset form
-        setSku("");
-        setBarcode("");
-        setName("");
-        setDescription("");
-        setCategoryId("");
-        setUnit("pcs");
-        setStatus("active");
-        setLocation("");
-        setLocationId("");
-        setWeightKg("");
-        setNotes("");
-        setCostPrice("0");
-        setSellingPrice("");
-        setWholesalePrice("");
-        setCurrentStock("0");
-        setMinimumStock("0");
-        setReorderPoint("0");
-        setReorderQuantity("1");
-        setTrackStock(true);
-        setAllowNegativeStock(false);
-        setTrackingMode("");
-        setWarrantyMonths("");
-        setTaxGroupId("");
-        setPrimarySupplierId("");
-        setSuppliers([]);
-        setIsSellable(false);
-        setIsMadeInHouse(false);
-        setCatalogTemplateId("");
-        setSalesTemplateMode("template");
-        setManualTemplateState({
-          ...defaultManualTemplateState,
-          templateName: "",
-        });
-      }
+  useFormFill(open, [item], () => {
+    setErrors({});
+    if (item) {
+      // Editing existing item
+      setSku(item.sku);
+      setBarcode(item.barcode || "");
+      setName(item.name);
+      setDescription(item.description || "");
+      setCategoryId(item.categoryId?.toString() || "");
+      setUnit(normalizeInventoryUnitValue(item.unit));
+      setStatus(item.status);
+      setLocation(item.location || "");
+      setLocationId(item.locationId ?? "");
+      setWeightKg(item.weightKg?.toString() || "");
+      setNotes(item.notes || "");
+      setCostPrice(item.costPrice.toString());
+      setSellingPrice(item.sellingPrice?.toString() || "");
+      setWholesalePrice(item.wholesalePrice?.toString() || "");
+      setCurrentStock(item.currentStock.toString());
+      setMinimumStock(item.minimumStock.toString());
+      setReorderPoint(item.reorderPoint.toString());
+      setReorderQuantity(item.reorderQuantity.toString());
+      setTrackStock(item.trackStock);
+      setAllowNegativeStock(item.allowNegativeStock);
+      setTrackingMode(item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : "");
+      setWarrantyMonths(item.warrantyMonths == null ? "" : String(item.warrantyMonths));
+      setTaxGroupId(item.taxGroupId ?? "");
+      setPrimarySupplierId(item.primarySupplierId || "");
+      setIsSellable(Boolean(item.isSellable));
+      setIsMadeInHouse(Boolean(item.linkedCatalogSummary?.isMadeInHouse));
+      setCatalogTemplateId(item.linkedCatalogSummary?.templateId || "");
+      setSalesTemplateMode("template");
+      setManualTemplateState({
+        ...defaultManualTemplateState,
+        templateName: item.linkedCatalogItemName || item.name,
+      });
+      // This item's supplier links load separately; the last item's must not linger.
+      setSuppliers(item.suppliers ?? []);
+    } else {
+      // Adding new item - reset form
+      setSku("");
+      setBarcode("");
+      setName("");
+      setDescription("");
+      setCategoryId("");
+      setUnit("pcs");
+      setStatus("active");
+      setLocation("");
+      setLocationId("");
+      setWeightKg("");
+      setNotes("");
+      setCostPrice("0");
+      setSellingPrice("");
+      setWholesalePrice("");
+      setCurrentStock("0");
+      setMinimumStock("0");
+      setReorderPoint("0");
+      setReorderQuantity("1");
+      setTrackStock(true);
+      setAllowNegativeStock(false);
+      setTrackingMode("");
+      setWarrantyMonths("");
+      setTaxGroupId("");
+      setPrimarySupplierId("");
+      setSuppliers([]);
+      setIsSellable(false);
+      setIsMadeInHouse(false);
+      setCatalogTemplateId("");
+      setSalesTemplateMode("template");
+      setManualTemplateState({
+        ...defaultManualTemplateState,
+        templateName: "",
+      });
     }
-  }, [open, item]);
+  });
 
   const handleAddSupplier = () => {
     setSuppliers([

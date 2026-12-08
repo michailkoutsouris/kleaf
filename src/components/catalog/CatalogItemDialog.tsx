@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useMemo, useRef, useState, useId } from "react";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -12,7 +12,9 @@ import {
   FieldHint,
   FieldLabel,
   FieldSection,
-  FieldToggle, useFieldRegistry } from "@/components/ui/field";
+  FieldToggle, useFieldRegistry,
+  useFormFill,
+} from "@/components/ui/field";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -160,17 +162,14 @@ const CatalogItemDialog = ({
     ].filter((fact) => Boolean(fact.value));
   }, [item, mode, template]);
 
-  useEffect(() => {
-    if (!open) {
-      setFormState(defaultState);
-      setManualState(manualDefaultState);
-      setIsSubmitting(false);
-      setIsMadeInHouse(false);
-      setLocationId("");
-      setItemType("product");
-      setErrors({});
-      return;
-    }
+  useFormFill(open, [item, manualMode, mode, template], () => {
+    setFormState(defaultState);
+    setManualState(manualDefaultState);
+    setIsSubmitting(false);
+    setIsMadeInHouse(false);
+    setLocationId("");
+    setItemType("product");
+    setErrors({});
 
     if (mode === "create" && template) {
       setItemType(template.itemType);
@@ -181,17 +180,7 @@ const CatalogItemDialog = ({
         unitLabel: normalizeCatalogUnitValue(template.unitLabel, "pcs"),
         notes: template.description ?? "",
       });
-      setManualState(manualDefaultState);
-      setIsMadeInHouse(false);
-      return;
-    }
-
-    if (mode === "create" && manualMode) {
-      setIsMadeInHouse(false);
-      return;
-    }
-
-    if (mode === "edit" && item) {
+    } else if (mode === "edit" && item) {
       setItemType(item.itemType);
       setFormState({
         customName: item.customName,
@@ -200,11 +189,10 @@ const CatalogItemDialog = ({
         unitLabel: normalizeCatalogUnitValue(item.unitLabel, "pcs"),
         notes: item.notes ?? "",
       });
-      setManualState(manualDefaultState);
       setIsMadeInHouse(Boolean(item.isMadeInHouse));
       setLocationId(item.locationId ?? "");
     }
-  }, [item, manualMode, mode, open, template]);
+  });
 
   const handleInputChange = (field: keyof FormState, value: string) => {
     setFormState((prev) => ({

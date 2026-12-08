@@ -10,7 +10,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { ColorInput } from "@/components/ui/color-input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -194,20 +194,11 @@ export function CalendarEventDialog({
   const [isCreatingCalendar, setIsCreatingCalendar] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
 
-  // Filled while rendering, so every field mounts with the event's own value.
-  const [filledFor, setFilledFor] = useState<{
-    open: boolean;
-    event?: CalendarEventRecord;
-    preset?: EventDialogPreset;
-  }>({ open: false });
-  if (filledFor.open !== open || filledFor.event !== event || filledFor.preset !== preset) {
-    setFilledFor({ open, event, preset });
-    if (open) {
-      setValues(getFormValues(event, preset, resolvedDefaultCalendarId));
-      setIsCreatingCalendar(false);
-      setErrors({});
-    }
-  }
+  useFormFill(open, [event, preset], () => {
+    setValues(getFormValues(event, preset, resolvedDefaultCalendarId));
+    setIsCreatingCalendar(false);
+    setErrors({});
+  });
 
   const repeats = Boolean(values.repeatFrequency && values.repeatFrequency !== "none");
 

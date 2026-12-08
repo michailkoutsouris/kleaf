@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode, useId } from "react";
+import { useState, type FormEvent, type ReactNode, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFormFill } from "@/components/ui/field";
 import { FileTextIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
@@ -67,15 +67,14 @@ export function DeliveryNoteDialog({
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [], () => {
     setVehiclePlate("");
     setPurpose("sale");
     setDispatchDate(todayIso());
     setLoadingAddress("");
     setUnloadingAddress("");
     setNotes("");
-  }, [open]);
+  });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

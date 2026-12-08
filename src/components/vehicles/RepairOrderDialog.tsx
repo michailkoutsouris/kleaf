@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection, FieldToggle, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import {
@@ -285,8 +285,7 @@ const RepairOrderDialog = ({
     return options;
   }, [activePersonnel, technicianName]);
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [repairOrder], () => {
     setVehicleError(false);
     if (repairOrder) {
       setVehicleId(repairOrder.vehiclePublicId ?? "");
@@ -338,7 +337,7 @@ const RepairOrderDialog = ({
       setLocationId("");
       setLines([{ ...emptyLine }]);
     }
-  }, [open, repairOrder]);
+  });
 
   useEffect(() => {
     if (!open) return;

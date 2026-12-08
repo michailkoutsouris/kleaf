@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useMemo, useRef, useState, useId } from "react";
 
 import CoreSupplierDialog from "@/components/bills/CoreSupplierDialog";
 import { paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
@@ -7,7 +7,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldHint, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -67,10 +67,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+  useFormFill(open, [bill], () => {
     setErrors({});
 
     if (bill) {
@@ -87,7 +84,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     setName("");
     setAmount("");
     setBillDate(businessToday());
-  }, [bill, open]);
+  });
 
   const handleSaveBill = async () => {
     const amt = sanitizeNumber(amount);

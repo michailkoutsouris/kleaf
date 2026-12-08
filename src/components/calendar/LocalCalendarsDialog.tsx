@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, useId } from "react";
+import { useRef, useState, type FormEvent, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { ColorInput } from "@/components/ui/color-input";
-import { Field, FieldError, FieldLabel, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -142,13 +142,12 @@ function CalendarFormDialog({
   const [titleError, setTitleError] = useState<string>();
   const titleRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [calendar], () => {
     setTitleError(undefined);
     setTitle(calendar?.title ?? "");
     setColor(calendar?.color ?? CUSTOM_CALENDAR_COLOR);
     setDefaultVisible(calendar?.defaultVisible ?? true);
-  }, [calendar, open]);
+  });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

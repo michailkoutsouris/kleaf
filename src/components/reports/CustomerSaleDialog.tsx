@@ -16,7 +16,7 @@ import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, FieldSection, FieldWarning, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -167,50 +167,52 @@ const CustomerSaleDialog = ({
   };
 
   useEffect(() => {
-    if (open) {
-      setErrors({});
-      loadCustomers();
-      loadCatalog();
-      if (sale) {
-        setCustomerId(
-          sale.customerId === null || sale.customerId === undefined
-            ? "unknown"
-            : sale.customerId.toString()
-        );
-        setDate(new Date(sale.date));
-        setPaymentMethod(sale.paymentMethod || "cash");
-        setPaymentStatus(sale.paymentStatus ?? "paid");
-        setPaidAmountInput(
-          sale.paymentStatus === "partial" ? String(sale.paidAmount ?? "") : "",
-        );
-        setNotes(sale.notes || "");
-        const mappedItems = (sale.items || []).map((item) => ({
-          id: item.id,
-          catalogItemId: item.catalogItemId,
-          quantity: item.quantity?.toString() ?? "1",
-          unitPrice: item.unitPrice?.toString() ?? "0",
-          discountAmount: item.discountAmount?.toString() ?? "0",
-          // The group the line was saved with stays its own.
-          taxGroupId: item.taxGroupId ?? "",
-          notes: item.notes ?? "",
-          // The units the line took stay chosen, so an edit sells the same ones.
-          serials: (item.serials ?? []).join("\n"),
-          lots: (item.lots ?? []).map((lot) => ({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
-          // A line saved with a note opens showing it (its tax group is in the line's caption).
-          showMore: Boolean(item.notes),
-        }));
-        setItemRows(mappedItems);
-      } else {
-        setCustomerId("unknown");
-        setDate(new Date());
-        setPaymentMethod("cash");
-        setPaymentStatus("paid");
-        setPaidAmountInput("");
-        setNotes("");
-        setItemRows([]);
-      }
-    }
+    if (!open) return;
+    loadCustomers();
+    loadCatalog();
   }, [open, sale]);
+
+  useFormFill(open, [sale], () => {
+    setErrors({});
+    if (sale) {
+      setCustomerId(
+        sale.customerId === null || sale.customerId === undefined
+          ? "unknown"
+          : sale.customerId.toString()
+      );
+      setDate(new Date(sale.date));
+      setPaymentMethod(sale.paymentMethod || "cash");
+      setPaymentStatus(sale.paymentStatus ?? "paid");
+      setPaidAmountInput(
+        sale.paymentStatus === "partial" ? String(sale.paidAmount ?? "") : "",
+      );
+      setNotes(sale.notes || "");
+      const mappedItems = (sale.items || []).map((item) => ({
+        id: item.id,
+        catalogItemId: item.catalogItemId,
+        quantity: item.quantity?.toString() ?? "1",
+        unitPrice: item.unitPrice?.toString() ?? "0",
+        discountAmount: item.discountAmount?.toString() ?? "0",
+        // The group the line was saved with stays its own.
+        taxGroupId: item.taxGroupId ?? "",
+        notes: item.notes ?? "",
+        // The units the line took stay chosen, so an edit sells the same ones.
+        serials: (item.serials ?? []).join("\n"),
+        lots: (item.lots ?? []).map((lot) => ({ lotNumber: lot.lotNumber, quantity: String(lot.quantity) })),
+        // A line saved with a note opens showing it (its tax group is in the line's caption).
+        showMore: Boolean(item.notes),
+      }));
+      setItemRows(mappedItems);
+    } else {
+      setCustomerId("unknown");
+      setDate(new Date());
+      setPaymentMethod("cash");
+      setPaymentStatus("paid");
+      setPaidAmountInput("");
+      setNotes("");
+      setItemRows([]);
+    }
+  });
 
   const loadCustomers = async () => {
     try {

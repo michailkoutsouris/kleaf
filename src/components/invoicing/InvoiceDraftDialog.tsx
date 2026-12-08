@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode, useId } from "react";
+import { useState, type ReactNode, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -86,8 +86,7 @@ const InvoiceDraftDialog = ({
     useState<InvoicePaymentMethod>(defaultPaymentMethod);
   const [kind, setKind] = useState(documentKind);
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [defaultPaymentMethod, documentKind], () => {
     setCreatedInvoice(null);
     setSubmitting(null);
     setLanguage(getLanguage());
@@ -96,7 +95,7 @@ const InvoiceDraftDialog = ({
     setNotes("");
     setPaymentMethod(defaultPaymentMethod);
     setKind(documentKind);
-  }, [defaultPaymentMethod, documentKind, open]);
+  });
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();

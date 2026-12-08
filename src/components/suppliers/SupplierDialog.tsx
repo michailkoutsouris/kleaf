@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { DataTableErrorState } from "@/components/ui/data-table-state";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, FieldWarning, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -134,53 +134,44 @@ const SupplierDialog = ({
   // Form state - Contacts
   const [contacts, setContacts] = useState<InventorySupplierContact[]>([]);
 
-  // The form is filled while rendering, not in an effect, so each field mounts
-  // with the supplier's value: a phone field writes a calling code into an
-  // empty value as it mounts, which an effect's later fill would lose to.
-  // Keyed on the supplier's id, not the object: the list reading it again in the
-  // background must not take what is being typed.
-  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string }>({ open: false });
-  if (filledFor.open !== open || filledFor.id !== supplier?.id) {
-    setFilledFor({ open, id: supplier?.id });
-    if (open) {
-      setNameError(undefined);
-      // The people are read separately below; the previous supplier's must not stay.
-      setContacts([]);
-      setContactsFor(null);
-      setContactsFailed(false);
-      setName(supplier?.name ?? "");
-      setLegalName(supplier?.legalName || "");
-      setTaxId(supplier?.taxId || "");
-      setTaxOffice(supplier?.taxOffice || "");
-      // A record made outside this form (an import, an older file) can carry a
-      // value the lists below lack: it opens on the neutral choice and can be saved.
-      setSupplierType(
-        supplier ? (SUPPLIER_TYPES.includes(supplier.supplierType) ? supplier.supplierType : "other") : "wholesaler",
-      );
-      setNotes(supplier?.notes || "");
-      setRating(supplier?.rating || 0);
-      setEmail(supplier?.email || "");
-      setPhone(supplier?.phone || "");
-      setMobile(supplier?.mobile || "");
-      setWebsite(supplier?.website || "");
-      setAddress(supplier?.address || "");
-      setCity(supplier?.city || "");
-      setPostalCode(supplier?.postalCode || "");
-      setCountry(supplier?.country || businessCountryAlpha3());
-      setPaymentTerms(
-        supplier && PAYMENT_TERMS.some((term) => term.value === supplier.paymentTerms) ? supplier.paymentTerms : "net_30",
-      );
-      setPaymentMethod(
-        supplier && PAYMENT_METHODS.some((method) => method.value === supplier.paymentMethod)
-          ? supplier.paymentMethod
-          : "bank_transfer",
-      );
-      setCreditLimit(supplier?.creditLimit?.toString() || "");
-      setCurrency(supplier?.currency || organizationCurrency);
-      setBankName(supplier?.bankName || "");
-      setBankIban(supplier?.bankIban || "");
-    }
-  }
+  useFormFill(open, [supplier?.id], () => {
+    setNameError(undefined);
+    // The people are read separately below; the previous supplier's must not stay.
+    setContacts([]);
+    setContactsFor(null);
+    setContactsFailed(false);
+    setName(supplier?.name ?? "");
+    setLegalName(supplier?.legalName || "");
+    setTaxId(supplier?.taxId || "");
+    setTaxOffice(supplier?.taxOffice || "");
+    // A record made outside this form (an import, an older file) can carry a
+    // value the lists below lack: it opens on the neutral choice and can be saved.
+    setSupplierType(
+      supplier ? (SUPPLIER_TYPES.includes(supplier.supplierType) ? supplier.supplierType : "other") : "wholesaler",
+    );
+    setNotes(supplier?.notes || "");
+    setRating(supplier?.rating || 0);
+    setEmail(supplier?.email || "");
+    setPhone(supplier?.phone || "");
+    setMobile(supplier?.mobile || "");
+    setWebsite(supplier?.website || "");
+    setAddress(supplier?.address || "");
+    setCity(supplier?.city || "");
+    setPostalCode(supplier?.postalCode || "");
+    setCountry(supplier?.country || businessCountryAlpha3());
+    setPaymentTerms(
+      supplier && PAYMENT_TERMS.some((term) => term.value === supplier.paymentTerms) ? supplier.paymentTerms : "net_30",
+    );
+    setPaymentMethod(
+      supplier && PAYMENT_METHODS.some((method) => method.value === supplier.paymentMethod)
+        ? supplier.paymentMethod
+        : "bank_transfer",
+    );
+    setCreditLimit(supplier?.creditLimit?.toString() || "");
+    setCurrency(supplier?.currency || organizationCurrency);
+    setBankName(supplier?.bankName || "");
+    setBankIban(supplier?.bankIban || "");
+  });
 
   // A supplier being edited has its people read here. Until they are in, the
   // save waits; if they cannot be read it stays off, since a save writes them.

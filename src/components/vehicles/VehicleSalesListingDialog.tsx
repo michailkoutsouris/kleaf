@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -129,8 +129,7 @@ const VehicleSalesListingDialog = ({
     [dealerVehicles],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [listing], () => {
     setVehicleError(false);
     if (listing) {
       setVehicleId(listing.vehiclePublicId ?? "");
@@ -167,7 +166,7 @@ const VehicleSalesListingDialog = ({
       setFeaturePoints("");
       setTaxGroupId("");
     }
-  }, [open, listing]);
+  });
 
   const onSubmit = async () => {
     if (!vehicleId) {

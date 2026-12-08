@@ -1,10 +1,10 @@
-import { useEffect, useState, useId } from "react";
+import { useState, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
+import { Field, FieldLabel, FieldSection, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -76,8 +76,7 @@ const CloseRentalDialog = ({
   const [language, setLanguage] = useState<InvoiceLanguage>("el");
   const [invoiceNotes, setInvoiceNotes] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [rental], () => {
     setReturnDate(businessToday());
     setReturnTime("10:00");
     setReturnMileage("");
@@ -91,7 +90,7 @@ const CloseRentalDialog = ({
     setLanguage(getLanguage());
     setInvoiceNotes("");
     setCreatedInvoice(null);
-  }, [open, rental]);
+  });
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();

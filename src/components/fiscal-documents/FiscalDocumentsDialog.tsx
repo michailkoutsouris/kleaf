@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, useId } from "react";
+import { useRef, useState, type FormEvent, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTableActionsGroup, DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -59,12 +59,11 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   });
 
   const targetId = target?.saleId ?? target?.invoiceId;
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [targetId], () => {
     setForm(EMPTY);
     setEditing(null);
     setErrors({});
-  }, [open, targetId]);
+  });
 
   const startEdit = (record: FiscalDocumentRecord) => {
     setEditing(record);

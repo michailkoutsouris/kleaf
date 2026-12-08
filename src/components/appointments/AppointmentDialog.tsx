@@ -11,7 +11,7 @@ import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -226,37 +226,27 @@ export default function AppointmentDialog({
     [allCustomers],
   );
 
-  // Filled while rendering, keyed on the record: every field mounts with the
-  // appointment's own value, and nothing of the last one opened is left behind.
-  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string; start?: Date }>({ open: false });
-  if (
-    filledFor.open !== open ||
-    filledFor.id !== appointment?.publicId ||
-    filledFor.start !== initialStart
-  ) {
-    setFilledFor({ open, id: appointment?.publicId, start: initialStart });
-    if (open) {
-      const start =
-        parseLocalDateTime(appointment?.scheduledStart) ??
-        initialStart ??
-        defaultStart();
-      const duration = appointment?.durationMinutes ?? 30;
-      setCustomerId(appointment?.customerPublicId ?? ANONYMOUS_CUSTOMER_ID);
-      setPersonnelId(appointment?.personnelPublicId ?? initialPersonnelId ?? "");
-      setLocationId(appointment?.locationId ?? initialLocationId ?? "");
-      setServiceId(appointment?.servicePublicId ?? "");
-      setStartAt(start);
-      setEndAt(
-        parseLocalDateTime(appointment?.scheduledEnd) ??
-          initialEnd ??
-          new Date(start.getTime() + duration * 60_000),
-      );
-      setResource(appointment?.bayLabel ?? "");
-      setStatus(appointment?.status ?? "scheduled");
-      setNotes(appointment?.notes ?? "");
-      setErrors({});
-    }
-  }
+  useFormFill(open, [appointment?.publicId, initialStart], () => {
+    const start =
+      parseLocalDateTime(appointment?.scheduledStart) ??
+      initialStart ??
+      defaultStart();
+    const duration = appointment?.durationMinutes ?? 30;
+    setCustomerId(appointment?.customerPublicId ?? ANONYMOUS_CUSTOMER_ID);
+    setPersonnelId(appointment?.personnelPublicId ?? initialPersonnelId ?? "");
+    setLocationId(appointment?.locationId ?? initialLocationId ?? "");
+    setServiceId(appointment?.servicePublicId ?? "");
+    setStartAt(start);
+    setEndAt(
+      parseLocalDateTime(appointment?.scheduledEnd) ??
+        initialEnd ??
+        new Date(start.getTime() + duration * 60_000),
+    );
+    setResource(appointment?.bayLabel ?? "");
+    setStatus(appointment?.status ?? "scheduled");
+    setNotes(appointment?.notes ?? "");
+    setErrors({});
+  });
 
   useEffect(() => {
     if (locationId || !selectedPerson?.locationId) return;

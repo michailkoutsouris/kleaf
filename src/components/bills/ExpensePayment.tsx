@@ -1,11 +1,11 @@
-import { useEffect, useState, type ComponentType, type FormEvent, type ReactElement, useId } from "react";
+import { useState, type ComponentType, type FormEvent, type ReactElement, useId } from "react";
 
 import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
 import { Badge } from "@/components/ui/badge";
 import type { Tone } from "@/components/ui/tone";
 import { Button } from "@/components/ui/button";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Slider } from "@/components/ui/slider";
@@ -206,9 +206,9 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
   const { currencyCode } = useOrganizationCurrency();
   const [amount, setAmount] = useState("0");
 
-  useEffect(() => {
-    if (open) setAmount(String(bill.paidAmount ?? 0));
-  }, [open, bill.id, bill.paidAmount]);
+  useFormFill(open, [bill.id, bill.paidAmount], () => {
+    setAmount(String(bill.paidAmount ?? 0));
+  });
 
   const max = bill.amount;
   const paid = Math.max(0, Math.min(max, Number(amount) || 0));

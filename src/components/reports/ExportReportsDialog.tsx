@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FieldSection } from "@/components/ui/field";
+import { FieldSection, useFormFill } from "@/components/ui/field";
 import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
@@ -56,9 +56,9 @@ export function ExportReportsDialog({
   const [busy, setBusy] = useState(false);
 
   // Re-seed the selection (all reports) each time the dialog opens.
-  useEffect(() => {
-    if (open) setSelected(new Set(saved.map((r) => r.publicId)));
-  }, [open, saved]);
+  useFormFill(open, [saved], () => {
+    setSelected(new Set(saved.map((r) => r.publicId)));
+  });
 
   const toggle = (id: string) =>
     setSelected((prev) => {

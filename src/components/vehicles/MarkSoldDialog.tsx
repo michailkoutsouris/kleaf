@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -105,8 +105,7 @@ const MarkSoldDialog = ({
     [allCustomers],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [listing], () => {
     setCustomerId("");
     setCustomerError(false);
     setSoldPrice(
@@ -120,7 +119,7 @@ const MarkSoldDialog = ({
     setNotes("");
     setTaxGroupId(listing?.taxGroupId ?? "");
     setCreatedInvoice(null);
-  }, [open, listing]);
+  });
 
   const onSubmit = async () => {
     if (!listing) return;

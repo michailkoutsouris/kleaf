@@ -1,8 +1,8 @@
-import { useEffect, useState, useId } from "react";
+import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ExternalChangeBanner } from "@/components/ui/external-change-banner";
-import { Field, FieldError, FieldLabel, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -46,13 +46,11 @@ const CategoryDialog = ({
   // Shown under the name once a save is refused for it, and cleared as it is typed.
   const [nameError, setNameError] = useState<string>();
 
-  useEffect(() => {
-    if (open) {
-      setNameError(undefined);
-      setName(category?.name ?? "");
-      setDescription(category?.description ?? "");
-    }
-  }, [open, category]);
+  useFormFill(open, [category], () => {
+    setNameError(undefined);
+    setName(category?.name ?? "");
+    setDescription(category?.description ?? "");
+  });
 
   const handleSave = async () => {
     if (!name.trim()) {

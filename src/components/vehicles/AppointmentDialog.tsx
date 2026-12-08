@@ -9,7 +9,7 @@ import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -158,8 +158,7 @@ const AppointmentDialog = ({
     [allCustomers],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [appointment], () => {
     setStartError(false);
     if (appointment) {
       setVehicleId(appointment.vehiclePublicId ?? "");
@@ -191,7 +190,7 @@ const AppointmentDialog = ({
       setNotes("");
       setLocationId("");
     }
-  }, [open, appointment]);
+  });
 
   // Auto-fill customer from vehicle ownership
   useEffect(() => {

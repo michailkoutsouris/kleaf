@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useMemo, useRef, useState, useId } from "react";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
@@ -7,7 +7,7 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
@@ -141,8 +141,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   }, [catalog]);
   const hasCatalog = catalog.length > 0;
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [quote], () => {
     setErrors({});
     if (quote) {
       setCustomerId(quote.customerPublicId ?? "");
@@ -157,13 +156,12 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       setNotes("");
       setRows([{ ...emptyLine }]);
     }
-  }, [open, quote]);
+  });
 
   // Populate line rows once the full quote (with its items) resolves.
-  useEffect(() => {
-    if (!open || !quote) return;
+  useFormFill(open, [quote, fullQuote], () => {
     const items = fullQuote?.items;
-    if (!items) return;
+    if (!quote || !items) return;
     setRows(
       items.length
         ? items.map((i) => ({
@@ -176,7 +174,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
           }))
         : [{ ...emptyLine }],
     );
-  }, [open, quote, fullQuote]);
+  });
 
   const updateRow = (index: number, patch: Partial<LineRow>) =>
     setRows((cur) => cur.map((r, i) => (i === index ? { ...r, ...patch } : r)));

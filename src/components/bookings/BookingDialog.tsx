@@ -5,7 +5,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -88,65 +88,58 @@ const BookingDialog = ({
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<Partial<Record<"guestName" | "checkIn" | "checkOut", string>>>({});
 
-  // Filled while rendering, keyed on the record: with every section on one
-  // page each field mounts at once, and the phone field writes a calling code
-  // into an empty value as it mounts, which an effect's later fill would lose to.
-  const [filledFor, setFilledFor] = useState<{ open: boolean; id?: string; currency?: string }>({ open: false });
-  if (filledFor.open !== open || filledFor.id !== booking?.id || filledFor.currency !== organizationCurrency) {
-    setFilledFor({ open, id: booking?.id, currency: organizationCurrency });
-    if (open) {
-      setErrors({});
-      if (booking) {
-        setPropertyName(booking.property_name || "");
-        setPlatformBookingId(booking.platform_booking_id || "");
-        setPlatform(booking.platform || "airbnb");
-        setGuestName(booking.guest_name || "");
-        setGuestEmail(booking.guest_email || "");
-        setGuestPhone(booking.guest_phone || "");
-        // Handle guest_country explicitly - it can be null, undefined, or empty string
-        // Use nullish coalescing to handle null/undefined, then fallback to empty string
-        const countryValue = booking.guest_country ?? "";
-        setGuestCountry(countryValue);
-        setGuestTaxId(booking.guest_tax_id || "000000000");
+  useFormFill(open, [booking?.id, organizationCurrency], () => {
+    setErrors({});
+    if (booking) {
+      setPropertyName(booking.property_name || "");
+      setPlatformBookingId(booking.platform_booking_id || "");
+      setPlatform(booking.platform || "airbnb");
+      setGuestName(booking.guest_name || "");
+      setGuestEmail(booking.guest_email || "");
+      setGuestPhone(booking.guest_phone || "");
+      // Handle guest_country explicitly - it can be null, undefined, or empty string
+      // Use nullish coalescing to handle null/undefined, then fallback to empty string
+      const countryValue = booking.guest_country ?? "";
+      setGuestCountry(countryValue);
+      setGuestTaxId(booking.guest_tax_id || "000000000");
 
-        const checkIn = parseDateString(booking.check_in_date);
-        const checkOut = parseDateString(booking.check_out_date);
-        setCheckInDate(checkIn || undefined);
-        setCheckOutDate(checkOut || undefined);
+      const checkIn = parseDateString(booking.check_in_date);
+      const checkOut = parseDateString(booking.check_out_date);
+      setCheckInDate(checkIn || undefined);
+      setCheckOutDate(checkOut || undefined);
 
-        setNumNights(booking.num_nights?.toString() || "");
-        setNumGuests(booking.num_guests?.toString() || "");
-        setTotalPrice(booking.total_price?.toString() || "");
-        setCurrency(booking.currency || organizationCurrency);
-        setTouristTax(booking.tourist_tax?.toString() || "");
-        setGuestServiceFee(booking.guest_service_fee?.toString() || "");
-        setHostServiceFee(booking.host_service_fee?.toString() || "");
-        setGrossRevenue(booking.gross_revenue?.toString() || "");
-        setNetAmount(booking.net_amount?.toString() || "");
-      } else {
-        // Reset for new booking
-        setPropertyName("");
-        setPlatformBookingId("");
-        setPlatform("airbnb");
-        setGuestName("");
-        setGuestEmail("");
-        setGuestPhone("");
-        setGuestCountry("");
-        setGuestTaxId("000000000");
-        setCheckInDate(undefined);
-        setCheckOutDate(undefined);
-        setNumNights("");
-        setNumGuests("");
-        setTotalPrice("");
-        setCurrency(organizationCurrency);
-        setTouristTax("");
-        setGuestServiceFee("");
-        setHostServiceFee("");
-        setGrossRevenue("");
-        setNetAmount("");
-      }
+      setNumNights(booking.num_nights?.toString() || "");
+      setNumGuests(booking.num_guests?.toString() || "");
+      setTotalPrice(booking.total_price?.toString() || "");
+      setCurrency(booking.currency || organizationCurrency);
+      setTouristTax(booking.tourist_tax?.toString() || "");
+      setGuestServiceFee(booking.guest_service_fee?.toString() || "");
+      setHostServiceFee(booking.host_service_fee?.toString() || "");
+      setGrossRevenue(booking.gross_revenue?.toString() || "");
+      setNetAmount(booking.net_amount?.toString() || "");
+    } else {
+      // Reset for new booking
+      setPropertyName("");
+      setPlatformBookingId("");
+      setPlatform("airbnb");
+      setGuestName("");
+      setGuestEmail("");
+      setGuestPhone("");
+      setGuestCountry("");
+      setGuestTaxId("000000000");
+      setCheckInDate(undefined);
+      setCheckOutDate(undefined);
+      setNumNights("");
+      setNumGuests("");
+      setTotalPrice("");
+      setCurrency(organizationCurrency);
+      setTouristTax("");
+      setGuestServiceFee("");
+      setHostServiceFee("");
+      setGrossRevenue("");
+      setNetAmount("");
     }
-  }
+  });
 
   // Auto-calculate number of nights when dates change
   useEffect(() => {

@@ -61,6 +61,25 @@ export function useFieldRegistry(): FieldRegistry {
   }, []);
 }
 
+/**
+ * Fills a dialog's form each time it opens, and again when what it shows
+ * changes (the record, a preset start, a currency that loaded late). It runs
+ * while rendering, not in an effect, so every field mounts with its value:
+ * a field that writes a default into an empty value as it mounts (the phone
+ * field's calling code) is never overwritten by a later fill, and nothing of
+ * the last record opened shows for a frame. `fill` sets every field, the
+ * blank defaults included, so nothing needs resetting on close.
+ */
+export function useFormFill(open: boolean, deps: readonly unknown[], fill: () => void) {
+  // Starts as "closed", so a dialog that mounts closed renders once.
+  const [filledFor, setFilledFor] = React.useState<readonly unknown[]>(() => [false, ...deps]);
+  const key = [open, ...deps];
+  if (key.length !== filledFor.length || key.some((value, index) => !Object.is(value, filledFor[index]))) {
+    setFilledFor(key);
+    if (open) fill();
+  }
+}
+
 function Field({
   className,
   name,

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, useId } from "react";
+import { useRef, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFormFill } from "@/components/ui/field";
 import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -36,11 +36,10 @@ export function SaveReportDialog({
   const [error, setError] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [defaultName], () => {
     setName(defaultName);
     setError(undefined);
-  }, [open, defaultName]);
+  });
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
