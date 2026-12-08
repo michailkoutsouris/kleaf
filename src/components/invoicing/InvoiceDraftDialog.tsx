@@ -187,7 +187,8 @@ const InvoiceDraftDialog = ({
                 </Field>
               ) : null}
               <Field>
-                <FieldLabel>{t("Document language")}</FieldLabel>
+                {/* Not "Document language": beside the "Document" select, one name must not contain the other. */}
+                <FieldLabel>{t("Invoice language")}</FieldLabel>
                 <DocumentLanguageSelect value={language} onChange={setLanguage} />
               </Field>
               <DatePickerField label={t("Issue date")} value={issueDate} onChange={setIssueDate} required placeholder={t("Pick a date")} />

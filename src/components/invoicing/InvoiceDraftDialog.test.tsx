@@ -43,6 +43,9 @@ describe("the invoicing dialog", () => {
     const onConfirm = open({ documentKind: "receipt" });
 
     expect(screen.getByRole("combobox", { name: "Document" })).toHaveTextContent("Receipt");
+    // No other control's name contains "Document", so the select is found by its name alone.
+    expect(screen.getAllByRole("combobox", { name: /Document/ })).toHaveLength(1);
+    expect(screen.getByRole("combobox", { name: "Invoice language" })).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "Document" }));
     await user.click(await screen.findByRole("option", { name: "Invoice" }));
     await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
