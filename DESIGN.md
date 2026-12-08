@@ -395,7 +395,7 @@ wash; nothing restates it in a consumer or a global CSS rule.
 - **Error**: `ErrorState` with Try again (`DataTable error`; `ServicePageShell
   state="error"` when the page could not load at all); `StaleDataNotice`
   over a list whose refresh failed.
-- **Told**: a toast (`toast()` from `hooks/use-toast.ts`, drawn by Sileo
+- **Told**: a toast (`toast()`, the store in `lib/toast.ts`, drawn by Sileo
   in `ui/toaster.tsx`). A confirmation fades after six seconds, paused while
   hovered or focused; an error, and a toast with a live action, stays until
   dismissed (its body has Dismiss; Escape dismisses the focused one). A toast

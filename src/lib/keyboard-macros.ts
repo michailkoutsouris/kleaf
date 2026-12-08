@@ -230,7 +230,7 @@ export const navIndexFromCode = (code: string): number | null => {
 
 /**
  * A text-entry target where a shortcut keypress must be ignored (so the user
- * can still type). The one rule every shortcut and dialog key uses.
+ * can still type). The typing rule every global shortcut uses.
  */
 export const isTextEntryElement = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&

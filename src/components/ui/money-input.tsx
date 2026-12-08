@@ -30,7 +30,6 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
           className="kleaf-money-field relative w-full"
           style={{ "--currency-symbol-width": suffixSpace } as React.CSSProperties}
           data-number-field={discreet ? undefined : ""}
-          data-money-input=""
         >
           {discreet ? (
             <Input

@@ -61,6 +61,12 @@ const TOKEN_SELECTORS = [
 // Every date, time, number, percentage and amount in the UI goes through the
 // one formats helper, which follows the computer's locale or the override in
 // Settings, never the interface language.
+// Banned everywhere but the toast viewport, ui/ included (see the block below).
+const SILEO_IMPORT = {
+  name: "sileo",
+  message: "Toasts go through toast() (lib/toast.ts); only the viewport, ui/toaster.tsx, draws them with Sileo.",
+};
+
 const FORMATS_MESSAGE =
   "Format dates, times, numbers and amounts with src/lib/formats.ts (formatNumber, formatDate, formatMoney, weekStartsOn, countryName): it follows the computer's locale or the override in Settings.";
 const FORMATS_SELECTORS = [
@@ -130,10 +136,7 @@ export default tseslint.config(
               importNames: ["DialogSidecarHost"],
               message: "Pass quick-add actions to FormDialogShell's `quickAdd`; it hosts the sidecar itself.",
             },
-            {
-              name: "sileo",
-              message: "Toasts go through toast() (lib/toast.ts); only the viewport, ui/toaster.tsx, draws them with Sileo.",
-            },
+            SILEO_IMPORT,
             {
               name: "@react-pdf/renderer",
               importNames: ["Font"],
@@ -162,6 +165,12 @@ export default tseslint.config(
       "no-restricted-syntax": ["error", ...TOKEN_SELECTORS],
       "no-restricted-imports": "off",
     },
+  },
+  {
+    // ui/ may use the raw parts banned above, but not Sileo: only the toast viewport knows it.
+    files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
+    ignores: ["src/components/ui/toaster.tsx"],
+    rules: { "no-restricted-imports": ["error", { paths: [SILEO_IMPORT] }] },
   },
   {
     // The one place PDF fonts are registered (and the test helper that points them at disk).
