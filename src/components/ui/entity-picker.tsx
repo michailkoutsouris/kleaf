@@ -109,7 +109,7 @@ export function PickerList({
             return (
               <CommandItem
                 key={option.value}
-                // cmdk can't key a row by "": a filter's "none" option ("" value) takes the none row's id.
+                // cmdk reads "" as "nothing highlighted", so a filter's "none" option ("" value) takes the none row's id.
                 value={option.value || NONE_ROW}
                 keywords={[option.label, option.description ?? "", ...(option.keywords ?? [])].filter(Boolean)}
                 disabled={option.disabled}

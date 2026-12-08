@@ -29,12 +29,21 @@ const ROWS: Row[] = [
 ];
 
 /** Renders the toolbar over a real TanStack table and exposes the rows. */
+const STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+
 function Harness({
   withFilter = true,
   withSearch = true,
+  rows = ROWS,
+  options = STATUS_OPTIONS,
 }: {
   withFilter?: boolean;
   withSearch?: boolean;
+  rows?: Row[];
+  options?: { value: string; label: string }[];
 }) {
   const columns: ColumnDef<Row>[] = [
     {
@@ -55,17 +64,14 @@ function Harness({
         ? {
             label: "Status",
             variant: "multiSelect",
-            options: [
-              { value: "active", label: "Active" },
-              { value: "inactive", label: "Inactive" },
-            ],
+            options,
           }
         : { label: "Status" },
     },
   ];
 
   const table = useReactTable({
-    data: ROWS,
+    data: rows,
     columns,
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
@@ -230,6 +236,22 @@ describe("DataTableToolbar", () => {
 
     // "active" must NOT also match "inactive" (the arrIncludesSome trap).
     expect(visibleNames()).toEqual(["Alpha", "Gamma"]);
+  });
+
+  it("filters by a \"\" option, the value a row with nothing in the column has", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        rows={[...ROWS, { id: "4", name: "Delta", status: "" }]}
+        options={[...STATUS_OPTIONS, { value: "", label: "No status" }]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Status/ }));
+    await user.click(within(await screen.findByRole("dialog")).getByText("No status"));
+    await user.keyboard("{Escape}");
+
+    expect(visibleNames()).toEqual(["Delta"]);
   });
 
   it("toggles a faceted value off on a second click (no stale selection)", async () => {

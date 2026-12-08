@@ -1,7 +1,7 @@
 import { useMemo, useState, useId } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import type { Tone } from "@/components/ui/tone";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -23,19 +23,13 @@ import {
   type SerialRecord,
 } from "@/lib/tracking-storage";
 
-const STATUS_LABELS: Record<string, string> = {
-  in_stock: "In stock",
-  sold: "Sold",
-  consumed: "Consumed",
-  removed: "Removed",
-};
-
-const STATUS_VARIANT: Record<string, Tone> = {
-  in_stock: "neutral",
-  sold: "neutral",
-  consumed: "neutral",
-  removed: "danger",
-};
+/** A serial unit's status. */
+const SERIAL_STATUS = defineVocabulary({
+  in_stock: { label: "In stock", tone: "neutral" },
+  sold: { label: "Sold", tone: "neutral" },
+  consumed: { label: "Consumed", tone: "neutral" },
+  removed: { label: "Removed", tone: "danger" },
+});
 
 const dateFmt = (ms: number | null) => (ms ? formatDate(new Date(ms)) : "—");
 
@@ -128,7 +122,7 @@ export function TrackingDialog({
                   lookupResult.map((m) => (
                     <p key={m.id}>
                       <span className="font-mono">{m.serialNumber}</span> · {m.itemName} ·{" "}
-                      {t(STATUS_LABELS[m.status] ?? m.status)}
+                      {SERIAL_STATUS.label(m.status)}
                       {m.warrantyUntil
                         ? ` · ${m.warrantyActive ? t("Warranty active until") : t("Warranty expired on")} ${m.warrantyUntil}`
                         : ` · ${t("No warranty")}`}
@@ -172,8 +166,8 @@ export function TrackingDialog({
                     <TableRow key={s.id}>
                       <TableCell className="font-mono text-xs font-medium">{s.serialNumber}</TableCell>
                       <TableCell>
-                        <Badge tone={STATUS_VARIANT[s.status] ?? "neutral"}>
-                          {t(STATUS_LABELS[s.status] ?? s.status)}
+                        <Badge tone={SERIAL_STATUS.tone(s.status) ?? "neutral"}>
+                          {SERIAL_STATUS.label(s.status)}
                         </Badge>
                       </TableCell>
                       <TableCell>{dateFmt(s.receivedAt)}</TableCell>
