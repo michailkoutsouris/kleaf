@@ -7,7 +7,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -579,7 +579,7 @@ const VehicleDialog = ({
             rows={3}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            maxLength={2000}
+            maxLength={NOTES_MAX}
           />
         </FieldSection>
 

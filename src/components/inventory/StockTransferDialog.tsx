@@ -3,7 +3,7 @@ import { useState, useId } from "react";
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { ArrowsLeftRightIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -199,7 +199,7 @@ const StockTransferDialog = ({
             value={notes}
             placeholder={t("Optional")}
             onChange={(e) => setNotes(e.target.value)}
-            maxLength={2000}
+            maxLength={NOTES_MAX}
             rows={2}
           />
         </Field>

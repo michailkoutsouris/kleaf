@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useMemo, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
+import { Field, FieldLabel, FieldToggle, NOTES_MAX } from "@/components/ui/field";
 import {
   Table,
   TableBody,
@@ -201,7 +201,7 @@ const ReceiveItemsDialog = ({
     setIsLoading(true);
     try {
       const validation = validateInput(purchaseOrderReceiptSchema, {
-        receiptNotes: sanitizeText(receiptNotes, 2000) || undefined,
+        receiptNotes: sanitizeText(receiptNotes, NOTES_MAX) || undefined,
         items: itemsWithQuantity.map((item) => ({
           orderItemId: item.orderItemId,
           quantityReceived: item.quantityToReceive,
@@ -407,7 +407,7 @@ const ReceiveItemsDialog = ({
               value={receiptNotes}
               onChange={(e) => setReceiptNotes(e.target.value)}
               placeholder={t("Notes about this receipt (optional)")}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
               rows={2}
             />
           </Field>

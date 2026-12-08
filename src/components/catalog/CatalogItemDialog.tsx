@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -245,7 +245,7 @@ const CatalogItemDialog = ({
         template?.unitLabel ||
         item?.unitLabel ||
         "pcs",
-      notes: sanitizeText(formState.notes, 2000) || undefined,
+      notes: sanitizeText(formState.notes, NOTES_MAX) || undefined,
     });
 
     if (!baseValidation.success) {
@@ -477,7 +477,7 @@ const CatalogItemDialog = ({
               value={formState.notes}
               onChange={(event) => handleInputChange("notes", event.target.value)}
               placeholder={t("Optional notes that appear when selecting the item")}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
               rows={3}
               disabled={isManagedFromInventory}
             />

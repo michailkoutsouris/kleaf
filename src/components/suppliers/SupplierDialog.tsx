@@ -6,7 +6,7 @@ import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -211,7 +211,7 @@ const SupplierDialog = ({
         taxId: taxId.trim() || undefined,
         taxOffice: sanitizeText(taxOffice, 100) || undefined,
         supplierType,
-        notes: sanitizeText(notes, 2000) || undefined,
+        notes: sanitizeText(notes, NOTES_MAX) || undefined,
         rating: rating || undefined,
         email: sanitizeEmail(email, 255) || undefined,
         phone: sanitizeText(phone, 30) || undefined,
@@ -649,7 +649,7 @@ const SupplierDialog = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("Enter any additional notes")}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
               rows={3}
             />
           </Field>

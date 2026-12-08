@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -346,7 +346,7 @@ const InventoryItemDialog = ({
         status,
         location: sanitizeText(location, 255) || undefined,
         weightKg: weightKg ? parseFloat(weightKg) : undefined,
-        notes: sanitizeText(notes, 2000) || undefined,
+        notes: sanitizeText(notes, NOTES_MAX) || undefined,
         costPrice: parseFloat(costPrice) || 0,
         sellingPrice: sellingPrice ? parseFloat(sellingPrice) : undefined,
         wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
@@ -1070,7 +1070,7 @@ const InventoryItemDialog = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("Enter any additional notes")}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
               rows={2}
             />
           </Field>

@@ -15,7 +15,7 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry, NOTES_MAX } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
   FormDialogFooter,
@@ -380,7 +380,7 @@ export function CheckInLogTab({
               value={notes}
               placeholder={t("Optional")}
               onChange={(e) => setNotes(e.target.value)}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
               rows={2}
             />
           </Field>

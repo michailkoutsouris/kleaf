@@ -2,7 +2,7 @@ import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -351,13 +351,12 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               rows={3}
               value={damageNotes}
               onChange={(event) => setDamageNotes(event.target.value)}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
             />
           </Field>
         </FieldSection>
 
-        {/* The service's own limit: rental notes were never capped below it. */}
-        <NotesSection value={notes} onChange={setNotes} maxLength={50_000} />
+        <NotesSection value={notes} onChange={setNotes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>

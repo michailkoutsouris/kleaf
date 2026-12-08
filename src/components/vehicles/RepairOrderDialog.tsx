@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import {
@@ -839,7 +839,7 @@ const RepairOrderDialog = ({
             rows={2}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            maxLength={2000}
+            maxLength={NOTES_MAX}
           />
         </FieldSection>
 

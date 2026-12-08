@@ -4,7 +4,7 @@ import { AddressFields } from "@/components/ui/address-fields";
 import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -170,7 +170,7 @@ const CustomerDialog = ({
       country: sanitizeText(country, 100),
       preferred_contact_method: preferredContact,
       marketing_consent: marketingConsent,
-      notes: sanitizeText(notes, 2000) || undefined,
+      notes: sanitizeText(notes, NOTES_MAX) || undefined,
     });
 
     if (!validation.success) {
@@ -437,7 +437,7 @@ const CustomerDialog = ({
               placeholder={t(
                 "Enter any additional notes about this customer"
               )}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
               rows={3}
             />
           </Field>

@@ -8,7 +8,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -181,7 +181,7 @@ const PersonnelDialog = ({
         sanitizeText(emergencyContactName, 160) || undefined,
       emergencyContactPhone:
         sanitizeText(emergencyContactPhone, 40) || undefined,
-      notes: sanitizeText(notes, 2000) || undefined,
+      notes: sanitizeText(notes, NOTES_MAX) || undefined,
     });
 
     if (!validation.success || !validation.data) {
@@ -504,7 +504,7 @@ const PersonnelDialog = ({
               id={`${uid}-personnel-notes`}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              maxLength={2000}
+              maxLength={NOTES_MAX}
               rows={3}
             />
           </Field>

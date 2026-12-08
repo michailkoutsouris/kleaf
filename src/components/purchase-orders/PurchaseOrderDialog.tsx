@@ -17,7 +17,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, NOTES_MAX } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   LineItemActions,
@@ -337,8 +337,8 @@ const PurchaseOrderDialog = ({
           // Preserve the existing payment status; payment is managed on Expenses.
           paymentStatus,
           shippingAddress: sanitizeText(shippingAddress, 1000) || undefined,
-          notes: sanitizeText(notes, 2000) || undefined,
-          internalNotes: sanitizeText(internalNotes, 2000) || undefined,
+          notes: sanitizeText(notes, NOTES_MAX) || undefined,
+          internalNotes: sanitizeText(internalNotes, NOTES_MAX) || undefined,
           locationId: locationId || undefined,
           items: [],
         };
@@ -366,8 +366,8 @@ const PurchaseOrderDialog = ({
         paymentMethod: sanitizeText(paymentMethod, 50) || undefined,
         paymentStatus,
         shippingAddress: sanitizeText(shippingAddress, 1000) || undefined,
-        notes: sanitizeText(notes, 2000) || undefined,
-        internalNotes: sanitizeText(internalNotes, 2000) || undefined,
+        notes: sanitizeText(notes, NOTES_MAX) || undefined,
+        internalNotes: sanitizeText(internalNotes, NOTES_MAX) || undefined,
         items: items.map((item) => ({
           itemId: item.itemId,
           description: sanitizeText(item.description || "", 500) || undefined,
@@ -742,7 +742,7 @@ const PurchaseOrderDialog = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("Notes visible to supplier")}
-                maxLength={2000}
+                maxLength={NOTES_MAX}
                 rows={2}
                 disabled={isReadOnly}
               />
@@ -755,7 +755,7 @@ const PurchaseOrderDialog = ({
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
                 placeholder={t("Internal notes (not visible to supplier)")}
-                maxLength={2000}
+                maxLength={NOTES_MAX}
                 rows={2}
                 disabled={isReadOnly}
               />

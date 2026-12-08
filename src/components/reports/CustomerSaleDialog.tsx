@@ -10,7 +10,7 @@ import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill, NotesSection, NOTES_MAX } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -271,7 +271,7 @@ const CustomerSaleDialog = ({
         customerId: parsedCustomerId,
         date,
         paymentMethod,
-        notes: sanitizeText(notes, 2000) || undefined,
+        notes: sanitizeText(notes, NOTES_MAX) || undefined,
         items: preparedItems.map((item) => ({
           catalogItemId: item.catalogItemId,
           quantity: item.quantity,
@@ -317,7 +317,7 @@ const CustomerSaleDialog = ({
           paymentStatus === "partial"
             ? Math.max(0, Number(paidAmountInput) || 0)
             : undefined,
-        notes: sanitizeText(notes, 2000) || undefined,
+        notes: sanitizeText(notes, NOTES_MAX) || undefined,
         items: preparedItems,
       };
 

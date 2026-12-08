@@ -415,13 +415,16 @@ FieldSection.displayName = "FieldSection";
  * label is for screen readers only. `error` (a refusal) goes under the box,
  * children (a notice about the whole form) under that.
  */
+/** How long a notes field may be, in the window (the service's schemas carry their own limits). */
+export const NOTES_MAX = 2000;
+
 function NotesSection({
   value,
   onChange,
   name,
   placeholder = t("Optional"),
   rows = 2,
-  maxLength = 2000,
+  maxLength = NOTES_MAX,
   error,
   children,
   ...props

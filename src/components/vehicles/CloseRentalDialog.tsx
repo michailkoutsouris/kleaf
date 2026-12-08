@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -92,7 +92,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
         </FieldRow>
         <Field>
           <FieldLabel htmlFor={`${uid}-damage`}>{t("Damage Notes")}</FieldLabel>
-          <Textarea id={`${uid}-damage`} rows={2} value={damageNotes} onChange={(event) => setDamageNotes(event.target.value)} maxLength={2000} />
+          <Textarea id={`${uid}-damage`} rows={2} value={damageNotes} onChange={(event) => setDamageNotes(event.target.value)} maxLength={NOTES_MAX} />
         </Field>
       </FieldSection>
     </InvoiceDraftDialog>
