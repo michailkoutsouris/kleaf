@@ -12,13 +12,13 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { ClipboardTextIcon } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { ZeroState } from "@/components/ui/state";
 
 /** One row of inventory.listCountDueItems. */
 export interface CountDueItem {
@@ -88,7 +88,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
 
   if (data !== undefined && items.length === 0) {
     return (
-      <DataTableZeroState
+      <ZeroState
         icon={<StaticModuleIcon module="inventory" />}
         title={t("No counts due")}
         description={t("Every stocked item was counted in the last 90 days.")}

@@ -19,7 +19,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
 import {
   LineItemActions,
   LineItemFields,
@@ -57,6 +56,7 @@ import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderSchema, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/shared/currency";
 import { businessToday } from "@/lib/formats";
+import { ErrorState } from "@/components/ui/state";
 
 
 interface PurchaseOrderDialogProps {
@@ -497,7 +497,7 @@ const PurchaseOrderDialog = ({
       }
     >
       {loadFailed ? (
-        <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
+        <ErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : isFetchingOrder ? (
         <SkeletonRegion className="space-y-5 py-2">
           <FieldRow aria-hidden="true">

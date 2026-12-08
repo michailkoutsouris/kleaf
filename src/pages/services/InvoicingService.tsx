@@ -12,7 +12,6 @@ import { blockedByDiscreetMode } from "@/lib/discreet-mode";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import {
@@ -34,7 +33,6 @@ import {
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
@@ -45,7 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
 import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
@@ -589,9 +587,7 @@ const InvoicingService = () => {
     <>
       <ServicePageShell
         title={t("Invoicing")}
-        showInitialSkeleton={isInitialLoading}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showFatalError={Boolean(invoicesError) && !hasResolved}
+        state={isInitialLoading ? "loading" : Boolean(invoicesError) && !hasResolved ? "error" : "ready"}
         onRetry={() => void reloadInvoices()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -640,7 +636,7 @@ const InvoicingService = () => {
       >
         {invoicesError && hasResolved ? <StaleDataNotice /> : null}
         {hasResolved && invoices.length === 0 ? (
-          <DataTableZeroState
+          <ZeroState
             icon={<StaticModuleIcon module="invoicing" />}
             title={t("No invoices yet")}
             description={t(

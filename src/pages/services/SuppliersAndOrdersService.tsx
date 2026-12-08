@@ -29,8 +29,7 @@ import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog"
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -358,8 +357,7 @@ const SuppliersAndOrdersService = () => {
     <>
       <ServicePageShell
         title={t("Suppliers & Orders")}
-        showInitialSkeleton={showInitialSkeleton}
-        showFatalError={Boolean(supplierServerError) && suppliersData === undefined}
+        state={showInitialSkeleton ? "loading" : Boolean(supplierServerError) && suppliersData === undefined ? "error" : "ready"}
         onRetry={() => void reloadSuppliers()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -420,7 +418,7 @@ const SuppliersAndOrdersService = () => {
               a failed load and "no match". */}
           <TabsContent value="suppliers">
             {suppliersData !== undefined && suppliers.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
                 title={t("No suppliers available yet")}
                 description={t("Add your first supplier to start building procurement workflows.")}
@@ -449,7 +447,7 @@ const SuppliersAndOrdersService = () => {
 
           <TabsContent value="orders">
             {hasResolvedProcurementPage && orders.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
                 title={t("No purchase orders yet")}
                 description={t("Create a purchase order once suppliers and items are ready.")}
@@ -479,7 +477,7 @@ const SuppliersAndOrdersService = () => {
           <TabsContent value="bills">
             <RecurringExpensesPanel suppliers={coreSuppliers} />
             {coreData !== undefined && coreBills.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
                 title={t("No expenses yet")}
                 description={t("Record a bill when it arrives and mark it paid when you pay it.")}

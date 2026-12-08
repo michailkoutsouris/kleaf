@@ -11,9 +11,8 @@ import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { addDays, dailySeries } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import {
   Tabs,
   TabsContent,
@@ -274,7 +273,7 @@ const VehiclesService = () => {
   // One home per state (DESIGN.md, "List page"): the shell draws the first
   // load and a failed one; an empty list invites its first record.
   const zeroState = (title: string, description: string, tab: TabValue) => (
-    <DataTableZeroState
+    <ZeroState
       icon={<StaticModuleIcon module="vehicles" />}
       title={title}
       description={description}
@@ -291,8 +290,7 @@ const VehiclesService = () => {
     <>
       <ServicePageShell
         title={t("Vehicles")}
-        showInitialSkeleton={isInitialLoading}
-        showFatalError={Boolean(pageError) && !hasResolved}
+        state={isInitialLoading ? "loading" : Boolean(pageError) && !hasResolved ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={
           <div className="kleaf-metric-grid">

@@ -9,14 +9,14 @@ import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { AGENT_ICON_KEYS, AgentIcon, agentIcon, agentIconFromName, agentIconName, type AgentIconKey } from "@/components/agents/agent-icons";
 import { clientForAgent, clientIcon, clientName, clientSnippet, clientSteps, MCP_CLIENTS, type McpClient } from "@/components/agents/client-setup";
-import { Alert } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -390,11 +390,14 @@ function CreateGrantDialog({ api, setup, onEnabled, onClose }: { api: KleafDeskt
   return (
     <FormDialogShell open onClose={onClose} title={setup ? t("Set up MCP") : t("Create agent grant")} size="md">
       <div className="space-y-4">
-        <p className="text-sm font-medium text-destructive">
-          {t(
+        <Alert tone="danger" role="note">
+          <WarningIcon aria-hidden />
+          <AlertDescription>
+            {t(
             "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with the parts of this business file you switch on for it.",
-          )}
-        </p>
+            )}
+          </AlertDescription>
+        </Alert>
         <p className="text-sm">{t("A new grant can read the catalog and stock, without prices. You switch on more after creating it.")}</p>
         {setup && !setup.on && <p className="text-sm">{t("Creating this grant also turns on the local connector.")}</p>}
         <Field>

@@ -27,8 +27,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
-import { StaleDataNotice } from "@/components/ui/state";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -372,8 +371,7 @@ const InventoryService = () => {
     <>
       <ServicePageShell
         title={t("Inventory")}
-        showInitialSkeleton={inventoryInitialLoading}
-        showFatalError={Boolean(inventoryServerError) && !hasResolvedInventoryPage}
+        state={inventoryInitialLoading ? "loading" : Boolean(inventoryServerError) && !hasResolvedInventoryPage ? "error" : "ready"}
         onRetry={() => {
           void reloadSuppliers();
           void reloadCategories();
@@ -436,7 +434,7 @@ const InventoryService = () => {
           {/* The items tab has no section label: the tab already names the list. */}
           <TabsContent value="items">
             {hasResolvedInventoryPage && items.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="inventory" />}
                 title={t("No inventory items yet")}
                 description={t(

@@ -6,7 +6,6 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -15,7 +14,7 @@ import {
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber } from "@/lib/formats";
 import { type InventoryStockMovement } from "@/lib/storage";
@@ -236,7 +235,7 @@ const StockMovementsTable = ({ itemId, itemNames, refreshNonce }: StockMovements
 
   if (movementsData !== undefined && movements.length === 0) {
     return (
-      <DataTableZeroState
+      <ZeroState
         icon={<StaticModuleIcon module="inventory" />}
         title={t("No stock movements yet")}
         description={t("Inventory changes will appear here as items are received, sold or adjusted.")}

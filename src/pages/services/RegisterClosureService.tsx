@@ -8,16 +8,14 @@ import RegisterClosureDialog, {
   type RegisterClosureReconciliationData,
 } from "@/components/register-closure/RegisterClosureDialog";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Breakdown, DayChecks, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, type MetricVariant, type MetricView, ofTotal, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
 import { dailySeries, lastDayKeys } from "@/lib/metric-series";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { downloadCsv } from "@/lib/csv-export";
@@ -312,9 +310,7 @@ const RegisterClosureService = () => {
     <>
       <ServicePageShell
         title={t("Register Closure")}
-        showInitialSkeleton={isLoading}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showFatalError={Boolean(pageError) && !hasResolvedRegisterClosurePage}
+        state={isLoading ? "loading" : Boolean(pageError) && !hasResolvedRegisterClosurePage ? "error" : "ready"}
         onRetry={() => void reloadPage()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -343,7 +339,7 @@ const RegisterClosureService = () => {
       >
         {pageError && hasResolvedRegisterClosurePage ? <StaleDataNotice /> : null}
         {!hasRegisterClosureRows && hasResolvedRegisterClosurePage ? (
-          <DataTableZeroState
+          <ZeroState
             icon={<StaticModuleIcon module="register-closure" />}
             title={t("No register closures yet")}
             description={t(

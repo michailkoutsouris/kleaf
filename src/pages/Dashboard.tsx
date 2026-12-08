@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from "react";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Link, useNavigate } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts";
 import { useReducedMotion } from "motion/react";
@@ -27,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MetricTilesSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessTimeZone } from "@/lib/formats";
@@ -431,11 +430,8 @@ const Dashboard = () => {
   return (
     <ServicePageShell
       title={t("Dashboard")}
-      showInitialSkeleton={loading}
-      initialSkeleton={<DashboardSkeleton />}
-      showFatalError={Boolean(error) && !loaded}
-      fatalErrorTitle={t("Failed to load data. Please refresh the page.")}
-      fatalErrorDescription={t("An error occurred while loading dashboard metrics. Please retry.")}
+      state={loading ? "loading" : Boolean(error) && !loaded ? "error" : "ready"}
+      skeleton={<DashboardSkeleton />}
       onRetry={() => void refetch()}
     >
       {loaded ? (
@@ -446,7 +442,7 @@ const Dashboard = () => {
           />
 
           {!hasAnyData ? (
-            <DataTableZeroState
+            <ZeroState
               icon={<StaticModuleIcon module="sales" />}
               title={t("No data")}
               description={t(

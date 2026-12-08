@@ -4,6 +4,7 @@ import { ArrowLeftIcon, FileMagnifyingGlassIcon, HouseIcon } from "@/components/
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
+import { ZeroState } from "@/components/ui/state";
 
 /** An address the app has no page for: says so inside the shell, with the two ways out. */
 const NotFound = () => {
@@ -21,27 +22,27 @@ const NotFound = () => {
     <ServicePageShell
       title={t("Page not found")}
       width="narrow"
-      showFatalError
-      fatalErrorIcon={<FileMagnifyingGlassIcon />}
-      fatalErrorTitle={t("Page not found")}
-      fatalErrorDescription={
-        <span className="break-all font-mono text-xs">{location.pathname}</span>
-      }
-      fatalErrorAction={
-        <>
-          <Button variant="outline" onClick={() => navigate(-1)}>
-            <ArrowLeftIcon />
-            {t("Go Back")}
-          </Button>
-          <Button asChild>
-            <Link to="/dashboard">
-              <HouseIcon />
-              {t("Return to Home")}
-            </Link>
-          </Button>
-        </>
-      }
-    />
+    >
+      <ZeroState
+        icon={<FileMagnifyingGlassIcon />}
+        title={t("Page not found")}
+        description={<span className="break-all font-mono text-xs">{location.pathname}</span>}
+        action={
+          <>
+            <Button variant="outline" onClick={() => navigate(-1)}>
+              <ArrowLeftIcon />
+              {t("Go Back")}
+            </Button>
+            <Button asChild>
+              <Link to="/dashboard">
+                <HouseIcon />
+                {t("Return to Home")}
+              </Link>
+            </Button>
+          </>
+        }
+      />
+    </ServicePageShell>
   );
 };
 export default NotFound;

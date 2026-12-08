@@ -33,13 +33,34 @@ vi.mock("@/components/ui/static-module-icon", () => ({
   StaticModuleIcon: () => <div data-testid="module-icon" />,
 }));
 vi.mock("@/components/services/ServicePageShell", () => ({
-  ServicePageShell: ({ metrics, children }: { metrics?: ReactNode; children?: ReactNode }) => (
+  ServicePageShell: ({
+    breadcrumbs,
+    title,
+    description,
+    actions,
+    metrics,
+    children,
+    state,
+  }: {
+    breadcrumbs?: ReactNode;
+    title?: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
+    metrics?: ReactNode;
+    children?: ReactNode;
+    state?: string;
+  }) => (
     <div>
-      {metrics}
-      {children}
+      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
+      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
+      {!state || state === "ready" ? (
+        <>
+          {metrics}
+          {children}
+        </>
+      ) : null}
     </div>
   ),
-  ServicePageInitialSkeleton: () => <div data-testid="skeleton" />,
 }));
 
 import ReportBuilderService from "@/pages/services/ReportBuilderService";

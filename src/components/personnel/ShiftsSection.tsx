@@ -3,7 +3,6 @@ import { useMemo, useState, useId } from "react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton, DataTableRowActions } from "@/components/ui/data-table-actions";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
@@ -16,7 +15,7 @@ import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } fro
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatDate, toDateValue } from "@/lib/formats";
@@ -179,7 +178,7 @@ export function ShiftsSection({
             <Skeleton className="h-4 w-3/5" />
           </SkeletonRegion>
         ) : error && data === undefined ? (
-          <DataTableErrorState onRetry={() => void refetch()} />
+          <ErrorState onRetry={() => void refetch()} />
         ) : shifts.length === 0 ? (
           <EmptyState
             density="compact"

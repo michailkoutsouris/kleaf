@@ -22,8 +22,7 @@ import {
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { PurchaseOrderActionsMenu } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
@@ -105,7 +104,7 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
       count={itemCount}
     >
       {isError && items.length === 0 ? (
-        <DataTableErrorState onRetry={() => void refetch()} />
+        <ErrorState onRetry={() => void refetch()} />
       ) : isPending && items.length === 0 ? (
         <div aria-busy="true" className="space-y-2 px-4 py-4">
           <Skeleton className="h-3 w-56" />

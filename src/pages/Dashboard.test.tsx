@@ -8,9 +8,6 @@ import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
 import Dashboard from "@/pages/Dashboard";
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-vi.mock("@/components/PageTransition", () => ({
-  default: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
 
 // Two days of sales: the business's 30 November and its 1 December.
 const sale = (date: string, totalAmount: number) => ({ id: date, date, posAmount: 0, totalAmount, registerAmount: totalAmount });

@@ -307,7 +307,7 @@ without asking:
 
 | Transition | Class | Built into | What it does |
 | --- | --- | --- | --- |
-| Page | `.kleaf-page-in` | `PageTransition` (`ServicePageShell`) | Fades in and rises 6px, 220ms |
+| Page | `.kleaf-page-in` | `ServicePageShell` | Fades in and rises 6px, 220ms |
 | Head pinning | `.kleaf-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
 | Popover, menu, select, tooltip | `.kleaf-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
 | Dialog | `.kleaf-dialog-pop` | `DialogContent`, the sidecar host (`.kleaf-dialog-flow`) | Opening: fades in over 150ms (ease-out) while it travels from up to 36px toward what opened it (`lib/opened-from.ts`, else 8px below) and scales from 0.95 on the spring over 220ms, landing with a slight overshoot. Closing, 150ms ease-in: swells to 1.008 in the first 30% (anticipation), then fades, shrinks to 0.96 and drifts half-way back toward its opener |
@@ -388,10 +388,10 @@ wash; nothing restates it in a consumer or a global CSS rule.
   sits under it (`FieldError`), named by `aria-describedby`. A refused save
   is still a destructive toast.
 - **Empty**: an icon tile, a title, one line and the action, with no frame of
-  its own (`EmptyState`; `DataTableZeroState` for a list with no records).
+  its own (`EmptyState`; `ZeroState` for a list with no records or a missing record).
 - **No match**: the table's own line when filters hide every record.
-- **Error**: `DataTable error` with Try again; `ServicePageShell
-  showFatalError` when the page could not load at all; `StaleDataNotice`
+- **Error**: `ErrorState` with Try again (`DataTable error`; `ServicePageShell
+  state="error"` when the page could not load at all); `StaleDataNotice`
   over a list whose refresh failed.
 - **Told**: a toast (`toast()` from `hooks/use-toast.ts`, drawn by Sileo
   in `ui/toaster.tsx`). A confirmation fades after six seconds, paused while
@@ -660,14 +660,13 @@ useSetPageActions(<>…secondary buttons… <Button onClick={add}><AnimatedAddIc
 
 <ServicePageShell
   title={t("Customers")}
-  showInitialSkeleton={isPending}
-  showFatalError={Boolean(error) && data === undefined}
+  state={isPending ? "loading" : error && data === undefined ? "error" : "ready"}
   onRetry={() => void refetch()}
   metrics={<div className="kleaf-metric-grid"><MetricTile … /></div>}
 >
   {error && rows.length > 0 ? <StaleDataNotice /> : null}
   {data !== undefined && rows.length === 0
-    ? <DataTableZeroState icon={<StaticModuleIcon module="customers" />} title=… description=… action=… />
+    ? <ZeroState icon={<StaticModuleIcon module="customers" />} title=… description=… action=… />
     : <CustomersTable … />}
 </ServicePageShell>
 ```
@@ -695,9 +694,9 @@ Checklist:
    status changed from the list is a `StatusSelect` in its cell, not a row
    action.
 6. One home per state: loading is the shell's skeleton
-   (`showInitialSkeleton`), a failed first load is `showFatalError` +
+   (`state="loading"`), a failed first load is `state="error"` +
    `onRetry`, a failed refresh is `StaleDataNotice` over the old rows, an
-   empty dataset is `DataTableZeroState` with the action that adds the first
+   empty dataset is `ZeroState` with the action that adds the first
    record, no match is the table's own line.
 7. A delete marks its row pending (`pendingRowIds`) until the list is read
    again; a refusal clears it.
@@ -888,7 +887,7 @@ Checklist:
   media={<ProfileAvatarButton … />}
   title={<span className="inline-flex flex-wrap items-center gap-2.5">{customer.full_name}<CustomerSegmentBadge … /></span>}
   description={<DetailFacts items={[{ label: t("Code"), value: customer.id }, { label: t("Type"), value: … }]} />}
-  showInitialSkeleton={isPending}
+  state={isPending ? "loading" : "ready"}
   metrics={<div className="kleaf-metric-grid">…</div>}
 >
   <section>…a chart or a related list…</section>
@@ -915,7 +914,7 @@ Checklist:
    with a `CardTitle`, two cards across below a 1280px window and three from
    there, so a value (an email) is never cut in a 1024px window. No icon, watermark or tint per fact row.
 6. Loading is `DetailSkeleton` (the default once `breadcrumbs` is passed); a
-   missing record is `showFatalError` with a button back to the list.
+   missing record is a `ZeroState` in the content with a button back to the list.
 
 ### 4. Settings page
 
@@ -996,7 +995,7 @@ The rollout removed these; review rejects them.
 9. **Icon-only buttons named only by `title`**, or not at all. Give each an
    `aria-label`; the tooltip follows (a `title` as well doubles it).
 10. **Hand-built empty states** (an icon and two paragraphs in a div). Use
-    `EmptyState` or `DataTableZeroState`.
+    `EmptyState` or `ZeroState`.
 11. **`focus-visible:outline-none` with a ring utility.** The control ends up
     with no focus indication. Remove both; the global outline applies.
 12. **`transition-all`, `duration-200`/`300`/`500` and hand-written curves.**

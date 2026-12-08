@@ -10,7 +10,6 @@ import { useSearchParams } from "react-router-dom";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -19,7 +18,6 @@ import { Count } from "@/components/ui/count";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
@@ -47,7 +45,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Textarea } from "@/components/ui/textarea";
 import { ColorDot } from "@/components/ui/color-dot";
 import {
@@ -618,9 +616,7 @@ export default function CrmService() {
     <>
       <ServicePageShell
         title={t("CRM")}
-        showInitialSkeleton={isPending}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showFatalError={Boolean(error) && data === undefined}
+        state={isPending ? "loading" : Boolean(error) && data === undefined ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -671,7 +667,7 @@ export default function CrmService() {
       >
         {error && data !== undefined ? <StaleDataNotice /> : null}
         {leadList.length === 0 ? (
-          <DataTableZeroState
+          <ZeroState
             icon={<StaticModuleIcon module="crm" />}
             title={t("No leads yet")}
             description={t("Capture your first sales opportunity and move it through the pipeline.")}
@@ -697,7 +693,7 @@ export default function CrmService() {
             />
 
             {filteredLeads.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="crm" />}
                 title={t("No leads match your search")}
                 description={t("Try changing your search or filters.")}

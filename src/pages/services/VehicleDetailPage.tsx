@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +43,7 @@ import {
   formatVehicleHeadline,
 } from "@/components/vehicles/vehicle-ui";
 import { api } from "@/lib/rpc-api";
+import { ZeroState } from "@/components/ui/state";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -154,13 +155,16 @@ const VehicleDetailPage = () => {
       <ServicePageShell
         title={t("Vehicles")}
         breadcrumbs={breadcrumbs}
-        showInitialSkeleton={isPending}
-        showFatalError={missing || Boolean(error)}
-        onRetry={missing ? undefined : () => void refetch()}
-        fatalErrorTitle={missing ? t("Vehicle not found") : undefined}
-        fatalErrorDescription={missing ? t("This vehicle may have been deleted.") : undefined}
-        fatalErrorAction={missing ? backToList : undefined}
-      />
+        state={isPending ? "loading" : missing ? "ready" : "error"}
+        onRetry={() => void refetch()}
+      >
+        <ZeroState
+          icon={<FileMagnifyingGlassIcon />}
+          title={t("Vehicle not found")}
+          description={t("This vehicle may have been deleted.")}
+          action={backToList}
+        />
+      </ServicePageShell>
     );
   }
 

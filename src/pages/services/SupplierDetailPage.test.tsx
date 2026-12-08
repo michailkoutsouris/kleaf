@@ -39,13 +39,35 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
-  ServicePageShell: ({ title, children, showFatalError, fatalErrorTitle }: { title?: ReactNode; children?: ReactNode; showFatalError?: boolean; fatalErrorTitle?: ReactNode }) => (
+  ServicePageShell: ({
+    breadcrumbs,
+    title,
+    description,
+    actions,
+    metrics,
+    children,
+    state,
+  }: {
+    breadcrumbs?: ReactNode;
+    title?: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
+    metrics?: ReactNode;
+    children?: ReactNode;
+    state?: string;
+  }) => (
     <div>
       <h1>{title}</h1>
-      {showFatalError ? <p>{fatalErrorTitle}</p> : children}
+      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
+      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
+      {!state || state === "ready" ? (
+        <>
+          {metrics}
+          {children}
+        </>
+      ) : null}
     </div>
   ),
-  ServicePageInitialSkeleton: () => null,
 }));
 
 vi.mock("@/components/suppliers/SupplierDialog", () => ({ default: () => null }));

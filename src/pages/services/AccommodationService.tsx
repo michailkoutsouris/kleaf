@@ -13,15 +13,14 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 type AccommodationPageData = {
   bookings?: Parameters<typeof mapConvexBooking>[0][];
@@ -99,10 +98,8 @@ const AccommodationService = () => {
       <ServicePageShell
         title={t("Accommodation")}
         onRetry={() => void refetch()}
-        showInitialSkeleton={isLoading}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={2} />}
-        showFatalError={isError && data === undefined}
-        fatalErrorTitle={t("Failed to load bookings. Please try again.")}
+        state={isLoading ? "loading" : isError && data === undefined ? "error" : "ready"}
+        skeleton={<PageSkeleton metrics={2} />}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -133,7 +130,7 @@ const AccommodationService = () => {
       >
         {isError && bookings.length > 0 ? <StaleDataNotice /> : null}
         {data !== undefined && bookings.length === 0 ? (
-          <DataTableZeroState
+          <ZeroState
             icon={<StaticModuleIcon module="accommodation" />}
             title={t("No bookings available")}
             description={t("Add your first booking to start tracking guest stays and revenue.")}

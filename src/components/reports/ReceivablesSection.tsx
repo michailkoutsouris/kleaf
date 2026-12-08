@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/data-table-content";
 import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { t } from "@/lib/i18n";
 import { formatMoney } from "@/shared/currency";
+import { ZeroState } from "@/components/ui/state";
 
 export type AgingRow = {
   customerPublicId: string | null;
@@ -179,7 +179,7 @@ export function ReceivablesSection({
         }
       />
       {nothingOwed ? (
-        <DataTableZeroState
+        <ZeroState
           icon={<CheckCircleIcon />}
           title={t("Nothing outstanding")}
           description={t("Sales recorded as unpaid or partially paid are listed here until they are settled.")}

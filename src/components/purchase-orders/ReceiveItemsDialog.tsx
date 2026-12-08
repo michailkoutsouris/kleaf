@@ -13,8 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
@@ -301,7 +300,7 @@ const ReceiveItemsDialog = ({
           <Skeleton aria-hidden="true" className="h-8" />
         </SkeletonRegion>
       ) : loadState === "failed" ? (
-        <DataTableErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
+        <ErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
       ) : allItemsFullyReceived ? (
         <EmptyState
           density="compact"

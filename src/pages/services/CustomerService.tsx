@@ -15,8 +15,7 @@ import CustomerDialog from "@/components/customers/CustomerDialog";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
 import { cumulativeSeries, dailySeries, monthToDate } from "@/lib/metric-series";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
@@ -137,8 +136,7 @@ const CustomerService = () => {
     <>
       <ServicePageShell
         title={t("Customers")}
-        showInitialSkeleton={isLoading}
-        showFatalError={Boolean(customerServerError) && !hasResolvedCustomerPage}
+        state={isLoading ? "loading" : Boolean(customerServerError) && !hasResolvedCustomerPage ? "error" : "ready"}
         onRetry={() => void reloadCustomers()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -177,7 +175,7 @@ const CustomerService = () => {
       >
         {customerServerError && customers.length > 0 ? <StaleDataNotice /> : null}
         {hasResolvedCustomerPage && customers.length === 0 ? (
-          <DataTableZeroState
+          <ZeroState
             icon={<StaticModuleIcon module="customers" />}
             title={t("No customers yet")}
             description={t("Add your first customer to start tracking relationships and sales history.")}

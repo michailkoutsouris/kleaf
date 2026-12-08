@@ -7,9 +7,8 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { MagnifyingGlassIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -135,7 +134,7 @@ export function TrackingDialog({
         ) : null}
 
         {loadFailed ? (
-          <DataTableErrorState onRetry={() => void (mode === "serial" ? refetchSerials() : refetchLots())} />
+          <ErrorState onRetry={() => void (mode === "serial" ? refetchSerials() : refetchLots())} />
         ) : loading ? (
           <div className="space-y-2" aria-busy="true">
             <Skeleton className="h-8 w-full" />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, SparkleIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, SparkleIcon, XIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "@/components/customers/CustomerDialog";
@@ -25,7 +25,7 @@ import {
 import { MetricTile } from "@/components/ui/metric-tile";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -271,21 +271,29 @@ const CustomerDetailPage = () => {
     ) : null,
   );
 
+  const notFound = (
+
+    <ZeroState
+      icon={<FileMagnifyingGlassIcon />}
+      title={t("No customer found")}
+      description={t("This customer record could not be located.")}
+      action={
+      <Button onClick={() => navigate("/operations/customers")}>
+        <ArrowLeftIcon />
+        {t("Back to customers")}
+      </Button>
+      }
+    />
+  );
+
   if (!hasValidCustomerId) {
     return (
       <ServicePageShell
         title={t("Customers")}
         breadcrumbs={breadcrumb}
-        showFatalError
-        fatalErrorTitle={t("No customer found")}
-        fatalErrorDescription={t("This customer record could not be located.")}
-        fatalErrorAction={
-          <Button onClick={() => navigate("/operations/customers")}>
-            <ArrowLeftIcon />
-            {t("Back to customers")}
-          </Button>
-        }
-      />
+      >
+        {notFound}
+      </ServicePageShell>
     );
   }
 
@@ -342,7 +350,7 @@ const CustomerDetailPage = () => {
             />
           ) : undefined
         }
-        showInitialSkeleton={isLoading}
+        state={isLoading ? "loading" : "ready"}
         metrics={
           customer ? (
             <div className="kleaf-metric-grid">
@@ -376,15 +384,6 @@ const CustomerDetailPage = () => {
               />
             </div>
           ) : undefined
-        }
-        showFatalError={!isLoading && hasResolvedCustomerDetail && !customer}
-        fatalErrorTitle={t("No customer found")}
-        fatalErrorDescription={t("This customer record could not be located.")}
-        fatalErrorAction={
-          <Button onClick={() => navigate("/operations/customers")}>
-            <ArrowLeftIcon />
-            {t("Back to customers")}
-          </Button>
         }
       >
         {customer ? (
@@ -498,6 +497,8 @@ const CustomerDetailPage = () => {
               </Card>
             </section>
           </div>
+        ) : hasResolvedCustomerDetail ? (
+          notFound
         ) : null}
       </ServicePageShell>
 

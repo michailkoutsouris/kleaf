@@ -199,10 +199,6 @@ export const en: Record<string, string> = {
   "Register closure saved successfully.":
     "Register closure saved successfully.",
   "Failed to save register closure.": "Failed to save register closure.",
-  "Register closure deleted": "Register closure deleted",
-  "Register closure deleted successfully.":
-    "Register closure deleted successfully.",
-  "Failed to delete register closure.": "Failed to delete register closure.",
   "Add your first register closure to start tracking daily reconciliation.":
     "Add your first register closure to start tracking daily reconciliation.",
   "Search by date or notes...": "Search by date or notes...",
@@ -292,7 +288,6 @@ export const en: Record<string, string> = {
   Saturday: "Saturday",
 
   // Error messages
-  Error: "Error",
   "Couldn't save changes": "Couldn't save changes",
   "Couldn't delete": "Couldn't delete",
   "Couldn't load data": "Couldn't load data",
@@ -302,12 +297,8 @@ export const en: Record<string, string> = {
     "Failed to save bill. Please try again.",
   "Failed to save sale. Please try again.":
     "Failed to save sale. Please try again.",
-  "Failed to delete bill. Please try again.":
-    "Failed to delete bill. Please try again.",
   "Failed to delete sale. Please try again.":
     "Failed to delete sale. Please try again.",
-  "Failed to load data. Please refresh the page.":
-    "Failed to load data. Please refresh the page.",
 
   // Delete Confirmation Dialog
   Delete: "Delete",
@@ -386,17 +377,12 @@ export const en: Record<string, string> = {
   "Update Booking": "Update Booking",
   "Booking saved": "Booking saved",
   "Booking updated": "Booking updated",
-  "Booking deleted": "Booking deleted",
   "The booking has been saved successfully.":
     "The booking has been saved successfully.",
   "The booking has been updated successfully.":
     "The booking has been updated successfully.",
-  "The booking has been removed successfully.":
-    "The booking has been removed successfully.",
   "Failed to save booking. Please try again.":
     "Failed to save booking. Please try again.",
-  "Failed to delete booking. Please try again.":
-    "Failed to delete booking. Please try again.",
   "Search bookings (guest, listing, booking ID, dates, etc.)":
     "Search bookings (guest, listing, booking ID, dates, etc.)",
   "Enter listing name": "Enter listing name",
@@ -480,11 +466,6 @@ export const en: Record<string, string> = {
   "Personnel record added successfully": "Personnel record added successfully",
   "Failed to update personnel record": "Failed to update personnel record",
   "Failed to add personnel record": "Failed to add personnel record",
-  "Personnel removed": "Personnel removed",
-  "The personnel record has been removed.":
-    "The personnel record has been removed.",
-  "Couldn't delete record": "Couldn't delete record",
-  "Failed to delete personnel record": "Failed to delete personnel record",
   "Are you sure you want to delete this personnel record?":
     "Are you sure you want to delete this personnel record?",
   full_time: "Full-time",
@@ -544,10 +525,8 @@ export const en: Record<string, string> = {
   "Customer name is required": "Customer name is required",
   "Customer added successfully": "Customer added successfully",
   "Customer updated successfully": "Customer updated successfully",
-  "Customer deleted successfully": "Customer deleted successfully",
   "Failed to add customer": "Failed to add customer",
   "Failed to update customer": "Failed to update customer",
-  "Failed to delete customer": "Failed to delete customer",
   "Search customers (name, email, phone, tax ID)...":
     "Search customers (name, email, phone, tax ID)...",
   Stars: "Stars",
@@ -714,8 +693,6 @@ export const en: Record<string, string> = {
   "The quote is marked as sent and ready to share.":
     "The quote is marked as sent and ready to share.",
   "The quote is recorded as declined.": "The quote is recorded as declined.",
-  "The quote and its lines were removed.":
-    "The quote and its lines were removed.",
   "Your changes were saved.": "Your changes were saved.",
   "The quote is ready to send.": "The quote is ready to send.",
   "Pick date & time": "Pick date & time",
@@ -780,7 +757,6 @@ export const en: Record<string, string> = {
   "Catalog item added": "Catalog item added",
   "The template is now available in your catalog.":
     "The template is now available in your catalog.",
-  "Catalog item deleted": "Catalog item deleted",
   "Catalog item updated": "Catalog item updated",
   "Changes saved successfully.": "Changes saved successfully.",
   "Please try again.": "Please try again.",
@@ -794,7 +770,6 @@ export const en: Record<string, string> = {
   "Existing sales keep their link, but new ones cannot use it.":
     "Existing sales keep their link, but new ones cannot use it.",
   "Unable to change status": "Unable to change status",
-  "Unable to delete catalog item": "Unable to delete catalog item",
   "You cannot delete this item because recorded sales still reference it.":
     "You cannot delete this item because recorded sales still reference it.",
   "No templates match your search yet.": "No templates match your search yet.",
@@ -804,8 +779,6 @@ export const en: Record<string, string> = {
   "Only active": "Only active",
   "Only inactive": "Only inactive",
   "Rows per page": "Rows per page",
-  "The entry has been removed from your catalog.":
-    "The entry has been removed from your catalog.",
   "Delete catalog item": "Delete catalog item",
   "Delete item": "Delete item",
 
@@ -948,10 +921,8 @@ export const en: Record<string, string> = {
   credit_card: "Credit Card",
   other: "Other",
   // removed duplicate: "Supplier deleted"
-  "Supplier deleted successfully": "Supplier deleted successfully",
   "Supplier updated successfully": "Supplier updated successfully",
   "Supplier added successfully": "Supplier added successfully",
-  "Failed to delete supplier": "Failed to delete supplier",
   "Failed to update supplier": "Failed to update supplier",
   "Failed to add supplier": "Failed to add supplier",
 
@@ -1164,15 +1135,12 @@ export const en: Record<string, string> = {
   "Adjust Stock": "Adjust Stock",
   "Adjustment Type": "Adjustment Type",
   "Allow stock to go below zero": "Allow stock to go below zero",
-  "An error occurred while loading dashboard metrics. Please retry.":
-    "An error occurred while loading dashboard metrics. Please retry.",
   Back: "Back",
   "Batch/Lot": "Batch/Lot",
   "Batch/Lot Number": "Batch/Lot Number",
   CRM: "CRM",
   "Cannot delete category with items": "Cannot delete category with items",
   "Category added successfully": "Category added successfully",
-  "Category deleted successfully": "Category deleted successfully",
   "Category name": "Category name",
   "Category updated successfully": "Category updated successfully",
   "Click 'Add Supplier' to link suppliers to this item":
@@ -1208,10 +1176,6 @@ export const en: Record<string, string> = {
   "Failed to add category": "Failed to add category",
   "Failed to add item": "Failed to add item",
   "Failed to adjust stock": "Failed to adjust stock",
-  "Failed to delete category": "Failed to delete category",
-  "Failed to delete item": "Failed to delete item",
-  "Failed to load bookings. Please try again.":
-    "Failed to load bookings. Please try again.",
   "Failed to update category": "Failed to update category",
   "Failed to update item": "Failed to update item",
   "Failed to validate catalog item.": "Failed to validate catalog item.",
@@ -1225,7 +1189,6 @@ export const en: Record<string, string> = {
   Initial: "Initial",
   "Inventory Value": "Inventory Value",
   "Item added successfully": "Item added successfully",
-  "Item deleted successfully": "Item deleted successfully",
   "Item name is required": "Item name is required",
   "Item updated successfully": "Item updated successfully",
   Items: "Items",
@@ -1322,7 +1285,6 @@ export const en: Record<string, string> = {
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
     "This will cancel the purchase order. The order will be marked as cancelled but not deleted.",
   "Total Suppliers": "Total Suppliers",
-  "Unable to load this page right now.": "Unable to load this page right now.",
   "Unit price must be valid": "Unit price must be valid",
   Unknown: "Unknown",
   "Update Item": "Update Item",
@@ -1336,9 +1298,6 @@ export const en: Record<string, string> = {
   suppliers: "suppliers",
   Filters: "Filters",
   Columns: "Columns",
-  "Copy ID": "Copy ID",
-  "Copy name": "Copy name",
-  "Copy phone": "Copy phone",
   "Clear all": "Clear all",
 
   // ── Organization & Onboarding ──────────────────────────────────────
@@ -1428,14 +1387,10 @@ export const en: Record<string, string> = {
   "Choose one of the highlighted booking start times.":
     "Choose one of the highlighted booking start times.",
   "Appointment updated": "Appointment updated",
-  "Appointment deleted": "Appointment deleted",
   "Couldn't update appointment": "Couldn't update appointment",
-  "Couldn't delete appointment": "Couldn't delete appointment",
   "The appointment status was updated.": "The appointment status was updated.",
   "The appointment was added to the schedule.":
     "The appointment was added to the schedule.",
-  "The appointment was removed from the schedule.":
-    "The appointment was removed from the schedule.",
   "The appointment was updated.": "The appointment was updated.",
   "The schedule was updated with the new time and staff member.":
     "The schedule was updated with the new time and staff member.",
@@ -1467,9 +1422,6 @@ export const en: Record<string, string> = {
   "Preview invoice": "Preview invoice",
   "Remove invoice": "Remove invoice",
   "Couldn't download invoice": "Couldn't download invoice",
-  "Invoice removed": "Invoice removed",
-  "Couldn't remove invoice": "Couldn't remove invoice",
-  "Failed to remove invoice.": "Failed to remove invoice.",
   "Invoice language updated": "Invoice language updated",
   "Couldn't update invoice language": "Couldn't update invoice language",
   "Failed to update invoice language.": "Failed to update invoice language.",
@@ -1732,7 +1684,6 @@ export const en: Record<string, string> = {
   Command: "Command",
   "Rounded corners": "Rounded corners",
   "Sharp corners": "Sharp corners",
-  "Bill removed": "Bill removed",
   "Amount is managed from Suppliers & Orders for item-based orders.":
     "Amount is managed from Suppliers & Orders for item-based orders.",
   "Purchase order saved successfully": "Purchase order saved successfully",
@@ -1741,8 +1692,6 @@ export const en: Record<string, string> = {
   "Add your first booking to start tracking guest stays and revenue.":
     "Add your first booking to start tracking guest stays and revenue.",
   "No bookings match your search": "No bookings match your search",
-  "Add your first customer to start building purchase history and reporting.":
-    "Add your first customer to start building purchase history and reporting.",
   Title: "Title",
   "Add categories to organize your inventory items and keep product lists easy to scan.":
     "Add categories to organize your inventory items and keep product lists easy to scan.",
@@ -1838,7 +1787,6 @@ export const en: Record<string, string> = {
     "The invoice has been created successfully.",
   "The invoice language has been updated.":
     "The invoice language has been updated.",
-  "The invoice has been removed.": "The invoice has been removed.",
   "The event has been added to your calendar.":
     "The event has been added to your calendar.",
   "The event has been updated.": "The event has been updated.",
@@ -2120,7 +2068,6 @@ export const en: Record<string, string> = {
   "Add recurring expense": "Add recurring expense",
   "Update recurring expense": "Update recurring expense",
   "The recurring expense was saved.": "The recurring expense was saved.",
-  "The recurring expense was removed.": "The recurring expense was removed.",
   "Edit recurring expense": "Edit recurring expense",
   "No recurring expenses yet.": "No recurring expenses yet.",
   Cadence: "Cadence",
@@ -2148,9 +2095,7 @@ export const en: Record<string, string> = {
   "Create location": "Create location",
   "Location created": "Location created",
   "Location updated": "Location updated",
-  "Location deleted": "Location deleted",
   "Couldn't save the location": "Couldn't save the location",
-  "Couldn't delete the location": "Couldn't delete the location",
   "No locations yet": "No locations yet",
   "Select location": "Select location",
   "Select type": "Select type",
@@ -2232,8 +2177,6 @@ export const en: Record<string, string> = {
   "Couldn't accept the quote": "Couldn't accept the quote",
   "Delete quote": "Delete quote",
   "Delete quote?": "Delete quote?",
-  "Quote deleted": "Quote deleted",
-  "Couldn't delete the quote": "Couldn't delete the quote",
   "This permanently removes the quote and its lines.":
     "This permanently removes the quote and its lines.",
   "Add line": "Add line",
@@ -3385,7 +3328,6 @@ export const en: Record<string, string> = {
   "No expenses yet": "No expenses yet",
   "Record a bill when it arrives and mark it paid when you pay it.": "Record a bill when it arrives and mark it paid when you pay it.",
   "Bill date is required": "Bill date is required",
-  "The bill has been removed from the expense ledger.": "The bill has been removed from the expense ledger.",
   "This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.": "This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.",
   "Next due date is required": "Next due date is required",
   "{{count}} due": "{{count}} due",

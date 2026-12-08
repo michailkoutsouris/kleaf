@@ -15,8 +15,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { SectionHeader } from "@/components/ui/section-header";
-import { StaleDataNotice } from "@/components/ui/state";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { DataTableIconActionButton, rowActionsColumn } from "@/components/ui/data-table-actions";
@@ -36,7 +35,6 @@ import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { SECTION_IDENTITY_ICONS } from "@/lib/section-icons";
@@ -571,9 +569,7 @@ const ProductsServices = () => {
     <>
       <ServicePageShell
         title={t("Products & Services")}
-        showInitialSkeleton={showInitialSkeleton}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showFatalError={Boolean(catalogServerError) && !hasResolvedCatalog}
+        state={showInitialSkeleton ? "loading" : Boolean(catalogServerError) && !hasResolvedCatalog ? "error" : "ready"}
         onRetry={() => void reloadCatalog()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -630,7 +626,7 @@ const ProductsServices = () => {
             {/* No section label here: the tab already names the list. */}
             {catalogServerError && catalog.length > 0 ? <StaleDataNotice /> : null}
             {hasResolvedCatalog && catalog.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="products-services" />}
                 title={t("Your catalog is empty")}
                 description={t(
@@ -663,7 +659,7 @@ const ProductsServices = () => {
 
           <TabsContent value="templates">
             {hasResolvedProductsPage && templates.length === 0 && !hasActiveTemplateFilters ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="products-services" />}
                 title={t("No templates available right now")}
                 description={t(

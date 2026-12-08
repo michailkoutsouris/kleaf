@@ -1,9 +1,7 @@
 import { Component } from "react";
 import type { ReactNode, ErrorInfo } from "react";
 
-import { Button } from "@/components/ui/button";
-import { TONE_TINT } from "@/components/ui/tone";
-import { cn } from "@/lib/utils";
+import { ErrorState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
 
 interface Props {
@@ -44,21 +42,12 @@ export class AppErrorBoundary extends Component<Props, State> {
       if (this.props.fallback) return this.props.fallback;
 
       return (
-        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className={cn("rounded-lg p-6", TONE_TINT.danger)}>
-            <h2 className="mb-2 text-lg font-semibold text-foreground">
-              {t("Unable to load this section")}
-            </h2>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {t(
-                "A connection issue prevented the page from loading. This is usually temporary.",
-              )}
-            </p>
-            <Button type="button" onClick={this.handleRetry}>
-              {t("Try again")}
-            </Button>
-          </div>
-        </div>
+        <ErrorState
+          className="min-h-[50vh]"
+          title={t("Unable to load this section")}
+          message={t("A connection issue prevented the page from loading. This is usually temporary.")}
+          onRetry={this.handleRetry}
+        />
       );
     }
     return this.props.children;

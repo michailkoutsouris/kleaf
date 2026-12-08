@@ -14,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -25,6 +24,7 @@ import {
   DATA_TABLE_HEAD_CELL_CLASS,
   DATA_TABLE_TRUNCATE_CLASS,
 } from "./data-table-styles";
+import { ErrorState } from "@/components/ui/state";
 
 /* ── THE list table (DiceUI composition, adapted) ─────────────────────
    The TanStack composition is DiceUI's; rendering flows through the
@@ -69,7 +69,7 @@ import {
      the last render with the accent for a moment (`.kleaf-row-in`);
    • a row on its way out (`pendingRowIds`): dimmed and inert until the
      list is read again.
-   The dataset being empty altogether is the page's (DataTableZeroState). */
+   The dataset being empty altogether is the page's (ZeroState). */
 
 /** How many rows may arrive at once and still read as "just added": more is a reload. */
 const MAX_NEW_ROWS = 3;
@@ -313,7 +313,7 @@ export function DataTable<TData>({
           ) : error && !table.getRowModel().rows?.length ? (
             <TableRow className="!border-b-0">
               <TableCell colSpan={columnCount} className="p-0">
-                <DataTableErrorState message={error} onRetry={onRetry} />
+                <ErrorState message={error} onRetry={onRetry} />
               </TableCell>
             </TableRow>
           ) : table.getRowModel().rows?.length ? (

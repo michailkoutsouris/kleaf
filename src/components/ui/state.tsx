@@ -1,6 +1,9 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowClockwiseIcon, WarningCircleIcon } from "@/components/ui/phosphor-icons";
 import { Text } from "@/components/ui/typography";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -51,6 +54,59 @@ const EmptyState = ({
   </div>
 );
 
+/* ── State surfaces ────────────────────────────────────────────────────
+   What a page, a list or a dialog shows instead of its content, each with
+   one home:
+
+   • loading: the content's own shape (`DataTable loading`, the page shell's
+     `state="loading"`, the skeletons in ui/skeleton.tsx);
+   • error: ErrorState, what happened and Try again (the page shell's
+     `state="error"` frames it in a card);
+   • empty (there are no records yet, or the record is missing): ZeroState,
+     an EmptyState in a card, with the action that adds the first one or
+     leads away; it replaces the whole table, there are no columns worth
+     showing;
+   • no match (filters hide every record): DataTable's `emptyContent`. */
+
+/** EmptyState in its own card: a list with no records yet, a record that is not there. */
+const ZeroState = (props: EmptyStateProps) => (
+  <Card>
+    <CardContent className="py-10">
+      <EmptyState {...props} />
+    </CardContent>
+  </Card>
+);
+
+/** Something that could not be loaded: what happened and a way to try again. */
+const ErrorState = ({
+  title = t("Unable to load data. Please try again."),
+  message,
+  onRetry,
+  className,
+}: {
+  title?: React.ReactNode;
+  message?: React.ReactNode;
+  onRetry?: () => void;
+  className?: string;
+}) => (
+  <EmptyState
+    role="alert"
+    density="compact"
+    className={cn("py-8", className)}
+    icon={<WarningCircleIcon className="text-destructive" />}
+    title={title}
+    description={message}
+    action={
+      onRetry ? (
+        <Button variant="outline" onClick={onRetry}>
+          <ArrowClockwiseIcon />
+          {t("Try again")}
+        </Button>
+      ) : undefined
+    }
+  />
+);
+
 /** Above a list whose refresh failed: it still shows the rows loaded last. */
 const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
   <p
@@ -61,4 +117,4 @@ const StaleDataNotice = ({ className, ...props }: React.HTMLAttributes<HTMLParag
   </p>
 );
 
-export { EmptyState, StaleDataNotice };
+export { EmptyState, ErrorState, StaleDataNotice, ZeroState };

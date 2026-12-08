@@ -7,7 +7,6 @@ import { QuoteActionsMenu } from "@/components/quotes/QuoteActionsMenu";
 import { QuoteDialog } from "@/components/quotes/QuoteDialog";
 import { QuoteDetailDialog } from "@/components/quotes/QuoteDetailDialog";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -26,11 +25,10 @@ import {
   DataTableDateText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ArrowRightIcon, CheckCircleIcon, FileTextIcon, PaperPlaneRightIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -329,9 +327,7 @@ const QuotesService = () => {
     <>
       <ServicePageShell
         title={t("Quotes")}
-        showInitialSkeleton={isPending}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showFatalError={Boolean(error) && !hasResolved}
+        state={isPending ? "loading" : Boolean(error) && !hasResolved ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -382,7 +378,7 @@ const QuotesService = () => {
       >
         {error && hasResolved ? <StaleDataNotice /> : null}
         {hasResolved && quotes.length === 0 ? (
-          <DataTableZeroState
+          <ZeroState
             icon={<StaticModuleIcon module="quotes" />}
             title={t("No quotes yet")}
             description={t("Create your first quote to send a customer a price offer.")}

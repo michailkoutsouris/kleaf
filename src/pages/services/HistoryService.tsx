@@ -12,13 +12,12 @@ import {
   type FilterToolbarSection as FilterSection,
   type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { PageSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
-import { EmptyState, StaleDataNotice } from "@/components/ui/state";
+import { EmptyState, StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/hooks/use-toast";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -497,19 +496,18 @@ const HistoryService = () => {
   return (
     <ServicePageShell
       title={t("History")}
-      showInitialSkeleton={isPending}
-      initialSkeleton={<PageSkeleton metrics={0} />}
-      showFatalError={Boolean(error) && !hasResolvedOnce}
+      state={isPending ? "loading" : Boolean(error) && !hasResolvedOnce ? "error" : "ready"}
+      skeleton={<PageSkeleton metrics={0} />}
       onRetry={() => void refetch()}
-      showEmptyState={hasResolvedOnce && entries.length === 0}
-      emptyState={
-        <DataTableZeroState
+    >
+      {hasResolvedOnce && entries.length === 0 ? (
+        <ZeroState
           icon={<StaticModuleIcon module="history" />}
           title={t("No activity recorded yet.")}
           description={t("Actions taken across your organization will appear here as they happen.")}
         />
-      }
-    >
+      ) : (
+        <>
       {error && entries.length > 0 ? <StaleDataNotice /> : null}
       <div className="space-y-4">
         <FilterToolbar
@@ -593,6 +591,8 @@ const HistoryService = () => {
           </p>
         )}
       </ConfirmDialog>
+        </>
+      )}
     </ServicePageShell>
   );
 };

@@ -8,7 +8,6 @@ import {
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -20,6 +19,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
+import { ZeroState } from "@/components/ui/state";
 
 interface PotentialSalesManagerProps {
   items: StoreCatalogItem[];
@@ -155,7 +155,7 @@ const PotentialSalesManager = ({
   return (
     <div className="space-y-4">
       {items.length === 0 ? (
-        <DataTableZeroState
+        <ZeroState
           icon={<StaticModuleIcon module="sales" />}
           title={t("No appointment topics yet")}
           description={t(

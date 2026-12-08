@@ -394,8 +394,7 @@ const CalendarService = () => {
     <>
       <ServicePageShell
         title={t("Calendar")}
-        showInitialSkeleton={isInitialLoading && !hasResolved}
-        showFatalError={Boolean(calendarError) && !hasResolved}
+        state={isInitialLoading && !hasResolved ? "loading" : Boolean(calendarError) && !hasResolved ? "error" : "ready"}
         onRetry={() => void reloadCalendar?.()}
       >
         {calendarError && hasResolved ? <StaleDataNotice /> : null}

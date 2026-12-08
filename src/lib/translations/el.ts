@@ -433,11 +433,6 @@ export const el: Record<string, string> = {
     "Το κλείσιμο ταμείου αποθηκεύτηκε επιτυχώς.",
   "Failed to save register closure.":
     "Αποτυχία αποθήκευσης κλεισίματος ταμείου.",
-  "Register closure deleted": "Κλείσιμο ταμείου διαγράφηκε",
-  "Register closure deleted successfully.":
-    "Το κλείσιμο ταμείου διαγράφηκε επιτυχώς.",
-  "Failed to delete register closure.":
-    "Αποτυχία διαγραφής κλεισίματος ταμείου.",
   "Add your first register closure to start tracking daily reconciliation.":
     "Προσθέστε το πρώτο κλείσιμο ταμείου για να ξεκινήσετε την παρακολούθηση ημερήσιας συμφωνίας.",
   "Search by date or notes...": "Αναζήτηση κατά ημερομηνία ή σημειώσεις...",
@@ -527,7 +522,6 @@ export const el: Record<string, string> = {
   Saturday: "Σάββατο",
 
   // Error messages
-  Error: "Σφάλμα",
   "Couldn't save changes": "Δεν ήταν δυνατή η αποθήκευση",
   "Couldn't delete": "Δεν ήταν δυνατή η διαγραφή",
   "Couldn't load data": "Δεν ήταν δυνατή η φόρτωση",
@@ -537,12 +531,8 @@ export const el: Record<string, string> = {
     "Αποτυχία αποθήκευσης λογαριασμού. Παρακαλώ προσπαθήστε ξανά.",
   "Failed to save sale. Please try again.":
     "Αποτυχία αποθήκευσης πώλησης. Παρακαλώ προσπαθήστε ξανά.",
-  "Failed to delete bill. Please try again.":
-    "Αποτυχία διαγραφής λογαριασμού. Παρακαλώ προσπαθήστε ξανά.",
   "Failed to delete sale. Please try again.":
     "Αποτυχία διαγραφής πώλησης. Παρακαλώ προσπαθήστε ξανά.",
-  "Failed to load data. Please refresh the page.":
-    "Αποτυχία φόρτωσης δεδομένων. Παρακαλώ ανανεώστε τη σελίδα.",
 
   // Delete Confirmation Dialog
   Delete: "Διαγραφή",
@@ -621,17 +611,12 @@ export const el: Record<string, string> = {
   "Update Booking": "Ενημέρωση Κράτησης",
   "Booking saved": "Η κράτηση αποθηκεύτηκε",
   "Booking updated": "Η κράτηση ενημερώθηκε",
-  "Booking deleted": "Η κράτηση διαγράφηκε",
   "The booking has been saved successfully.":
     "Η κράτηση έχει αποθηκευτεί με επιτυχία.",
   "The booking has been updated successfully.":
     "Η κράτηση έχει ενημερωθεί με επιτυχία.",
-  "The booking has been removed successfully.":
-    "Η κράτηση έχει αφαιρεθεί με επιτυχία.",
   "Failed to save booking. Please try again.":
     "Αποτυχία αποθήκευσης κράτησης. Παρακαλώ προσπαθήστε ξανά.",
-  "Failed to delete booking. Please try again.":
-    "Αποτυχία διαγραφής κράτησης. Παρακαλώ προσπαθήστε ξανά.",
   "Search bookings (guest, listing, booking ID, dates, etc.)":
     "Αναζήτηση κρατήσεων (επισκέπτης, κατάλυμα, κωδικός, ημερομηνίες, κλπ.)",
   "Enter listing name": "Εισάγετε όνομα καταχώρησης",
@@ -715,11 +700,6 @@ export const el: Record<string, string> = {
   "Failed to update personnel record":
     "Αποτυχία ενημέρωσης εγγραφής προσωπικού",
   "Failed to add personnel record": "Αποτυχία προσθήκης εγγραφής προσωπικού",
-  "Personnel removed": "Το προσωπικό αφαιρέθηκε",
-  "The personnel record has been removed.":
-    "Η εγγραφή προσωπικού έχει αφαιρεθεί.",
-  "Couldn't delete record": "Δεν ήταν δυνατή η διαγραφή εγγραφής",
-  "Failed to delete personnel record": "Αποτυχία διαγραφής εγγραφής προσωπικού",
   "Are you sure you want to delete this personnel record?":
     "Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτή την εγγραφή προσωπικού;",
   full_time: "Πλήρης απασχόληση",
@@ -780,10 +760,8 @@ export const el: Record<string, string> = {
   "Customer name is required": "Το όνομα πελάτη είναι υποχρεωτικό",
   "Customer added successfully": "Ο πελάτης προστέθηκε με επιτυχία",
   "Customer updated successfully": "Ο πελάτης ενημερώθηκε με επιτυχία",
-  "Customer deleted successfully": "Ο πελάτης διαγράφηκε με επιτυχία",
   "Failed to add customer": "Αποτυχία προσθήκης πελάτη",
   "Failed to update customer": "Αποτυχία ενημέρωσης πελάτη",
-  "Failed to delete customer": "Αποτυχία διαγραφής πελάτη",
   "Search customers (name, email, phone, tax ID)...":
     "Αναζήτηση πελατών (όνομα, email, τηλέφωνο, ΑΦΜ)...",
   Stars: "Αστέρια",
@@ -884,7 +862,6 @@ export const el: Record<string, string> = {
   "Add recurring expense": "Προσθήκη επαναλαμβανόμενου εξόδου",
   "Update recurring expense": "Ενημέρωση επαναλαμβανόμενου εξόδου",
   "The recurring expense was saved.": "Το επαναλαμβανόμενο έξοδο αποθηκεύτηκε.",
-  "The recurring expense was removed.": "Το επαναλαμβανόμενο έξοδο αφαιρέθηκε.",
   "Edit recurring expense": "Επεξεργασία επαναλαμβανόμενου εξόδου",
   "No recurring expenses yet.": "Δεν υπάρχουν ακόμη επαναλαμβανόμενα έξοδα.",
   Cadence: "Συχνότητα",
@@ -989,8 +966,6 @@ export const el: Record<string, string> = {
     "Η προσφορά σημάνθηκε ως απεσταλμένη και είναι έτοιμη για κοινοποίηση.",
   "The quote is recorded as declined.":
     "Η προσφορά καταγράφηκε ως απορριφθείσα.",
-  "The quote and its lines were removed.":
-    "Η προσφορά και οι γραμμές της αφαιρέθηκαν.",
   "Your changes were saved.": "Οι αλλαγές σας αποθηκεύτηκαν.",
   "The quote is ready to send.": "Η προσφορά είναι έτοιμη για αποστολή.",
   "Pick date & time": "Επιλέξτε ημερομηνία & ώρα",
@@ -1052,7 +1027,6 @@ export const el: Record<string, string> = {
   "Catalog item added": "Το προϊόν καταλόγου προστέθηκε",
   "The template is now available in your catalog.":
     "Το πρότυπο είναι πλέον διαθέσιμο στον κατάλογό σας.",
-  "Catalog item deleted": "Το στοιχείο καταλόγου διαγράφηκε",
   "Catalog item updated": "Το προϊόν καταλόγου ενημερώθηκε",
   "Changes saved successfully.": "Οι αλλαγές αποθηκεύτηκαν με επιτυχία.",
   "Please try again.": "Παρακαλώ δοκιμάστε ξανά.",
@@ -1072,9 +1046,7 @@ export const el: Record<string, string> = {
   "Create location": "Δημιουργία τοποθεσίας",
   "Location created": "Η τοποθεσία δημιουργήθηκε",
   "Location updated": "Η τοποθεσία ενημερώθηκε",
-  "Location deleted": "Η τοποθεσία διαγράφηκε",
   "Couldn't save the location": "Αδυναμία αποθήκευσης τοποθεσίας",
-  "Couldn't delete the location": "Αδυναμία διαγραφής τοποθεσίας",
   "No locations yet": "Δεν υπάρχουν τοποθεσίες",
   "Select location": "Επιλέξτε τοποθεσία",
   "Select type": "Επιλέξτε τύπο",
@@ -1106,8 +1078,6 @@ export const el: Record<string, string> = {
   "Existing sales keep their link, but new ones cannot use it.":
     "Οι υπάρχουσες πωλήσεις διατηρούν τη σύνδεση, αλλά οι νέες δεν μπορούν να τη χρησιμοποιήσουν.",
   "Unable to change status": "Αδυναμία αλλαγής κατάστασης",
-  "Unable to delete catalog item":
-    "Δεν είναι δυνατή η διαγραφή του στοιχείου καταλόγου",
   "You cannot delete this item because recorded sales still reference it.":
     "Δεν μπορείτε να διαγράψετε αυτό το στοιχείο γιατί υπάρχουν καταχωρημένες πωλήσεις που το χρησιμοποιούν.",
   "No templates match your search yet.":
@@ -1124,8 +1094,6 @@ export const el: Record<string, string> = {
   "Previous page": "Προηγούμενη σελίδα",
   "Next page": "Επόμενη σελίδα",
   "Last page": "Τελευταία σελίδα",
-  "The entry has been removed from your catalog.":
-    "Η καταχώρηση αφαιρέθηκε από τον κατάλογό σας.",
   "Delete catalog item": "Διαγραφή στοιχείου καταλόγου",
   "Delete item": "Διαγραφή στοιχείου",
 
@@ -1270,10 +1238,8 @@ export const el: Record<string, string> = {
   credit_card: "Πιστωτική Κάρτα",
   other: "Άλλο",
   // removed duplicate: "Supplier deleted"
-  "Supplier deleted successfully": "Ο προμηθευτής διαγράφηκε επιτυχώς",
   "Supplier updated successfully": "Ο προμηθευτής ενημερώθηκε επιτυχώς",
   "Supplier added successfully": "Ο προμηθευτής προστέθηκε επιτυχώς",
-  "Failed to delete supplier": "Αποτυχία διαγραφής προμηθευτή",
   "Failed to update supplier": "Αποτυχία ενημέρωσης προμηθευτή",
   "Failed to add supplier": "Αποτυχία προσθήκης προμηθευτή",
 
@@ -1491,8 +1457,6 @@ export const el: Record<string, string> = {
   "Adjust Stock": "Προσαρμογή Αποθέματος",
   "Adjustment Type": "Τύπος Προσαρμογής",
   "Allow stock to go below zero": "Να επιτρέπεται αρνητικό απόθεμα",
-  "An error occurred while loading dashboard metrics. Please retry.":
-    "Παρουσιάστηκε σφάλμα κατά τη φόρτωση των μετρήσεων του πίνακα. Δοκιμάστε ξανά.",
   Back: "Πίσω",
   "Batch/Lot": "Παρτίδα/Lot",
   "Batch/Lot Number": "Αριθμός Παρτίδας/Lot",
@@ -1500,7 +1464,6 @@ export const el: Record<string, string> = {
   "Cannot delete category with items":
     "Δεν μπορεί να διαγραφεί κατηγορία με είδη",
   "Category added successfully": "Η κατηγορία προστέθηκε επιτυχώς",
-  "Category deleted successfully": "Η κατηγορία διαγράφηκε επιτυχώς",
   "Category name": "Όνομα κατηγορίας",
   "Category updated successfully": "Η κατηγορία ενημερώθηκε επιτυχώς",
   "Click 'Add Supplier' to link suppliers to this item":
@@ -1538,10 +1501,6 @@ export const el: Record<string, string> = {
   "Failed to add category": "Αποτυχία προσθήκης κατηγορίας",
   "Failed to add item": "Αποτυχία προσθήκης είδους",
   "Failed to adjust stock": "Αποτυχία προσαρμογής αποθέματος",
-  "Failed to delete category": "Αποτυχία διαγραφής κατηγορίας",
-  "Failed to delete item": "Αποτυχία διαγραφής είδους",
-  "Failed to load bookings. Please try again.":
-    "Αποτυχία φόρτωσης κρατήσεων. Παρακαλώ δοκιμάστε ξανά.",
   "Failed to update category": "Αποτυχία ενημέρωσης κατηγορίας",
   "Failed to update item": "Αποτυχία ενημέρωσης είδους",
   "Failed to validate catalog item.": "Αποτυχία επικύρωσης είδους καταλόγου.",
@@ -1555,7 +1514,6 @@ export const el: Record<string, string> = {
   Initial: "Αρχικό",
   "Inventory Value": "Αξία Αποθέματος",
   "Item added successfully": "Το είδος προστέθηκε επιτυχώς",
-  "Item deleted successfully": "Το είδος διαγράφηκε επιτυχώς",
   "Item name is required": "Το όνομα είδους είναι υποχρεωτικό",
   "Item updated successfully": "Το είδος ενημερώθηκε επιτυχώς",
   Items: "Είδη",
@@ -1656,8 +1614,6 @@ export const el: Record<string, string> = {
   "This will cancel the purchase order. The order will be marked as cancelled but not deleted.":
     "Αυτό θα ακυρώσει την παραγγελία αγοράς. Η παραγγελία θα σημειωθεί ως ακυρωμένη αλλά δεν θα διαγραφεί.",
   "Total Suppliers": "Σύνολο Προμηθευτών",
-  "Unable to load this page right now.":
-    "Δεν είναι δυνατή η φόρτωση αυτής της σελίδας αυτή τη στιγμή.",
   "Unit price must be valid": "Η τιμή μονάδας πρέπει να είναι έγκυρη",
   "Update Item": "Ενημέρωση Είδους",
   "Update inventory stock levels": "Ενημέρωση επιπέδων αποθέματος",
@@ -1671,9 +1627,6 @@ export const el: Record<string, string> = {
   Language: "Γλώσσα",
   Filters: "Φίλτρα",
   Columns: "Στήλες",
-  "Copy ID": "Αντιγραφή κωδικού",
-  "Copy name": "Αντιγραφή ονόματος",
-  "Copy phone": "Αντιγραφή τηλεφώνου",
   "Clear all": "Εκκαθάριση όλων",
 
   // ── Organization & Onboarding ──────────────────────────────────────
@@ -1762,15 +1715,11 @@ export const el: Record<string, string> = {
   "Choose one of the highlighted booking start times.":
     "Επιλέξτε μία από τις επισημασμένες ώρες έναρξης κράτησης.",
   "Appointment updated": "Το ραντεβού ενημερώθηκε",
-  "Appointment deleted": "Το ραντεβού διαγράφηκε",
   "Couldn't update appointment": "Δεν ήταν δυνατή η ενημέρωση του ραντεβού",
-  "Couldn't delete appointment": "Δεν ήταν δυνατή η διαγραφή του ραντεβού",
   "The appointment status was updated.":
     "Η κατάσταση του ραντεβού ενημερώθηκε.",
   "The appointment was added to the schedule.":
     "Το ραντεβού προστέθηκε στο πρόγραμμα.",
-  "The appointment was removed from the schedule.":
-    "Το ραντεβού αφαιρέθηκε από το πρόγραμμα.",
   "The appointment was updated.": "Το ραντεβού ενημερώθηκε.",
   "The schedule was updated with the new time and staff member.":
     "Το πρόγραμμα ενημερώθηκε με τη νέα ώρα και τον εργαζόμενο.",
@@ -1800,7 +1749,6 @@ export const el: Record<string, string> = {
   "Preview invoice": "Προεπισκόπηση παραστατικού",
   "Remove invoice": "Αφαίρεση παραστατικού",
   "Couldn't download invoice": "Δεν ήταν δυνατή η λήψη του παραστατικού",
-  "Invoice removed": "Το παραστατικό αφαιρέθηκε",
   "Issue delivery note": "Έκδοση δελτίου αποστολής",
   "Delivery note issued": "Το δελτίο αποστολής εκδόθηκε",
   "Couldn't issue the delivery note":
@@ -1860,8 +1808,6 @@ export const el: Record<string, string> = {
   "Couldn't accept the quote": "Δεν ήταν δυνατή η αποδοχή της προσφοράς",
   "Delete quote": "Διαγραφή προσφοράς",
   "Delete quote?": "Διαγραφή προσφοράς;",
-  "Quote deleted": "Η προσφορά διαγράφηκε",
-  "Couldn't delete the quote": "Δεν ήταν δυνατή η διαγραφή της προσφοράς",
   "This permanently removes the quote and its lines.":
     "Αυτό διαγράφει οριστικά την προσφορά και τις γραμμές της.",
   "Add line": "Προσθήκη γραμμής",
@@ -2200,8 +2146,6 @@ export const el: Record<string, string> = {
   "Credit note": "Πιστωτικό τιμολόγιο",
   "A numbered credit note will be issued that fully credits this document. This is a legal document — it can be cancelled afterwards but not edited.":
     "Θα εκδοθεί αριθμημένο πιστωτικό που πιστώνει πλήρως αυτό το παραστατικό. Είναι νόμιμο παραστατικό — μπορεί να ακυρωθεί εκ των υστέρων αλλά όχι να επεξεργαστεί.",
-  "Couldn't remove invoice": "Δεν ήταν δυνατή η αφαίρεση του παραστατικού",
-  "Failed to remove invoice.": "Αποτυχία αφαίρεσης παραστατικού.",
   "Invoice language updated": "Η γλώσσα του παραστατικού ενημερώθηκε",
   "Couldn't update invoice language":
     "Δεν ήταν δυνατή η ενημέρωση της γλώσσας παραστατικού",
@@ -2567,7 +2511,6 @@ export const el: Record<string, string> = {
   Command: "Εντολή",
   "Rounded corners": "Στρογγυλεμένες γωνίες",
   "Sharp corners": "Αιχμηρές γωνίες",
-  "Bill removed": "Η εγγραφή αφαιρέθηκε",
   "Amount is managed from Suppliers & Orders for item-based orders.":
     "Το ποσό διαχειρίζεται από τους Προμηθευτές και τις Παραγγελίες για εγγραφές με είδη.",
   "Purchase order saved successfully":
@@ -2578,8 +2521,6 @@ export const el: Record<string, string> = {
     "Προσθέστε την πρώτη σας κράτηση για να αρχίσετε να παρακολουθείτε διαμονές και έσοδα.",
   "No bookings match your search":
     "Καμία κράτηση δεν ταιριάζει με την αναζήτησή σας",
-  "Add your first customer to start building purchase history and reporting.":
-    "Προσθέστε τον πρώτο σας πελάτη για να αρχίσετε να χτίζετε ιστορικό αγορών και αναφορές.",
   Title: "Τίτλος",
   "Add categories to organize your inventory items and keep product lists easy to scan.":
     "Προσθέστε κατηγορίες για να οργανώσετε τα είδη αποθήκης και να κρατήσετε τις λίστες προϊόντων ευανάγνωστες.",
@@ -2674,7 +2615,6 @@ export const el: Record<string, string> = {
     "Το παραστατικό δημιουργήθηκε επιτυχώς.",
   "The invoice language has been updated.":
     "Η γλώσσα του παραστατικού ενημερώθηκε.",
-  "The invoice has been removed.": "Το παραστατικό αφαιρέθηκε.",
   "The event has been added to your calendar.":
     "Το γεγονός προστέθηκε στο ημερολόγιό σας.",
   "The event has been updated.": "Το γεγονός ενημερώθηκε.",
@@ -3452,7 +3392,6 @@ export const el: Record<string, string> = {
   "No expenses yet": "Δεν υπάρχουν ακόμη έξοδα",
   "Record a bill when it arrives and mark it paid when you pay it.": "Καταχωρίστε έναν λογαριασμό όταν φτάσει και σημειώστε τον ως εξοφλημένο όταν τον πληρώσετε.",
   "Bill date is required": "Η ημερομηνία λογαριασμού είναι υποχρεωτική",
-  "The bill has been removed from the expense ledger.": "Ο λογαριασμός αφαιρέθηκε από το καθολικό εξόδων.",
   "This bill will be deleted if it is still a draft. Otherwise it will be cancelled and removed from the expense ledger.": "Ο λογαριασμός θα διαγραφεί αν είναι ακόμη πρόχειρος. Διαφορετικά θα ακυρωθεί και θα αφαιρεθεί από το καθολικό εξόδων.",
   "Next due date is required": "Η επόμενη ημερομηνία λήξης είναι υποχρεωτική",
   "{{count}} due": "{{count}} σε λήξη",

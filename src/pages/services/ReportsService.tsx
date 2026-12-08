@@ -9,20 +9,18 @@ import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { CompareBars, DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, type MetricView } from "@/components/ui/metric-tile";
 import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
@@ -350,9 +348,7 @@ const SalesService = () => {
     <>
       <ServicePageShell
         title={t("Sales")}
-        showInitialSkeleton={isLoading}
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-        showFatalError={Boolean(pageError) && !hasResolvedReportsPage}
+        state={isLoading ? "loading" : Boolean(pageError) && !hasResolvedReportsPage ? "error" : "ready"}
         onRetry={() => void reloadPage()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -421,7 +417,7 @@ const SalesService = () => {
 
           <TabsContent value="ledger">
             {hasResolvedReportsPage && sales.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="sales" />}
                 title={t("No customer sales yet")}
                 description={t("Record your first customer sale to unlock transaction history and reporting.")}
@@ -492,7 +488,7 @@ const SalesService = () => {
                 </Card>
               </>
             ) : (
-              <DataTableZeroState
+              <ZeroState
                 icon={<CalculatorIcon />}
                 title={t("No sales recorded in this quarter.")}
                 description={t("Tax is added up from each sale line as it was saved.")}

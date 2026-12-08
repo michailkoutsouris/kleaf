@@ -10,8 +10,7 @@ import { ShiftsSection } from "@/components/personnel/ShiftsSection";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
@@ -143,8 +142,7 @@ const PersonnelService = () => {
     <>
       <ServicePageShell
         title={t("Working Personnel")}
-        showInitialSkeleton={isInitialLoading}
-        showFatalError={Boolean(personnelServerError) && !hasResolvedPersonnelPage}
+        state={isInitialLoading ? "loading" : Boolean(personnelServerError) && !hasResolvedPersonnelPage ? "error" : "ready"}
         onRetry={() => void reloadPersonnel()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -200,7 +198,7 @@ const PersonnelService = () => {
 
           <TabsContent value="team">
             {hasResolvedPersonnelPage && personnel.length === 0 ? (
-              <DataTableZeroState
+              <ZeroState
                 icon={<StaticModuleIcon module="personnel" />}
                 title={t("No personnel yet")}
                 description={t("Add your first personnel record with an official ESCO title.")}

@@ -31,12 +31,7 @@ vi.mock("@/components/services/ServicePageShell", () => ({
     actions,
     metrics,
     children,
-    showFatalError,
-    fatalErrorTitle,
-    fatalErrorDescription,
-    fatalErrorAction,
-    showEmptyState,
-    emptyState,
+    state,
   }: {
     breadcrumbs?: ReactNode;
     title?: ReactNode;
@@ -44,33 +39,23 @@ vi.mock("@/components/services/ServicePageShell", () => ({
     actions?: ReactNode;
     metrics?: ReactNode;
     children?: ReactNode;
-    showFatalError?: boolean;
-    fatalErrorTitle?: ReactNode;
-    fatalErrorDescription?: ReactNode;
-    fatalErrorAction?: ReactNode;
-    showEmptyState?: boolean;
-    emptyState?: ReactNode;
+    state?: string;
   }) => (
     <div>
       {breadcrumbs}
       <h1>{title}</h1>
       {description ? <div>{description}</div> : null}
       {actions}
-      {metrics}
-      {showFatalError ? (
-        <div>
-          <div>{fatalErrorTitle}</div>
-          <div>{fatalErrorDescription}</div>
-          {fatalErrorAction}
-        </div>
-      ) : showEmptyState ? (
-        emptyState
-      ) : (
-        children
-      )}
+      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
+      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
+      {!state || state === "ready" ? (
+        <>
+          {metrics}
+          {children}
+        </>
+      ) : null}
     </div>
   ),
-  ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
 }));
 
 vi.mock("@/components/customers/PurchaseHistory", () => ({

@@ -1,29 +1,25 @@
 import type { ReactNode } from "react";
-import { WarningCircleIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 
-import PageTransition from "@/components/PageTransition";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { DetailSkeleton, PageSkeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
-import { t } from "@/lib/i18n";
+import { ErrorState } from "@/components/ui/state";
 import { cn } from "@/lib/utils";
 
 /* ── THE page shell (DESIGN.md, "Recipes") ─────────────────────────────
    Every module page is one of these. It hands the title to the page head
-   and lays the page out in a fixed order: a refresh error, then the
-   metric tiles, then the content. While the first load runs it shows
-   the page's shape as a skeleton; a load that failed outright shows one
-   message and a way to retry.
+   and lays the page out in a fixed order: the metric tiles, then the
+   content. `state` replaces both: "loading" shows the page's shape as a
+   skeleton (`skeleton`, else the list or detail page's default), "error"
+   one message and Try again (`onRetry`).
 
    • A LIST page passes `title`: the page head shows it as the h1. Its
      primary action goes to the head through `useSetPageActions`.
    • A DETAIL page also passes `breadcrumbs` (`<Breadcrumbs>`): the head
      shows the trail and the record's heading stays in the page, with
      `media` (its avatar) beside it and `description` (`<DetailFacts>`,
-     one line of key facts) under it.
+     one line of key facts) under it. A record that is not there is a
+     `ZeroState` in the content, not an error.
    • A page and its content share a centered width limit in the panel.
      `width="narrow"` is available for short, text-focused pages. */
 
@@ -38,31 +34,16 @@ interface ServicePageShellProps {
   /** A detail page's avatar or icon tile, beside its heading. */
   media?: ReactNode;
   metrics?: ReactNode;
-  loadError?: string | null;
+  /** The first load is running, or it failed: shown instead of the metrics and the content. */
+  state?: "ready" | "loading" | "error";
+  /** The page's own loading shape, when it is not a list or a detail page. */
+  skeleton?: ReactNode;
   onRetry?: () => void;
-  showInitialSkeleton?: boolean;
-  initialSkeleton?: ReactNode;
-  showFatalError?: boolean;
-  fatalErrorTitle?: string;
-  fatalErrorDescription?: ReactNode;
-  fatalErrorIcon?: ReactNode;
-  fatalErrorAction?: ReactNode;
-  showEmptyState?: boolean;
-  emptyState?: ReactNode;
   /** "content": the content column (`--content-max`); "narrow": a readable column for settings and step-by-step pages. */
   width?: "content" | "narrow";
   className?: string;
   children?: ReactNode;
 }
-
-interface ServicePageInitialSkeletonProps {
-  metricsCount?: number;
-}
-
-/** A list page's first load: tiles, the toolbar's place and the table. */
-const ServicePageInitialSkeleton = ({ metricsCount = 4 }: ServicePageInitialSkeletonProps) => (
-  <PageSkeleton metrics={metricsCount} />
-);
 
 const ServicePageShell = ({
   title,
@@ -71,73 +52,28 @@ const ServicePageShell = ({
   breadcrumbs,
   media,
   metrics,
-  loadError,
+  state = "ready",
+  skeleton,
   onRetry,
-  showInitialSkeleton = false,
-  initialSkeleton,
-  showFatalError = false,
-  fatalErrorTitle,
-  fatalErrorDescription,
-  fatalErrorIcon,
-  fatalErrorAction,
-  showEmptyState = false,
-  emptyState,
   width = "content",
   className,
   children,
-}: ServicePageShellProps) => {
-  return (
-    <PageTransition>
-      <div className={cn("kleaf-page w-full", className)} data-width={width}>
-        <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} media={media} />
+}: ServicePageShellProps) => (
+  <div className={cn("kleaf-page kleaf-page-in w-full", className)} data-width={width}>
+    <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} media={media} />
+    {state === "loading" ? (skeleton ?? (breadcrumbs ? <DetailSkeleton /> : <PageSkeleton />)) : null}
+    {state === "error" ? (
+      <Card>
+        <ErrorState className="py-10" onRetry={onRetry} />
+      </Card>
+    ) : null}
+    {state === "ready" ? (
+      <>
+        {metrics ? <div>{metrics}</div> : null}
+        {children}
+      </>
+    ) : null}
+  </div>
+);
 
-        {loadError && !showFatalError ? (
-          <Alert tone="danger">
-            <WarningCircleIcon />
-            <AlertTitle>{t("Error")}</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center gap-3">
-              <span>{loadError}</span>
-              {onRetry ? (
-                <Button variant="outline" size="sm" onClick={onRetry}>
-                  {t("Refresh")}
-                </Button>
-              ) : null}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        {showInitialSkeleton ? initialSkeleton || (breadcrumbs ? <DetailSkeleton /> : <PageSkeleton />) : null}
-
-        {showFatalError ? (
-          <Card>
-            <CardContent className="py-10">
-              <EmptyState
-                icon={fatalErrorIcon || <WarningCircleIcon />}
-                title={fatalErrorTitle || t("Unable to load this page right now.")}
-                description={fatalErrorDescription}
-                action={
-                  fatalErrorAction ||
-                  (onRetry ? (
-                    <Button onClick={onRetry}>
-                      <ArrowClockwiseIcon />
-                      {t("Refresh")}
-                    </Button>
-                  ) : null)
-                }
-              />
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {!showInitialSkeleton && !showFatalError ? (
-          <>
-            {metrics ? <div>{metrics}</div> : null}
-            {showEmptyState && emptyState ? emptyState : children}
-          </>
-        ) : null}
-      </div>
-    </PageTransition>
-  );
-};
-
-export { ServicePageShell, ServicePageInitialSkeleton };
+export { ServicePageShell };

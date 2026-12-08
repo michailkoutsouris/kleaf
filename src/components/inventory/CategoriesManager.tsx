@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -24,6 +23,7 @@ import { t } from "@/lib/i18n";
 import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import CategoryDialog from "@/components/inventory/CategoryDialog";
+import { ZeroState } from "@/components/ui/state";
 
 interface CategoriesManagerProps {
   categories: InventoryCategory[];
@@ -125,7 +125,7 @@ const CategoriesManager = ({
         }
       />
       {categories.length === 0 ? (
-        <DataTableZeroState
+        <ZeroState
           icon={<StaticModuleIcon module="inventory" />}
           title={t("No categories yet")}
           description={t(

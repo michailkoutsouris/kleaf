@@ -14,7 +14,6 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
@@ -33,7 +32,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { SignOutIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
@@ -297,7 +296,7 @@ export function CheckInLogTab({
       />
       {error && data !== undefined ? <StaleDataNotice /> : null}
       {data !== undefined && allEntries.length === 0 ? (
-        <DataTableZeroState
+        <ZeroState
           icon={<StaticModuleIcon module="vehicles" />}
           title={t("No check-ins yet")}
           description={t(

@@ -11,7 +11,6 @@ import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSe
 import { PersonnelAvailabilitySection } from "@/components/personnel/PersonnelAvailabilitySection";
 import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
 import {
-  ServicePageInitialSkeleton,
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -45,6 +44,7 @@ import type {
 } from "@/lib/appointments-storage";
 import { api } from "@/lib/rpc-api";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
+import { PageSkeleton } from "@/components/ui/skeleton";
 
 type AppointmentsPageData = {
   appointments: ServiceAppointmentRecord[];
@@ -265,14 +265,11 @@ const AppointmentsService = () => {
     <>
       <ServicePageShell
         title={t("Appointments")}
-        showInitialSkeleton={
-          (appointmentsInitialLoading ||
+        state={(appointmentsInitialLoading ||
             productsInitialLoading ||
             personnelInitialLoading ||
-            locationsInitialLoading)
-        }
-        initialSkeleton={<ServicePageInitialSkeleton metricsCount={2} />}
-        showFatalError={Boolean(appointmentsError) && appointmentsPageData === undefined}
+            locationsInitialLoading) ? "loading" : Boolean(appointmentsError) && appointmentsPageData === undefined ? "error" : "ready"}
+        skeleton={<PageSkeleton metrics={2} />}
         onRetry={() => void reloadAppointments()}
         metrics={
           // The counts of appointments and topics are on their tabs.

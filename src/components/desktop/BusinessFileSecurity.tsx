@@ -12,7 +12,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { CheckIcon, EyeIcon, KeyIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,7 @@ import {
 } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
 type DialogProps = { api: KleafDesktop; onClose: () => void };
@@ -428,11 +429,14 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
   };
 
   const warning = (
-    <p className="text-sm font-medium text-destructive">
-      {t(
+    <Alert tone="danger" role="note">
+      <WarningIcon aria-hidden />
+      <AlertDescription>
+        {t(
         "Anyone who has this key can read your business file without the passphrase. Changing the passphrase does not change this key.",
-      )}
-    </p>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 
   if (!databaseKey) {
@@ -502,11 +506,14 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
   return (
     <FormDialogShell open onClose={onClose} title={t("Remember on this computer")} size="md">
       <div className="space-y-4">
-        <p className="text-sm font-medium text-destructive">
-          {t(
+        <Alert tone="danger" role="note">
+          <WarningIcon aria-hidden />
+          <AlertDescription>
+            {t(
             "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.",
-          )}
-        </p>
+            )}
+          </AlertDescription>
+        </Alert>
         <p className="text-sm text-muted-foreground">
           {t(
             "kleaf uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.",

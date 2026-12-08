@@ -83,7 +83,6 @@ const RAW_DIALOG_ALLOWED = new Set(["src/components/CommandPalette.tsx"]);
 // actionable. Re-review before extending this list.
 const KNOWN_EXCEPTIONS = new Set([
   "src/pages/services/CalendarService.tsx", // toolbar month title, not a section header
-  "src/components/AppErrorBoundary.tsx", // standalone full-page error surface
 ]);
 
 const findings = [];
@@ -167,6 +166,14 @@ for (const f of files) {
     }
     for (const m of text.matchAll(/className="grid gap-[34] grid-cols-[23]"/g)) {
       findings.push(`${rel}:${lineOf(m.index)}  hand-typed field grid — use <FieldRow>`);
+    }
+  }
+
+  // 4c. A hand-drawn error or warning box or line: notices are <Alert tone>,
+  //     a field's refusal <FieldError>.
+  if (!isUi(f)) {
+    for (const m of text.matchAll(/<p\b[^>]*className="[^"]*text-destructive|TONE_TINT\.(?:danger|warning)|(?:bg|border)-(?:destructive|warning)\/|var\(--warning-bg\)/g)) {
+      findings.push(`${rel}:${lineOf(m.index)}  hand-drawn notice — use <Alert tone> or <FieldError>`);
     }
   }
 

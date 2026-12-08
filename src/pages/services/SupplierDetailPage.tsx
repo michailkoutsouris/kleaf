@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
@@ -33,7 +33,7 @@ import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ZeroState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useToast } from "@/hooks/use-toast";
@@ -255,21 +255,29 @@ const SupplierDetailPage = () => {
     ) : null,
   );
 
+  const notFound = (
+
+    <ZeroState
+      icon={<FileMagnifyingGlassIcon />}
+      title={t("No supplier found")}
+      description={t("This supplier record could not be located.")}
+      action={
+      <Button onClick={() => navigate("/operations/suppliers-orders")}>
+        <ArrowLeftIcon />
+        {t("Back to suppliers")}
+      </Button>
+      }
+    />
+  );
+
   if (!hasValidSupplierId) {
     return (
       <ServicePageShell
         title={t("Suppliers & Orders")}
         breadcrumbs={breadcrumb}
-        showFatalError
-        fatalErrorTitle={t("No supplier found")}
-        fatalErrorDescription={t("This supplier record could not be located.")}
-        fatalErrorAction={
-          <Button onClick={() => navigate("/operations/suppliers-orders")}>
-            <ArrowLeftIcon />
-            {t("Back to suppliers")}
-          </Button>
-        }
-      />
+      >
+        {notFound}
+      </ServicePageShell>
     );
   }
 
@@ -322,7 +330,7 @@ const SupplierDetailPage = () => {
             />
           ) : undefined
         }
-        showInitialSkeleton={isLoading}
+        state={isLoading ? "loading" : "ready"}
         metrics={
           supplier ? (
             <div className="kleaf-metric-grid">
@@ -353,15 +361,6 @@ const SupplierDetailPage = () => {
               />
             </div>
           ) : undefined
-        }
-        showFatalError={!isLoading && hasResolvedSupplierDetail && !supplier}
-        fatalErrorTitle={t("No supplier found")}
-        fatalErrorDescription={t("This supplier record could not be located.")}
-        fatalErrorAction={
-          <Button onClick={() => navigate("/operations/suppliers-orders")}>
-            <ArrowLeftIcon />
-            {t("Back to suppliers")}
-          </Button>
         }
       >
         {supplier ? (
@@ -586,6 +585,8 @@ const SupplierDetailPage = () => {
               </Card>
             </PageSection>
           </div>
+        ) : hasResolvedSupplierDetail ? (
+          notFound
         ) : null}
       </ServicePageShell>
 

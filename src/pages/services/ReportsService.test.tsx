@@ -39,27 +39,33 @@ vi.mock("@/components/reports/CustomerSaleDialog", () => ({
 
 vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageShell: ({
+    breadcrumbs,
+    title,
+    description,
+    actions,
     metrics,
     children,
-    showInitialSkeleton,
-    initialSkeleton,
-    showEmptyState,
-    emptyState,
+    state,
   }: {
+    breadcrumbs?: ReactNode;
+    title?: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
     metrics?: ReactNode;
     children?: ReactNode;
-    showInitialSkeleton?: boolean;
-    initialSkeleton?: ReactNode;
-    showEmptyState?: boolean;
-    emptyState?: ReactNode;
+    state?: string;
   }) => (
     <div>
-      {showInitialSkeleton ? initialSkeleton : null}
-      {!showInitialSkeleton ? metrics : null}
-      {!showInitialSkeleton ? (showEmptyState ? emptyState : children) : null}
+      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
+      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
+      {!state || state === "ready" ? (
+        <>
+          {metrics}
+          {children}
+        </>
+      ) : null}
     </div>
   ),
-  ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
 }));
 
 import ReportsService from "@/pages/services/ReportsService";

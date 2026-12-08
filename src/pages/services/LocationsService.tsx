@@ -8,10 +8,9 @@ import { LOCATION_TYPE } from "@/components/locations/location-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { DataTableZeroState } from "@/components/ui/data-table-state";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { StaleDataNotice } from "@/components/ui/state";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { businessToday, formatNumber } from "@/lib/formats";
@@ -119,8 +118,7 @@ const LocationsService = () => {
     <>
       <ServicePageShell
         title={t("Locations")}
-        showInitialSkeleton={isLoading}
-        showFatalError={Boolean(error) && !hasResolvedLocations}
+        state={isLoading ? "loading" : Boolean(error) && !hasResolvedLocations ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={
           <div className="kleaf-metric-grid">
@@ -154,7 +152,7 @@ const LocationsService = () => {
       >
         {error && locations.length > 0 ? <StaleDataNotice /> : null}
         {hasResolvedLocations && locations.length === 0 ? (
-          <DataTableZeroState
+          <ZeroState
             icon={<StaticModuleIcon module="locations" />}
             title={t("No locations yet")}
             description={t(

@@ -23,27 +23,33 @@ vi.mock("@/components/bookings/BookingDialog", () => ({
 
 vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageShell: ({
+    breadcrumbs,
+    title,
+    description,
+    actions,
     metrics,
     children,
-    showInitialSkeleton,
-    initialSkeleton,
-    showEmptyState,
-    emptyState,
+    state,
   }: {
+    breadcrumbs?: React.ReactNode;
+    title?: React.ReactNode;
+    description?: React.ReactNode;
+    actions?: React.ReactNode;
     metrics?: React.ReactNode;
     children?: React.ReactNode;
-    showInitialSkeleton?: boolean;
-    initialSkeleton?: React.ReactNode;
-    showEmptyState?: boolean;
-    emptyState?: React.ReactNode;
+    state?: string;
   }) => (
     <div>
-      {showInitialSkeleton ? initialSkeleton : null}
-      {!showInitialSkeleton ? metrics : null}
-      {!showInitialSkeleton ? (showEmptyState ? emptyState : children) : null}
+      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
+      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
+      {!state || state === "ready" ? (
+        <>
+          {metrics}
+          {children}
+        </>
+      ) : null}
     </div>
   ),
-  ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
 }));
 
 import AccommodationService from "@/pages/services/AccommodationService";

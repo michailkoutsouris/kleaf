@@ -5,7 +5,6 @@ import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,6 +40,7 @@ import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation"
 import { cn } from "@/lib/utils";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
 import { resolveDefaultPhoneCountryAlpha2 } from "@/shared/phone";
+import { ErrorState } from "@/components/ui/state";
 
 interface SupplierDialogProps {
   open: boolean;
@@ -510,7 +510,7 @@ const SupplierDialog = ({
 
         <FieldSection title={t("People")} description={t("Add contact people for this supplier")}>
           {contactsFailed ? (
-            <DataTableErrorState onRetry={() => setContactsAttempt((attempt) => attempt + 1)} />
+            <ErrorState onRetry={() => setContactsAttempt((attempt) => attempt + 1)} />
           ) : isLoadingDetails ? (
             <div aria-busy="true" className="space-y-2">
               <Skeleton className="h-8" />

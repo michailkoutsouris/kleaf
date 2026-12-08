@@ -77,24 +77,34 @@ vi.mock("@/hooks/use-toast", () => ({
 
 vi.mock("@/components/services/ServicePageShell", () => ({
   ServicePageShell: ({
+    breadcrumbs,
+    title,
+    description,
+    actions,
     metrics,
     children,
-    showInitialSkeleton,
-    initialSkeleton,
+    state,
   }: {
+    breadcrumbs?: ReactNode;
+    title?: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
     metrics?: ReactNode;
     children?: ReactNode;
-    showInitialSkeleton?: boolean;
-    initialSkeleton?: ReactNode;
+    state?: string;
   }) => (
     <div>
       {pageActions.current}
-      {showInitialSkeleton ? initialSkeleton : null}
-      {!showInitialSkeleton ? metrics : null}
-      {!showInitialSkeleton ? children : null}
+      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
+      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
+      {!state || state === "ready" ? (
+        <>
+          {metrics}
+          {children}
+        </>
+      ) : null}
     </div>
   ),
-  ServicePageInitialSkeleton: () => <div data-testid="service-page-skeleton" />,
 }));
 
 import CalendarService from "@/pages/services/CalendarService";

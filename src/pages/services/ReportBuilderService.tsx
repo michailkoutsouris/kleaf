@@ -19,7 +19,7 @@ import { useReducedMotion } from "motion/react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ExportReportsDialog } from "@/components/reports/ExportReportsDialog";
 import { SaveReportDialog } from "@/components/reports/SaveReportDialog";
-import { ServicePageInitialSkeleton, ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -28,7 +28,6 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { MetricTile } from "@/components/ui/metric-tile";
@@ -43,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import {
   Table,
   TableBody,
@@ -498,9 +497,7 @@ export default function ReportBuilderService() {
   return (
     <ServicePageShell
       title={t("Reports")}
-      showInitialSkeleton={catalogLoading && !catalog}
-      initialSkeleton={<ServicePageInitialSkeleton metricsCount={4} />}
-      showFatalError={Boolean(catalogError) && !catalog}
+      state={catalogLoading && !catalog ? "loading" : Boolean(catalogError) && !catalog ? "error" : "ready"}
       onRetry={() => void reloadCatalog()}
     >
       <div className="space-y-4">
@@ -668,7 +665,7 @@ export default function ReportBuilderService() {
                   {resultLoading ? (
                     <Skeleton role="status" aria-label={t("Loading")} className="h-[360px] w-full" />
                   ) : resultError && !result ? (
-                    <DataTableErrorState onRetry={() => void reloadResult()} />
+                    <ErrorState onRetry={() => void reloadResult()} />
                   ) : hasRows && result ? (
                     <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} />
                   ) : (
