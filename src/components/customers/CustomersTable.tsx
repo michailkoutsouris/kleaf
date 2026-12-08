@@ -10,6 +10,8 @@ import {
   formatCustomerDate,
   CUSTOMER_SEGMENT,
   CUSTOMER_TYPE,
+  customerLabel,
+  customerSubLabel,
 } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -55,7 +57,7 @@ const CustomersTable = ({
   const remove = useRowDelete<Customer>(
     customers,
     (customer, { cascade }) => deleteCustomer(customer.id, cascade),
-    { rowId: (customer) => customer.id, name: (customer) => customer.full_name, entityType: "customer" },
+    { rowId: (customer) => customer.id, name: customerLabel, entityType: "customer" },
   );
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
@@ -70,24 +72,23 @@ const CustomersTable = ({
     const defs: ColumnDef<Customer>[] = [
       {
         id: "customer",
-        accessorFn: (customer) => customer.full_name,
+        accessorFn: customerLabel,
         cell: ({ row }) => {
           const customer = row.original;
-          // A business is listed under its contact; its company name follows when it differs.
-          const company =
-            customer.company_name && customer.company_name !== customer.full_name ? customer.company_name : null;
+          // A business is listed under its company, a private customer under their name; the other name follows.
+          const other = customerSubLabel(customer);
           return (
             <div className="flex min-w-0 items-center gap-2.5">
               <RecordAvatar
                 kind="customer"
                 id={customer.id}
                 src={customer.avatar_url}
-                name={customer.full_name}
+                name={customerLabel(customer)}
                 icon={customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null}
               />
               <DataTableTextStack>
-                <DataTablePrimaryText>{customer.full_name}</DataTablePrimaryText>
-                {company ? <DataTableSecondaryText>{company}</DataTableSecondaryText> : null}
+                <DataTablePrimaryText>{customerLabel(customer)}</DataTablePrimaryText>
+                {other ? <DataTableSecondaryText>{other}</DataTableSecondaryText> : null}
               </DataTableTextStack>
             </div>
           );

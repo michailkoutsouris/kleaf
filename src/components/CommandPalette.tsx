@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, HouseIcon, BuildingApartmentIcon, CalendarIcon, CashRegisterIcon, CarIcon, FileTextIcon, GearIcon, UsersIcon, UserIcon, InvoiceIcon, TrendUpIcon, BuildingsIcon, ShoppingCartIcon, PackageIcon, PlusIcon, TagIcon, MapPinIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 import { useNavigate } from "react-router-dom";
 import { useCustomers } from "@/components/customers/customer-data";
+import { customerLabel, customerSubLabel } from "@/components/customers/customer-ui";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type {
@@ -429,9 +430,9 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       .forEach((row) => {
         results.push({
           id: `entity-customer-${row.id}`,
-          title: row.full_name || row.company_name || row.id,
+          title: customerLabel(row) || row.id,
           description:
-            [row.phone, row.email].filter(Boolean).join(" · ") || row.id,
+            [customerSubLabel(row), row.phone, row.email].filter(Boolean).join(" · ") || row.id,
           icon: UserIcon,
           category: t("Customers"),
           keywords: [],

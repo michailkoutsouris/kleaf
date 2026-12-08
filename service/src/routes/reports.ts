@@ -18,6 +18,7 @@
 //     History entries.
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
+import { customerDisplayName } from "../../../src/shared/customer-name";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -303,10 +304,10 @@ async function resolveFkLabels(db: Db, orgId: string, kind: DimKind, ids: string
     for (const r of rows) out.set(r.publicId, r.companyName || r.tradeName || r.publicId);
   } else if (kind === "fk-customer") {
     const rows = await db
-      .select({ publicId: customers.publicId, fullName: customers.fullName, companyName: customers.companyName })
+      .select({ publicId: customers.publicId, customerType: customers.customerType, fullName: customers.fullName, companyName: customers.companyName })
       .from(customers)
       .where(and(eq(customers.organizationId, orgId), inArray(customers.publicId, unique)));
-    for (const r of rows) out.set(r.publicId, r.fullName || r.companyName || r.publicId);
+    for (const r of rows) out.set(r.publicId, customerDisplayName(r) || r.publicId);
   }
   return out;
 }

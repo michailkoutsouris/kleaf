@@ -15,6 +15,7 @@ import { businessDate, businessToday, formatNumber, formatTimeAgo } from "@/lib/
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
+import { customerLabel } from "@/components/customers/customer-ui";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,
@@ -203,7 +204,7 @@ const VehicleDetailPage = () => {
                       label: t("Customer"),
                       value: (
                         <Link to={`/operations/customers/customer/${owner.id}`} className={RECORD_LINK_CLASS}>
-                          {owner.full_name}
+                          {customerLabel(owner)}
                         </Link>
                       ),
                     },

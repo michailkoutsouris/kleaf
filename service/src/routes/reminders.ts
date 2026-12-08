@@ -4,6 +4,7 @@
 // recurring expenses, lots expiring with stock left and due CRM follow-ups.
 import { and, eq, isNull } from "drizzle-orm";
 
+import { customerDisplayName } from "../../../src/shared/customer-name";
 import { addDays, businessToday } from "../lib/zonedDateTime";
 import {
   customerSales,
@@ -64,7 +65,7 @@ export const listReminders: RpcHandler = async ({ db, session }) => {
       .where(and(eq(purchaseOrderItems.organizationId, orgId), isNull(purchaseOrderItems.deletedAt))),
   ]);
 
-  const customerName = new Map(customerRows.map((c) => [c.publicId, c.fullName]));
+  const customerName = new Map(customerRows.map((c) => [c.publicId, customerDisplayName(c)]));
   const itemName = new Map(items.map((i) => [i.publicId, i.itemName]));
   const reminders: Reminder[] = [];
 

@@ -7,6 +7,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { customerDisplayName } from "../../../src/shared/customer-name";
 import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
 import { RpcError } from "../lib/rpc-error";
@@ -348,7 +349,7 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
         vehiclePublicId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehiclePublicId ?? null,
         customerId: customerPublicId,
         customerPublicId,
-        customerName: selectedCustomer?.fullName ?? toOptionalString(args.customerName),
+        customerName: selectedCustomer ? customerDisplayName(selectedCustomer) : toOptionalString(args.customerName),
         customerPhone: selectedCustomer?.phone ?? toOptionalString(args.customerPhone),
         customerEmail: selectedCustomer?.email ?? toOptionalString(args.customerEmail),
         personnelPublicId: assignedPerson?.publicId ?? null,

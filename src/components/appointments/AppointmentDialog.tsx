@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useId } from "react";
 
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { customerLabel } from "@/components/customers/customer-ui";
 import { useStaffPicker } from "@/components/personnel/staff-picker";
 import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
@@ -218,7 +219,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     const validation = validateInput(serviceAppointmentSchema, {
       vehicleId: vehicleId || null,
       customerId: customerId || null,
-      customerName: customerId ? selectedCustomer?.full_name ?? appointment?.customerName : undefined,
+      customerName: customerId ? (selectedCustomer ? customerLabel(selectedCustomer) : appointment?.customerName) : undefined,
       customerPhone: customerId ? selectedCustomer?.phone ?? appointment?.customerPhone : undefined,
       customerEmail: customerId ? selectedCustomer?.email ?? appointment?.customerEmail : undefined,
       personnelId: personnelId || null,

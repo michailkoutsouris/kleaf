@@ -5,6 +5,7 @@
 // transaction and links the two.
 import { and, eq, isNull } from "drizzle-orm";
 
+import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
@@ -94,7 +95,7 @@ async function mapQuote(
       .where(and(eq(customers.organizationId, orgId), eq(customers.publicId, quote.customerPublicId)))
       .limit(1);
     if (c && c.deletedAt == null) {
-      customerName = c.companyName || c.fullName || undefined;
+      customerName = customerDisplayName(c) || undefined;
       customerEmail = c.email ?? undefined;
     }
   }

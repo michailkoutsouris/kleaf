@@ -4,6 +4,7 @@
 // email draft in their own mail app or prints it as a letter. Nothing is sent.
 import { and, eq } from "drizzle-orm";
 
+import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 import { safeNormalizePublicId } from "../lib/publicIds";
 import { businessToday } from "../lib/zonedDateTime";
@@ -78,7 +79,7 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
     const customer = sale.customerPublicId ? byPublicId.get(sale.customerPublicId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
       customerPublicId: sale.customerPublicId ?? null,
-      customerName: customer ? customer.companyName || customer.fullName || "—" : "Walk-in customer",
+      customerName: customer ? customerDisplayName(customer) || "—" : "Walk-in customer",
       customerEmail: customer?.email ?? null,
       outstanding: 0,
       current: 0,
@@ -147,7 +148,7 @@ const getReminder: RpcHandler = async ({ db, session, args }) => {
     language,
     currency ? { style: "currency", currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
   ).format(outstanding);
-  const name = customer.companyName || customer.fullName;
+  const name = customerDisplayName(customer);
   return {
     customerId: customer.publicId,
     customerName: name,

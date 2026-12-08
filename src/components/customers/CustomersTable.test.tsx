@@ -116,4 +116,15 @@ describe("CustomersTable", () => {
     expect(screen.getByText("Petros Example")).toBeInTheDocument();
     expect(screen.getByText("Manager One")).toBeInTheDocument();
   });
+
+  it("leads a business with its company and a private customer with their name", () => {
+    renderCustomersTable();
+    const business = screen.getByText("Example Travel Office").closest("tr")!;
+    // The company is the row's name; the person behind it follows.
+    expect(within(business).getAllByText(/Example Travel Office|Manager One/).map((node) => node.textContent)).toEqual([
+      "Example Travel Office",
+      "Manager One",
+    ]);
+    expect(screen.getByText("Petros Example")).toBeInTheDocument();
+  });
 });

@@ -11,6 +11,8 @@ import {
   CustomerSegmentBadge,
   formatCustomerDate,
   CUSTOMER_TYPE,
+  customerLabel,
+  customerSubLabel,
 } from "@/components/customers/customer-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +56,7 @@ const CustomerDetailPage = () => {
 
   useEffect(() => {
     document.title = customer
-      ? `kleaf - ${customer.full_name}`
+      ? `kleaf - ${customerLabel(customer)}`
       : `kleaf - ${t("Customers")}`;
   }, [customer]);
 
@@ -86,7 +88,7 @@ const CustomerDetailPage = () => {
     <Breadcrumbs
       items={[
         { label: t("Customers"), to: "/operations/customers" },
-        ...(customer ? [{ label: customer.full_name }] : []),
+        ...(customer ? [{ label: customerLabel(customer) }] : []),
       ]}
     />
   );
@@ -153,14 +155,14 @@ const CustomerDetailPage = () => {
             <RecordPhoto
               kind="customer"
               id={customer.id}
-              name={customer.full_name}
+              name={customerLabel(customer)}
               imageUrl={customer.avatar_url}
-              fallback={avatarFallback(customer.full_name, customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null)}
+              fallback={avatarFallback(customerLabel(customer), customer.customer_type === "business" ? CUSTOMER_TYPE.icon("business") : null)}
               save={(image) => updateCustomerAvatar(customer.id, image)}
             />
           ) : undefined
         }
-        title={customer ? customer.full_name : t("Customers")}
+        title={customer ? customerLabel(customer) : t("Customers")}
         badge={customer ? <CustomerSegmentBadge segment={customer.customer_segment} /> : undefined}
         description={
           customer ? (
@@ -168,6 +170,10 @@ const CustomerDetailPage = () => {
               items={[
                 { label: t("Code"), value: <Figure>{customer.id}</Figure> },
                 ...(customer ? [{ label: t("Type"), value: CUSTOMER_TYPE.label(customer.customer_type) }] : []),
+                // A business is titled by its company: the person behind it is a fact.
+                ...(customer.customer_type === "business" && customerSubLabel(customer)
+                  ? [{ label: t("Contact name"), value: customerSubLabel(customer) }]
+                  : []),
                 ...(customer.notes ? [{ label: t("Notes"), value: customer.notes }] : []),
               ]}
             />

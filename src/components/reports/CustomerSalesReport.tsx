@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode, type Ref } from "react";
+import { useCallback, useMemo, type ReactNode, type Ref } from "react";
 import type { ColumnDef, Table } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -33,7 +33,8 @@ import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { normalizeSalePaymentMethod, SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
-import { CUSTOMER_TYPE } from "@/components/customers/customer-ui";
+import { CUSTOMER_TYPE, customerLabel } from "@/components/customers/customer-ui";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 const formatSaleDate = (date: string | undefined | null): string => {
@@ -83,7 +84,19 @@ const CustomerSalesReport = ({
     });
     return map;
   }, [customers]);
-
+  /** A sale's buyer as every customer label reads (src/shared/customer-name.ts), from what the sale recorded. */
+  const saleCustomerNames = useCallback(
+    (sale: CustomerSaleRecord) => {
+      const customer = typeof sale.customerId === "string" ? customerLookup.get(sale.customerId) : undefined;
+      const fields = {
+        customerType: customer?.customer_type,
+        fullName: sale.customerName || customer?.full_name,
+        companyName: sale.companyName || customer?.company_name,
+      };
+      return { label: customerDisplayName(fields) || t("Unknown customer"), other: customerOtherName(fields) };
+    },
+    [customerLookup],
+  );
 
   const canManageRows = Boolean(onEditSale || onSendForInvoicing || moreActions);
 
@@ -146,51 +159,29 @@ const CustomerSalesReport = ({
         // "" is a customer-less sale's value, as in every faceted filter.
         accessorFn: (sale) => sale.customerId?.toString() ?? "",
         cell: ({ row }) => {
-          const sale = row.original;
-          const customerDetails =
-            typeof sale.customerId === "string"
-              ? customerLookup.get(sale.customerId)
-              : undefined;
-          const companyName = sale.companyName || customerDetails?.company_name;
-          // A company saved under its own name is not said twice.
-          const business =
-            customerTypeOf(customerDetails) === "business" && Boolean(companyName) && companyName !== sale.customerName;
+          const { label, other } = saleCustomerNames(row.original);
           return (
-            // One line: a business buyer's company follows the name, and is in the tooltip when cut.
-            <DataTableTextStack
-              className={DATA_TABLE_TRUNCATE_CLASS}
-              title={business ? `${sale.customerName} · ${companyName}` : undefined}
-            >
-              <DataTablePrimaryText className="shrink-0">
-                {sale.customerName && sale.customerName.trim().length > 0 ? sale.customerName : t("Unknown customer")}
-              </DataTablePrimaryText>
-              {business ? <DataTableSecondaryText>{companyName}</DataTableSecondaryText> : null}
+            // One line: the other name follows the label, and is in the tooltip when cut.
+            <DataTableTextStack className={DATA_TABLE_TRUNCATE_CLASS} title={other ? `${label} · ${other}` : undefined}>
+              <DataTablePrimaryText className="shrink-0">{label}</DataTablePrimaryText>
+              {other ? <DataTableSecondaryText>{other}</DataTableSecondaryText> : null}
             </DataTableTextStack>
           );
         },
         sortingFn: (a, b) =>
-          (a.original.customerName?.trim() || a.original.companyName || "")
-            .toLowerCase()
-            .localeCompare(
-              (
-                b.original.customerName?.trim() ||
-                b.original.companyName ||
-                ""
-              ).toLowerCase(),
-              undefined,
-              { sensitivity: "base" },
-            ),
+          saleCustomerNames(a.original).label.localeCompare(saleCustomerNames(b.original).label, undefined, {
+            sensitivity: "base",
+          }),
         filterFn: arrIncludesExact,
         meta: {
           label: t("Customer"),
-          exportValue: (sale) =>
-            sale.customerName && sale.customerName.trim().length > 0 ? sale.customerName : t("Unknown customer"),
+          exportValue: (sale) => saleCustomerNames(sale).label,
           variant: "multiSelect",
           options: [
             { value: "", label: t("Unknown customer") },
             ...customers.map((customer) => ({
               value: customer.id.toString(),
-              label: customer.full_name,
+              label: customerLabel(customer),
             })),
           ],
         },
@@ -339,6 +330,7 @@ const CustomerSalesReport = ({
     currencyCode,
     canManageRows,
     customerLookup,
+    saleCustomerNames,
     customers,
     onEditSale,
     moreActions,

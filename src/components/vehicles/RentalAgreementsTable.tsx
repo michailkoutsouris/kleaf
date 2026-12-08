@@ -34,6 +34,7 @@ import {
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/lib/storage";
+import { customerLabel } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 interface RentalAgreementsTableProps {
@@ -65,11 +66,10 @@ const RentalAgreementsTable = ({
     { name: (rental) => rental.publicId },
   );
   const vehiclesByPublicId = useVehicleLookup(vehicles);
-  const customersByPublicId = useMemo(() => {
-    const map = new Map<string, Customer>();
-    customers.forEach((customer) => map.set(customer.id, customer));
-    return map;
-  }, [customers]);
+  const customerNames = useMemo(
+    () => new Map(customers.map((customer) => [customer.id, customerLabel(customer)])),
+    [customers],
+  );
 
   // Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
   const options = useMemo(() => RENTAL_STATUS.options(["completed"]), []);
@@ -100,12 +100,12 @@ const RentalAgreementsTable = ({
       // The toolbar's search reads the rental, its vehicle, plate and customer.
       ...vehicleColumns<RentalAgreementRecord>(vehiclesByPublicId, (rental) => [
         rental.publicId,
-        rental.customerPublicId ? customersByPublicId.get(rental.customerPublicId)?.full_name : undefined,
+        rental.customerPublicId ? customerNames.get(rental.customerPublicId) : undefined,
       ]),
       {
         id: "customer",
         accessorFn: (row) =>
-          (row.customerPublicId ? customersByPublicId.get(row.customerPublicId)?.full_name : undefined) ?? "",
+          (row.customerPublicId ? customerNames.get(row.customerPublicId) : undefined) ?? "",
         cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
         meta: { label: t("Customer") },
       },
@@ -199,7 +199,7 @@ const RentalAgreementsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, customersByPublicId, actingId, options, onEdit, onClose, currencyCode, remove.ask],
+    [vehiclesByPublicId, customerNames, actingId, options, onEdit, onClose, currencyCode, remove.ask],
   );
 
   const preset = vehicleListPreset(related, { paymentStatus: false });

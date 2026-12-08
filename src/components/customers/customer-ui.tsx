@@ -16,6 +16,7 @@ import { type Customer } from "@/lib/storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 /** A customer's segment. Only VIP takes the accent; the other segments stay neutral. */
 export const CUSTOMER_SEGMENT = defineVocabulary<Customer["customer_segment"]>({
@@ -29,6 +30,19 @@ export const CUSTOMER_TYPE = defineVocabulary<Customer["customer_type"]>({
   individual: { label: "Individual", icon: UserIcon },
   business: { label: "Business", icon: BuildingsIcon },
 });
+
+type NamedCustomer = Pick<Customer, "customer_type" | "full_name" | "company_name">;
+const nameFields = (customer: NamedCustomer) => ({
+  customerType: customer.customer_type,
+  fullName: customer.full_name,
+  companyName: customer.company_name,
+});
+
+/** A customer's label wherever one is shown (src/shared/customer-name.ts decides it). */
+export const customerLabel = (customer: NamedCustomer) => customerDisplayName(nameFields(customer));
+
+/** The name a customer's label leaves out ("" for none): a picker row's or a cell's second line. */
+export const customerSubLabel = (customer: NamedCustomer) => customerOtherName(nameFields(customer));
 
 function getCustomerSegmentCriteria(
   segment: Customer["customer_segment"],

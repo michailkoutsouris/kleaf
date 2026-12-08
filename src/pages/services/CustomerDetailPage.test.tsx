@@ -157,9 +157,12 @@ describe("CustomerDetailPage", () => {
       </TooltipProvider>,
     );
 
+    // A business is titled by its company; the person behind it is a fact.
     expect(
-      await screen.findByRole("heading", { name: /Alice Doe/, level: 1 }),
+      await screen.findByRole("heading", { name: /Acme SA/, level: 1 }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Contact name")).toBeInTheDocument();
+    expect(screen.getAllByText("Alice Doe").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Business details", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Contact details", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Customer sales", level: 3 })).toBeInTheDocument();
@@ -231,7 +234,7 @@ describe("CustomerDetailPage", () => {
       </TooltipProvider>,
     );
 
-    await screen.findByRole("heading", { name: /Alice Doe/, level: 1 });
+    await screen.findByRole("heading", { name: /Acme SA/, level: 1 });
     const { customer } = customerDialogProps.mock.calls.at(-1)![0] as { customer: Record<string, unknown> };
     expect(customer).toMatchObject({
       id: "CUS-AAAABBBB",
@@ -261,7 +264,7 @@ describe("CustomerDetailPage", () => {
       </TooltipProvider>,
     );
 
-    await screen.findByRole("heading", { name: /Alice Doe/, level: 1 });
+    await screen.findByRole("heading", { name: /Acme SA/, level: 1 });
     const { customer } = customerDialogProps.mock.calls.at(-1)![0] as { customer: Record<string, unknown> };
     expect(customer.customer_since).toBe("");
   });
