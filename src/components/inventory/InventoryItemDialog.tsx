@@ -376,7 +376,7 @@ const InventoryItemDialog = ({
         name: sanitizeText(name, 255),
         description: sanitizeText(description, 2000) || undefined,
         categoryId:
-          categoryId && categoryId !== "none" ? categoryId : undefined,
+          categoryId || undefined,
         unit: sanitizeText(unit, 20),
         status,
         location: sanitizeText(location, 255) || undefined,
@@ -669,12 +669,11 @@ const InventoryItemDialog = ({
           <div className="grid gap-4 grid-cols-2">
             <Field>
               <FieldLabel>{t("Category")}</FieldLabel>
-              <Select value={categoryId} onValueChange={setCategoryId}>
+              <Select none={t("No category")} value={categoryId} onValueChange={setCategoryId}>
                 <SelectTrigger>
-                  <SelectValue placeholder={t("Select category")} />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">{t("No category")}</SelectItem>
                   {allCategories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id.toString()}>
                       {cat.name}
@@ -888,15 +887,15 @@ const InventoryItemDialog = ({
             <Field>
               <FieldLabel htmlFor={`${uid}-trackingMode`}>{t("Unit tracking")}</FieldLabel>
               <Select
-                value={trackingMode || "__none__"}
-                onValueChange={(v) => setTrackingMode(v === "__none__" ? "" : (v as "serial" | "lot"))}
+                none={t("None")}
+                value={trackingMode}
+                onValueChange={(v) => setTrackingMode(v as "" | "serial" | "lot")}
                 disabled={Boolean(item && item.currentStock !== 0 && (item.trackingMode || trackingMode))}
               >
                 <SelectTrigger id={`${uid}-trackingMode`} aria-describedby={`${uid}-trackingMode-hint`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">{t("None")}</SelectItem>
                   <SelectItem value="serial">{t("Serial numbers")}</SelectItem>
                   <SelectItem value="lot">{t("Lots / batches (expiry)")}</SelectItem>
                 </SelectContent>

@@ -69,7 +69,6 @@ interface VehicleDialogProps {
   defaultOwnership?: VehicleOwnership;
 }
 
-const NONE_SELECT_VALUE = "__none";
 
 type VehicleField = "make" | "model" | "customerId";
 const FIELD_IDS: Record<VehicleField, string> = {
@@ -320,12 +319,11 @@ const VehicleDialog = ({
     onValueChange: (value: string) => void,
     options: Array<{ value: string; label: string }>,
   ) => (
-    <Select value={value || NONE_SELECT_VALUE} onValueChange={(next) => onValueChange(next === NONE_SELECT_VALUE ? "" : next)}>
+    <Select none={t("None")} value={value} onValueChange={onValueChange}>
       <SelectTrigger id={id}>
         <SelectValue placeholder={t("None")} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NONE_SELECT_VALUE}>{t("None")}</SelectItem>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}

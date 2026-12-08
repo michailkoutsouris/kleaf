@@ -100,7 +100,7 @@ const PersonnelDialog = ({
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [weeklyHours, setWeeklyHours] = useState("");
-  const [payType, setPayType] = useState<PersonnelPayType | "none">("none");
+  const [payType, setPayType] = useState<PersonnelPayType | "">("");
   const [salaryAmount, setSalaryAmount] = useState("");
   const [hourlyRate, setHourlyRate] = useState("");
   const [email, setEmail] = useState("");
@@ -136,7 +136,7 @@ const PersonnelDialog = ({
         ? String(personnel.weeklyHours)
         : "",
     );
-    setPayType(personnel?.payType ?? "none");
+    setPayType(personnel?.payType ?? "");
     setSalaryAmount(
       personnel?.salaryAmount !== null && personnel?.salaryAmount !== undefined
         ? String(personnel.salaryAmount)
@@ -186,7 +186,7 @@ const PersonnelDialog = ({
       startDate: startDate || undefined,
       endDate: endDate || undefined,
       weeklyHours: optionalNumber(weeklyHours),
-      payType: payType === "none" ? undefined : payType,
+      payType: payType || undefined,
       salaryAmount: optionalNumber(salaryAmount),
       hourlyRate: optionalNumber(hourlyRate),
       email: sanitizeEmail(email, 255) || undefined,
@@ -451,15 +451,11 @@ const PersonnelDialog = ({
           <div className="grid gap-4 grid-cols-3">
             <Field>
               <FieldLabel>{t("Pay Type")}</FieldLabel>
-              <Select
-                value={payType}
-                onValueChange={(value: PersonnelPayType | "none") => setPayType(value)}
-              >
+              <Select none={t("Not Set")} value={payType} onValueChange={(value) => setPayType(value as PersonnelPayType | "")}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">{t("Not Set")}</SelectItem>
                   {payTypes.map((value) => (
                     <SelectItem key={value} value={value}>
                       {t(value)}

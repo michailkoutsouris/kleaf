@@ -55,7 +55,6 @@ interface VehicleSalesListingDialogProps {
   onSaved?: (listing: VehicleSalesListingRecord) => void;
 }
 
-const NONE_SELECT_VALUE = "__none";
 
 function toNumberOrUndefined(value: string): number | undefined {
   if (!value.trim()) return undefined;
@@ -310,16 +309,14 @@ const VehicleSalesListingDialog = ({
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-acquisition-source`}>{t("Acquisition Source")}</FieldLabel>
               <Select
-                value={acquisitionSource || NONE_SELECT_VALUE}
-                onValueChange={(value) =>
-                  setAcquisitionSource(value === NONE_SELECT_VALUE ? "" : (value as VehicleAcquisitionSource))
-                }
+                none={t("None")}
+                value={acquisitionSource}
+                onValueChange={(value) => setAcquisitionSource(value as VehicleAcquisitionSource | "")}
               >
                 <SelectTrigger id={`${uid}-listing-acquisition-source`}>
                   <SelectValue placeholder={t("None")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE_SELECT_VALUE}>{t("None")}</SelectItem>
                   {VEHICLE_ACQUISITION_SOURCE_VALUES.map((value) => (
                     <SelectItem key={value} value={value}>
                       {t(ACQUISITION_SOURCE_LABELS[value])}

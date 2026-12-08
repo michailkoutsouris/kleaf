@@ -7,7 +7,28 @@ import { useFieldControl } from "@/components/ui/field";
 import { FIELD_TRIGGER_CLASS, FIELD_TRIGGER_ICON_CLASS } from "@/components/ui/field-trigger";
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+// Radix refuses "" as an item value, so the none row carries this one and Select maps it back to "".
+const NONE_VALUE = "\u0000none";
+const SelectNoneContext = React.createContext<string | undefined>(undefined);
+
+type SelectProps = React.ComponentProps<typeof SelectPrimitive.Root> & {
+  /** A first row that picks nothing, reading this; "" is then its value both ways. */
+  none?: string;
+};
+
+/** The select root. With `none` the list opens on a row of that label and "" is the none value. */
+function Select({ none, value, onValueChange, ...props }: SelectProps) {
+  if (none === undefined) return <SelectPrimitive.Root value={value} onValueChange={onValueChange} {...props} />;
+  return (
+    <SelectNoneContext.Provider value={none}>
+      <SelectPrimitive.Root
+        value={value === undefined ? undefined : value || NONE_VALUE}
+        onValueChange={(next) => onValueChange?.(next === NONE_VALUE ? "" : next)}
+        {...props}
+      />
+    </SelectNoneContext.Provider>
+  );
+}
 
 const SelectValue = SelectPrimitive.Value;
 
@@ -70,7 +91,9 @@ SelectScrollDownButton.displayName =
 const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
+>(({ className, children, position = "popper", ...props }, ref) => {
+  const none = React.useContext(SelectNoneContext);
+  return (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
@@ -93,12 +116,14 @@ const SelectContent = React.forwardRef<
         )}
       >
         <GlideHighlight />
+        {none !== undefined ? <SelectItem value={NONE_VALUE}>{none}</SelectItem> : null}
         {children}
       </SelectPrimitive.Viewport>
       <SelectScrollDownButton />
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
-));
+  );
+});
 SelectContent.displayName = SelectPrimitive.Content.displayName;
 
 const SelectItem = React.forwardRef<
