@@ -692,7 +692,7 @@ const hasPersistedId = (value: string | number | undefined | null) =>
   value !== null &&
   value !== "" &&
   // Numeric 0 is the long-standing sentinel for "no id yet" across dialogs
-  // (BillDialog, CoreSupplierDialog, etc). Auto-increment SQL ids start at 1,
+  // (BillDialog, the supplier picker, etc). Auto-increment SQL ids start at 1,
   // and Convex public ids are strings — there is no real record with id === 0.
   value !== 0 &&
   !isTemporaryId(value);

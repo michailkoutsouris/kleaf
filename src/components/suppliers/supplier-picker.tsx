@@ -17,6 +17,14 @@ export interface SupplierLike {
   phone?: string | null;
 }
 
+/** A supplier as a picker option; a list of supplier links (one picker per row) uses it directly. */
+export const supplierOption = (supplier: SupplierLike) => ({
+  value: String(supplier.id),
+  label: supplier.name,
+  description: supplier.taxId || undefined,
+  keywords: [supplier.taxId, supplier.email, supplier.phone].filter((entry): entry is string => Boolean(entry)),
+});
+
 interface SupplierPickerArgs {
   value: string;
   /** Gets the picked id ("" for none) and its record. */
@@ -29,16 +37,7 @@ interface SupplierPickerArgs {
 export function useSupplierPicker({ value, onChange, records }: SupplierPickerArgs): DomainPicker<SupplierLike> {
   const { data } = useRpcQuery<InventorySupplier[]>(api.inventory.listInventorySuppliers, {}, { enabled: records === undefined });
   const [all, add] = useAddedRecords<SupplierLike>(records ?? data, (supplier) => String(supplier.id));
-  const options = useMemo(
-    () =>
-      all.map((supplier) => ({
-        value: String(supplier.id),
-        label: supplier.name,
-        description: supplier.taxId || undefined,
-        keywords: [supplier.taxId, supplier.email, supplier.phone].filter((entry): entry is string => Boolean(entry)),
-      })),
-    [all],
-  );
+  const options = useMemo(() => all.map(supplierOption), [all]);
   return {
     records: all,
     picker: {

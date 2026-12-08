@@ -7,17 +7,12 @@ import { DataTableErrorState } from "@/components/ui/data-table-state";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { isActiveStaff, useStaffPicker } from "@/components/personnel/staff-picker";
 import { Input } from "@/components/ui/input";
 import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
@@ -80,7 +75,14 @@ export function ShiftsSection({
   const [deleteBusy, setDeleteBusy] = useState(false);
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<Partial<Record<"person" | "date" | "end", string>>>({});
-  const activePeople = personnel.filter((p) => p.employmentStatus !== "offboarded");
+  const staff = useStaffPicker({
+    value: dialog?.personnelId ?? "",
+    onChange: (id) => {
+      setDialog((d) => (d ? { ...d, personnelId: id } : d));
+      setErrors((current) => ({ ...current, person: undefined }));
+    },
+    records: personnel,
+  });
 
   const shiftWeek = (delta: number) => {
     const next = new Date(anchor);
@@ -91,7 +93,7 @@ export function ShiftsSection({
   const openAdd = () => {
     setErrors({});
     setDialog({
-      personnelId: activePeople[0]?.id ?? "",
+      personnelId: personnel.find(isActiveStaff)?.id ?? "",
       date: businessToday(),
       startTime: "09:00",
       endTime: "17:00",
@@ -241,35 +243,19 @@ export function ShiftsSection({
       {dialog ? (
           <FormDialogShell
             open
+            quickAdd={[staff.quickAdd]}
             onClose={() => setDialog(null)}
             title={dialog.id ? t("Edit shift") : t("Add shift")}
           >
             <div className="grid gap-4">
               <div className="grid gap-4 grid-cols-2">
-                <Field invalid={Boolean(errors.person)}>
-                  <FieldLabel htmlFor={`${uid}-shift-person`}>
-                    {t("Person")} <span className="kleaf-dialog-required">*</span>
-                  </FieldLabel>
-                  <Select
-                    value={dialog.personnelId || undefined}
-                    onValueChange={(v) => {
-                      setDialog((d) => (d ? { ...d, personnelId: v } : d));
-                      setErrors((current) => ({ ...current, person: undefined }));
-                    }}
-                  >
-                    <SelectTrigger id={`${uid}-shift-person`}>
-                      <SelectValue placeholder={t("Select person")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activePeople.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.fullName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.person ? <FieldError>{errors.person}</FieldError> : null}
-                </Field>
+                <EntityPicker
+                  {...staff.picker}
+                  id={`${uid}-shift-person`}
+                  label={t("Person")}
+                  required
+                  error={errors.person}
+                />
                 <DatePickerField
                   id={`${uid}-shift-date`}
                   label={t("Date")}

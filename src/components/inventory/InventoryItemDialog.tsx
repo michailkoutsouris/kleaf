@@ -67,6 +67,7 @@ import CatalogManualTemplateFields, {
   type CatalogManualTemplateState,
 } from "@/components/catalog/CatalogManualTemplateFields";
 import { useLocationPicker } from "@/components/locations/location-picker";
+import { supplierOption } from "@/components/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -1083,24 +1084,13 @@ const InventoryItemDialog = ({
                   </div>
 
                   <div className="grid gap-3 grid-cols-2">
-                    <Field>
-                      <FieldLabel>{t("Supplier")}</FieldLabel>
-                      <Select
-                        value={supplier.supplierId || ""}
-                        onValueChange={(v) => handleSupplierChange(index, "supplierId", v)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder={t("Select supplier")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableSuppliers.map((s) => (
-                            <SelectItem key={s.id} value={s.id}>
-                              {s.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
+                    <EntityPicker
+                      label={t("Supplier")}
+                      options={availableSuppliers.map(supplierOption)}
+                      value={supplier.supplierId || ""}
+                      onChange={(v) => handleSupplierChange(index, "supplierId", v)}
+                      placeholder={t("Select supplier")}
+                    />
                     <Field>
                       <FieldLabel htmlFor={`supplier-sku-${index}`}>{t("Supplier SKU")}</FieldLabel>
                       <Input

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useId } from "react";
 
-import CustomerDialog from "@/components/customers/CustomerDialog";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,20 +40,10 @@ import { getResolvedPrices, type ResolvedPricesResult } from "@/lib/price-lists-
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { type Customer } from "@/lib/storage";
 import { formatMoney } from "@/shared/currency";
 import type { DocumentLanguage } from "@/shared/document-wording";
 import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
 
-type CustomerOption = {
-  // customers.listCustomers returns the internal surrogate as `id` and the
-  // client-facing key as `publicId` — the quote FK stores the publicId.
-  publicId: string;
-  fullName?: string;
-  companyName?: string;
-  customerType?: string;
-  taxGroupId?: string | null;
-};
 type CatalogOption = {
   id: string;
   customName: string;
@@ -115,17 +106,12 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     { enabled: open && Boolean(quote?.id) },
   );
 
-  const { data: customerData } = useRpcQuery<CustomerOption[]>(
-    api.customers.listCustomers,
-    {},
-    { enabled: open },
-  );
   const { data: catalogData } = useRpcQuery<CatalogOption[]>(
     api.catalog.listCatalogItems,
     {},
     { enabled: open },
   );
-  const customers = useMemo(() => customerData ?? [], [customerData]);
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const catalog = useMemo(
     () => (catalogData ?? []).filter((c) => c.isActive !== false),
     [catalogData],
@@ -223,7 +209,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     },
     { enabled: open },
   );
-  const customerTaxGroup = customers.find((c) => c.publicId === customerId)?.taxGroupId;
+  const customerTaxGroup = customer.records.find((c) => c.id === customerId)?.tax_group_id;
   /** The group a line gets when it names none: the customer's, else the item's, else the business default. */
   const automaticTaxGroup = (r: LineRow) => lineTaxGroupId(taxSettings, customerTaxGroup, catalogById.get(r.catalogItemId)?.taxGroupId);
   const lineTotals = rows.map((r, index) =>
@@ -296,16 +282,8 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     }
   };
 
-  const customerLabel = (c: CustomerOption) =>
-    c.customerType === "business"
-      ? c.companyName || c.fullName || c.publicId
-      : c.fullName || c.publicId;
-
   // Sidecar quick-add — mirrors the Customer Sale dialog so quotes speak the
   // same workflow language (create a missing customer or catalog item inline).
-  const handleCustomerCreated = (created?: Customer) => {
-    if (created?.id) setCustomerId(created.id);
-  };
   const handleCatalogCreated = (created: { id: string; defaultPrice?: number }) => {
     setRows((cur) => {
       const firstEmpty = cur.findIndex((r) => !r.catalogItemId);
@@ -320,18 +298,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   };
 
   const sidecarActions: SidecarAction[] = [
-    {
-      id: "customer",
-      label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
-      render: ({ close }) => (
-        <CustomerDialog
-          open
-          onClose={close}
-          onSaved={handleCustomerCreated}
-        />
-      ),
-    },
+    customer.quickAdd,
     {
       id: "catalog",
       label: t("New product / service"),
@@ -359,21 +326,13 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       <div>
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={`${uid}-quote-customer`}>{t("Customer")}</FieldLabel>
-              <Select value={customerId || undefined} onValueChange={setCustomerId}>
-                <SelectTrigger id={`${uid}-quote-customer`}>
-                  <SelectValue placeholder={t("Select customer")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map((c) => (
-                    <SelectItem key={c.publicId} value={c.publicId}>
-                      {customerLabel(c)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <EntityPicker
+              {...customer.picker}
+              id={`${uid}-quote-customer`}
+              label={t("Customer")}
+              clearable
+              noneLabel={t("No customer")}
+            />
             <DatePickerField
               label={t("Valid until")}
               placeholder={t("Pick a date")}

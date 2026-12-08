@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-table";
 import { PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CollapsibleRegion, DisclosureChevron } from "@/components/ui/collapsible";
@@ -48,7 +50,6 @@ import {
 } from "@/lib/storage";
 import { businessToday, formatDate } from "@/lib/formats";
 
-const NO_SUPPLIER = "none";
 
 type Cadence = RecurringExpenseRecord["cadence"];
 const CADENCES: Cadence[] = ["weekly", "monthly", "quarterly", "yearly"];
@@ -65,7 +66,7 @@ interface RecurringExpensesPanelProps {
 }
 
 export default function RecurringExpensesPanel({
-  suppliers = [],
+  suppliers,
 }: RecurringExpensesPanelProps) {
   const uid = useId();
   const fields = useFieldRegistry();
@@ -93,7 +94,9 @@ export default function RecurringExpensesPanel({
   const [amount, setAmount] = useState("");
   const [cadence, setCadence] = useState<Cadence>("monthly");
   const [nextDueDate, setNextDueDate] = useState("");
-  const [supplierId, setSupplierId] = useState<string>(NO_SUPPLIER);
+  /** "" for an expense with no supplier. */
+  const [supplierId, setSupplierId] = useState("");
+  const supplier = useSupplierPicker({ value: supplierId, onChange: setSupplierId, records: suppliers });
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ name?: string; date?: string }>({});
@@ -106,7 +109,7 @@ export default function RecurringExpensesPanel({
     setAmount("");
     setCadence("monthly");
     setNextDueDate(businessToday());
-    setSupplierId(NO_SUPPLIER);
+    setSupplierId("");
     setDialogOpen(true);
   };
   const openEdit = (e: RecurringExpenseRecord) => {
@@ -116,7 +119,7 @@ export default function RecurringExpensesPanel({
     setAmount(String(e.amount));
     setCadence(e.cadence);
     setNextDueDate(e.nextDueDate);
-    setSupplierId(e.supplierId ?? NO_SUPPLIER);
+    setSupplierId(e.supplierId ?? "");
     setDialogOpen(true);
   };
 
@@ -138,7 +141,7 @@ export default function RecurringExpensesPanel({
         amount: Math.max(0, Number(amount) || 0),
         cadence,
         nextDueDate,
-        supplierId: supplierId === NO_SUPPLIER ? null : supplierId,
+        supplierId: supplierId || null,
       });
       toast({
         title: t("Changes saved"),
@@ -378,7 +381,9 @@ export default function RecurringExpensesPanel({
         }}
       />
 
-      <FormDialogShell fields={fields}
+      <FormDialogShell
+        fields={fields}
+        quickAdd={[supplier.quickAdd]}
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         size="xl"
@@ -429,34 +434,25 @@ export default function RecurringExpensesPanel({
               </SelectContent>
             </Select>
           </Field>
-          <Field name="recurring-due">
-            <DatePickerField
-              label={t("Next due date")}
-              value={nextDueDate}
-              onChange={(value) => {
-                setNextDueDate(value);
-                if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
-              }}
-              required
-            />
-            {errors.date && <FieldError className="mt-1.5">{errors.date}</FieldError>}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-recurring-supplier`}>{t("Supplier")}</FieldLabel>
-            <Select value={supplierId} onValueChange={setSupplierId}>
-              <SelectTrigger id={`${uid}-recurring-supplier`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_SUPPLIER}>{t("No supplier")}</SelectItem>
-                {suppliers.map((supplier) => (
-                  <SelectItem key={supplier.id} value={String(supplier.id)}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+          <DatePickerField
+            name="recurring-due"
+            label={t("Next due date")}
+            required
+            error={errors.date}
+            value={nextDueDate}
+            onChange={(value) => {
+              setNextDueDate(value);
+              if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+            }}
+          />
+          <EntityPicker
+            {...supplier.picker}
+            id={`${uid}-recurring-supplier`}
+            label={t("Supplier")}
+            clearable
+            noneLabel={t("No supplier")}
+            placeholder={t("No supplier")}
+          />
         </div>
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>

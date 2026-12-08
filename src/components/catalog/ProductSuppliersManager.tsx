@@ -1,22 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PlusIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { supplierOption } from "@/components/suppliers/supplier-picker";
 import { Field, FieldLabel, FieldToggle } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
@@ -74,6 +69,7 @@ export default function ProductSuppliersManager({
   const [isSaving, setIsSaving] = useState(false);
   const [links, setLinks] = useState<EditableProductSupplierLink[]>([]);
   const [suppliers, setSuppliers] = useState<InventorySupplier[]>([]);
+  const supplierOptions = useMemo(() => suppliers.map(supplierOption), [suppliers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -293,33 +289,22 @@ export default function ProductSuppliersManager({
             </div>
 
             <div className="grid gap-3 grid-cols-2">
-              <Field>
-                <FieldLabel>{t("Supplier")}</FieldLabel>
-                <Select
-                  value={link.supplierId || ""}
-                  onValueChange={(value) => {
-                    const supplier = suppliers.find((row) => row.id === value);
-                    const nextLink = {
-                      ...link,
-                      supplierId: value,
-                      supplierName: supplier?.name ?? "",
-                    };
-                    updateLink(link.localId, nextLink);
-                    void persistLink(link.localId, nextLink);
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("Select supplier")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {suppliers.map((supplier) => (
-                      <SelectItem key={supplier.id} value={supplier.id}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+              <EntityPicker
+                label={t("Supplier")}
+                options={supplierOptions}
+                value={link.supplierId || ""}
+                onChange={(value) => {
+                  const supplier = suppliers.find((row) => row.id === value);
+                  const nextLink = {
+                    ...link,
+                    supplierId: value,
+                    supplierName: supplier?.name ?? "",
+                  };
+                  updateLink(link.localId, nextLink);
+                  void persistLink(link.localId, nextLink);
+                }}
+                placeholder={t("Select supplier")}
+              />
 
               <Field>
                 <FieldLabel htmlFor={`supplier-sku-${link.localId}`}>{t("Supplier SKU")}</FieldLabel>

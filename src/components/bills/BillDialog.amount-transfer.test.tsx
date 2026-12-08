@@ -47,6 +47,9 @@ const { toast, saveBill } = vi.hoisted(() => ({
   saveBill: vi.fn(),
 }));
 
+// The supplier picker reads over RPC only when given no list; this test gives it one.
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
+
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast }),
 }));
@@ -108,7 +111,7 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     // Select supplier "mike" — the Select uses Radix so the trigger label
     // is the visible "Supplier" combobox.
     await user.click(screen.getByRole("combobox", { name: /supplier/i }));
-    await user.click(await screen.findByRole("option", { name: /^mike$/i }));
+    await user.click(await screen.findByRole("option", { name: /^mike/i }));
 
     // Type the amount.
     const amountInput = screen.getByLabelText(/^amount/i);
@@ -253,7 +256,7 @@ describe("BillDialog's default date", () => {
     render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={undefined} />);
 
     await user.click(screen.getByRole("combobox", { name: /supplier/i }));
-    await user.click(await screen.findByRole("option", { name: /^mike$/i }));
+    await user.click(await screen.findByRole("option", { name: /^mike/i }));
     await user.type(screen.getByLabelText(/^amount/i), "75");
     await user.click(screen.getByRole("button", { name: /^add bill$/i }));
 

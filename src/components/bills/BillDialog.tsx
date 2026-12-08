@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState, useId } from "react";
+import { useRef, useState, useId } from "react";
 
-import CoreSupplierDialog from "@/components/bills/CoreSupplierDialog";
+import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { paymentSidecarAction, usePaymentActions } from "@/components/bills/ExpensePayment";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -11,19 +12,11 @@ import { Field, FieldError, FieldHint, FieldLabel, FieldSection, useFieldRegistr
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { sanitizeNumber } from "@/lib/sanitize";
 import { saveBill, type Bill, type Supplier } from "@/lib/storage";
 import { billSchema, validateInput } from "@/lib/validation";
@@ -48,21 +41,20 @@ interface BillDialogProps {
 const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const uid = useId();
   const [supplierId, setSupplierId] = useState("");
-  // Suppliers created via the sidecar quick-add, merged into the dropdown.
-  const [extraSuppliers, setExtraSuppliers] = useState<Supplier[]>([]);
-  const allSuppliers = useMemo(
-    () => [
-      ...suppliers,
-      ...extraSuppliers.filter((e) => !suppliers.some((s) => s.id === e.id)),
-    ],
-    [suppliers, extraSuppliers],
-  );
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [billDate, setBillDate] = useState("");
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ supplier?: string; amount?: string; date?: string }>({});
+  const supplier = useSupplierPicker({
+    value: supplierId,
+    onChange: (id) => {
+      setSupplierId(id);
+      setErrors((current) => (current.supplier ? { ...current, supplier: undefined } : current));
+    },
+    records: suppliers,
+  });
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
@@ -169,26 +161,11 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     }
   };
 
-  const handleSupplierCreated = (created?: Supplier) => {
-    if (!created) return;
-    setExtraSuppliers((prev) =>
-      prev.some((s) => s.id === created.id) ? prev : [...prev, created],
-    );
-    setSupplierId(String(created.id));
-  };
-
   const payment = usePaymentActions(bill ?? null);
   const sidecarActions: SidecarAction[] = [
     // Payment is a menu on its own button — offered only for an already-saved bill.
     ...(bill ? [paymentSidecarAction(bill, payment)] : []),
-    {
-      id: "supplier",
-      label: t("New supplier"),
-      icon: OPERATION_MODULE_ICONS["suppliers-orders"],
-      render: ({ close }) => (
-        <CoreSupplierDialog open onClose={close} onSaved={handleSupplierCreated} />
-      ),
-    },
+    supplier.quickAdd,
   ];
 
   return (
@@ -201,36 +178,14 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     >
       <div>
         <FieldSection title={t("Details")}>
-          <Field name="supplier">
-            <FieldLabel htmlFor={`${uid}-supplier`}>{t("Supplier")} <span className="kleaf-dialog-required">*</span></FieldLabel>
-            <Select
-              value={supplierId}
-              onValueChange={(value) => {
-                setSupplierId(value);
-                if (errors.supplier) setErrors((current) => ({ ...current, supplier: undefined }));
-              }}
-            >
-              <SelectTrigger
-                id={`${uid}-supplier`}
-                aria-required="true"
-                aria-invalid={errors.supplier ? true : undefined}
-                aria-describedby={errors.supplier ? `${uid}-supplier-error` : undefined}
-              >
-                <SelectValue placeholder={t("Select supplier")} />
-              </SelectTrigger>
-              <SelectContent>
-                {allSuppliers.map((supplier) => (
-                  <SelectItem
-                    key={supplier.id}
-                    value={String(supplier.id)}
-                  >
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.supplier && <FieldError id={`${uid}-supplier-error`}>{errors.supplier}</FieldError>}
-          </Field>
+          <EntityPicker
+            {...supplier.picker}
+            id={`${uid}-supplier`}
+            name="supplier"
+            label={t("Supplier")}
+            required
+            error={errors.supplier}
+          />
           {bill?.hasItemLines ? null : (
             <Field>
               <FieldLabel htmlFor={`${uid}-bill-name`}>{t("Name")}</FieldLabel>
