@@ -1023,7 +1023,6 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
         };
       }
       const now = Date.now();
-      const entityKinds = ["purchaseOrders"];
       let result: { success: true; status: string };
 
       if (order.status === "draft") {
@@ -1073,11 +1072,6 @@ const deletePurchaseOrder: RpcHandler = async ({ pool, session, args }) => {
             }),
           });
         }
-        entityKinds.push(
-          "purchaseOrderItems",
-          "purchaseOrderReceipts",
-          "purchaseOrderReceiptItems",
-        );
         result = { success: true, status: "deleted" };
         await logEntityActivity(
           { db: tx, session, args },
