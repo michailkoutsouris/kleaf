@@ -1568,19 +1568,10 @@ a:hover .kleaf-animated-plus-mark {
   isolation: isolate;
 }
 
+/* A menu's sliding highlight (GlideHighlight): the hovered row's wash, moved under the active row. */
 .kleaf-glide-highlight {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
   border-radius: var(--radius-sm);
   background: hsl(var(--fill-hover));
-  opacity: 0;
-}
-
-[data-glide-active] .kleaf-glide-highlight {
-  opacity: 1;
-  transition: transform var(--dur-med) var(--ease-out), width var(--dur-med) var(--ease-out), height var(--dur-med) var(--ease-out);
 }
 
 :is(.kleaf-glide, .kleaf-command-glide) .kleaf-option {
@@ -1625,10 +1616,6 @@ button[data-hold-phase="holding"]::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-glide-active] .kleaf-glide-highlight {
-    transition: none;
-  }
-
   button[data-hold-action]::after {
     opacity: 0;
     transform: none;

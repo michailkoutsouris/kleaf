@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useState, type DependencyList, type RefObject } from "react";
+import { forwardRef, useCallback, useLayoutEffect, useMemo, useState, type DependencyList, type RefObject } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { INDICATOR_SPRING } from "@/lib/motion";
@@ -15,7 +15,7 @@ const sameBox = (a: ActiveBox, b: ActiveBox) =>
 
 /**
  * THE measure for a sliding indicator (the tabs' line, the segmented
- * control's chip): the box of the item `active` selects inside `ref`,
+ * control's chip, a menu's highlight): the box of the item `active` selects inside `ref`,
  * measured again when an item's `attributes` change, the container or an
  * item (`items`) resizes, or `deps` change. Updates are batched to one per
  * frame; `deps` measure at once, before paint.
@@ -65,27 +65,29 @@ export function useActiveBox(
 
 /**
  * The indicator itself: placed at `box` (or `box` reshaped by the caller),
- * behind the items, springing between them; it jumps for a person who asked
- * for less motion.
+ * behind the items. It springs only from one shown item to another: appearing
+ * and hiding are instant, so it never flies in from the corner, and it jumps
+ * for a person who asked for less motion.
  */
-export function SlidingIndicator({
-  box,
-  className,
-}: {
-  box: Pick<ActiveBox, "left" | "top" | "width" | "height" | "opacity">;
-  className?: string;
-}) {
+export const SlidingIndicator = forwardRef<
+  HTMLSpanElement,
+  { box: Pick<ActiveBox, "left" | "top" | "width" | "height" | "opacity">; className?: string }
+>(function SlidingIndicator({ box, className }, ref) {
   const reducedMotion = useReducedMotion();
   // A stable target, so motion animates only when the measured box moves.
   const { left, top, width, height, opacity } = box;
   const target = useMemo(() => ({ left, top, width, height, opacity }), [left, top, width, height, opacity]);
+  // Whether the move to `target` slides, decided once per target from the one before it.
+  const [move, setMove] = useState({ target, slide: false });
+  if (move.target !== target) setMove({ target, slide: move.target.opacity > 0 && opacity > 0 });
   return (
     <motion.span
+      ref={ref}
       aria-hidden="true"
       className={cn("pointer-events-none absolute left-0 top-0 z-0", className)}
       initial={false}
       animate={target}
-      transition={reducedMotion ? { duration: 0 } : INDICATOR_SPRING}
+      transition={move.slide && !reducedMotion ? INDICATOR_SPRING : { duration: 0 }}
     />
   );
-}
+});
