@@ -7,8 +7,8 @@
 // emailed: the window saves the PDF and opens a mailto draft.
 import { and, eq, isNull } from "drizzle-orm";
 
-import { documentTitle, saleDocumentKind, type BusinessDocumentKind } from "../../../src/shared/business-documents";
-import { DOCUMENT_LANGUAGES, documentWording, isDocumentLanguage, type DocumentLanguage } from "../../../src/shared/document-wording";
+import { documentTitle, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind } from "../../../src/shared/business-documents";
+import { DOCUMENT_LANGUAGES, documentLanguage as resolveDocumentLanguage, documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -133,8 +133,8 @@ async function buildLabels(db: Db, organizationId: string, language: Language, k
   return { ...documentLabels(language), title: documentTitle(titles, kind, language) };
 }
 
-/** A document's language: one of the document languages when asked for, otherwise Greek. */
-export const documentLanguage = (value: unknown): Language => (isDocumentLanguage(value) ? value : "el");
+/** A document's language: one of the document languages when asked for, otherwise Greek, as documents always were here. */
+const documentLanguage = (value: unknown): Language => resolveDocumentLanguage(value, "el");
 
 /** A source detail's label (in any document language) in `language`; one the wording doesn't know stays as it is. */
 function translateSourceMetadataLabels(metadata: Array<{ label: string; value: string }> | undefined, language: Language) {
@@ -516,7 +516,7 @@ const createCustomerSaleInvoice: RpcHandler = async ({ pool, session, args }) =>
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, dueDate: args.dueDate,
       currency, paymentMethod: sale.paymentMethod as PaymentMethod | undefined,
       customer, lineItems: lines,
-      sourceMetadata: [{ label: documentWording(args.language).source.saleId, value: sale.publicId }],
+      sourceMetadata: [{ label: documentWording(documentLanguage(args.language)).source.saleId, value: sale.publicId }],
       notes: args.notes ?? sale.notes ?? undefined,
       totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount),
       syncId: args.syncId, clientMutationId: args.clientMutationId,
@@ -606,10 +606,10 @@ const createRepairOrderInvoice: RpcHandler = async ({ pool, session, args }) => 
     }
     if (!source.customer) throw new HttpError(409, "Repair order must have a customer to invoice");
     const currency = await loadCurrency(tx, orgId, source.repairOrder.currency);
-    const paymentMethod = (args.paymentMethod ?? "cash") as PaymentMethod;
+    const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_repair_order) as PaymentMethod;
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, businessToday(session));
     const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
-    const w = documentWording(args.language).source;
+    const w = documentWording(documentLanguage(args.language)).source;
     const lines = source.items.map((item) => repairLine(item, documentLanguage(args.language)));
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
@@ -660,7 +660,7 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
     if (expectedVersion !== undefined && listing.version !== expectedVersion) throw versionConflict("vehicle listing", expectedVersion, listing.version);
     const vehicle = await getActive<Vehicle>(tx, vehicles, orgId, listing.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
-    const paymentMethod = (args.paymentMethod ?? "transfer") as PaymentMethod;
+    const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_sale_listing) as PaymentMethod;
     if (!listing.customerSaleId) {
       if (!args.soldToCustomerId || typeof args.soldPrice !== "number") throw new HttpError(409, "Customer and sold price are required to invoice this listing");
       const buyer = await getActive<Customer>(tx, customers, orgId, String(args.soldToCustomerId));
@@ -674,7 +674,7 @@ const createVehicleSaleInvoice: RpcHandler = async ({ pool, session, args }) => 
     const currency = await loadCurrency(tx, orgId);
     const soldPrice = Number(listing.soldPrice ?? 0);
     const sold = await recordedSaleLine(tx, orgId, listing.customerSalePublicId);
-    const w = documentWording(args.language).source;
+    const w = documentWording(documentLanguage(args.language)).source;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "vehicle_sale_listing", sourcePublicId: listing.publicId,
@@ -718,7 +718,7 @@ const createVehicleRentalInvoice: RpcHandler = async ({ pool, session, args }) =
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
     const customer = rental.customerPublicId ? await getActive<Customer>(tx, customers, orgId, rental.customerPublicId) : null;
     if (!customer) throw new HttpError(409, "Rental agreement must have a customer");
-    const paymentMethod = (args.paymentMethod ?? "card") as PaymentMethod;
+    const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_rental) as PaymentMethod;
     if (!rental.customerSaleId) {
       if (!opt(args.actualReturnAt)) throw new HttpError(409, "Actual return date is required to invoice this rental");
       rental = await returnRental(tx, session, args, {
@@ -850,7 +850,7 @@ const createDeliveryNote: RpcHandler = async ({ pool, session, args }) => {
       documentKind: "delivery_note", language: args.language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, currency, customer,
       lineItems: lines,
-      sourceMetadata: [{ label: documentWording(args.language).source.saleId, value: sale.publicId }],
+      sourceMetadata: [{ label: documentWording(documentLanguage(args.language)).source.saleId, value: sale.publicId }],
       notes: args.notes ?? undefined, totalOverride: 0,
       deliveryDetails: {
         vehiclePlate: opt(args.vehiclePlate) ?? null,

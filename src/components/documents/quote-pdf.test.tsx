@@ -1,22 +1,14 @@
 // The quote PDF itself, rendered by @react-pdf/renderer and read back: what it
 // draws, and with which fonts. Names in Latin, Greek and Cyrillic all print
 // in the embedded Noto Sans, none as a missing-glyph box or in a fallback font.
-import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import presetFile from "../../../data/country-presets.json";
+import "@/test/pdf-fonts";
+import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
 import { setFormatOverride } from "@/lib/formats";
 import { quoteDocument } from "@/lib/quote-document";
 import { readPdf } from "@/test/pdf-text";
-
-// The app loads its fonts from /fonts/ in the window; here they come from public/fonts/.
-vi.mock("@react-pdf/renderer", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@react-pdf/renderer")>();
-  const Font = Object.create(actual.Font);
-  Font.register = (options: { family: string; fonts: Array<{ src: string }> }) =>
-    actual.Font.register({ ...options, fonts: options.fonts.map((font) => ({ ...font, src: join(process.cwd(), "public", font.src) })) });
-  return { ...actual, Font };
-});
 
 afterEach(() => setFormatOverride(null));
 
@@ -26,7 +18,6 @@ const VAT_20 = { code: "vat-20", label: { en: "VAT 20%" }, rate: 20, kind: "stan
 describe("the quote PDF", () => {
   it("shows the business profile, the customer, the lines, the totals and the validity, every name in its own script", async () => {
     setFormatOverride("en-GB");
-    const { renderQuotePdf } = await import("@/components/quotes/QuotePdf");
     const document = quoteDocument(
       {
         id: "QUO-AAAA1111",
@@ -53,7 +44,7 @@ describe("the quote PDF", () => {
       presetFile.presets.GR.documentTitles,
     );
 
-    const blob = await renderQuotePdf(document);
+    const blob = await renderDocumentPdf(document);
     // jsdom's Blob has no arrayBuffer().
     const bytes = await new Promise<ArrayBuffer>((resolve) => {
       const reader = new FileReader();
@@ -67,7 +58,7 @@ describe("the quote PDF", () => {
       "Quote / Pro-forma invoice QUO-00001",
       "Κήπος Παπαδόπουλος",
       "Ermou 10, 10563 Athens",
-      "VAT / Tax ID EL094014201",
+      "VAT / TAX ID EL094014201", // a party detail's label prints in capitals
       "Иван Петров",
       "ivan@example.test",
       "Garden design",

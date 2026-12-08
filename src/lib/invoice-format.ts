@@ -1,9 +1,9 @@
 import { formatDate, formatNumber, NUMERIC_DATE, numberFormat } from "@/lib/formats";
 import { formatMoney } from "@/shared/currency";
-import type { DeliveryPurpose, InvoiceDocumentKind, InvoiceLanguage, InvoiceRecord } from "@/lib/invoices-storage";
+import type { DeliveryPurpose, InvoiceDocumentKind, InvoiceLanguage } from "@/lib/invoices-storage";
 import { LANGUAGES } from "@/lib/i18n";
 import type { BusinessDocumentKind } from "@/shared/business-documents";
-import { DOCUMENT_LANGUAGES, documentWording } from "@/shared/document-wording";
+import { DOCUMENT_LANGUAGES } from "@/shared/document-wording";
 import { defineVocabulary, type VocabularyEntry } from "@/lib/vocabulary";
 
 /** The languages a document can be issued in, each by its own name, for a language picker. */
@@ -39,56 +39,24 @@ export const DELIVERY_PURPOSE = defineVocabulary<DeliveryPurpose>({
 export function formatInvoiceMoney(
   value: number | undefined,
   currency: string | undefined,
-  language: InvoiceLanguage = "el",
+  language: InvoiceLanguage,
 ) {
   return formatMoney(value, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2, locale: language });
 }
 
 /** A tax rate (24 for 24%) in the document's language. */
-export function formatInvoicePercent(rate: number, language: InvoiceLanguage = "el") {
+export function formatInvoicePercent(rate: number, language: InvoiceLanguage) {
   return formatNumber(rate / 100, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }, language);
 }
 
 export function formatInvoiceDate(
   value: string | undefined,
-  language: InvoiceLanguage = "el",
+  language: InvoiceLanguage,
 ) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return formatDate(date, NUMERIC_DATE, language);
-}
-
-export function getInvoiceFileName(invoice: InvoiceRecord) {
-  const title = invoice.labels.title
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .toLowerCase();
-  return `${invoice.publicId}-${title || "invoice"}.pdf`;
-}
-
-/**
- * The email draft that goes with a document's PDF, in the document's language:
- * the customer's address on file (empty for the owner to fill in) and a
- * subject and body naming the document. The owner's mail app sends it, if they do.
- */
-export function invoiceEmailDraft(invoice: InvoiceRecord) {
-  const document = `${invoice.labels.title} ${invoice.documentNumber ?? invoice.publicId}`;
-  const issuer = invoice.issuerSnapshot?.name ?? "";
-  const customer = invoice.customerSnapshot?.name;
-  return {
-    to: invoice.customerSnapshot?.email ?? "",
-    subject: issuer ? `${document} — ${issuer}` : document,
-    body: documentWording(invoice.language).email.body(customer, document, issuer),
-  };
-}
-
-export function getInvoicePaymentLabel(invoice: InvoiceRecord) {
-  return invoice.paymentMethod
-    ? invoice.labels.paymentMethods[invoice.paymentMethod]
-    : "—";
 }
 
 const EN_UNDER_TWENTY = [
@@ -225,6 +193,7 @@ function greekWords(value: number): string {
 
 /** The currency's name for this amount in the document's language ("British pounds", "λίρες Αγγλίας"). */
 function currencyWord(currency: string, language: InvoiceLanguage, amount: number) {
+  // A code Intl doesn't know prints as itself: the words line still names the currency.
   try {
     const parts = numberFormat({ style: "currency", currency, currencyDisplay: "name" }, language).formatToParts(amount);
     return parts.find((part) => part.type === "currency")?.value ?? currency;
@@ -237,11 +206,9 @@ function currencyWord(currency: string, language: InvoiceLanguage, amount: numbe
  * The payable amount in words, for a Greek or English document (a Greek
  * invoice's ολογράφως line); null in a language with no number words here.
  */
-export function formatInvoiceTotalInWords(invoice: InvoiceRecord): string | null {
-  const language = invoice.language;
+export function formatInvoiceTotalInWords(payable: number | undefined, currency: string, language: InvoiceLanguage): string | null {
   if (language !== "el" && language !== "en") return null;
-  const currency = invoice.totals.currency || invoice.currency || "";
-  const amount = Math.max(0, Number(invoice.totals.payableAmount ?? 0));
+  const amount = Math.max(0, Number(payable ?? 0));
   const whole = Math.floor(amount);
   const cents = Math.round((amount - whole) * 100);
   const words = language === "en" ? englishWords(whole) : greekWords(whole);
@@ -254,13 +221,4 @@ export function formatInvoiceTotalInWords(invoice: InvoiceRecord): string | null
   const centsWords = language === "en" ? englishWords(cents) : greekWords(cents);
   const centsLabel = language === "en" ? "cents" : "λεπτά";
   return `${words} ${mainCurrency} ${language === "en" ? "and" : "και"} ${centsWords} ${centsLabel}`;
-}
-
-export function getInvoiceSerialNumber(invoice: InvoiceRecord) {
-  const numericSuffix = invoice.publicId.match(/(\d+)$/)?.[1];
-  return numericSuffix || invoice.publicId;
-}
-
-export function getInvoiceTotalInWordsLabel(language: InvoiceLanguage) {
-  return documentWording(language).template.totalInWords;
 }

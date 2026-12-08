@@ -4,7 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { EmptyLine } from "@/components/ui/state";
 import { QUOTE_STATUS } from "@/components/quotes/quote-status";
 import { quoteLifecycle } from "@/components/quotes/QuoteActionsMenu";
-import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
+import { DocumentActions } from "@/components/documents/DocumentActions";
 import { noticeText, type DocumentTitles } from "@/shared/business-documents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ import { formatDate } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { IssuerProfile } from "@/lib/quote-document";
+import { quoteDisplayNumber, quoteDocument, type IssuerProfile } from "@/lib/quote-document";
 import {
   type QuoteRecord,
   type QuoteStatus,
@@ -126,7 +126,7 @@ export function QuoteDetailDialog({
       allowDismiss
       title={
         <span className="inline-flex items-center gap-2">
-          {view.id}
+          {quoteDisplayNumber(view)}
           <Badge tone={QUOTE_STATUS.tone(status)}>{QUOTE_STATUS.label(status)}</Badge>
         </span>
       }
@@ -210,7 +210,7 @@ export function QuoteDetailDialog({
 
         {full ? (
           <FieldSection title={t("For the customer")}>
-            <QuoteDocumentActions quote={{ ...view, items, customerEmail }} profile={profile} titles={settings?.documentTitles} />
+            <DocumentActions label={t("For the customer")} document={quoteDocument({ ...view, items, customerEmail }, profile, settings?.documentTitles)} />
           </FieldSection>
         ) : null}
       </div>

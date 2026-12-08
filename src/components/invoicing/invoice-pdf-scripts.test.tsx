@@ -2,18 +2,15 @@
 // The invoice PDF embeds Noto Sans, so a customer and lines named in Latin,
 // Greek and Cyrillic come out as those letters, never as missing-glyph boxes
 // or a substituted built-in font.
-import { Font } from "@react-pdf/renderer";
-import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { renderInvoicePdf } from "@/components/invoicing/VercelLightInvoicePdf";
+import "@/test/pdf-fonts";
+import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
+import { invoiceDocument } from "@/lib/invoice-document";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 import { pdfText } from "@/test/pdf-text";
 
-// The window loads the bundled fonts from the app's own pages; here the same files come from disk.
-for (const source of Font.getRegisteredFonts()["Noto Sans"].sources) {
-  source.src = join(__dirname, "../../../public/fonts", basename(source.src));
-}
+const renderInvoicePdf = (invoice: InvoiceRecord) => renderDocumentPdf(invoiceDocument(invoice));
 
 const line = (id: string, description: string, grossAmount: number) => ({
   id,
@@ -67,7 +64,6 @@ const invoice = (language: "el" | "en") =>
     sourceType: "customer_sale",
     sourcePublicId: "SAL-AAAABBBB",
     documentKind: "invoice",
-    template: "vercel_light",
     language,
     issueDate: "2026-11-25",
     currency: "GBP",

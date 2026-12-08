@@ -14,6 +14,7 @@
 @import "./components/appointments/appointment-schedule.css";
 @import "./components/personnel/staff-schedule.css";
 @import "./components/settings/preferences.css";
+@import "./components/documents/documents.css";
 
 /* The design tokens. DESIGN.md is the reference for what each one is for;
    src/theme-contrast.test.ts holds the text pairs to WCAG AA in both themes. */

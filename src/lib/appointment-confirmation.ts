@@ -1,21 +1,9 @@
-// An appointment confirmation the owner hands the customer: saved as a PDF,
-// sent as an email draft from their own mail app, or printed. The app sends
-// nothing. Appointment times are wall-clock times in the business time zone,
+// An appointment confirmation the owner hands the customer, as a letter (see
+// printed-document.ts). Appointment times are wall-clock times in the business time zone,
 // shown in the computer's formats.
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-
-export type AppointmentConfirmation = {
-  title: string;
-  business?: string;
-  greeting?: string;
-  message: string;
-  details: Array<[label: string, value: string]>;
-  fileName: string;
-  to: string;
-  subject: string;
-  body: string;
-};
+import type { LetterDocument } from "@/lib/printed-document";
 
 export function appointmentConfirmation({
   appointment,
@@ -29,7 +17,7 @@ export function appointmentConfirmation({
   staff?: string;
   location?: string;
   business?: string;
-}): AppointmentConfirmation {
+}): LetterDocument {
   const start = new Date(appointment.scheduledStart);
   const date = formatDate(start, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const name = appointment.customerName?.trim();
@@ -46,10 +34,12 @@ export function appointmentConfirmation({
   ).filter((detail): detail is [string, string] => Boolean(detail[1]?.trim()));
   const title = t("Appointment confirmation");
   return {
+    layout: "letter",
     title,
-    business: business?.trim() || undefined,
+    author: business?.trim() || "kleaf",
+    heading: business?.trim() || undefined,
     greeting,
-    message,
+    paragraphs: [message],
     details,
     fileName: `${title} ${appointment.publicId}.pdf`,
     to: appointment.customerEmail?.trim() ?? "",

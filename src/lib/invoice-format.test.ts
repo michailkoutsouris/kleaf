@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { formatInvoicePercent, invoiceEmailDraft } from "@/lib/invoice-format";
+import { invoiceEmailDraft } from "@/lib/invoice-document";
+import { formatInvoicePercent } from "@/lib/invoice-format";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
 const invoice = (language: InvoiceRecord["language"], title: string) =>

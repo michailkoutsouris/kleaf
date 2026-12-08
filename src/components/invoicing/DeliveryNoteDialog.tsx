@@ -20,11 +20,8 @@ import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t } from "@/lib/i18n";
-import {
-  createDeliveryNote,
-  invoiceDisplayNumber,
-  type DeliveryPurpose,
-} from "@/lib/invoices-storage";
+import { createDeliveryNote, type DeliveryPurpose } from "@/lib/invoices-storage";
+import { invoiceDisplayNumber } from "@/lib/invoice-document";
 import { businessToday } from "@/lib/formats";
 import { DELIVERY_PURPOSE } from "@/lib/invoice-format";
 

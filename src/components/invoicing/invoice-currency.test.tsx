@@ -4,8 +4,9 @@ import { render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import InvoicePreview from "@/components/invoicing/InvoicePreview";
-import { renderInvoicePdf } from "@/components/invoicing/VercelLightInvoicePdf";
+import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
+import { DocumentSheet } from "@/components/documents/DocumentSheet";
+import { invoiceDocument } from "@/lib/invoice-document";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
 // The PDF's own primitives as plain elements, so the document the PDF is drawn
@@ -33,7 +34,6 @@ const POUNDS_INVOICE = {
   publicId: "INV-AAAABBBB",
   sourceType: "customer_sale",
   documentKind: "invoice",
-  template: "vercel_light",
   language: "en",
   issueDate: "2026-11-25",
   currency: "GBP",
@@ -91,14 +91,14 @@ const POUNDS_INVOICE = {
 
 describe("a business document in pounds sterling", () => {
   it("shows every amount in pounds on screen", () => {
-    const { container } = render(<InvoicePreview invoice={POUNDS_INVOICE} scale="compact" />);
+    const { container } = render(<DocumentSheet document={invoiceDocument(POUNDS_INVOICE)} />);
 
     expect(container.textContent).toContain("£1,240.50");
     expect(container.textContent).not.toMatch(/€|EUR|euro/i);
   });
 
   it("writes every amount, and the total in words, in pounds into the PDF", async () => {
-    await renderInvoicePdf(POUNDS_INVOICE);
+    await renderDocumentPdf(invoiceDocument(POUNDS_INVOICE));
     const { container } = render(drawn.document!);
 
     expect(container.textContent).toContain("£1,240.50");

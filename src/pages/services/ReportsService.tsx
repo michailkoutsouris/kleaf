@@ -487,7 +487,6 @@ const SalesService = () => {
           open={invoiceDialog.open}
           onClose={() => setInvoiceDialog({ open: false, sale: null })}
           title={t("Send for invoicing")}
-          allowDraft
           documentKind={(() => {
             // The customer's type pre-selects invoice or receipt; the owner can switch it.
             const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);

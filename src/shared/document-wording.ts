@@ -12,6 +12,14 @@ export type DocumentLanguage = (typeof DOCUMENT_LANGUAGES)[number];
 export const isDocumentLanguage = (value: unknown): value is DocumentLanguage =>
   typeof value === "string" && (DOCUMENT_LANGUAGES as readonly string[]).includes(value);
 
+/**
+ * A document's language: `value` when it is a document language, else
+ * `fallback` (the window passes the interface language, which is the
+ * computer's when it ships), else English.
+ */
+export const documentLanguage = (value: unknown, fallback?: unknown): DocumentLanguage =>
+  isDocumentLanguage(value) ? value : isDocumentLanguage(fallback) ? fallback : "en";
+
 const en = {
   // The labels each document snapshots as it is issued.
   labels: {
@@ -527,5 +535,5 @@ const it: DocumentWording = {
 
 const WORDING: Record<DocumentLanguage, DocumentWording> = { el, en, de, fr, es, it };
 
-/** A document's wording in `language`; an unknown one (a document from before) reads as Greek, as it always did. */
-export const documentWording = (language: unknown): DocumentWording => WORDING[isDocumentLanguage(language) ? language : "el"];
+/** A document's wording in `language`; an unknown one reads as English (documentLanguage). */
+export const documentWording = (language: unknown): DocumentWording => WORDING[documentLanguage(language)];

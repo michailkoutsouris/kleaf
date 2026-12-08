@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
-import type { KleafDesktop } from "@/lib/desktop";
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {
@@ -17,6 +16,12 @@ beforeAll(() => {
 const useRpcQueryMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args) }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+// The letter's PDF, as bytes enough to attach.
+vi.mock("@/components/documents/DocumentPdf", () => ({
+  renderDocumentPdf: async () => ({ arrayBuffer: async () => new ArrayBuffer(4) }),
+}));
+const emailDraft = vi.hoisted(() => vi.fn(async () => ({ status: 200, body: { saved: true } })));
+vi.mock("@/lib/desktop", async (importOriginal) => ({ ...(await importOriginal<object>()), desktop: { emailDraft } }));
 
 /** What receivables.getReminder prepares, in the language asked for. */
 function prepared(_name: string, args: { customerId: string; language: "el" | "en" }) {
@@ -39,13 +44,9 @@ function prepared(_name: string, args: { customerId: string; language: "el" | "e
 function renderDialog() {
   useRpcQueryMock.mockImplementation(prepared);
   const fetchSpy = vi.spyOn(globalThis, "fetch");
-  const api = { emailDraft: vi.fn(async () => ({ status: 200, body: { saved: false } })) } as unknown as KleafDesktop & {
-    emailDraft: ReturnType<typeof vi.fn>;
-  };
-  render(
-    <PaymentReminderDialog customer={{ id: "CUS-ACME0001", name: "Acme" }} onClose={vi.fn()} api={api} />,
-  );
-  return { api, fetchSpy };
+  emailDraft.mockClear();
+  render(<PaymentReminderDialog customer={{ id: "CUS-ACME0001", name: "Acme" }} onClose={vi.fn()} />);
+  return { fetchSpy };
 }
 
 describe("the payment reminder", () => {
@@ -68,20 +69,24 @@ describe("the payment reminder", () => {
     expect(screen.getByText("Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £")).toBeInTheDocument();
   });
 
-  it("Email draft hands the owner's mail app a draft with recipient, subject and body, and requests nothing", async () => {
+  it("Email draft hands the owner's mail app a draft with recipient, subject, body and the letter's PDF, and requests nothing", async () => {
     const user = userEvent.setup();
-    const { api, fetchSpy } = renderDialog();
+    const { fetchSpy } = renderDialog();
 
     await user.click(screen.getByRole("button", { name: "Email draft" }));
-    expect(api.emailDraft).toHaveBeenCalledWith({
-      to: "ar@acme.example",
-      subject: "Payment reminder: £550.00 outstanding",
-      body: "Dear Acme,\n\nAn outstanding balance of £550.00.",
-    });
+    await waitFor(() =>
+      expect(emailDraft).toHaveBeenCalledWith({
+        fileName: "Payment reminder £550.00 outstanding.pdf",
+        to: "ar@acme.example",
+        subject: "Payment reminder: £550.00 outstanding",
+        body: "Dear Acme,\n\nAn outstanding balance of £550.00.",
+        data: expect.any(Uint8Array),
+      }),
+    );
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("Print letter prints the letter alone through the print path", async () => {
+  it("Print prints the letter alone through the print path", async () => {
     const user = userEvent.setup();
     const { fetchSpy } = renderDialog();
     let printed = "";
@@ -90,7 +95,7 @@ describe("the payment reminder", () => {
       printed = sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "";
     });
 
-    await user.click(screen.getByRole("button", { name: "Print letter" }));
+    await user.click(screen.getByRole("button", { name: "Print" }));
     await waitFor(() => expect(printed).toContain("Payment reminder: £550.00 outstanding"));
     expect(printed).toContain("Dear Acme,");
     await waitFor(() => expect(document.querySelector(".kleaf-print-only")).toBeNull());

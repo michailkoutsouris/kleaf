@@ -41,6 +41,7 @@ import { t } from "@/lib/i18n";
 import { formatMoney, formatTotalsByCurrency } from "@/shared/currency";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { quoteDisplayNumber } from "@/lib/quote-document";
 import {
   convertQuoteToSale,
   deleteQuote,
@@ -82,7 +83,8 @@ const QuotesService = () => {
   // Actions dialog reads the freshest row too, so its enabled/disabled options
   // re-evaluate in place after a lifecycle action.
 
-  const money = (v: number) => formatMoney(v, currencyCode);
+  /** A quote's total in the currency it was made in. */
+  const quoteTotal = (quote: QuoteRecord) => ({ amount: quote.total, currency: quote.currency || currencyCode });
 
   // Faceted filter options are derived from the loaded rows so only present
   // values show. Empty lists leave the column unfiltered (no filter button).
@@ -120,7 +122,7 @@ const QuotesService = () => {
       accepted: count("accepted"),
       declined: count("declined"),
       // One total per currency: quotes in different currencies are never added together.
-      openValue: formatTotalsByCurrency(open.map((q) => ({ amount: q.total, currency: q.currency || currencyCode })), currencyCode),
+      openValue: formatTotalsByCurrency(open.map(quoteTotal), currencyCode),
     };
   }, [quotes, currencyCode]);
 
@@ -195,7 +197,7 @@ const QuotesService = () => {
         accessorKey: "id",
         cell: ({ row }) => (
           <DataTableCodeText className="text-foreground">
-            {row.original.documentNumber ?? row.original.id}
+            {quoteDisplayNumber(row.original)}
           </DataTableCodeText>
         ),
         enableHiding: false,
@@ -279,7 +281,7 @@ const QuotesService = () => {
         id: "total",
         accessorKey: "total",
         cell: ({ row }) => (
-          <DataTableAmountText>{money(row.original.total)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.total, quoteTotal(row.original).currency)}</DataTableAmountText>
         ),
         meta: { label: t("Total"), align: "right" },
       },

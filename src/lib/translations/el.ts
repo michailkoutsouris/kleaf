@@ -33,7 +33,6 @@ export const el: Record<string, string> = {
   "Hold to remove supplier": "Πατήστε παρατεταμένα για αφαίρεση προμηθευτή",
   "Hold to remove bundle item": "Πατήστε παρατεταμένα για αφαίρεση είδους πακέτου",
   "Hold to issue": "Πατήστε παρατεταμένα για έκδοση",
-  "Hold to create invoice": "Πατήστε παρατεταμένα για δημιουργία τιμολογίου",
   "Hold to reapply changes": "Πατήστε παρατεταμένα για εκ νέου εφαρμογή αλλαγών",
   "Hold to issue credit note": "Πατήστε παρατεταμένα για έκδοση πιστωτικού",
   "Hold to reverse": "Πατήστε παρατεταμένα για αναίρεση",
@@ -473,7 +472,6 @@ export const el: Record<string, string> = {
   "Sale updated": "Καταχώρηση ενημερώθηκε",
   "Cash Sales": "Μετρητά (Ζ)",
   "Total Sales": "Συνολικά Έσοδα (Ζ)",
-  "Sale deleted": "Πώληση διαγράφηκε",
 
   // Settings Page
   "This amount will be subtracted from the register balance in calculations":
@@ -531,8 +529,6 @@ export const el: Record<string, string> = {
     "Αποτυχία αποθήκευσης λογαριασμού. Παρακαλώ προσπαθήστε ξανά.",
   "Failed to save sale. Please try again.":
     "Αποτυχία αποθήκευσης πώλησης. Παρακαλώ προσπαθήστε ξανά.",
-  "Failed to delete sale. Please try again.":
-    "Αποτυχία διαγραφής πώλησης. Παρακαλώ προσπαθήστε ξανά.",
 
   // Delete Confirmation Dialog
   Delete: "Διαγραφή",
@@ -893,8 +889,6 @@ export const el: Record<string, string> = {
   "Avg. Purchase": "Μέση Αγορά",
   "No sales match your filters":
     "Δεν υπάρχουν πωλήσεις που να ταιριάζουν με τα φίλτρα σας",
-  "The customer sale has been removed successfully.":
-    "Η πώληση πελάτη αφαιρέθηκε με επιτυχία.",
   "Customer sale has been saved successfully.":
     "Η πώληση πελάτη αποθηκεύτηκε με επιτυχία.",
   "Edit Customer Sale": "Επεξεργασία Πώλησης Πελάτη",
@@ -1748,7 +1742,6 @@ export const el: Record<string, string> = {
     "Στείλτε πώληση, εντολή επισκευής, πώληση οχήματος ή ενοικίαση για τιμολόγηση για να δημιουργηθεί το πρώτο παραστατικό.",
   "Preview invoice": "Προεπισκόπηση παραστατικού",
   "Remove invoice": "Αφαίρεση παραστατικού",
-  "Couldn't download invoice": "Δεν ήταν δυνατή η λήψη του παραστατικού",
   "Issue delivery note": "Έκδοση δελτίου αποστολής",
   "Delivery note issued": "Το δελτίο αποστολής εκδόθηκε",
   "Couldn't issue the delivery note":
@@ -2155,14 +2148,11 @@ export const el: Record<string, string> = {
   "The invoice is ready for preview and download.":
     "Το παραστατικό είναι έτοιμο για προεπισκόπηση και λήψη.",
   "View invoice": "Προβολή παραστατικού",
-  "Create Invoice": "Δημιουργία Παραστατικού",
   "Couldn't create invoice": "Δεν ήταν δυνατή η δημιουργία παραστατικού",
-  "Failed to create invoice.": "Αποτυχία δημιουργίας παραστατικού.",
   "Issue date is required.": "Η ημερομηνία έκδοσης είναι υποχρεωτική.",
   "Invoice language": "Γλώσσα παραστατικού",
   "Issue date": "Ημερομηνία έκδοσης",
   "Due date": "Ημερομηνία λήξης",
-  "Invoice notes": "Σημειώσεις παραστατικού",
   "Sale not found": "Η πώληση δεν βρέθηκε",
   "Repair order not found": "Η εντολή επισκευής δεν βρέθηκε",
   "Rental Agreements": "Συμβόλαια Ενοικίασης",
@@ -2993,14 +2983,14 @@ export const el: Record<string, string> = {
   "Email draft": "Πρόχειρο email",
   "Payment reminder": "Υπενθύμιση πληρωμής",
   "Document language": "Γλώσσα εγγράφου",
-  "Print letter": "Εκτύπωση επιστολής",
-  "A draft opened in your mail app.": "Άνοιξε ένα πρόχειρο στην εφαρμογή email σας.",
   "Couldn't open the email draft": "Δεν ήταν δυνατό να ανοίξει το πρόχειρο email",
+  "Couldn't save the PDF": "Δεν ήταν δυνατή η αποθήκευση του PDF",
+  "Close rental": "Κλείσιμο ενοικίασης",
+  "Mark as sold": "Σήμανση ως πωλημένο",
   "Print": "Εκτύπωση",
   "Hello {{name}},": "Γεια σας {{name}},",
   "Your appointment is confirmed.": "Το ραντεβού σας επιβεβαιώθηκε.",
   "Time": "Ώρα",
-  "The confirmation was saved and a draft opened in your mail app.": "Η επιβεβαίωση αποθηκεύτηκε και άνοιξε ένα πρόχειρο στην εφαρμογή email σας.",
   "The document was saved and a draft opened in your mail app.": "Το παραστατικό αποθηκεύτηκε και άνοιξε ένα πρόχειρο στην εφαρμογή email σας.",
   "Appointment topic durations were updated.": "Οι διάρκειες των θεμάτων ραντεβού ενημερώθηκαν.",
   "Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.": "Τα θέματα ραντεβού προέρχονται από τα Προϊόντα & Υπηρεσίες. Ορίστε εδώ την προεπιλεγμένη διάρκειά τους· οι ρυθμίσεις του προσωπικού υπερισχύουν.",
@@ -3112,7 +3102,6 @@ export const el: Record<string, string> = {
   "This item already has stock movements, so its stock is left as it is": "Αυτό το είδος έχει ήδη κινήσεις αποθέματος, οπότε το απόθεμά του μένει ως έχει",
   "This item is serial/lot-tracked, so its stock is left as it is": "Αυτό το είδος παρακολουθείται με σειριακό αριθμό ή παρτίδα, οπότε το απόθεμά του μένει ως έχει",
   "For the customer": "Για τον πελάτη",
-  "The quote was saved and a draft opened in your mail app.": "Η προσφορά αποθηκεύτηκε και άνοιξε ένα πρόχειρο στην εφαρμογή email σας.",
   "Tax codes": "Κωδικοί φόρου",
   "Each tax with its rate and the note printed on documents. A new rate applies to new sales only.": "Κάθε φόρος με τον συντελεστή του και τη σημείωση που τυπώνεται στα παραστατικά. Ένας νέος συντελεστής ισχύει μόνο για νέες πωλήσεις.",
   "Add tax code": "Προσθήκη κωδικού φόρου",

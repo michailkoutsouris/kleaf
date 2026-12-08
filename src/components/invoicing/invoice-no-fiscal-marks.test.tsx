@@ -7,25 +7,26 @@
 // page saves nor the print sheet carries the recorded number or mark, even for
 // a document that still holds web-era transmission fields or the kind's type
 // code. Quotes/pro-formas neither.
-import { Font } from "@react-pdf/renderer";
-import { basename, join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import InvoicePreview from "@/components/invoicing/InvoicePreview";
-import { renderDocumentPdf } from "@/components/invoicing/VercelLightInvoicePdf";
-import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
-import { renderQuotePdf } from "@/components/quotes/QuotePdf";
+import "@/test/pdf-fonts";
+import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
+import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import type { FiscalDocumentRecord } from "@/lib/fiscal-documents-storage";
+import { invoiceDocument } from "@/lib/invoice-document";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
+import type { PaymentSettings } from "@/lib/payment-details";
+import type { PrintedDocument } from "@/lib/printed-document";
 import { quoteDocument } from "@/lib/quote-document";
 import type { QuoteRecord } from "@/lib/quotes-storage";
 import type { DocumentNotice } from "@/shared/business-documents";
 import { pdfText } from "@/test/pdf-text";
 
-for (const source of Font.getRegisteredFonts()["Noto Sans"].sources) {
-  source.src = join(__dirname, "../../../public/fonts", basename(source.src));
-}
+/** What the Invoicing page saves and prints: the PDF and the print sheet of one view model. */
+const pdfOf = async (document: PrintedDocument) => Buffer.from(await (await renderDocumentPdf(document)).arrayBuffer());
+const sheetOf = (document: PrintedDocument) => renderToStaticMarkup(<DocumentSheet document={document} />);
+const printed = (record: InvoiceRecord, payment: PaymentSettings | null = null) => invoiceDocument(record, payment);
 
 // The tax document the owner issued through the tax authority's app and recorded against the sale.
 const recorded: FiscalDocumentRecord = {
@@ -70,7 +71,6 @@ const invoice = (language: "el" | "en", [documentKind, mydataDocType]: readonly 
     mydataStatus: "submitted",
     mydataMark: recorded.authorityMark,
     mydataQrUrl: "https://mydata.aade.gr/timologio/qrcodeviewer?q=abc",
-    template: "vercel_light",
     language,
     issueDate: "2026-03-05",
     currency: "GBP",
@@ -112,8 +112,8 @@ describe("a payable document with the business's bank account set", () => {
   const payable = { ...invoice("en"), currency: "EUR", totals: { ...invoice("en").totals, currency: "EUR" } } as InvoiceRecord;
 
   it("prints the account and the payment reference as text, and no QR code", async () => {
-    const pdf = Buffer.from(await (await renderDocumentPdf(payable, account)).arrayBuffer());
-    const sheet = renderToStaticMarkup(<InvoicePreview invoice={payable} paymentSettings={account} />);
+    const pdf = await pdfOf(printed(payable, account));
+    const sheet = sheetOf(printed(payable, account));
 
     for (const text of [pdfText(pdf).text, sheet]) {
       expect(text).toContain("DE89 3704 0044 0532 0130 00");
@@ -126,7 +126,7 @@ describe("a payable document with the business's bank account set", () => {
 
 describe.each(["el", "en"] as const)("a business document for a sale with a recorded fiscal document (%s)", (language) => {
   it("saves a PDF with no authority mark, no tax-authority QR code and no fiscal document-type code", async () => {
-    const pdf = Buffer.from(await (await renderDocumentPdf(invoice(language), null)).arrayBuffer());
+    const pdf = await pdfOf(printed(invoice(language)));
     const { text } = pdfText(pdf);
 
     expect(text).toContain("Espresso");
@@ -136,7 +136,7 @@ describe.each(["el", "en"] as const)("a business document for a sale with a reco
   });
 
   it("prints the same document: the print sheet has no authority mark, QR code or type code either", () => {
-    const sheet = renderToStaticMarkup(<InvoicePreview invoice={invoice(language)} paymentSettings={null} />);
+    const sheet = sheetOf(printed(invoice(language)));
 
     expect(sheet).toContain("Espresso");
     expect(sheet).toContain("ALP-00001");
@@ -148,8 +148,8 @@ describe.each(["el", "en"] as const)("a business document for a sale with a reco
 describe.each(NOTICES)("under a %s preset", (_preset, notice) => {
   it.each(KINDS)("a %s's PDF and print sheet carry no authority mark, QR code or fiscal type code", async (...kind) => {
     const doc = invoice("el", kind, notice);
-    const pdf = Buffer.from(await (await renderDocumentPdf(doc, null)).arrayBuffer());
-    const sheet = renderToStaticMarkup(<InvoicePreview invoice={doc} paymentSettings={null} />);
+    const pdf = await pdfOf(printed(doc));
+    const sheet = sheetOf(printed(doc));
 
     expectUnmarked(pdfText(pdf).text);
     expectUnmarked(sheet);
@@ -163,8 +163,8 @@ describe.each(NOTICES)("under a %s preset", (_preset, notice) => {
       subtotal: 4.84, vatAmount: 1.16, discountAmount: 0, total: 6, notice,
       items: [{ id: "QUI-1", name: "Espresso", quantity: 2, unitPrice: 2.42, discountAmount: 0, vatRate: 24, lineTotal: 6 }],
     } as unknown as QuoteRecord;
-    const pdf = Buffer.from(await (await renderQuotePdf(quoteDocument(quote))).arrayBuffer());
-    const sheet = renderToStaticMarkup(<>{QuoteDocumentActions({ quote }).props.children}</>);
+    const pdf = await pdfOf(quoteDocument(quote));
+    const sheet = sheetOf(quoteDocument(quote));
 
     expect(pdfText(pdf).text).toContain("Espresso");
     expectUnmarked(pdfText(pdf).text);

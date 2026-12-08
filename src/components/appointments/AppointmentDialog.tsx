@@ -39,7 +39,7 @@ import {
   type ServiceAppointmentStatus,
 } from "@/lib/appointments-storage";
 import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
-import { AppointmentConfirmationActions } from "@/components/appointments/AppointmentConfirmationActions";
+import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "@/lib/appointment-confirmation";
 import type { LocationRecord } from "@/lib/locations-storage";
 import { api } from "@/lib/rpc-api";
@@ -427,7 +427,7 @@ export default function AppointmentDialog({
 
         {confirmation ? (
           <FieldSection title={t("Confirmation")}>
-            <AppointmentConfirmationActions confirmation={confirmation} />
+            <DocumentActions label={confirmation.title} document={confirmation} />
           </FieldSection>
         ) : null}
 

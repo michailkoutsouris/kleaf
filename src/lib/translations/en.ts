@@ -34,7 +34,6 @@ export const en: Record<string, string> = {
   "Hold to remove supplier": "Hold to remove supplier",
   "Hold to remove bundle item": "Hold to remove bundle item",
   "Hold to issue": "Hold to issue",
-  "Hold to create invoice": "Hold to create invoice",
   "Hold to reapply changes": "Hold to reapply changes",
   "Hold to issue credit note": "Hold to issue credit note",
   "Hold to reverse": "Hold to reverse",
@@ -235,7 +234,6 @@ export const en: Record<string, string> = {
   "Sale updated": "Sale updated",
   "Cash Sales": "Cash Sales",
   "Total Sales": "Total Sales",
-  "Sale deleted": "Sale deleted",
   "Search sales (customer, company, amount, date, etc.)":
     "Search sales (customer, company, amount, date, etc.)",
   "Unknown customer": "Unknown customer",
@@ -297,8 +295,6 @@ export const en: Record<string, string> = {
     "Failed to save bill. Please try again.",
   "Failed to save sale. Please try again.":
     "Failed to save sale. Please try again.",
-  "Failed to delete sale. Please try again.":
-    "Failed to delete sale. Please try again.",
 
   // Delete Confirmation Dialog
   Delete: "Delete",
@@ -623,8 +619,6 @@ export const en: Record<string, string> = {
   "Total Spent": "Total Spent",
   "Avg. Purchase": "Avg. Purchase",
   "No sales match your filters": "No sales match your filters",
-  "The customer sale has been removed successfully.":
-    "The customer sale has been removed successfully.",
   "Customer sale has been saved successfully.":
     "Customer sale has been saved successfully.",
   "Edit Customer Sale": "Edit Customer Sale",
@@ -1421,7 +1415,6 @@ export const en: Record<string, string> = {
     "Send a sale, repair order, vehicle sale or rental for invoicing to generate the first invoice.",
   "Preview invoice": "Preview invoice",
   "Remove invoice": "Remove invoice",
-  "Couldn't download invoice": "Couldn't download invoice",
   "Invoice language updated": "Invoice language updated",
   "Couldn't update invoice language": "Couldn't update invoice language",
   "Failed to update invoice language.": "Failed to update invoice language.",
@@ -1432,14 +1425,11 @@ export const en: Record<string, string> = {
   "The invoice is ready for preview and download.":
     "The invoice is ready for preview and download.",
   "View invoice": "View invoice",
-  "Create Invoice": "Create Invoice",
   "Couldn't create invoice": "Couldn't create invoice",
-  "Failed to create invoice.": "Failed to create invoice.",
   "Issue date is required.": "Issue date is required.",
   "Invoice language": "Invoice language",
   "Issue date": "Issue date",
   "Due date": "Due date",
-  "Invoice notes": "Invoice notes",
   "Sale not found": "Sale not found",
   "Repair order not found": "Repair order not found",
   "Rental Agreements": "Rental Agreements",
@@ -2930,14 +2920,14 @@ export const en: Record<string, string> = {
   "Email draft": "Email draft",
   "Payment reminder": "Payment reminder",
   "Document language": "Document language",
-  "Print letter": "Print letter",
-  "A draft opened in your mail app.": "A draft opened in your mail app.",
   "Couldn't open the email draft": "Couldn't open the email draft",
+  "Couldn't save the PDF": "Couldn't save the PDF",
+  "Close rental": "Close rental",
+  "Mark as sold": "Mark as sold",
   "Print": "Print",
   "Hello {{name}},": "Hello {{name}},",
   "Your appointment is confirmed.": "Your appointment is confirmed.",
   "Time": "Time",
-  "The confirmation was saved and a draft opened in your mail app.": "The confirmation was saved and a draft opened in your mail app.",
   "The document was saved and a draft opened in your mail app.": "The document was saved and a draft opened in your mail app.",
   "Appointment topic durations were updated.": "Appointment topic durations were updated.",
   "Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.": "Appointment topics come from Products & Services. Set their default duration here; staff overrides take precedence.",
@@ -3049,7 +3039,6 @@ export const en: Record<string, string> = {
   "This item already has stock movements, so its stock is left as it is": "This item already has stock movements, so its stock is left as it is",
   "This item is serial/lot-tracked, so its stock is left as it is": "This item is serial/lot-tracked, so its stock is left as it is",
   "For the customer": "For the customer",
-  "The quote was saved and a draft opened in your mail app.": "The quote was saved and a draft opened in your mail app.",
   "Tax codes": "Tax codes",
   "Each tax with its rate and the note printed on documents. A new rate applies to new sales only.": "Each tax with its rate and the note printed on documents. A new rate applies to new sales only.",
   "Add tax code": "Add tax code",

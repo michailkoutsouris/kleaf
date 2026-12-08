@@ -40,7 +40,6 @@ export type DeliveryDetails = {
   deliveredAt?: number | null;
 };
 
-type InvoiceTemplate = "vercel_light";
 export type InvoiceLanguage = DocumentLanguage;
 export type InvoicePaymentMethod = "cash" | "card" | "transfer" | "other";
 
@@ -144,7 +143,6 @@ export type InvoiceRecord = {
   relatedInvoicePublicId?: string | null;
   // Delivery notes: transport data + issued/in_transit/delivered lifecycle.
   deliveryDetails?: DeliveryDetails | null;
-  template: InvoiceTemplate;
   language: InvoiceLanguage;
   issueDate: string;
   dueDate?: string;
@@ -373,8 +371,3 @@ export async function updateInvoiceLanguage(
   return saved;
 }
 
-
-/** The human/legal document number: sequential when present, publicId fallback. */
-export function invoiceDisplayNumber(invoice: Pick<InvoiceRecord, "documentNumber" | "publicId">): string {
-  return invoice.documentNumber ?? invoice.publicId;
-}

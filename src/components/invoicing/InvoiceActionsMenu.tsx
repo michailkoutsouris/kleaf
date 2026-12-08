@@ -1,6 +1,7 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardTextIcon, EnvelopeIcon, PrinterIcon, TrashIcon, TruckIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
 type InvoiceAction = "print" | "email" | "delivery" | "fiscal" | "credit" | "remove";
@@ -20,8 +21,8 @@ interface InvoiceActionsMenuProps {
  * that does not apply stays listed with the reason.
  */
 export function InvoiceActionsMenu({ invoice, credited, busy = false, onAction }: InvoiceActionsMenuProps) {
-  const draft = invoice.documentNumber == null;
-  const cancelled = invoice.cancelledAt != null;
+  const draft = isDraftInvoice(invoice);
+  const cancelled = isCancelledInvoice(invoice);
   const deliveryNote = invoice.documentKind === "delivery_note";
   const notIssued = draft ? t("Issue the document first.") : undefined;
   const creditReason = draft

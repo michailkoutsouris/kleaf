@@ -178,7 +178,7 @@ const RentalAgreementsTable = ({
           return (
             <>
               {!closed ? (
-                <DataTableIconActionButton aria-label={t("Send for invoicing")} onClick={() => onClose(rental)}>
+                <DataTableIconActionButton aria-label={t("Close rental")} onClick={() => onClose(rental)}>
                   <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}

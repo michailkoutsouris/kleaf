@@ -1,57 +1,35 @@
-// Report → PDF export. Reuses the app's @react-pdf/renderer machinery (same as
-// the invoice PDF): a component tree rendered to a Blob in-browser, then
-// downloaded via an anchor. Each report is one Page — charts drawn as horizontal
-// bars using plain Views (width ∝ value), vector and robust (no canvas). Noto
-// Sans is embedded so Greek renders. A single call can render several reports
-// (one Page each) into one document.
-import {
-  Document,
-  Font,
-  Page,
-  StyleSheet,
-  Text,
-  View,
-  pdf,
-} from "@react-pdf/renderer";
+// Report → PDF export, with the documents' fonts and paper palette
+// (src/components/documents/): a component tree rendered to a Blob in the
+// window, then downloaded. Each report is one Page — charts drawn as horizontal
+// bars using plain Views (width ∝ value), vector and robust (no canvas). A
+// single call can render several reports (one Page each) into one document.
+import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
 
-Font.register({
-  family: "Noto Sans",
-  fonts: [
-    { src: "/fonts/NotoSans-Regular.ttf", fontWeight: 400 },
-    { src: "/fonts/NotoSans-Bold.ttf", fontWeight: 700 },
-  ],
-});
-
-// The app's one accent (cobalt, --accent in the light theme).
-const ACCENT = "#2468e8";
-const colors = {
-  text: "#171717",
-  muted: "#737373",
-  faint: "#f5f5f5",
-  track: "#f0f0f0",
-};
+import { DOCUMENT_FONT } from "@/components/documents/pdf-fonts";
+import { PAPER } from "@/components/documents/paper";
+import { downloadBlob } from "@/lib/csv-export";
 
 const styles = StyleSheet.create({
-  page: { padding: 36, fontFamily: "Noto Sans", fontSize: 10, color: colors.text },
+  page: { padding: 36, fontFamily: DOCUMENT_FONT, fontSize: 10, color: PAPER.ink },
   title: { fontSize: 18, fontWeight: 700 },
-  generated: { fontSize: 9, color: colors.muted, marginTop: 2 },
-  metaBox: { marginTop: 12, padding: 10, backgroundColor: colors.faint, borderRadius: 4 },
+  generated: { fontSize: 9, color: PAPER.muted, marginTop: 2 },
+  metaBox: { marginTop: 12, padding: 10, backgroundColor: PAPER.faint, borderRadius: 4 },
   metaRow: { flexDirection: "row", marginBottom: 2 },
-  metaLabel: { width: 90, color: colors.muted },
+  metaLabel: { width: 90, color: PAPER.muted },
   metaValue: { flex: 1, fontWeight: 700 },
   sectionTitle: { fontSize: 11, fontWeight: 700, marginTop: 18, marginBottom: 8 },
   barRow: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
   barLabel: { width: 150, paddingRight: 8 },
-  barTrack: { flex: 1, height: 12, backgroundColor: colors.track, borderRadius: 3 },
-  barFill: { height: 12, backgroundColor: ACCENT, borderRadius: 3 },
+  barTrack: { flex: 1, height: 12, backgroundColor: PAPER.track, borderRadius: 3 },
+  barFill: { height: 12, backgroundColor: PAPER.accent, borderRadius: 3 },
   barValue: { width: 90, textAlign: "right", fontWeight: 700 },
-  th: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.text, paddingBottom: 4, marginBottom: 2 },
-  tr: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.faint, paddingVertical: 3 },
+  th: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: PAPER.ink, paddingBottom: 4, marginBottom: 2 },
+  tr: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: PAPER.faint, paddingVertical: 3 },
   cellGroup: { flex: 1 },
   cellValue: { width: 110, textAlign: "right" },
-  cellCount: { width: 70, textAlign: "right", color: colors.muted },
-  totalRow: { flexDirection: "row", marginTop: 6, paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.text },
-  footer: { position: "absolute", bottom: 24, left: 36, right: 36, fontSize: 8, color: colors.muted, textAlign: "center" },
+  cellCount: { width: 70, textAlign: "right", color: PAPER.muted },
+  totalRow: { flexDirection: "row", marginTop: 6, paddingTop: 4, borderTopWidth: 1, borderTopColor: PAPER.ink },
+  footer: { position: "absolute", bottom: 24, left: 36, right: 36, fontSize: 8, color: PAPER.muted, textAlign: "center" },
 });
 
 export interface ReportPdfRow {
@@ -134,13 +112,5 @@ export function ReportPdfDocument({ sections }: { sections: ReportPdfSection[] }
 }
 
 export async function downloadReportPdf(sections: ReportPdfSection[], filename: string): Promise<void> {
-  const blob = await pdf(<ReportPdfDocument sections={sections} />).toBlob();
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  downloadBlob(filename, await pdf(<ReportPdfDocument sections={sections} />).toBlob());
 }

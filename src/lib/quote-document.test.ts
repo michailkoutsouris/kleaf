@@ -59,15 +59,25 @@ describe("a quote as a document for the customer", () => {
     expect(document).toMatchObject({
       title: "Quote / Pro-forma invoice QUO-00007",
       fileName: "Quote Pro-forma invoice QUO-00007.pdf",
-      business: { name: "Kleaf Workshop", details: ["High Street 1, SW1A 1AA London", "Repairs", "VAT / Tax ID GB123456789"] },
-      customer: { name: "Acme Ltd", details: ["buy@acme.example"] },
+      parties: [
+        {
+          title: "Issuer",
+          name: "Kleaf Workshop",
+          lines: ["High Street 1, SW1A 1AA London"],
+          details: [
+            ["Profession", "Repairs"],
+            ["VAT / Tax ID", "GB123456789"],
+          ],
+        },
+        { title: "Customer", name: "Acme Ltd", lines: ["buy@acme.example"], details: [] },
+      ],
       facts: [
         ["Issue date", "25/11/2026"],
         ["Valid until", "24/12/2026"],
       ],
       lines: [
-        { name: "Consulting", note: "VAT 20%", quantity: "2", unitPrice: "£100.00", total: "£240.00" },
-        { name: "Setup", note: "On site · Discount −£10.00 · VAT 20%", quantity: "1", unitPrice: "£50.00", total: "£48.00" },
+        { name: "Consulting", notes: ["VAT 20%"], quantity: "2", unitPrice: "£100.00", total: "£240.00" },
+        { name: "Setup", notes: ["On site · Discount −£10.00 · VAT 20%"], quantity: "1", unitPrice: "£50.00", total: "£48.00" },
       ],
       totals: [
         ["Net subtotal", "£240.00"],
@@ -98,8 +108,10 @@ describe("a quote as a document for the customer", () => {
       TITLES,
     );
 
-    expect(document.business).toBeNull();
-    expect(document.customer).toBeNull();
+    expect(document.parties.map(({ name, lines, details }) => ({ name, lines, details }))).toEqual([
+      { name: "—", lines: [], details: [] },
+      { name: "—", lines: [], details: [] },
+    ]);
     expect(document.facts).toEqual([["Issue date", "25/11/2026"]]);
     expect(document.totals.map(([label]) => label)).toEqual(["Net subtotal", "VAT total"]);
     expect(document.to).toBe("");
@@ -115,14 +127,19 @@ describe("a quote as a document for the customer", () => {
     );
   });
 
+  it("is written in the interface language when the quote has none", () => {
+    setLanguage("de");
+    expect(quoteDocument({ ...QUOTE, language: undefined }, PROFILE, TITLES).total?.[0]).toBe("Zu zahlen");
+  });
+
   it("is written in the quote's own language, whatever the interface's (SPE-9)", () => {
     setLanguage("en");
     setFormatOverride("en-GB");
     const document = quoteDocument({ ...QUOTE, language: "de" }, PROFILE, TITLES);
 
     expect(document.facts.map(([label]) => label)).toEqual(["Ausstellungsdatum", "Gültig bis"]);
-    expect(document.labels).toMatchObject({ item: "Position", unitPrice: "Einzelpreis" });
-    expect(document.total[0]).toBe("Zu zahlen");
+    expect(document.columns).toMatchObject({ item: "Position", unitPrice: "Einzelpreis" });
+    expect(document.total?.[0]).toBe("Zu zahlen");
     expect(document.body.split("\n")[0]).toBe("Guten Tag Acme Ltd,");
     expect(document.body).toContain("Anbei erhalten Sie unser Angebot QUO-00007");
   });
@@ -149,9 +166,9 @@ describe("a quote as a document for the customer", () => {
       TITLES,
     );
 
-    expect(document.lines.map((line) => line.note)).toEqual([
-      "Reduced VAT 5%",
-      "On site · Discount −£10.00 · Reverse charge 0% · Reverse charge: customer to account for the VAT to HMRC",
+    expect(document.lines.map((line) => line.notes)).toEqual([
+      ["Reduced VAT 5%"],
+      ["On site · Discount −£10.00 · Reverse charge 0% · Reverse charge: customer to account for the VAT to HMRC"],
     ]);
   });
 });

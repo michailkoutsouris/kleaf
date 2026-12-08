@@ -76,10 +76,10 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
   await moveTo(page, rentalRow, "Active");
   await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("active");
-  await rentalRow.getByRole("button", { name: "Send for invoicing" }).click();
-  dialog = page.getByRole("dialog", { name: "Send for invoicing" });
+  await rentalRow.getByRole("button", { name: "Close rental" }).click();
+  dialog = page.getByRole("dialog", { name: "Close rental" });
   await numberField(dialog, "Return Mileage").fill("12345");
-  await dialog.getByRole("button", { name: "Create Invoice" }).click();
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   rental = await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id });
@@ -104,11 +104,11 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   let [listing] = await rpc(page, "vehicleSalesListings.listVehicleSalesListings");
   expect(listing).toMatchObject({ vehicleId: stock.id, askingPrice: 14500, listingStatus: "draft" });
 
-  await listingRow.getByRole("button", { name: "Send for invoicing" }).click();
-  dialog = page.getByRole("dialog", { name: "Send for invoicing" });
+  await listingRow.getByRole("button", { name: "Mark as sold" }).click();
+  dialog = page.getByRole("dialog", { name: "Mark as sold" });
   await pick(page, dialog, "Pick a customer", /Acme Ltd/);
   await numberField(dialog, "Sold Price").fill("14000");
-  await dialog.getByRole("button", { name: "Create Invoice" }).click();
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   listing = await rpc(page, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });

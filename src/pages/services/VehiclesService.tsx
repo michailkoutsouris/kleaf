@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
+import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
@@ -480,8 +481,7 @@ const VehiclesService = () => {
           open={Boolean(invoicingRepairOrder)}
           onClose={() => setInvoicingRepairOrder(null)}
           title={t("Send for invoicing")}
-          requirePaymentMethod
-          defaultPaymentMethod="cash"
+          paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_repair_order}
           sourceDetails={
             invoicingRepairOrder
               ? [
@@ -511,10 +511,7 @@ const VehiclesService = () => {
             if (!invoicingRepairOrder) {
               throw new Error(t("Repair order not found"));
             }
-            return createRepairOrderInvoice(invoicingRepairOrder.publicId, {
-              ...values,
-              paymentMethod: values.paymentMethod,
-            });
+            return createRepairOrderInvoice(invoicingRepairOrder.publicId, values);
           }}
         />
       </>

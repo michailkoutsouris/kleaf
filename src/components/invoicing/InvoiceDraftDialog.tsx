@@ -1,38 +1,30 @@
+// The one way a record is invoiced (a sale, a repair order, a rental as it
+// closes, a vehicle as it is sold): the document's language, dates, payment
+// method and notes, issued or saved as a draft, then the document as it
+// prints. A source with questions of its own (the rental's return, the
+// vehicle's buyer and price) asks them in `children`, above the document's.
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
-import InvoicePreview from "@/components/invoicing/InvoicePreview";
+import { DocumentSheet } from "@/components/documents/DocumentSheet";
+import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
+import { issueFailureToast } from "@/components/invoicing/issue-failure";
+import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectOptions,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
-import { XIcon, CheckIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { issueFailureToast } from "@/components/invoicing/issue-failure";
+import type { SidecarAction } from "@/components/ui/dialog-sidecar";
+import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill, type FieldRegistry } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { CheckIcon, EyeIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
-import { getLanguage, t } from "@/lib/i18n";
-import type {
-  InvoiceLanguage,
-  InvoicePaymentMethod,
-  InvoiceRecord,
-} from "@/lib/invoices-storage";
 import { businessToday } from "@/lib/formats";
-import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
+import { getLanguage, t } from "@/lib/i18n";
+import { invoiceDocument, isDraftInvoice } from "@/lib/invoice-document";
+import type { InvoiceLanguage, InvoicePaymentMethod, InvoiceRecord } from "@/lib/invoices-storage";
+import { toastLinks } from "@/lib/toast-actions";
 
-
-type InvoiceDraftValues = {
+export type InvoiceDraftValues = {
   /** The owner's choice of invoice or receipt, when the dialog offers one. */
   kind?: "invoice" | "receipt";
   /** Saved unnumbered, to issue later. */
@@ -49,14 +41,16 @@ interface InvoiceDraftDialogProps {
   onClose: () => void;
   title: string;
   sourceDetails?: Array<{ label: string; value: ReactNode }>;
-  defaultPaymentMethod?: InvoicePaymentMethod;
-  requirePaymentMethod?: boolean;
+  /** The source's own questions, asked before the document's. */
+  children?: ReactNode;
+  /** The payment method the document starts from; none for a source that records its own (a sale). */
+  paymentMethod?: InvoicePaymentMethod;
   /** Offers invoice or receipt, starting from this one (the customer's type calls for it). */
   documentKind?: "invoice" | "receipt";
-  /** Offers Save draft beside Issue. */
-  allowDraft?: boolean;
-  onConfirm: (values: InvoiceDraftValues) => Promise<InvoiceRecord>;
-  onSaved?: (invoice: InvoiceRecord) => void;
+  quickAdd?: SidecarAction[];
+  fields?: FieldRegistry;
+  /** Creates the document; null when the source's own answers stopped it (it said why). */
+  onConfirm: (values: InvoiceDraftValues) => Promise<InvoiceRecord | null>;
 }
 
 const InvoiceDraftDialog = ({
@@ -64,51 +58,39 @@ const InvoiceDraftDialog = ({
   onClose,
   title,
   sourceDetails = [],
-  defaultPaymentMethod = "cash",
-  requirePaymentMethod = false,
+  children,
+  paymentMethod: startingPaymentMethod,
   documentKind,
-  allowDraft = false,
+  quickAdd,
+  fields,
   onConfirm,
-  onSaved,
 }: InvoiceDraftDialogProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   // Which of the two saves is running: its button shows it.
   const [submitting, setSubmitting] = useState<"draft" | "issue" | null>(null);
-  const [createdInvoice, setCreatedInvoice] = useState<InvoiceRecord | null>(
-    null,
-  );
-  const [language, setLanguage] = useState<InvoiceLanguage>("el");
+  const [created, setCreated] = useState<InvoiceRecord | null>(null);
+  const [language, setLanguage] = useState<InvoiceLanguage>(getLanguage);
   const [issueDate, setIssueDate] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
-  const [paymentMethod, setPaymentMethod] =
-    useState<InvoicePaymentMethod>(defaultPaymentMethod);
+  const [paymentMethod, setPaymentMethod] = useState(startingPaymentMethod);
   const [kind, setKind] = useState(documentKind);
 
-  useFormFill(open, [defaultPaymentMethod, documentKind], () => {
-    setCreatedInvoice(null);
+  useFormFill(open, [startingPaymentMethod, documentKind], () => {
+    setCreated(null);
     setSubmitting(null);
     setLanguage(getLanguage());
     setIssueDate(businessToday());
     setDueDate("");
     setNotes("");
-    setPaymentMethod(defaultPaymentMethod);
+    setPaymentMethod(startingPaymentMethod);
     setKind(documentKind);
   });
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    void submit(false);
-  };
-
   const submit = async (draft: boolean) => {
     if (!issueDate) {
-      toast({
-        title: t("Couldn't create invoice"),
-        description: t("Issue date is required."),
-        variant: "destructive",
-      });
+      toast({ title: t("Couldn't create invoice"), description: t("Issue date is required."), variant: "destructive" });
       return;
     }
     setSubmitting(draft ? "draft" : "issue");
@@ -120,16 +102,14 @@ const InvoiceDraftDialog = ({
         issueDate,
         dueDate: dueDate || undefined,
         notes: notes.trim() || undefined,
-        paymentMethod: requirePaymentMethod ? paymentMethod : undefined,
+        paymentMethod,
       });
-      setCreatedInvoice(invoice);
-      onSaved?.(invoice);
+      if (!invoice) return;
+      setCreated(invoice);
       toast({
         title: draft ? t("Draft saved") : t("Invoice created"),
-        description: draft
-          ? t("Issue it from Invoicing once it is ready.")
-          : t("The invoice has been created successfully."),
-          actions: [toastLinks.invoice(invoice.publicId)],
+        description: draft ? t("Issue it from Invoicing once it is ready.") : t("The invoice has been created successfully."),
+        actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
       toast(issueFailureToast(t("Couldn't create invoice"), error));
@@ -138,30 +118,34 @@ const InvoiceDraftDialog = ({
     }
   };
 
-  const handleViewInvoice = () => {
-    if (!createdInvoice) return;
-    navigate(`/operations/invoicing?invoice=${createdInvoice.publicId}`);
+  const viewInvoice = () => {
+    if (!created) return;
+    navigate(`/operations/invoicing?invoice=${created.publicId}`);
     onClose();
   };
 
   return (
-    <FormDialogShell open={open} onClose={onClose} sensitive
-      title={createdInvoice ? (createdInvoice.documentNumber ? t("Invoice created") : t("Draft saved")) : title}
-      description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-      size={createdInvoice ? "4xl" : "3xl"}
-      bodyClassName={createdInvoice ? "gap-4" : undefined}
-      scrollBody={!createdInvoice}
+    <FormDialogShell
+      open={open}
+      onClose={onClose}
+      sensitive
+      fields={fields}
+      quickAdd={created ? undefined : quickAdd}
+      title={created ? (isDraftInvoice(created) ? t("Draft saved") : t("Invoice created")) : title}
+      description={created ? t("The invoice is ready for preview and download.") : undefined}
+      size={created ? "4xl" : "3xl"}
+      bodyClassName={created ? "gap-4" : undefined}
     >
-      {createdInvoice ? (
+      {created ? (
         <>
-          <InvoicePreview invoice={createdInvoice} scale="compact" />
+          <DocumentSheet document={invoiceDocument(created)} className="kleaf-frame shrink-0" />
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               <XIcon />
               {t("Close")}
             </Button>
-            <Button type="submit" onClick={handleViewInvoice}>
-              <CheckIcon />
+            <Button type="submit" onClick={viewInvoice}>
+              <EyeIcon />
               {t("View invoice")}
             </Button>
           </FormDialogFooter>
@@ -181,6 +165,8 @@ const InvoiceDraftDialog = ({
             </FieldSection>
           ) : null}
 
+          {children}
+
           <FieldSection title={t("Document")}>
             <FieldRow>
               {kind ? (
@@ -198,23 +184,12 @@ const InvoiceDraftDialog = ({
                 </Field>
               ) : null}
               <Field>
-                <FieldLabel>{t("Invoice language")}</FieldLabel>
+                <FieldLabel>{t("Document language")}</FieldLabel>
                 <DocumentLanguageSelect value={language} onChange={setLanguage} />
               </Field>
-              <DatePickerField
-                label={t("Issue date")}
-                value={issueDate}
-                onChange={setIssueDate}
-                required
-                placeholder={t("Pick a date")}
-              />
-              <DatePickerField
-                label={t("Due date")}
-                value={dueDate}
-                onChange={setDueDate}
-                placeholder={t("Pick a date")}
-              />
-              {requirePaymentMethod ? (
+              <DatePickerField label={t("Issue date")} value={issueDate} onChange={setIssueDate} required placeholder={t("Pick a date")} />
+              <DatePickerField label={t("Due date")} value={dueDate} onChange={setDueDate} placeholder={t("Pick a date")} />
+              {paymentMethod ? (
                 <Field>
                   <FieldLabel>{t("Payment Method")}</FieldLabel>
                   <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as InvoicePaymentMethod)}>
@@ -237,20 +212,28 @@ const InvoiceDraftDialog = ({
               <XIcon />
               {t("Cancel")}
             </Button>
-            {allowDraft ? (
-              <Button
-                type="button"
-                variant="outline"
-                loading={submitting === "draft"} loadingLabel={t("Saving…")}
-                disabled={submitting !== null}
-                onClick={() => void submit(true)}
-              >
-                <FloppyDiskIcon />
-                {t("Save draft")}
-              </Button>
-            ) : null}
-            <Button onClick={handleSubmit} type="submit" holdToConfirm holdLabel={allowDraft ? t("Hold to issue") : t("Hold to create invoice")}
-              loading={submitting === "issue"} disabled={submitting !== null}>
+            <Button
+              type="button"
+              variant="outline"
+              loading={submitting === "draft"}
+              loadingLabel={t("Saving…")}
+              disabled={submitting !== null}
+              onClick={() => void submit(true)}
+            >
+              <FloppyDiskIcon />
+              {t("Save draft")}
+            </Button>
+            <Button
+              type="submit"
+              onClick={(event) => {
+                event.preventDefault();
+                void submit(false);
+              }}
+              holdToConfirm
+              holdLabel={t("Hold to issue")}
+              loading={submitting === "issue"}
+              disabled={submitting !== null}
+            >
               <CheckIcon />
             </Button>
           </FormDialogFooter>

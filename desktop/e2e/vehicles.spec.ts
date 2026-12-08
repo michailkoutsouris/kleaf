@@ -93,7 +93,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
   await moveTo(page, orderRow, "Invoiced");
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
-  await holdToConfirm(dialog.getByRole("button", { name: "Hold to create invoice" }));
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   [order] = await rpc(page, "repairOrders.listRepairOrders");

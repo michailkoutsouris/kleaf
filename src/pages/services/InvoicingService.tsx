@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -7,8 +6,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InvoiceActionsMenu } from "@/components/invoicing/InvoiceActionsMenu";
-import InvoicePreview from "@/components/invoicing/InvoicePreview";
-import { blockedByDiscreetMode } from "@/lib/discreet-mode";
+import { DocumentSheet } from "@/components/documents/DocumentSheet";
+import { useDocumentActions } from "@/components/documents/DocumentActions";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -44,10 +43,9 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useToast } from "@/hooks/use-toast";
-import { retryAction, toastLinks } from "@/lib/toast-actions";
-import { downloadBlob } from "@/lib/csv-export";
-import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
-import { INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney, getInvoiceFileName, invoiceEmailDraft } from "@/lib/invoice-format";
+import { toastLinks } from "@/lib/toast-actions";
+import { DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
+import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { formatTotalsByCurrency } from "@/shared/currency";
 import { t } from "@/lib/i18n";
@@ -59,7 +57,6 @@ import type {
 import {
   createCreditNote,
   deleteInvoice,
-  invoiceDisplayNumber,
   issueInvoice,
   updateDeliveryStatus,
   updateInvoiceLanguage,
@@ -80,7 +77,6 @@ const NEXT_DELIVERY_STATUS: Record<DeliveryStatus, DeliveryStatus | null> = {
 import { api } from "@/lib/rpc-api";
 import type { PaymentSettings } from "@/lib/payment-details";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
@@ -108,7 +104,6 @@ const InvoicingService = () => {
   const [languageUpdatingId, setLanguageUpdatingId] = useState<string | null>(
     null,
   );
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [accountantOpen, setAccountantOpen] = useState(false);
   const [previewInvoice, setPreviewInvoice] = useState<InvoiceRecord | null>(
     null,
@@ -119,18 +114,10 @@ const InvoicingService = () => {
   const [crediting, setCrediting] = useState(false);
   // The document whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
-  // The document on the print sheet: Chromium's print path shows it alone.
-  const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
 
   useEffect(() => {
     document.title = `kleaf - ${t("Invoicing")}`;
   }, []);
-
-  useEffect(() => {
-    if (!printing) return;
-    window.print(); // the sheet below is on the page now
-    setPrinting(null);
-  }, [printing]);
 
   const {
     data: invoicesData,
@@ -177,7 +164,7 @@ const InvoicingService = () => {
     const totalAmount = formatTotalsByCurrency(
       invoices.map((invoice) => ({
         amount: invoice.totals.payableAmount,
-        currency: invoice.totals.currency || invoice.currency,
+        currency: invoiceCurrency(invoice),
       })),
       businessCurrency,
     );
@@ -187,13 +174,13 @@ const InvoicingService = () => {
         .filter((invoice) => (invoice.issueDate ?? "").startsWith(month))
         .map((invoice) => ({
           amount: invoice.totals.payableAmount,
-          currency: invoice.totals.currency || invoice.currency,
+          currency: invoiceCurrency(invoice),
         })),
       businessCurrency,
     );
     // What still waits to be issued.
-    const drafts = invoices.filter((invoice) => invoice.documentNumber == null && invoice.cancelledAt == null);
-    const currencyOf = (invoice: InvoiceRecord) => invoice.totals.currency || invoice.currency || businessCurrency;
+    const drafts = invoices.filter((invoice) => isDraftInvoice(invoice) && !isCancelledInvoice(invoice));
+    const currencyOf = (invoice: InvoiceRecord) => invoiceCurrency(invoice) || businessCurrency;
     // A line of amounts only while every invoice is in one currency: amounts are never added across currencies.
     const oneCurrency = new Set(invoices.map(currencyOf)).size <= 1;
     return {
@@ -216,53 +203,11 @@ const InvoicingService = () => {
     setPreviewInvoice(displayInvoice);
   };
 
-  /** Renders the document's PDF (with its payment QR when one applies) and hands it to `work`. */
-  const withPdf = async (
-    invoice: InvoiceRecord,
-    failure: string,
-    work: (pdf: Blob, shown: InvoiceRecord) => Promise<void> | void,
-  ) => {
-    if (blockedByDiscreetMode()) return;
-    const displayInvoice = getDisplayInvoice(invoice);
-    setDownloadingId(invoice.publicId);
-    try {
-      const { renderDocumentPdf } = await import("@/components/invoicing/VercelLightInvoicePdf");
-      await work(await renderDocumentPdf(displayInvoice, paymentSettings), displayInvoice);
-    } catch (error) {
-      toast({
-        title: failure,
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-        actions: [retryAction(() => void withPdf(invoice, failure, work))],
-      });
-    } finally {
-      setDownloadingId(null);
-    }
-  };
-
-  // A download: the desktop app saves it through a native save dialog.
-  const handleDownload = (invoice: InvoiceRecord) =>
-    withPdf(invoice, t("Couldn't download invoice"), (pdf, shown) =>
-      downloadBlob(getInvoiceFileName(shown), pdf),
-    );
-
-  // The desktop app saves the PDF, opens a mailto draft and reveals the file to attach. Nothing is sent.
-  const handleEmailDraft = (invoice: InvoiceRecord) =>
-    withPdf(invoice, t("Couldn't open the email draft"), async (pdf, shown) => {
-      const draft = invoiceEmailDraft(shown);
-      const fileName = getInvoiceFileName(shown);
-      if (!desktop) {
-        // The dev web build has no desktop shell: download the PDF and open the browser's mail handler.
-        downloadBlob(fileName, pdf);
-        window.location.href = mailtoHref(draft);
-        return;
-      }
-      const reply = await desktop.emailDraft({ ...draft, fileName, data: new Uint8Array(await pdf.arrayBuffer()) });
-      if (!succeeded(reply)) throw new Error(desktopErrorText(reply.body));
-      if (reply.body.saved) {
-        toast({ title: t("The document was saved and a draft opened in your mail app.") });
-      }
-    });
+  // Save PDF, Email draft and Print, from the row, its menu and the preview.
+  const documents = useDocumentActions();
+  /** The document as it prints, in the language picked while that change saves. */
+  const printed = (invoice: InvoiceRecord) => invoiceDocument(getDisplayInvoice(invoice), paymentSettings);
+  const preparing = (invoice: InvoiceRecord) => documents.busy?.fileName === invoiceFileName(invoice);
 
   const handleLanguageChange = async (
     invoice: InvoiceRecord,
@@ -343,7 +288,7 @@ const InvoicingService = () => {
       const credit = await createCreditNote(pendingCredit.publicId);
       toast({
         title: t("Credit note issued"),
-        description: credit.documentNumber ?? credit.publicId,
+        description: invoiceDisplayNumber(credit),
         actions: [toastLinks.invoice(credit.publicId)],
       });
       setPendingCredit(null);
@@ -369,8 +314,8 @@ const InvoicingService = () => {
 
   /** One of a document's rarer actions, picked in its row's menu. */
   const handleAction = (action: "print" | "email" | "delivery" | "fiscal" | "credit" | "remove", invoice: InvoiceRecord) => {
-    if (action === "print" && !blockedByDiscreetMode()) setPrinting(getDisplayInvoice(invoice));
-    else if (action === "email") void handleEmailDraft(invoice);
+    if (action === "print") documents.print(printed(invoice));
+    else if (action === "email") void documents.emailDraft(printed(invoice));
     else if (action === "delivery") void handleAdvanceDelivery(invoice);
     else if (action === "fiscal") setFiscalFor(invoice);
     else if (action === "credit") setPendingCredit(invoice);
@@ -397,8 +342,8 @@ const InvoicingService = () => {
                 {invoiceDisplayNumber(invoice)}
               </DataTableCodeText>
               {/* A draft is the one status that waits on the owner. */}
-              {invoice.documentNumber == null ? <Badge>{t("Draft")}</Badge> : null}
-              {invoice.cancelledAt ? (
+              {isDraftInvoice(invoice) ? <Badge>{t("Draft")}</Badge> : null}
+              {isCancelledInvoice(invoice) ? (
                 <Badge tone="danger">{t("Cancelled")}</Badge>
               ) : null}
               {invoice.documentKind === "delivery_note" ? (
@@ -524,11 +469,7 @@ const InvoicingService = () => {
           const invoice = row.original;
           return (
             <DataTableAmountText>
-              {formatInvoiceMoney(
-                invoice.totals.payableAmount,
-                invoice.totals.currency,
-                getDisplayInvoice(invoice).language,
-              )}
+              {formatInvoiceMoney(invoice.totals.payableAmount, invoiceCurrency(invoice), getDisplayInvoice(invoice).language)}
             </DataTableAmountText>
           );
         },
@@ -537,7 +478,7 @@ const InvoicingService = () => {
       rowActionsColumn<InvoiceRecord>(
         (invoice) => {
           // A draft goes to the customer once it is issued.
-          const draft = invoice.documentNumber == null;
+          const draft = isDraftInvoice(invoice);
           return (
             <>
               <DataTableIconActionButton aria-label={t("Preview invoice")} onClick={() => handlePreview(invoice)}>
@@ -545,18 +486,18 @@ const InvoicingService = () => {
               </DataTableIconActionButton>
               {/* The row's next step: a draft is issued, an issued document is saved as its PDF. */}
               {draft ? (
-                <DataTableIconActionButton holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={invoice.cancelledAt != null}>
+                <DataTableIconActionButton holdToConfirm holdLabel={t("Hold to issue")} onClick={() => void handleIssue(invoice)} disabled={isCancelledInvoice(invoice)}>
                   <CheckIcon />
                 </DataTableIconActionButton>
               ) : (
-                <DataTableIconActionButton aria-label={t("Save PDF")} onClick={() => void handleDownload(invoice)} disabled={downloadingId === invoice.publicId}>
+                <DataTableIconActionButton aria-label={t("Save PDF")} onClick={() => void documents.savePdf(printed(invoice))} disabled={preparing(invoice)}>
                   <DownloadIcon />
                 </DataTableIconActionButton>
               )}
               <InvoiceActionsMenu
                 invoice={invoice}
                 credited={creditedPublicIds.has(invoice.publicId)}
-                busy={downloadingId === invoice.publicId}
+                busy={preparing(invoice)}
                 onAction={handleAction}
               />
             </>
@@ -566,7 +507,7 @@ const InvoicingService = () => {
       ),
     ],
     // Everything the cells' handlers read, so they act on the current state.
-    [downloadingId, languageOverrides, creditedPublicIds, searchParams, paymentSettings, remove.ask],
+    [documents.busy, languageOverrides, creditedPublicIds, searchParams, paymentSettings, remove.ask],
   );
 
   const invoiceTable = useDataTable({
@@ -661,7 +602,7 @@ const InvoicingService = () => {
           open
           onClose={() => setFiscalFor(null)}
           target={{ invoiceId: fiscalFor.publicId }}
-          subject={fiscalFor.documentNumber ?? fiscalFor.publicId}
+          subject={invoiceDisplayNumber(fiscalFor)}
         />
       ) : null}
 
@@ -677,12 +618,7 @@ const InvoicingService = () => {
             scrollBody
             allowDismiss
           >
-            <InvoicePreview
-              paymentSettings={paymentSettings}
-              invoice={previewInvoice}
-              scale="compact"
-              className="shrink-0"
-            />
+            <DocumentSheet document={printed(previewInvoice)} className="kleaf-frame shrink-0" />
             <FormDialogFooter>
               {/* The document's wording follows its language: changed here, where the result shows. */}
               <div className="mr-auto w-40">
@@ -698,8 +634,8 @@ const InvoicingService = () => {
               </Button>
               <Button
                 type="submit"
-                onClick={() => handleDownload(previewInvoice)}
-                loading={downloadingId === previewInvoice.publicId}
+                onClick={() => void documents.savePdf(printed(previewInvoice))}
+                loading={preparing(previewInvoice)}
               >
                 <DownloadIcon />
                 {t("Save PDF")}
@@ -714,14 +650,7 @@ const InvoicingService = () => {
         description={t("This removes the generated invoice snapshot. The source transaction stays unchanged.")}
       />
 
-      {printing
-        ? createPortal(
-            <div className="kleaf-print-only">
-              <InvoicePreview invoice={printing} paymentSettings={paymentSettings} />
-            </div>,
-            document.body,
-          )
-        : null}
+      {documents.sheet}
 
       <ConfirmDialog
         open={Boolean(pendingCredit)}
@@ -738,7 +667,7 @@ const InvoicingService = () => {
       >
         {pendingCredit ? (
           <p className="text-sm font-medium text-foreground">
-            {pendingCredit.documentNumber ?? pendingCredit.publicId}
+            {invoiceDisplayNumber(pendingCredit)}
           </p>
         ) : null}
       </ConfirmDialog>

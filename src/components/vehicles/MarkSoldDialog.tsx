@@ -1,90 +1,44 @@
-import { useState, useId } from "react";
-import { useNavigate } from "react-router-dom";
+// Selling a listed vehicle invoices it: the buyer, the price, the day and the
+// sale's tax group, asked inside the one invoicing flow (InvoiceDraftDialog).
+import { useId, useState } from "react";
 
-import InvoicePreview from "@/components/invoicing/InvoicePreview";
-import { Button } from "@/components/ui/button";
-import { DatePickerField } from "@/components/ui/date-picker-field";
-import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
-import { MoneyInput } from "@/components/ui/money-input";
-import {
-  Select,
-  SelectContent,
-  SelectOptions,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
-import { Textarea } from "@/components/ui/textarea";
-import { XIcon, CheckIcon, EyeIcon } from "@/components/ui/phosphor-icons";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { MoneyInput } from "@/components/ui/money-input";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useToast } from "@/hooks/use-toast";
-import { toastLinks } from "@/lib/toast-actions";
-import { getLanguage, t } from "@/lib/i18n";
-import {
-  createVehicleSaleInvoice,
-  type InvoiceLanguage,
-  type InvoiceRecord,
-} from "@/lib/invoices-storage";
-import type { Customer } from "@/lib/storage";
-import {
-  validateInput,
-  vehicleSalesListingMarkSoldSchema,
-} from "@/lib/validation";
-import {
-  type CustomerSalePaymentMethod,
-  type VehicleSalesListingRecord,
-} from "@/lib/vehicles-storage";
-import { EntityPicker } from "@/components/ui/entity-picker";
-import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { businessToday } from "@/lib/formats";
-import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
-
+import { t } from "@/lib/i18n";
+import { createVehicleSaleInvoice } from "@/lib/invoices-storage";
+import type { Customer } from "@/lib/storage";
+import { validateInput, vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
+import type { VehicleSalesListingRecord } from "@/lib/vehicles-storage";
+import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
 
 interface MarkSoldDialogProps {
   open: boolean;
   onClose: () => void;
   listing: VehicleSalesListingRecord | null;
   customers: Customer[];
-  onSold?: () => void;
 }
 
-const MarkSoldDialog = ({
-  open,
-  onClose,
-  listing,
-  customers,
-  onSold,
-}: MarkSoldDialogProps) => {
+const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogProps) => {
   const uid = useId();
   const fields = useFieldRegistry();
-  const navigate = useNavigate();
   const { toast } = useToast();
   const { currencyCode } = useOrganizationCurrency();
-  const [submitting, setSubmitting] = useState(false);
   const [customerError, setCustomerError] = useState(false);
-  const [createdInvoice, setCreatedInvoice] = useState<InvoiceRecord | null>(
-    null,
-  );
   const [customerId, setCustomerId] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
-  const [soldAt, setSoldAt] = useState(
-    businessToday(),
-  );
-  const [paymentMethod, setPaymentMethod] =
-    useState<CustomerSalePaymentMethod>("transfer");
-  const [language, setLanguage] = useState<InvoiceLanguage>("el");
-  const [notes, setNotes] = useState("");
+  const [soldAt, setSoldAt] = useState(businessToday());
   /** The sale's tax group, starting from the listing's; "" takes the buyer's, else the business default. */
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
-
 
   const customer = useCustomerPicker({
     value: customerId,
@@ -94,198 +48,81 @@ const MarkSoldDialog = ({
     },
     records: customers,
   });
-  const allCustomers = customer.records;
 
   useFormFill(open, [listing], () => {
     setCustomerId("");
     setCustomerError(false);
-    setSoldPrice(
-      typeof listing?.askingPrice === "number"
-        ? String(listing.askingPrice)
-        : "",
-    );
+    setSoldPrice(typeof listing?.askingPrice === "number" ? String(listing.askingPrice) : "");
     setSoldAt(businessToday());
-    setPaymentMethod("transfer");
-    setLanguage(getLanguage());
-    setNotes("");
     setTaxGroupId(listing?.taxGroupId ?? "");
-    setCreatedInvoice(null);
   });
 
-  const onSubmit = async () => {
-    if (!listing) return;
-    if (!customerId) {
-      setCustomerError(true);
-      fields.focus("mark-sold-customer");
-      return;
-    }
-    const validation = validateInput(vehicleSalesListingMarkSoldSchema, {
-      soldToCustomerId: customerId,
-      soldPrice: Number(soldPrice),
-      soldAt,
-      taxGroupId: taxGroupId || null,
-    });
-    if (!validation.success || !validation.data) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const invoice = await createVehicleSaleInvoice(listing.publicId, {
-        language,
-        soldToCustomerId: validation.data.soldToCustomerId,
-        soldPrice: validation.data.soldPrice,
-        soldAt: validation.data.soldAt,
-        issueDate: validation.data.soldAt,
-        paymentMethod,
-        taxGroupId: validation.data.taxGroupId ?? null,
-        notes: notes.trim() || undefined,
-      });
-      setCreatedInvoice(invoice);
-      toast({
-        title: t("Invoice created"),
-        description: t("The invoice has been created successfully."),
-        actions: [toastLinks.invoice(invoice.publicId)],
-      });
-      onSold?.();
-    } catch (error) {
-      toast({
-        title: t("Couldn't create invoice"),
-        description:
-          error instanceof Error ? error.message : t("Failed to create invoice."),
-        variant: "destructive",
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleViewInvoice = () => {
-    if (!createdInvoice) return;
-    navigate(`/operations/invoicing?invoice=${createdInvoice.publicId}`);
-    onClose();
-  };
-
-  const sidecarActions: SidecarAction[] = [customer.quickAdd];
-
   return (
-    <FormDialogShell fields={fields}
+    <InvoiceDraftDialog
       open={open}
       onClose={onClose}
-      quickAdd={createdInvoice ? [] : sidecarActions}
-      title={createdInvoice ? t("Invoice created") : t("Send for invoicing")}
-      description={createdInvoice ? t("The invoice is ready for preview and download.") : undefined}
-      size={createdInvoice ? "4xl" : "3xl"}
-      bodyClassName={createdInvoice ? "gap-4" : undefined}
-      scrollBody={!createdInvoice}
+      title={t("Mark as sold")}
+      paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_sale_listing}
+      fields={fields}
+      quickAdd={[customer.quickAdd]}
+      onConfirm={async (values) => {
+        if (!listing) return null;
+        if (!customerId) {
+          setCustomerError(true);
+          fields.focus("mark-sold-customer");
+          return null;
+        }
+        const validation = validateInput(vehicleSalesListingMarkSoldSchema, {
+          soldToCustomerId: customerId,
+          soldPrice: Number(soldPrice),
+          soldAt,
+          taxGroupId: taxGroupId || null,
+        });
+        if (!validation.success || !validation.data) {
+          toast({ title: t("Couldn't save changes"), description: validation.error, variant: "destructive" });
+          return null;
+        }
+        return createVehicleSaleInvoice(listing.publicId, { ...values, ...validation.data, taxGroupId: validation.data.taxGroupId ?? null });
+      }}
     >
-      {createdInvoice ? (
-        <>
-          <InvoicePreview invoice={createdInvoice} scale="compact" />
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              <XIcon />
-              {t("Close")}
-            </Button>
-            <Button type="submit" onClick={handleViewInvoice}>
-              <EyeIcon />
-              {t("View invoice")}
-            </Button>
-          </FormDialogFooter>
-        </>
-      ) : (
-        <div>
-          <FieldSection title={t("Sale")}>
-            <FieldRow>
-              <EntityPicker
-                {...customer.picker}
-                id={`${uid}-mark-sold-customer`}
-                name="mark-sold-customer"
-                label={t("Sold To")}
-                required
-                error={customerError && t("Customer is required")}
-              />
-              <Field>
-                <FieldLabel htmlFor={`${uid}-mark-sold-price`} required>
-                  {t("Sold Price")}
-                </FieldLabel>
-                <MoneyInput
-                  id={`${uid}-mark-sold-price`}
-                  currencyCode={currencyCode}
-                  min="0"
-                  step="0.01"
-                  value={soldPrice}
-                  onChange={(event) => setSoldPrice(event.target.value)}
-                />
-              </Field>
-              <DatePickerField
-                label={t("Sold On")}
-                value={soldAt}
-                onChange={setSoldAt}
-                required
-                placeholder={t("Pick a date")}
-              />
-            </FieldRow>
-          </FieldSection>
-
-          <FieldSection title={t("Invoice")}>
-            <FieldRow columns={3}>
-              <Field>
-                <FieldLabel htmlFor={`${uid}-mark-sold-payment`}>{t("Payment Method")}</FieldLabel>
-                <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as CustomerSalePaymentMethod)}>
-                  <SelectTrigger id={`${uid}-mark-sold-payment`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectOptions options={SALE_PAYMENT_METHOD.options()} />
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`${uid}-mark-sold-language`}>{t("Invoice language")}</FieldLabel>
-                <DocumentLanguageSelect value={language} onChange={setLanguage} id={`${uid}-mark-sold-language`} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`${uid}-mark-sold-tax-group`}>{t("Tax group")}</FieldLabel>
-                <TaxGroupSelect
-                  id={`${uid}-mark-sold-tax-group`}
-                  value={taxGroupId}
-                  onChange={setTaxGroupId}
-                  inheritLabel={`${t("Automatic")}: ${groupLabel(
-                    allCustomers.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
-                  )}`}
-                />
-              </Field>
-            </FieldRow>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-mark-sold-notes`}>{t("Invoice notes")}</FieldLabel>
-              <Textarea
-                id={`${uid}-mark-sold-notes`}
-                rows={2}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                maxLength={2000}
-              />
-            </Field>
-          </FieldSection>
-
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
-              <CheckIcon />
-              {t("Create Invoice")}
-            </Button>
-          </FormDialogFooter>
-        </div>
-      )}
-    </FormDialogShell>
+      <FieldSection title={t("Sale")}>
+        <FieldRow>
+          <EntityPicker
+            {...customer.picker}
+            id={`${uid}-mark-sold-customer`}
+            name="mark-sold-customer"
+            label={t("Sold To")}
+            required
+            error={customerError && t("Customer is required")}
+          />
+          <Field>
+            <FieldLabel htmlFor={`${uid}-mark-sold-price`} required>
+              {t("Sold Price")}
+            </FieldLabel>
+            <MoneyInput
+              id={`${uid}-mark-sold-price`}
+              currencyCode={currencyCode}
+              min="0"
+              step="0.01"
+              value={soldPrice}
+              onChange={(event) => setSoldPrice(event.target.value)}
+            />
+          </Field>
+          <DatePickerField label={t("Sold On")} value={soldAt} onChange={setSoldAt} required placeholder={t("Pick a date")} />
+          <Field>
+            <FieldLabel htmlFor={`${uid}-mark-sold-tax-group`}>{t("Tax group")}</FieldLabel>
+            <TaxGroupSelect
+              id={`${uid}-mark-sold-tax-group`}
+              value={taxGroupId}
+              onChange={setTaxGroupId}
+              inheritLabel={`${t("Automatic")}: ${groupLabel(
+                customer.records.find((c) => c.id === customerId)?.tax_group_id || taxSettings.defaultTaxGroup || null,
+              )}`}
+            />
+          </Field>
+        </FieldRow>
+      </FieldSection>
+    </InvoiceDraftDialog>
   );
 };
 

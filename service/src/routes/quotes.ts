@@ -5,6 +5,7 @@
 // transaction and links the two.
 import { and, eq, isNull } from "drizzle-orm";
 
+import { documentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { resolveConditionalWrite } from "../lib/mutation-races";
 import { normalizeCurrencyCode, toOptionalString } from "../lib/normalize";
@@ -131,7 +132,7 @@ async function mapQuote(
     notes: quote.notes ?? undefined,
     acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
     notice: quote.notice ?? null,
-    language: quote.language ?? "el",
+    language: documentLanguage(quote.language, "el"),
     version: quote.version,
     items,
   };
@@ -251,7 +252,7 @@ const upsertQuote: RpcHandler = async ({ pool, session, args }) => {
         issueDate: toOptionalString(args.issueDate) ?? businessToday(session),
         validUntil: toOptionalString(args.validUntil),
         currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? (await readBusinessCurrency(tx, orgId)),
-        language: args.language ?? existing?.language ?? "el",
+        language: documentLanguage(args.language ?? existing?.language, "el"),
         notes: toOptionalString(args.notes),
       };
       let base: Quote;

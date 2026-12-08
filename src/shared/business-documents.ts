@@ -55,6 +55,17 @@ export const formatDocumentNumber = (prefix: string, year: string | null, sequen
 export const saleDocumentKind = (customer: { customerType?: string | null; companyName?: string | null } | null): "invoice" | "receipt" =>
   customer?.customerType === "business" || customer?.companyName ? "invoice" : "receipt";
 
+/**
+ * The payment method a source's document starts from, in the window and when a
+ * caller leaves it out: a workshop job is paid at the counter, a vehicle by
+ * transfer, a rental by the card it was booked on. A sale records its own.
+ */
+export const SOURCE_PAYMENT_METHOD = {
+  vehicle_repair_order: "cash",
+  vehicle_sale_listing: "transfer",
+  vehicle_rental: "card",
+} as const;
+
 /** Wording by language code. */
 type Wording = Record<string, string>;
 

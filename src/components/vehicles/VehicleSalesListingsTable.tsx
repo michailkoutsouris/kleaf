@@ -161,7 +161,7 @@ const VehicleSalesListingsTable = ({
           return (
             <>
               {!closed ? (
-                <DataTableIconActionButton aria-label={t("Send for invoicing")} onClick={() => onMarkSold(listing)}>
+                <DataTableIconActionButton aria-label={t("Mark as sold")} onClick={() => onMarkSold(listing)}>
                   <InvoiceIcon />
                 </DataTableIconActionButton>
               ) : null}

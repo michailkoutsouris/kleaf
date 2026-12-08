@@ -9,7 +9,11 @@ import { RpcError } from "@/lib/rpc-client";
 
 const toastMock = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: toastMock }) }));
-vi.mock("@/components/invoicing/InvoicePreview", () => ({ default: () => null }));
+vi.mock("@/components/documents/DocumentSheet", () => ({ DocumentSheet: () => null }));
+vi.mock("@/lib/invoice-document", async (actual) => ({
+  ...(await actual<typeof import("@/lib/invoice-document")>()),
+  invoiceDocument: () => ({}),
+}));
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {
@@ -36,7 +40,7 @@ function open(props: Partial<Parameters<typeof InvoiceDraftDialog>[0]> = {}) {
 describe("the invoicing dialog", () => {
   it("pre-selects the document the customer's type calls for, and the owner can switch it before issuing", async () => {
     const user = userEvent.setup();
-    const onConfirm = open({ documentKind: "receipt", allowDraft: true });
+    const onConfirm = open({ documentKind: "receipt" });
 
     expect(screen.getByRole("combobox", { name: "Document" })).toHaveTextContent("Receipt");
     await user.click(screen.getByRole("combobox", { name: "Document" }));
@@ -48,7 +52,7 @@ describe("the invoicing dialog", () => {
 
   it("saves a draft", async () => {
     const user = userEvent.setup();
-    const onConfirm = open({ documentKind: "invoice", allowDraft: true });
+    const onConfirm = open({ documentKind: "invoice" });
 
     await user.click(screen.getByRole("button", { name: "Save draft" }));
 
@@ -56,7 +60,7 @@ describe("the invoicing dialog", () => {
   });
 
   it("names the business profile details issuing still needs, and leads to the business profile", async () => {
-    const onConfirm = open({ documentKind: "invoice", allowDraft: true });
+    const onConfirm = open({ documentKind: "invoice" });
     onConfirm.mockRejectedValue(
       new RpcError({ status: 409, code: "BUSINESS_PROFILE_INCOMPLETE", message: "Fill in…", details: { missing: ["taxId", "postalCode"] } }),
     );
@@ -70,5 +74,24 @@ describe("the invoicing dialog", () => {
         actions: [{ label: "Business profile", to: "/settings/organization" }],
       }),
     );
+  });
+
+  it("asks for a payment method when the source records none, starting from the one given", async () => {
+    const onConfirm = open({ paymentMethod: "card" });
+
+    expect(screen.getByRole("combobox", { name: "Payment Method" })).toHaveTextContent("Card");
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "card", draft: false }));
+  });
+
+  it("does nothing more when the source's own answers stop it", async () => {
+    const onConfirm = open();
+    onConfirm.mockResolvedValue(null);
+
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
+
+    expect(toastMock).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Invoice created" }));
+    expect(screen.queryByRole("button", { name: "View invoice" })).not.toBeInTheDocument();
   });
 });

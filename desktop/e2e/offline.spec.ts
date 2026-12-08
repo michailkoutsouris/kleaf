@@ -372,7 +372,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
     const drafted = join(space.dir, "Draft attachment.pdf");
     await answerSaveDialog(app, drafted);
     await confirmation.getByRole("button", { name: "Email draft" }).click();
-    await expect(page.getByText("The confirmation was saved and a draft opened in your mail app.")).toBeVisible();
+    await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
     expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
     const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
     expect(revealed).toEqual([drafted]);
@@ -400,7 +400,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
   expect(seen).toEqual({ network: [], sockets: [] });
 });
 
-test("a sale recorded in the window takes stock, and its payment reminder opens as an email draft and prints as a letter, attempting no outbound connection", async () => {
+test("a sale recorded in the window takes stock, and its payment reminder is a letter saved for an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Sales Test.kleaf"));
     // A call to a module not on the business file yet answers 501; anything else failing is a fault.
@@ -443,9 +443,10 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
 
     // The receivables row, and its payment reminder.
     await app.evaluate(({ shell }) => {
-      const record: { opened: string[] } = { opened: [] };
+      const record: { opened: string[]; revealed: string[] } = { opened: [], revealed: [] };
       (globalThis as never as { shell: typeof record }).shell = record;
       shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
+      shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
     });
     await page.getByRole("tab", { name: /Receivables/ }).click(); // what is owed is a tab away from the ledger
     await page.getByRole("row").filter({ hasText: "Acme Ltd" }).getByRole("button", { name: "Payment reminder" }).click();
@@ -454,9 +455,12 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
     const subject = /^Payment reminder: \D*30\.00\D* outstanding$/;
     await expect(reminder.getByText(subject)).toBeVisible();
 
-    // Email draft: a mailto draft to the customer in the owner's mail app, and nothing saved or sent.
+    // Email draft: the letter's PDF saved where the person chose, a mailto draft to the customer, nothing sent.
+    const drafted = join(space.dir, "Reminder attachment.pdf");
+    await answerSaveDialog(app, drafted);
     await reminder.getByRole("button", { name: "Email draft" }).click();
-    await expect(page.getByText("A draft opened in your mail app.")).toBeVisible();
+    await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
+    expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
     const { opened } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[] } }).shell);
     expect(opened).toHaveLength(1);
     const mailto = new URL(opened[0]);
@@ -465,14 +469,14 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
     expect(mailto.searchParams.get("subject")).toMatch(subject);
     expect(mailto.searchParams.get("body")).toContain("Dear Acme Ltd,");
 
-    // Print letter: Chromium's print path shows the letter alone.
+    // Print: Chromium's print path shows the letter alone.
     await page.evaluate(() => {
       window.print = () => {
         const sheet = document.querySelector(".kleaf-print-only");
         document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
       };
     });
-    await reminder.getByRole("button", { name: "Print letter" }).click();
+    await reminder.getByRole("button", { name: "Print" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30\.00\D* outstanding.*Dear Acme Ltd,/);
     await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     expect(failures).toEqual([]);
@@ -523,7 +527,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     const drafted = join(space.dir, "Quote attachment.pdf");
     await answerSaveDialog(app, drafted);
     await forCustomer.getByRole("button", { name: "Email draft" }).click();
-    await expect(page.getByText("The quote was saved and a draft opened in your mail app.")).toBeVisible();
+    await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
     expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
     const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
     expect(revealed).toEqual([drafted]);

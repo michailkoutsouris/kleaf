@@ -37,7 +37,7 @@ import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatMoney } from "@/shared/currency";
-import type { DocumentLanguage } from "@/shared/document-wording";
+import { documentLanguage, type DocumentLanguage } from "@/shared/document-wording";
 import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
 
 type CatalogOption = {
@@ -128,7 +128,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     if (quote) {
       setCustomerId(quote.customerPublicId ?? "");
       setValidUntil(quote.validUntil ?? "");
-      setLanguage(quote.language ?? "el");
+      setLanguage(documentLanguage(quote.language, getLanguage()));
       setNotes(quote.notes ?? "");
       // Line rows are filled from the full quote below.
     } else {

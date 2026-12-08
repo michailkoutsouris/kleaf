@@ -25,9 +25,9 @@ describe("an appointment confirmation", () => {
 
     expect(confirmation).toMatchObject({
       title: "Appointment confirmation",
-      business: "Kleaf Studio",
+      heading: "Kleaf Studio",
       greeting: "Hello Maria Papadopoulou,",
-      message: "Your appointment is confirmed.",
+      paragraphs: ["Your appointment is confirmed."],
       details: [
         ["Appointment topic", "Consultation"],
         ["Date", "Monday, 22 July 2030"],
