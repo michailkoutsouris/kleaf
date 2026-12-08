@@ -17,7 +17,7 @@ import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill, NotesSection } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -712,9 +712,9 @@ const CustomerSaleDialog = ({
                           rows={2}
                           aria-describedby={`${uid}-sale-line-serials-hint-${index}`}
                         />
-                        <p id={`${uid}-sale-line-serials-hint-${index}`} className="text-xs text-muted-foreground">
+                        <FieldHint id={`${uid}-sale-line-serials-hint-${index}`}>
                           {t("Leave empty to sell the oldest serials first")}
-                        </p>
+                        </FieldHint>
                       </Field>
                     ) : null}
                     {catalog?.trackingMode === "lot" ? (
@@ -763,7 +763,7 @@ const CustomerSaleDialog = ({
                             {t("Add lot")}
                           </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground">{t("Leave empty to take the earliest-expiring lots first")}</p>
+                        <FieldHint>{t("Leave empty to take the earliest-expiring lots first")}</FieldHint>
                       </div>
                     ) : null}
                   </LineItemRow>
@@ -846,19 +846,7 @@ const CustomerSaleDialog = ({
           </FieldRow>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-notes`} className="sr-only">{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-notes`}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t("Optional notes visible in reports")}
-              maxLength={2000}
-              rows={2}
-            />
-          </Field>
-        </FieldSection>
+        <NotesSection value={notes} onChange={setNotes} placeholder={t("Optional notes visible in reports")} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={loading}>

@@ -2,6 +2,8 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { t } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ */
 /*  Field                                                               */
@@ -400,4 +402,54 @@ function FieldSection({
 }
 FieldSection.displayName = "FieldSection";
 
+/* ------------------------------------------------------------------ */
+/*  NotesSection                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A form's closing Notes group: the section title names the box, so its own
+ * label is for screen readers only. `error` (a refusal) goes under the box,
+ * children (a notice about the whole form) under that.
+ */
+function NotesSection({
+  value,
+  onChange,
+  name,
+  placeholder = t("Optional"),
+  rows = 2,
+  maxLength = 2000,
+  error,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof Textarea>, "value" | "onChange" | "id" | "name"> & {
+  error?: React.ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+  /** Registers the field with its form, so a refused save can focus it. */
+  name?: string;
+}) {
+  const id = React.useId();
+  return (
+    <FieldSection title={t("Notes")}>
+      <Field name={name}>
+        <FieldLabel htmlFor={id} className="sr-only">
+          {t("Notes")}
+        </FieldLabel>
+        <Textarea
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          rows={rows}
+          maxLength={maxLength}
+          {...props}
+        />
+        {error}
+      </Field>
+      {children}
+    </FieldSection>
+  );
+}
+
+export { NotesSection };
 export { Field, FieldLabel, FieldError, FieldHint, FieldRow, FieldSection, FieldToggle, FieldWarning, PickerFrame, useFieldControl };

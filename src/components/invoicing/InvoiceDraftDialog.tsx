@@ -1,10 +1,10 @@
-import { useState, type ReactNode, useId } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import InvoicePreview from "@/components/invoicing/InvoicePreview";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
-import { Textarea } from "@/components/ui/textarea";
 import { XIcon, CheckIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { useToast } from "@/hooks/use-toast";
@@ -72,7 +71,6 @@ const InvoiceDraftDialog = ({
   onConfirm,
   onSaved,
 }: InvoiceDraftDialogProps) => {
-  const uid = useId();
   const navigate = useNavigate();
   const { toast } = useToast();
   // Which of the two saves is running: its button shows it.
@@ -243,18 +241,7 @@ const InvoiceDraftDialog = ({
             </FieldRow>
           </FieldSection>
 
-          <FieldSection title={t("Notes")}>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-invoice-draft-notes`} className="sr-only">{t("Notes")}</FieldLabel>
-              <Textarea
-                id={`${uid}-invoice-draft-notes`}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                rows={2}
-                maxLength={2000}
-              />
-            </Field>
-          </FieldSection>
+          <NotesSection value={notes} onChange={setNotes} />
 
           <FormDialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={submitting !== null}>

@@ -8,7 +8,7 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill, NotesSection } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
@@ -25,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -535,19 +534,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
           </div>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-quote-notes`} className="sr-only">{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-quote-notes`}
-              value={notes}
-              placeholder={t("Optional")}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              maxLength={2000}
-            />
-          </Field>
-        </FieldSection>
+        <NotesSection value={notes} onChange={setNotes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>

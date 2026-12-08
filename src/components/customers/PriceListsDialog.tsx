@@ -2,7 +2,7 @@ import { useMemo, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DataTableIconActionButton } from "@/components/ui/data-table-actions";
-import { Field, FieldLabel, FieldRow } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -197,22 +197,20 @@ export function PriceListsDialog({
                 value={editor.adjustmentPercent}
                 onChange={(e) => patch({ adjustmentPercent: e.target.value })}
               />
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("Applied to items without a tier below. −10 means 10% discount.")}
-              </p>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-pls-tax-included`}>{t("Prices include tax")}</FieldLabel>
-              <Switch
-                id={`${uid}-pls-tax-included`}
-                checked={editor.pricesIncludeTax}
-                onCheckedChange={(checked) => patch({ pricesIncludeTax: checked })}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("Turn off for a list whose prices are before tax, such as a wholesale list.")}
-              </p>
+              <FieldHint>{t("Applied to items without a tier below. −10 means 10% discount.")}</FieldHint>
             </Field>
           </FieldRow>
+          <FieldToggle
+            label={t("Prices include tax")}
+            description={t("Turn off for a list whose prices are before tax, such as a wholesale list.")}
+            htmlFor={`${uid}-pls-tax-included`}
+          >
+            <Switch
+              id={`${uid}-pls-tax-included`}
+              checked={editor.pricesIncludeTax}
+              onCheckedChange={(checked) => patch({ pricesIncludeTax: checked })}
+            />
+          </FieldToggle>
 
           <div className="space-y-2">
             <FieldLabel className="mx-[var(--radius-md)]">{t("Item price tiers")}</FieldLabel>

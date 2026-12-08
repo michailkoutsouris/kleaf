@@ -195,7 +195,7 @@ describe("RegisterClosureDialog", () => {
     });
     expect(saveRegisterClosureSpy).not.toHaveBeenCalled();
 
-    fireEvent.change(document.querySelector('[id$="-register-closure-notes"]')!, {
+    fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), {
       target: { value: "Cash drop to the safe at noon" },
     });
     fireEvent.click(

@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
 import { FileTextIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
@@ -16,7 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
@@ -160,19 +159,7 @@ export function DeliveryNoteDialog({
           </Field>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-da-notes`} className="sr-only">{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-da-notes`}
-              value={notes}
-              placeholder={t("Optional")}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={2000}
-              rows={2}
-            />
-          </Field>
-        </FieldSection>
+        <NotesSection value={notes} onChange={setNotes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>

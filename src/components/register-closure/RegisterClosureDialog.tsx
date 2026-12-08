@@ -7,13 +7,12 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, NotesSection } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   ReconciliationHint,
   VarianceStatusBadge,
 } from "@/components/ui/reconciliation-row";
-import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -555,22 +554,15 @@ const RegisterClosureDialog = ({
           </Field>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Field name="notes">
-            <FieldLabel htmlFor={`${uid}-register-closure-notes`} className="sr-only">
-              {t("Notes")}
-            </FieldLabel>
-            <Textarea
-              id={`${uid}-register-closure-notes`}
-              placeholder={t("Optional notes about this closure")}
-              value={notes}
-              onChange={(e) => change("notes", e.target.value)}
-              rows={2}
-              {...invalid("notes")}
-            />
-            {reason("notes")}
-          </Field>
-
+        <NotesSection
+          name="notes"
+          placeholder={t("Optional notes about this closure")}
+          value={notes}
+          onChange={(value) => change("notes", value)}
+          maxLength={5000}
+          {...invalid("notes")}
+          error={reason("notes")}
+        >
           {liveWarnings.length > 0 ? (
             <Alert tone="warning" role="note">
               <WarningIcon aria-hidden />
@@ -581,7 +573,7 @@ const RegisterClosureDialog = ({
               </AlertDescription>
             </Alert>
           ) : null}
-        </FieldSection>
+        </NotesSection>
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={loading}>

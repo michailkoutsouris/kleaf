@@ -27,7 +27,7 @@ import { DialogScrollBody } from "@/components/ui/dialog";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, NotesSection } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -1103,22 +1103,12 @@ export default function CrmService() {
                 </FieldRow>
               </FieldSection>
 
-              <FieldSection title={t("Notes")}>
-                <Field>
-                  <FieldLabel htmlFor={`${uid}-lead-notes`} className="sr-only">{t("Notes")}</FieldLabel>
-                  <Textarea
-                    id={`${uid}-lead-notes`}
-                    rows={3}
-                    value={form.notes}
-                    onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, notes: event.target.value } : current,
-                        )}
-                    placeholder={t("Add context, requirements or next steps")}
-                    maxLength={4000}
-                  />
-                </Field>
-              </FieldSection>
+              <NotesSection
+                value={form.notes}
+                onChange={(notes) => setForm((current) => (current ? { ...current, notes } : current))}
+                placeholder={t("Add context, requirements or next steps")}
+                maxLength={4000}
+              />
 
               <FormDialogFooter>
                 {/* Deleting is set apart at the leading edge, and always asks first. */}

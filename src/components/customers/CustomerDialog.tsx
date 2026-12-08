@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, FieldWarning, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -440,21 +440,15 @@ const CustomerDialog = ({
                 </SelectContent>
               </Select>
             </Field>
-
-            <Field className="flex-row items-center justify-between gap-3 rounded-md border border-border px-3 mt-[1.4375rem] h-[var(--control-h)]">
-              <FieldLabel
-                htmlFor={`${uid}-marketingConsent`}
-                className="cursor-pointer"
-              >
-                {t("Marketing Consent")}
-              </FieldLabel>
-              <Switch
-                id={`${uid}-marketingConsent`}
-                checked={marketingConsent}
-                onCheckedChange={setMarketingConsent}
-              />
-            </Field>
           </FieldRow>
+
+          <FieldToggle label={t("Marketing Consent")} htmlFor={`${uid}-marketingConsent`}>
+            <Switch
+              id={`${uid}-marketingConsent`}
+              checked={marketingConsent}
+              onCheckedChange={setMarketingConsent}
+            />
+          </FieldToggle>
 
           <Field>
             <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>

@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { FieldToggle } from "@/components/ui/field";
 import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useToast } from "@/hooks/use-toast";
@@ -105,6 +106,7 @@ const RegisterClosuresTable = ({
   const { toast } = useToast();
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
+  const suggestionsId = useId();
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
     new Set(),
   );
@@ -132,21 +134,13 @@ const RegisterClosuresTable = ({
 
   // ── Suggestion toggle (Display dropdown) ─────────────────────────
   const suggestionToggle = (
-    <label className="flex items-start justify-between gap-3">
-      <div className="min-w-0 space-y-1">
-        <p className="text-sm font-medium text-foreground">
-          {t("Show suggestions")}
-        </p>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {t("Show days with sales but no register closure record.")}
-        </p>
-      </div>
-      <Switch
-        checked={showSuggestions}
-        onCheckedChange={setShowSuggestions}
-        aria-label={t("Show suggestions")}
-      />
-    </label>
+    <FieldToggle
+      label={t("Show suggestions")}
+      description={t("Show days with sales but no register closure record.")}
+      htmlFor={suggestionsId}
+    >
+      <Switch id={suggestionsId} checked={showSuggestions} onCheckedChange={setShowSuggestions} />
+    </FieldToggle>
   );
 
   // ── Rows: the closures, then the suggestions still showing ────────

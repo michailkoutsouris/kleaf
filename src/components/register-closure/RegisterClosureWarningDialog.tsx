@@ -3,6 +3,7 @@ import {
   FormDialogFooter,
 } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
+import { FieldSection } from "@/components/ui/field";
 import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate } from "@/lib/formats";
@@ -43,21 +44,23 @@ const WarningBlock = ({
   currencyCode?: string | null;
 }) => (
   // One warning: what is off and the three figures, divided from the next by a hairline.
-  <div className="space-y-3 border-t border-border py-4 first:border-t-0 first:pt-1">
-    <div className="flex items-start gap-2">
-      <WarningIcon aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning-foreground" />
-      <div className="space-y-1">
-        <h3 className="text-control font-medium leading-5 text-foreground">{title}</h3>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </div>
-    </div>
+  <FieldSection
+    stacked
+    title={
+      <span className="inline-flex items-center gap-2">
+        <WarningIcon aria-hidden className="text-warning-foreground" />
+        {title}
+      </span>
+    }
+    description={description}
+  >
     <ReconciliationTriple
       declared={declared}
       expected={expected}
       variance={variance}
       currencyCode={currencyCode}
     />
-  </div>
+  </FieldSection>
 );
 
 const RegisterClosureWarningDialog = ({
@@ -137,10 +140,9 @@ const RegisterClosureWarningDialog = ({
         )}
 
         {closure.notes ? (
-          <div className="space-y-1 border-t border-border py-4">
-            <h3 className="text-control font-medium leading-5 text-foreground">{t("Notes")}</h3>
+          <FieldSection stacked title={t("Notes")}>
             <p className="whitespace-pre-wrap text-sm text-muted-foreground">{closure.notes}</p>
-          </div>
+          </FieldSection>
         ) : null}
       </div>
 
