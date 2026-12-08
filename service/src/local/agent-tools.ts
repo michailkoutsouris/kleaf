@@ -4,8 +4,9 @@
 // dispatch, with the grant's change source, so validation, the read/mutation
 // classification and History attribution apply. No raw SQL, no file access.
 // A grant's switches decide what its agent reaches (agent-policy.ts, #81): catalog search and the
-// stock summary are the two tools written by hand; every other operation goes through
-// list_operations, read_records and change_records. At most AGENT_ROW_CAP rows a call (story 136).
+// stock summary are the two list tools (listTool); every other operation goes through
+// list_operations, read_records and change_records. Every tool is declared the same way, with
+// its own `run`, and every list is cut by capRows: at most AGENT_ROW_CAP rows a call (story 136).
 import { randomUUID } from "node:crypto";
 
 import { RpcError } from "../lib/rpc-error";
@@ -32,10 +33,10 @@ export interface AgentToolDef {
   input_schema: { type: "object"; properties: Record<string, unknown>; additionalProperties?: boolean };
   /** MCP tool annotations: hints for the agent's client, never a permission. */
   annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
-  /** The RPC this tool proxies to; dispatch refuses it unless it is registered. The three general tools name theirs in a call. */
+  /** The one RPC a list tool reads; the general tools name theirs in a call. */
   rpc?: string;
-  /** Maps the agent's input, its `limit` already capped, to the RPC's arguments; dispatch validates them. */
-  buildArgs?: (input: Record<string, unknown>) => Record<string, unknown>;
+  /** Runs a call the grant's token was already checked for. */
+  run: (service: AgentDispatch, grant: AgentGrant, input: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
 /**
@@ -75,75 +76,6 @@ const OPERATION_INPUT = {
   required: ["operation"],
   additionalProperties: false,
 };
-
-export const AGENT_TOOLS: AgentToolDef[] = [
-  {
-    name: "search_catalog",
-    description:
-      "Search the business's catalog of products, services and bundles by name or classification. " +
-      "Returns each item's id, name, type, unit, classification and whether it is active. Prices are not included. " +
-      "`truncated` is true when more items match than were returned.",
-    input_schema: {
-      type: "object",
-      properties: {
-        query: { type: "string", maxLength: 200, description: "Words to look for. Leave empty to list items." },
-        limit: { type: "integer", minimum: 1, description: `Most items to return (default ${DEFAULT_ROWS}, at most ${AGENT_ROW_CAP}).` },
-      },
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY,
-    rpc: "catalog.searchCatalog",
-    buildArgs: (input) => ({ query: input.query ?? "", limit: input.limit }),
-  },
-  {
-    name: "stock_summary",
-    description:
-      "List stock levels: each inventory item's id, SKU, name and unit, its location and the quantity on hand, " +
-      "by name and then location. Cost and selling prices are not included. " +
-      "`truncated` is true when more items match than were returned.",
-    input_schema: {
-      type: "object",
-      properties: {
-        query: { type: "string", maxLength: 200, description: "Words in the item's name, SKU or barcode. Leave empty to list items." },
-        limit: { type: "integer", minimum: 1, description: `Most items to return (default ${DEFAULT_ROWS}, at most ${AGENT_ROW_CAP}).` },
-      },
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY,
-    rpc: "inventory.listStockLevels",
-    buildArgs: (input) => ({ query: input.query ?? "", limit: input.limit }),
-  },
-  {
-    name: "list_operations",
-    description:
-      "List what this agent's grant allows in the business file: each operation's name, its area, whether it reads or changes records, " +
-      "and its arguments (a name ending in ? may be left out). Call it before read_records or change_records. " +
-      "The person who runs kleaf decides the grant's areas and whether it may read, add and change records, and see prices.",
-    input_schema: {
-      type: "object",
-      properties: { area: { type: "string", enum: [...AGENT_AREAS], description: "Only this area's operations." } },
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY,
-  },
-  {
-    name: "read_records",
-    description:
-      "Run one reading operation from list_operations and return its records. Lists are cut to " +
-      `${AGENT_ROW_CAP} rows; \`truncated\` is true when one was. Money fields are left out unless the grant allows seeing prices.`,
-    input_schema: OPERATION_INPUT,
-    annotations: READ_ONLY,
-  },
-  {
-    name: "change_records",
-    description:
-      "Run one operation from list_operations that adds or changes a record. The change applies at once, shows in kleaf's History " +
-      "under this agent's name, and the person can reverse it there. Nothing can be deleted. To change a record, read it first and " +
-      "send the whole record back with the changes made: most operations replace the record, so a field left out is cleared.",
-    input_schema: OPERATION_INPUT,
-    annotations: CHANGES,
-  },
-];
 
 type AgentGrant = AgentPermissions & { grantId: string; changeSource: ChangeSource };
 
@@ -216,6 +148,122 @@ function asSaved(operation: string, args: Record<string, unknown>) {
 }
 
 /**
+ * A tool that lists one RPC's rows for a search: at most `limit` of them
+ * (default DEFAULT_ROWS, never over AGENT_ROW_CAP), cut by capRows, with
+ * `truncated` saying whether more matched. Neither list RPC returns a price.
+ */
+function listTool(def: { name: string; description: string; query: string; rpc: string }): AgentToolDef {
+  return {
+    name: def.name,
+    description: `${def.description} \`truncated\` is true when more items match than were returned.`,
+    input_schema: {
+      type: "object",
+      properties: {
+        query: { type: "string", maxLength: 200, description: def.query },
+        limit: { type: "integer", minimum: 1, description: `Most items to return (default ${DEFAULT_ROWS}, at most ${AGENT_ROW_CAP}).` },
+      },
+      additionalProperties: false,
+    },
+    annotations: READ_ONLY,
+    rpc: def.rpc,
+    run: async (service, grant, input) => {
+      allowed(grant, def.rpc, "read");
+      const limit = Math.min(Number(input.limit ?? DEFAULT_ROWS), AGENT_ROW_CAP);
+      if (!Number.isInteger(limit) || limit < 1) {
+        throw new RpcError({ status: 400, code: "VALIDATION_ERROR", message: "limit must be a whole number of at least 1." });
+      }
+      // One row more than asked for tells whether there were more.
+      const rows = await service.dispatch(def.rpc, { query: input.query ?? "", limit: limit + 1 }, grant.changeSource);
+      const { value, truncated } = capRows(rows, limit);
+      return { items: value, truncated };
+    },
+  };
+}
+
+/** read_records and change_records: one operation from list_operations, of their kind. */
+async function runOperation(service: AgentDispatch, grant: AgentGrant, input: Record<string, unknown>, kind: "read" | "change") {
+  const operation = String(input.operation ?? "");
+  allowed(grant, operation, kind);
+  // A copy in the form the bridge sends: asSaved changes it, and JSON holds no undefined.
+  const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
+  if (!grant.canSeePrices) {
+    const field = moneyFieldIn(args);
+    if (field) throw refuse(`This agent's grant does not allow seeing or setting prices, and ${field} is one. Leave it out.`);
+    if (kind === "change") await keepHiddenFields(service, grant, operation, args);
+  }
+  if (kind === "change") {
+    asSaved(operation, args);
+    // The service's own fields: a fresh id a call, so an agent's repeat is a new change.
+    args.clientMutationId = randomUUID();
+  }
+  const result = await service.dispatch(operation, args, grant.changeSource);
+  if (kind === "change") await service.noteAgentChange(grant.grantId);
+  const { value, truncated } = capRows(grant.canSeePrices ? result : withoutMoney(result), AGENT_ROW_CAP);
+  return { result: value, truncated };
+}
+
+export const AGENT_TOOLS: AgentToolDef[] = [
+  listTool({
+    name: "search_catalog",
+    description:
+      "Search the business's catalog of products, services and bundles by name or classification. " +
+      "Returns each item's id, name, type, unit, classification and whether it is active. Prices are not included.",
+    query: "Words to look for. Leave empty to list items.",
+    rpc: "catalog.searchCatalog",
+  }),
+  listTool({
+    name: "stock_summary",
+    description:
+      "List stock levels: each inventory item's id, SKU, name and unit, its location and the quantity on hand, " +
+      "by name and then location. Cost and selling prices are not included.",
+    query: "Words in the item's name, SKU or barcode. Leave empty to list items.",
+    rpc: "inventory.listStockLevels",
+  }),
+  {
+    name: "list_operations",
+    description:
+      "List what this agent's grant allows in the business file: each operation's name, its area, whether it reads or changes records, " +
+      "and its arguments (a name ending in ? may be left out). Call it before read_records or change_records. " +
+      "The person who runs kleaf decides the grant's areas and whether it may read, add and change records, and see prices.",
+    input_schema: {
+      type: "object",
+      properties: { area: { type: "string", enum: [...AGENT_AREAS], description: "Only this area's operations." } },
+      additionalProperties: false,
+    },
+    annotations: READ_ONLY,
+    run: async (_service, grant, input) => {
+      const operations = [...RPC_NAMES]
+        .sort()
+        .flatMap((operation) => {
+          const policy = operationPolicy(operation);
+          if (!policy || refusal(grant, policy) || (input.area && policy.area !== input.area)) return [];
+          return [{ operation, area: policy.area, kind: policy.kind, arguments: describeArguments(rpcSchemas[operation], 0, grant.canSeePrices) }];
+        });
+      return { operations, seesPrices: grant.canSeePrices };
+    },
+  },
+  {
+    name: "read_records",
+    description:
+      "Run one reading operation from list_operations and return its records. Lists are cut to " +
+      `${AGENT_ROW_CAP} rows; \`truncated\` is true when one was. Money fields are left out unless the grant allows seeing prices.`,
+    input_schema: OPERATION_INPUT,
+    annotations: READ_ONLY,
+    run: (service, grant, input) => runOperation(service, grant, input, "read"),
+  },
+  {
+    name: "change_records",
+    description:
+      "Run one operation from list_operations that adds or changes a record. The change applies at once, shows in kleaf's History " +
+      "under this agent's name, and the person can reverse it there. Nothing can be deleted. To change a record, read it first and " +
+      "send the whole record back with the changes made: most operations replace the record, so a field left out is cleared.",
+    input_schema: OPERATION_INPUT,
+    annotations: CHANGES,
+    run: (service, grant, input) => runOperation(service, grant, input, "change"),
+  },
+];
+
+/**
  * Runs one tool call for an agent: the grant's token and switches are checked
  * on every call, so a revoked, paused or narrowed grant, or another business
  * file, refuses the next one. It returns at most AGENT_ROW_CAP rows a list,
@@ -228,48 +276,5 @@ export async function runAgentTool(
   const tool = AGENT_TOOLS.find((def) => def.name === call.tool);
   if (!tool) throw new RpcError({ status: 404, code: "TOOL_NOT_FOUND", message: `Unknown tool: ${call.tool}` });
   const grant = await service.authorizeAgent(call.token, call.clientLabel);
-  const input = call.input ?? {};
-
-  if (tool.name === "list_operations") {
-    const operations = [...RPC_NAMES]
-      .sort()
-      .flatMap((operation) => {
-        const policy = operationPolicy(operation);
-        if (!policy || refusal(grant, policy) || (input.area && policy.area !== input.area)) return [];
-        return [{ operation, area: policy.area, kind: policy.kind, arguments: describeArguments(rpcSchemas[operation], 0, grant.canSeePrices) }];
-      });
-    return { operations, seesPrices: grant.canSeePrices };
-  }
-
-  if (tool.name === "read_records" || tool.name === "change_records") {
-    const operation = String(input.operation ?? "");
-    const kind = tool.name === "read_records" ? "read" : "change";
-    allowed(grant, operation, kind);
-    // A copy in the form the bridge sends: asSaved changes it, and JSON holds no undefined.
-    const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
-    if (!grant.canSeePrices) {
-      const field = moneyFieldIn(args);
-      if (field) throw refuse(`This agent's grant does not allow seeing or setting prices, and ${field} is one. Leave it out.`);
-      if (kind === "change") await keepHiddenFields(service, grant, operation, args);
-    }
-    if (kind === "change") {
-      asSaved(operation, args);
-      // The service's own fields: a fresh id a call, so an agent's repeat is a new change.
-      args.clientMutationId = randomUUID();
-    }
-    const result = await service.dispatch(operation, args, grant.changeSource);
-    if (kind === "change") await service.noteAgentChange(grant.grantId);
-    const { value, truncated } = capRows(grant.canSeePrices ? result : withoutMoney(result), AGENT_ROW_CAP);
-    return { result: value, truncated };
-  }
-
-  // Catalog search and the stock summary: reading the stock area. Neither RPC returns a price.
-  allowed(grant, tool.rpc!, "read");
-  const limit = Math.min(Number(input.limit ?? DEFAULT_ROWS), AGENT_ROW_CAP);
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new RpcError({ status: 400, code: "VALIDATION_ERROR", message: "limit must be a whole number of at least 1." });
-  }
-  // One row more than asked for tells whether there were more.
-  const rows = (await service.dispatch(tool.rpc!, tool.buildArgs!({ ...input, limit: limit + 1 }), grant.changeSource)) as unknown[];
-  return { items: rows.slice(0, limit), truncated: rows.length > limit };
+  return tool.run(service, grant, call.input ?? {});
 }

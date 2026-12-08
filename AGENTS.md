@@ -1000,15 +1000,16 @@ anything in the product itself:
   field the read gave as `null` that the schema does not take as `null` is
   left out, and a link the read names `xPublicId` is given as the `xId` the
   save expects. Keep it there, not in each handler.
-- *Tools* (`src/local/agent-tools.ts`) keep the old assistant's registry
-  shape (`name`, `description`, `input_schema`, `annotations`, `rpc`,
-  `buildArgs`). `runAgentTool` checks the token on every call and runs the RPC
-  through `dispatch` with the grant's change source, so validation, the
-  read/mutation classification and History attribution apply. v1 has two
-  read-only tools: `search_catalog` over `catalog.searchCatalog`, and
+- *Tools* (`src/local/agent-tools.ts`) are declared one way: `name`,
+  `description`, `input_schema`, `annotations` and their own `run`.
+  `runAgentTool` checks the token on every call and hands the grant to the
+  tool's `run`, which reaches records only through `dispatch` with the grant's
+  change source, so validation, the read/mutation classification and History
+  attribution apply. Every list is cut by `capRows`. The two read-only list
+  tools come from `listTool` (one `rpc`, a query and a limit): `search_catalog` over `catalog.searchCatalog`, and
   `stock_summary` over `inventory.listStockLevels`, an allow-list projection
   of the inventory list (item id, SKU, name, unit, location, quantity on hand).
-  Neither ever returns a price. Every tool returns `{ items, truncated }` with
+  Neither ever returns a price. Each returns `{ items, truncated }` with
   at most `AGENT_ROW_CAP` (50) rows: a larger `limit` is clamped, and
   `truncated` says more matched. Each grant may make `AGENT_CALLS_PER_MINUTE`
   (60) calls in any minute; `authorizeAgent` keeps that in memory and refuses
@@ -1017,8 +1018,7 @@ anything in the product itself:
   call saved at most once a minute, the attached bridges) is
   `src/local/agents.ts`, not the business-file lifecycle in `service.ts`; what
   it knows about each grant this run reaches the grants list as
-  `session.agents`. Add a tool by
-  adding a registry entry over a read RPC.
+  `session.agents`. Add a list tool with `listTool` over a read RPC.
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agents (`localConnector` in
   `desktop-settings.json`). On macOS and Linux it listens on
