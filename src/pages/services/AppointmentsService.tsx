@@ -143,7 +143,6 @@ const AppointmentsService = () => {
     () => appointments.filter((appointment) => appointment.source !== "closure"),
     [appointments],
   );
-  const customers = appointmentsData?.customers ?? [];
   const catalog = productsData?.catalog ?? [];
   const personnel: Personnel[] = useMemo(
     () => (personnelRows ?? []).map(mapConvexPersonnel),
@@ -169,10 +168,7 @@ const AppointmentsService = () => {
   const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] =
     useState<ServiceAppointmentRecord>();
-  const [initialStart, setInitialStart] = useState<Date>();
-  const [initialEnd, setInitialEnd] = useState<Date>();
-  const [initialPersonnelId, setInitialPersonnelId] = useState<string>();
-  const [initialLocationId, setInitialLocationId] = useState<string>();
+  const [initial, setInitial] = useState<{ start?: Date; end?: Date; personnelId?: string; locationId?: string }>();
   const [closureDialogOpen, setClosureDialogOpen] = useState(false);
   const [editingClosure, setEditingClosure] =
     useState<ServiceAppointmentRecord>();
@@ -183,10 +179,7 @@ const AppointmentsService = () => {
 
   const openAddAppointment = () => {
     setEditingAppointment(undefined);
-    setInitialStart(undefined);
-    setInitialEnd(undefined);
-    setInitialPersonnelId(undefined);
-    setInitialLocationId(undefined);
+    setInitial(undefined);
     setAppointmentDialogOpen(true);
   };
 
@@ -197,10 +190,7 @@ const AppointmentsService = () => {
     locationId?: string,
   ) => {
     setEditingAppointment(undefined);
-    setInitialStart(start);
-    setInitialEnd(end);
-    setInitialPersonnelId(personnelId);
-    setInitialLocationId(locationId);
+    setInitial({ start, end, personnelId, locationId });
     setAppointmentDialogOpen(true);
   };
 
@@ -212,10 +202,7 @@ const AppointmentsService = () => {
   const closeAppointmentDialog = () => {
     setAppointmentDialogOpen(false);
     setEditingAppointment(undefined);
-    setInitialStart(undefined);
-    setInitialEnd(undefined);
-    setInitialPersonnelId(undefined);
-    setInitialLocationId(undefined);
+    setInitial(undefined);
   };
 
   const openClosureAt = (
@@ -350,13 +337,8 @@ const AppointmentsService = () => {
         open={appointmentDialogOpen}
         onClose={closeAppointmentDialog}
         appointment={editingAppointment}
-        customers={customers}
-        personnel={personnel}
         services={catalog}
-        initialStart={initialStart}
-        initialEnd={initialEnd}
-        initialPersonnelId={initialPersonnelId}
-        initialLocationId={initialLocationId}
+        initial={initial}
       />
 
       <ClosureDialog

@@ -1,62 +1,52 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { useStaffPicker } from "@/components/personnel/staff-picker";
-import {
-  type SidecarAction,
-} from "@/components/ui/dialog-sidecar";
+import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-  SelectContent,
-  SelectOptions,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { useToast } from "@/hooks/use-toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import type { Customer, Personnel, StoreCatalogItem } from "@/lib/storage";
-import {
-  serviceAppointmentSchema,
-  validateInput,
-} from "@/lib/validation";
+import type { StoreCatalogItem } from "@/lib/storage";
+import { serviceAppointmentSchema, validateInput } from "@/lib/validation";
 import {
   saveServiceAppointment,
   type ServiceAppointmentRecord,
   type ServiceAppointmentStatus,
+  type ServiceAppointmentType,
 } from "@/lib/appointments-storage";
-import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
+import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from "@/components/appointments/appointment-ui";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "@/lib/appointment-confirmation";
 import type { LocationRecord } from "@/lib/locations-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
-
 type Props = {
   open: boolean;
   onClose: () => void;
   appointment?: ServiceAppointmentRecord;
-  customers: Customer[];
-  personnel: Personnel[];
-  services: StoreCatalogItem[];
-  initialStart?: Date;
-  initialEnd?: Date;
-  initialPersonnelId?: string;
-  initialLocationId?: string;
+  /**
+   * Opened from Vehicles: the visit's vehicle, workshop type and technician
+   * are shown, and the service and staff member (which the schedule needs)
+   * are optional and kept as they are. Every field is saved either way, so
+   * neither place resets what only the other shows.
+   */
+  workshop?: boolean;
+  /** The bookable services, for the service picker on the schedule. */
+  services?: StoreCatalogItem[];
+  /** Where a new appointment starts: the schedule slot it was opened from. */
+  initial?: { start?: Date; end?: Date; personnelId?: string; locationId?: string };
   onSaved?: (appointment: ServiceAppointmentRecord) => void;
 };
 
@@ -66,53 +56,42 @@ function defaultStart(): Date {
   return next;
 }
 
-export default function AppointmentDialog({
-  open,
-  onClose,
-  appointment,
-  customers,
-  personnel,
-  services,
-  initialStart,
-  initialEnd,
-  initialPersonnelId,
-  initialLocationId,
-  onSaved,
-}: Props) {
+type ErrorKey = "service" | "staff" | "location" | "start";
+
+/** THE service appointment dialog: one form for the Appointments schedule and the Vehicles workshop. */
+export default function AppointmentDialog({ open, onClose, appointment, workshop = false, services = [], initial, onSaved }: Props) {
   const uid = useId();
   const fields = useFieldRegistry();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   // "" is an anonymous client: the picker's none row.
   const [customerId, setCustomerId] = useState("");
+  const [vehicleId, setVehicleId] = useState("");
   const [personnelId, setPersonnelId] = useState("");
   const [locationId, setLocationId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [startAt, setStartAt] = useState<Date>();
   const [endAt, setEndAt] = useState<Date>();
   const [resource, setResource] = useState("");
-  const [status, setStatus] =
-    useState<ServiceAppointmentStatus>("scheduled");
+  const [technicianName, setTechnicianName] = useState("");
+  const [status, setStatus] = useState<ServiceAppointmentStatus>("scheduled");
+  const [appointmentType, setAppointmentType] = useState<ServiceAppointmentType>("service");
   const [notes, setNotes] = useState("");
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"service" | "staff" | "location" | "start", string>>>({});
-  const clearError = (key: keyof typeof errors) =>
-    setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
+  const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
+  const clearError = (key: ErrorKey) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
-
-  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId, records: customers });
-  const allCustomers = customer.records;
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
+  const vehicle = useVehiclePicker({ value: vehicleId, onChange: setVehicleId });
   const staff = useStaffPicker({
     value: personnelId,
     onChange: (id) => {
       setPersonnelId(id);
       clearError("staff");
     },
-    records: personnel,
     // Only those who can do the service picked (or anything, when they list none).
     filter: (person) => !serviceId || !person.bookableServiceIds?.length || person.bookableServiceIds.includes(serviceId),
   });
-  const allPersonnel = staff.records;
   const location = useLocationPicker({
     value: locationId,
     onChange: (id) => {
@@ -122,39 +101,19 @@ export default function AppointmentDialog({
   });
 
   const eligibleServices = useMemo(
-    () =>
-      services.filter(
-        (service) =>
-          service.isActive !== false && service.isPotentialSale !== false,
-      ),
+    () => services.filter((service) => service.isActive !== false && service.isPotentialSale !== false),
     [services],
   );
-  const selectedPerson = allPersonnel.find((person) => person.id === personnelId);
-  const selectedCustomer = allCustomers.find(
-    (customer) => customer.id === customerId,
-  );
-  const isAnonymous = !customerId;
-  const selectedService = eligibleServices.find(
-    (service) => service.id === serviceId,
-  );
-  const selectedServiceOverride = selectedService
-    ? selectedPerson?.bookableServiceOverrides?.[selectedService.id]
-    : undefined;
-  const selectedDuration =
-    selectedServiceOverride?.durationMinutes ??
-    selectedService?.appointmentDurationMinutes ??
-    30;
-  const selectedPrice =
-    selectedServiceOverride?.price ?? selectedService?.defaultPrice ?? 0;
+  const selectedPerson = staff.records.find((person) => person.id === personnelId);
+  const selectedService = eligibleServices.find((service) => service.id === serviceId);
+  const selectedServiceOverride = selectedService ? selectedPerson?.bookableServiceOverrides?.[selectedService.id] : undefined;
+  const selectedDuration = selectedServiceOverride?.durationMinutes ?? selectedService?.appointmentDurationMinutes ?? 30;
+  const selectedPrice = selectedServiceOverride?.price ?? selectedService?.defaultPrice ?? 0;
 
   const serviceOptions = useMemo(
     () =>
       eligibleServices
-        .filter(
-          (service) =>
-            !selectedPerson?.bookableServiceIds?.length ||
-            selectedPerson.bookableServiceIds.includes(service.id),
-        )
+        .filter((service) => !selectedPerson?.bookableServiceIds?.length || selectedPerson.bookableServiceIds.includes(service.id))
         .map((service) => ({
           value: service.id,
           label: service.customName,
@@ -163,51 +122,49 @@ export default function AppointmentDialog({
           )}`,
           keywords: [service.customName, service.categoryLabel],
         })),
-    [
-      eligibleServices,
-      selectedPerson?.bookableServiceIds,
-      selectedPerson?.bookableServiceOverrides,
-    ],
+    [eligibleServices, selectedPerson?.bookableServiceIds, selectedPerson?.bookableServiceOverrides],
   );
 
-  useFormFill(open, [appointment?.publicId, initialStart], () => {
-    const start =
-      parseDateTimeValue(appointment?.scheduledStart) ??
-      initialStart ??
-      defaultStart();
+  useFormFill(open, [appointment?.publicId, initial?.start], () => {
+    const start = parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? defaultStart();
     const duration = appointment?.durationMinutes ?? 30;
     setCustomerId(appointment?.customerPublicId ?? "");
-    setPersonnelId(appointment?.personnelPublicId ?? initialPersonnelId ?? "");
-    setLocationId(appointment?.locationId ?? initialLocationId ?? "");
+    setVehicleId(appointment?.vehiclePublicId ?? "");
+    setPersonnelId(appointment?.personnelPublicId ?? initial?.personnelId ?? "");
+    setLocationId(appointment?.locationId ?? initial?.locationId ?? "");
     setServiceId(appointment?.servicePublicId ?? "");
     setStartAt(start);
-    setEndAt(
-      parseDateTimeValue(appointment?.scheduledEnd) ??
-        initialEnd ??
-        new Date(start.getTime() + duration * 60_000),
-    );
+    setEndAt(parseDateTimeValue(appointment?.scheduledEnd) ?? initial?.end ?? new Date(start.getTime() + duration * 60_000));
     setResource(appointment?.bayLabel ?? "");
+    setTechnicianName(appointment?.assignedTechnicianName ?? "");
     setStatus(appointment?.status ?? "scheduled");
+    setAppointmentType(appointment?.appointmentType ?? "service");
     setNotes(appointment?.notes ?? "");
     setErrors({});
   });
 
+  // The staff member's location, when none is picked yet.
   useEffect(() => {
     if (locationId || !selectedPerson?.locationId) return;
     setLocationId(selectedPerson.locationId);
   }, [locationId, selectedPerson?.locationId]);
 
+  // A new appointment ends when its service does.
   useEffect(() => {
     if (!selectedService || !startAt || appointment) return;
-    setEndAt(
-      new Date(
-        startAt.getTime() +
-          selectedDuration * 60_000,
-      ),
-    );
+    setEndAt(new Date(startAt.getTime() + selectedDuration * 60_000));
   }, [appointment, selectedDuration, selectedService, startAt]);
 
-  const sidecarActions: SidecarAction[] = [customer.quickAdd, staff.quickAdd, location.quickAdd];
+  // A new visit's customer is the vehicle's owner.
+  useEffect(() => {
+    if (!vehicleId || appointment || customerId) return;
+    const owner = vehicle.records.find((candidate) => candidate.publicId === vehicleId)?.customerPublicId;
+    if (owner) setCustomerId(owner);
+  }, [vehicleId, vehicle.records, appointment, customerId]);
+
+  const sidecarActions: SidecarAction[] = workshop
+    ? [customer.quickAdd, vehicle.quickAdd, location.quickAdd]
+    : [customer.quickAdd, staff.quickAdd, location.quickAdd];
 
   // The confirmation of the appointment as saved, for the customer: a PDF, an email draft or a printout.
   const { data: locations } = useRpcQuery<LocationRecord[]>(api.locations.listLocations, {}, { enabled: open && Boolean(appointment) });
@@ -216,7 +173,7 @@ export default function AppointmentDialog({
     {},
     { enabled: open && Boolean(appointment) },
   );
-  const bookedPerson = allPersonnel.find((person) => person.id === appointment?.personnelPublicId);
+  const bookedPerson = staff.records.find((person) => person.id === appointment?.personnelPublicId);
   const confirmation =
     appointment && appointment.source !== "closure"
       ? appointmentConfirmation({
@@ -229,9 +186,10 @@ export default function AppointmentDialog({
       : null;
 
   const submit = async () => {
-    const refused = {
-      service: serviceId ? undefined : t("Choose a service before saving the appointment."),
-      staff: personnelId ? undefined : t("Choose a staff member before saving the appointment."),
+    const refused: Partial<Record<ErrorKey, string>> = {
+      // The schedule places an appointment by its staff member and service; a workshop visit may have neither.
+      service: workshop || serviceId ? undefined : t("Choose a service before saving the appointment."),
+      staff: workshop || personnelId ? undefined : t("Choose a staff member before saving the appointment."),
       // An empty location takes the staff member's, else the business default, on the server.
       location: locationId || location.defaultId ? undefined : t("Select location"),
       start: startAt ? undefined : t("Pick a start time for the appointment."),
@@ -243,36 +201,28 @@ export default function AppointmentDialog({
       return;
     }
 
+    const selectedCustomer = customer.records.find((record) => record.id === customerId);
     const validation = validateInput(serviceAppointmentSchema, {
-      customerId: isAnonymous
-        ? null
-        : selectedCustomer?.id ?? appointment?.customerPublicId ?? null,
-      customerName: isAnonymous
-        ? undefined
-        : selectedCustomer?.full_name ?? appointment?.customerName,
-      customerPhone: isAnonymous
-        ? undefined
-        : selectedCustomer?.phone ?? appointment?.customerPhone,
-      customerEmail: isAnonymous
-        ? undefined
-        : selectedCustomer?.email ?? appointment?.customerEmail,
-      personnelId,
-      serviceId,
-      durationMinutes: selectedDuration,
-      totalPrice: selectedPrice,
+      vehicleId: vehicleId || null,
+      customerId: customerId || null,
+      customerName: customerId ? selectedCustomer?.full_name ?? appointment?.customerName : undefined,
+      customerPhone: customerId ? selectedCustomer?.phone ?? appointment?.customerPhone : undefined,
+      customerEmail: customerId ? selectedCustomer?.email ?? appointment?.customerEmail : undefined,
+      personnelId: personnelId || null,
+      serviceId: serviceId || null,
+      // Without a service the server keeps the appointment's own length.
+      durationMinutes: selectedService ? selectedDuration : undefined,
+      totalPrice: selectedService ? selectedPrice : undefined,
       scheduledStart: startAt ? toDateTimeValue(startAt) : "",
       scheduledEnd: endAt ? toDateTimeValue(endAt) : undefined,
       bayLabel: resource.trim() || undefined,
+      assignedTechnicianName: technicianName.trim() || undefined,
       status,
-      appointmentType: "service",
+      appointmentType,
       notes: notes.trim() || undefined,
     });
     if (!validation.success || !validation.data) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: validation.error,
-        variant: "destructive",
-      });
+      toast({ title: t("Couldn't save changes"), description: validation.error, variant: "destructive" });
       return;
     }
 
@@ -280,6 +230,7 @@ export default function AppointmentDialog({
     try {
       const saved = await saveServiceAppointment(
         {
+          vehicleId: validation.data.vehicleId ?? null,
           customerId: validation.data.customerId ?? null,
           customerName: validation.data.customerName,
           customerPhone: validation.data.customerPhone,
@@ -291,22 +242,18 @@ export default function AppointmentDialog({
           scheduledStart: validation.data.scheduledStart,
           scheduledEnd: validation.data.scheduledEnd,
           bayLabel: validation.data.bayLabel,
+          assignedTechnicianName: validation.data.assignedTechnicianName,
           status: validation.data.status,
-          appointmentType: "service",
+          appointmentType: validation.data.appointmentType,
           notes: validation.data.notes,
-          locationId,
+          locationId: locationId || undefined,
         },
-        {
-          id: appointment?.publicId,
-          expectedVersion: appointment?.version,
-        },
+        { id: appointment?.publicId, expectedVersion: appointment?.version },
       );
       toast({
         title: t("Changes saved"),
-        description: appointment
-          ? t("The appointment was updated.")
-          : t("The appointment was added to the schedule."),
-          actions: [toastLinks.appointments()],
+        description: appointment ? t("The appointment was updated.") : t("The appointment was added to the schedule."),
+        actions: [workshop ? toastLinks.vehicleTab("appointments") : toastLinks.appointments()],
       });
       onSaved?.(saved);
       onClose();
@@ -314,8 +261,7 @@ export default function AppointmentDialog({
       toast({
         title: t("Couldn't save changes"),
         // A double booking or a staff member's time off comes back as one of the server's own sentences.
-        description:
-          error instanceof Error ? t(error.message) : t("Failed to update item"),
+        description: error instanceof Error ? t(error.message) : t("Failed to update item"),
         variant: "destructive",
       });
     } finally {
@@ -323,8 +269,36 @@ export default function AppointmentDialog({
     }
   };
 
+  const statusField = (
+    <Field>
+      <FieldLabel htmlFor={`${uid}-status`}>{t("Status")}</FieldLabel>
+      <Select value={status} onValueChange={(value) => setStatus(value as ServiceAppointmentStatus)}>
+        <SelectTrigger id={`${uid}-status`}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectOptions options={APPOINTMENT_STATUS.options()} />
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+  const resourceField = (
+    <Field>
+      <FieldLabel htmlFor={`${uid}-resource`}>{workshop ? t("Bay / Lift") : t("Room / resource")}</FieldLabel>
+      <Input
+        id={`${uid}-resource`}
+        value={resource}
+        onChange={(event) => setResource(event.target.value)}
+        maxLength={60}
+        placeholder={workshop ? t("Optional bay or lift") : t("Optional room or resource")}
+      />
+    </Field>
+  );
+  const locationField = <EntityPicker {...location.picker} name="location" label={t("Location")} required error={errors.location} />;
+
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell
+      fields={fields}
       open={open}
       onClose={onClose}
       quickAdd={sidecarActions}
@@ -333,25 +307,46 @@ export default function AppointmentDialog({
     >
       <div>
         <FieldSection title={t("Appointment")}>
-          <FieldRow>
-            <EntityPicker
-              name="service"
-              label={t("Service")}
-              required
-              error={errors.service}
-              options={serviceOptions}
-              value={serviceId}
-              onChange={(value) => {
-                setServiceId(value);
-                clearError("service");
-              }}
-              placeholder={t("Pick a service")}
-              searchPlaceholder={t("Search services")}
-              emptyLabel={t("No services found")}
-            />
-            <EntityPicker {...staff.picker} name="staff" label={t("Staff member")} required error={errors.staff} />
-          </FieldRow>
-          <EntityPicker {...location.picker} name="location" label={t("Location")} required error={errors.location} />
+          {workshop ? (
+            <FieldRow>
+              <EntityPicker {...vehicle.picker} label={t("Vehicle")} clearable />
+              <EntityPicker {...customer.picker} label={t("Customer")} clearable />
+              <Field>
+                <FieldLabel htmlFor={`${uid}-type`}>{t("Type")}</FieldLabel>
+                <Select value={appointmentType} onValueChange={(value) => setAppointmentType(value as ServiceAppointmentType)}>
+                  <SelectTrigger id={`${uid}-type`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectOptions options={APPOINTMENT_TYPE.options()} />
+                  </SelectContent>
+                </Select>
+              </Field>
+              {statusField}
+            </FieldRow>
+          ) : (
+            <>
+              <FieldRow>
+                <EntityPicker
+                  name="service"
+                  label={t("Service")}
+                  required
+                  error={errors.service}
+                  options={serviceOptions}
+                  value={serviceId}
+                  onChange={(value) => {
+                    setServiceId(value);
+                    clearError("service");
+                  }}
+                  placeholder={t("Pick a service")}
+                  searchPlaceholder={t("Search services")}
+                  emptyLabel={t("No services found")}
+                />
+                <EntityPicker {...staff.picker} name="staff" label={t("Staff member")} required error={errors.staff} />
+              </FieldRow>
+              {locationField}
+            </>
+          )}
         </FieldSection>
 
         <FieldSection title={t("When")}>
@@ -376,54 +371,44 @@ export default function AppointmentDialog({
           </FieldRow>
         </FieldSection>
 
-        <FieldSection title={t("Customer")}>
-          <EntityPicker
-            {...customer.picker}
-            label={t("Customer")}
-            clearable
-            noneLabel={t("Anonymous client")}
-            placeholder={t("Anonymous client")}
-          />
-        </FieldSection>
-
-        <FieldSection title={t("Details")}>
-          <FieldRow>
-            <Field>
-              <FieldLabel>{t("Status")}</FieldLabel>
-              <Select
-                value={status}
-                onValueChange={(value) => setStatus(value as ServiceAppointmentStatus)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectOptions options={APPOINTMENT_STATUS.options()} />
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-appointment-resource`}>{t("Room / resource")}</FieldLabel>
-              <Input
-                id={`${uid}-appointment-resource`}
-                value={resource}
-                onChange={(event) => setResource(event.target.value)}
-                placeholder={t("Optional room or resource")}
+        {workshop ? (
+          <FieldSection title={t("Workshop")}>
+            <FieldRow>
+              {resourceField}
+              <Field>
+                <FieldLabel htmlFor={`${uid}-technician`}>{t("Technician")}</FieldLabel>
+                <Input
+                  id={`${uid}-technician`}
+                  value={technicianName}
+                  onChange={(event) => setTechnicianName(event.target.value)}
+                  maxLength={200}
+                  placeholder={t("Technician name")}
+                />
+              </Field>
+            </FieldRow>
+            {locationField}
+          </FieldSection>
+        ) : (
+          <>
+            <FieldSection title={t("Customer")}>
+              <EntityPicker
+                {...customer.picker}
+                label={t("Customer")}
+                clearable
+                noneLabel={t("Anonymous client")}
+                placeholder={t("Anonymous client")}
               />
-            </Field>
-          </FieldRow>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-appointment-notes`}>{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-appointment-notes`}
-              rows={3}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder={t("Add internal notes for the appointment")}
-              maxLength={2000}
-            />
-          </Field>
-        </FieldSection>
+            </FieldSection>
+            <FieldSection title={t("Details")}>
+              <FieldRow>
+                {statusField}
+                {resourceField}
+              </FieldRow>
+            </FieldSection>
+          </>
+        )}
+
+        <NotesSection value={notes} onChange={setNotes} placeholder={t("Add internal notes for the appointment")} />
 
         {confirmation ? (
           <FieldSection title={t("Confirmation")}>

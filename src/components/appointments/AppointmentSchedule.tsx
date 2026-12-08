@@ -33,6 +33,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
 import {
+  appointmentSaveFields,
   saveServiceAppointment,
   type ServiceAppointmentRecord,
 } from "@/lib/appointments-storage";
@@ -660,22 +661,11 @@ function ScheduleGrid({
     try {
       await saveServiceAppointment(
         {
-          customerId: appointment.customerPublicId ?? null,
-          customerName: appointment.customerName,
-          customerPhone: appointment.customerPhone,
-          customerEmail: appointment.customerEmail,
+          ...appointmentSaveFields(appointment),
           personnelId: column.person.id,
-          serviceId: appointment.servicePublicId ?? null,
-          durationMinutes: appointment.durationMinutes,
-          totalPrice: appointment.totalPrice,
-          source: appointment.source,
           locationId: column.locationId ?? appointment.locationId ?? null,
           scheduledStart: dateTime(start),
           scheduledEnd: dateTime(end),
-          bayLabel: appointment.bayLabel,
-          status: appointment.status,
-          appointmentType: "service",
-          notes: appointment.notes,
         },
         {
           id: appointment.publicId,

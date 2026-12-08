@@ -25,8 +25,8 @@ import type {
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import RepairOrdersTable from "@/components/vehicles/RepairOrdersTable";
 import RepairOrderDialog from "@/components/vehicles/RepairOrderDialog";
-import AppointmentsTable from "@/components/vehicles/AppointmentsTable";
-import AppointmentDialog from "@/components/vehicles/AppointmentDialog";
+import AppointmentsTable from "@/components/appointments/AppointmentsTable";
+import AppointmentDialog from "@/components/appointments/AppointmentDialog";
 import RentalAgreementsTable from "@/components/vehicles/RentalAgreementsTable";
 import RentalAgreementDialog from "@/components/vehicles/RentalAgreementDialog";
 import CloseRentalDialog from "@/components/vehicles/CloseRentalDialog";
@@ -267,6 +267,7 @@ const VehicleDetailPage = () => {
 
           <PageSection title={t("Appointments")}>
             <AppointmentsTable
+              workshop
               related
               emptyLabel={t("No appointments for this vehicle yet.")}
               appointments={linkedAppointments}
@@ -415,8 +416,7 @@ const VehicleDetailPage = () => {
               setEditingAppointment(undefined);
             }}
             appointment={editingAppointment}
-            vehicles={data.vehicles}
-            customers={data.customers}
+            workshop
           />
           <VehicleSalesListingDialog
             open={listingDialogOpen}

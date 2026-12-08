@@ -111,6 +111,32 @@ const slotsOn = async (service: LocalService, staffId: string, args: Record<stri
 const saveSchedule = (service: LocalService, args: Record<string, unknown>) =>
   mutate(service, "settings.updateScheduleSettings", args);
 
+describe("an edit that leaves the type out", () => {
+  // Regression: the schedule's drag and its dialog always sent "service",
+  // turning a workshop diagnosis or MOT into a service visit.
+  it("keeps the workshop type the appointment had", async () => {
+    const { service, staffId, serviceId, locationId } = await scheduleFile();
+    const saved = await mutate(service, "serviceAppointments.upsertServiceAppointment", {
+      personnelId: staffId,
+      serviceId,
+      locationId,
+      scheduledStart: "2030-07-22T10:00",
+      status: "scheduled",
+      appointmentType: "diagnosis",
+    });
+    const { appointmentType: _type, ...rest } = saved;
+    const moved = await mutate(service, "serviceAppointments.upsertServiceAppointment", {
+      ...rest,
+      id: saved.publicId,
+      personnelId: staffId,
+      serviceId,
+      scheduledStart: "2030-07-22T11:00",
+      expectedVersion: saved.version,
+    });
+    expect(moved.appointmentType).toBe("diagnosis");
+  });
+});
+
 describe("the slot engine on the internal schedule", () => {
   it("offers the staff member's hours on the slot grid, minus booked time (the booking script's engine checks)", async () => {
     const { service, staffId, serviceId } = await scheduleFile();

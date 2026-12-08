@@ -1,0 +1,59 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+import AppointmentDialog from "@/components/appointments/AppointmentDialog";
+import type { ServiceAppointmentRecord } from "@/lib/appointments-storage";
+import type { StoreCatalogItem } from "@/lib/storage";
+
+const saveMock = vi.fn();
+
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: [] }) }));
+vi.mock("@/lib/appointments-storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/appointments-storage")>()),
+  saveServiceAppointment: (...args: unknown[]) => saveMock(...args),
+}));
+
+beforeAll(() => {
+  Object.assign(HTMLElement.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+    scrollIntoView: () => {},
+  });
+});
+
+const diagnosis: ServiceAppointmentRecord = {
+  id: "APT-AAAABBBB",
+  publicId: "APT-AAAABBBB",
+  vehiclePublicId: "VEH-AAAABBBB",
+  personnelPublicId: "PER-AAAABBBB",
+  servicePublicId: "PSV-AAAABBBB",
+  locationId: "LOC-AAAABBBB",
+  scheduledStart: "2030-07-22T10:00",
+  status: "scheduled",
+  appointmentType: "diagnosis",
+  assignedTechnicianName: "Nikos",
+  createdAt: 0,
+  version: 3,
+};
+
+describe("AppointmentDialog", () => {
+  // Regression: the schedule's dialog always saved "service" and dropped the
+  // vehicle, turning a workshop diagnosis into a plain service visit.
+  it("keeps the workshop type and vehicle when edited from the schedule", async () => {
+    saveMock.mockResolvedValue(diagnosis);
+    const services = [{ id: "PSV-AAAABBBB", customName: "Check", isActive: true } as StoreCatalogItem];
+    render(<AppointmentDialog open onClose={vi.fn()} appointment={diagnosis} services={services} />);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
+
+    await waitFor(() =>
+      expect(saveMock).toHaveBeenCalledWith(
+        expect.objectContaining({ appointmentType: "diagnosis", vehicleId: "VEH-AAAABBBB", assignedTechnicianName: "Nikos" }),
+        { id: "APT-AAAABBBB", expectedVersion: 3 },
+      ),
+    );
+  });
+});

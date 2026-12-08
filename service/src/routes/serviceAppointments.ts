@@ -366,7 +366,8 @@ const upsertServiceAppointment: RpcHandler = async ({ pool, session, args }) => 
         bayLabel: toOptionalString(args.bayLabel),
         assignedTechnicianName: assignedPerson?.fullName ?? toOptionalString(args.assignedTechnicianName),
         status,
-        appointmentType: String(args.appointmentType ?? "service"),
+        // Left out, an edit keeps the type it had.
+        appointmentType: String(args.appointmentType ?? existing?.appointmentType ?? "service"),
         notes: toOptionalString(args.notes),
         isActive: true as const,
       };

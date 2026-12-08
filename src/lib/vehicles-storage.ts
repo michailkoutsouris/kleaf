@@ -579,7 +579,7 @@ export async function setCheckInAutoEntries(autoEntries: boolean) {
 
 // ── Service Appointments ────────────────────────────────────────────
 
-type ServiceAppointmentSavePayload = {
+export type ServiceAppointmentSavePayload = {
   vehicleId?: string | null;
   customerId?: string | null;
   personnelId?: string | null;
@@ -599,6 +599,34 @@ type ServiceAppointmentSavePayload = {
   notes?: string;
   locationId?: string | null;
 };
+
+/**
+ * Every field a save sends, as the record has them. A save that changes a
+ * few fields (a drag on the schedule, a dialog that does not show them all)
+ * starts from this, so it never resets the rest (the workshop type, the vehicle).
+ */
+export function appointmentSaveFields(appointment: ServiceAppointmentRecord): ServiceAppointmentSavePayload {
+  return {
+    vehicleId: appointment.vehiclePublicId ?? null,
+    customerId: appointment.customerPublicId ?? null,
+    personnelId: appointment.personnelPublicId ?? null,
+    serviceId: appointment.servicePublicId ?? null,
+    customerName: appointment.customerName,
+    customerPhone: appointment.customerPhone,
+    customerEmail: appointment.customerEmail,
+    durationMinutes: appointment.durationMinutes,
+    totalPrice: appointment.totalPrice,
+    source: appointment.source,
+    scheduledStart: appointment.scheduledStart,
+    scheduledEnd: appointment.scheduledEnd,
+    bayLabel: appointment.bayLabel,
+    assignedTechnicianName: appointment.assignedTechnicianName,
+    status: appointment.status,
+    appointmentType: appointment.appointmentType,
+    notes: appointment.notes,
+    locationId: appointment.locationId ?? null,
+  };
+}
 
 export async function saveServiceAppointment(
   payload: ServiceAppointmentSavePayload,

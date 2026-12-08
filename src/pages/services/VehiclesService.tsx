@@ -37,8 +37,8 @@ import VehiclesTable from "@/components/vehicles/VehiclesTable";
 import { CheckInLogTab } from "@/components/vehicles/CheckInLogTab";
 import RepairOrderDialog from "@/components/vehicles/RepairOrderDialog";
 import RepairOrdersTable from "@/components/vehicles/RepairOrdersTable";
-import AppointmentDialog from "@/components/vehicles/AppointmentDialog";
-import AppointmentsTable from "@/components/vehicles/AppointmentsTable";
+import AppointmentDialog from "@/components/appointments/AppointmentDialog";
+import AppointmentsTable from "@/components/appointments/AppointmentsTable";
 import VehicleSalesListingDialog from "@/components/vehicles/VehicleSalesListingDialog";
 import VehicleSalesListingsTable from "@/components/vehicles/VehicleSalesListingsTable";
 import MarkSoldDialog from "@/components/vehicles/MarkSoldDialog";
@@ -387,7 +387,7 @@ const VehiclesService = () => {
                 "appointments",
               )
             ) : (
-              <AppointmentsTable appointments={appointments} vehicles={vehicles} onEdit={openEditAppointment} />
+              <AppointmentsTable workshop appointments={appointments} vehicles={vehicles} onEdit={openEditAppointment} />
             )}
           </TabsContent>
           <TabsContent value="rentals">
@@ -450,8 +450,7 @@ const VehiclesService = () => {
           open={appointmentDialogOpen}
           onClose={closeAppointmentDialog}
           appointment={editingAppointment}
-          vehicles={vehicles}
-          customers={customers}
+          workshop
         />
         <VehicleSalesListingDialog
           open={listingDialogOpen}

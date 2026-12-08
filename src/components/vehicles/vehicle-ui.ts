@@ -9,7 +9,6 @@ import type {
   RentalAgreementStatus,
   RentalPaymentStatus,
   RepairOrderStatus,
-  ServiceAppointmentType,
   VehicleAcquisitionSource,
   VehicleFuelType,
   VehicleOwnership,
@@ -52,15 +51,6 @@ export const REPAIR_ORDER_STATUS = defineVocabulary<RepairOrderStatus>({
   completed: { label: "Completed", tone: "success" },
   invoiced: { label: "Invoiced", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "danger" },
-});
-
-export const APPOINTMENT_TYPE = defineVocabulary<ServiceAppointmentType>({
-  service: { label: "Service" },
-  diagnosis: { label: "Diagnosis" },
-  mot: { label: "MOT / KTEO" },
-  tire_swap: { label: "Tire Swap" },
-  bodywork: { label: "Bodywork" },
-  other: { label: "Other" },
 });
 
 export const LISTING_STATUS = defineVocabulary<VehicleSalesListingStatus>({
