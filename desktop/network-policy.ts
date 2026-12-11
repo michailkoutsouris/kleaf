@@ -29,6 +29,9 @@ export const CONTENT_SECURITY_POLICY = [
 /** URL schemes that never reach the network: in-page data, and the built-in developer tools. */
 const LOCAL_SCHEMES = ["data:", "blob:", "devtools:"];
 
+/** Windows and Linux windows run without the spellchecker (see applyNetworkPolicy). */
+export const SPELLCHECK = process.platform === "darwin";
+
 /**
  * Applies the policy to `session`. `origin` is the app protocol's origin;
  * `files` is the file: URL prefix the app protocol itself reads its pages from.
@@ -59,15 +62,12 @@ export function applyNetworkPolicy(session: Session, { origin, files }: { origin
   // from the browser process, past the request block above: no spellchecker, no
   // dictionaries, and a download address that cannot reach the network.
   // macOS checks spelling with its own offline spellchecker.
-  if (process.platform !== "darwin") {
+  if (!SPELLCHECK) {
     session.setSpellCheckerEnabled(false);
     session.setSpellCheckerLanguages([]);
     session.setSpellCheckerDictionaryDownloadURL(`${origin}/no-spellcheck-dictionaries/`);
   }
 }
-
-/** Windows and Linux windows run without the spellchecker (see applyNetworkPolicy). */
-export const SPELLCHECK = process.platform === "darwin";
 
 /** The update host: GitHub, and the storage a release download redirects to. */
 export const UPDATE_HOSTS = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"];

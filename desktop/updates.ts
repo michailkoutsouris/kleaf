@@ -45,7 +45,7 @@ export function createUpdates({
   stopTraffic,
   changed,
   installFailed,
-  channel = "github",
+  channel,
   now = () => new Date(),
 }: {
   updater: Updater;
@@ -59,7 +59,7 @@ export function createUpdates({
   /** An install that failed after Restart to update began. */
   installFailed(message: string): void;
   /** Anything but "github": this copy never checks, downloads or installs. */
-  channel?: UpdateChannel;
+  channel: UpdateChannel;
   now?: () => Date;
 }) {
   let daily: ReturnType<typeof setInterval> | undefined;

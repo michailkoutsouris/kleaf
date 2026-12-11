@@ -15,7 +15,7 @@
 import type { SafeStorage } from "electron";
 
 import { createJsonFile } from "../service/src/lib/state-file";
-import { ok, refuse as refused, served, type ServiceCall } from "./reply";
+import { ok, refuse, served, type ServiceCall } from "./reply";
 
 export type SafeStorageApi = Pick<SafeStorage, "getSelectedStorageBackend" | "encryptStringAsync" | "decryptStringAsync">;
 /** A business file's keyring entry: which keyring encrypted the secret, and the encrypted secret (base64). */
@@ -24,9 +24,10 @@ type Entry = { keyring: string; secret: string };
 const REAL_KEYRINGS = ["gnome_libsecret", "kwallet", "kwallet5", "kwallet6"];
 const KEYRING_TAGS = ["v11", "v12"];
 
-const unavailable = (status = 409) => refused(status, "KEYRING_UNAVAILABLE", "Your desktop keyring is locked or not available.");
+const UNAVAILABLE = "Your desktop keyring is locked or not available.";
+const unavailable = () => refuse(409, "KEYRING_UNAVAILABLE", UNAVAILABLE);
 const damaged = () =>
-  refused(
+  refuse(
     409,
     "KEYRING_FILE_DAMAGED",
     "The keyring entries on this computer can't be read. Turn Remember on this computer off and on again.",
@@ -96,7 +97,7 @@ export function createRemember({
       } catch (error) {
         console.error("[desktop] the keyring entry could not be saved:", error);
         await call({ op: "removeKeyringSlot" }); // a slot nobody can open is no use
-        return unavailable(500);
+        return refuse(500, "KEYRING_UNAVAILABLE", UNAVAILABLE);
       }
     },
 
@@ -130,10 +131,10 @@ export function createRemember({
       if (all === null) return damaged();
       const entry = path ? all[path] : undefined;
       if (!entry) {
-        return refused(409, "KEYRING_ENTRY_MISSING", "The keyring entry for this business file is missing on this computer.");
+        return refuse(409, "KEYRING_ENTRY_MISSING", "The keyring entry for this business file is missing on this computer.");
       }
       if (entry.keyring !== keyring) {
-        return refused(
+        return refuse(
           409,
           "KEYRING_CHANGED",
           "Your desktop keyring has changed since you turned on Remember on this computer.",
@@ -146,7 +147,7 @@ export function createRemember({
       if (keyringSecret === null) return unavailable();
       // Checked last, so a lock while the keyring answered still wins.
       if (lockedThisRun) {
-        return refused(423, "KEYRING_AFTER_LOCK", "After a lock, kleaf needs the passphrase until it restarts.");
+        return refuse(423, "KEYRING_AFTER_LOCK", "After a lock, kleaf needs the passphrase until it restarts.");
       }
       return call({ op: "unlock", secret: { keyringSecret } });
     },
