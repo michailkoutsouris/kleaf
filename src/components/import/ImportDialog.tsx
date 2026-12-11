@@ -17,11 +17,8 @@ import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-fi
 import { formErrors, previewImport, runImport, type ImportDefinition, type ImportField, type ImportPreview, type ImportRequest, type ImportRowError } from "@/lib/import-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { errorText, errorToast } from "@/lib/errors";
-import { CATALOG_ITEM_TYPE } from "@/features/products-services/catalog-ui";
 
 const NOT_IMPORTED = "none";
-// A whole file is all products or all services; bundles are built in the app.
-const ITEM_TYPE_CHOICES = CATALOG_ITEM_TYPE.options().filter(({ value }) => value !== "bundle");
 
 const columnLabel = (name: string, index: number) => name.trim() || t("Column {{number}}", { number: index + 1 });
 const comparable = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -37,14 +34,8 @@ function guessMapping(fields: readonly ImportField[], columns: string[]) {
   return mapping;
 }
 
-const cellText = (key: string, value: unknown) =>
-  value == null
-    ? ""
-    : typeof value === "number"
-      ? formatNumber(value)
-      : key === "itemType"
-        ? CATALOG_ITEM_TYPE.label(String(value))
-        : String(value);
+const cellText = (value: unknown, word?: (value: string) => string) =>
+  value == null ? "" : typeof value === "number" ? formatNumber(value) : word ? word(String(value)) : String(value);
 
 const STEP_NAMES = ["Choose the file", "Match the columns", "Review and import"] as const;
 
@@ -66,7 +57,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
   // A step is checked when it is left: what it still needs is then said under the field.
   const [checked, setChecked] = useState(false);
 
-  const askType = definition.typeChoice === true && mapping.itemType == null;
+  const askType = definition.typeChoice != null && mapping.itemType == null;
   const missingFields = definition.fields.filter(({ field, required }) => required && mapping[field] == null);
   const missingType = askType && !itemType;
   const request = (): ImportRequest => ({
@@ -254,7 +245,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
                       <SelectValue placeholder={t("Choose product or service")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {ITEM_TYPE_CHOICES.map(({ value, label }) => (
+                      {definition.typeChoice?.().map(({ value, label }) => (
                         <SelectItem key={value} value={value}>
                           {label}
                         </SelectItem>
@@ -321,8 +312,8 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
                     {preview.records.map((record) => (
                       <TableRow key={record.row}>
                         <TableCell className="font-mono tabular-nums">{record.row}</TableCell>
-                        {definition.previewColumns.map(({ key }) => (
-                          <TableCell key={key}>{cellText(key, record[key])}</TableCell>
+                        {definition.previewColumns.map(({ key, value }) => (
+                          <TableCell key={key}>{cellText(record[key], value)}</TableCell>
                         ))}
                       </TableRow>
                     ))}

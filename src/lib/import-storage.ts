@@ -41,8 +41,8 @@ export interface ImportDefinition {
   title: string;
   intro: string;
   fields: readonly ImportField[];
-  /** The previewed records' columns: a record key and its label. */
-  previewColumns: ReadonlyArray<{ key: string; label: string }>;
+  /** The previewed records' columns: a record key, its label and, for an enum, the words its values show as. */
+  previewColumns: ReadonlyArray<{ key: string; label: string; value?: (value: string) => string }>;
   toImport: string;
   imported: string;
   added: string;
@@ -56,8 +56,8 @@ export interface ImportDefinition {
    * is refused here too.
    */
   form?: { schema: ZodTypeAny; defaults: Record<string, unknown> };
-  /** Catalog items: without a type column, the owner picks one type for the whole file. */
-  typeChoice?: boolean;
+  /** Catalog items: without a type column, the owner picks one of these types for the whole file. */
+  typeChoice?: () => ReadonlyArray<{ value: string; label: string }>;
 }
 
 export const previewImport = (definition: ImportDefinition, request: ImportRequest) =>

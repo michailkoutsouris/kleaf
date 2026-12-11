@@ -104,6 +104,59 @@ const WORDING_SELECTORS = [
   })),
 ];
 
+// Imports every window file is held to; the blocks below that set no-restricted-imports again repeat them.
+const RESTRICTED_PATHS = [
+  {
+    name: "@/components/ui/dialog",
+    importNames: ["Dialog", "DialogTrigger", "DialogContent", "DialogHeader"],
+    message:
+      "App dialogs go through FormDialogShell/FormDialogFooter (ui/form-dialog-shell.tsx), or ConfirmDialog for a confirm: the shell owns open/onClose, the size, the keyboard and the footer.",
+  },
+  {
+    name: "@tanstack/react-table",
+    importNames: [
+      "useReactTable",
+      "getCoreRowModel",
+      "getSortedRowModel",
+      "getFilteredRowModel",
+      "getPaginationRowModel",
+      "getFacetedRowModel",
+      "getFacetedUniqueValues",
+      "getFacetedMinMaxValues",
+      "getExpandedRowModel",
+    ],
+    message:
+      "List tables are built with useDataTable (ui/data-table/use-data-table.tsx): it owns the row models, the page size and the pinned actions column.",
+  },
+  {
+    name: "@/components/ui/dialog-sidecar",
+    importNames: ["DialogSidecarHost"],
+    message: "Pass quick-add actions to FormDialogShell's `quickAdd`; it hosts the sidecar itself.",
+  },
+  SILEO_IMPORT,
+  {
+    name: "@react-pdf/renderer",
+    importNames: ["Font"],
+    message:
+      "Fonts for PDFs are registered once in components/documents/pdf-fonts.ts; import DOCUMENT_FONT from there.",
+  },
+];
+
+const RESTRICTED_PATTERNS = [
+  {
+    group: ["@phosphor-icons/react", "@phosphor-icons/react/*"],
+    message:
+      "Import icons from @/components/ui/phosphor-icons by their Phosphor name (FooIcon); add a glyph there if it is missing.",
+  },
+];
+
+// Features import shared code, never the other way round (AGENTS.md "Feature folders").
+const NO_FEATURE_IMPORTS = {
+  group: ["@/features/*", "**/features/*"],
+  message:
+    "Shared code never imports a feature: move the piece into the feature that owns it, or let the feature pass it in. Only the shell (App, Layout, SidebarUserPopup) mounts features.",
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -131,55 +184,36 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "react-hooks/exhaustive-deps": "off",
       "react-refresh/only-export-components": "off",
+      "no-restricted-imports": ["error", { paths: RESTRICTED_PATHS, patterns: RESTRICTED_PATTERNS }],
+      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...TOKEN_SELECTORS],
+    },
+  },
+  {
+    // Shared window code (everything outside src/features but the shell) stays independent of the features.
+    files: ["src/components/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}", "src/hooks/**/*.{ts,tsx}", "src/context/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/components/Layout.tsx", "src/components/SidebarUserPopup.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: RESTRICTED_PATHS, patterns: [...RESTRICTED_PATTERNS, NO_FEATURE_IMPORTS] }],
+    },
+  },
+  {
+    // A feature's own files import each other by ./file; another feature's by @/features/<id>/<file>.
+    files: ["src/features/**/*.{ts,tsx}"],
+    rules: {
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            {
-              name: "@/components/ui/dialog",
-              importNames: ["Dialog", "DialogTrigger", "DialogContent", "DialogHeader"],
-              message:
-                "App dialogs go through FormDialogShell/FormDialogFooter (ui/form-dialog-shell.tsx), or ConfirmDialog for a confirm: the shell owns open/onClose, the size, the keyboard and the footer.",
-            },
-            {
-              name: "@tanstack/react-table",
-              importNames: [
-                "useReactTable",
-                "getCoreRowModel",
-                "getSortedRowModel",
-                "getFilteredRowModel",
-                "getPaginationRowModel",
-                "getFacetedRowModel",
-                "getFacetedUniqueValues",
-                "getFacetedMinMaxValues",
-                "getExpandedRowModel",
-              ],
-              message:
-                "List tables are built with useDataTable (ui/data-table/use-data-table.tsx): it owns the row models, the page size and the pinned actions column.",
-            },
-            {
-              name: "@/components/ui/dialog-sidecar",
-              importNames: ["DialogSidecarHost"],
-              message: "Pass quick-add actions to FormDialogShell's `quickAdd`; it hosts the sidecar itself.",
-            },
-            SILEO_IMPORT,
-            {
-              name: "@react-pdf/renderer",
-              importNames: ["Font"],
-              message:
-                "Fonts for PDFs are registered once in components/documents/pdf-fonts.ts; import DOCUMENT_FONT from there.",
-            },
-          ],
+          paths: RESTRICTED_PATHS,
           patterns: [
+            ...RESTRICTED_PATTERNS,
             {
-              group: ["@phosphor-icons/react", "@phosphor-icons/react/*"],
-              message:
-                "Import icons from @/components/ui/phosphor-icons by their Phosphor name (FooIcon); add a glyph there if it is missing.",
+              // ../../../ leaves src (skills/, data/): that stays relative.
+              regex: "^\\.\\./(\\.\\./)?[^.]",
+              message: "Import a file of this feature by ./file, and another feature's file by @/features/<id>/<file>.",
             },
           ],
         },
       ],
-      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...TOKEN_SELECTORS],
     },
   },
   {
@@ -189,14 +223,14 @@ export default tseslint.config(
     files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
     rules: {
       "no-restricted-syntax": ["error", ...TOKEN_SELECTORS],
-      "no-restricted-imports": "off",
+      "no-restricted-imports": ["error", { patterns: [NO_FEATURE_IMPORTS] }],
     },
   },
   {
     // ui/ may use the raw parts banned above, but not Sileo: only the toast viewport knows it.
     files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
     ignores: ["src/components/ui/toaster.tsx"],
-    rules: { "no-restricted-imports": ["error", { paths: [SILEO_IMPORT] }] },
+    rules: { "no-restricted-imports": ["error", { paths: [SILEO_IMPORT], patterns: [NO_FEATURE_IMPORTS] }] },
   },
   {
     // The one place PDF fonts are registered (and the test helper that points them at disk).

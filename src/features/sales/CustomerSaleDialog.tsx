@@ -43,7 +43,7 @@ import { MODULES } from "@/lib/modules";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { useLinePricing } from "@/hooks/use-line-pricing";
+import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { customerSaleSchema, maxLengths } from "@/lib/validation";
 
 import { ProductPicker } from "@/components/ui/product-picker";

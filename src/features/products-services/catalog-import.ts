@@ -1,6 +1,8 @@
 import type { ImportDefinition } from "@/lib/import-storage";
 import { api } from "@/lib/rpc-api";
 
+import { CATALOG_ITEM_TYPE } from "./catalog-ui";
+
 export const CATALOG_IMPORT: ImportDefinition = {
   module: "products-services",
   title: "Import catalog items",
@@ -17,7 +19,7 @@ export const CATALOG_IMPORT: ImportDefinition = {
   ],
   previewColumns: [
     { key: "name", label: "Name" },
-    { key: "itemType", label: "Item type" },
+    { key: "itemType", label: "Item type", value: CATALOG_ITEM_TYPE.label },
     { key: "categoryCode", label: "Classification code" },
     { key: "defaultPrice", label: "Price" },
     { key: "locationName", label: "Location" },
@@ -28,5 +30,6 @@ export const CATALOG_IMPORT: ImportDefinition = {
   failed: "Couldn't import catalog items",
   preview: api.catalog.getImportPreview,
   run: api.catalog.importCatalogItems,
-  typeChoice: true,
+  // A whole file is all products or all services; bundles are built in the app.
+  typeChoice: () => CATALOG_ITEM_TYPE.options().filter(({ value }) => value !== "bundle"),
 };
