@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
+import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS, staffDisplay } from "@/components/personnel/personnel-ui";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -52,10 +52,7 @@ const PersonnelTable = ({
   const language = useLanguage();
 
   const columns = useMemo<ColumnDef<Personnel>[]>(() => {
-    const titleOf = (person: Personnel) =>
-      (language === "el"
-        ? person.officialTitleLabelEl
-        : person.officialTitleLabelEn) ?? "";
+    const titleOf = (person: Personnel) => staffDisplay(person, language).title;
     const byFullName = (left: Personnel, right: Personnel) =>
       left.fullName.localeCompare(right.fullName);
 
@@ -114,10 +111,8 @@ const PersonnelTable = ({
         id: "titleCode",
         accessorFn: (person) => person.officialTitleCode ?? "",
         cell: ({ row }) =>
-          row.original.officialTitleCode || row.original.iscoCode ? (
-            <DataTableCodeText>
-              ESCO {row.original.officialTitleCode} · ISCO-08 {row.original.iscoCode}
-            </DataTableCodeText>
+          staffDisplay(row.original, language).codes ? (
+            <DataTableCodeText>{staffDisplay(row.original, language).codes}</DataTableCodeText>
           ) : (
             <DataTablePlaceholder />
           ),

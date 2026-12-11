@@ -6,6 +6,7 @@ import {
   OFFICIAL_JOB_TITLES,
   type OfficialJobTitle,
 } from "@/lib/official-job-titles";
+import { officialTitleCodes, officialTitleLabel } from "@/components/personnel/personnel-ui";
 import { t, useLanguage, type Language } from "@/lib/i18n";
 
 interface OfficialJobTitlePickerProps extends PickerFieldProps {
@@ -16,12 +17,12 @@ interface OfficialJobTitlePickerProps extends PickerFieldProps {
 
 const buildJobTitleOptions = (language: Language) => {
   return OFFICIAL_JOB_TITLES.map<EntityPickerOption>((title) => {
-    const label = language === "el" ? title.labelEl : title.labelEn;
-    const alternateLabel = language === "el" ? title.labelEn : title.labelEl;
+    const label = officialTitleLabel({ en: title.labelEn, el: title.labelEl }, language);
+    const alternateLabel = label === title.labelEl ? title.labelEn : title.labelEl;
     return {
       value: title.uri,
       label,
-      description: `${title.code} · ISCO-08 ${title.iscoCode}${title.iscoGroup ? ` · ${title.iscoGroup}` : ""}`,
+      description: [officialTitleCodes(title), title.iscoGroup].filter(Boolean).join(" · "),
       keywords: [
         title.code,
         title.iscoCode,

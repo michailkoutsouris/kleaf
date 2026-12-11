@@ -23,6 +23,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { isScheduleClosure } from "@/lib/appointment-scheduling";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
@@ -117,7 +118,7 @@ export default function AppointmentsTable({
       appointment.servicePublicId ? servicesById.get(appointment.servicePublicId)?.customName : undefined;
     const personName = (appointment: ServiceAppointmentRecord) => {
       const person = appointment.personnelPublicId ? personnelById.get(appointment.personnelPublicId) : undefined;
-      return person?.preferredName || person?.fullName;
+      return person ? staffDisplay(person, language).name : undefined;
     };
     const search = (appointment: ServiceAppointmentRecord) => [
       appointment.publicId,

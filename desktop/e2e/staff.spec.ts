@@ -54,7 +54,7 @@ test("the owner records a staff member without a job title, adds one later and l
   await page.getByPlaceholder("Search ESCO title, code, or ISCO group").fill("vehicle technician");
   // A row is named by its title; its codes describe it.
   const technician = page.getByRole("option", { name: "vehicle technician", exact: true }).filter({ hasText: "7231.10" });
-  await expect(technician).toHaveAccessibleDescription(/^7231\.10 · ISCO-08 7231/);
+  await expect(technician).toHaveAccessibleDescription(/^ESCO 7231\.10 · ISCO-08 7231/);
   await technician.click();
   await dialog.getByRole("button", { name: "Update Personnel" }).click();
   await expect(dialog).toBeHidden();

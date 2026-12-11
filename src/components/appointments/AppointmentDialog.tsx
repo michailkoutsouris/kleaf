@@ -16,6 +16,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { serviceAppointmentSchema, validateInput } from "@/lib/validation";
@@ -194,7 +195,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
       ? appointmentConfirmation({
           appointment,
           topic: services.find((service) => service.id === appointment.servicePublicId)?.customName,
-          staff: bookedPerson?.preferredName || bookedPerson?.fullName,
+          staff: bookedPerson ? staffDisplay(bookedPerson, language).name : undefined,
           location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
           business: businessProfile?.companyName ?? undefined,
           // The stored customer name is the customer's label (a business's company); the letter greets the person.

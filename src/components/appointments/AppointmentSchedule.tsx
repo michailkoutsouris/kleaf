@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getPreference, setPreference } from "@/lib/preferences";
 import type { AppointmentSchedulePreference } from "@/shared/preferences";
 import AppointmentsTable from "@/components/appointments/AppointmentsTable";
-import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { Toggle } from "@/components/ui/toggle";
 import { locationLabel } from "@/components/locations/location-picker";
 import { DateNavigator } from "@/components/ui/date-navigator";
@@ -32,7 +32,7 @@ import {
   timeToMinutes,
 } from "@/lib/appointment-scheduling";
 import { formatDate, weekStartsOn } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { getLanguage, t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import type { Personnel } from "@/lib/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
@@ -285,7 +285,7 @@ function AppointmentCard({
     MIN_EVENT_HEIGHT,
     duration * PIXELS_PER_MINUTE - EVENT_GAP * 2,
   );
-  const color = person.calendarColor || DEFAULT_STAFF_COLOR;
+  const color = staffDisplay(person, getLanguage()).color;
   const { formatAmount } = useOrganizationCurrency();
   const price = Number.isFinite(appointment.totalPrice) ? formatAmount(appointment.totalPrice) : null;
   const isClosure = isScheduleClosure(appointment.source);
@@ -382,6 +382,7 @@ function ScheduleGrid({
     locationId?: string,
   ) => void;
 }) {
+  const language = useLanguage();
   const [dragState, setDragState] = useState<ScheduleDragState | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [quickCreateTarget, setQuickCreateTarget] =
@@ -949,7 +950,7 @@ function ScheduleGrid({
         >
           <div className="kleaf-schedule-corner" />
           {columns.map((column) => {
-            const color = column.person.calendarColor || DEFAULT_STAFF_COLOR;
+            const shown = staffDisplay(column.person, language);
             return (
               <div
                 key={column.key}
@@ -969,18 +970,13 @@ function ScheduleGrid({
                   <>
                     <span
                       className="kleaf-schedule-dot"
-                      style={{ "--staff-color": color } as React.CSSProperties}
+                      style={{ "--staff-color": shown.color } as React.CSSProperties}
                       aria-hidden="true"
                     />
                     {/* A narrow column cuts the name: the tooltip gives it whole. */}
-                    <span className="min-w-0" data-tip={column.person.preferredName || column.person.fullName}>
-                      <strong>
-                        {column.person.preferredName || column.person.fullName}
-                      </strong>
-                      <small>
-                        {column.person.department ||
-                          column.person.officialTitleLabelEn}
-                      </small>
+                    <span className="min-w-0" data-tip={shown.name}>
+                      <strong>{shown.name}</strong>
+                      <small>{shown.subtitle}</small>
                     </span>
                   </>
                 )}
@@ -1337,6 +1333,7 @@ export function AppointmentSchedule({
   onCreate,
   onCreateClosure,
 }: Props) {
+  const language = useLanguage();
   const activePersonnel = useMemo(
     () => personnel.filter((person) => person.employmentStatus === "active"),
     [personnel],
@@ -1578,10 +1575,10 @@ export function AppointmentSchedule({
             >
               <span
                 className="kleaf-schedule-dot"
-                style={{ "--staff-color": person.calendarColor || DEFAULT_STAFF_COLOR } as React.CSSProperties}
+                style={{ "--staff-color": staffDisplay(person, language).color } as React.CSSProperties}
                 aria-hidden="true"
               />
-              <span>{person.preferredName || person.fullName}</span>
+              <span>{staffDisplay(person, language).name}</span>
             </Toggle>
           );
         })}

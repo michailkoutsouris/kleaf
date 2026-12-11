@@ -1,10 +1,10 @@
 import { useMemo, type ReactNode } from "react";
 
-import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { DisclosureChevron } from "@/components/ui/collapsible";
 import { CalendarDotsIcon } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
-import { t } from "@/lib/i18n";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
+import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
 
 type Props = {
@@ -22,6 +22,7 @@ type Props = {
  * shape of the working-hours and appointment-topics editors.
  */
 export function StaffRows({ personnel, openId, onToggle, summary, editor }: Props) {
+  const language = useLanguage();
   const active = useMemo(() => personnel.filter((person) => person.employmentStatus === "active"), [personnel]);
   if (active.length === 0) {
     return (
@@ -34,17 +35,18 @@ export function StaffRows({ personnel, openId, onToggle, summary, editor }: Prop
     <div className="kleaf-staff-schedule-table">
       {active.map((person) => {
         const open = person.id === openId;
+        const shown = staffDisplay(person, language);
         return (
           <div key={person.id} className="kleaf-staff-schedule-row">
             <button type="button" className="kleaf-staff-schedule-head" aria-expanded={open} onClick={() => onToggle(person)}>
               <span
                 className="kleaf-schedule-dot"
-                style={{ "--staff-color": person.calendarColor || DEFAULT_STAFF_COLOR } as React.CSSProperties}
+                style={{ "--staff-color": shown.color } as React.CSSProperties}
                 aria-hidden="true"
               />
               <span className="min-w-0 text-left">
-                <strong>{person.preferredName || person.fullName}</strong>
-                <small>{person.department || person.officialTitleLabelEn}</small>
+                <strong>{shown.name}</strong>
+                <small>{shown.subtitle}</small>
               </span>
               <span className="kleaf-staff-schedule-summary">{summary(person)}</span>
               <DisclosureChevron open={open} />

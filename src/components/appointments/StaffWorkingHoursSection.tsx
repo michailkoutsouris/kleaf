@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
+import { DEFAULT_STAFF_COLOR, staffDisplay } from "@/components/personnel/personnel-ui";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
@@ -17,7 +17,7 @@ import {
   type StaffWorkingHours,
 } from "@/lib/appointment-scheduling";
 import { formatDate } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { getLanguage, t } from "@/lib/i18n";
 import { updatePersonnel, type Personnel } from "@/lib/personnel-storage";
 import { CheckboxRow, InsetList, ListRow } from "@/components/ui/list";
 
@@ -58,7 +58,7 @@ export function StaffWorkingHoursSection({
     }
     setExpandedId(person.id);
     setHours(normalizeStaffWorkingHours(person.workingHours));
-    setColor(person.calendarColor || DEFAULT_STAFF_COLOR);
+    setColor(staffDisplay(person, getLanguage()).color);
     setOverrideDate("");
   };
 

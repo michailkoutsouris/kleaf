@@ -20,6 +20,7 @@ import {
   OFFICIAL_JOB_TITLES,
   type OfficialJobTitle,
 } from "@/lib/official-job-titles";
+import { officialTitleCodes, officialTitleLabel } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 
 interface OfficialJobTitleLibraryProps {
@@ -45,8 +46,7 @@ const OfficialJobTitleLibrary = ({
   const language = useLanguage();
 
   const columns = useMemo<ColumnDef<OfficialJobTitle>[]>(() => {
-    const labelOf = (title: OfficialJobTitle) =>
-      language === "el" ? title.labelEl : title.labelEn;
+    const labelOf = (title: OfficialJobTitle) => officialTitleLabel({ en: title.labelEn, el: title.labelEl }, language);
 
     const defs: ColumnDef<OfficialJobTitle>[] = [
       {
@@ -77,9 +77,7 @@ const OfficialJobTitleLibrary = ({
         id: "code",
         accessorKey: "code",
         cell: ({ row }) => (
-          <DataTableCodeText>
-            ESCO {row.original.code} · ISCO-08 {row.original.iscoCode}
-          </DataTableCodeText>
+          <DataTableCodeText>{officialTitleCodes(row.original)}</DataTableCodeText>
         ),
         sortingFn: (a, b) => a.original.code.localeCompare(b.original.code),
         meta: { label: t("ESCO code") },

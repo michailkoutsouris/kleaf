@@ -29,7 +29,6 @@ export const CALENDAR_VIEW_VALUES = new Set<CalendarView>(
 );
 
 /** A staff member's colour until one is chosen (their dot, their schedule column). */
-export const DEFAULT_STAFF_COLOR = "#3b82f6";
 
 export function toDateInputValue(value: Date | string | undefined) {
   if (!value) {

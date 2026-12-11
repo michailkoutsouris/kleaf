@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 
-import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { ColorDot } from "@/components/ui/color-dot";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
-import { t } from "@/lib/i18n";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
+import { t, useLanguage } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -29,6 +29,7 @@ interface StaffPickerArgs {
  * so an old record still reads its name.
  */
 export function useStaffPicker({ value, onChange, records, filter }: StaffPickerArgs): DomainPicker<Personnel> {
+  const language = useLanguage();
   const { data } = useRpcQuery<Personnel[]>(api.personnel.listPersonnel, {}, { enabled: records === undefined });
   const [all, add] = useAddedRecords(records ?? data, (person) => person.id);
   const listed = useMemo(
@@ -37,14 +38,17 @@ export function useStaffPicker({ value, onChange, records, filter }: StaffPicker
   );
   const options = useMemo(
     () =>
-      listed.map((person) => ({
-        value: person.id,
-        label: person.preferredName || person.fullName,
-        description: person.department ?? person.officialTitleLabelEn ?? undefined,
-        keywords: [person.fullName, person.department ?? ""],
-        leftAdornment: <ColorDot color={person.calendarColor || DEFAULT_STAFF_COLOR} />,
-      })),
-    [listed],
+      listed.map((person) => {
+        const shown = staffDisplay(person, language);
+        return {
+          value: person.id,
+          label: shown.name,
+          description: shown.subtitle || undefined,
+          keywords: [person.fullName, person.department ?? ""],
+          leftAdornment: <ColorDot color={shown.color} />,
+        };
+      }),
+    [listed, language],
   );
   return {
     records: all,
