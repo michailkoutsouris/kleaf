@@ -68,7 +68,7 @@ export function BillDetailDialog({
       <FactList
         items={[
           { label: t("Reference"), value: <Figure>{code}</Figure> },
-          { label: t("Date"), value: view.date ? formatDate(view.date) : "—" },
+          { label: t("Date"), value: formatDate(view.date) },
           ...(full?.supplierEmail ? [{ label: t("Email"), value: full.supplierEmail }] : []),
           ...(full?.supplierPhone ? [{ label: t("Phone"), value: full.supplierPhone }] : []),
         ]}

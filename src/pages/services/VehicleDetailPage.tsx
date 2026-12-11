@@ -235,7 +235,7 @@ const VehicleDetailPage = () => {
             <MetricTile
               variant="status"
               title={t("Next Service Due")}
-              value={vehicle.nextServiceDueDate ? formatDate(vehicle.nextServiceDueDate, RECORD_DATE) : "—"}
+              value={formatDate(vehicle.nextServiceDueDate, RECORD_DATE)}
               hint={
                 vehicle.nextServiceDueDate ? (
                   // Overdue is the one state here that needs a colour.

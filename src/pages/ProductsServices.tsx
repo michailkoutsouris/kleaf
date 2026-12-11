@@ -271,7 +271,7 @@ const ProductsServices = () => {
       {
         id: "code",
         accessorFn: (template) =>
-          template.categoryCode || template.categoryLabel || t("Not recorded"),
+          template.categoryCode || template.categoryLabel || "—",
         cell: ({ getValue }) => (
           <DataTableCodeText>{String(getValue())}</DataTableCodeText>
         ),

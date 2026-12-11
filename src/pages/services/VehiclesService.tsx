@@ -463,7 +463,7 @@ const VehiclesService = () => {
                     : []),
                   {
                     label: t("Opened"),
-                    value: invoicingRepairOrder.openedAt ? formatDate(invoicingRepairOrder.openedAt, RECORD_DATE) : "—",
+                    value: formatDate(invoicingRepairOrder.openedAt, RECORD_DATE),
                   },
                   {
                     label: t("Items"),

@@ -134,7 +134,7 @@ export function QuoteDetailDialog({
               { label: t("Customer"), value: view.customerName ?? t("No customer") },
               ...(customerEmail ? [{ label: t("Email"), value: customerEmail }] : []),
               ...(view.issueDate ? [{ label: t("Issue date"), value: formatDate(view.issueDate) }] : []),
-              { label: t("Valid until"), value: view.validUntil ? formatDate(view.validUntil) : "—" },
+              { label: t("Valid until"), value: formatDate(view.validUntil) },
               ...(view.acceptedSalePublicId
                 ? [{ label: t("Converted to sale"), value: <span className="font-mono">{view.acceptedSalePublicId}</span> }]
                 : []),

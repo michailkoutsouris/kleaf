@@ -39,7 +39,6 @@ import { CUSTOMER_TYPE, saleBuyerNames } from "@/components/customers/customer-u
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { customerDisplayName } from "@/shared/customer-name";
 
-const formatSaleDate = (date: string | undefined | null): string => (date ? formatDate(date) : "-");
 
 interface CustomerSalesReportProps {
   customers: Customer[];
@@ -123,7 +122,7 @@ const CustomerSalesReport = ({
         meta: {
           label: t("Sale ID"),
           variant: "text",
-          search: (sale) => [sale.id, sale.customerName, sale.companyName, sale.date ? formatSaleDate(sale.date) : undefined],
+          search: (sale) => [sale.id, sale.customerName, sale.companyName, sale.date ? formatDate(sale.date) : undefined],
           searchAmounts: (sale) => [sale.amount],
           placeholder: t(
             "Search sales (customer, company, amount, date, etc.)",
@@ -136,7 +135,7 @@ const CustomerSalesReport = ({
         accessorKey: "date",
         cell: ({ row }) =>
           row.original.date ? (
-            <DataTableDateText>{formatSaleDate(row.original.date)}</DataTableDateText>
+            <DataTableDateText>{formatDate(row.original.date)}</DataTableDateText>
           ) : (
             <DataTablePlaceholder />
           ),

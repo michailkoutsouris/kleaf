@@ -405,7 +405,7 @@ const SalesService = () => {
               ? [
                   { label: t("Customer"), value: buyerName(invoiceDialog.sale) || t("Unknown customer") },
                   { label: t("Sale ID"), value: invoiceDialog.sale.id },
-                  { label: t("Date"), value: invoiceDialog.sale.date ? formatDate(invoiceDialog.sale.date) : "—" },
+                  { label: t("Date"), value: formatDate(invoiceDialog.sale.date) },
                   {
                     label: t("Items"),
                     value: String(invoiceDialog.sale.items?.length ?? 0),
