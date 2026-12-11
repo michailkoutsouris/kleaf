@@ -153,7 +153,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     const newWorkshopVisit = workshop && !appointment && !initial;
     const start =
       parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart(readScheduleSettings({ data: settings })) : defaultStart(readScheduleSettings({ data: settings })));
-    const duration = appointment?.durationMinutes ?? 30;
+    const duration = appointment?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES;
     setCustomerId(appointment?.customerId ?? "");
     setVehicleId(appointment?.vehicleId ?? "");
     setPersonnelId(appointment?.personnelPublicId ?? initial?.personnelId ?? "");

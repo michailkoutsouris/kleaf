@@ -16,6 +16,7 @@ import { saveScheduleSettings } from "@/lib/settings-storage";
 import { t } from "@/lib/i18n";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";
+import { DEFAULT_SLOT_MINUTES } from "@/shared/schedule";
 
 type Rules = Pick<ScheduleSettings, "slotMinutes" | "anchorMode" | "bufferMinutes" | "backToBack" | "durationMode">;
 
@@ -71,7 +72,7 @@ export function ScheduleSettingsCard() {
                 max={240}
                 step={5}
                 value={rules.slotMinutes}
-                onChange={(event) => patch({ slotMinutes: Number(event.target.value) || 30 })}
+                onChange={(event) => patch({ slotMinutes: Number(event.target.value) || DEFAULT_SLOT_MINUTES })}
               />
             </Field>
             <Field>
