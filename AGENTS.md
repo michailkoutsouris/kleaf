@@ -1760,7 +1760,12 @@ A money report also groups by currency (the record's own, else the business
 currency): each row carries its `currency`, `meta.totals` holds one total per
 currency, and in a mixed result each row's label names its currency; the page
 and the exports never add two currencies together. `getReportSchema` and
-`getFilterOptions` return only labels, kinds and values. Saved reports (`RPT-`,
+`getFilterOptions` return only labels, kinds and values; the schema also names
+the count metric's field (`countMetric`, every source lists it), so the client
+never spells that sentinel. On the client `resolveReportLabels(catalog, config)`
+(`src/lib/reports-storage.ts`) is the one view of a report: its translated
+measure, group, money-ness and summary lines, used by the builder, the save
+dialog and the exports alike. Saved reports (`RPT-`,
 `saved_reports`) are disposable config: idempotent CRUD with soft delete but no
 History entries. PDF and CSV exports go through the native save dialog. Tests:
 `service/tests/local/reports.test.ts`, the report case in

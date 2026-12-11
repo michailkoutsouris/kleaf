@@ -13,7 +13,6 @@ import { businessToday, csvAmount, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { rpcQuery } from "@/lib/rpc-client";
 import {
-  AGG_LABELS,
   type ReportCatalog,
   type ReportResult,
   type SavedReportRecord,
@@ -74,19 +73,8 @@ export function ExportReportsDialog({
 
   const describe = (report: SavedReportRecord) => {
     const l = resolveReportLabels(catalog, report.config);
-    const valueHeader = l.isCount ? t("Number of records") : `${t(AGG_LABELS[l.aggKey])} · ${t(l.metricLabel)}`;
-    const groupHeader = t(l.groupLabel);
     const fmt = (v: number, currency: string | null) => formatReportValue(v, currency, l.money);
-    const meta: Array<{ label: string; value: string }> = [
-      { label: t("Data source"), value: t(l.sourceLabel) },
-      { label: t("Measure"), value: valueHeader },
-      { label: t("Group by"), value: groupHeader },
-    ];
-    const active = (report.config.filters ?? []).filter((f) => f.field && f.value);
-    if (active.length) meta.push({ label: t("Filters"), value: active.map((f) => `${f.field}=${f.value}`).join(", ") });
-    const range = report.config.dateRange;
-    if (range?.from || range?.to) meta.push({ label: t("Date range"), value: `${range?.from || "…"} → ${range?.to || "…"}` });
-    return { l, valueHeader, groupHeader, fmt, meta };
+    return { l, valueHeader: l.valueLabel, groupHeader: l.groupLabel, fmt, meta: l.meta };
   };
 
   const runExport = async () => {

@@ -219,7 +219,9 @@ describe("every source in the catalog", () => {
 
     const schema = await call(service, "reports.getReportSchema");
     const offered = schema.sources.find((s: any) => s.key === source);
-    expect(offered.metrics).toContainEqual(expect.objectContaining({ field: "__count", aggs: ["count"] }));
+    // The count metric's field is the schema's own sentinel: the client reads it from here.
+    expect(schema.countMetric).toBe("__count");
+    expect(offered.metrics).toContainEqual(expect.objectContaining({ field: schema.countMetric, aggs: ["count"] }));
 
     for (const { field, money, aggs } of fields) {
       expect(offered.metrics.find((m: any) => m.field === field)).toMatchObject({ aggs, money });

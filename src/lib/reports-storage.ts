@@ -3,6 +3,7 @@
 // delete a saved report) are the awaited RPC mutations below, with a fresh
 // clientMutationId per submit; the one refresh rule (query-client.ts) refreshes the reads.
 import { formatMoney, formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
@@ -32,6 +33,8 @@ export interface ReportSourceDef {
 export interface ReportCatalog {
   sources: ReportSourceDef[];
   chartTypes: ReportChartType[];
+  /** The field of the count metric every source lists (COUNT(*)): the server's sentinel. */
+  countMetric: string;
 }
 
 export interface ReportFilter {
@@ -100,30 +103,46 @@ export const CHART_LABELS: Record<ReportChartType, string> = {
   table: "Table",
 };
 
-/** Resolve a report config to its raw (English) labels + money-ness, from the
- *  catalog. Components apply t() to the returned pieces. */
+/**
+ * The one view of a report config, translated, from the server's catalog: what
+ * the builder shows, the save dialog summarises and an export heads its file
+ * with. A count's measure is the count metric's own label.
+ */
 export function resolveReportLabels(
   catalog: ReportCatalog | undefined,
-  config: ReportQuery,
+  config: Pick<ReportQuery, "source" | "metric" | "groupBy" | "filters" | "dateRange">,
 ): {
   sourceLabel: string;
-  metricLabel: string;
-  aggKey: ReportAgg;
+  valueLabel: string;
   groupLabel: string;
   money: boolean;
   isCount: boolean;
+  /** Data source, measure, group, filters and date range, as label and value lines. */
+  meta: Array<{ label: string; value: string }>;
 } {
   const source = catalog?.sources.find((s) => s.key === config.source);
   const metric = source?.metrics.find((m) => m.field === config.metric.field);
   const dim = source?.dimensions.find((d) => d.field === config.groupBy);
-  return {
-    sourceLabel: source?.label ?? config.source,
-    metricLabel: metric?.label ?? config.metric.field,
-    aggKey: config.metric.agg,
-    groupLabel: dim?.label ?? config.groupBy,
-    money: metric?.money ?? false,
-    isCount: config.metric.field === "__count" || config.metric.agg === "count",
-  };
+  const isCount = config.metric.agg === "count" || config.metric.field === catalog?.countMetric;
+  const countLabel = source?.metrics.find((m) => m.field === catalog?.countMetric)?.label;
+  const valueLabel = isCount
+    ? t(countLabel ?? config.metric.field)
+    : `${t(AGG_LABELS[config.metric.agg])} · ${t(metric?.label ?? config.metric.field)}`;
+  const sourceLabel = t(source?.label ?? config.source);
+  const groupLabel = t(dim?.label ?? config.groupBy);
+  const meta = [
+    { label: t("Data source"), value: sourceLabel },
+    { label: t("Measure"), value: valueLabel },
+    { label: t("Group by"), value: groupLabel },
+  ];
+  const active = (config.filters ?? []).filter((f) => f.field && f.value);
+  if (active.length) {
+    const fieldLabel = (field: string) => t(source?.filters.find((f) => f.field === field)?.label ?? field);
+    meta.push({ label: t("Filters"), value: active.map((f) => `${fieldLabel(f.field)}: ${f.value}`).join(", ") });
+  }
+  const range = config.dateRange;
+  if (range?.from || range?.to) meta.push({ label: t("Date range"), value: `${range?.from || "…"} → ${range?.to || "…"}` });
+  return { sourceLabel, valueLabel, groupLabel, money: !isCount && (metric?.money ?? false), isCount, meta };
 }
 
 /** A report value: an amount in its currency, or a plain number. */

@@ -97,6 +97,7 @@ const CATALOG = {
     },
   ],
   chartTypes: ["bar", "line", "area", "pie", "table"],
+  countMetric: "__count",
 };
 
 const RESULT = {

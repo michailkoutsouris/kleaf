@@ -82,6 +82,7 @@ import {
   deleteReport,
   formatReportValue,
   reportSummary,
+  resolveReportLabels,
   saveReport,
 } from "@/lib/reports-storage";
 import { cn } from "@/lib/utils";
@@ -129,7 +130,8 @@ interface BuilderState {
 }
 
 function defaultsForSource(src: ReportSourceDef): Omit<BuilderState, "source" | "chartType" | "from" | "to"> {
-  const metric = src.metrics[0] ?? { field: "__count", aggs: ["count"] as ReportAgg[] };
+  // Every source lists at least the count metric (reports.getReportSchema).
+  const metric = src.metrics[0];
   const groupBy =
     src.dimensions.find((d) => d.field === "month")?.field ??
     src.dimensions[0]?.field ??
@@ -337,12 +339,9 @@ export default function ReportBuilderService() {
     () => catalog?.sources.find((s) => s.key === state?.source) ?? null,
     [catalog, state?.source],
   );
+  // The catalog lists the count metric on every source, so every metric is found here.
   const metricDef = useMemo(
-    () =>
-      source?.metrics.find((m) => m.field === state?.metricField) ??
-      (state?.metricField === "__count"
-        ? { field: "__count", label: "Number of records", aggs: ["count"] as ReportAgg[], money: false }
-        : null),
+    () => source?.metrics.find((m) => m.field === state?.metricField) ?? null,
     [source, state?.metricField],
   );
   const groupDim = useMemo(
@@ -373,14 +372,15 @@ export default function ReportBuilderService() {
     { enabled: !!query },
   );
 
-  const isMoney = metricDef?.money ?? false;
+  // The one view of the selection (labels, money-ness, summary lines), as an export heads its file.
+  const labels = useMemo(
+    () => (query ? resolveReportLabels(catalog, query) : null),
+    [catalog, query, language],
+  );
+  const isMoney = labels?.money ?? false;
   const fmt = useCallback((v: number, currency: string | null) => formatReportValue(v, currency, isMoney), [isMoney]);
-  const valueLabel = useMemo(() => {
-    if (!metricDef) return t("Value");
-    if (metricDef.field === "__count") return t("Number of records");
-    return `${t(AGG_LABELS[state?.agg ?? "sum"])} · ${t(metricDef.label)}`;
-  }, [metricDef, state?.agg, language]);
-  const groupLabel = groupDim ? t(groupDim.label) : t("Group");
+  const valueLabel = labels?.valueLabel ?? t("Value");
+  const groupLabel = labels?.groupLabel ?? t("Group");
 
   const summary = useMemo(() => {
     if (!result) return null;
@@ -393,18 +393,10 @@ export default function ReportBuilderService() {
 
   // Config summary lines (save dialog + shared shape).
   const configSummary = useMemo(() => {
-    if (!source || !state) return [] as Array<{ label: string; value: string }>;
-    const lines = [
-      { label: t("Data source"), value: t(source.label) },
-      { label: t("Measure"), value: valueLabel },
-      { label: t("Group by"), value: groupLabel },
-      { label: t("Chart type"), value: t(CHART_LABELS[state.chartType]) },
-    ];
-    const active = state.filters.filter((f) => f.field && f.value);
-    if (active.length) lines.push({ label: t("Filters"), value: active.map((f) => `${f.field}=${f.value}`).join(", ") });
-    if (state.from || state.to) lines.push({ label: t("Date range"), value: `${state.from || "…"} → ${state.to || "…"}` });
-    return lines;
-  }, [source, state, valueLabel, groupLabel, language]);
+    if (!labels || !state) return [] as Array<{ label: string; value: string }>;
+    const [sourceLine, measureLine, groupLine, ...rest] = labels.meta;
+    return [sourceLine, measureLine, groupLine, { label: t("Chart type"), value: t(CHART_LABELS[state.chartType]) }, ...rest];
+  }, [labels, state?.chartType, language]);
 
   const patch = (next: Partial<BuilderState>) =>
     setState((prev) => (prev ? { ...prev, ...next } : prev));
@@ -415,9 +407,7 @@ export default function ReportBuilderService() {
     setState((prev) => (prev ? { ...prev, source: key, ...defaultsForSource(src) } : prev));
   };
   const onMetricChange = (field: string) => {
-    const m =
-      source?.metrics.find((x) => x.field === field) ??
-      (field === "__count" ? { aggs: ["count"] as ReportAgg[] } : null);
+    const m = source?.metrics.find((x) => x.field === field);
     const aggs = m?.aggs ?? ["sum"];
     patch({ metricField: field, agg: aggs.includes(state?.agg ?? "sum") ? state!.agg : aggs[0] });
   };

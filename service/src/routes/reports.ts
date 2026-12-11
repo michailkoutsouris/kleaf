@@ -333,7 +333,7 @@ const getReportSchema = defineHandler(async () => {
     filters: Object.entries(src.dims).map(([field, d]) => ({ field, label: d.label, kind: d.kind })),
     hasDate: true,
   }));
-  return { sources, chartTypes: CHART_TYPES };
+  return { sources, chartTypes: CHART_TYPES, countMetric: COUNT_METRIC };
 });
 
 /** Distinct values for a filterable dimension, with resolved FK labels. */
