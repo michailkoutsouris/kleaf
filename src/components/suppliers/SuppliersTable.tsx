@@ -109,7 +109,7 @@ const SuppliersTable = ({
           );
         },
         enableHiding: false,
-        meta: { label: t("Supplier"), variant: "text", placeholder: t("Search suppliers (name, code, email, tax ID)…") },
+        meta: { label: t("Supplier"), variant: "text", placeholder: t("Search suppliers (name, code, email, phone, tax ID)…") },
       },
       {
         id: "type",

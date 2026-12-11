@@ -26,6 +26,7 @@ import {
   type InventoryItem as Item,
   type InventoryStockMovement as Movement,
 } from "../local/schema";
+import { COUNT_DUE_DAYS } from "../../../src/shared/vocabularies";
 import { HttpError } from "../session";
 import { openingStockCells } from "../validation/inventory";
 import { importLocationMatcher, optionalLocation, requireLocation, resolveLocation } from "./locations";
@@ -1044,7 +1045,7 @@ export function countDueItems(
 }
 
 const listCountDueItems = defineHandler(async ({ db, session, args }) => {
-  const days = Math.min(365, Math.max(1, Math.trunc(Number(args.days)) || 90));
+  const days = Math.min(365, Math.max(1, Math.trunc(Number(args.days)) || COUNT_DUE_DAYS));
   const [items, counts, countItems] = await Promise.all([
     liveItems(db),
     db.select().from(inventoryStockCounts),

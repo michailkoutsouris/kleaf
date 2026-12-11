@@ -67,7 +67,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   // Search, then filter by type.
   const directory = page.getByRole("tabpanel", { name: "Suppliers" }).getByRole("toolbar");
   await directory.getByRole("button", { name: "Search" }).click();
-  await page.getByPlaceholder("Search suppliers (name, code, email, tax ID)…").fill("sales@acme");
+  await page.getByPlaceholder("Search suppliers (name, code, email, phone, tax ID)…").fill("sales@acme");
   await expect(row(page, "Beta Oils")).toHaveCount(0);
   await expect(row(page, "Acme Parts")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();

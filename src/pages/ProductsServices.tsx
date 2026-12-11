@@ -385,7 +385,7 @@ const ProductsServices = () => {
           label: t("Name"),
           truncate: true,
           variant: "text",
-          placeholder: t("Search catalog (name, code, category)…"),
+          placeholder: t("Search catalog (name, code, category, template)…"),
           search: (item) => [item.id, item.customName, item.categoryLabel, item.categoryCode, item.templateName],
         },
         enableHiding: false,

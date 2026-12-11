@@ -288,9 +288,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       {
         id: "nav-appointments",
         title: t("Appointments"),
-        description: t(
-          "Schedule service appointments and configure appointment sale prompts",
-        ),
+        description: t("Schedule service appointments and set up appointment topics"),
         icon: CalendarIcon,
         category: t("Navigation"),
         keywords: [

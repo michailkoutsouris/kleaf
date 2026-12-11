@@ -122,7 +122,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         meta: {
           label: t("Name"),
           variant: "text",
-          placeholder: t("Search bills (date, supplier, amount, status, etc.)"),
+          placeholder: t("Search bills (name, supplier, date, amount, status)…"),
           search: (bill) => [
             bill.name || bill.id,
             getSupplierName(bill.supplierId),

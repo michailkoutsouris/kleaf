@@ -332,6 +332,9 @@ export const LOGGED_LEAD_ACTIVITY_KINDS = ["note", "call", "email", "meeting"] a
 
 // ── Stock ───────────────────────────────────────────────────────────────────
 
+/** How many days a stocked item goes without a count before a cycle count is due. */
+export const COUNT_DUE_DAYS = 90;
+
 /** What a catalog entry sells: a product, a service, or a bundle of other entries. */
 export const CATALOG_ITEM_TYPES = defineEnum({
   product: { label: "Product" },

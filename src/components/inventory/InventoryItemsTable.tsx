@@ -107,7 +107,7 @@ const InventoryItemsTable = ({
           truncate: true,
           variant: "text",
           search: (item) => [item.name, item.sku, item.barcode, item.description],
-          placeholder: t("Search items (name, SKU, barcode)…"),
+          placeholder: t("Search items (name, SKU, barcode, description)…"),
         },
         enableHiding: false,
       },

@@ -16,6 +16,7 @@ import { ClipboardTextIcon } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
+import { COUNT_DUE_DAYS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { ZeroState } from "@/components/ui/state";
@@ -30,7 +31,7 @@ export interface CountDueItem {
   daysSinceCount: number | null;
 }
 
-/** Items due for a cycle count (never counted, or not in 90 days), longest-waiting first. */
+/** Items due for a cycle count (never counted, or not in COUNT_DUE_DAYS), longest-waiting first. */
 export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }) {
   const language = useLanguage();
   const { data, isPending, error, refetch } = useRpcQuery<CountDueItem[]>(api.inventory.listCountDueItems, {});
@@ -92,7 +93,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
       <ZeroState
         icon={<StaticModuleIcon module="inventory" />}
         title={t("No counts due")}
-        description={t("Every stocked item was counted in the last 90 days.")}
+        description={t("Every stocked item was counted in the last {{days}} days.", { days: COUNT_DUE_DAYS })}
       />
     );
   }
