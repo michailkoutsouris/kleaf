@@ -140,6 +140,9 @@ export function dateInTimeZone(timeZone: string, at: Date | number = Date.now())
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/** The hour (0-23) of a moment on the clock in `timeZone`; now by default. */
+export const hourInTimeZone = (timeZone: string, at: number = Date.now()): number => partsAt(at, timeZone).hour;
+
 /**
  * The moment (epoch ms) a calendar date's day starts in `timeZone`: its
  * midnight, or its first hour where a DST change skips midnight. NaN for a

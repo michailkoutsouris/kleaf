@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { NeedsAttentionCard } from "@/components/dashboard/NeedsAttentionCard";
@@ -25,28 +25,18 @@ import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, formatDate, formatLocale, numberFormat } from "@/lib/formats";
+import { businessTodayDate, formatDate, formatLocale, formatTotalsByCurrency, numberFormat } from "@/lib/formats";
+import { hourInTimeZone } from "@/shared/business-dates";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
-import { type Bill, type DailySale } from "@/lib/storage";
+import { type DailySale } from "@/lib/storage";
 
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
 
 type RevenueDatum = { label: string; value: number };
-
-type DashboardMetrics = {
-  totalBills: number;
-  /** What the bills still owe, one total per currency: never added across currencies. */
-  unpaidAmounts: Array<{ currency: string | null; amount: number }>;
-  todaySales: number;
-  yesterdaySales: number;
-  monthSales: number;
-  lastMonthSales: number;
-  allTimeIncome: number;
-};
 
 const DAY_KEYS = [
   "Sunday",
@@ -210,11 +200,7 @@ const Dashboard = () => {
     isPending: loading,
     error,
     refetch,
-  } = useRpcQuery<{
-    bills?: Bill[];
-    sales?: DailySale[];
-    metrics?: Record<string, unknown>;
-  }>(api.pageData.getDashboardPageData, {});
+  } = useRpcQuery(api.pageData.getDashboardPageData, {});
 
   const bills = dashboardData?.bills ?? [];
   const sales = dashboardData?.sales ?? [];
@@ -224,90 +210,9 @@ const Dashboard = () => {
   const [revenueTimeframe, setRevenueTimeframe] = useState<RevenueTimeframe>("12");
 
   const locale = formatLocale(); // memo key: formats changed
-  const { currencyCode } = useOrganizationCurrency();
-  // Amounts in the business currency; plain numbers while none is chosen.
-  const money = currencyCode ? ({ style: "currency", currency: currencyCode } as const) : {};
-
-  const moneyFormatter = useMemo(
-    () =>
-      numberFormat({
-        ...money,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }),
-    [locale, currencyCode],
-  );
-
-  const formatMoney = useCallback(
-    (value: number) => moneyFormatter.format(clampMoney(value)),
-    [moneyFormatter],
-  );
-
-  const metrics = useMemo<DashboardMetrics>(() => {
-    if (dashboardData?.metrics) {
-      return dashboardData.metrics as DashboardMetrics;
-    }
-
-    const today = businessTodayDate(timeZone);
-    const todayKey = toDateKey(today);
-
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayKey = toDateKey(yesterday);
-
-    const currentMonthKey = toMonthKey(today);
-    const lastMonthDate = new Date(
-      today.getFullYear(),
-      today.getMonth() - 1,
-      1,
-    );
-    const lastMonthKey = toMonthKey(lastMonthDate);
-
-    const unpaidByCurrency = new Map<string | null, number>();
-    for (const bill of bills) {
-      if (bill.status === "paid") continue;
-      const currency = bill.currency ?? currencyCode ?? null;
-      unpaidByCurrency.set(
-        currency,
-        (unpaidByCurrency.get(currency) ?? 0) +
-          Math.max(0, clampMoney(bill.amount) - clampMoney(bill.paidAmount)),
-      );
-    }
-    const unpaidAmounts = [...unpaidByCurrency]
-      .map(([currency, amount]) => ({ currency, amount }))
-      .filter(({ amount }) => amount > 0);
-
-    const todaySales = sales
-      .filter((sale) => sale.date === todayKey)
-      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
-
-    const yesterdaySales = sales
-      .filter((sale) => sale.date === yesterdayKey)
-      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
-
-    const monthSales = sales
-      .filter((sale) => sale.date.startsWith(currentMonthKey))
-      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
-
-    const lastMonthSales = sales
-      .filter((sale) => sale.date.startsWith(lastMonthKey))
-      .reduce((sum, sale) => sum + clampMoney(sale.totalSales), 0);
-
-    const allTimeIncome = sales.reduce(
-      (sum, sale) => sum + clampMoney(sale.totalSales),
-      0,
-    );
-
-    return {
-      totalBills: bills.length,
-      unpaidAmounts,
-      todaySales,
-      yesterdaySales,
-      monthSales,
-      lastMonthSales,
-      allTimeIncome,
-    };
-  }, [bills, dashboardData?.metrics, sales, timeZone, currencyCode]);
+  const { currencyCode, formatAmount: formatMoney } = useOrganizationCurrency();
+  // Today's, this month's and all-time figures are the server's, counted on the business day.
+  const metrics = dashboardData?.metrics;
 
   // The tiles' pictures: the days' takings, and every month's since the first sale.
   const salesSeries = useMemo(
@@ -345,16 +250,17 @@ const Dashboard = () => {
   const hasAnyData = sales.length > 0 || bills.length > 0;
   const unpaidBills = bills.filter((bill) => bill.status !== "paid").length;
   const sellingPeriods = seriesPeriods(salesSeries, { format: formatMoney, chart: "line" });
-  // Today's figure is the dashboard's own (the server's, when it sends one), as before.
-  sellingPeriods.today = {
-    ...sellingPeriods.today,
-    value: formatMoney(metrics.todaySales),
-    hint: `${t("Yesterday")} ${formatMoney(metrics.yesterdaySales)}`,
-    change: { current: metrics.todaySales, previous: metrics.yesterdaySales },
-  };
+    if (metrics) {
+    sellingPeriods.today = {
+      ...sellingPeriods.today,
+      value: formatMoney(metrics.todaySales),
+      hint: `${t("Yesterday")} ${formatMoney(metrics.yesterdaySales)}`,
+      change: { current: metrics.todaySales, previous: metrics.yesterdaySales },
+    };
+  }
 
   const greeting = (() => {
-    const hour = new Date().getHours();
+    const hour = hourInTimeZone(timeZone);
     if (hour < 12) return t("Good morning");
     if (hour < 17) return t("Good afternoon");
     return t("Good evening");
@@ -382,7 +288,7 @@ const Dashboard = () => {
       skeleton={<DashboardSkeleton />}
       onRetry={() => void refetch()}
     >
-      {loaded ? (
+      {loaded && metrics ? (
         <>
           <SectionHeader
             title={greeting}
@@ -438,15 +344,7 @@ const Dashboard = () => {
                 <MetricTile
                   variant="breakdown"
                   title={t("Outstanding payments")}
-                  value={metrics.unpaidAmounts.length === 0
-                        ? formatMoney(0)
-                        : metrics.unpaidAmounts
-                            .map(({ currency, amount }) =>
-                              currency && currency !== currencyCode
-                                ? numberFormat({ style: "currency", currency }).format(clampMoney(amount))
-                                : formatMoney(amount),
-                            )
-                            .join(" · ")}
+                  value={formatTotalsByCurrency(metrics.unpaidAmounts, currencyCode)}
                   chart={
                     // Bills still owed against bills settled: counts, so currencies never mix.
                     <Breakdown
