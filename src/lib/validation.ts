@@ -670,43 +670,26 @@ export const validateInput = <S extends z.ZodTypeAny>(
 // preprocess strings to numbers, so what useFormErrors' check returns is typed.
 // ────────────────────────────────────────────────────────────────────
 
-const requiredMoneyString = (options?: { min?: number; max?: number }) =>
-  z.preprocess(
-    (value) => {
-      if (typeof value === "number") return value;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (!trimmed) return undefined;
-        const parsed = Number(trimmed);
-        return Number.isFinite(parsed) ? parsed : trimmed;
-      }
-      return value;
-    },
+/** A typed number: blank is left out, a number string becomes its number, anything else is refused by `schema`. */
+const numberString = <S extends z.ZodTypeAny>(schema: S) =>
+  z.preprocess((value) => {
+    if (typeof value !== "string") return value ?? undefined;
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : trimmed;
+  }, schema);
+
+const requiredMoneyString = () =>
+  numberString(
     z
       .number({ required_error: "Amount is required", invalid_type_error: "Amount is required" })
-      .min(options?.min ?? 0, "Amount cannot be negative")
-      .max(options?.max ?? MONEY_MAX, "Amount too large"),
+      .min(0, "Amount cannot be negative")
+      .max(MONEY_MAX, "Amount too large"),
   );
 
-const optionalMoneyString = (options?: { min?: number; max?: number }) =>
-  z.preprocess(
-    (value) => {
-      if (value == null) return undefined;
-      if (typeof value === "number") return value;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (!trimmed) return undefined;
-        const parsed = Number(trimmed);
-        return Number.isFinite(parsed) ? parsed : trimmed;
-      }
-      return value;
-    },
-    z
-      .number()
-      .min(options?.min ?? 0, "Amount cannot be negative")
-      .max(options?.max ?? MONEY_MAX, "Amount too large")
-      .optional(),
-  );
+const optionalMoneyString = () =>
+  numberString(z.number().min(0, "Amount cannot be negative").max(MONEY_MAX, "Amount too large").optional());
 
 // Register Closure — opening/closing cash + per-method sales.
 // Shape is form-layer: money fields accept string input and coerce.
@@ -759,17 +742,7 @@ export type RegisterClosureInput = z.infer<typeof registerClosureSchema>;
 // Stock Adjustment
 export const stockAdjustmentSchema = z.object({
   adjustmentType: z.enum(["add", "remove", "set"]),
-  quantity: z.preprocess(
-    (value) => {
-      if (typeof value === "number") return value;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (!trimmed) return undefined;
-        const parsed = Number(trimmed);
-        return Number.isFinite(parsed) ? parsed : trimmed;
-      }
-      return value;
-    },
+  quantity: numberString(
     z
       .number({ required_error: "Please enter a valid quantity", invalid_type_error: "Please enter a valid quantity" })
       .positive("Please enter a valid quantity")
@@ -1248,3 +1221,25 @@ export const personnelSchema = z
   );
 
 
+
+// Settings → Tax codes and tax groups: a name in the business language; the rest are picked.
+const taxWordingName = z.string().trim().min(1, "Name is required").max(200);
+const TAX_RATE_REFUSED = "Rate must be between 0 and 100";
+export const taxCodeSchema = z.object({
+  name: taxWordingName,
+  rate: numberString(
+    z
+      .number({ required_error: TAX_RATE_REFUSED, invalid_type_error: TAX_RATE_REFUSED })
+      .min(0, TAX_RATE_REFUSED)
+      .max(100, TAX_RATE_REFUSED),
+  ),
+  note: z.string().trim().max(2000),
+});
+export const taxGroupSchema = z.object({ name: taxWordingName });
+
+// A fiscal document the owner issued outside the app: its channel is picked, its number and mark typed.
+export const fiscalDocumentSchema = z.object({
+  channel: z.string(),
+  documentNumber: z.string().trim().min(1, "Document number is required").max(200),
+  authorityMark: z.string().trim().min(1, "Authority mark is required").max(200),
+});

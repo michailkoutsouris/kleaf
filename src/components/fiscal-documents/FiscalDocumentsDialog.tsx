@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DataTableRowActions } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -28,6 +28,10 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { errorToast } from "@/lib/errors";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { fiscalDocumentSchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(fiscalDocumentSchema);
 
 interface FiscalDocumentsDialogProps {
   open: boolean;
@@ -47,12 +51,12 @@ const EMPTY = { channel: "authority_app" as FiscalDocumentChannel, documentNumbe
  */
 export function FiscalDocumentsDialog({ open, onClose, target, subject }: FiscalDocumentsDialogProps) {
   const uid = useId();
-  const registry = useFieldRegistry();
-  const [form, setForm] = useState(EMPTY);
+  // Shown under a required field once a save is refused for it, and cleared as it is filled.
+  const form = useFormErrors<"documentNumber" | "authorityMark">();
+  const { errors } = form;
+  const [values, setValues] = useState(EMPTY);
   const [editing, setEditing] = useState<FiscalDocumentRecord | null>(null);
   const [busy, setBusy] = useState(false);
-  // Shown under a required field once a save is refused for it, and cleared as it is filled.
-  const [errors, setErrors] = useState<{ documentNumber?: string; authorityMark?: string }>({});
   // The record whose deletion is being confirmed, and whether it is under way.
   const [pendingDelete, setPendingDelete] = useState<FiscalDocumentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -62,35 +66,28 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
 
   const targetId = target?.saleId ?? target?.invoiceId;
   useFormFill(open, [targetId], () => {
-    setForm(EMPTY);
+    setValues(EMPTY);
     setEditing(null);
-    setErrors({});
+    form.reset();
   });
 
   const startEdit = (record: FiscalDocumentRecord) => {
     setEditing(record);
-    setForm({ channel: record.channel, documentNumber: record.documentNumber, authorityMark: record.authorityMark });
-    setErrors({});
+    setValues({ channel: record.channel, documentNumber: record.documentNumber, authorityMark: record.authorityMark });
+    form.reset();
   };
   const stopEdit = () => {
     setEditing(null);
-    setForm(EMPTY);
-    setErrors({});
+    setValues(EMPTY);
+    form.reset();
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!target || busy) return;
-    const fields = { channel: form.channel, documentNumber: form.documentNumber.trim(), authorityMark: form.authorityMark.trim() };
-    const refused = {
-      documentNumber: fields.documentNumber ? undefined : t("Document number is required"),
-      authorityMark: fields.authorityMark ? undefined : t("Authority mark is required"),
-    };
-    setErrors(refused);
-    if (refused.documentNumber || refused.authorityMark) {
-      registry.focus(refused.documentNumber ? "fiscal-number" : "fiscal-mark");
-      return;
-    }
+    const parsed = form.check(fiscalDocumentSchema, values);
+    if (!parsed) return;
+    const fields = { channel: values.channel, documentNumber: parsed.documentNumber!, authorityMark: parsed.authorityMark! };
     setBusy(true);
     try {
       await saveFiscalDocument(editing ? { id: editing.id, expectedVersion: editing.version, ...fields } : { ...fields, ...target });
@@ -122,7 +119,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   const listed = records ?? [];
 
   return (
-    <FormDialogShell fields={registry}
+    <FormDialogShell fields={form.fields}
       open={open}
       onClose={onClose}
       onBack={editing ? stopEdit : undefined}
@@ -199,7 +196,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
           <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-fiscal-channel`}>{t("Channel")}</FieldLabel>
-              <Select value={form.channel} onValueChange={(value) => setForm((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>
+              <Select value={values.channel} onValueChange={(value) => setValues((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>
                 <SelectTrigger id={`${uid}-fiscal-channel`} aria-label={t("Channel")}>
                   <SelectValue />
                 </SelectTrigger>
@@ -212,38 +209,38 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                 </SelectContent>
               </Select>
             </Field>
-            <Field name="fiscal-number">
+            <Field name="documentNumber">
               <FieldLabel htmlFor={`${uid}-fiscal-number`} required>
                 {t("Document number")}
               </FieldLabel>
               <Input
                 id={`${uid}-fiscal-number`}
                 aria-label={t("Document number")}
-                value={form.documentNumber}
+                value={values.documentNumber}
                 onChange={(e) => {
-                  setForm((f) => ({ ...f, documentNumber: e.target.value }));
-                  if (errors.documentNumber) setErrors((current) => ({ ...current, documentNumber: undefined }));
+                  setValues((f) => ({ ...f, documentNumber: e.target.value }));
+                  form.clear("documentNumber");
                 }}
-                maxLength={200}
+                maxLength={MAX.documentNumber}
                 aria-required="true"
                 aria-invalid={errors.documentNumber ? true : undefined}
                 aria-describedby={errors.documentNumber ? `${uid}-fiscal-number-error` : undefined}
               />
               {errors.documentNumber && <FieldError id={`${uid}-fiscal-number-error`}>{errors.documentNumber}</FieldError>}
             </Field>
-            <Field name="fiscal-mark">
+            <Field name="authorityMark">
               <FieldLabel htmlFor={`${uid}-fiscal-mark`} required>
                 {t("Authority mark")}
               </FieldLabel>
               <Input
                 id={`${uid}-fiscal-mark`}
                 aria-label={t("Authority mark")}
-                value={form.authorityMark}
+                value={values.authorityMark}
                 onChange={(e) => {
-                  setForm((f) => ({ ...f, authorityMark: e.target.value }));
-                  if (errors.authorityMark) setErrors((current) => ({ ...current, authorityMark: undefined }));
+                  setValues((f) => ({ ...f, authorityMark: e.target.value }));
+                  form.clear("authorityMark");
                 }}
-                maxLength={200}
+                maxLength={MAX.authorityMark}
                 aria-required="true"
                 aria-invalid={errors.authorityMark ? true : undefined}
                 aria-describedby={errors.authorityMark ? `${uid}-fiscal-mark-error` : undefined}

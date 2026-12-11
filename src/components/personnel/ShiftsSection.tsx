@@ -21,7 +21,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatNumber, toDateValue, weekStartsOn } from "@/lib/formats";
-import { businessDayHours, readScheduleSettings } from "@/shared/schedule";
+import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/shared/schedule";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -30,6 +30,7 @@ import type { Personnel } from "@/lib/personnel-storage";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
 import { errorToast } from "@/lib/errors";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
 
 /** The week containing `anchor`, starting on the format locale's first day. */
@@ -82,12 +83,13 @@ export function ShiftsSection({
   const [deleting, setDeleting] = useState<ShiftRecord | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"person" | "date" | "end", string>>>({});
+  const form = useFormErrors<"person" | "date">();
+  const { errors } = form;
   const staff = useStaffPicker({
     value: dialog?.personnelId ?? "",
     onChange: (id) => {
       setDialog((d) => (d ? { ...d, personnelId: id } : d));
-      setErrors((current) => ({ ...current, person: undefined }));
+      form.clear("person");
     },
     records: personnel,
   });
@@ -99,7 +101,7 @@ export function ShiftsSection({
   };
 
   const openAdd = () => {
-    setErrors({});
+    form.reset();
     const date = businessToday(timeZone);
     // A new shift takes the business's opening hours that day.
     const open = businessDayHours(readScheduleSettings({ data: settings }), date);
@@ -108,19 +110,18 @@ export function ShiftsSection({
       date,
       startTime: open.from,
       endTime: open.to,
-      breakMinutes: "30",
+      breakMinutes: String(SHIFT_BREAK_MINUTES.default),
       notes: "",
     });
   };
 
   const onSave = async () => {
     if (!dialog) return;
-    const refused = {
+    const refused = form.refuse({
       person: dialog.personnelId ? undefined : t("Select person"),
       date: dialog.date ? undefined : t("Pick a date"),
-    };
-    setErrors(refused);
-    if (refused.person || refused.date) return;
+    });
+    if (refused) return;
     setBusy(true);
     try {
       await saveShift({
@@ -203,7 +204,7 @@ export function ShiftsSection({
                     <IconActionButton
                       type="button"
                       onClick={() => {
-                        setErrors({});
+                        form.reset();
                         setDialog({
                           id: shift.id,
                           version: shift.version,
@@ -243,6 +244,7 @@ export function ShiftsSection({
           <FormDialogShell
             open
             quickAdd={[staff.quickAdd]}
+            fields={form.fields}
             onClose={() => setDialog(null)}
             title={dialog.id ? t("Edit shift") : t("Add shift")}
           >
@@ -251,19 +253,21 @@ export function ShiftsSection({
                 <EntityPicker
                   {...staff.picker}
                   id={`${uid}-shift-person`}
+                  name="person"
                   label={t("Person")}
                   required
                   error={errors.person}
                 />
                 <DatePickerField
                   id={`${uid}-shift-date`}
+                  name="date"
                   label={t("Date")}
                   required
                   error={errors.date}
                   value={dialog.date}
                   onChange={(date) => {
                     setDialog((d) => (d ? { ...d, date } : d));
-                    setErrors((current) => ({ ...current, date: undefined }));
+                    form.clear("date");
                   }}
                   displayFormat={{ dateStyle: "medium" }}
                 />
@@ -286,7 +290,7 @@ export function ShiftsSection({
                   <NumberInput
                     id={`${uid}-shift-break`}
                     min={0}
-                    max={720}
+                    max={SHIFT_BREAK_MINUTES.max}
                     value={dialog.breakMinutes}
                     onChange={(e) => setDialog((d) => (d ? { ...d, breakMinutes: e.target.value } : d))}
                     aria-describedby={`${uid}-shift-hours-hint`}

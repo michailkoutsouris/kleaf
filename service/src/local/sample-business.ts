@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 
 import presetFile from "../../../data/country-presets.json";
 import { addDays } from "../../../src/shared/business-dates";
+import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
 import type { LocalService } from "./service";
 
 export const SAMPLE_PASSPHRASE = "sample business only";
@@ -331,7 +332,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   for (const member of staff) {
     for (let offset = -13; offset <= -1; offset++) {
       if (rng.next() < 0.3) continue;
-      await write("shifts.upsertShift", { personnelId: member.publicId, date: day(offset), startTime: "09:00", endTime: rng.pick(["15:00", "17:00"]), breakMinutes: 30 });
+      await write("shifts.upsertShift", { personnelId: member.publicId, date: day(offset), startTime: "09:00", endTime: rng.pick(["15:00", "17:00"]), breakMinutes: SHIFT_BREAK_MINUTES.default });
     }
   }
   // Time off and special hours: a weekly free afternoon, a day off next week, a long Saturday.

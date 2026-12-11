@@ -44,6 +44,8 @@ export const DEFAULT_OPENING_HOURS: Record<string, DayHours> = {
 /** A new business's slot interval, and an appointment's length when nothing else gives one. */
 export const DEFAULT_SLOT_MINUTES = 30;
 export const DEFAULT_APPOINTMENT_MINUTES = 30;
+/** A shift's break: 30 minutes unless changed, at most 12 hours. */
+export const SHIFT_BREAK_MINUTES = { default: 30, max: 720 } as const;
 /** An appointment lasts 5 minutes to a day. */
 export const APPOINTMENT_MINUTES = { min: 5, max: 1440 } as const;
 
