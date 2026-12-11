@@ -59,7 +59,10 @@ function toRequiredAlpha3Country(value: string | undefined, label: string) {
  * phone as E.164 when it parses). The price list is resolved by the caller.
  * `countryRequired: false` lets the country be empty (a converted lead).
  */
-export function customerFields(args: Record<string, any>, { countryRequired = true } = {}) {
+export function customerFields(
+  args: Record<string, any>,
+  { countryRequired = true, businessCountry }: { countryRequired?: boolean; businessCountry: string },
+) {
   const fullName = String(args.fullName ?? "").trim();
   if (!fullName) throw new FieldError("fullName", "Customer name is required");
   return {
@@ -69,7 +72,7 @@ export function customerFields(args: Record<string, any>, { countryRequired = tr
     taxId: args.taxId?.trim() || null,
     taxOffice: args.taxOffice?.trim() || null,
     email: args.email?.trim() || null,
-    phone: toOptionalPhone(args.phone, { country: args.country, countryCode: args.countryCode }) ?? null,
+    phone: toOptionalPhone(args.phone, { country: args.country, countryCode: args.countryCode, businessCountry }) ?? null,
     countryCode: args.countryCode?.trim() || null,
     address: args.address?.trim() || null,
     city: args.city?.trim() || null,
@@ -186,7 +189,7 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
           priceListId = list.publicId;
         }
         const payload = {
-          ...customerFields(args),
+          ...customerFields(args, { businessCountry: session.businessCountry }),
           priceListId,
           taxGroupId: await requireTaxGroup(tx, args.taxGroupId),
         };
@@ -272,12 +275,14 @@ const IMPORT_FIELDS = [
 ] as const;
 
 /** Checks every row exactly as a customer form save is checked: the save's argument schema, then the fields it stores. */
-const checkImportRows = (args: Record<string, any>) =>
-  checkRows(args as ImportRequest, IMPORT_FIELDS, customersSchemas["customers.upsertCustomer"], customerFields);
+const checkImportRows = (args: Record<string, any>, businessCountry: string) =>
+  checkRows(args as ImportRequest, IMPORT_FIELDS, customersSchemas["customers.upsertCustomer"], (values) =>
+    customerFields(values, { businessCountry }),
+  );
 
 /** customers.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getImportPreview = defineHandler(async ({ args }) => {
-  const { records, errors } = await checkImportRows(args);
+const getImportPreview = defineHandler(async ({ session, args }) => {
+  const { records, errors } = await checkImportRows(args, session.businessCountry);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
 
@@ -291,7 +296,7 @@ const importCustomers = defineHandler(async ({ pool, session, args }) => {
     { pool, session, args },
     {
       entityType: "customer_import",
-      check: () => checkImportRows(args),
+      check: () => checkImportRows(args, session.businessCountry),
       write: async (tx, fields) => (await insertCustomer({ db: tx, session, args }, fields)).publicId,
     },
   );

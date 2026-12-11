@@ -1693,8 +1693,11 @@ In the service every stored phone (customers, suppliers and their contacts,
 staff, leads, appointments, guests, imports) goes through `toOptionalPhone`
 (`service/src/lib/normalize.ts`): blank or a bare dialling prefix is none, a
 number that parses is stored as E.164 in its record's country, and anything
-else is kept as typed. A local number on a record with no country is kept as
-typed, never read in a guessed country. A phone never refuses its record.
+else is kept as typed. A local number on a record with no country is read in
+the business country (`session.businessCountry`; in the window
+`businessCountryAlpha2()`, which `PhoneInput` and the form schemas use too),
+and kept as typed in a business with no country (Other): never read in a
+guessed country. A phone never refuses its record.
 
 ## Country presets
 

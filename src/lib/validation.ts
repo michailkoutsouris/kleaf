@@ -108,6 +108,7 @@ function normalizeOptionalPhoneField(
   path: Array<string | number>,
 ) {
   const rawValue = value?.trim() ?? "";
+  context = { businessCountry: businessCountryAlpha2(), ...context };
 
   if (!rawValue || isPhonePrefixOnly(rawValue, context)) {
     return undefined;
@@ -220,7 +221,7 @@ export const supplierSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { defaultCountryAlpha2: businessCountryAlpha2() },
+    {},
     ctx,
     ["phone"],
   );
@@ -801,7 +802,7 @@ export const supplierEditSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { defaultCountryAlpha2: businessCountryAlpha2() },
+    {},
     ctx,
     ["phone"],
   );

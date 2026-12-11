@@ -12,6 +12,8 @@ export interface LocalSession {
   timeZone: string;
   /** The business date now in `timeZone`: what every module calls today. */
   today: string;
+  /** The business country (its preset's key): a phone typed without its country code is read in it. */
+  businessCountry: string;
   /** What this run knows about each agent grant's agent (the grants list shows it). */
   agents: AgentActivity;
   /** The History entries this call wrote, in order; dispatch announces the committed ones with the change. */

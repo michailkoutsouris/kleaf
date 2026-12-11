@@ -148,7 +148,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
     ...(args.customerId !== undefined ? { customerPublicId } : {}),
     contactName: String(args.contactName ?? "").trim() || null,
     companyName: String(args.companyName ?? "").trim() || null,
-    phone: toOptionalPhone(args.phone) ?? null,
+    phone: toOptionalPhone(args.phone, { businessCountry: session.businessCountry }) ?? null,
     email: String(args.email ?? "").trim() || null,
     source: String(args.source ?? "").trim() || null,
     valueEstimate: value,
@@ -278,7 +278,7 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
           email: lead.email,
           country: (await readSettings(tx)).countryCode,
           preferredContactMethod: "phone",
-        }, { countryRequired: false }));
+        }, { countryRequired: false, businessCountry: session.businessCountry }));
         customerId = created.publicId;
       }
       await updateVersioned(tx, leads, lead, expectedVersion, {

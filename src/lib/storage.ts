@@ -7,7 +7,7 @@ import { saveSettingsChange } from "@/lib/settings-storage";
 import { businessCountryAlpha2, businessCountryAlpha3 } from "@/lib/business-countries";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
 import { normalizeCurrencyCode } from "@/shared/currency";
-import { isPhonePrefixOnly, normalizePhoneToE164 } from "@/shared/phone";
+import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, PurchaseOrderKind, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
@@ -36,14 +36,10 @@ function toOptionalCanonicalCountry(value: string | null | undefined) {
 
 function toCanonicalPhone(
   value: string | null | undefined,
-  context: {
-    country?: string | null | undefined;
-    countryCode?: string | null | undefined;
-    defaultCountryAlpha2?: string | null | undefined;
-  } = {},
+  context: PhoneContext = {},
   fallback?: string,
 ) {
-  const normalized = normalizePhoneToE164(value, context);
+  const normalized = normalizePhoneToE164(value, { businessCountry: businessCountryAlpha2(), ...context });
   if (normalized) {
     return normalized;
   }
@@ -53,22 +49,14 @@ function toCanonicalPhone(
 
 function toOptionalCanonicalPhone(
   value: string | null | undefined,
-  context: {
-    country?: string | null | undefined;
-    countryCode?: string | null | undefined;
-    defaultCountryAlpha2?: string | null | undefined;
-  } = {},
+  context: PhoneContext = {},
 ) {
   return toCanonicalPhone(value, context);
 }
 
 function toCompatiblePhone(
   value: string | null | undefined,
-  context: {
-    country?: string | null | undefined;
-    countryCode?: string | null | undefined;
-    defaultCountryAlpha2?: string | null | undefined;
-  } = {},
+  context: PhoneContext = {},
 ) {
   const normalized = toOptionalCanonicalPhone(value, context);
   if (normalized) {
@@ -76,7 +64,7 @@ function toCompatiblePhone(
   }
 
   const trimmed = value?.trim() ?? "";
-  if (!trimmed || isPhonePrefixOnly(trimmed, context)) {
+  if (!trimmed || isPhonePrefixOnly(trimmed, { businessCountry: businessCountryAlpha2(), ...context })) {
     return undefined;
   }
 
@@ -1577,9 +1565,7 @@ function buildLocalPersonnel(
     hourlyRate: payload.hourlyRate ?? existing?.hourlyRate ?? null,
     email: payload.email ?? existing?.email ?? null,
     phone:
-      toCompatiblePhone(payload.phone ?? existing?.phone, {
-        defaultCountryAlpha2: businessCountryAlpha2(),
-      }) ?? null,
+      toCompatiblePhone(payload.phone ?? existing?.phone) ?? null,
     taxId: payload.taxId ?? existing?.taxId ?? null,
     socialInsuranceNumber:
       payload.socialInsuranceNumber ?? existing?.socialInsuranceNumber ?? null,
@@ -1587,11 +1573,7 @@ function buildLocalPersonnel(
       payload.emergencyContactName ?? existing?.emergencyContactName ?? null,
     emergencyContactPhone:
       toCompatiblePhone(
-        payload.emergencyContactPhone ?? existing?.emergencyContactPhone,
-        {
-          defaultCountryAlpha2: businessCountryAlpha2(),
-        },
-      ) ?? null,
+        payload.emergencyContactPhone ?? existing?.emergencyContactPhone) ?? null,
     notes: payload.notes ?? existing?.notes ?? null,
     locationId: payload.locationId ?? existing?.locationId ?? null,
     isActive: payload.isActive ?? existing?.isActive ?? true,
@@ -1628,16 +1610,12 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     hourlyRate: personnel.hourlyRate ?? undefined,
     email: personnel.email || undefined,
     phone:
-      toOptionalCanonicalPhone(personnel.phone, {
-        defaultCountryAlpha2: businessCountryAlpha2(),
-      }) || undefined,
+      toOptionalCanonicalPhone(personnel.phone) || undefined,
     taxId: personnel.taxId || undefined,
     socialInsuranceNumber: personnel.socialInsuranceNumber || undefined,
     emergencyContactName: personnel.emergencyContactName || undefined,
     emergencyContactPhone:
-      toOptionalCanonicalPhone(personnel.emergencyContactPhone, {
-        defaultCountryAlpha2: businessCountryAlpha2(),
-      }) || undefined,
+      toOptionalCanonicalPhone(personnel.emergencyContactPhone) || undefined,
     notes: personnel.notes || undefined,
     locationId: personnel.locationId ?? undefined,
   };

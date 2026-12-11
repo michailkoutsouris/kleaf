@@ -13,13 +13,12 @@ export function toOptionalString(value: unknown): string | undefined {
  * The one phone rule for every record that keeps a phone: blank or only a
  * dialling prefix is none, a number that parses is stored as E.164, and one
  * that does not is kept as typed, trimmed. A local number is read in
- * `context`'s country; with no country it is kept as typed rather than read
- * in a guessed one. A phone is optional, so it never refuses its record.
+ * `context`'s country, else the business country (session.businessCountry);
+ * with neither (Other) it is kept as typed rather than read in a guessed one.
+ * A phone is optional, so it never refuses its record.
  */
-export function toOptionalPhone(value: unknown, context: PhoneContext = {}): string | undefined {
+export function toOptionalPhone(value: unknown, context: PhoneContext): string | undefined {
   const next = toOptionalString(value);
   if (!next || isPhonePrefixOnly(next, context)) return undefined;
-  const knowsCountry = Boolean(context.country || context.countryCode || context.defaultCountryAlpha2);
-  if (!knowsCountry && !next.startsWith("+")) return next;
   return normalizePhoneToE164(next, context) ?? next;
 }

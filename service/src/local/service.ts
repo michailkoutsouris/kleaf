@@ -662,11 +662,12 @@ export function createLocalService(
         });
       }
 
-      const timeZone = (await readSettings(current.reader.db)).timeZone;
+      const { timeZone, country: businessCountry } = await readSettings(current.reader.db);
       const session: LocalSession = {
         changeSource,
         timeZone,
         today: dateInTimeZone(timeZone, now()),
+        businessCountry,
         agents: agents.activity,
         logged: [],
       };

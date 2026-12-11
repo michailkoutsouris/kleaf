@@ -179,3 +179,26 @@ describe("a business file's seeded settings", () => {
     await expect(mutate(service, "settings.updateCountrySettings", change)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 });
+
+describe("a phone typed without its country code", () => {
+  it("is read in the business country, unless the record names its own", async () => {
+    const { service } = await createWith({ country: "DE" });
+
+    const lead = await mutate(service, "crm.upsertLead", { title: "Werkstatt", contactName: "Jana", phone: "030 12345678" });
+    expect(lead.phone).toBe("+493012345678");
+
+    const customer = await mutate(service, "customers.upsertCustomer", {
+      fullName: "Anna Konstantinou",
+      country: "GR",
+      phone: "6971234567",
+    });
+    expect(customer.phone).toBe("+306971234567");
+  });
+
+  it("is kept as typed in a business with no country (Other)", async () => {
+    const { service } = await createWith({ country: "OTHER", currency: "EUR" });
+
+    const lead = await mutate(service, "crm.upsertLead", { title: "Shop", contactName: "Sam", phone: "030 12345678" });
+    expect(lead.phone).toBe("030 12345678");
+  });
+});

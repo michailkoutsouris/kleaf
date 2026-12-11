@@ -49,7 +49,7 @@ const listPersonnel = defineHandler(async ({ db, session }) => {
     .map(personnelResponse);
 });
 
-function buildPayload(args: Record<string, any>) {
+function buildPayload(args: Record<string, any>, businessCountry: string) {
   const firstName = String(args.firstName ?? "").trim();
   const lastName = String(args.lastName ?? "").trim();
   if (!firstName || !lastName) {
@@ -97,18 +97,18 @@ function buildPayload(args: Record<string, any>) {
     salaryAmount: args.salaryAmount ?? null,
     hourlyRate: args.hourlyRate ?? null,
     email: toOptionalString(args.email),
-    phone: toOptionalPhone(args.phone),
+    phone: toOptionalPhone(args.phone, { businessCountry }),
     taxId: toOptionalString(args.taxId),
     socialInsuranceNumber: toOptionalString(args.socialInsuranceNumber),
     emergencyContactName: toOptionalString(args.emergencyContactName),
-    emergencyContactPhone: toOptionalPhone(args.emergencyContactPhone),
+    emergencyContactPhone: toOptionalPhone(args.emergencyContactPhone, { businessCountry }),
     notes: toOptionalString(args.notes),
     isActive: true as const,
   };
 }
 
 const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
-  const payload = buildPayload(args);
+  const payload = buildPayload(args, session.businessCountry);
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const now = Date.now();
     const providedLocationId = await optionalLocation(tx, args.locationId);

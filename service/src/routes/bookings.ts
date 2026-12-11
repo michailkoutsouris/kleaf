@@ -51,7 +51,7 @@ function sortBookings(rows: Booking[]) {
   });
 }
 
-function buildPayload(args: Record<string, unknown>) {
+function buildPayload(args: Record<string, unknown>, businessCountry: string) {
   const guestName = toOptionalString(args.guestName);
   if (!guestName) throw new HttpError(400, "Guest name is required");
   const checkInDate = toOptionalString(args.checkInDate);
@@ -66,7 +66,7 @@ function buildPayload(args: Record<string, unknown>) {
     propertyName: toOptionalString(args.propertyName),
     guestName,
     guestEmail: toOptionalString(args.guestEmail) ?? "",
-    guestPhone: toOptionalPhone(args.guestPhone, { country: toOptionalString(args.guestCountry) }),
+    guestPhone: toOptionalPhone(args.guestPhone, { country: toOptionalString(args.guestCountry), businessCountry }),
     guestCountry,
     guestTaxId: toOptionalString(args.guestTaxId),
     checkInDate,
@@ -96,7 +96,7 @@ const getBooking = defineHandler(async ({ db, args }) => {
 });
 
 const upsertBooking = defineHandler(async ({ pool, session, args }) => {
-  const payload = buildPayload(args);
+  const payload = buildPayload(args, session.businessCountry);
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await findForUpsert(tx, bookings, args.id, expectedVersion);
     // A booking that names no currency keeps its own, or takes the business currency.

@@ -2,6 +2,7 @@ import * as React from "react";
 import { GlobeIcon } from "@/components/ui/phosphor-icons";
 import { CountryFlag } from "@/components/ui/country-flag";
 
+import { businessCountryAlpha2 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -16,7 +17,7 @@ interface PhoneInputProps
   /** The number as typed, made E.164 once it resolves; never called on mount. */
   onChange?: (value: string) => void;
   placeholder?: string;
-  /** The record's country, in any form (alpha-2, alpha-3, a name): a number with no + reads as its. Without it, the number's own prefix, else the default. */
+  /** The record's country, in any form (alpha-2, alpha-3, a name): a number with no + reads as its. Without it, the number's own prefix, else the business country. */
   country?: string;
   className?: string;
 }
@@ -42,6 +43,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
           defaultCountryAlpha2: country,
           country,
           rawInput: value,
+          businessCountry: businessCountryAlpha2(),
         }),
       [country, value],
     );

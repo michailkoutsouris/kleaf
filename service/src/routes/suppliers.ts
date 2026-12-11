@@ -137,15 +137,15 @@ export const listInventorySuppliers = defineHandler(async ({ db, session, args }
 });
 
 /** What a supplier save stores from its arguments; the caller adds the business currency when none is named. */
-function supplierFields(args: Record<string, any>) {
+function supplierFields(args: Record<string, any>, businessCountry: string) {
   return {
     companyName: String(args.name ?? "").trim(),
     tradeName: toOptionalString(args.legalName),
     taxId: toOptionalString(args.taxId),
     taxOffice: toOptionalString(args.taxOffice),
     email: toOptionalString(args.email),
-    phone: toOptionalPhone(args.phone, { country: args.country }),
-    mobile: toOptionalPhone(args.mobile, { country: args.country }),
+    phone: toOptionalPhone(args.phone, { country: args.country, businessCountry }),
+    mobile: toOptionalPhone(args.mobile, { country: args.country, businessCountry }),
     website: toOptionalString(args.website),
     address: toOptionalString(args.address),
     city: toOptionalString(args.city),
@@ -172,7 +172,7 @@ const getInventorySupplier = defineHandler(async ({ db, session, args }) => {
 const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Supplier name is required");
-  const payload = supplierFields(args);
+  const payload = supplierFields(args, session.businessCountry);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
@@ -218,8 +218,8 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
             fullName: contactName,
             role: toOptionalString(contact.role),
             email: toOptionalString(contact.email),
-            phone: toOptionalPhone(contact.phone, { country: args.country }),
-            mobile: toOptionalPhone(contact.mobile, { country: args.country }),
+            phone: toOptionalPhone(contact.phone, { country: args.country, businessCountry: session.businessCountry }),
+            mobile: toOptionalPhone(contact.mobile, { country: args.country, businessCountry: session.businessCountry }),
             isPrimary: Boolean(contact.isPrimary),
             notes: toOptionalString(contact.notes),
             createdAt: now,
@@ -286,19 +286,21 @@ const IMPORT_FIELDS = [
  * country is stored as its ISO alpha-3 code, phones as E.164 when they parse
  * and the email in lower case.
  */
-function importedSupplier(values: Record<string, string>) {
+function importedSupplier(values: Record<string, string>, businessCountry: string) {
   if (!values.name) throw new FieldError("name", "Supplier name is required");
   const country = values.country ? normalizeCountryToAlpha3(values.country) : undefined;
   if (values.country && !country) throw new FieldError("country", "Supplier country is invalid");
-  return { ...values, email: values.email?.toLowerCase(), country, phone: toOptionalPhone(values.phone, { country }), mobile: toOptionalPhone(values.mobile, { country }) };
+  return { ...values, email: values.email?.toLowerCase(), country, phone: toOptionalPhone(values.phone, { country, businessCountry }), mobile: toOptionalPhone(values.mobile, { country, businessCountry }) };
 }
 
-const checkImportRows = (args: Record<string, any>) =>
-  checkRows(args as ImportRequest, IMPORT_FIELDS, inventorySchemas["inventory.upsertInventorySupplier"], importedSupplier);
+const checkImportRows = (args: Record<string, any>, businessCountry: string) =>
+  checkRows(args as ImportRequest, IMPORT_FIELDS, inventorySchemas["inventory.upsertInventorySupplier"], (values) =>
+    importedSupplier(values, businessCountry),
+  );
 
 /** inventory.getSupplierImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getSupplierImportPreview = defineHandler(async ({ args }) => {
-  const { records, errors } = await checkImportRows(args);
+const getSupplierImportPreview = defineHandler(async ({ session, args }) => {
+  const { records, errors } = await checkImportRows(args, session.businessCountry);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
 
@@ -308,11 +310,11 @@ const importSuppliers = defineHandler(async ({ pool, session, args }) => {
     { pool, session, args },
     {
       entityType: "supplier_import",
-      check: () => checkImportRows(args),
+      check: () => checkImportRows(args, session.businessCountry),
       write: async (tx, record) => {
         const publicId = allocatePublicId(tx, "inventorySuppliers");
         const now = Date.now();
-        const fields = supplierFields(record);
+        const fields = supplierFields(record, session.businessCountry);
         await tx.insert(inventorySuppliers).values({
           publicId,
           createdAt: now,

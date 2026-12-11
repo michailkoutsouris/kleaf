@@ -259,7 +259,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         customerId: customerPublicId,
         customerPublicId,
         customerName: selectedCustomer ? customerDisplayName(selectedCustomer) : toOptionalString(args.customerName),
-        customerPhone: selectedCustomer?.phone ?? toOptionalPhone(args.customerPhone),
+        customerPhone: selectedCustomer?.phone ?? toOptionalPhone(args.customerPhone, { businessCountry: session.businessCountry }),
         customerEmail: selectedCustomer?.email ?? toOptionalString(args.customerEmail),
         personnelPublicId: assignedPerson?.publicId ?? null,
         servicePublicId: service?.publicId ?? null,

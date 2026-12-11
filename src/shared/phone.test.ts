@@ -28,6 +28,15 @@ describe("phone helpers", () => {
     expect(resolveDefaultPhoneCountryAlpha2({ countryCode: "+49" })).toBe("DE");
   });
 
+  it("reads a local number in the business country, never in a guessed one", () => {
+    expect(normalizePhoneToE164("030 12345678", { businessCountry: "DE" })).toBe("+493012345678");
+    expect(normalizePhoneToE164("06 12 34 56 78", { businessCountry: "FRA" })).toBe("+33612345678");
+    expect(normalizePhoneToE164("6971234567", { country: "GRC", businessCountry: "DE" })).toBe("+306971234567");
+    expect(resolveDefaultPhoneCountryAlpha2({})).toBeUndefined();
+    expect(normalizePhoneToE164("6971234567")).toBeUndefined();
+    expect(isPhonePrefixOnly("30")).toBe(false);
+  });
+
   it("treats bare calling-code prefixes as empty", () => {
     expect(isPhonePrefixOnly("+30", { country: "GRC" })).toBe(true);
     expect(
