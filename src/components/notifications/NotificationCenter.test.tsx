@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
+import { businessWrapper } from "@/test/business";
 
 import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
 import type { NotificationRecord } from "@/lib/notifications-storage";
@@ -72,7 +73,11 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-afterEach(() => vi.useRealTimers());
+const computerZone = process.env.TZ;
+afterEach(() => {
+  vi.useRealTimers();
+  process.env.TZ = computerZone;
+});
 
 describe("the notification center", () => {
   it("lists notifications newest first by day, marks the unread and words attention rows in the window's language", () => {
@@ -92,6 +97,25 @@ describe("the notification center", () => {
     expect(items.map((item) => item.hasAttribute("data-unread"))).toEqual([true, false, true]);
     expect(items[0]).toHaveTextContent("Brake pads, Unread");
     expect(items[0]).toHaveTextContent("Low stock: 2 (min 5)");
+  });
+
+  it("groups by the business's days, not the computer's", () => {
+    // 00:30 on 4 December in Auckland, still 3 December on a UTC computer.
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-03T11:30:00Z"));
+    state.list = [
+      row({ id: "a", createdAt: Date.parse("2026-12-03T11:20:00Z"), title: "After midnight there" }),
+      row({ id: "b", createdAt: Date.parse("2026-12-03T10:50:00Z"), title: "Before midnight there" }),
+    ];
+    render(
+      <MemoryRouter>
+        <NotificationCenter open onClose={onClose} />
+      </MemoryRouter>,
+      { wrapper: businessWrapper({ timeZone: "Pacific/Auckland" }) },
+    );
+    const center = screen.getByRole("complementary", { name: "Notifications" });
+    expect(within(center).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Today", "Yesterday"]);
   });
 
   it("runs an action: opens its link's route, marks the notification read and closes", () => {

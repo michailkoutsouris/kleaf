@@ -60,7 +60,9 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber } from "@/lib/formats";
+import { addDays, addMonths } from "@/shared/business-dates";
+import { useBusiness } from "@/context/BusinessContext";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -98,24 +100,21 @@ const sliceOpacity = (index: number, count: number) =>
   count <= 1 ? 1 : 1 - (0.75 * index) / (count - 1);
 
 // ── date-range presets ───────────────────────────────────────────────────────
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const DATE_PRESETS: Array<{ key: string; label: string; range: () => DateRangeValue }> = [
-  { key: "today", label: "Today", range: () => { const n = new Date(); return { from: iso(n), to: iso(n) }; } },
+// Counted from the business day, so "Today" is the business's today whatever the computer's zone.
+const monthStart = (day: string) => `${day.slice(0, 7)}-01`;
+const DATE_PRESETS: Array<{ key: string; label: string; range: (today: string) => DateRangeValue }> = [
+  { key: "today", label: "Today", range: (today) => ({ from: today, to: today }) },
   {
     key: "week",
     label: "This week",
-    range: () => {
-      const n = new Date();
-      const dow = (n.getDay() + 6) % 7; // Monday = 0
-      const mon = new Date(n.getFullYear(), n.getMonth(), n.getDate() - dow);
-      const sun = new Date(n.getFullYear(), n.getMonth(), n.getDate() - dow + 6);
-      return { from: iso(mon), to: iso(sun) };
+    range: (today) => {
+      const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
+      return { from: addDays(today, -dow), to: addDays(today, 6 - dow) };
     },
   },
-  { key: "month", label: "This month", range: () => { const n = new Date(); return { from: iso(new Date(n.getFullYear(), n.getMonth(), 1)), to: iso(new Date(n.getFullYear(), n.getMonth() + 1, 0)) }; } },
-  { key: "lastMonth", label: "Last month", range: () => { const n = new Date(); return { from: iso(new Date(n.getFullYear(), n.getMonth() - 1, 1)), to: iso(new Date(n.getFullYear(), n.getMonth(), 0)) }; } },
-  { key: "year", label: "This year", range: () => { const n = new Date(); return { from: iso(new Date(n.getFullYear(), 0, 1)), to: iso(new Date(n.getFullYear(), 11, 31)) }; } },
+  { key: "month", label: "This month", range: (today) => ({ from: monthStart(today), to: addDays(addMonths(monthStart(today), 1), -1) }) },
+  { key: "lastMonth", label: "Last month", range: (today) => ({ from: addMonths(monthStart(today), -1), to: addDays(monthStart(today), -1) }) },
+  { key: "year", label: "This year", range: (today) => ({ from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` }) },
 ];
 
 interface BuilderState {
@@ -302,6 +301,7 @@ function ReportChart({
 export default function ReportBuilderService() {
   const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
+  const { timeZone } = useBusiness();
 
   const {
     data: catalog,
@@ -476,7 +476,7 @@ export default function ReportBuilderService() {
   const hasRows = (result?.rows.length ?? 0) > 0;
   // The first answer for a selection is on its way: the figures and the chart hold their place.
   const resultLoading = !result && isFetching;
-  const activePreset = DATE_PRESETS.find((p) => { const r = p.range(); return r.from === state?.from && r.to === state?.to; })?.key;
+  const activePreset = DATE_PRESETS.find((p) => { const r = p.range(businessToday(timeZone)); return r.from === state?.from && r.to === state?.to; })?.key;
 
   // The page's actions, in the page head: exporting, then the one primary (saving what is shown).
   useSetPageActions(
@@ -591,7 +591,7 @@ export default function ReportBuilderService() {
                     key={p.key}
                     size="sm"
                     pressed={activePreset === p.key}
-                    onClick={() => { const r = p.range(); patch({ from: r.from ?? "", to: r.to ?? "" }); }}
+                    onClick={() => { const r = p.range(businessToday(timeZone)); patch({ from: r.from ?? "", to: r.to ?? "" }); }}
                   >
                     {t(p.label)}
                   </Toggle>

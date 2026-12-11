@@ -32,7 +32,7 @@ import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatMoney } from "@/lib/formats";
+import { businessToday, businessTodayDate, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
   getCatalogItems,
@@ -492,7 +492,8 @@ const CustomerSaleDialog = ({
               required
               value={date}
               onChange={setDate}
-              disabledDates={(day) => day > new Date()}
+              // No sale is dated after the business day.
+              disabledDates={(day) => day > businessTodayDate(timeZone)}
             />
           </FieldRow>
         </FieldSection>

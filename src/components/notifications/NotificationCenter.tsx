@@ -13,6 +13,8 @@ import { toast } from "@/lib/toast";
 import { formatAttentionDetail } from "@/lib/attention-detail";
 import { resolveLink } from "@/lib/toast-actions";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
+import { addDays, dateInTimeZone } from "@/shared/business-dates";
+import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import {
   clearNotifications,
@@ -49,14 +51,16 @@ const KIND: Record<NotificationKind, { icon: typeof InfoIcon; className: string 
   info: { icon: InfoIcon, className: TONE_TEXT.neutral },
 };
 
-const dayKey = (ms: number) => new Date(ms).toDateString();
+/** A notification's business date ("YYYY-MM-DD"): the panel groups by the business's days. */
+const dayKey = (ms: number, timeZone: string) => dateInTimeZone(timeZone, ms);
 
 /** "Today", "Yesterday", else the date (with the year once it is another year's). */
-function dayTitle(ms: number, now = Date.now()) {
-  if (dayKey(ms) === dayKey(now)) return t("Today");
-  if (dayKey(ms) === dayKey(now - 86_400_000)) return t("Yesterday");
-  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();
-  return formatDate(ms, { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
+function dayTitle(day: string, timeZone: string) {
+  const today = dateInTimeZone(timeZone);
+  if (day === today) return t("Today");
+  if (day === addDays(today, -1)) return t("Yesterday");
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return formatDate(`${day}T00:00:00`, { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
 }
 
 const failed = () => toast({ title: t("Couldn't save changes"), variant: "destructive" });
@@ -73,6 +77,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
   function NotificationCenter({ open, onClose }, ref) {
     const navigate = useNavigate();
     const { formatAmount } = useOrganizationCurrency();
+    const { timeZone } = useBusiness();
     const { data, isPending, isError, refetch } = useRpcQuery<NotificationRecord[]>(api.notifications.list, {}, { enabled: open });
     const rows = useMemo(() => data ?? [], [data]);
     const unread = rows.some((row) => !row.readAt);
@@ -99,9 +104,9 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
 
     const groups = useMemo(() => {
       const byDay = new Map<string, NotificationRecord[]>();
-      for (const row of rows) byDay.set(dayKey(row.createdAt), [...(byDay.get(dayKey(row.createdAt)) ?? []), row]);
+      for (const row of rows) byDay.set(dayKey(row.createdAt, timeZone), [...(byDay.get(dayKey(row.createdAt, timeZone)) ?? []), row]);
       return [...byDay.values()];
-    }, [rows]);
+    }, [rows, timeZone]);
 
     const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
       // A dialog opened from here is portalled: its keys reach this handler through React, not through the DOM.
@@ -185,12 +190,13 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
             />
           ) : (
             groups.map((day) => {
-              const id = `kleaf-notifications-${dayKey(day[0].createdAt).replace(/\W/g, "")}`;
-              const today = dayKey(day[0].createdAt) === dayKey(Date.now());
+              const key = dayKey(day[0].createdAt, timeZone);
+              const id = `kleaf-notifications-${key.replace(/\W/g, "")}`;
+              const today = key === dateInTimeZone(timeZone);
               return (
                 <section key={id} aria-labelledby={id} className="px-2 pb-2">
                   <h3 id={id} className="kleaf-group-label px-3 pb-1 pt-3">
-                    {dayTitle(day[0].createdAt)}
+                    {dayTitle(key, timeZone)}
                   </h3>
                   <ul>
                     {day.map((row) => {
