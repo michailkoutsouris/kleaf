@@ -13,7 +13,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { handleApiRequest } from "../../src/local/http-adapter";
 import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
-import { fingerprint, inspect, PASSPHRASE, tempFolder } from "./helpers";
+import { fingerprint, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 // The file system is where a backup is held back mid-write: `rename` can wait; by default it is the real one.
 const fsHooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: string) => Promise<void>) }));
@@ -69,7 +69,7 @@ const call = (svc: LocalService, name: string, args: Record<string, unknown> = {
 async function olderBusinessFile() {
   const path = join(await tempFolder(), "Older.kleaf");
   const older = service();
-  await older.create(path, PASSPHRASE);
+  await older.create(path, PASSPHRASE, SETUP);
   await older.lock();
 
   const db = await inspect(path, { writable: true });
@@ -111,7 +111,7 @@ async function records(path: string) {
 async function currentBusinessFile() {
   const path = join(await tempFolder(), "Current.kleaf");
   const svc = service();
-  await svc.create(path, PASSPHRASE);
+  await svc.create(path, PASSPHRASE, SETUP);
   const save = (fullName: string) =>
     call(svc, "customers.upsertCustomer", { fullName, country: "GR", clientMutationId: crypto.randomUUID() });
   const [eleni, nikos] = [await save("Eleni Current"), await save("Nikos Current")];
@@ -152,7 +152,7 @@ describe("opening a business file from an older version", () => {
   it("marks a purchase order saved without lines as an expense on the way from the baseline", async () => {
     const path = join(await tempFolder(), "Baseline.kleaf");
     const baseline = service(await migrationChain(1));
-    await baseline.create(path, PASSPHRASE);
+    await baseline.create(path, PASSPHRASE, SETUP);
     await baseline.lock();
     const db = await inspect(path, { writable: true });
     for (const publicId of ["POR-EXPENSE1", "POR-ORDER001"]) {
@@ -269,7 +269,7 @@ describe("a business file kleaf can't use", () => {
   it("from a newer version is refused with a request to update, and stays byte-identical", async () => {
     const path = join(await tempFolder(), "Newer.kleaf");
     const newer = service(await migrationChain(LATEST, [{ tag: "0100_newer", sql: "CREATE TABLE `newer_things` (`id` text);" }]));
-    await newer.create(path, PASSPHRASE);
+    await newer.create(path, PASSPHRASE, SETUP);
     await call(newer, "customers.upsertCustomer", { fullName: "Made By Newer", country: "GR", clientMutationId: crypto.randomUUID() });
     await newer.lock();
     const before = await fingerprint(path);
@@ -379,7 +379,7 @@ describe("restoring a backup from another version", () => {
   it("refuses a backup from a newer version before creating anything", async () => {
     const path = join(await tempFolder(), "Newer.kleaf");
     const newer = service(await nextVersion());
-    await newer.create(path, PASSPHRASE);
+    await newer.create(path, PASSPHRASE, SETUP);
     const backup = await backUp(newer);
 
     const svc = service();

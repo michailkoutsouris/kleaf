@@ -41,7 +41,7 @@ describe("the business time zone", () => {
     const saved = await call(service, "settings.updateTimeZone", args);
     expect(saved).toMatchObject({ timeZone: "America/Los_Angeles", version: 2 });
     expect(await call(service, "settings.updateTimeZone", args)).toEqual(saved); // a retry writes nothing
-    expect(await call(service, "settings.getSettings")).toMatchObject({ timeZone: "America/Los_Angeles", currency: null });
+    expect(await call(service, "settings.getSettings")).toMatchObject({ timeZone: "America/Los_Angeles", currency: "EUR" });
 
     await expect(mutate(service, "settings.updateTimeZone", { timeZone: "Mars/Olympus_Mons" })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",

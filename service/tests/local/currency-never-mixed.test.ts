@@ -16,14 +16,14 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
 const currencyOf = async (service: LocalService) => (await call(service, "settings.getSettings")).currency;
 
 describe("the business currency", () => {
-  it("is not chosen on a new business file, and saving other settings never invents one", async () => {
-    const { service, path } = await freshBusinessFile();
-    expect(await currencyOf(service)).toBeNull();
+  it("is the one setup chose, and saving other settings never changes it", async () => {
+    const { service, path } = await freshBusinessFile({}, { country: "OTHER", currency: "NOK" });
+    expect(await currencyOf(service)).toBe("NOK");
 
     await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
 
-    expect(await currencyOf(service)).toBeNull();
-    expect((await inspect(path)).all("SELECT currency FROM settings")).toEqual([{ currency: null }]);
+    expect(await currencyOf(service)).toBe("NOK");
+    expect((await inspect(path)).all("SELECT currency FROM settings")).toEqual([{ currency: "NOK" }]);
   });
 
   it("is one ISO 4217 code, changed through dispatch and kept across lock and unlock", async () => {

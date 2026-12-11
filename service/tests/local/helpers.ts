@@ -20,12 +20,15 @@ export async function tempFolder() {
   return dir;
 }
 
+/** The setup a test business file takes unless it names one: Other (no country rules, no taxes) in euros. */
+export const SETUP: CountrySetup = { country: "OTHER", currency: "EUR" };
+
 /**
- * A fresh, unlocked business file in a temp folder, with `setup`'s business
- * country when given. The passphrase slot uses the RFC 9106 floor instead of
+ * A fresh, unlocked business file in a temp folder, set up for `setup`'s
+ * business country. The passphrase slot uses the RFC 9106 floor instead of
  * a calibrated cost, so each test stays fast.
  */
-export async function freshBusinessFile(options: ServiceOptions = {}, setup?: CountrySetup) {
+export async function freshBusinessFile(options: ServiceOptions = {}, setup: CountrySetup = SETUP) {
   const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR, ...options });
   const { recoveryKey } = await service.create(path, PASSPHRASE, setup);

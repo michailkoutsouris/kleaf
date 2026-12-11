@@ -8,7 +8,7 @@ import { unlockForDev } from "../../src/local/dev-unlock";
 import { createHttpAdapter } from "../../src/local/http-adapter";
 import { SAMPLE_PASSPHRASE } from "../../src/local/sample-business";
 import { createLocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, PASSPHRASE, tempFolder } from "./helpers";
+import { freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 /** The dev HTTP adapter on a free localhost port, over a fresh business file. */
 async function adapter() {
@@ -131,7 +131,7 @@ describe("dev HTTP adapter's limits (SPE-28)", () => {
     const own = async (passphrase: string) => {
       const path = join(await tempFolder(), "Own.kleaf");
       const maker = createLocalService({ argon2: ARGON2_FLOOR });
-      await maker.create(path, passphrase);
+      await maker.create(path, passphrase, SETUP);
       await maker.lock();
       const service = createLocalService({ argon2: ARGON2_FLOOR });
       onTestFinished(() => service.lock());

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, PASSPHRASE } from "./helpers";
+import { freshBusinessFile, inspect, PASSPHRASE, SETUP } from "./helpers";
 
 type Grant = { id: string; agentName: string; clientLabel: string | null; createdAt: string; token?: string };
 
@@ -82,7 +82,7 @@ describe("agent grants", () => {
     const { service, path } = await freshBusinessFile();
     const grant = await createGrant(service, "Claude Desktop");
 
-    await service.create(join(path, "..", "Second business.kleaf"), PASSPHRASE);
+    await service.create(join(path, "..", "Second business.kleaf"), PASSPHRASE, SETUP);
     await expect(service.authorizeAgent(grant.token!)).rejects.toMatchObject({ code: "AGENT_GRANT_REFUSED" });
 
     await service.open(path);

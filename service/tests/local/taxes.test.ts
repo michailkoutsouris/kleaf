@@ -44,6 +44,8 @@ async function taxedFile() {
       { id: "reverse", label: { en: "Reverse charge" }, codes: ["reverse"] },
     ],
     defaultTaxGroup: "gst",
+    // The cases below are worked out on tax-included prices.
+    pricesIncludeTax: true,
   });
   await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
   const item = (customName: string, defaultPrice: number, taxGroupId?: string) =>

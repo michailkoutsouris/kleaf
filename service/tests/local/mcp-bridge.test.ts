@@ -17,7 +17,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { createConnector, nativeParts, nativePeerUid } from "../../src/local/connector";
 import type { LocalService } from "../../src/local/service";
 import { BRIDGE as BRIDGE_NAME, nativeTarget } from "../../native/build";
-import { freshBusinessFile, PASSPHRASE, type ServiceOptions } from "./helpers";
+import { freshBusinessFile, PASSPHRASE, SETUP, type ServiceOptions } from "./helpers";
 
 const NATIVE = nativeTarget();
 const BRIDGE = join(NATIVE, BRIDGE_NAME);
@@ -252,7 +252,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const { dir, grant, service, path } = await runningApp();
     const { search } = await agent(dir, (await grant()).token, era);
 
-    await service.create(join(path, "..", "Second business.kleaf"), PASSPHRASE);
+    await service.create(join(path, "..", "Second business.kleaf"), PASSPHRASE, SETUP);
     expect(await search()).toEqual({ error: expect.stringMatching(/refused this agent/) });
   });
 });

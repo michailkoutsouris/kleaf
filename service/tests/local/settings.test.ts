@@ -21,10 +21,10 @@ describe("business file settings", () => {
   it("start at their defaults, so a new business file works before any is saved", async () => {
     const { service } = await freshBusinessFile();
 
-    // No business currency until setup or the owner chooses one (currency-never-mixed.test.ts).
+    // The business currency is setup's (currency-never-mixed.test.ts).
     expect(await call(service, "settings.getSettings")).toMatchObject({
       baseRegisterAmount: 100,
-      currency: null,
+      currency: "EUR",
       payment: { iban: null, beneficiary: null, bic: null },
       procurement: { poApprovalThreshold: null },
       version: 1,

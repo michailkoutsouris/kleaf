@@ -85,6 +85,7 @@ describe("a stock transfer", () => {
     await mutate(service, "settings.updateCountrySettings", {
       taxCodes: [{ id: "vat", label: { en: "VAT" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
       taxGroups: [{ id: taxGroupId, label: { en: "VAT 24%" }, codes: ["vat"] }],
+      defaultTaxGroup: taxGroupId,
     });
     const db = await inspect(path, { writable: true });
     db.run(

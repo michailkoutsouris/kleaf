@@ -473,7 +473,7 @@ rounded to 2 decimals. Each list keeps `pricesIncludeTax` (a new list takes the
 business default, an edit that leaves it out keeps the list's), and each
 resolved price says whether it includes tax: a tier or adjustment price as its
 list says, a plain catalog price as the business default (`pricesIncludeTax`
-in settings; `readSettings(db).taxIncluded`, true in a file created without a setup).
+in settings, as the country preset seeded it; `readSettings(db).taxIncluded`).
 The customer sale save takes each line's basis from the same oracle
 (`resolveCustomerPrices`). Tiers refer to their list and catalog item, and
 customers to their list, by public id under foreign keys. A list customers
@@ -658,7 +658,7 @@ transaction from `invoice_sequences`, one row per series key (`invoice`, or
 `invoice/2026` while it restarts yearly, the year of the document's business
 date): `INV-00042`, or `INV-2026-00042`. Titles are the business file's
 `documentTitles` (the country preset's, edited with
-`updateCountrySettings`; a file created without a setup takes Other's) in
+`updateCountrySettings`) in
 the document's language, else English: no handler or template carries a
 title. Tests: `service/tests/local/document-series.test.ts`,
 `business-documents.test.ts`, `src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
@@ -1709,8 +1709,9 @@ code path. See `data/README.md`.
   `documentTitles` and `touristTax` (the tourist tax's local name, `{ label }`
   by language), beside `country`. The business time zone is the computer's,
   not the preset's hint.
-- `settings.getSettings` returns them (null in a business file from before
-  setup asked). `settings.updateCountrySettings` replaces any of them, each
+- Every business file is created with a setup (`create` requires one), so
+  `settings.getSettings` always returns them (`taxId` is null where the preset
+  has no tax-ID rule, as Other). `settings.updateCountrySettings` replaces any of them, each
   given field whole (every tax group must name existing codes, and the default
   group must exist); the business country stays as chosen, and nothing applies
   a preset again. Settings > Financial Settings shows the business country.

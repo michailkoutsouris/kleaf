@@ -9,7 +9,7 @@ import { businessCountryName } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 
 interface SettingsCashRegisterSectionProps {
-  /** The business country chosen at setup; null in a business file from before setup asked. */
+  /** The business country chosen at setup (absent until the settings load). */
   country?: string | null;
   baseAmount: number;
   /** The business currency; null until one is chosen. */

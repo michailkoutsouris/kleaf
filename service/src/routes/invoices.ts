@@ -208,12 +208,10 @@ export function lineFromNet(a: { id: string; description: string; quantity?: num
 
 /**
  * A document is issued in its source's currency (the business currency the
- * record was made in), else the business currency, so one must be chosen first.
+ * record was made in), else the business currency.
  */
 async function loadCurrency(db: Db, recorded?: string | null) {
-  const currency = recorded ?? ((await readSettings(db)).currency);
-  if (!currency) throw new HttpError(400, "Choose the business currency in Settings before issuing documents");
-  return currency;
+  return recorded ?? (await readSettings(db)).currency;
 }
 
 async function findActiveInvoiceBySource(db: Db, sourceType: string, sourcePublicId: string) {

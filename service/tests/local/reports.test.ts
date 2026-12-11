@@ -303,7 +303,7 @@ describe("money totals", () => {
     expect(values(await report(service, { ...sum, groupBy: "month" }))).toEqual({ "2026-04": 0.3, "2026-05": 3.3 });
     const all = await report(service, { ...sum, groupBy: "payment_method" });
     expect(values(all)).toEqual({ cash: 3.6 });
-    expect(all.meta.totals).toEqual([{ currency: null, total: 3.6 }]);
+    expect(all.meta.totals).toEqual([{ currency: "EUR", total: 3.6 }]);
     expect(values(await report(service, { source: "customer_sales", metric: { field: "amount", agg: "avg" }, groupBy: "month" }))).toEqual({
       "2026-04": 0.15,
       "2026-05": 1.65,

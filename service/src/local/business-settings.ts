@@ -29,7 +29,7 @@ export async function findSettingsRow(db: Db): Promise<Settings> {
 /** The business time zone: written with the business file, and checked on every change. */
 export const readTimeZone = (row: Settings): string => (row.data as { timeZone: string }).timeZone;
 
-/** The settings a country preset seeds, as getSettings returns them (null in a business file created without a setup). */
+/** The settings a country preset seeds, as getSettings returns them: every business file is created from one. */
 export const COUNTRY_SETTINGS = [
   "country",
   "pricesIncludeTax",
@@ -45,21 +45,22 @@ export const COUNTRY_SETTINGS = [
 ] as const;
 
 type CountrySettings = {
-  country: string | null;
-  pricesIncludeTax: boolean | null;
+  country: string;
+  pricesIncludeTax: boolean;
   taxCodes: TaxSettings["taxCodes"];
   taxGroups: TaxSettings["taxGroups"];
   defaultTaxGroup: string | null;
+  /** Null where the preset has no tax-ID rule (Other). */
   taxId: { label?: string; prefix?: string; format?: string; checksum?: string } | null;
-  documentValidity: DocumentValidity | null;
-  documentTitles: DocumentTitles | null;
-  vehicleCheckInLog: { autoEntries?: boolean } | null;
+  documentValidity: DocumentValidity;
+  documentTitles: DocumentTitles;
+  vehicleCheckInLog: { autoEntries: boolean };
   touristTax: unknown;
 };
 
 export const readCountrySettings = (row: Row): CountrySettings => {
   const data = (row.data ?? {}) as Record<string, unknown>;
-  return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key] ?? null])) as CountrySettings;
+  return Object.fromEntries(COUNTRY_SETTINGS.map((key) => [key, data[key]])) as CountrySettings;
 };
 
 export const readProcurementSettings = (row: Row): { poApprovalThreshold: number | null } => {
@@ -83,7 +84,8 @@ export const readSeries = (row: Row) =>
 export function settingsView(row: Settings) {
   return {
     baseRegisterAmount: Number(row.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT),
-    currency: normalizeCurrencyCode(row.currency),
+    // Chosen at setup; a change can only replace it.
+    currency: normalizeCurrencyCode(row.currency) as string,
     payment: readPaymentSettings(row),
     procurement: readProcurementSettings(row),
     schedule: readScheduleSettings(row),
@@ -96,20 +98,19 @@ export function settingsView(row: Settings) {
 
 /**
  * The business file's settings, typed: what getSettings shows plus what the
- * service works from, namely the business country as ISO alpha-3, the tax
- * setup and whether base prices include tax. A business file created without
- * a setup has no country preset; its prices are tax-included.
+ * service works from, namely the business country as ISO alpha-3 (null for
+ * Other), the tax setup and whether base prices include tax.
  */
 export async function readSettings(db: Db) {
   const view = settingsView(await findSettingsRow(db));
   return {
     ...view,
     countryCode: normalizeCountryToAlpha3(view.country) ?? null,
-    tax: { taxCodes: view.taxCodes ?? [], taxGroups: view.taxGroups ?? [], defaultTaxGroup: view.defaultTaxGroup } as TaxSettings,
-    taxIncluded: view.pricesIncludeTax !== false,
+    tax: { taxCodes: view.taxCodes, taxGroups: view.taxGroups, defaultTaxGroup: view.defaultTaxGroup } as TaxSettings,
+    taxIncluded: view.pricesIncludeTax,
     approvalThreshold: view.procurement.poApprovalThreshold,
-    /** The language documents take when none is asked for: the business country's first (none without a country, so English). */
-    documentLanguage: (view.country && Object.hasOwn(COUNTRY_PRESETS, view.country) ? COUNTRY_PRESETS[view.country].locale.languages[0] : null) ?? null,
+    /** The language documents take when none is asked for: the business country preset's first. */
+    documentLanguage: COUNTRY_PRESETS[view.country].locale.languages[0],
   };
 }
 export type BusinessSettings = Awaited<ReturnType<typeof readSettings>>;
@@ -177,14 +178,14 @@ export function countrySettings({ country, currency }: CountrySetup) {
 
 /**
  * A new business file's settings row: the defaults, with the computer's time
- * zone as the business time zone and, from setup, the country preset's settings.
+ * zone as the business time zone and setup's country preset settings.
  */
-export async function createSettings(db: Db, seeded?: ReturnType<typeof countrySettings>) {
+export async function createSettings(db: Db, seeded: ReturnType<typeof countrySettings>) {
   const now = Date.now();
   await db.insert(settings).values({
     baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-    currency: seeded?.currency ?? null,
-    data: { timeZone: computerTimeZone(), ...seeded?.data },
+    currency: seeded.currency,
+    data: { timeZone: computerTimeZone(), ...seeded.data },
     createdAt: now,
     ...buildCreateSyncFields({ now }),
   });

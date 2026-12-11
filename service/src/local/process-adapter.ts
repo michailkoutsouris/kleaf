@@ -14,7 +14,7 @@ import type { KeyringSecret, LocalService, UnlockSecret } from "./service";
 export type ServiceRequest =
   | { op: "api"; method: string; path: string; body: string }
   | { op: "status" }
-  | { op: "create"; path: string; passphrase: string; setup?: CountrySetup }
+  | { op: "create"; path: string; passphrase: string; setup: CountrySetup }
   | { op: "open"; path: string }
   | { op: "unlock"; secret: UnlockSecret | KeyringSecret }
   | { op: "lock" }
@@ -43,7 +43,7 @@ export function createProcessAdapter(service: LocalService, connector?: Connecto
       const { path, locked, connections, keyringSlot } = service.status();
       return { path, locked, connections, keyringSlot };
     },
-    create: (r: { path: string; passphrase: string; setup?: CountrySetup }) => service.create(r.path, r.passphrase, r.setup),
+    create: (r: { path: string; passphrase: string; setup: CountrySetup }) => service.create(r.path, r.passphrase, r.setup),
     open: (r: { path: string }) => service.open(r.path),
     unlock: (r: { secret: UnlockSecret | KeyringSecret }) => service.unlock(r.secret),
     lock: () => service.lock(),

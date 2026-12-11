@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, tempFolder } from "./helpers";
+import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 // The file system is the boundary an interrupted backup is simulated at:
 // `rename` can be held back or made to fail; by default it is the real one.
@@ -346,7 +346,7 @@ describe("automatic backups", () => {
     let today = new Date(2026, 10, 1, 9, 0, 0);
     const path = join(await tempFolder(), "Daily.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
-    const { recoveryKey } = await service.create(path, PASSPHRASE);
+    const { recoveryKey } = await service.create(path, PASSPHRASE, SETUP);
     onTestFinished(() => service.lock());
 
     // Without a backup folder, closing writes nothing.
@@ -383,7 +383,7 @@ describe("automatic backups", () => {
     let today = new Date(2026, 10, 2, 10, 0, 0);
     const path = join(await tempFolder(), "Workday.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
-    const { recoveryKey } = await service.create(path, PASSPHRASE);
+    const { recoveryKey } = await service.create(path, PASSPHRASE, SETUP);
     onTestFinished(() => service.lock());
     const folder = await tempFolder();
     await service.setBackupFolder(folder);

@@ -22,11 +22,11 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
  * A business file with a business customer's sale SAL-INV00001 (2 hours of
  * consulting at 100) and an individual's sale SAL-INV00002 (1 hour at 50).
  */
-async function invoicingFile({ currency = "EUR" as string | null } = {}) {
-  // A Greek business, whose documents default to Greek; only a file with no country has no currency.
-  const file = await freshBusinessFile({}, currency ? { country: "GR" } : undefined);
+async function invoicingFile() {
+  // A Greek business, whose documents default to Greek, in euros.
+  const file = await freshBusinessFile({}, { country: "GR" });
   const { service } = file;
-  if (currency) await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency });
+  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0 });
   await mutate(service, "settings.updateCountrySettings", {
     taxCodes: [{ id: "vat-24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
     taxGroups: [{ id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] }],
@@ -147,14 +147,6 @@ describe("invoicing a customer sale", () => {
     logged.mockRestore();
     expect(seed.all("SELECT document_number FROM invoices")).toEqual([{ document_number: "INV-00001" }]);
     expect(seed.all("SELECT last_number FROM invoice_sequences")).toEqual([{ last_number: 0 }]);
-  });
-
-  it("needs the business currency", async () => {
-    const { service } = await invoicingFile({ currency: null });
-
-    await expect(mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" })).rejects.toMatchObject({
-      message: "Choose the business currency in Settings before issuing documents",
-    });
   });
 });
 

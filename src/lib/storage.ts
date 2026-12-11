@@ -254,8 +254,8 @@ export interface Settings {
   baseRegisterAmount: number;
   /** The business currency (ISO 4217); null until setup or the owner chooses one. */
   currency: string | null;
-  /** The business country (a country preset's key) chosen at setup; null in a business file from before setup asked. */
-  country?: string | null;
+  /** The business country (a country preset's key) chosen at setup. */
+  country?: string;
   version?: number;
 }
 

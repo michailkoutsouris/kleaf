@@ -29,9 +29,9 @@ async function findLiveRelated(db: Db, related: RelatedRecord) {
   return row ?? null;
 }
 
-/** Whether records open check-in entries on their own (off in a business file created without a setup). */
+/** Whether records open check-in entries on their own, as the business country's preset seeded it. */
 async function autoEntriesOn(db: Db) {
-  return (await readSettings(db)).vehicleCheckInLog?.autoEntries === true;
+  return (await readSettings(db)).vehicleCheckInLog.autoEntries === true;
 }
 
 async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferInsert, "publicId" | "createdAt"> & { publicId?: string }) {

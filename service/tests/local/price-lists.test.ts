@@ -36,6 +36,8 @@ const saveCustomer = (service: LocalService, args: Record<string, unknown>) =>
 /** A business file with a location and two catalog items: Widget (100) and Gadget (50). */
 async function pricedFile() {
   const file = await freshBusinessFile();
+  // The business default the lists take: tax-included catalog prices.
+  await mutate(file.service, "settings.updateCountrySettings", { pricesIncludeTax: true });
   await mutate(file.service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
   const item = (customName: string, defaultPrice: number) =>
     mutate(file.service, "catalog.upsertCatalogItem", {

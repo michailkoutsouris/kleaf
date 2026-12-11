@@ -8,20 +8,15 @@
 // transaction.
 import { sql } from "drizzle-orm";
 
-import presetFile from "../../../data/country-presets.json";
 import {
   documentNotice,
   formatDocumentNumber,
   type BusinessDocumentKind,
-  type DocumentTitles,
 } from "../../../src/shared/business-documents";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import type { LocalDb as Db } from "../local/database";
 import { invoiceSequences } from "../local/schema";
 import { readSettings } from "../local/business-settings";
-
-/** A business file created without a setup has no titles: it takes Other's. */
-const FALLBACK_TITLES: DocumentTitles = presetFile.presets.OTHER.documentTitles;
 
 /**
  * The business file's document series, document titles, the validity notice a
@@ -31,7 +26,7 @@ export async function readDocumentSettings(db: Db) {
   const settings = await readSettings(db);
   return {
     series: settings.documentSeries,
-    titles: settings.documentTitles ?? FALLBACK_TITLES,
+    titles: settings.documentTitles,
     notice: documentNotice(settings.documentValidity),
     hasTaxId: settings.taxId != null,
     // A preset's key is the country's two-letter code; Other is no country.

@@ -363,7 +363,7 @@ export function createLocalService(
     /**
      * Creates a business file in an empty or new folder and leaves it
      * unlocked. `setup` names its business country, whose preset seeds the
-     * settings (a business file created without one has none).
+     * settings: there is no business file without one.
      * `sample` is the sample business file's (sample-business.ts): a fixed
      * recovery secret and the source its public ids are drawn from while
      * it stays open.
@@ -371,11 +371,11 @@ export function createLocalService(
     async create(
       path: string,
       passphrase: string,
-      setup?: CountrySetup,
+      setup: CountrySetup,
       sample?: { recoverySecret: Uint8Array; publicIdBytes: RandomBytes },
     ): Promise<{ recoveryKey: string }> {
       requirePassphrase(passphrase);
-      const seeded = setup && countrySettings(setup);
+      const seeded = countrySettings(setup);
       await requireNewFolder(path);
       await lock();
       file = null;

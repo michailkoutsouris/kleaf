@@ -63,11 +63,11 @@ describe("the dashboard's page data", () => {
 
     expect(dashboard.metrics).toMatchObject({
       totalBills: 1,
-      unpaidAmounts: [{ currency: null, amount: 62 }],
+      unpaidAmounts: [{ currency: "EUR", amount: 62 }],
       allTimeIncome: 100,
       todaySales: 20,
     });
-    expect(dashboard.bills).toEqual([expect.objectContaining({ id: order.id, amount: 62, currency: null, status: "unpaid" })]);
+    expect(dashboard.bills).toEqual([expect.objectContaining({ id: order.id, amount: 62, currency: "EUR", status: "unpaid" })]);
     expect(dashboard.sales).toEqual([
       expect.objectContaining({ date: today, totalSales: 20, cardSales: 0, closingCash: 120, openingCash: 100 }),
       expect.objectContaining({ date: "2026-07-15", totalSales: 80, cardSales: 50, closingCash: 130, openingCash: 100 }),

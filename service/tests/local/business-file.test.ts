@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ARGON2_FLOOR, calibrateArgon2 } from "../../src/local/envelope";
 import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
 import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
+import { fingerprint, freshBusinessFile, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 const list = (service: { dispatch: Function }) =>
   service.dispatch("customers.listCustomers", {}, "desktop") as Promise<Array<{ fullName: string }>>;
@@ -185,7 +185,7 @@ describe("passphrase slot cost", () => {
   it("is calibrated on this computer when none is pinned, never below the floor", async () => {
     const path = join(await tempFolder(), "Calibrated.kleaf");
     const service = createLocalService();
-    await service.create(path, PASSPHRASE);
+    await service.create(path, PASSPHRASE, SETUP);
     await service.lock();
 
     const envelope = JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));

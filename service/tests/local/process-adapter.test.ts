@@ -8,7 +8,7 @@ import { createConnector, nativeParts } from "../../src/local/connector";
 import { createProcessAdapter } from "../../src/local/process-adapter";
 import { nativeTarget } from "../../native/build";
 import { createLocalService } from "../../src/local/service";
-import { PASSPHRASE, tempFolder } from "./helpers";
+import { PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 /** The adapter the desktop shell's utility process runs, over a fresh service. */
 async function adapter() {
@@ -53,7 +53,7 @@ describe("desktop process adapter", () => {
 
   it("reports the database settings the open business file runs with, so the packaged app can be checked", async () => {
     const { handle, path } = await adapter();
-    await handle({ op: "create", path, passphrase: PASSPHRASE });
+    await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
     const { body } = (await handle({ op: "status" })) as { body: { connections: Record<string, unknown> } };
     const shipped = { journalMode: "wal", synchronous: 2, tempStore: 2, foreignKeys: 1, cipher: "sqlcipher", legacy: "4" };
@@ -68,7 +68,7 @@ describe("desktop process adapter", () => {
 
   it("refuses API calls while locked and says when the passphrase is wrong", async () => {
     const { handle, api, path } = await adapter();
-    const { body } = (await handle({ op: "create", path, passphrase: PASSPHRASE })) as {
+    const { body } = (await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP })) as {
       body: { recoveryKey: string };
     };
 
@@ -88,8 +88,8 @@ describe("desktop process adapter", () => {
   it("opens another business file locked", async () => {
     const { handle, path } = await adapter();
     const other = join(await tempFolder(), "Other business.kleaf");
-    await handle({ op: "create", path: other, passphrase: PASSPHRASE });
-    await handle({ op: "create", path, passphrase: PASSPHRASE });
+    await handle({ op: "create", path: other, passphrase: PASSPHRASE, setup: SETUP });
+    await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
     expect(await handle({ op: "open", path: other })).toEqual({ status: 200, body: null });
     expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: other, locked: true, connections: null, keyringSlot: false } });
@@ -97,7 +97,7 @@ describe("desktop process adapter", () => {
 
   it("adds and removes the keyring slot, and unlocks with its secret", async () => {
     const { handle, path } = await adapter();
-    await handle({ op: "create", path, passphrase: PASSPHRASE });
+    await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
     expect(await handle({ op: "addKeyringSlot", passphrase: "wrong" })).toMatchObject({
       status: 401,
@@ -123,7 +123,7 @@ describe("desktop process adapter", () => {
 
   it("serves only POST /api/rpc/<name> through the api operation, and refuses unknown operations", async () => {
     const { handle, api, path } = await adapter();
-    await handle({ op: "create", path, passphrase: PASSPHRASE });
+    await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
     expect(await api("customers.listCustomers", {}, "GET")).toMatchObject({ status: 404 });
     expect(
@@ -138,7 +138,7 @@ describe("desktop process adapter", () => {
 
   it("backs up into the chosen folder, reports the last backup and restores into a new business file", async () => {
     const { handle, api, path } = await adapter();
-    const { body } = (await handle({ op: "create", path, passphrase: PASSPHRASE })) as {
+    const { body } = (await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP })) as {
       body: { recoveryKey: string };
     };
     await api("customers.upsertCustomer", { fullName: "Backed Up Customer", country: "GR", clientMutationId: "c1" });
@@ -166,7 +166,7 @@ describe("desktop process adapter", () => {
 
   it("runs the key lifecycle operations and answers a wrong passphrase with 401", async () => {
     const { handle, path } = await adapter();
-    await handle({ op: "create", path, passphrase: PASSPHRASE });
+    await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
     expect(
       await handle({ op: "changePassphrase", current: { passphrase: "wrong" }, newPassphrase: "new passphrase" }),

@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { PASSPHRASE, tempFolder } from "./helpers";
+import { PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 const names = async (service: LocalService) =>
   ((await service.dispatch("customers.listCustomers", {}, "desktop")) as Array<{ fullName: string }>).map(
@@ -25,10 +25,10 @@ describe("several business files", () => {
     const service = createLocalService({ argon2: ARGON2_FLOOR });
     onTestFinished(() => service.lock());
 
-    await service.create(first, PASSPHRASE);
+    await service.create(first, PASSPHRASE, SETUP);
     await saveCustomer(service, "Only In First");
 
-    await service.create(second, PASSPHRASE);
+    await service.create(second, PASSPHRASE, SETUP);
     expect(service.status().path).toBe(second);
     expect(await names(service)).toEqual([]);
     await saveCustomer(service, "Only In Second");
