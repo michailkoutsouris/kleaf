@@ -42,6 +42,8 @@ export const COUNTRY_SETTINGS = [
   // Whether a new repair order opens a vehicle check-in log entry on its own.
   "vehicleCheckInLog",
   "touristTax",
+  // What the business registry's number and office are called; null where the preset has no registry.
+  "businessRegistry",
 ] as const;
 
 type CountrySettings = {
@@ -56,7 +58,11 @@ type CountrySettings = {
   documentTitles: DocumentTitles;
   vehicleCheckInLog: { autoEntries: boolean };
   touristTax: unknown;
+  businessRegistry: BusinessRegistry | null;
 };
+
+type Wording = Record<string, string>;
+export type BusinessRegistry = { number: { label: Wording }; office: { label: Wording } };
 
 export const readCountrySettings = (row: Row): CountrySettings => {
   const data = (row.data ?? {}) as Record<string, unknown>;
@@ -172,6 +178,7 @@ export function countrySettings({ country, currency }: CountrySetup) {
       vehicleCheckInLog: { autoEntries: preset.modules.vehicleCheckInLog.autoEntries },
       // What the per-stay tourist or city tax is called locally (bookings).
       touristTax: preset.modules.touristTax,
+      businessRegistry: preset.businessRegistry ?? null,
     },
   };
 }

@@ -12,7 +12,7 @@ interface SettingsCashRegisterSectionProps {
   /** The business country chosen at setup (absent until the settings load). */
   country?: string | null;
   baseAmount: number;
-  /** The business currency; null until one is chosen. */
+  /** The business currency, chosen at setup; null while the settings load. */
   currency: string | null;
   savingBaseAmount: boolean;
   /** True once the amount or the currency differs from the saved settings. */

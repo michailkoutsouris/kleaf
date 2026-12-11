@@ -124,10 +124,20 @@ export function documentLabels(language: Language) {
   return { ...labels, paymentMethods };
 }
 
-/** A document's wording: its title from the business file's document titles (the country preset's), the rest in its language. */
+/**
+ * A document's wording: its title from the business file's document titles and
+ * its registry number's label from the business registry it names (both copied
+ * from the country preset), in its language or else the preset's own; the rest
+ * in its language.
+ */
 async function buildLabels(db: Db, language: Language, kind: BusinessDocumentKind) {
   const { titles } = await readDocumentSettings(db);
-  return { ...documentLabels(language), title: documentTitle(titles, kind, language) };
+  const registry = (await readSettings(db)).businessRegistry?.number.label;
+  return {
+    ...documentLabels(language),
+    title: documentTitle(titles, kind, language),
+    ...(registry && { registryNumber: registry[language] ?? Object.values(registry)[0] }),
+  };
 }
 
 /** A document's language: one of the document languages when asked for, otherwise the business country's own. */

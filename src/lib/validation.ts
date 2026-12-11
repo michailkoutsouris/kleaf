@@ -8,7 +8,7 @@ import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_P
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
 import {
   isPhonePrefixOnly,
-  normalizePhoneToE164,
+  resolvePhoneInput,
   type PhoneContext,
 } from "../shared/phone";
 
@@ -114,17 +114,16 @@ function normalizeOptionalPhoneField(
     return undefined;
   }
 
-  const normalized = normalizePhoneToE164(rawValue, context);
-  if (!normalized) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path,
-      message: INVALID_PHONE_MESSAGE,
-    });
-    return z.NEVER;
-  }
-
-  return normalized;
+  const resolution = resolvePhoneInput(rawValue, context);
+  if (resolution.status === "resolved") return resolution.e164;
+  // No country to read it in (an Other business, no record country): kept as typed, as the service does.
+  if (!resolution.defaultCountryAlpha2 && !resolution.normalizedInput.startsWith("+")) return rawValue;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    path,
+    message: INVALID_PHONE_MESSAGE,
+  });
+  return z.NEVER;
 }
 
 const requiredCountrySchema = z
@@ -635,7 +634,7 @@ export const inventorySupplierProfileSchema = z.object({
   paymentTerms: inventorySupplierPaymentTermsSchema,
   paymentMethod: inventorySupplierPaymentMethodSchema,
   creditLimit: z.number().min(0).max(MONEY_MAX).optional(),
-  // None named: the supplier takes the business currency, if the file has one yet.
+  // None named: the supplier takes the business currency.
   currency: currencyCodeSchema.optional(),
   bankName: z.string().max(200).trim().optional(),
   bankIban: z.string().max(50).trim().optional(),

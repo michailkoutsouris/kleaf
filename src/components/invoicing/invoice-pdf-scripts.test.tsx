@@ -34,7 +34,7 @@ const LABELS = {
   contactName: "Contact",
   taxId: "VAT / Tax ID",
   taxOffice: "Tax office",
-  gemi: "Registry",
+  registryNumber: "Registry",
   profession: "Profession",
   address: "Address",
   description: "Description",

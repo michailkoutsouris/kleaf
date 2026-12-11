@@ -4,8 +4,9 @@ import { formatMoney } from "@/lib/formats";
 import { getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
 
 /**
- * The business currency, from the business file's settings. It is null until
- * setup or the owner chooses one; amounts then show without a currency.
+ * The business currency, from the business file's settings, where setup
+ * chose it. It is null only while the settings load; amounts then show
+ * without a currency.
  */
 export function useOrganizationCurrency() {
   const { data } = useRpcQuery<{ currency?: string | null }>(api.settings.getSettings, {});

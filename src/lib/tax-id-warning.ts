@@ -1,7 +1,8 @@
 // The tax-ID check behind the customer and supplier forms (spec stories 63 and 64).
 // It runs on this computer from the country preset data only, and only warns:
-// the form saves the tax ID as typed whatever it says. The preset's other
-// terms the forms show (its business registry's fields) are read here too.
+// the form saves the tax ID as typed whatever it says. The business registry's
+// field labels come from the business file's settings (copied from its preset
+// at setup) and are worded here the same way.
 import { resolveCountryInput } from "@/shared/country";
 import { checkTaxId, type CountryPreset } from "@/shared/country-presets";
 
@@ -22,9 +23,8 @@ const taxIdRule = (country: string | null | undefined) => presetOf(country)?.tax
 /** A preset's own term (its tax ID's, its registry's): in the interface language when it has one, else in the preset's own. */
 const labelOf = ({ label = {} }: { label?: Record<string, string> }) => label[getLanguage()] ?? Object.values(label)[0];
 
-/** The business registry fields `country`'s preset asks for, by their labels; null where it declares no registry. */
-export function businessRegistryLabels(country: string | null | undefined): { number: string; office: string } | null {
-  const registry = presetOf(country)?.businessRegistry;
+/** The business registry's field labels, from the business file's `businessRegistry` setting; null where it has none. */
+export function businessRegistryLabels(registry: CountryPreset["businessRegistry"] | null | undefined): { number: string; office: string } | null {
   return registry ? { number: labelOf(registry.number), office: labelOf(registry.office) } : null;
 }
 

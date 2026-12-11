@@ -523,23 +523,26 @@ const periodIn = (text: string, lang: string) => {
 // A country preset's official terms (its tax ID's and business registry's names)
 // are data, not UI text: they show in the interface language where the preset
 // words them, else in its own.
+// By English wording; presets that share one keep each its own label.
 type Term = { label: Record<string, string> } | undefined;
-const presetTerms = new Map<string, string[]>();
+const presetTerms = new Map<string, Record<string, string>[]>();
 for (const preset of Object.values(presetFile.presets) as { taxId?: Term; businessRegistry?: { number: Term; office: Term } }[]) {
   for (const term of [preset.taxId, preset.businessRegistry?.number, preset.businessRegistry?.office]) {
-    if (term) presetTerms.set(term.label.en, [...(presetTerms.get(term.label.en) ?? []), ...Object.values(term.label)]);
+    if (term) presetTerms.set(term.label.en, [...(presetTerms.get(term.label.en) ?? []), term.label]);
   }
 }
+// A preset term as `lang` shows it: the same rule as labelOf in src/lib/tax-id-warning.ts.
+const termIn = (label: Record<string, string>, lang: string) => label[lang] ?? Object.values(label)[0];
 
 // Where `shown` differs from the English texts as `table` translates them: each
 // English UI string must appear as its translation, a period as Intl words it in
-// `lang`, a preset term as one of its preset's wordings, and anything else
+// `lang`, a preset term in `lang` where its preset words it (else its own), and anything else
 // (names, numbers, shortcuts) as it is.
 const untranslated = (english: string[], shown: string[], table: Record<string, string>, lang: string) =>
   english.flatMap((text, i) => {
     const expected = keysByEnglishText.has(text)
       ? keysByEnglishText.get(text)!.map((key) => table[key] ?? key)
-      : (presetTerms.get(text) ?? [periodIn(text, lang) ?? table[text] ?? text]);
+      : (presetTerms.get(text)?.map((label) => termIn(label, lang)) ?? [periodIn(text, lang) ?? table[text] ?? text]);
     return expected.includes(shown[i]) ? [] : [{ english: text, expected, shown: shown[i] ?? null }];
   });
 

@@ -63,6 +63,17 @@ describe("saving a booking", () => {
     await expect(mutate(service, "bookings.upsertBooking", { ...STAY, platform: "expedia" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
+  it("stores a booking saved without a platform as direct, so its own read saves back unchanged", async () => {
+    const { service } = await freshBusinessFile();
+    const { platform: _left, ...withoutPlatform } = STAY;
+    const saved = await mutate(service, "bookings.upsertBooking", withoutPlatform);
+    expect(saved.platform).toBe("direct");
+    const read = await call(service, "bookings.getBooking", { id: saved.id });
+    // As an agent sends a read back: JSON, nulls left out.
+    const args = Object.fromEntries(Object.entries(JSON.parse(JSON.stringify(read))).filter(([, value]) => value !== null));
+    expect(await mutate(service, "bookings.upsertBooking", args)).toMatchObject({ id: saved.id, platform: "direct" });
+  });
+
   it("returns the same booking for a repeated client mutation id, writing no second row", async () => {
     const { service, path } = await freshBusinessFile();
     const first = await call(service, "bookings.upsertBooking", { ...STAY, clientMutationId: "b1" });

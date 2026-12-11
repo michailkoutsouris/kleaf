@@ -77,9 +77,8 @@ const OrganizationSettings = () => {
   const [baseAmount, setBaseAmount] = useState(
     DEFAULT_SETTINGS.baseRegisterAmount,
   );
-  const [organizationCurrency, setOrganizationCurrency] = useState<string | null>(
-    DEFAULT_SETTINGS.currency,
-  );
+  // Null only while the settings load.
+  const [organizationCurrency, setOrganizationCurrency] = useState<string | null>(null);
   const [savingBaseAmount, setSavingBaseAmount] = useState(false);
 
   // Show the saved profile whenever the owner is not editing it.
@@ -92,7 +91,7 @@ const OrganizationSettings = () => {
   useEffect(() => {
     if (savedSettings) {
       setBaseAmount(savedSettings.baseRegisterAmount ?? DEFAULT_SETTINGS.baseRegisterAmount);
-      setOrganizationCurrency(savedSettings.currency ?? null);
+      setOrganizationCurrency(savedSettings.currency);
     }
   }, [savedSettings]);
 
@@ -126,9 +125,10 @@ const OrganizationSettings = () => {
   const financialDirty =
     savedSettings !== undefined &&
     (baseAmount !== (savedSettings.baseRegisterAmount ?? DEFAULT_SETTINGS.baseRegisterAmount) ||
-      organizationCurrency !== (savedSettings.currency ?? null));
+      organizationCurrency !== savedSettings.currency);
 
   const handleSaveBaseAmount = async () => {
+    if (!organizationCurrency) return; // the settings are still loading
     setSavingBaseAmount(true);
     try {
       await saveSettings({
@@ -168,7 +168,7 @@ const OrganizationSettings = () => {
     </SettingsRow>
   );
 
-  const registry = businessRegistryLabels(businessCountryAlpha2());
+  const registry = businessRegistryLabels(savedSettings?.businessRegistry);
 
   const groups = [
     { id: "settings-business", label: t("Business") },

@@ -2380,6 +2380,11 @@ export const el: Record<string, string> = {
   receipt: "παραλαβή",
   "received stock": "παραληφθέν απόθεμα",
   "consumed part": "αναλωμένο ανταλλακτικό",
+  "quote": "προσφορά",
+  "check-in entry": "εγγραφή στο βιβλίο παραλαβών",
+  "recorded fiscal document": "καταγεγραμμένο φορολογικό παραστατικό",
+  "completed or invoiced repair order": "ολοκληρωμένη ή τιμολογημένη εντολή επισκευής",
+  "shift": "βάρδια",
   "completed rental agreement": "ολοκληρωμένη συμφωνία ενοικίασης",
   "sold vehicle sales listing": "αγγελία πώλησης οχήματος που πουλήθηκε",
   // Barcode camera scanner (inventory dialogs)

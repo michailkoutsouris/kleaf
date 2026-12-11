@@ -5,6 +5,7 @@ import { isNull } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { DEFAULT_BOOKING_PLATFORM } from "../../../src/shared/vocabularies";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -22,7 +23,7 @@ const optNum = (v: unknown) => (v === undefined || v === null ? undefined : num(
 export const bookingResponse = (r: Booking) => ({
   ...r,
   id: r.publicId,
-  platform: r.platform ?? "",
+  platform: r.platform ?? DEFAULT_BOOKING_PLATFORM,
   platformBookingId: r.platformBookingId ?? "",
   guestName: r.guestName ?? "",
   guestEmail: r.guestEmail ?? "",
@@ -101,13 +102,15 @@ const upsertBooking = defineHandler(async ({ pool, session, args }) => {
     const existing = await findForUpsert(tx, bookings, args.id, expectedVersion);
     // A booking that names no currency keeps its own, or takes the business currency.
     const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
+    // So does its platform; a new one saved without one is direct, the platform it then reads as.
+    const platform = payload.platform ?? existing?.platform ?? DEFAULT_BOOKING_PLATFORM;
     let after: Booking;
     if (existing) {
-      after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...payload, currency });
+      after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...payload, currency, platform });
     } else {
       const now = Date.now();
       const publicId = safeNormalizePublicId(args.id) ?? allocatePublicId(tx, "bookings");
-      [after] = await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency }).returning();
+      [after] = await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency, platform }).returning();
     }
     await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
     return { result: bookingResponse(after) };

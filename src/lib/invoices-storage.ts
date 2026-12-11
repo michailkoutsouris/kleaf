@@ -89,7 +89,8 @@ export type InvoiceLabels = {
   contactName: string;
   taxId: string;
   taxOffice: string;
-  gemi: string;
+  /** What the business registry's number is called (the business file's wording, in the document language); absent where it has none. */
+  registryNumber?: string;
   profession: string;
   address: string;
   description: string;

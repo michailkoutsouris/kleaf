@@ -6,6 +6,7 @@ import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client"
 import { saveSettingsChange } from "@/lib/settings-storage";
 import { businessCountryAlpha2, businessCountryAlpha3 } from "@/lib/business-countries";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
+import type { CountryPreset } from "@/shared/country-presets";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
@@ -240,16 +241,17 @@ type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
 
 export interface Settings {
   baseRegisterAmount: number;
-  /** The business currency (ISO 4217); null until setup or the owner chooses one. */
-  currency: string | null;
+  /** The business currency (ISO 4217), chosen at setup. */
+  currency: string;
   /** The business country (a country preset's key) chosen at setup. */
   country?: string;
+  /** What its business registry's number and office are called, copied from the country preset at setup; null where it has none. */
+  businessRegistry?: CountryPreset["businessRegistry"] | null;
   version?: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Pick<Settings, "baseRegisterAmount"> = {
   baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-  currency: null,
 };
 
 function normalizeSettingsRecord(
@@ -263,7 +265,7 @@ function normalizeSettingsRecord(
     baseRegisterAmount: Number.isFinite(baseRegisterAmount)
       ? baseRegisterAmount
       : DEFAULT_BASE_REGISTER_AMOUNT,
-    currency: normalizeCurrencyCode(settings?.currency) ?? null,
+    currency: normalizeCurrencyCode(settings?.currency) as string,
     version:
       typeof settings?.version === "number" ? settings.version : undefined,
   };
@@ -1099,7 +1101,7 @@ export const deleteCatalogItem = async (
 // the query cache, which the desktop app keeps in memory.
 
 
-/** Saves the base register amount and the business currency (none chosen leaves it unchanged). */
+/** Saves the base register amount and the business currency. */
 export const saveSettings = async (settings: Settings): Promise<Settings> => {
   const normalizedSettings = normalizeSettingsRecord(settings);
   const result = await saveSettingsChange<Settings>(api.settings.updateSettings, {

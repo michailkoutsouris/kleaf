@@ -60,7 +60,7 @@ function party(title: string, snapshot: InvoicePartySnapshot, labels: InvoiceRec
       [labels.contactName, withContact && snapshot.contactName],
       [labels.taxId, snapshot.taxId],
       [labels.taxOffice, snapshot.taxOffice],
-      [labels.gemi, snapshot.gemiNumber],
+      [labels.registryNumber ?? "", labels.registryNumber && snapshot.gemiNumber],
       [labels.profession, snapshot.profession],
     ]),
   };

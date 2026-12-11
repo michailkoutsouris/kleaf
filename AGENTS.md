@@ -801,7 +801,8 @@ country refused), the stay, its nights and guests, what the guest paid, the
 fees, the host's earnings and one per-stay tourist or city tax
 (`touristTax`, the Greek climate fee before), each stored as given and
 rounded to the cent; a booking that names no currency takes the business
-currency. The accommodation page's read is `pageData.getAccommodationPageData`
+currency, and one that names no platform keeps its own or is `direct`
+(`DEFAULT_BOOKING_PLATFORM`), so a booking's read saves back as it is. The accommodation page's read is `pageData.getAccommodationPageData`
 (the live bookings, latest check-in first, with the total and confirmed
 counts), and the Accommodation calendar shows each stay from check-in to
 check-out. The window names the tax with the business file's `touristTax`
@@ -1720,8 +1721,9 @@ code path. See `data/README.md`.
   preset into the settings row once: the currency, `pricesIncludeTax`,
   `taxCodes`, `taxGroups`, `defaultTaxGroup`, `taxId` (label, prefix, format,
   checksum), `documentValidity` (the flag and the notice, with `on: true`),
-  `documentTitles` and `touristTax` (the tourist tax's local name, `{ label }`
-  by language), beside `country`. The business time zone is the computer's,
+  `documentTitles`, `touristTax` (the tourist tax's local name, `{ label }`
+  by language) and `businessRegistry` (its `number` and `office` labels; GR's
+  GEMI; null where the preset declares none), beside `country`. The business time zone is the computer's,
   not the preset's hint.
 - Every business file is created with a setup (`create` requires one), so
   `settings.getSettings` always returns them (`taxId` is null where the preset
@@ -1729,12 +1731,13 @@ code path. See `data/README.md`.
   given field whole (every tax group must name existing codes, and the default
   group must exist); the business country stays as chosen, and nothing applies
   a preset again. Settings > Financial Settings shows the business country.
-- The window reads the business country's preset itself for its official
-  terms: the tax ID's label (`taxIdLabel`) and the optional
-  `businessRegistry` (`number` and `office` labels; GR's GEMI), whose fields
-  the business profile shows only where the preset declares one
-  (`businessRegistryLabels`, `src/lib/tax-id-warning.ts`). Each shows in the
-  interface language where the preset words it, else in the preset's own.
+- The window reads a party's country preset itself for the tax ID's label
+  (`taxIdLabel`, `src/lib/tax-id-warning.ts`). The business profile shows the
+  registry fields only where the business file's `businessRegistry` setting
+  names a registry (`businessRegistryLabels`), and an issued document labels
+  the registry number with it in the document language (`labels.registryNumber`).
+  Each shows in the interface (or document) language where the wording has
+  one, else in the preset's own.
 - Behaviour follows these settings, never the country:
   `tools/country-code-branches.test.ts` fails on code in `src/`,
   `service/src/` or `desktop/` that compares against a preset's code, its

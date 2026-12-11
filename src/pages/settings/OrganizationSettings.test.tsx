@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { setBusinessCountry } from "@/lib/business-countries";
 import OrganizationSettings from "@/pages/settings/OrganizationSettings";
 
+import presetFile from "../../../data/country-presets.json";
+
 const saveBusinessProfileMock = vi.fn();
 const saved = vi.hoisted(() => ({ settings: undefined as Record<string, unknown> | undefined }));
 
@@ -30,8 +32,9 @@ describe("Business profile settings", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     saveBusinessProfileMock.mockResolvedValue({ version: 1 });
-    // A Greek business: its preset names the tax ID and declares the GEMI registry.
+    // A Greek business: its preset names the tax ID, and setup copied its GEMI registry into the settings.
     setBusinessCountry("GR");
+    saved.settings = { baseRegisterAmount: 100, currency: "EUR", country: "GR", businessRegistry: presetFile.presets.GR.businessRegistry, version: 1 };
 
     render(
       <MemoryRouter>
@@ -68,18 +71,31 @@ describe("Business profile settings", () => {
     );
     expect(fetchMock).not.toHaveBeenCalled();
     setBusinessCountry(null);
+    saved.settings = undefined;
   });
 
-  it("asks for registry fields only where the business country's preset declares a registry", () => {
+  it("asks for registry fields only where the business file's settings name a registry, in their wording", () => {
     setBusinessCountry("DE");
-    render(
+    saved.settings = { baseRegisterAmount: 100, currency: "EUR", country: "DE", businessRegistry: null, version: 1 };
+    const { unmount } = render(
       <MemoryRouter>
         <OrganizationSettings />
       </MemoryRouter>,
     );
     expect(screen.getByRole("textbox", { name: "VAT ID (USt-IdNr.)" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /GEMI/ })).not.toBeInTheDocument();
+    unmount();
+
+    saved.settings = { ...saved.settings, businessRegistry: { number: { label: { en: "Register number" } }, office: { label: { en: "Register court" } } } };
+    render(
+      <MemoryRouter>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("textbox", { name: "Register number" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Register court" })).toBeInTheDocument();
     setBusinessCountry(null);
+    saved.settings = undefined;
   });
 });
 

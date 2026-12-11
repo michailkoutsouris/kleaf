@@ -396,7 +396,7 @@ export const BOOKING_PLATFORMS = defineEnum({
   other: { label: "Other" },
 });
 export type BookingPlatform = EnumValue<typeof BOOKING_PLATFORMS>;
-/** A new booking's platform, and the one a booking saved without one reads as. */
+/** A new booking's platform: the service stores it for a booking saved without one, and reads an older one stored without one as it. */
 export const DEFAULT_BOOKING_PLATFORM: BookingPlatform = "direct";
 
 // ── Receivables ─────────────────────────────────────────────────────────────

@@ -67,7 +67,7 @@ const GREEK_INVOICE: InvoiceRecord = {
     contactName: "Επαφή",
     taxId: "ΑΦΜ",
     taxOffice: "ΔΟΥ",
-    gemi: "ΓΕΜΗ",
+    registryNumber: "Αριθμός ΓΕΜΗ",
     profession: "Επάγγελμα",
     address: "Διεύθυνση",
     description: "Περιγραφή",

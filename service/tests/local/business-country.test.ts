@@ -46,6 +46,7 @@ const seededFrom = (preset: any) => ({
   },
   documentTitles: preset.documentTitles,
   touristTax: preset.modules.touristTax,
+  businessRegistry: preset.businessRegistry ?? null,
 });
 
 describe("creating a business file with a business country", () => {
@@ -121,6 +122,7 @@ describe("a business file's seeded settings", () => {
       documentValidity: { requiresCertifiedChannel: false, notice: null },
       documentTitles: { en: titles("Tax invoice") },
       touristTax: { label: { en: "Municipal accommodation tax" } },
+      businessRegistry: { number: { label: { en: "Company number" } }, office: { label: { en: "Registrar" } } },
     };
 
     await mutate(service, "settings.updateCountrySettings", changed);

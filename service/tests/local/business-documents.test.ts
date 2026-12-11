@@ -133,6 +133,20 @@ describe("document titles", () => {
   });
 });
 
+describe("the business registry number's label", () => {
+  it("is the business file's registry wording in the document's language, and absent where it names no registry", async () => {
+    const { service, business, sale } = await documentsFile();
+    const issue = async (language: string) =>
+      (await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id, language })).labels.registryNumber;
+
+    expect(await issue("el")).toBe("Αριθμός ΓΕΜΗ");
+    // A Greek GEMI number on a German document is still called a GEMI number.
+    expect(await issue("de")).toBe("GEMI-Nummer");
+    await mutate(service, "settings.updateCountrySettings", { businessRegistry: null });
+    expect(await issue("de")).toBeUndefined();
+  });
+});
+
 describe("History", () => {
   it("undoes issuing a draft by cancelling it, keeping its number in the series", async () => {
     const { service, business, sale } = await documentsFile();

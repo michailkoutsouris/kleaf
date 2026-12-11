@@ -60,6 +60,7 @@ const countrySettings = {
   ),
   vehicleCheckInLog: z.object({ autoEntries: z.boolean() }),
   touristTax: z.object({ label: wording }),
+  businessRegistry: z.object({ number: z.object({ label: wording }), office: z.object({ label: wording }) }).nullable(),
 };
 
 export const settingsSchemas = {

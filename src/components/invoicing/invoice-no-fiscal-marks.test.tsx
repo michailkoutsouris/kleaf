@@ -82,7 +82,7 @@ const invoice = (language: "el" | "en", [documentKind, mydataDocType]: readonly 
     labels: {
       title: language === "el" ? "Απόδειξη Λιανικής" : "Retail Receipt",
       invoiceNumber: "Document No.", issueDate: "Issue date", dueDate: "Due date", issuer: "Issuer", customer: "Customer",
-      contactName: "Contact", taxId: "VAT / Tax ID", taxOffice: "Tax office", gemi: "Registry", profession: "Profession",
+      contactName: "Contact", taxId: "VAT / Tax ID", taxOffice: "Tax office", registryNumber: "Registry", profession: "Profession",
       address: "Address", description: "Description", quantity: "Qty", unit: "Unit", unitPrice: "Unit price",
       discount: "Discount", vatRate: "VAT", net: "Net", vat: "VAT amount", gross: "Total", subtotal: "Net subtotal",
       totalVat: "VAT total", grandTotal: "Amount due", paymentMethod: "Payment method", notes: "Notes",

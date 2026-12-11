@@ -108,6 +108,11 @@ describe("supplierSchema", () => {
     setBusinessCountry("DE");
     expect(supplierSchema.parse({ name: "Berlin Teile", taxId: "DE123456789", phone: "030 12345678" }).phone).toBe("+493012345678");
   });
+
+  it("keeps a phone typed without its code as typed when the business has no country", () => {
+    setBusinessCountry(null);
+    expect(supplierSchema.parse({ name: "Berlin Teile", taxId: "DE123456789", phone: "030 12345678" }).phone).toBe("030 12345678");
+  });
 });
 
 describe("customerSchema", () => {
