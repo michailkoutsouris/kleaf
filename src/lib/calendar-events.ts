@@ -86,6 +86,7 @@ const BUILT_IN_LOOK: Record<BuiltInCalendarId, { title: string; color: string }>
   customers: { title: "Customers", color: "#06b6d4" },
   sales: { title: "Sales", color: "#f43f5e" },
   "register-closure": { title: "Register closure", color: "#22c55e" },
+  appointments: { title: "Appointments", color: "#f59e0b" },
   vehicles: { title: "Vehicles", color: "#6366f1" },
   custom: { title: "Custom Events", color: DEFAULT_CALENDAR_COLOR },
 };

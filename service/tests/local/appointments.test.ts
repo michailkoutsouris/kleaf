@@ -523,6 +523,7 @@ describe("appointments on the calendar", () => {
     expect(events.filter((event: any) => event.recordTable === "serviceAppointments")).toEqual([
       expect.objectContaining({
         id: `service-appointment:${booked.publicId}`,
+        calendarId: "appointments",
         label: "Appointment",
         title: "Calendar Client",
         start: `${MONDAY}T09:00`,

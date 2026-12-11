@@ -212,7 +212,7 @@ const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
   for (const appointment of appointmentRows.filter(activeRow)) {
     const vehicle = appointment.vehicleId ? vehicleByPublicId.get(appointment.vehicleId) : undefined;
     const who = vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : appointment.customerName;
-    pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", label: "Appointment", title: who ?? "", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", link: { to: "appointments" }, status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
+    pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "appointments", label: "Appointment", title: who ?? "", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", link: { to: "appointments" }, status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
   }
   const vehicleTitle = (publicId: string | null) => {
     const vehicle = publicId ? vehicleByPublicId.get(publicId) : undefined;

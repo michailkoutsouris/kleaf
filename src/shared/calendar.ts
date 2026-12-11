@@ -11,6 +11,7 @@ export const BUILT_IN_CALENDARS = [
   { id: "customers", defaultVisible: false },
   { id: "sales", defaultVisible: true },
   { id: "register-closure", defaultVisible: true },
+  { id: "appointments", defaultVisible: true },
   { id: "vehicles", defaultVisible: true },
   { id: "custom", defaultVisible: true },
 ] as const;
