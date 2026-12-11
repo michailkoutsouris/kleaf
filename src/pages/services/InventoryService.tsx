@@ -202,17 +202,8 @@ const InventoryService = () => {
 
   const csv = useTableCsv<InventoryItem>();
 
-  const lowStockCount = useMemo(
-    () =>
-      items.filter((item) => {
-        if (item.trackStock === false) return false;
-        const reorderPoint = Number(
-          item.reorderPoint ?? item.minimumStock ?? 0,
-        );
-        return Number(item.currentStock ?? 0) <= reorderPoint;
-      }).length,
-    [items],
-  );
+  // Low stock is the server's rule (service/src/local/stock.ts isLowStock), sent on each item.
+  const lowStockCount = useMemo(() => items.filter((item) => item.lowStock).length, [items]);
 
   const handleReplenish = useCallback(async () => {
     setReplenishing(true);
@@ -288,12 +279,11 @@ const InventoryService = () => {
       activeItems: items.filter((item) => item.status === "active").length,
       // The items to reorder, the emptiest first.
       lowStockItems: items
-        .flatMap((item) => {
-          if (item.trackStock === false) return [];
-          const reorderPoint = Number(item.reorderPoint ?? item.minimumStock ?? 0);
-          const stock = Number(item.currentStock ?? 0);
-          return stock <= reorderPoint ? [{ item, stock, reorderPoint }] : [];
-        })
+        .flatMap((item) =>
+          item.lowStock
+            ? [{ item, stock: Number(item.currentStock ?? 0), reorderPoint: Number(item.reorderPoint ?? item.minimumStock ?? 0) }]
+            : [],
+        )
         .sort((left, right) => left.stock - right.stock)
         .map(({ item, stock, reorderPoint }) => ({
           key: item.id,

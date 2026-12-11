@@ -87,8 +87,8 @@ export const catalogSchemas = {
   "catalog.listTemplates": z
     .object({
       query: shortText.optional().nullable(),
-      sector: shortText.optional().nullable(),
-      type: itemType.optional().nullable(),
+      sector: z.union([shortText, z.array(shortText).max(50)]).optional().nullable(),
+      type: z.union([itemType, z.array(itemType).max(10)]).optional().nullable(),
       // Handler clamps to [1, 2000] (wider than the shared listLimit).
       limit: z.number().finite().min(1).max(2000).optional().nullable(),
     })

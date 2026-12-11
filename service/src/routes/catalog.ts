@@ -236,12 +236,14 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 export const listTemplates = defineHandler(async ({ db, args }) => {
   const businessRate = defaultTaxRate((await readSettings(db)).tax);
   const q = String(args.query ?? "").trim().toLowerCase();
-  const sector = normalizeNaceSection(args.sector as string | undefined);
+  // A type or a sector is one value or several (the page's multi-select filters); none means all.
+  const types = [args.type ?? []].flat() as string[];
+  const sectors = ([args.sector ?? []].flat() as string[]).flatMap((code) => normalizeNaceSection(code) ?? []);
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 2000);
   return STARTER_TEMPLATES.filter(
     (t) =>
-      (!args.type || t.itemType === args.type) &&
-      (!sector || t.sectorCode === sector) &&
+      (types.length === 0 || types.includes(t.itemType ?? "")) &&
+      (sectors.length === 0 || sectors.some((code) => code === t.sectorCode)) &&
       (!q || [t.templateName, t.categoryLabel, t.categoryCode].join(" ").toLowerCase().includes(q)),
   )
     .slice(0, limit)

@@ -7,9 +7,10 @@ import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/u
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDate } from "@/lib/formats";
+import { businessToday, formatDate } from "@/lib/formats";
+import { addDays, addMonths } from "@/shared/business-dates";
+import { useBusiness } from "@/context/BusinessContext";
 import { t, useLanguage } from "@/lib/i18n";
-import { formatISO, subDays, subMonths } from "date-fns";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
 import { deleteRegisterClosure, saveRegisterClosure } from "@/lib/storage";
@@ -81,19 +82,20 @@ const formatDateDisplay = (dateString: string) => {
   return formatDate(new Date(`${parsedDate}T00:00:00`));
 };
 
-function getTimeSpanCutoff(span: string): string | null {
-  const now = new Date();
+/** The first business date a period filter keeps: periods count back from the business day. */
+function getTimeSpanCutoff(span: string, timeZone: string): string | null {
+  const today = businessToday(timeZone);
   switch (span) {
     case "7d":
-      return formatISO(subDays(now, 7), { representation: "date" });
+      return addDays(today, -7);
     case "30d":
-      return formatISO(subDays(now, 30), { representation: "date" });
+      return addDays(today, -30);
     case "3m":
-      return formatISO(subMonths(now, 3), { representation: "date" });
+      return addMonths(today, -3);
     case "6m":
-      return formatISO(subMonths(now, 6), { representation: "date" });
+      return addMonths(today, -6);
     case "1y":
-      return formatISO(subMonths(now, 12), { representation: "date" });
+      return addMonths(today, -12);
     default:
       return null;
   }
@@ -111,6 +113,7 @@ const RegisterClosuresTable = ({
   instanceRef,
 }: RegisterClosuresTableProps) => {
   const language = useLanguage();
+  const { timeZone } = useBusiness();
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const suggestionsId = useId();
@@ -300,7 +303,7 @@ const RegisterClosuresTable = ({
         filterFn: (row, columnId, value) => {
           const selected = Array.isArray(value) ? (value as string[]) : [];
           if (selected.length === 0) return true;
-          const cutoff = getTimeSpanCutoff(selected[0]);
+          const cutoff = getTimeSpanCutoff(selected[0], timeZone);
           if (!cutoff) return true;
           return row.getValue<string>(columnId) >= cutoff;
         },
@@ -400,7 +403,7 @@ const RegisterClosuresTable = ({
       }),
     );
     return defs;
-  }, [locationNames, onEdit, periodFilterOptions, currencyCode, acceptingDate, baseRegisterAmount, remove.ask, language]);
+  }, [locationNames, onEdit, periodFilterOptions, currencyCode, acceptingDate, baseRegisterAmount, remove.ask, language, timeZone]);
 
   const table = useDataTable({
     data: rows,

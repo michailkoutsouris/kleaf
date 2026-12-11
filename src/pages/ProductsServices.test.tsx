@@ -259,8 +259,8 @@ const getFirstDataRowText = (table: HTMLElement) => {
 
 function getTemplateMatches(args?: {
   query?: string;
-  type?: string;
-  sector?: string;
+  type?: string[];
+  sector?: string[];
 }) {
   const normalizedQuery = args?.query?.trim().toLowerCase() ?? "";
 
@@ -271,8 +271,9 @@ function getTemplateMatches(args?: {
         .toLowerCase()
         .includes(normalizedQuery);
 
-    const matchesType = !args?.type || template.itemType === args.type;
-    const matchesSector = !args?.sector || template.sectorCode === args.sector;
+    // The server takes every chosen type and sector (service/src/routes/catalog.ts).
+    const matchesType = !args?.type || args.type.includes(template.itemType);
+    const matchesSector = !args?.sector || args.sector.includes(template.sectorCode ?? "");
 
     return matchesQuery && matchesType && matchesSector;
   });
@@ -280,8 +281,8 @@ function getTemplateMatches(args?: {
 
 function buildProductsPageData(args?: {
   query?: string;
-  type?: string;
-  sector?: string;
+  type?: string[];
+  sector?: string[];
 }) {
   const templates = getTemplateMatches(args);
   const activeCatalogCount = CATALOG_FIXTURES.filter((item) => item.isActive)
@@ -329,7 +330,7 @@ describe("/operations/products-services", () => {
           pageDataCache.set(
             key,
             buildProductsPageData(
-              args as { query?: string; type?: string; sector?: string },
+              args as { query?: string; type?: string[]; sector?: string[] },
             ),
           );
         }

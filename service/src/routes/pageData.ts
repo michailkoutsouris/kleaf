@@ -110,10 +110,11 @@ const getReportsPageData = defineHandler(async (ctx) => {
 });
 
 const getProcurementPageData = defineHandler(async (ctx) => {
-  const [suppliers, orders, inventoryItems] = await Promise.all([
+  const [suppliers, orders, inventoryItems, settings] = await Promise.all([
     all(listInventorySuppliers, ctx),
     all(listPurchaseOrders, ctx),
     ctx.args.includeInventoryItems === true ? all(listInventoryItems, ctx) : [],
+    readSettings(ctx.db),
   ]);
   const active = orders.filter((o) => (ACTIVE_PURCHASE_ORDER_STATUSES as readonly string[]).includes(o.status));
   return {
@@ -124,7 +125,9 @@ const getProcurementPageData = defineHandler(async (ctx) => {
       suppliers: suppliers.length,
       activeOrders: active.length,
       receivedOrders: orders.filter((o) => o.status === "received").length,
-      pendingValue: r2(active.reduce((sum, o) => sum + o.total, 0)),
+      totalOrders: orders.length,
+      /** What the open orders are worth, one total per currency: an order keeps its supplier's. */
+      pendingValue: totalsByCurrency(active.map((o) => ({ currency: o.currency, amount: o.total })), settings.currency),
     },
   };
 });

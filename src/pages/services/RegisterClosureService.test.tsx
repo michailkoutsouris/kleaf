@@ -127,6 +127,8 @@ describe("/operations/register-closure", () => {
         suggestions: REGISTER_CLOSURE_SUGGESTIONS_FIXTURES,
         baseRegisterAmount: 100,
         currency: "USD",
+        // The server's totals (service/src/routes/pageData.ts): the page shows them as sent.
+        metrics: { totalCashSales: 200, totalDeclaredSales: 300, totalCardSales: 100, totalCashMismatch: 12 },
       },
     });
   });

@@ -52,13 +52,6 @@ const cashMismatch = (closure: RegisterClosureRecord) =>
     0,
   );
 
-type RegisterClosurePageMetrics = {
-  totalCashSales: number;
-  totalDeclaredSales: number;
-  totalCardSales: number;
-  totalCashMismatch: number;
-};
-
 const RegisterClosureService = () => {
   const { timeZone } = useBusiness();
   // A tile opens the list below it unfiltered (each request is a new array).
@@ -74,17 +67,7 @@ const RegisterClosureService = () => {
     isPending: registerClosureInitialLoading,
     error: pageError,
     refetch: reloadPage,
-  } = useRpcQuery<{
-      closures?: RegisterClosureRecord[];
-      suggestions?: Array<{
-        date: string;
-        cashSales: number;
-        cardSales: number;
-        totalSales: number;
-      }>;
-      baseRegisterAmount?: number;
-      currency?: string;
-    }>(
+  } = useRpcQuery(
       api.pageData.getRegisterClosurePageData,
       {},
     );
@@ -186,23 +169,8 @@ const RegisterClosureService = () => {
     </>,
   );
 
-  const metrics = useMemo<RegisterClosurePageMetrics>(() => {
-    return {
-      totalCashSales: closures.reduce(
-        (sum, closure) => sum + closure.cashSales,
-        0,
-      ),
-      totalDeclaredSales: closures.reduce(
-        (sum, closure) => sum + closure.totalSales,
-        0,
-      ),
-      totalCardSales: closures.reduce(
-        (sum, closure) => sum + closure.cardSales,
-        0,
-      ),
-      totalCashMismatch: closures.reduce((sum, closure) => sum + cashMismatch(closure), 0),
-    };
-  }, [closures]);
+  // The page's totals are the server's; the tiles' daily pictures come from the closures below.
+  const metrics = pageData?.metrics ?? { totalCashSales: 0, totalDeclaredSales: 0, totalCardSales: 0, totalCashMismatch: 0 };
 
   const formatMetricAmount = useCallback(
     (amount: number) => formatMoney(amount, currency),
@@ -337,7 +305,8 @@ const RegisterClosureService = () => {
           <RegisterClosuresTable
             closures={closures}
             suggestions={suggestions}
-            baseRegisterAmount={baseRegisterAmount ?? 100}
+            // The shell renders the table only once the page data, with the setting, has arrived.
+            baseRegisterAmount={baseRegisterAmount ?? 0}
             locationNames={locationNames}
             onEdit={handleEditClosure}
             filterRequest={filterRequest}

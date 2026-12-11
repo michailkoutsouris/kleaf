@@ -59,7 +59,6 @@ import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 const TEMPLATE_LIMIT = 2000;
 const ProductsServicesIcon = MODULES["products-services"].icon;
 
-type TemplateFilter = "all" | ProductServiceItemType;
 
 type ProductsPageMetrics = {
   catalogCount: number;
@@ -119,23 +118,16 @@ const ProductsServices = () => {
     return () => clearTimeout(handle);
   }, [templateQuery]);
 
-  // Derive single API values from multi-select filters
-  const activeTypeFilter: TemplateFilter =
-    templateFilters.type.length === 1
-      ? (templateFilters.type[0] as TemplateFilter)
-      : "all";
-  const activeSectorFilter: string =
-    templateFilters.sector.length === 1 ? templateFilters.sector[0] : "all";
-
   const productQueryArgs = useMemo(
     () => ({
       query: debouncedQuery || undefined,
-      type: activeTypeFilter !== "all" ? activeTypeFilter : undefined,
-      sector: activeSectorFilter !== "all" ? activeSectorFilter : undefined,
+      // The server filters by every chosen type and sector.
+      type: templateFilters.type.length > 0 ? templateFilters.type : undefined,
+      sector: templateFilters.sector.length > 0 ? templateFilters.sector : undefined,
       limit: TEMPLATE_LIMIT,
       includeCatalog: false,
     }),
-    [activeSectorFilter, activeTypeFilter, debouncedQuery],
+    [templateFilters, debouncedQuery],
   );
   const catalogListArgs = useMemo(() => ({}), []);
 
@@ -181,19 +173,6 @@ const ProductsServices = () => {
         ?.templates ?? []) as ProductServiceTemplate[],
     [productsData],
   );
-  // Client-side filtering for multi-select (API only handles single values)
-  const filteredTemplates = useMemo(() => {
-    return templates.filter((tpl) => {
-      const matchesType =
-        templateFilters.type.length <= 1 ||
-        templateFilters.type.includes(tpl.itemType);
-      const matchesSector =
-        templateFilters.sector.length <= 1 ||
-        !tpl.sectorCode ||
-        templateFilters.sector.includes(tpl.sectorCode);
-      return matchesType && matchesSector;
-    });
-  }, [templates, templateFilters]);
 
   const activeCatalogCount = useMemo(
     () => catalog.filter((item) => item.isActive).length,
@@ -370,7 +349,7 @@ const ProductsServices = () => {
   }, [uiLanguage]);
 
   const templateTableInstance = useDataTable({
-    data: filteredTemplates,
+    data: templates,
     columns: templateColumns,
     getRowId: (row) => String(row.id),
   });

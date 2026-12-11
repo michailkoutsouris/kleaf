@@ -124,6 +124,31 @@ describe("totals never mix currencies", () => {
     expect(counted.meta.totals).toEqual([{ currency: null, total: 3 }]);
   });
 
+  it("procurement page: the open orders' worth is one total per currency", async () => {
+    const { service, path } = await freshBusinessFile();
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
+    const db = await inspect(path, { writable: true });
+    const order = (id: string, status: string, currency: string | null, total: number) =>
+      db.run(
+        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, status, order_date, total_amount, currency)
+         VALUES (?, 0, ?, 'SUP-CUR00001', ?, '2026-06-12', ?, ?)`,
+        crypto.randomUUID(), id, status, total, currency,
+      );
+    order("POR-CUR00011", "ordered", "EUR", 48);
+    order("POR-CUR00012", "pending", null, 84); // names no currency: the business currency's
+    order("POR-CUR00013", "received", "USD", 1000); // received: no longer open
+
+    const page = await call(service, "pageData.getProcurementPageData", {});
+    expect(page.metrics).toMatchObject({
+      totalOrders: 3,
+      activeOrders: 2,
+      pendingValue: [
+        { currency: "EUR", amount: 48 },
+        { currency: "USD", amount: 84 },
+      ],
+    });
+  });
+
   it("accountant export: sales, expense and tax-summary totals are one per currency", async () => {
     const { service, path } = await freshBusinessFile();
     await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });

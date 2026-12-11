@@ -8,8 +8,9 @@ import type { RpcTable } from "../routes/types";
 const productsServicesArgs = z
   .object({
     query: shortText.optional().nullable(),
-    type: shortText.optional().nullable(),
-    sector: shortText.optional().nullable(),
+    // One value or several (the page's multi-select filters).
+    type: z.union([shortText, z.array(shortText).max(10)]).optional().nullable(),
+    sector: z.union([shortText, z.array(shortText).max(50)]).optional().nullable(),
     // Forwarded to catalog.listTemplates, which clamps it to 1..2000.
     limit: z.number().int().min(1).max(2000).optional().nullable(),
     includeCatalog: z.boolean().optional(),

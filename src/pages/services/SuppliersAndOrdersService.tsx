@@ -38,18 +38,6 @@ import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
-type ProcurementPageMetrics = {
-  suppliers: number;
-  totalOrders: number;
-  activeOrders: number;
-  receivedOrders: number;
-  /** Orders received per day (the metric series' days), and per month since the first. */
-  receivedPerDay: number[];
-  receivedByMonth: number[];
-  /** What the open orders are worth, one total per currency. */
-  pendingValue: string;
-};
-
 const SuppliersAndOrdersService = () => {
   const { timeZone } = useBusiness();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -94,7 +82,6 @@ const SuppliersAndOrdersService = () => {
     () => ({ includeInventoryItems: false }),
     [],
   );
-  const supplierListArgs = useMemo(() => ({}), []);
   const supplierNameSort = useMemo(
     () => (left: InventorySupplier, right: InventorySupplier) =>
       left.name.localeCompare(right.name),
@@ -123,13 +110,7 @@ const SuppliersAndOrdersService = () => {
     isPending: procurementInitialLoading,
     error: procurementError,
     refetch: reloadProcurement,
-  } = useRpcQuery<{
-      suppliers?: InventorySupplier[];
-      orders?: PurchaseOrder[];
-      inventoryItems?: InventoryItem[];
-      metrics?: ProcurementPageMetrics;
-    }>(api.pageData.getProcurementPageData, procurementQueryArgs, {
-    });
+  } = useRpcQuery(api.pageData.getProcurementPageData, procurementQueryArgs);
   const { data: inventoryItemsForOrderDialog } = useRpcQuery<InventoryItem[]>(
     api.inventory.listInventoryItems,
     {},
@@ -141,18 +122,9 @@ const SuppliersAndOrdersService = () => {
   >(api.inventory.listInventoryCategories, {}, {
     enabled: orderDialogOpen,
   });
-  const {
-    data: suppliersData,
-    isPending: suppliersInitialLoading,
-    error: supplierServerError,
-    refetch: reloadSuppliers,
-  } = useRpcQuery<InventorySupplier[]>(
-    api.inventory.listInventorySuppliers,
-    supplierListArgs,
-  );
   const suppliers = useMemo(
-    () => [...(suppliersData ?? [])].sort(supplierNameSort),
-    [suppliersData, supplierNameSort],
+    () => [...((procurementData?.suppliers ?? []) as InventorySupplier[])].sort(supplierNameSort),
+    [procurementData?.suppliers, supplierNameSort],
   );
 
   const orders = useMemo(
@@ -161,18 +133,15 @@ const SuppliersAndOrdersService = () => {
   );
   const inventoryItems = useMemo(
     () =>
-      ((inventoryItemsForOrderDialog ??
-        procurementData?.inventoryItems ??
-        []) as InventoryItem[]),
-    [inventoryItemsForOrderDialog, procurementData?.inventoryItems],
+      (inventoryItemsForOrderDialog ?? []) as InventoryItem[],
+    [inventoryItemsForOrderDialog],
   );
   const inventoryCategories = useMemo(
     () =>
       (inventoryCategoriesForOrderDialog ?? []) as InventoryCategory[],
     [inventoryCategoriesForOrderDialog],
   );
-  const hasResolvedProcurementPage =
-    procurementData !== undefined && suppliersData !== undefined;
+  const hasResolvedProcurementPage = procurementData !== undefined;
 
   const handleAddSupplier = () => {
     setEditingSupplier(undefined);
@@ -215,24 +184,20 @@ const SuppliersAndOrdersService = () => {
   };
 
   const { currencyCode } = useOrganizationCurrency();
-  const metrics = useMemo<ProcurementPageMetrics>(() => {
-    const openOrders = orders.filter((order) => ACTIVE_PURCHASE_ORDER_STATUSES.includes(order.status));
+  // The counts and the open orders' worth are the server's; the received pictures come from the orders.
+  const metrics = useMemo(() => {
     const received = orders.filter((order) => order.status === "received");
-
+    const counts = procurementData?.metrics;
     return {
-      suppliers: suppliers.length,
-      totalOrders: orders.length,
-      activeOrders: openOrders.length,
-      receivedOrders: received.length,
+      suppliers: counts?.suppliers ?? 0,
+      totalOrders: counts?.totalOrders ?? 0,
+      activeOrders: counts?.activeOrders ?? 0,
+      receivedOrders: counts?.receivedOrders ?? 0,
       receivedPerDay: dailySeries(received, (order) => order.receivedDate, { timeZone }),
       receivedByMonth: monthlySeries(received, (order) => order.receivedDate, { timeZone }),
-      // Never added across currencies (an order keeps its supplier's).
-      pendingValue: formatTotalsByCurrency(
-        openOrders.map((order) => ({ amount: order.total || 0, currency: order.currency || currencyCode })),
-        currencyCode,
-      ),
+      pendingValue: formatTotalsByCurrency(counts?.pendingValue ?? [], currencyCode),
     };
-  }, [orders, suppliers.length, currencyCode, timeZone]);
+  }, [orders, procurementData?.metrics, currencyCode, timeZone]);
 
   // A tile opens its tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();
@@ -250,9 +215,9 @@ const SuppliersAndOrdersService = () => {
     setSearchParams(nextParams, { replace: true });
   }, [requestedBillStatus]);
 
-  // The page's first load is the supplier list (every tab needs it); the orders
-  // and the expenses load inside their own tables, so a tab never remounts.
-  const showInitialSkeleton = suppliersInitialLoading;
+  // The page's first load is the procurement read: the suppliers every tab names,
+  // the orders and their counts. The expenses load inside their own table.
+  const showInitialSkeleton = procurementInitialLoading;
 
   const handleAddBill = () => {
     setEditingBill(undefined);
@@ -290,8 +255,8 @@ const SuppliersAndOrdersService = () => {
     <>
       <ServicePageShell
         title={t("Suppliers & Orders")}
-        state={showInitialSkeleton ? "loading" : Boolean(supplierServerError) && suppliersData === undefined ? "error" : "ready"}
-        onRetry={() => void reloadSuppliers()}
+        state={showInitialSkeleton ? "loading" : Boolean(procurementError) && procurementData === undefined ? "error" : "ready"}
+        onRetry={() => void reloadProcurement()}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -344,13 +309,13 @@ const SuppliersAndOrdersService = () => {
           </TabsList>
 
           {/* Stale suppliers feed every tab (orders and expenses name them), so the notice sits above the panels. */}
-          {supplierServerError && suppliers.length > 0 ? <StaleDataNotice className="mt-4" /> : null}
+          {procurementError && suppliers.length > 0 ? <StaleDataNotice className="mt-4" /> : null}
 
           {/* Each tab: its label, then one home per state (DESIGN.md, "List page"):
               the zero state invites the first record, the table draws loading,
               a failed load and "no match". */}
           <TabsContent value="suppliers">
-            {suppliersData !== undefined && suppliers.length === 0 ? (
+            {procurementData !== undefined && suppliers.length === 0 ? (
               <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
                 title={t("No suppliers available yet")}
