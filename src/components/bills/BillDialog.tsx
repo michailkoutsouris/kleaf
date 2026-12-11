@@ -111,7 +111,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     setSaving(true);
     try {
       await saveBill({
-        ...(bill ? { id: bill.id } : {}),
+        ...(bill ? { id: bill.id, version: bill.version } : {}),
         supplierId,
         name: name.trim() || undefined,
         amount: validation.data.amount,

@@ -235,7 +235,7 @@ const PurchaseOrdersTable = ({
     setBusyId(order.id);
     try {
       // No items: the status-only path, which the service checks against the order's machine.
-      await savePurchaseOrder({ id: order.id, status: newStatus, items: [] });
+      await savePurchaseOrder({ id: order.id, status: newStatus, items: [], version: order.version });
       toast({
         title: t("Changes saved"),
         description: t("Order status updated successfully"),

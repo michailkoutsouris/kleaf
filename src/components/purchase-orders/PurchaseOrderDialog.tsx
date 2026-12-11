@@ -327,6 +327,7 @@ const PurchaseOrderDialog = ({
       if (isEditingExpense) {
         const orderData: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] } = {
           id: order?.id,
+          version: order?.version,
           supplierId,
           orderDate,
           expectedDate: expectedDate || undefined,
@@ -414,6 +415,7 @@ const PurchaseOrderDialog = ({
 
       if (isEditing && order) {
         orderData.id = order.id;
+        orderData.version = order.version;
         // Preserve the current status — it changes only via the actions dialog.
         orderData.status = status;
       }

@@ -49,6 +49,21 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     rpc: "inventory.upsertInventoryItem",
     save: async (version) => (await import("./storage")).saveInventoryItem({ id: "ITM-1", sku: "B-1", name: "Bolt", version }),
   },
+  {
+    name: "a purchase order",
+    rpc: "purchaseOrders.upsertPurchaseOrder",
+    save: async (version) => (await import("./storage")).savePurchaseOrder({ id: "POR-1", supplierId: "SUP-1", version, items: [] }),
+  },
+  {
+    name: "a purchase order's status",
+    rpc: "purchaseOrders.updatePurchaseOrderStatus",
+    save: async (version) => (await import("./storage")).savePurchaseOrder({ id: "POR-1", status: "approved", version, items: [] }),
+  },
+  {
+    name: "a bill",
+    rpc: "purchaseOrders.upsertPurchaseOrder",
+    save: async (version) => (await import("./storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
+  },
 ];
 
 describe.each(EDITS)("saving an edit of $name", ({ rpc, save }) => {

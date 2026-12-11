@@ -435,6 +435,7 @@ export interface PurchaseOrder {
   locationId?: string | null;
   items?: PurchaseOrderItem[];
   receipts?: PurchaseOrderReceipt[];
+  version?: number;
 }
 
 export interface ProductInventoryComponent {
@@ -458,7 +459,7 @@ type ApiRow = Record<string, unknown>;
 
 /** What the bill form edits: the header. Payment is saved on its own (savePayment). */
 export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
-  Partial<Pick<Bill, "id" | "name" | "kind" | "orderStatus">>;
+  Partial<Pick<Bill, "id" | "name" | "kind" | "orderStatus" | "version">>;
 
 /** A bill is a purchase order; a new one is an expense, whose amount is its subtotal. */
 export const saveBill = async (bill: BillHeader): Promise<void> => {
@@ -467,6 +468,8 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
   // No payment fields: the server keeps the payment it has (a new bill is unpaid).
   await rpcMutation(api.purchaseOrders.upsertPurchaseOrder, {
     ...(bill.id ? { id: bill.id } : { kind: "expense" }),
+    // An edit names the version it was made on: a bill changed elsewhere meanwhile is refused, not overwritten.
+    ...(bill.id && bill.version != null ? { expectedVersion: bill.version } : {}),
     supplierId: bill.supplierId,
     orderDate: bill.date,
     status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? "draft",
@@ -1778,7 +1781,7 @@ export const savePurchaseOrder = async (
   if (isUpdate && !hasItems && typeof order.status === "string") {
     const saved = await rpcMutation<PurchaseOrder>(
       api.purchaseOrders.updatePurchaseOrderStatus,
-      { id: orderId, status: order.status },
+      { id: orderId, status: order.status, ...(order.version != null ? { expectedVersion: order.version } : {}) },
     );
     return saved;
   }
@@ -1791,6 +1794,8 @@ export const savePurchaseOrder = async (
     api.purchaseOrders.upsertPurchaseOrder,
     {
       id: orderId,
+      // An edit names the version it was made on (a new order has none).
+      ...(isUpdate && order.version != null ? { expectedVersion: order.version } : {}),
       supplierId: order.supplierId,
       status: order.status,
       orderDate: order.orderDate,
