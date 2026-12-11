@@ -41,7 +41,6 @@ import { supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { MODULES } from "@/lib/modules";
-import { sanitizeText } from "@/lib/sanitize";
 import {
   catalogItemSchema,
   catalogManualTemplateSchema,
@@ -220,15 +219,15 @@ const CatalogItemDialog = ({
     }
 
     const baseValidation = validateInput(catalogItemSchema, {
-      customName: sanitizeText(formState.customName, 255),
+      customName: formState.customName.trim(),
       defaultPrice: roundMoney(numericPrice),
       vatRate: roundMoney(numericVat),
       unitLabel:
-        sanitizeText(formState.unitLabel, 50) ||
+        formState.unitLabel.trim() ||
         template?.unitLabel ||
         item?.unitLabel ||
         "pcs",
-      notes: sanitizeText(formState.notes, NOTES_MAX) || undefined,
+      notes: formState.notes.trim() || undefined,
     });
 
     if (!baseValidation.success) {
@@ -255,11 +254,11 @@ const CatalogItemDialog = ({
 
     if (manualMode && mode === "create") {
       const manualValidation = validateInput(catalogManualTemplateSchema, {
-        categoryCode: sanitizeText(manualState.categoryCode, 50) || undefined,
-        categoryLabel: sanitizeText(manualState.categoryLabel, 255) || undefined,
+        categoryCode: manualState.categoryCode.trim() || undefined,
+        categoryLabel: manualState.categoryLabel.trim() || undefined,
         templateName:
-          sanitizeText(manualState.templateName, 255) || payload.customName,
-        description: sanitizeText(manualState.description, 1000) || undefined,
+          manualState.templateName.trim() || payload.customName,
+        description: manualState.description.trim() || undefined,
       });
 
       if (!manualValidation.success) {

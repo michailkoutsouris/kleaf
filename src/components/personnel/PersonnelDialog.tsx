@@ -29,7 +29,6 @@ import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
-import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
 import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "@/lib/personnel-storage";
 import { personnelSchema, validateInput } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
@@ -146,16 +145,16 @@ const PersonnelDialog = ({
     }
 
     const validation = validateInput(personnelSchema, {
-      firstName: sanitizeText(firstName, 120),
-      lastName: sanitizeText(lastName, 120),
-      preferredName: sanitizeText(preferredName, 120) || undefined,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      preferredName: preferredName.trim() || undefined,
       officialTitleUri: selectedTitle?.uri,
       officialTitleCode: selectedTitle?.code,
       officialTitleLabelEn: selectedTitle?.labelEn,
       officialTitleLabelEl: selectedTitle?.labelEl,
       iscoCode: selectedTitle?.iscoCode,
       iscoGroup: selectedTitle?.iscoGroup || undefined,
-      department: sanitizeText(department, 120) || undefined,
+      department: department.trim() || undefined,
       employmentType,
       employmentStatus,
       startDate: startDate || undefined,
@@ -164,16 +163,16 @@ const PersonnelDialog = ({
       payType: payType || undefined,
       salaryAmount: optionalNumber(salaryAmount),
       hourlyRate: optionalNumber(hourlyRate),
-      email: sanitizeEmail(email, 255) || undefined,
-      phone: sanitizeText(phone, 40) || undefined,
-      taxId: sanitizeTaxId(taxId) || undefined,
+      email: email.trim().toLowerCase() || undefined,
+      phone: phone.trim() || undefined,
+      taxId: taxId.trim() || undefined,
       socialInsuranceNumber:
-        sanitizeText(socialInsuranceNumber, 64) || undefined,
+        socialInsuranceNumber.trim() || undefined,
       emergencyContactName:
-        sanitizeText(emergencyContactName, 160) || undefined,
+        emergencyContactName.trim() || undefined,
       emergencyContactPhone:
-        sanitizeText(emergencyContactPhone, 40) || undefined,
-      notes: sanitizeText(notes, NOTES_MAX) || undefined,
+        emergencyContactPhone.trim() || undefined,
+      notes: notes.trim() || undefined,
     });
 
     if (!validation.success || !validation.data) {

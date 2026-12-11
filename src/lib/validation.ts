@@ -1190,8 +1190,8 @@ export const rentalAgreementCloseSchema = z
 
 export const personnelSchema = z
   .object({
-    firstName: z.string().min(1, "First name is required").max(120).trim(),
-    lastName: z.string().min(1, "Last name is required").max(120).trim(),
+    firstName: z.string().trim().min(1, "First name is required").max(120),
+    lastName: z.string().trim().min(1, "Last name is required").max(120),
     preferredName: z.string().max(120).trim().optional(),
     // The official job title is optional; one that is picked comes from ESCO.
     officialTitleUri: z
@@ -1229,7 +1229,8 @@ export const personnelSchema = z
     hourlyRate: z.number().min(0).max(999999.99).optional(),
     email: z.string().email("Invalid email").max(255).trim().optional(),
     phone: z.string().max(40).trim().optional(),
-    taxId: z.string().max(32).trim().optional(),
+    // Stored compact: separators dropped, letters upper case.
+    taxId: z.string().max(32).transform((value) => value.replace(/[\s./-]/g, "").toUpperCase()).optional(),
     socialInsuranceNumber: z.string().max(64).trim().optional(),
     emergencyContactName: z.string().max(160).trim().optional(),
     emergencyContactPhone: z.string().max(40).trim().optional(),

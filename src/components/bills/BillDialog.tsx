@@ -16,13 +16,13 @@ import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons"
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { sanitizeNumber } from "@/lib/sanitize";
 import { saveBill, type Bill } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { billSchema, validateInput } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
+import { roundMoney } from "@/shared/tax-engine";
 
 interface BillDialogProps {
   open: boolean;
@@ -71,7 +71,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   });
 
   const handleSaveBill = async () => {
-    const amt = sanitizeNumber(amount);
+    const amt = roundMoney(Number(amount));
     const refused = {
       supplier: supplierId ? undefined : t("Supplier is required"),
       amount: !amount ? t("Amount is required") : amt > 0 ? undefined : t("Amount must be greater than 0"),

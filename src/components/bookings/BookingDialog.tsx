@@ -24,7 +24,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { bookingSchema, validateInput } from "@/lib/validation";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
@@ -148,20 +147,20 @@ const BookingDialog = ({
     try {
       const validation = validateInput(bookingSchema, {
         businessCountry: business.countryAlpha2,
-        propertyName: sanitizeText(propertyName, 200) || undefined,
-        platformBookingId: sanitizeText(platformBookingId, 100) || undefined,
+        propertyName: propertyName.trim() || undefined,
+        platformBookingId: platformBookingId.trim() || undefined,
         platform: platform || DEFAULT_BOOKING_PLATFORM,
-        guestName: sanitizeText(guestName, 200),
-        guestEmail: sanitizeEmail(guestEmail, 255) || undefined,
-        guestPhone: sanitizeText(guestPhone, 30) || undefined,
-        guestCountry: sanitizeText(guestCountry, 100) || undefined,
-        guestTaxId: sanitizeText(guestTaxId, 30) || undefined,
+        guestName: guestName.trim(),
+        guestEmail: guestEmail.trim().toLowerCase() || undefined,
+        guestPhone: guestPhone.trim() || undefined,
+        guestCountry: guestCountry.trim() || undefined,
+        guestTaxId: guestTaxId.trim() || undefined,
         checkInDate: checkInDate,
         checkOutDate: checkOutDate,
         numNights: numNights ? parseInt(numNights, 10) : 0,
         numGuests: numGuests ? parseInt(numGuests, 10) : 1,
         totalPrice: totalPrice ? parseFloat(totalPrice) : 0,
-        currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
+        currency: (currency ?? "").trim() || organizationCurrency,
         touristTax: touristTax ? parseFloat(touristTax) : 0,
         guestServiceFee: guestServiceFee
           ? parseFloat(guestServiceFee)

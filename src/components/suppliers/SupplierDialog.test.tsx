@@ -48,6 +48,19 @@ describe("SupplierDialog", () => {
     await waitFor(() => expect(saveInventorySupplierMock).toHaveBeenCalledWith(expect.objectContaining({ country: "DEU" })));
   });
 
+  it("refuses a too-short name under the field with the schema's message, and saves nothing", async () => {
+    const user = userEvent.setup();
+    saveInventorySupplierMock.mockClear();
+    render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onSaved={vi.fn()} /></MemoryRouter>);
+
+    await user.type(screen.getByLabelText(/supplier name/i), " A ");
+    await user.click(screen.getByRole("button", { name: /add supplier/i }));
+
+    expect(await screen.findByText("Supplier name must be at least 2 characters")).toBeInTheDocument();
+    expect(screen.getByLabelText(/supplier name/i)).toHaveAttribute("aria-invalid", "true");
+    expect(saveInventorySupplierMock).not.toHaveBeenCalled();
+  });
+
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));

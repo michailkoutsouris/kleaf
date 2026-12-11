@@ -8,8 +8,7 @@ import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
-import { NOTES_MAX } from "@/shared/field-limits";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,13 +29,15 @@ import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { PlusIcon, TrashIcon, StarIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
-import { inventorySupplierProfileSchema, validateInput } from "@/lib/validation";
+import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema, maxLengths } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { cn } from "@/lib/utils";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
 import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
 import { ErrorState } from "@/components/ui/state";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(inventorySupplierProfileSchema);
 
 interface SupplierDialogProps {
   open: boolean;
@@ -54,11 +55,10 @@ const SupplierDialog = ({
   onSaved,
 }: SupplierDialogProps) => {
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors();
+  const { fields } = form;
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Shown under the name once a save is refused for it, and cleared as it is typed.
-  const [nameError, setNameError] = useState<string>();
   
   // Form state - Basic Info
   const [name, setName] = useState("");
@@ -95,7 +95,7 @@ const SupplierDialog = ({
   const [contacts, setContacts] = useState<InventorySupplierContact[]>([]);
 
   useFormFill(open, [supplier?.id], () => {
-    setNameError(undefined);
+    form.reset();
     // The people are read separately below; the previous supplier's must not stay.
     setContacts([]);
     setName(supplier?.name ?? "");
@@ -179,86 +179,73 @@ const SupplierDialog = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!name.trim()) {
-      setNameError(t("Supplier name is required"));
-      fields.focus("name");
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
-      const validation = validateInput(inventorySupplierProfileSchema, {
+      const data = form.check(inventorySupplierProfileSchema, {
         businessCountry: business.countryAlpha2,
-        name: sanitizeText(name, 100),
-        legalName: sanitizeText(legalName, 200) || undefined,
+        name: name.trim(),
+        legalName: legalName.trim() || undefined,
         // Saved as typed: the tax-ID check only warns (TaxIdFields).
         taxId: taxId.trim() || undefined,
-        taxOffice: sanitizeText(taxOffice, 100) || undefined,
+        taxOffice: taxOffice.trim() || undefined,
         supplierType,
-        notes: sanitizeText(notes, NOTES_MAX) || undefined,
+        notes: notes.trim() || undefined,
         rating: rating || undefined,
-        email: sanitizeEmail(email, 255) || undefined,
-        phone: sanitizeText(phone, 30) || undefined,
-        mobile: sanitizeText(mobile, 30) || undefined,
-        website: sanitizeText(website, 255) || undefined,
-        address: sanitizeText(address, 255) || undefined,
-        city: sanitizeText(city, 100) || undefined,
-        postalCode: sanitizeText(postalCode, 20) || undefined,
-        country: sanitizeText(country, 100) || undefined,
+        email: email.trim().toLowerCase() || undefined,
+        phone: phone.trim() || undefined,
+        mobile: mobile.trim() || undefined,
+        website: website.trim() || undefined,
+        address: address.trim() || undefined,
+        city: city.trim() || undefined,
+        postalCode: postalCode.trim() || undefined,
+        country: country.trim() || undefined,
         paymentTerms,
         paymentMethod,
         creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
-        currency: sanitizeText(currency ?? "", 10) || organizationCurrency || undefined,
-        bankName: sanitizeText(bankName, 200) || undefined,
-        bankIban: sanitizeText(bankIban.toUpperCase(), 50) || undefined,
+        currency: (currency ?? "").trim() || organizationCurrency || undefined,
+        bankName: bankName.trim() || undefined,
+        bankIban: bankIban.toUpperCase().trim() || undefined,
         contacts: contacts
           .filter((c) => c.name.trim())
           .map((c) => ({
-            name: sanitizeText(c.name, 100),
-            role: sanitizeText(c.role || "", 100) || undefined,
-            email: sanitizeEmail(c.email || "", 255) || undefined,
-            phone: sanitizeText(c.phone || "", 30) || undefined,
-            mobile: sanitizeText(c.mobile || "", 30) || undefined,
+            name: c.name.trim(),
+            role: (c.role || "").trim() || undefined,
+            email: (c.email || "").trim().toLowerCase() || undefined,
+            phone: (c.phone || "").trim() || undefined,
+            mobile: (c.mobile || "").trim() || undefined,
             isPrimary: c.isPrimary,
-            notes: sanitizeText(c.notes || "", 500) || undefined,
+            notes: (c.notes || "").trim() || undefined,
           })),
       });
 
-      if (!validation.success) {
-        toast({
-          title: t("Couldn't save changes"),
-          description: validation.error || t("Please review supplier details"),
-          variant: "destructive",
-        });
-        return;
-      }
+      if (!data) return;
 
       const supplierData: Partial<InventorySupplier> = {
         id: supplier?.id,
         version: supplier?.version,
-        name: validation.data.name,
-        legalName: validation.data.legalName,
-        taxId: validation.data.taxId,
-        taxOffice: validation.data.taxOffice,
-        supplierType: validation.data.supplierType,
-        notes: validation.data.notes,
-        rating: validation.data.rating,
-        email: validation.data.email,
-        phone: validation.data.phone,
-        mobile: validation.data.mobile,
-        website: validation.data.website,
-        address: validation.data.address,
-        city: validation.data.city,
-        postalCode: validation.data.postalCode,
-        country: validation.data.country,
-        paymentTerms: validation.data.paymentTerms,
-        paymentMethod: validation.data.paymentMethod,
-        creditLimit: validation.data.creditLimit,
-        currency: validation.data.currency,
-        bankName: validation.data.bankName,
-        bankIban: validation.data.bankIban,
-        contacts: validation.data.contacts.map((contact) => ({
+        name: data.name,
+        legalName: data.legalName,
+        taxId: data.taxId,
+        taxOffice: data.taxOffice,
+        supplierType: data.supplierType,
+        notes: data.notes,
+        rating: data.rating,
+        email: data.email,
+        phone: data.phone,
+        mobile: data.mobile,
+        website: data.website,
+        address: data.address,
+        city: data.city,
+        postalCode: data.postalCode,
+        country: data.country,
+        paymentTerms: data.paymentTerms,
+        paymentMethod: data.paymentMethod,
+        creditLimit: data.creditLimit,
+        currency: data.currency,
+        bankName: data.bankName,
+        bankIban: data.bankIban,
+        contacts: data.contacts.map((contact) => ({
           name: contact.name,
           role: contact.role,
           email: contact.email,
@@ -336,15 +323,15 @@ const SupplierDialog = ({
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
-                  if (nameError) setNameError(undefined);
+                  form.clear("name");
                 }}
                 placeholder={t("Enter supplier name")}
-                maxLength={100}
+                maxLength={MAX.name}
                 aria-required="true"
-                aria-invalid={nameError ? true : undefined}
-                aria-describedby={nameError ? `${uid}-name-error` : undefined}
+                aria-invalid={form.errors.name ? true : undefined}
+                aria-describedby={form.errors.name ? `${uid}-name-error` : undefined}
               />
-              {nameError && <FieldError id={`${uid}-name-error`}>{nameError}</FieldError>}
+              {form.errors.name && <FieldError id={`${uid}-name-error`}>{form.errors.name}</FieldError>}
             </Field>
 
             <Field>
@@ -370,7 +357,7 @@ const SupplierDialog = ({
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
               placeholder={t("Enter legal/registered name if different")}
-              maxLength={200}
+              maxLength={MAX.legalName}
             />
           </Field>
 
@@ -395,7 +382,7 @@ const SupplierDialog = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t("Enter email address")}
-                maxLength={255}
+                maxLength={MAX.email}
               />
             </Field>
 
@@ -407,7 +394,7 @@ const SupplierDialog = ({
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://example.com"
-                maxLength={255}
+                maxLength={MAX.website}
               />
             </Field>
 
@@ -465,7 +452,7 @@ const SupplierDialog = ({
                             value={contact.name}
                             onChange={(e) => handleContactChange(index, "name", e.target.value)}
                             placeholder={t("Contact name")}
-                            maxLength={100}
+                            maxLength={CONTACT_MAX.name}
                           />
                         </Field>
                         <Field>
@@ -475,7 +462,7 @@ const SupplierDialog = ({
                             value={contact.role || ""}
                             onChange={(e) => handleContactChange(index, "role", e.target.value)}
                             placeholder={t("e.g., Sales Manager")}
-                            maxLength={100}
+                            maxLength={CONTACT_MAX.role}
                           />
                         </Field>
                         <LineItemActions>
@@ -498,7 +485,7 @@ const SupplierDialog = ({
                             type="email"
                             value={contact.email || ""}
                             onChange={(e) => handleContactChange(index, "email", e.target.value)}
-                            maxLength={255}
+                            maxLength={CONTACT_MAX.email}
                           />
                         </Field>
                         <Field>
@@ -593,7 +580,7 @@ const SupplierDialog = ({
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
                 placeholder={t("Enter bank name")}
-                maxLength={200}
+                maxLength={MAX.bankName}
               />
             </Field>
 
@@ -604,7 +591,7 @@ const SupplierDialog = ({
                 value={bankIban}
                 onChange={(e) => setBankIban(e.target.value.toUpperCase())}
                 placeholder={t("Enter IBAN")}
-                maxLength={50}
+                maxLength={MAX.bankIban}
               />
             </Field>
           </FieldRow>
@@ -623,7 +610,7 @@ const SupplierDialog = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("Enter any additional notes")}
-              maxLength={NOTES_MAX}
+              maxLength={MAX.notes}
               rows={3}
             />
           </Field>

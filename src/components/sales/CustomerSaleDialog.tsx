@@ -44,7 +44,6 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useLinePricing } from "@/hooks/use-line-pricing";
-import { sanitizeText } from "@/lib/sanitize";
 import { customerSaleSchema, validateInput } from "@/lib/validation";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
@@ -260,14 +259,14 @@ const CustomerSaleDialog = ({
         customerId: parsedCustomerId,
         date,
         paymentMethod,
-        notes: sanitizeText(notes, NOTES_MAX) || undefined,
+        notes: notes.trim() || undefined,
         items: preparedItems.map((item) => ({
           catalogItemId: item.catalogItemId,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           discountAmount: item.discountAmount,
           taxGroupId: item.taxGroupId,
-          notes: sanitizeText(item.notes || "", 500) || undefined,
+          notes: (item.notes || "").trim() || undefined,
         })),
       });
 
@@ -300,7 +299,7 @@ const CustomerSaleDialog = ({
           paymentStatus === "partial"
             ? Math.max(0, Number(paidAmountInput) || 0)
             : undefined,
-        notes: sanitizeText(notes, NOTES_MAX) || undefined,
+        notes: notes.trim() || undefined,
         items: preparedItems,
       };
 

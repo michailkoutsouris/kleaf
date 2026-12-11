@@ -36,7 +36,6 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { SupplierLinkCard } from "@/components/suppliers/SupplierLinkCard";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import { sanitizeText } from "@/lib/sanitize";
 import {
   inventoryItemSchema,
   validateInput,
@@ -256,17 +255,17 @@ const InventoryItemDialog = ({
 
     try {
       const validation = validateInput(inventoryItemSchema, {
-        sku: sanitizeText(sku.toUpperCase(), 100),
-        barcode: sanitizeText(barcode, 100) || undefined,
-        name: sanitizeText(name, 255),
-        description: sanitizeText(description, 2000) || undefined,
+        sku: sku.toUpperCase().trim(),
+        barcode: barcode.trim() || undefined,
+        name: name.trim(),
+        description: description.trim() || undefined,
         categoryId:
           categoryId || undefined,
-        unit: sanitizeText(unit, 20),
+        unit: unit.trim(),
         status,
-        location: sanitizeText(location, 255) || undefined,
+        location: location.trim() || undefined,
         weightKg: weightKg ? parseFloat(weightKg) : undefined,
-        notes: sanitizeText(notes, NOTES_MAX) || undefined,
+        notes: notes.trim() || undefined,
         costPrice: parseFloat(costPrice) || 0,
         sellingPrice: sellingPrice ? parseFloat(sellingPrice) : undefined,
         wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
@@ -284,7 +283,7 @@ const InventoryItemDialog = ({
           .filter((s) => Boolean(s.supplierId))
           .map((s) => ({
             supplierId: s.supplierId,
-            supplierSku: sanitizeText(s.supplierSku || "", 100) || undefined,
+            supplierSku: (s.supplierSku || "").trim() || undefined,
             costPrice: s.costPrice,
             leadTimeDays: s.leadTimeDays,
             minimumOrderQty: s.minimumOrderQty,

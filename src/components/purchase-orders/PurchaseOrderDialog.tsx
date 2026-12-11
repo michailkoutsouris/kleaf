@@ -47,7 +47,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { roundMoney } from "@/shared/tax-engine";
-import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderSchema, validateInput } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
@@ -277,13 +276,13 @@ const PurchaseOrderDialog = ({
           expectedDate: expectedDate || undefined,
           shippingCost: Number(shippingCost) || 0,
           discountAmount: Number(discountAmount) || 0,
-          currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
-          paymentMethod: sanitizeText(paymentMethod, 50) || undefined,
+          currency: (currency ?? "").trim() || organizationCurrency,
+          paymentMethod: paymentMethod.trim() || undefined,
           // Preserve the existing payment status; payment is managed on Expenses.
           paymentStatus,
-          shippingAddress: sanitizeText(shippingAddress, 1000) || undefined,
-          notes: sanitizeText(notes, NOTES_MAX) || undefined,
-          internalNotes: sanitizeText(internalNotes, NOTES_MAX) || undefined,
+          shippingAddress: shippingAddress.trim() || undefined,
+          notes: notes.trim() || undefined,
+          internalNotes: internalNotes.trim() || undefined,
           locationId: locationId || undefined,
           items: [],
         };
@@ -305,20 +304,20 @@ const PurchaseOrderDialog = ({
         expectedDate: expectedDate || undefined,
         shippingCost: Number(shippingCost) || 0,
         discountAmount: Number(discountAmount) || 0,
-        currency: sanitizeText(currency ?? "", 10) || organizationCurrency,
-        paymentMethod: sanitizeText(paymentMethod, 50) || undefined,
+        currency: (currency ?? "").trim() || organizationCurrency,
+        paymentMethod: paymentMethod.trim() || undefined,
         paymentStatus,
-        shippingAddress: sanitizeText(shippingAddress, 1000) || undefined,
-        notes: sanitizeText(notes, NOTES_MAX) || undefined,
-        internalNotes: sanitizeText(internalNotes, NOTES_MAX) || undefined,
+        shippingAddress: shippingAddress.trim() || undefined,
+        notes: notes.trim() || undefined,
+        internalNotes: internalNotes.trim() || undefined,
         items: items.map((item) => ({
           itemId: item.itemId,
-          description: sanitizeText(item.description || "", 500) || undefined,
+          description: (item.description || "").trim() || undefined,
           quantityOrdered: Number(item.quantityOrdered) || 0,
           unitPrice: Number(item.unitPrice) || 0,
           discountPercent: Number(item.discountPercent) || 0,
           taxGroupId: item.taxGroupId || undefined,
-          notes: sanitizeText(item.notes || "", 500) || undefined,
+          notes: (item.notes || "").trim() || undefined,
         })),
       });
 

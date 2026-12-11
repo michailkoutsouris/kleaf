@@ -25,7 +25,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { receivePurchaseOrder, type PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderReceiptSchema, validateInput } from "@/lib/validation";
 import { errorToast } from "@/lib/errors";
 
@@ -169,11 +168,11 @@ const ReceiveItemsDialog = ({
     setIsLoading(true);
     try {
       const validation = validateInput(purchaseOrderReceiptSchema, {
-        receiptNotes: sanitizeText(receiptNotes, NOTES_MAX) || undefined,
+        receiptNotes: receiptNotes.trim() || undefined,
         items: itemsWithQuantity.map((item) => ({
           orderItemId: item.orderItemId,
           quantityReceived: item.quantityToReceive,
-          notes: sanitizeText(item.notes, 500) || undefined,
+          notes: item.notes.trim() || undefined,
         })),
       });
 

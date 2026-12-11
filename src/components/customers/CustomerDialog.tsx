@@ -24,7 +24,6 @@ import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { customerSchema, validateInput } from "@/lib/validation";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -143,20 +142,20 @@ const CustomerDialog = ({
     const validation = validateInput(customerSchema, {
       businessCountry: business.countryAlpha2,
       customerType: customerType,
-      fullName: sanitizeText(fullName, 200),
-      companyName: sanitizeText(companyName, 200) || undefined,
+      fullName: fullName.trim(),
+      companyName: companyName.trim() || undefined,
       // Saved as typed: the tax-ID check only warns (TaxIdFields).
       taxId: taxId.trim() || undefined,
-      taxOffice: sanitizeText(taxOffice, 100) || undefined,
-      email: sanitizeEmail(email, 255) || undefined,
-      phone: sanitizeText(phone, 30) || undefined,
-      address: sanitizeText(address, 255) || undefined,
-      city: sanitizeText(city, 100) || undefined,
-      postalCode: sanitizeText(postalCode, 20) || undefined,
-      country: sanitizeText(country, 100),
+      taxOffice: taxOffice.trim() || undefined,
+      email: email.trim().toLowerCase() || undefined,
+      phone: phone.trim() || undefined,
+      address: address.trim() || undefined,
+      city: city.trim() || undefined,
+      postalCode: postalCode.trim() || undefined,
+      country: country.trim(),
       preferredContactMethod: preferredContact,
       marketingConsent: marketingConsent,
-      notes: sanitizeText(notes, NOTES_MAX) || undefined,
+      notes: notes.trim() || undefined,
     });
 
     if (!validation.success) {
