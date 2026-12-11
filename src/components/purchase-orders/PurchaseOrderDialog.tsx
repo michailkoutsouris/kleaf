@@ -54,6 +54,7 @@ import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 import { CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { MONEY_MAX } from "@/shared/currency";
+import { errorToast } from "@/lib/errors";
 
 
 interface PurchaseOrderDialogProps {
@@ -375,12 +376,7 @@ const PurchaseOrderDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      console.error("Error saving purchase order:", error);
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Failed to save purchase order. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to save purchase order. Please try again.");
     } finally {
       setIsLoading(false);
     }

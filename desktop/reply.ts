@@ -1,6 +1,7 @@
 // What the main process answers a preload call with, like the API and the
 // local service: a status and a JSON body; an error's body is the RpcError's JSON.
 import { RpcError } from "../service/src/lib/rpc-error";
+import type { ErrorCode } from "../src/shared/errors";
 import type { ApiResponse } from "../service/src/local/http-adapter";
 import type { ServiceOp, ServiceRefusal, ServiceReply, ServiceRequest, ServiceResult } from "../service/src/local/process-adapter";
 
@@ -8,7 +9,7 @@ export type Reply = ApiResponse;
 
 export const ok = <T>(body: T) => ({ status: 200, body });
 
-export const refuse = (status: number, code: string, message: string): ServiceRefusal => ({
+export const refuse = (status: number, code: ErrorCode, message: string): ServiceRefusal => ({
   status,
   body: new RpcError({ status, code, message }).toJSON(),
 });

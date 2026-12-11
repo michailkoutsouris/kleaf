@@ -35,6 +35,7 @@ import {
 } from "@/lib/validation";
 import { Figure } from "@/components/ui/figure";
 import { roundMoney as r2 } from "@/shared/tax-engine";
+import { errorToast } from "@/lib/errors";
 
 export interface RegisterClosureRecord {
   id: string;
@@ -305,17 +306,7 @@ const RegisterClosureDialog = ({
 
       onClose();
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : t("Failed to save register closure.");
-      toast({
-        title: t("Couldn't save"),
-        // Known server messages (e.g. the per-location duplicate 409) have
-        // Greek entries; t() falls back to the raw text for unknown ones.
-        description: t(message),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save"), error, "Failed to save register closure.");
     } finally {
       setLoading(false);
     }

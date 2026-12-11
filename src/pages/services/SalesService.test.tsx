@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
+import { quickCreate } from "@/lib/modules";
 import type { Customer } from "@/lib/customers-storage";
 import type { CustomerSaleRecord } from "@/lib/sales-storage";
 
@@ -32,7 +33,7 @@ vi.mock("@/lib/sales-storage", async () => {
 });
 
 vi.mock("@/components/sales/CustomerSaleDialog", () => ({
-  default: () => null,
+  default: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="Sale form" /> : null),
 }));
 
 vi.mock("@/components/services/ServicePageShell", () => ({
@@ -155,6 +156,16 @@ describe("/operations/sales", () => {
         ...SERVER_FIGURES,
       },
     });
+  });
+
+  it("opens a new sale's form when reached through Record a sale (the palette, the dashboard)", async () => {
+    const { to, state } = quickCreate("sale");
+    render(
+      <MemoryRouter initialEntries={[{ pathname: to, state }]}>
+        <SalesService />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("dialog", { name: "Sale form" })).toBeInTheDocument();
   });
 
   it("shows key report metrics from sales data", async () => {

@@ -33,7 +33,7 @@ import {
   purchaseOrders,
   roundTo,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";

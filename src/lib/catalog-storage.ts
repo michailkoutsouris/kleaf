@@ -311,15 +311,7 @@ export const removeProductComponent = async (
   productId: string,
   componentId: string,
 ): Promise<void> => {
-  try {
-    await rpcMutation(api.productComponents.deleteProductComponent, {
-      productId,
-      componentId,
-    });
-  } catch (error) {
-    console.error("Error removing product component:", error);
-    throw error;
-  }
+  await rpcMutation(api.productComponents.deleteProductComponent, { productId, componentId });
 };
 
 export const saveProductSupplier = async (

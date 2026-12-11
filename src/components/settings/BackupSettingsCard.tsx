@@ -6,7 +6,8 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
-import { desktopErrorText, showRestoreScreen } from "@/lib/desktop";
+import { showRestoreScreen } from "@/lib/desktop";
+import { errorText } from "@/lib/errors";
 import type { BackupRecord, BackupStatus, KleafDesktop } from "@/shared/desktop-contract";
 import { t } from "@/lib/i18n";
 import { AUTOMATIC_BACKUPS_KEPT } from "@/shared/business-file";
@@ -37,7 +38,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
       else {
         toast({
           title: t("The backup failed"),
-          description: desktopErrorText(reply.body),
+          description: errorText(reply.body),
           variant: "destructive",
           actions: [retryAction(() => void backUpNow())],
         });
@@ -55,7 +56,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
       if (reply && reply.status !== 200) {
         toast({
           title: t("Couldn't change the backup folder"),
-          description: desktopErrorText(reply.body),
+          description: errorText(reply.body),
           variant: "destructive",
         });
       }

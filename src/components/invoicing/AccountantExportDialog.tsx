@@ -14,6 +14,7 @@ import { downloadBlob } from "@/lib/download";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, numberFormat, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { errorToast } from "@/lib/errors";
 
 /** First/last day of the PREVIOUS month in the business time zone — the range accountants usually want. */
 function previousMonthRange(timeZone: string): { from: string; to: string } {
@@ -63,11 +64,7 @@ export function AccountantExportDialog({
         description: t("Documents: {{documents}}, orders: {{orders}}", { documents: data.salesRows.length, orders: data.expenseRows.length }),
       });
     } catch (err) {
-      toast({
-        title: t("Couldn't build the export"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't build the export"), err);
     } finally {
       setBusy(false);
     }

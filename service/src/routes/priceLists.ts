@@ -22,7 +22,7 @@ import {
   type PriceList,
   type PriceListItem,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";

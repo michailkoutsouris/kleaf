@@ -40,6 +40,7 @@ import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpe
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
+import { errorToast } from "@/lib/errors";
 
 
 type Cadence = RecurringExpenseRecord["cadence"];
@@ -142,12 +143,7 @@ export default function RecurringExpensesPanel({
       });
       setDialogOpen(false);
     } catch (error) {
-      console.error("Error saving recurring expense:", error);
-      toast({
-        title: t("Couldn't save"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save"), error, "Please try again.");
     } finally {
       setSaving(false);
     }
@@ -163,12 +159,7 @@ export default function RecurringExpensesPanel({
         actions: [toastLinks.expenses()],
       });
     } catch (error) {
-      console.error("Error generating recurring bill:", error);
-      toast({
-        title: t("Couldn't create bill"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't create bill"), error, "Please try again.");
     } finally {
       setBusyId(null);
     }

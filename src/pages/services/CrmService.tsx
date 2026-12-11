@@ -17,7 +17,6 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { convertLead, deleteLead, updateLeadStage, type LeadRecord, type LeadStage } from "@/lib/crm-storage";
-import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
 import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useLinkedRecord } from "@/lib/modules";
@@ -25,6 +24,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { errorToast } from "@/lib/errors";
 
 const EMPTY_FILTERS: FilterValues = {
   source: [],
@@ -161,11 +161,7 @@ export default function CrmService() {
       }
       return true;
     } catch (err) {
-      toast({
-        title: t("Couldn't update the lead"),
-        description: toCrmMutationErrorDescription(err, "update"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't update the lead"), err, "We couldn't update this lead. Reload the pipeline and try again.");
       return false;
     } finally {
       setMovingLeadId(null);
@@ -198,11 +194,7 @@ export default function CrmService() {
       // It was deleted from its own dialog: that closes with it.
       setEditing((current) => (current?.lead?.id === lead.id ? null : current));
     } catch (err) {
-      toast({
-        title: t("Couldn't delete the lead"),
-        description: toCrmMutationErrorDescription(err, "delete"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete the lead"), err, "We couldn't delete this lead. Reload the pipeline and try again.");
     } finally {
       setIsDeleting(false);
     }

@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { DownloadIcon, EnvelopeIcon, PrinterIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { downloadBlob } from "@/lib/download";
-import { desktop, desktopErrorText } from "@/lib/desktop";
+import { desktop } from "@/lib/desktop";
+import { errorText } from "@/lib/errors";
 import { mailtoUrl } from "@/shared/mailto";
 import { succeeded } from "@/shared/desktop-contract";
 import { blockedByDiscreetMode } from "@/lib/discreet-mode";
@@ -38,7 +39,7 @@ export function useDocumentActions() {
     } catch (error) {
       toast({
         title: action === "pdf" ? t("Couldn't save the PDF") : t("Couldn't open the email draft"),
-        description: error instanceof Error ? error.message : t("Something went wrong. Please try again."),
+        description: errorText(error),
         variant: "destructive",
         actions: [retryAction(() => void run(action, document, work))],
       });
@@ -61,7 +62,7 @@ export function useDocumentActions() {
           return;
         }
         const reply = await desktop.emailDraft({ fileName, to, subject, body, data: new Uint8Array(await pdf.arrayBuffer()) });
-        if (!succeeded(reply)) throw new Error(desktopErrorText(reply.body));
+        if (!succeeded(reply)) throw new Error(errorText(reply.body));
         if (reply.body.saved) toast({ title: t("The document was saved and a draft opened in your mail app.") });
       }),
     print: async (document: PrintedDocument) => {

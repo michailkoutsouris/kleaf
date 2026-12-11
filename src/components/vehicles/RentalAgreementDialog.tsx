@@ -39,6 +39,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
+import { errorToast } from "@/lib/errors";
 
 interface RentalAgreementDialogProps {
   open: boolean;
@@ -196,11 +197,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: error instanceof Error ? error.message : t("Failed to update item"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setSubmitting(false);
     }

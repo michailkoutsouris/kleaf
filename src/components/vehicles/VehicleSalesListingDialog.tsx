@@ -46,6 +46,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
+import { errorToast } from "@/lib/errors";
 
 
 interface VehicleSalesListingDialogProps {
@@ -187,12 +188,7 @@ const VehicleSalesListingDialog = ({
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error ? error.message : t("Failed to update item"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setSubmitting(false);
     }

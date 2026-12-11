@@ -27,7 +27,7 @@ import {
   type InventoryStockMovement as Movement,
 } from "../local/schema";
 import { COUNT_DUE_DAYS } from "../../../src/shared/vocabularies";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { openingStockCells } from "../validation/inventory";
 import { importLocationMatcher, optionalLocation, requireLocation, resolveLocation } from "./locations";
 import { requireTaxGroup } from "../local/business-settings";

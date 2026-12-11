@@ -36,6 +36,7 @@ import {
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { errorToast } from "@/lib/errors";
 
 // A sale takes the buyer, the price and the payment: only its own dialog reaches "Sold".
 const optionsFor = (from: VehicleSalesListingStatus) =>
@@ -85,11 +86,7 @@ const VehicleSalesListingsTable = ({
       await updateVehicleSalesListingStatus(listing, next);
       toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("listings")] });
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: error instanceof Error ? error.message : t("Failed to update item"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setActingId(null);
     }

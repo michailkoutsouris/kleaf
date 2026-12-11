@@ -14,7 +14,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { customers, vehicles, vehicleSalesListings } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
 import { vehicleHeadline } from "./vehicles";

@@ -313,7 +313,7 @@ describe("/operations/crm", () => {
     saveLeadMock.mockRejectedValue(
       new RpcError({
         status: 404,
-        code: "RPC_ERROR",
+        code: "RECORD_NOT_FOUND",
         message: "Lead not found",
       }),
     );
@@ -331,7 +331,7 @@ describe("/operations/crm", () => {
       expect(toastMock).toHaveBeenCalledWith({
         title: "Δεν ήταν δυνατή η αποθήκευση της ευκαιρίας",
         description:
-          "Αυτή η ευκαιρία διαγράφηκε από άλλη συνεδρία. Κλείστε την επεξεργασία και χρησιμοποιήστε την ενημερωμένη διοχέτευση.",
+          "Αυτή η εγγραφή δεν υπάρχει πια. Κλείστε την και φορτώστε ξανά τη λίστα.",
         variant: "destructive",
       });
     });

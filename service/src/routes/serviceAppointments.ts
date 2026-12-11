@@ -9,7 +9,7 @@ import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../l
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
-import { RpcError } from "../lib/rpc-error";
+import { HttpError, RpcError } from "../lib/rpc-error";
 import {
   DATE_RE,
   closedBetween,
@@ -36,7 +36,6 @@ import { runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
 import { FREEING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles } from "../local/schema";
-import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
 import { listAvailability } from "./staffAvailability";

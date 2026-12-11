@@ -78,6 +78,15 @@ const FORMATS_SELECTORS = [
   "ImportDeclaration[source.value='date-fns'] > ImportSpecifier[imported.name=/^(format|formatDistance|formatDistanceStrict|formatDistanceToNow|formatDistanceToNowStrict|formatRelative|formatDuration|intlFormat|intlFormatDistance|lightFormat)$/]",
 ].map((selector) => ({ selector, message: FORMATS_MESSAGE }));
 
+// A failure is worded in one place (lib/errors.ts), never from error.message at the call site.
+const ERROR_SELECTORS = [
+  "ConditionalExpression[test.operator='instanceof'][test.right.name='Error']",
+  "LogicalExpression[left.operator='instanceof'][left.right.name='Error']",
+].map((selector) => ({
+  selector,
+  message: "Word a failure with errorText / errorToast (src/lib/errors.ts); compare codes with codedError, never the message.",
+}));
+
 export default tseslint.config(
   {
     ignores: [
@@ -188,14 +197,14 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/lib/formats.ts", "src/shared/**", "src/**/*.test.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...TOKEN_SELECTORS, ...FORMATS_SELECTORS],
+      "no-restricted-syntax": ["error", ...UI_STYLE_SELECTORS, ...TOKEN_SELECTORS, ...FORMATS_SELECTORS, ...ERROR_SELECTORS],
     },
   },
   {
     // The primitives keep their style literals but format through the helper too.
     files: ["src/components/ui/**/*.tsx", "src/components/CommandPalette.tsx"],
     ignores: ["src/**/*.test.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...TOKEN_SELECTORS, ...FORMATS_SELECTORS] },
+    rules: { "no-restricted-syntax": ["error", ...TOKEN_SELECTORS, ...FORMATS_SELECTORS, ...ERROR_SELECTORS] },
   },
   {
     // src/shared is the code the window and the local service share: plain TypeScript, no window code.

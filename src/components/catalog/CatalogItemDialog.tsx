@@ -53,6 +53,7 @@ import {
   normalizeCatalogUnitValue,
 } from "@/lib/unit-options";
 import { roundMoney } from "@/shared/tax-engine";
+import { errorToast } from "@/lib/errors";
 
 type CatalogDialogSubmitPayload = CatalogItemFormValues & {
   manualTemplate?: ManualTemplatePayload;
@@ -303,14 +304,7 @@ const CatalogItemDialog = ({
       onSaved?.(saved);
       onClose();
     } catch (submitError) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          submitError instanceof Error
-            ? submitError.message
-            : t("Failed to save catalog item."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), submitError, "Failed to save catalog item.");
     } finally {
       setIsSubmitting(false);
     }

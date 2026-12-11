@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DesktopGate } from "@/components/desktop/BusinessFileGate";
 import type { BusinessFileStatus, KleafDesktop } from "@/shared/desktop-contract";
+import type { ErrorCode } from "@/shared/errors";
 
 const PATH = "/home/owner/My business.kleaf";
 
@@ -62,7 +63,7 @@ describe("the unlock screen with Remember on this computer", () => {
     const api = fakeDesktop(true, {
       unlockWithKeyring: vi.fn(async () => ({
         status: 409,
-        body: { code: "KEYRING_UNAVAILABLE", message: "Your desktop keyring is locked or not available." },
+        body: { code: "KEYRING_UNAVAILABLE" as const, message: "Your desktop keyring is locked or not available." },
       })),
     });
     const user = await renderGate(api);
@@ -201,7 +202,7 @@ describe("the gate's page outline", () => {
 });
 
 describe("a business file this version can't use", () => {
-  const refusing = (code: string, message: string) =>
+  const refusing = (code: ErrorCode, message: string) =>
     fakeDesktop(false, { unlock: vi.fn(async () => ({ status: 422, body: { code, message } })) });
 
   async function unlockWith(api: KleafDesktop) {
@@ -266,7 +267,7 @@ describe("a business file this version can't use", () => {
         path: PATH,
         locked: true,
         problem: {
-          code: "BUSINESS_FILE_DAMAGED",
+          code: "BUSINESS_FILE_DAMAGED" as const,
           message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
         },
       })),

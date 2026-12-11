@@ -13,6 +13,7 @@ import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { saveInventoryCategory, type InventoryCategory } from "@/lib/inventory-storage";
 import { inventoryCategorySchema, validateInput } from "@/lib/validation";
+import { errorToast } from "@/lib/errors";
 
 
 interface CategoryDialogProps {
@@ -85,13 +86,7 @@ const CategoryDialog = ({
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: category
-          ? t("Failed to update category")
-          : t("Failed to add category"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, category ? "Failed to update category" : "Failed to add category");
     } finally {
       setSaving(false);
     }

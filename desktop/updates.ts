@@ -13,6 +13,7 @@
 // and a copy from the Microsoft Store is updated by the Store. Those copies ask
 // the release feed nothing and install nothing.
 import type { UpdateChannel, UpdateState } from "../src/shared/desktop-contract";
+import type { ErrorCode } from "../src/shared/errors";
 import { ok, refuse } from "./reply";
 import { updateCheckOf, type DesktopSettings } from "./settings";
 
@@ -23,7 +24,7 @@ export const updateChannel = (platform: NodeJS.Platform, windowsStore: boolean):
   windowsStore ? "store" : platform === "win32" ? "manual" : "github";
 /** What desktop-settings.json keeps about updates. */
 export type UpdateSettings = Pick<DesktopSettings, "updateCheck" | "lastUpdateCheck">;
-export type UpdateError = { code: string; message: string };
+export type UpdateError = { code: ErrorCode; message: string };
 
 /** The part of electron-updater's AppUpdater the shell uses. */
 export type Updater = {

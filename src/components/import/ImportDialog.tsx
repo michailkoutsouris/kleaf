@@ -19,6 +19,7 @@ import { CUSTOMER_IMPORT_FIELDS } from "@/lib/customers-storage";
 import { importCatalogItems, importCustomers, importOpeningStock, importSuppliers, previewCatalogImport, previewCustomerImport, previewOpeningStockImport, previewSupplierImport, type ImportRowError, type ImportPreview, type ImportRequest, type ImportResult } from "@/lib/import-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { customerSchema, inventorySupplierProfileSchema, validationIssues } from "@/lib/validation";
+import { errorText, errorToast } from "@/lib/errors";
 
 type ImportField = { field: string; label: string; required?: boolean };
 
@@ -274,11 +275,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
       goTo(2);
     } catch (error) {
       setFile(null);
-      toast({
-        title: t("Couldn't read the file"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't read the file"), error);
     }
   };
 
@@ -302,11 +299,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
       setPreview({ records: result.records.filter((r) => !failing.has(r.row)), errors });
       goTo(3);
     } catch (error) {
-      toast({
-        title: t("Couldn't preview the import"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't preview the import"), error);
     } finally {
       setBusy(false);
     }
@@ -325,7 +318,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
         title: t(kind.failed),
         description: failed?.length
           ? t("Nothing was imported. Fix the rows listed and try again.")
-          : t("Something went wrong while importing. Nothing was imported."),
+          : errorText(error, "Something went wrong while importing. Nothing was imported."),
         variant: "destructive",
       });
     } finally {

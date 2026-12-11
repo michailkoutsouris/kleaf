@@ -28,6 +28,7 @@ import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { bookingSchema, validateInput } from "@/lib/validation";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
+import { errorToast } from "@/lib/errors";
 
 /** The "YYYY-MM-DD" part of a stored date, or "" when there is none. */
 
@@ -224,12 +225,7 @@ const BookingDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      console.error("Error saving booking:", error);
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Failed to save booking. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to save booking. Please try again.");
     } finally {
       setSaving(false);
     }

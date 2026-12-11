@@ -17,7 +17,7 @@ import {
   productServiceBundleComponents,
   productServiceSuppliers,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx } from "../local/entity-store";
 

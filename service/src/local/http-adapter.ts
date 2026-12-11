@@ -8,6 +8,7 @@
 // (dev-unlock.ts), so no real records are ever behind it.
 import { createServer } from "node:http";
 
+import type { ErrorCode } from "../../../src/shared/errors";
 import { toRpcError } from "../lib/rpc-error";
 import type { ChangeSource } from "../routes/types";
 import { FILES_PATH } from "./files";
@@ -55,7 +56,7 @@ export async function handleApiRequest(
 
 export function createHttpAdapter(service: LocalService, changeSource: ChangeSource = "desktop") {
   return createServer(async (request, response) => {
-    const refuse = (status: number, code: string, message: string) => {
+    const refuse = (status: number, code: ErrorCode, message: string) => {
       response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       response.end(JSON.stringify({ status, code, message }));
     };

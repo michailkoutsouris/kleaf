@@ -28,6 +28,7 @@ import type { InventoryItem } from "@/lib/inventory-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { Figure } from "@/components/ui/figure";
 import { isLowMargin, profitMargin } from "@/shared/margin";
+import { errorToast } from "@/lib/errors";
 
 /** A component's cost with its waste, as the local service computes it (productCatalogLinks.ts). */
 export const componentCost = (component: Pick<ProductInventoryComponent, "quantityRequired" | "unitCost" | "wastePercent">) =>
@@ -89,12 +90,7 @@ const ProductComponentsManager = ({
       });
       onUpdate?.();
     } catch (error) {
-      console.error("Error adding component:", error);
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Failed to add component. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to add component. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -119,12 +115,7 @@ const ProductComponentsManager = ({
       setDeleteDialog({ open: false, component: null });
       onUpdate?.();
     } catch (error) {
-      console.error("Error removing component:", error);
-      toast({
-        title: t("Couldn't delete"),
-        description: t("Failed to remove component. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete"), error, "Failed to remove component. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -144,11 +135,7 @@ const ProductComponentsManager = ({
       await addProductComponent(product.id, component);
       onUpdate?.();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: (error instanceof Error && error.message) || t("Failed to add component. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to add component. Please try again.");
       reload();
     }
   };

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RpcError, rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { onVersionConflict, RpcError, rpcMutation, rpcQuery, type VersionConflict } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 const fetchMock = vi.fn();
@@ -63,6 +63,17 @@ describe("rpc-client transport", () => {
     ).rejects.toThrow("Boom");
   });
 
+  it("names a service that did not answer, for reads and writes alike", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(rpcQuery(api.customers.listCustomers)).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
+    await expect(rpcMutation(api.customers.upsertCustomer, {})).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
+  });
+
+  it("reads a body that is not a coded error as an internal error", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => JSON.parse("<html>") } as Response);
+    await expect(rpcQuery(api.customers.listCustomers)).rejects.toMatchObject({ code: "INTERNAL_ERROR", status: 502 });
+  });
+
   it("sends no organization or session header: there is no sign-in", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
     await rpcQuery(api.customers.listCustomers, {});
@@ -91,7 +102,7 @@ describe("rpc-client transport", () => {
     });
   });
 
-  it("preserves the rejected mutation draft in the shared conflict event", async () => {
+  it("preserves the rejected mutation draft for the conflict dialog", async () => {
     const draft = {
       id: "CUS-1",
       fullName: "Locally edited name",
@@ -114,25 +125,21 @@ describe("rpc-client transport", () => {
         },
       ),
     );
-    let conflict: CustomEvent | null = null;
-    const listener = (event: Event) => {
-      conflict = event as CustomEvent;
-    };
-    window.addEventListener("kleaf:version-conflict", listener, { once: true });
+    let conflict: VersionConflict | null = null;
+    const stop = onVersionConflict((heard) => {
+      conflict = heard;
+    });
 
     await expect(
       rpcMutation(api.customers.upsertCustomer, draft),
     ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
 
-    expect(conflict?.detail).toMatchObject({
+    expect(conflict).toMatchObject({
       rpcName: "customers.upsertCustomer",
       draft,
-      error: {
-        code: "VERSION_CONFLICT",
-        details: { currentVersion: 4 },
-      },
+      details: { currentVersion: 4 },
     });
-    window.removeEventListener("kleaf:version-conflict", listener);
+    stop();
   });
 
   it("sends a fresh clientMutationId with every write, whatever the caller passes", async () => {

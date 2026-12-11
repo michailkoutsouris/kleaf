@@ -35,7 +35,7 @@ import {
   type CustomerSaleItem as SaleItem,
   type CustomerSaleItemStockImpact,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";

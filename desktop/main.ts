@@ -82,7 +82,7 @@ const idleLock = createIdleLock(idlePeriodOf({}) * MINUTE, () => void businessFi
 const attentionNotice = createAttentionNotice({
   count: async () => {
     const reply = await call({ op: "rpc", name: "reminders.listReminders" satisfies RpcName });
-    if (!served(reply)) throw new Error("Needs attention could not be read");
+    if (!served(reply)) throw new Error(`reminders.listReminders: ${JSON.stringify((reply as { body: unknown }).body)}`);
     return (reply.body as RpcResult<"reminders.listReminders">).counts.total;
   },
   show: (count) => {

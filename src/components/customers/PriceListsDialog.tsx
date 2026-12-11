@@ -28,6 +28,7 @@ import {
   savePriceList,
   type PriceListRecord,
 } from "@/lib/price-lists-storage";
+import { errorToast } from "@/lib/errors";
 
 interface CatalogOption {
   id: string;
@@ -144,11 +145,7 @@ export function PriceListsDialog({
       toast({ title: t("Price list saved") });
       setEditor(null);
     } catch (err) {
-      toast({
-        title: t("Couldn't save the price list"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save the price list"), err);
     } finally {
       setBusy(false);
     }

@@ -21,7 +21,7 @@ import {
   productServiceSuppliers,
   productServiceTemplates,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
 import { readSettings, requireTaxGroup } from "../local/business-settings";

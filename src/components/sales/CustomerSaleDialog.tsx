@@ -49,6 +49,7 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
 import { MONEY_MAX } from "@/shared/currency";
+import { errorToast } from "@/lib/errors";
 
 type DraftSaleItem = {
   /** Stable for the life of the draft: errors and React keys follow the line, not its position. */
@@ -283,13 +284,7 @@ const CustomerSaleDialog = ({
         ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId)?.trackingMode),
       }));
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : t("Invalid line item data");
-      toast({
-        title: t("Validation error"),
-        description: message,
-        variant: "destructive",
-      });
+      errorToast(t("Validation error"), error, "Invalid line item data");
       return;
     }
 
@@ -323,14 +318,7 @@ const CustomerSaleDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      console.error("Error saving sale:", error);
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to save sale. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to save sale. Please try again.");
     } finally {
       setLoading(false);
     }

@@ -18,7 +18,7 @@ import {
   mergeTrackingDetails,
   type TrackingDetail,
 } from "../routes/tracking";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import type { LocalDb as Db } from "./database";
 import {
   customerSaleItemStockImpacts,

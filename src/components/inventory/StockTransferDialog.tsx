@@ -20,6 +20,7 @@ import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { transferStock, type InventoryItem } from "@/lib/inventory-storage";
 import { formatUnitLabel } from "@/lib/unit-options";
+import { errorToast } from "@/lib/errors";
 
 interface StockTransferDialogProps {
   open: boolean;
@@ -108,12 +109,7 @@ const StockTransferDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't transfer stock"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't transfer stock"), error, "Please try again.");
     } finally {
       setBusy(false);
     }

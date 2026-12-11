@@ -15,7 +15,7 @@ import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { inventorySchemas } from "../validation/inventory";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";

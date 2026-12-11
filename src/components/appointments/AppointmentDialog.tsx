@@ -45,6 +45,7 @@ import {
   topicForStaff,
   type ScheduleSettings,
 } from "@/shared/schedule";
+import { errorToast } from "@/lib/errors";
 
 type Props = {
   open: boolean;
@@ -286,12 +287,8 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        // A double booking or a staff member's time off comes back as one of the server's own sentences.
-        description: error instanceof Error ? t(error.message) : t("Failed to update item"),
-        variant: "destructive",
-      });
+      // A double booking or a staff member's time off comes back as one of the server's own sentences.
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setSubmitting(false);
     }

@@ -13,7 +13,7 @@ import type { LocalDb as Db } from "../local/database";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { runMutation } from "../local/mutations";
 import { customerSales, fiscalDocuments, invoices, type FiscalDocument } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 const mapFiscalDocument = (row: FiscalDocument) => ({

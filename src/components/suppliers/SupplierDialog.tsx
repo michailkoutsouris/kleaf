@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
 import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
 import { ErrorState } from "@/components/ui/state";
+import { errorToast } from "@/lib/errors";
 
 interface SupplierDialogProps {
   open: boolean;
@@ -280,13 +281,7 @@ const SupplierDialog = ({
       onSaved?.(savedSupplier);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          (error instanceof Error && error.message) ||
-          t(supplier ? "Failed to update supplier" : "Failed to add supplier"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, supplier ? "Failed to update supplier" : "Failed to add supplier");
     } finally {
       setIsSubmitting(false);
     }

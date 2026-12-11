@@ -10,7 +10,7 @@ import { documentWording } from "../../../src/shared/document-wording";
 import type { Language } from "../../../src/shared/i18n-core";
 
 import { customers, customerSales, roundTo } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
 import { daysOpen, saleBalance } from "../local/balances";

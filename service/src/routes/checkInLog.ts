@@ -11,7 +11,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { vehicleCheckIns } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { findByPublicId, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { readSettings } from "../local/business-settings";

@@ -8,6 +8,7 @@ import {
 import { BarcodeIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
+import { errorToast } from "@/lib/errors";
 
 // Minimal typing for the native detector (not yet in lib.dom).
 interface DetectedBarcode {
@@ -97,12 +98,7 @@ const BarcodeScannerDialog = ({
           variant: "destructive",
         });
       } else {
-        toast({
-          title: t("Couldn't start the camera"),
-          description:
-            error instanceof Error ? error.message : t("Please try again."),
-          variant: "destructive",
-        });
+        errorToast(t("Couldn't start the camera"), error, "Please try again.");
       }
       onClose();
     };

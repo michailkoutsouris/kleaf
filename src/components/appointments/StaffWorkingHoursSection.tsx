@@ -19,6 +19,7 @@ import { weekdayName, weekdaysInOrder } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { updatePersonnel, type Personnel } from "@/lib/personnel-storage";
 import { CheckboxRow } from "@/components/ui/list";
+import { errorToast } from "@/lib/errors";
 
 type Props = {
   personnel: Personnel[];
@@ -80,11 +81,7 @@ export function StaffWorkingHoursSection({
       });
       setExpandedId(null);
     } catch (error) {
-      toast({
-        title: t("Couldn't save availability"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save availability"), error);
     } finally {
       setSaving(false);
     }

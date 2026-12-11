@@ -15,6 +15,7 @@ import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CheckboxRow, toggleId } from "@/components/ui/list";
 import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
+import { errorToast } from "@/lib/errors";
 
 type Props = {
   personnel: Personnel[];
@@ -97,11 +98,7 @@ export function StaffAppointmentTopicsSection({
       });
       setExpandedId(null);
     } catch (error) {
-      toast({
-        title: t("Couldn't save appointment topics"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save appointment topics"), error);
     } finally {
       setSaving(false);
     }

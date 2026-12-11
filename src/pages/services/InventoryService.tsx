@@ -35,6 +35,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { errorToast } from "@/lib/errors";
 
 type InventoryPageMetrics = {
   totalItems: number;
@@ -231,12 +232,7 @@ const InventoryService = () => {
         navigate(modulePath("suppliers-orders"));
       }
     } catch (error) {
-      toast({
-        title: t("Couldn't create replenishment orders"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't create replenishment orders"), error, "Please try again.");
     } finally {
       setReplenishing(false);
     }

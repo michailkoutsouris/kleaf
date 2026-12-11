@@ -86,6 +86,7 @@ import {
   saveReport,
 } from "@/lib/reports-storage";
 import { cn } from "@/lib/utils";
+import { errorToast } from "@/lib/errors";
 
 const CHART_TYPES: ReportChartType[] = ["bar", "line", "area", "pie", "table"];
 const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
@@ -450,7 +451,7 @@ export default function ReportBuilderService() {
       setSaveOpen(false);
       toast({ title: t("Report saved"), description: t("Your report is available in the saved list."), actions: [toastLinks.reports()] });
     } catch (err) {
-      toast({ title: t("Couldn't save the report"), description: t(err instanceof Error ? err.message : "Please try again."), variant: "destructive" });
+      errorToast(t("Couldn't save the report"), err, "Please try again.");
     } finally {
       setSaving(false);
     }
@@ -462,7 +463,7 @@ export default function ReportBuilderService() {
       if (editingId === r.publicId) resetBuilder();
       toast({ title: t("Report deleted"), description: t("The saved report was removed.") });
     } catch (err) {
-      toast({ title: t("Couldn't delete the report"), description: t(err instanceof Error ? err.message : "Please try again."), variant: "destructive" });
+      errorToast(t("Couldn't delete the report"), err, "Please try again.");
     }
   };
 

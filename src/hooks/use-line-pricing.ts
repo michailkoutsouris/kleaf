@@ -1,12 +1,12 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { getResolvedPrices, type ResolvedPricesResult } from "@/lib/price-lists-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
+import { errorToast } from "@/lib/errors";
 
 /** A document line as a form holds it: numbers stay text until read. */
 export type PricedLine = {
@@ -78,11 +78,7 @@ export function useLinePricing({
           if (price?.unitPrice != null && price.source !== "default") apply(String(price.unitPrice));
         },
         (error: unknown) =>
-          toast({
-            title: t("Couldn't look up the customer's price"),
-            description: error instanceof Error ? error.message : String(error),
-            variant: "destructive",
-          }),
+          errorToast(t("Couldn't look up the customer's price"), error),
       );
     },
   };

@@ -30,6 +30,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { PriceListRecord } from "@/lib/price-lists-storage";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { api } from "@/lib/rpc-api";
+import { errorToast } from "@/lib/errors";
 
 interface CustomerDialogProps {
   open: boolean;
@@ -209,13 +210,7 @@ const CustomerDialog = ({
       onSaved?.(savedCustomer);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: customer
-          ? t("Failed to update customer")
-          : t("Failed to add customer"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, customer ? "Failed to update customer" : "Failed to add customer");
     } finally {
       setIsSubmitting(false);
     }

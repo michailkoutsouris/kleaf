@@ -3,7 +3,7 @@
 import { allocatePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import type { TrackingDetail } from "../routes/tracking";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { updateVersioned } from "./entity-store";
 import { inventoryItems, inventoryStockMovements, roundTo } from "./schema";

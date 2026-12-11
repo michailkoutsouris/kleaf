@@ -25,6 +25,9 @@ vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-curre
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
+// The technician column names staff from the personnel list.
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: [] }) }));
+
 vi.mock("@/lib/vehicles-storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/vehicles-storage")>();
   return {

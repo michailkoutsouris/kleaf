@@ -45,6 +45,7 @@ import {
   type ClosedTime,
   type ScheduleSettings,
 } from "@/shared/schedule";
+import { errorToast } from "@/lib/errors";
 
 type ScheduleView = "day" | "week" | "list";
 const isScheduleView = (value: unknown): value is ScheduleView => value === "day" || value === "week" || value === "list";
@@ -620,11 +621,7 @@ function ScheduleGrid({
         actions: [toastLinks.appointments()],
       });
     } catch (error) {
-      toast({
-        title: t("Couldn't move appointment"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't move appointment"), error);
     } finally {
       setSavingId(null);
     }

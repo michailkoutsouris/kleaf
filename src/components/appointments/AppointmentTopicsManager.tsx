@@ -21,6 +21,7 @@ import { updateCatalogItem, type StoreCatalogItem } from "@/lib/catalog-storage"
 import { formatUnitLabel } from "@/lib/unit-options";
 import { ZeroState } from "@/components/ui/state";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
+import { errorToast } from "@/lib/errors";
 
 interface AppointmentTopicsManagerProps {
   items: StoreCatalogItem[];
@@ -59,12 +60,7 @@ const AppointmentTopicsManager = ({
           : t("This catalog item is no longer available as an appointment topic."),
       });
     } catch (error) {
-      toast({
-        title: t("Unable to update appointment topic"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Unable to update appointment topic"), error, "Please try again.");
     } finally {
       setActingId(null);
     }

@@ -4,6 +4,7 @@ import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarBu
 import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
+import { errorToast } from "@/lib/errors";
 
 /**
  * A record's photo on its detail page (a customer, a supplier): the round
@@ -40,11 +41,7 @@ export function RecordPhoto({
       setOverride(null);
       toast({ title: t("Avatar removed"), description: t("The profile photo has been removed.") });
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: error instanceof Error ? t(error.message) : t("The profile photo could not be removed."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "The profile photo could not be removed.");
     }
   };
 

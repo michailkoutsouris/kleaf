@@ -61,7 +61,7 @@ describe("Business file security settings", () => {
 
   it("says clearly when the current passphrase is wrong, and keeps the dialog open", async () => {
     const api = fakeDesktop({
-      changePassphrase: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" } })),
+      changePassphrase: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" as const } })),
     });
     const { user } = setup(api);
     await user.click(screen.getByRole("button", { name: "Change passphrase" }));
@@ -173,7 +173,7 @@ describe("Business file security settings", () => {
     it("stays off when the passphrase is wrong, and says so", async () => {
       const api = fakeDesktop({
         keyringSettings: keyring(true, false),
-        rememberOnThisComputer: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" } })),
+        rememberOnThisComputer: vi.fn(async () => ({ status: 401, body: { code: "WRONG_PASSPHRASE" as const } })),
       });
       const { user } = setup(api);
       await user.click(await screen.findByRole("switch", { name: "Remember on this computer" }));

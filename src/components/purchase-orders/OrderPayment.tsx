@@ -17,6 +17,7 @@ import { defineVocabulary } from "@/lib/vocabulary";
 import { savePayment, type Bill, type PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { formatMoney } from "@/lib/formats";
 import { PAYMENT_STATUSES } from "@/shared/vocabularies";
+import { errorToast } from "@/lib/errors";
 
 type BillStatus = Bill["status"];
 
@@ -98,12 +99,7 @@ export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
       onSaved?.({ status, paidAmount });
       return true;
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error ? error.message : t("Failed to update payment status. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update payment status. Please try again.");
       return false;
     } finally {
       setSaving(false);

@@ -50,6 +50,7 @@ import {
   type QuoteStatus,
 } from "@/lib/quotes-storage";
 import { EDITABLE_QUOTE_STATUSES } from "@/shared/vocabularies";
+import { errorToast } from "@/lib/errors";
 
 const QuotesService = () => {
   const language = useLanguage();
@@ -151,12 +152,7 @@ const QuotesService = () => {
         actions: [toastLinks.quotes()],
       });
     } catch (error) {
-      toast({
-        title: t("Something went wrong"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Something went wrong"), error, "Please try again.");
     } finally {
       setBusyId(null);
     }
@@ -173,12 +169,7 @@ const QuotesService = () => {
       });
       return true;
     } catch (error) {
-      toast({
-        title: t("Couldn't accept the quote"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't accept the quote"), error, "Please try again.");
       return false;
     } finally {
       setBusyId(null);

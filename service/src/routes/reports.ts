@@ -25,7 +25,7 @@ import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-date
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { customers, inventorySuppliers, personnel, roundTo, savedReports, type SavedReport } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";

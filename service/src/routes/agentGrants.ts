@@ -10,7 +10,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { runMutation } from "../local/mutations";
 import { agentGrants } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { agentTokenHash } from "../local/agents";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 

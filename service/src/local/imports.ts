@@ -6,9 +6,8 @@
 // for the whole import (undone as one: IMPORTS in ./reverse.ts).
 import type { z } from "zod";
 
-import { RpcError } from "../lib/rpc-error";
+import { HttpError, RpcError } from "../lib/rpc-error";
 import type { LocalSession } from "../routes/types";
-import { HttpError } from "../session";
 import type { LocalDb, LocalPool } from "./database";
 import { runMutation } from "./mutations";
 import { activityLog } from "./schema";

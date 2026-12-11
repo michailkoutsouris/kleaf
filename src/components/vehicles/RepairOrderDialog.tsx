@@ -54,6 +54,7 @@ import { REPAIR_ORDER_STATUS } from "./vehicle-ui";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
+import { errorToast } from "@/lib/errors";
 
 type ProductServiceOption = {
   id: string;
@@ -195,8 +196,9 @@ const RepairOrderDialog = ({
       } else {
         setWarrantyInfo(`${match.itemName} · ${t("No warranty")}`);
       }
-    } catch {
+    } catch (error) {
       setWarrantyInfo(null);
+      errorToast(t("Couldn't look up the serial"), error);
     }
   };
 
@@ -469,11 +471,7 @@ const RepairOrderDialog = ({
       });
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: error instanceof Error ? error.message : t("Failed to update item"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setSubmitting(false);
     }

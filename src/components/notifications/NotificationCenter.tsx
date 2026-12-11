@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { toast } from "@/lib/toast";
+import { errorToast } from "@/lib/errors";
 import { formatAttentionDetail } from "@/lib/attention-detail";
 import { resolveLink } from "@/lib/toast-actions";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
@@ -63,7 +63,7 @@ function dayTitle(day: string, timeZone: string) {
   return formatDate(`${day}T00:00:00`, { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
 }
 
-const failed = () => toast({ title: t("Couldn't save changes"), variant: "destructive" });
+const failed = (error: unknown) => errorToast(t("Couldn't save changes"), error);
 
 /**
  * The notification center: the bell's panel on the right, a card like the page
@@ -93,13 +93,11 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
     useEffect(() => {
       if (open) panelRef.current?.focus();
     }, [open]);
-    // A dismissed row's button, or one that turned disabled, drops focus to the page: keep it in the panel.
-    useEffect(() => {
+    // A dismissed row's button is gone and Mark all read turns disabled: either way focus would drop to the page, so it stays in the panel.
+    useLayoutEffect(() => {
       if (!open) return;
-      const frame = requestAnimationFrame(() => {
-        if (!document.activeElement || document.activeElement === document.body) panelRef.current?.focus();
-      });
-      return () => cancelAnimationFrame(frame);
+      const active = document.activeElement;
+      if (!active || active === document.body || (active as HTMLButtonElement).disabled) panelRef.current?.focus();
     }, [open, rows]);
 
     const groups = useMemo(() => {

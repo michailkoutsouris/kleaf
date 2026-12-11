@@ -10,13 +10,12 @@ import { ClockIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { addLeadActivity, type LeadActivityRecord, type LeadRecord } from "@/lib/crm-storage";
-import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
 import { formatDate, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { toast } from "@/lib/toast";
 import { LEAD_ACTIVITY, LEAD_STAGE } from "./lead-ui";
+import { errorToast } from "@/lib/errors";
 
 export function LeadActivityDialog({
   lead,
@@ -49,11 +48,7 @@ export function LeadActivityDialog({
       await addLeadActivity(lead.id, lead.version, kind, body.trim(), when.getTime());
       onClose();
     } catch (err) {
-      toast({
-        title: t("Couldn't log the activity"),
-        description: toCrmMutationErrorDescription(err, "activity"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't log the activity"), err, "We couldn't log this activity. Reload the lead and try again.");
     } finally {
       setBusy(false);
     }

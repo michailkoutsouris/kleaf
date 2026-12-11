@@ -27,6 +27,7 @@ import {
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { errorToast } from "@/lib/errors";
 
 interface FiscalDocumentsDialogProps {
   open: boolean;
@@ -96,11 +97,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
       toast({ title: editing ? t("Fiscal document updated") : t("Fiscal document recorded"), description: fields.documentNumber, actions: [target?.invoiceId ? toastLinks.invoice(target.invoiceId) : toastLinks.sales()] });
       stopEdit();
     } catch (error) {
-      toast({
-        title: t("Couldn't save the fiscal document"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save the fiscal document"), error, "Please try again.");
     } finally {
       setBusy(false);
     }
@@ -115,11 +112,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
       if (editing?.id === record.id) stopEdit();
       toast({ title: t("Fiscal document deleted"), description: record.documentNumber, actions: [toastLinks.history()] });
     } catch (error) {
-      toast({
-        title: t("Couldn't delete the fiscal document"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete the fiscal document"), error, "Please try again.");
     } finally {
       setDeleting(false);
       setPendingDelete(null);

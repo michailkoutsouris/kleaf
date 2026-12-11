@@ -64,6 +64,7 @@ import {
 import { saveCalendarEvent } from "@/lib/calendar-storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
+import { errorToast } from "@/lib/errors";
 
 /** An event chip takes its calendar's colour as a quiet tint and edge (components/calendar/calendar.css), and names itself in full on hover. */
 function dressEvent(arg: EventMountArg) {
@@ -287,13 +288,8 @@ const CalendarService = () => {
         actions: [toastLinks.calendar()],
       });
     } catch (error) {
-      console.error("Failed to move calendar event", error);
       revert();
-      toast({
-        title: t("Couldn't save event"),
-        description: t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save event"), error, "Please try again.");
     }
   };
 

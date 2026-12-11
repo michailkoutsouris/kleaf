@@ -15,7 +15,7 @@ import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
-import { desktopErrorText } from "@/lib/desktop";
+import { errorText } from "@/lib/errors";
 import { succeeded, type KeyringSettings, type KleafDesktop } from "@/shared/desktop-contract";
 import { passphraseProblems } from "@/lib/passphrase";
 import { t } from "@/lib/i18n";
@@ -193,7 +193,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
         useRecoveryKey ? { recoveryKey: current } : { passphrase: current },
         next,
       );
-      if (reply.status !== 200) return fail(desktopErrorText(reply.body));
+      if (reply.status !== 200) return fail(errorText(reply.body));
       toast({
         title: t("Passphrase changed"),
         description: t(
@@ -270,7 +270,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
       if (reply.status === 200) return done(reply.body);
       toast({
         title: t("Couldn't issue a new recovery key"),
-        description: desktopErrorText(reply.body),
+        description: errorText(reply.body),
         variant: "destructive",
       });
     } finally {
@@ -350,7 +350,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
       else
         toast({
           title: t("Couldn't reveal the key"),
-          description: desktopErrorText(reply.body),
+          description: errorText(reply.body),
           variant: "destructive",
         });
     } finally {
@@ -419,7 +419,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
       if (reply.status !== 200) {
         return toast({
           title: t("Couldn't save changes"),
-          description: desktopErrorText(reply.body),
+          description: errorText(reply.body),
           variant: "destructive",
         });
       }

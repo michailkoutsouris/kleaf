@@ -37,6 +37,7 @@ import {
 import type { VehicleRecord } from "@/lib/vehicles-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from "@/components/appointments/appointment-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/components/vehicles/vehicle-columns";
+import { errorToast } from "@/lib/errors";
 
 type Props = {
   appointments: ServiceAppointmentRecord[];
@@ -88,11 +89,7 @@ export default function AppointmentsTable({
       await run();
       toast({ ...done, actions });
     } catch (error) {
-      toast({
-        title: t("Couldn't update appointment"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't update appointment"), error);
     } finally {
       setActingId(null);
     }

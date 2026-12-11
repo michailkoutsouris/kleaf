@@ -17,7 +17,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { assertStatusChange } from "../lib/status-change";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { QUOTE_MACHINE, QUOTE_STATUSES } from "../../../src/shared/vocabularies";

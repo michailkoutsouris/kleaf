@@ -21,6 +21,7 @@ import {
 import { deleteCalendar, saveCalendar } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
 import { InsetList, ListRow } from "@/components/ui/list";
+import { errorToast } from "@/lib/errors";
 
 const BUILT_IN = new Set<string>(CALENDAR_SOURCE_IDS);
 
@@ -47,11 +48,7 @@ export function LocalCalendarsDialog({
       toast({ title: t("Calendar deleted"), description: deleting.title, actions: [toastLinks.history()] });
       setDeleting(null);
     } catch (error) {
-      toast({
-        title: t("Couldn't delete calendar"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete calendar"), error, "Please try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -175,11 +172,7 @@ export function CalendarFormDialog({
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save calendar"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save calendar"), error, "Please try again.");
     } finally {
       setBusy(false);
     }

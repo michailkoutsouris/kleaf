@@ -52,6 +52,7 @@ import {
   VEHICLE_OWNERSHIP,
   VEHICLE_TRANSMISSION,
 } from "./vehicle-ui";
+import { errorToast } from "@/lib/errors";
 
 interface VehicleDialogProps {
   open: boolean;
@@ -287,12 +288,7 @@ const VehicleDialog = ({
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error ? error.message : t("Failed to update item"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setSubmitting(false);
     }

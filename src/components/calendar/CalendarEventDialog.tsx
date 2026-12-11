@@ -38,6 +38,7 @@ import {
 import { saveCalendarEvent } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
+import { errorToast } from "@/lib/errors";
 
 function getFormValues(
   event?: CalendarEventRecord,
@@ -185,12 +186,7 @@ export function CalendarEventDialog({
       onSaved?.();
       onClose();
     } catch (error) {
-      console.error("Failed to save calendar event", error);
-      toast({
-        title: t("Couldn't save event"),
-        description: t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save event"), error, "Please try again.");
     } finally {
       setIsSaving(false);
     }

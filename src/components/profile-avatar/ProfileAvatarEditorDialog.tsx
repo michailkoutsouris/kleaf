@@ -21,6 +21,7 @@ import {
   revokeAvatarImageSource,
 } from "@/lib/profile-image";
 import { Figure } from "@/components/ui/figure";
+import { errorToast } from "@/lib/errors";
 
 interface ProfileAvatarEditorDialogProps {
   open: boolean;
@@ -142,12 +143,7 @@ export function ProfileAvatarEditorDialog({
     try {
       replaceSource(await createAvatarImageSource(file, file.name));
     } catch (error) {
-      toast({
-        title: t("Couldn't load image"),
-        description:
-          error instanceof Error ? t(error.message) : t("The image could not be loaded."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't load image"), error, "The image could not be loaded.");
     } finally {
       setIsLoadingSource(false);
     }
@@ -173,12 +169,7 @@ export function ProfileAvatarEditorDialog({
       });
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error ? t(error.message) : t("The avatar image could not be saved."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "The avatar image could not be saved.");
     } finally {
       setIsSaving(false);
     }

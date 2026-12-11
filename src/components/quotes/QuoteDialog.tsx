@@ -38,6 +38,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { documentLanguage } from "@/shared/document-wording";
 import type { Language } from "@/shared/i18n-core";
+import { errorToast } from "@/lib/errors";
 
 type CatalogOption = {
   id: string;
@@ -233,12 +234,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save the quote"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save the quote"), error, "Please try again.");
     } finally {
       setBusy(false);
     }

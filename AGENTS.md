@@ -318,14 +318,23 @@ later browser view are thin adapters over it. Its interface is
   `records` refreshes every read, `notifications` only the notification
   center, `agents` only the grants list. A notification write does not count
   as a change for the automatic backup.
-- Every failure is an `RpcError` with a code: `LOCKED`, `NOT_A_BUSINESS_FILE`,
+- Every failure is an `RpcError` with a code from the one list,
+  `ERROR_CODES` in `src/shared/errors.ts` (the service's `RpcError` type
+  takes no other; the window's transport and the desktop shell send the same
+  `ErrorBody`): `LOCKED`, `NOT_A_BUSINESS_FILE`,
   `BUSINESS_FILE_DAMAGED`, `BUSINESS_FILE_TOO_NEW`, `BUSINESS_FILE_TOO_OLD`,
   `BUSINESS_FILE_UPGRADE_FAILED`, `WRONG_PASSPHRASE`,
   `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `AGENT_NOT_ALLOWED` (an agent tool asked for something its grant does not allow), `CONNECTOR_PIPE_REFUSED` (the local connector could not open its private socket, so it stays off), `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`,
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
-  renders), `HTTP_ERROR` (a handler's own `HttpError`), `INTERNAL_ERROR` (also
-  for an unmapped unique or foreign-key violation). Business files and backups:
+  renders), `RECORD_NOT_FOUND` (a record a call changes or deletes never
+  existed: the entity store's "<What> not found"), `HTTP_ERROR` (a handler's
+  own `HttpError`, a subclass of `RpcError` in `service/src/lib/rpc-error.ts`),
+  `INTERNAL_ERROR` (also for an unmapped unique or foreign-key violation).
+  A message with values in it is a template: `new HttpError(409, "Lot
+  {{lot}} has no remaining stock", { lot })` sends the filled English as
+  `message` (what an agent reads) and the template as `key` with `params`,
+  so the window translates the template, never the filled text. Business files and backups:
   `BUSINESS_FILE_EXISTS` (creating one in a folder that is not new or empty),
   `NO_BUSINESS_FILE` (none open), `PASSPHRASE_REQUIRED`, `NO_BACKUP_FOLDER`,
   `BACKUP_FOLDER_UNAVAILABLE` (the chosen folder doesn't exist),
@@ -339,8 +348,14 @@ later browser view are thin adapters over it. Its interface is
   Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
   exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`
   (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder
-  belongs to another account). `service/tests/error-codes-documented.test.ts`
-  fails when a code raised in `service/src` is missing here.
+  belongs to another account), `FORBIDDEN` (a request to the HTTP adapter
+  from a host that is not loopback), `UNSUPPORTED_MEDIA_TYPE` (an RPC body
+  that is not JSON). The desktop shell: `SERVICE_STOPPED` (the service
+  process exited during a call), `NO_UPDATE_READY`, `KEYRING_AFTER_LOCK`
+  and the other `KEYRING_*` codes. The window's transport adds
+  `SERVICE_UNREACHABLE` (the service did not answer at all).
+  `service/tests/error-codes-documented.test.ts` fails when a code in the
+  list is missing here.
 - Records: every module reads and writes its records through the entity store
   (`src/local/entity-store.ts`), never a hand-written lookup, version check or
   soft delete. `findByPublicId` / `findLive` read one by public id (a malformed
@@ -1524,6 +1539,7 @@ it.** Canonical homes:
 | Status in a table row | `StatusSelect` (`ui/status-select.tsx`) | The status badge itself opens a menu to move the record to another status, one line tall so the row stays one line. Use it when the change is a plain status move with no extra input; a move that needs input or has side effects stays in the record's `ActionsMenu`. Build the options with the status's vocabulary, `X.options(statusesOutOfReach(MACHINE, VALUES, row.status, actionsHere))` (`src/shared/vocabulary.ts`): each status carries its badge tone, and a status the row's machine does not reach by a plain move (invoiced, a completed rental, sold, anything out of a final status) is listed but disabled, unless the menu runs that action itself (`actionsHere`). Reference: `appointments/AppointmentsTable.tsx` |
 | Dialog footer buttons | icons required | every footer button carries an action-matched Phosphor icon (`XIcon` cancel/close, `FloppyDiskIcon` save, `PlusIcon` add/create, `CheckIcon` confirm/apply, `TrashIcon` delete, `PaperPlaneRightIcon` send, `DownloadIcon` export). While the action runs the button is `loading` (the spinner takes the icon's place; the label does not change); never swap in a `LoadingSpinner` by hand |
 | Section headers | `SectionHeader` (`ui/section-header.tsx`); card titles: `CardTitle` | don't hand-roll `<h2/h3 className="text-lg font-semibold">` |
+| What a failure says | `errorText(error, fallback?)` and `errorToast(title, error, fallback?)` (`lib/errors.ts`) | THE one place a failure is worded: a coded failure (the transport's `RpcError`, a desktop shell reply's body; codes from `src/shared/errors.ts`) by the window's own text for its code (`CODE_TEXT`: a wrong passphrase, a service that did not answer, a record gone, a version conflict, a blocked delete naming what still uses the record), else by the service's message translated (its `key` and `params` when it has slots); `INTERNAL_ERROR`, or anything that is not an error, by `fallback` (an English key; "Something went wrong. Please try again." when none). A failed action is `errorToast(t("Couldn't …"), error, "…")`: never `error instanceof Error ? error.message : …`, never a fixed description that drops the reason, never `console.error` beside the toast, never `catch {}`. Compare codes with `codedError(error)?.code` / `hasErrorCode`, never message text. A read that fails shows its error (`DataTable error`, the page shell's `state="error"`, `ErrorState` with `onRetry` inside a dialog section), and a save that would drop what failed to load waits for the retry (`InventoryItemDialog`'s supplier links). A version conflict reaches `RpcConflictDialog` through `onVersionConflict` (`lib/rpc-client.ts`), never a window event |
 | Toasts | `toast()` (`lib/toast.ts`, the store: how long a toast stays, recording it in the notification history, limits from `shared/notification-limits.ts`), drawn by Sileo (its look comes from the `--toast-*` tokens and the `[data-sileo-viewport]` rules in `ui/toaster.css`; never restyle a toast per call) in `Toaster` (`ui/toaster.tsx`, the viewport, mounted inside the business file gate and the router; it connects to the store and is the only file that knows Sileo); related actions from `toastLinks` / `retryAction` (`lib/toast-actions.ts`) | `import { toast } from "@/lib/toast"` and call `toast({ title, description, variant, actions })` (there is no hook); it returns `{ dismiss, update }`. Variants: `default`/`success`, `destructive`, `warning`, `info`. A toast about a record or a fixable problem carries `actions`: a `toastLinks` action follows a link (a record's own page, `?invoice=`, `?lead=`, a `?tab=`, else its list; History after a deletion; Settings' About section) and only its link is kept in the notification history; `{ label, onClick }` (Try again, Restart to update) is live only and keeps the toast until dismissed. Never hand-write `{ label, to }`: a new destination is a new link target (`src/shared/links.ts` + `resolveLink`). Labels are English keys (the toast and the notification center translate them). Never import `sileo` outside `ui/toaster.tsx` (ESLint fails it), never pass a toast an `id` unless it replaces itself (Sileo replaces toasts that share one), and never invent a deep link a page does not read |
 | Keyboard shortcuts | the keyboard layer, `lib/keyboard-macros.ts` (`installKeyboardLayer`, installed once by `Layout` with the shell's actions) | Every global shortcut is matched there and nowhere else: Ctrl/Cmd+K (palette), "/" (the showing search, else the palette) and the master-key macros (pages, Dashboard, master + / for a collapsed table search, the page's tabs, Backspace toggle/peek). One typing rule (`isTextEntryElement`) and one dialog rule (`isModalOpen`). A control a shortcut reaches registers a handle with it: `SearchField` (`registerSearchField`, unless `shortcut={false}`), the table toolbar's Search button (`registerSearchOpener`), `TabsList macroKeys` (`registerTabBar`, which picks a tab through the `Tabs` value, never a synthetic event). Never find a control by a data attribute or click it to reach it. The master key is a store there (`useMasterKey`, `setMasterKey`, `useMacroHeld`, `useMacroLabel` for a chip), named one way per platform by `masterKeyLabel` (`keyboardPlatform()` is the one Mac/Windows/Linux check); `ui/` reads it from lib, there is no macro context. A dialog's Enter is the dialog engine's (`ui/dialog-keys.ts`), and a menu's own keys stay in the menu |
 | Empty states | `EmptyState` (`ui/state.tsx`) + `StaticModuleIcon` | an icon tile, title, one line and the action; it has no frame of its own, so put it in the `Card` or table it explains. `action` lays out one button or several side by side (pass a fragment, outline first and the primary last). A short list inside a dialog or section with nothing in it yet is one quiet `EmptyLine` (same file), never a hand-typed muted `<p>` |
@@ -1686,7 +1702,7 @@ The client trusts the server. A correct flow:
   rule itself). No per-write query lists, no cache priming from the reply.
   The id is fresh per call, never deterministic (a deterministic id replays a
   stale server receipt). Await the result; surface
-  errors via toast. Client-generated publicIds (e.g. `publicIdWith("CUS")`)
+  errors via `errorToast` (`lib/errors.ts`). Client-generated publicIds (e.g. `publicIdWith("CUS")`)
   are fine; the server keys the new row by them.
 - **Edits carry their version:** a record the window edits comes with its
   `version`, and the save sends it as `expectedVersion`, so an edit made on a

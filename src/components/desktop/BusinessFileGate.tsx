@@ -35,7 +35,8 @@ import { GateBackdrop } from "./UnlockPattern";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
 import { AUTOMATIC_BACKUPS_KEPT, businessFileName } from "@/shared/business-file";
-import { desktop, desktopErrorText, onShowRestoreScreen } from "@/lib/desktop";
+import { desktop, onShowRestoreScreen } from "@/lib/desktop";
+import { errorText } from "@/lib/errors";
 import { succeeded, type BusinessFileStatus, type DesktopError, type KleafDesktop } from "@/shared/desktop-contract";
 import { passphraseProblems } from "@/lib/passphrase";
 import { LANGUAGES, setLanguage, t, useLanguage, type Language } from "@/lib/i18n";
@@ -98,6 +99,13 @@ const Stage = createContext<{
   depart(content: HTMLElement, step: number | undefined): void;
 } | null>(null);
 
+/** Removes index.html's splash (#boot-loader), which covers the window until `when`; the gate is its one owner. */
+function useRemoveSplash(when: boolean) {
+  useEffect(() => {
+    if (when) document.getElementById("boot-loader")?.remove();
+  }, [when]);
+}
+
 /** The screens whose forms are tallest keep three rows of the grid, so typing an error never resizes the panel. */
 const TALL_SCREENS = new Set([1, 2, 3, 6]);
 /** How far content travels sideways between steps, in px. */
@@ -129,11 +137,6 @@ function GateStage({
   const panel = useRef<HTMLElement>(null);
   const onBack = useRef<(() => void) | undefined>();
   const departed = useRef<Departed | null>(null);
-
-  // index.html's splash covers the window until the first screen is known.
-  useEffect(() => {
-    if (ready) document.getElementById("boot-loader")?.remove();
-  }, [ready]);
 
   // The leave animation ends the scene; the timer is for a window that never runs it.
   useEffect(() => {
@@ -417,7 +420,7 @@ function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: 
         ) : null
       }
     >
-      <ErrorLine text={desktopErrorText(problem)} />
+      <ErrorLine text={errorText(problem)} />
     </Screen>
   );
 }
@@ -461,7 +464,7 @@ function CreateScreen({
       const reply = await api.create(passphrase, asksCurrency ? { country, currency } : { country });
       if (!reply) return; // the person cancelled the save dialog
       if (succeeded(reply)) onCreated(reply.body.recoveryKey);
-      else setError(desktopErrorText(reply.body));
+      else setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -610,7 +613,7 @@ function RestoreScreen({
       const reply = await api.restore(useRecoveryKey ? { recoveryKey: secret } : { passphrase: secret });
       if (!reply) return; // the person cancelled the save dialog
       if (reply.status === 200) onRestored();
-      else setError(desktopErrorText(reply.body));
+      else setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -684,7 +687,7 @@ function BackupFolderScreen({
       const reply = await api.chooseBackupFolder();
       if (!reply) return; // the person cancelled the folder dialog
       if (reply.status === 200) onDone();
-      else setError(desktopErrorText(reply.body));
+      else setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -758,7 +761,7 @@ function UnlockScreen({
     void api.unlockWithKeyring().then((reply) => {
       if (reply.status === 200) return onUnlocked();
       setProblem(fileProblem(reply.body));
-      setError(`${desktopErrorText(reply.body)} ${t("Unlock with the passphrase or the recovery key.")}`);
+      setError(`${errorText(reply.body)} ${t("Unlock with the passphrase or the recovery key.")}`);
       setKeyringBusy(false);
     }, () => {
       setError(t("Unlock with the passphrase or the recovery key."));
@@ -774,7 +777,7 @@ function UnlockScreen({
       const reply = await api.unlock(useRecoveryKey ? { recoveryKey: secret } : { passphrase: secret });
       if (reply.status === 200) return onUnlocked();
       setProblem(fileProblem(reply.body));
-      setError(desktopErrorText(reply.body));
+      setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -929,10 +932,8 @@ export function DesktopGate({ api, children }: { api: KleafDesktop; children: Re
       delete document.documentElement.dataset.gateReveal;
     };
   }, [leaving]);
-  // Without a screen to leave from, the gate never showed, so nothing else removes index.html's splash.
-  useEffect(() => {
-    if (open) document.getElementById("boot-loader")?.remove();
-  }, [open]);
+  // The splash goes once the first screen is known, or when a file opened before the gate showed any.
+  useRemoveSplash(status !== null || open);
 
   return (
     <>
@@ -972,8 +973,6 @@ export function BusinessFileGate({ children, api = desktop }: { children: ReactN
 
 /** The web dev build has no business file to open: the splash goes as soon as the app renders. */
 function NoGate({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    document.getElementById("boot-loader")?.remove();
-  }, []);
+  useRemoveSplash(true);
   return <>{children}</>;
 }

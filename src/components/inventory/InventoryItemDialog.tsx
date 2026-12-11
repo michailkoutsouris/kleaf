@@ -22,7 +22,7 @@ import {
 import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import { saveInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplier } from "@/lib/inventory-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -55,6 +55,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { Figure } from "@/components/ui/figure";
 import { MONEY_MAX } from "@/shared/currency";
 import { profitMargin } from "@/shared/margin";
+import { errorText, errorToast } from "@/lib/errors";
 
 interface InventoryItemDialogProps {
   open: boolean;
@@ -103,6 +104,8 @@ const InventoryItemDialog = ({
   );
   const details = item?.id ? detailsQuery.data : undefined;
   const isLoadingDetails = Boolean(item?.id) && details === undefined && !detailsQuery.isError;
+  // Without the full record the supplier links are unknown: saving then would drop them, so the save waits for a retry.
+  const detailsFailed = Boolean(item?.id) && details === undefined && detailsQuery.isError;
 
   // Form state - Basic Info
   const [sku, setSku] = useState("");
@@ -347,13 +350,7 @@ const InventoryItemDialog = ({
       onSaved?.(savedItem);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          (error instanceof Error && error.message) ||
-          (item ? t("Failed to update item") : t("Failed to add item")),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, item ? "Failed to update item" : "Failed to add item");
     } finally {
       setIsSubmitting(false);
     }
@@ -712,6 +709,8 @@ const InventoryItemDialog = ({
         >
           {isLoadingDetails ? (
             <LinesSkeleton controls count={2} />
+          ) : detailsFailed ? (
+            <ErrorState message={errorText(detailsQuery.error)} onRetry={() => void detailsQuery.refetch()} />
           ) : (
             <EditableCollectionSection
               action={
@@ -821,7 +820,7 @@ const InventoryItemDialog = ({
             type="submit"
             onClick={() => void handleSubmit()}
             loading={isSubmitting}
-            disabled={isLoadingDetails}
+            disabled={isLoadingDetails || detailsFailed}
           >
             {item ? <FloppyDiskIcon /> : <PlusIcon />}
             {item ? t("Update Item") : t("Add item")}

@@ -26,6 +26,7 @@ import { receivePurchaseOrder, type PurchaseOrder } from "@/lib/purchase-orders-
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderReceiptSchema, validateInput } from "@/lib/validation";
+import { errorToast } from "@/lib/errors";
 
 interface ReceiveItemsDialogProps {
   open: boolean;
@@ -227,12 +228,7 @@ const ReceiveItemsDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      console.error("Error receiving items:", error);
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Failed to receive items. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to receive items. Please try again.");
     } finally {
       setIsLoading(false);
     }

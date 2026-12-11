@@ -34,7 +34,7 @@ import {
   type InventoryLot,
   type InventorySerial,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { requireRecord, updateVersioned } from "../local/entity-store";
 

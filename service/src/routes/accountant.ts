@@ -32,7 +32,7 @@ import {
   invoices,
   purchaseOrders,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { documentWording } from "../../../src/shared/document-wording";
 import { buildCustomerSnapshot, calculateTotals, documentLanguage, saleDocumentLines } from "./invoices";
 import { readSettings } from "../local/business-settings";

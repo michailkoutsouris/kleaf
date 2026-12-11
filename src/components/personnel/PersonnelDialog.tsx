@@ -33,6 +33,7 @@ import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
 import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "@/lib/personnel-storage";
 import { personnelSchema, validateInput } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
+import { errorToast } from "@/lib/errors";
 
 interface PersonnelDialogProps {
   open: boolean;
@@ -220,14 +221,8 @@ const PersonnelDialog = ({
         });
       }
       onClose();
-    } catch {
-      toast({
-        title: t("Couldn't save changes"),
-        description: personnel
-          ? t("Failed to update personnel record")
-          : t("Failed to add personnel record"),
-        variant: "destructive",
-      });
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, personnel ? "Failed to update personnel record" : "Failed to add personnel record");
     } finally {
       setIsSubmitting(false);
     }

@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { WarningIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { ErrorState } from "@/components/ui/state";
+import { errorText } from "@/lib/errors";
 import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 import { t } from "@/lib/i18n";
@@ -60,27 +62,27 @@ const DeleteConfirmDialog = ({
   const guarded = Boolean(entityType && entityId);
   const [analysis, setAnalysis] = useState<DeleteAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  // Why the dependents could not be read; the delete waits for a retry rather than guessing.
+  const [failure, setFailure] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setAnalysis(null);
+    setFailure(null);
     if (!open || !guarded) {
-      setAnalysis(null);
       setAnalyzing(false);
       return;
     }
     let cancelled = false;
     setAnalyzing(true);
-    setAnalysis(null);
     rpcQuery<DeleteAnalysis>(api.entities.deleteAnalyze, {
       entityType,
       id: entityId,
     })
       .then((res) => {
         if (!cancelled) setAnalysis(res);
-      })
-      .catch(() => {
-        // Analyze failed (offline / transient) — fall back to a plain confirm;
-        // the server still guards the actual delete.
-        if (!cancelled) setAnalysis(null);
+      }, (error: unknown) => {
+        if (!cancelled) setFailure(error);
       })
       .finally(() => {
         if (!cancelled) setAnalyzing(false);
@@ -88,7 +90,7 @@ const DeleteConfirmDialog = ({
     return () => {
       cancelled = true;
     };
-  }, [open, guarded, entityType, entityId]);
+  }, [open, guarded, entityType, entityId, attempt]);
 
   const manual = analysis?.manual ?? [];
   const cascadeable = analysis?.cascadeable ?? [];
@@ -113,7 +115,7 @@ const DeleteConfirmDialog = ({
       destructive
       confirmLabel={actionLabel}
       confirmIcon={<TrashIcon />}
-      onConfirm={hasManual ? undefined : () => onConfirm({ cascade: hasCascade })}
+      onConfirm={hasManual || failure != null ? undefined : () => onConfirm({ cascade: hasCascade })}
       loading={busy}
       cancelDisabled={isLoading}
       loadingLabel={analyzing ? t("Loading…") : loadingButtonText ?? t("Deleting")}
@@ -122,6 +124,8 @@ const DeleteConfirmDialog = ({
       {itemName ? (
         <div className="text-sm font-medium text-foreground">{itemName}</div>
       ) : null}
+
+      {failure != null ? <ErrorState message={errorText(failure)} onRetry={() => setAttempt((n) => n + 1)} /> : null}
 
       {hasManual ? (
         <Alert tone="warning" role="note">

@@ -20,7 +20,7 @@ import {
 import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
 import { updateSingleton } from "../local/entity-store";
 import { settings, type Settings } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 

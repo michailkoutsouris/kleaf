@@ -32,6 +32,7 @@ import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { roundMoney as roundAmount } from "@/shared/tax-engine";
 import type { RpcResult } from "@/lib/rpc-api";
+import { errorToast } from "@/lib/errors";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -195,15 +196,7 @@ const RegisterClosuresTable = ({
         actions: [toastLinks.registerClosures()],
       });
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : t("Failed to create register closure.");
-      toast({
-        title: t("Couldn't save"),
-        description: message,
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save"), error, "Failed to create register closure.");
     } finally {
       setAcceptingDate(null);
     }

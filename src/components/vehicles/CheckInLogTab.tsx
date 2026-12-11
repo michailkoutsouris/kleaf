@@ -33,6 +33,7 @@ import { setCheckInAutoEntries } from "@/lib/settings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";
+import { errorToast } from "@/lib/errors";
 
 export type CheckInEntry = {
   id: string;
@@ -97,12 +98,7 @@ export function CheckInLogTab({
         await closeCheckInEntry(entry.publicId, entry.version);
         toast({ title: t("Vehicle checked out"), actions: [toastLinks.vehicleTab("check-in-log")] });
       } catch (error) {
-        toast({
-          title: t("Something went wrong"),
-          description:
-            error instanceof Error ? error.message : t("Please try again."),
-          variant: "destructive",
-        });
+        errorToast(t("Something went wrong"), error, "Please try again.");
       }
     },
     [toast],
@@ -128,12 +124,7 @@ export function CheckInLogTab({
       setNotes("");
       setEntryType("service");
     } catch (error) {
-      toast({
-        title: t("Couldn't check the vehicle in"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't check the vehicle in"), error, "Please try again.");
     } finally {
       setBusy(false);
     }

@@ -26,11 +26,8 @@ export class AppErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.warn(
-      "[AppErrorBoundary] Caught error:",
-      error.message,
-      info.componentStack,
-    );
+    // The person sees the error state; the console keeps the cause for a bug report.
+    console.error("[AppErrorBoundary]", error, info.componentStack);
   }
 
   private handleRetry = () => {

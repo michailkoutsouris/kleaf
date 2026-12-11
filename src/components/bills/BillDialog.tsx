@@ -23,6 +23,7 @@ import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { billSchema, validateInput } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday } from "@/lib/formats";
+import { errorToast } from "@/lib/errors";
 
 const parseDateString = (dateStr: string): string | null => {
   if (!dateStr || !dateStr.trim()) {
@@ -127,12 +128,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       });
       onClose();
     } catch (error) {
-      console.error("Error saving bill:", error);
-      toast({
-        title: t("Couldn't save changes"),
-        description: t("Failed to save bill. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to save bill. Please try again.");
     } finally {
       setSaving(false);
     }

@@ -13,6 +13,7 @@ import type { CountrySetup } from "../../service/src/local/business-settings";
 import type { BackupRecord, LocalChange, UnlockSecret } from "../../service/src/local/service";
 import type { ServiceResult } from "../../service/src/local/process-adapter";
 import type { LoggedChange } from "../../service/src/routes/types";
+import type { ErrorBody } from "./errors";
 
 export type { BackupRecord, CountrySetup, LocalChange, UnlockSecret };
 
@@ -24,7 +25,8 @@ export const DESKTOP_GLOBAL = "kleafDesktop";
 
 // ── replies ─────────────────────────────────────────────────────────────────
 
-export type DesktopError = { status?: number; code?: string; message?: string };
+/** A refused call's body (src/shared/errors.ts); word it with errorText. */
+export type DesktopError = Partial<ErrorBody>;
 export type DesktopReply<T = unknown> = { status: number; body: T };
 /** A call's answer: the result with status 200, else the error. */
 export type Reply<T> = DesktopReply<T | DesktopError>;

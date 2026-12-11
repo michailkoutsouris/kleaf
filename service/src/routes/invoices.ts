@@ -15,7 +15,7 @@ import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_PURPOSES } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { RpcError } from "../lib/rpc-error";
+import { HttpError, RpcError } from "../lib/rpc-error";
 import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
@@ -35,7 +35,6 @@ import {
   rentalAgreements,
   vehicleSalesListings,
 } from "../local/schema";
-import { HttpError } from "../session";
 import { findProfile, type IssuerDetails } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { dayCount, returnRental } from "./rentalAgreements";

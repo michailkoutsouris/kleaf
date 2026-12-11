@@ -1,5 +1,5 @@
 import { statusMove, type StatusMachine } from "../../../src/shared/vocabulary";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 
 /**
  * Refuses a status change its machine does not allow as a plain change

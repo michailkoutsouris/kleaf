@@ -5,7 +5,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { analyzeReverse, applyReverse, isReversible } from "../local/reverse";
 import { runMutation } from "../local/mutations";
 import { activityLog } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 // activity.list — newest-first page of the History log.

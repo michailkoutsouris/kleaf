@@ -32,6 +32,7 @@ import {
   stockAdjustmentSchema,
   type StockAdjustmentInput,
 } from "@/lib/validation";
+import { errorToast } from "@/lib/errors";
 
 interface StockAdjustmentDialogProps {
   open: boolean;
@@ -190,13 +191,7 @@ const StockAdjustmentDialog = ({
       onSaved?.();
       handleOpenChange(false);
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to adjust stock"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to adjust stock");
     } finally {
       setIsSubmitting(false);
     }

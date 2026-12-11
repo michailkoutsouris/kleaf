@@ -69,10 +69,9 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
     [],
   );
 
-  // Centre the selected value (in the middle copy) once — but only after the
-  // viewport actually has a scrollable height. The column height is measured
-  // after open (so it ends flush with the calendar), so a single rAF can fire
-  // too early; instead we retry on the first resize that makes it scrollable.
+  // Centre the selected value (in the middle copy) once the viewport has a
+  // scrollable height. The column is sized after open (so it ends flush with
+  // the calendar): the ResizeObserver says when, starting with its first report.
   React.useEffect(() => {
     if (!open) {
       centeredRef.current = false;
@@ -88,16 +87,12 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
       }
     };
     tryCenter();
-    const raf = requestAnimationFrame(tryCenter);
     let ro: ResizeObserver | undefined;
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(tryCenter);
       ro.observe(vp);
     }
-    return () => {
-      cancelAnimationFrame(raf);
-      ro?.disconnect();
-    };
+    return () => ro?.disconnect();
   }, [open, baseCopy, n, centerAbsIndex, fallback]);
 
   // Seamless wrap + manual wheel. The picker lives in a portalled Popover inside

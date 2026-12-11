@@ -11,9 +11,8 @@ import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 import { readScheduleSettings } from "../../../src/shared/schedule";
 import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from "../../../src/shared/tax-engine";
-import { RpcError } from "../lib/rpc-error";
+import { HttpError, RpcError } from "../lib/rpc-error";
 import { buildCreateSyncFields } from "../lib/sync";
-import { HttpError } from "../session";
 import type { LocalDb as Db } from "./database";
 import { settings, type Settings } from "./schema";
 

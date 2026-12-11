@@ -16,6 +16,7 @@ import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from 
 import { deleteCalendarEvent } from "@/lib/calendar-storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { errorToast } from "@/lib/errors";
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
@@ -66,12 +67,7 @@ export function CalendarEventDetailDialog({
       onDeleted();
       onClose();
     } catch (error) {
-      console.error("Failed to delete calendar event", error);
-      toast({
-        title: t("Couldn't delete event"),
-        description: t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete event"), error, "Please try again.");
     } finally {
       setIsDeleting(false);
     }

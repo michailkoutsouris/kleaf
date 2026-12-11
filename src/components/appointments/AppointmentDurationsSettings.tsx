@@ -13,6 +13,7 @@ import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/catalog-storage";
 import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
+import { errorToast } from "@/lib/errors";
 
 type Props = { services: StoreCatalogItem[] };
 
@@ -52,11 +53,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
         description: t("Appointment topic durations were updated."),
       });
     } catch (error) {
-      toast({
-        title: t("Couldn't save services"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save services"), error);
     } finally {
       setSaving(false);
     }

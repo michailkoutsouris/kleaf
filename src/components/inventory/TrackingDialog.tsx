@@ -22,6 +22,7 @@ import {
   type SerialLookupMatch,
   type SerialRecord,
 } from "@/lib/tracking-storage";
+import { errorToast } from "@/lib/errors";
 
 /** A serial unit's status. */
 const SERIAL_STATUS = defineVocabulary({
@@ -70,8 +71,9 @@ export function TrackingDialog({
     try {
       const result = await lookupSerial(search.trim());
       setLookupResult(result.matches);
-    } catch {
-      setLookupResult([]);
+    } catch (error) {
+      setLookupResult(null);
+      errorToast(t("Couldn't look up the serial"), error);
     } finally {
       setLooking(false);
     }

@@ -14,7 +14,7 @@ import { descriptorFor, type EntityDescriptor } from "../lib/activity";
 import { allocatePublicId } from "../lib/publicIds";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
 import type { ChangeSource } from "../routes/types";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
 import { roundTo } from "./schema";
@@ -51,6 +51,36 @@ export interface ReverseBlocker {
   count: number; // how many live rows still reference the entity
 }
 
+/** Why an entry is not reversed. */
+export type ReverseReason = "not_found" | "already_reversed" | "is_reversal" | "entity_not_reversible" | "no_entity" | "blocked";
+
+/** What reversing an entry does, for the confirm dialog to say. */
+export type ReverseEffect =
+  | "remove_created"
+  | "restore_values"
+  | "restore_deleted"
+  | "cancel_invoice"
+  | "remove_customer_import"
+  | "remove_supplier_import"
+  | "remove_catalog_import"
+  | "undo_opening_stock_import";
+
+const CREATE_EFFECTS: Partial<Record<string, ReverseEffect>> = {
+  // An invoice carries a legal sequential number: reversing its create cancels it, the document stays.
+  invoice: "cancel_invoice",
+  customer_import: "remove_customer_import",
+  supplier_import: "remove_supplier_import",
+  catalog_import: "remove_catalog_import",
+  opening_stock_import: "undo_opening_stock_import",
+};
+
+function effectOf(action: string, entityType: string): ReverseEffect | null {
+  if (action === "create") return CREATE_EFFECTS[entityType] ?? "remove_created";
+  if (action === "update") return "restore_values";
+  if (action === "delete") return "restore_deleted";
+  return null;
+}
+
 export interface ReverseAnalysis {
   entryId: string;
   action: string;
@@ -61,7 +91,8 @@ export interface ReverseAnalysis {
   reversible: boolean; // entity type supports reversal at all
   canReverse: boolean; // reversible AND not blocked AND not already reversed
   blockers: ReverseBlocker[];
-  reason: string | null; // why it can't be reversed (when canReverse is false)
+  reason: ReverseReason | null; // why it can't be reversed (when canReverse is false)
+  effect: ReverseEffect | null;
 }
 
 /** Self-condition blocker (e.g. received PO, invoiced RO). Update entries only
@@ -90,7 +121,7 @@ export interface ReverseResult {
   reversed: boolean;
   alreadyReversed?: boolean;
   blockers?: ReverseBlocker[];
-  reason?: string;
+  reason?: ReverseReason;
 }
 
 /**
@@ -225,6 +256,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
       canReverse: false,
       blockers: [],
       reason: "not_found",
+      effect: null,
     };
   }
   const base = {
@@ -234,6 +266,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
     entityPublicId: entry.entity_public_id,
     entityLabel: entry.entity_label,
     alreadyReversed: entry.reversed_at != null,
+    effect: effectOf(entry.action, entry.entity_type),
   };
   const reversible = isReversible(entry.entity_type);
   if (entry.reversed_at != null) return { ...base, reversible, canReverse: false, blockers: [], reason: "already_reversed" };

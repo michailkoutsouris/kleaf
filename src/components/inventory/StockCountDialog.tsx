@@ -12,6 +12,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
+import { errorToast } from "@/lib/errors";
 
 interface StockCountDialogProps {
   open: boolean;
@@ -75,13 +76,7 @@ const StockCountDialog = ({
       onSaved?.();
       handleOpenChange(false);
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to reconcile stock count"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to reconcile stock count");
     } finally {
       setIsSubmitting(false);
     }

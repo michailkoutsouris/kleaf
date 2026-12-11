@@ -46,6 +46,7 @@ import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
+import { errorToast } from "@/lib/errors";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale: "Customer sale",
@@ -194,14 +195,7 @@ const InvoicingService = () => {
         ...current,
         [invoice.publicId]: previousLanguage,
       }));
-      toast({
-        title: t("Couldn't update invoice language"),
-        description:
-          error instanceof Error
-            ? error.message
-            : t("Failed to update invoice language."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't update invoice language"), error, "Failed to update invoice language.");
     } finally {
       setLanguageUpdatingId(null);
     }
@@ -219,12 +213,7 @@ const InvoicingService = () => {
         actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
-      toast({
-        title: t("Couldn't update the delivery status"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't update the delivery status"), error, "Please try again.");
     }
   };
 

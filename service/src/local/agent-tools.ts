@@ -10,7 +10,7 @@
 import { toSnakeCase } from "drizzle-orm/casing";
 import { randomUUID } from "node:crypto";
 
-import { RpcError } from "../lib/rpc-error";
+import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { ChangeSource } from "../routes/types";
 import { rpcSchemas } from "../validation";
 import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
@@ -113,8 +113,11 @@ async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, opera
   if (money.inner || !getterFn) {
     throw refuse(`Changing a record with ${operation} needs the grant to allow seeing prices: the record's prices would be lost.`);
   }
-  // A record the agent names itself and that is not there yet is being added.
-  const stored = (await service.dispatch(getter, { id: args.id }, grant.changeSource).catch(() => null)) as Record<string, unknown> | null;
+  // A record the agent names itself and that is not there yet (404) is being added; any other failure stops the edit.
+  const stored = (await service.dispatch(getter, { id: args.id }, grant.changeSource).catch((error) => {
+    if (isRpcError(error) && error.status === 404) return null;
+    throw error;
+  })) as Record<string, unknown> | null;
   for (const name of money.own) {
     const kept = stored?.[name] ?? stored?.[toSnakeCase(name)];
     if (kept != null) args[name] = kept;

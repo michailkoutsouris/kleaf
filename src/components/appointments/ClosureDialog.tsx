@@ -28,6 +28,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { normalizeRecurrence } from "@/shared/recurrence";
 import { businessDayHours, readScheduleSettings, type StaffAvailability } from "@/shared/schedule";
 import { useSettings } from "@/context/BusinessContext";
+import { errorToast } from "@/lib/errors";
 
 type Props = {
   open: boolean;
@@ -133,11 +134,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
       });
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: error instanceof Error ? t(error.message) : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setSubmitting(false);
     }
@@ -156,11 +153,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
       setDeleteOpen(false);
       onClose();
     } catch (error) {
-      toast({
-        title: t("Couldn't delete closure"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete closure"), error);
     } finally {
       setDeleting(false);
     }

@@ -199,10 +199,14 @@ const SuppliersAndOrdersService = () => {
   useEffect(() => {
     if (!requestedBillStatus) return;
     setFilterRequest({ tab: "expenses", filters: [{ id: "status", value: requestedBillStatus.split(",") }] });
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete("status");
-    setSearchParams(nextParams, { replace: true });
-  }, [requestedBillStatus]);
+    setSearchParams(
+      (params) => {
+        params.delete("status");
+        return params;
+      },
+      { replace: true },
+    );
+  }, [requestedBillStatus, setSearchParams]);
 
   // The page's first load is the procurement read: the suppliers every tab names,
   // the orders and their counts. The expenses load inside their own table.

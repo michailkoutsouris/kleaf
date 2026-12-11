@@ -13,7 +13,7 @@ import type { LocalDb as Db } from "../local/database";
 import { FieldError } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { locations, type Location } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";

@@ -12,7 +12,7 @@ import { logEntityActivity } from "../local/activity";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { runMutation } from "../local/mutations";
 import { bookings, type Booking } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";

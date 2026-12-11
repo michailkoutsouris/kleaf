@@ -37,6 +37,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/lib/customers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { customerDisplayName } from "@/shared/customer-name";
+import { errorToast } from "@/lib/errors";
 
 // Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
 const optionsFor = (from: RentalAgreementStatus) =>
@@ -89,11 +90,7 @@ const RentalAgreementsTable = ({
       await updateRentalAgreementStatus(rental, next);
       toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("rentals")] });
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: error instanceof Error ? error.message : t("Failed to update item"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setActingId(null);
     }

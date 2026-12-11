@@ -29,6 +29,7 @@ import { deleteShift, saveShift, type ShiftRecord } from "@/lib/shifts-storage";
 import type { Personnel } from "@/lib/personnel-storage";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
+import { errorToast } from "@/lib/errors";
 
 
 /** The week containing `anchor`, starting on the format locale's first day. */
@@ -135,11 +136,7 @@ export function ShiftsSection({
       toast({ title: t("Shift saved"), actions: [toastLinks.personnel()] });
       setDialog(null);
     } catch (err) {
-      toast({
-        title: t("Couldn't save the shift"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save the shift"), err);
     } finally {
       setBusy(false);
     }
@@ -153,11 +150,7 @@ export function ShiftsSection({
       toast({ title: t("Shift deleted"), actions: [toastLinks.history()] });
       setDeleting(null);
     } catch (err) {
-      toast({
-        title: t("Couldn't delete the shift"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete the shift"), err);
     } finally {
       setDeleteBusy(false);
     }

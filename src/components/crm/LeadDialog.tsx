@@ -12,12 +12,12 @@ import { FloppyDiskIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phos
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { saveLead, type LeadRecord } from "@/lib/crm-storage";
-import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
 import type { Customer } from "@/lib/customers-storage";
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { LEAD_SOURCE } from "./lead-ui";
+import { errorToast } from "@/lib/errors";
 
 interface LeadForm {
   id?: string;
@@ -111,11 +111,7 @@ export function LeadDialog({
       });
       onClose();
     } catch (err) {
-      toast({
-        title: t("Couldn't save the lead"),
-        description: toCrmMutationErrorDescription(err, "save"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save the lead"), err, "We couldn't save this lead. Review the details and try again.");
     } finally {
       setBusy(false);
     }

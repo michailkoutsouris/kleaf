@@ -11,7 +11,7 @@ import { addDays, addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { inventorySuppliers, recurringExpenses, roundTo } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { createPurchaseOrder } from "./purchaseOrders";

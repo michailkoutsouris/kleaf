@@ -13,7 +13,7 @@ import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { runMutation } from "../local/mutations";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";

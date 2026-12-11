@@ -19,6 +19,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
 import { EmptyState, StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
+import { errorToast } from "@/lib/errors";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "@/lib/history-storage";
@@ -26,7 +27,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, formatDate, hiddenAmount, isDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { resolveLink } from "@/lib/toast-actions";
 import type { LinkTarget } from "@/shared/links";
@@ -51,23 +52,9 @@ interface ActivityEntry {
   reversible: boolean;
 }
 
-interface ReverseBlocker {
-  label: string;
-  count: number;
-}
-
-interface ReverseAnalysis {
-  entryId: string;
-  action: string;
-  entityType: string;
-  entityPublicId: string | null;
-  entityLabel: string | null;
-  alreadyReversed: boolean;
-  reversible: boolean;
-  canReverse: boolean;
-  blockers: ReverseBlocker[];
-  reason: string | null;
-}
+type ReverseAnalysis = RpcResult<"activity.reverseAnalyze">;
+type ReverseEffect = NonNullable<ReverseAnalysis["effect"]>;
+type ReverseReason = NonNullable<ReverseAnalysis["reason"]>;
 
 const entityTypeLabel = (type: string) => activityEntityLabel(type, t);
 
@@ -171,51 +158,27 @@ const diffFields = (
   return out.slice(0, 6);
 };
 
-const reverseExplanation = (action: string, entityType?: string): string => {
-  // Invoices carry a legal sequential number, so reverse-of-create voids the
-  // document instead of removing it.
-  if (action === "create" && entityType === "customer_import") {
-    return t("This removes every customer this import created.");
-  }
-  if (action === "create" && entityType === "supplier_import") {
-    return t("This removes every supplier this import created.");
-  }
-  if (action === "create" && entityType === "catalog_import") {
-    return t("This removes every catalog item this import created.");
-  }
-  if (action === "create" && entityType === "opening_stock_import") {
-    return t(
-      "This removes the stock movements this import recorded and the items it created, and puts every stock level back to what it was before.",
-    );
-  }
-  if (action === "create" && entityType === "invoice") {
-    return t("This cancels the invoice. The numbered document is kept and marked as cancelled.");
-  }
-  switch (action) {
-    case "create":
-      return t("This removes the record that was created.");
-    case "update":
-      return t("This restores the values from before the change.");
-    case "delete":
-      return t("This restores the deleted record.");
-    default:
-      return "";
-  }
+/** What reversing an entry does, by the analysis' effect. */
+const EFFECT_TEXT: Record<ReverseEffect, string> = {
+  remove_created: "This removes the record that was created.",
+  restore_values: "This restores the values from before the change.",
+  restore_deleted: "This restores the deleted record.",
+  cancel_invoice: "This cancels the invoice. The numbered document is kept and marked as cancelled.",
+  remove_customer_import: "This removes every customer this import created.",
+  remove_supplier_import: "This removes every supplier this import created.",
+  remove_catalog_import: "This removes every catalog item this import created.",
+  undo_opening_stock_import:
+    "This removes the stock movements this import recorded and the items it created, and puts every stock level back to what it was before.",
 };
 
-const reasonMessage = (reason: string | null | undefined): string => {
-  switch (reason) {
-    case "not_found":
-      return t("This entry no longer exists.");
-    case "entity_not_reversible":
-      return t("This kind of action can't be reversed here — undo it from its own page.");
-    case "already_reversed":
-      return t("This action has already been reversed.");
-    case "is_reversal":
-      return t("A reversal can't itself be reversed.");
-    default:
-      return t("This action couldn't be reversed.");
-  }
+/** Why an entry was not reversed; "blocked" lists its blockers instead. */
+const REASON_TEXT: Record<ReverseReason, string> = {
+  not_found: "This entry no longer exists.",
+  entity_not_reversible: "This kind of action can't be reversed here — undo it from its own page.",
+  already_reversed: "This action has already been reversed.",
+  is_reversal: "A reversal can't itself be reversed.",
+  no_entity: "This action couldn't be reversed.",
+  blocked: "This action couldn't be reversed.",
 };
 
 /** History shows the change source where it used to show a person. */
@@ -310,16 +273,12 @@ const HistoryService = () => {
     setAnalysis(null);
     setAnalyzing(true);
     try {
-      const result = await rpcQuery<ReverseAnalysis>(api.activity.reverseAnalyze, {
+      const result = await rpcQuery(api.activity.reverseAnalyze, {
         id: entry.id,
       });
       setAnalysis(result);
-    } catch {
-      toast({
-        title: t("Couldn't check this action"),
-        description: t("We couldn't load this action's details. Please try again."),
-        variant: "destructive",
-      });
+    } catch (error) {
+      errorToast(t("Couldn't check this action"), error, "We couldn't load this action's details. Please try again.");
       setTarget(null);
     } finally {
       setAnalyzing(false);
@@ -351,17 +310,13 @@ const HistoryService = () => {
       } else {
         toast({
           title: t("Couldn't reverse this action"),
-          description: reasonMessage(result?.reason),
+          description: t(REASON_TEXT[result?.reason ?? "blocked"]),
           variant: "destructive",
         });
         setTarget(null);
       }
-    } catch {
-      toast({
-        title: t("Couldn't reverse this action"),
-        description: t("Something went wrong while reversing. Please try again."),
-        variant: "destructive",
-      });
+    } catch (error) {
+      errorToast(t("Couldn't reverse this action"), error, "Something went wrong while reversing. Please try again.");
     } finally {
       setReversing(false);
     }
@@ -578,7 +533,7 @@ const HistoryService = () => {
           </Alert>
         ) : (
           <p className="py-1 text-sm text-foreground">
-            {target ? reverseExplanation(target.action, target.entityType) : ""}
+            {analysis?.effect ? t(EFFECT_TEXT[analysis.effect]) : ""}
           </p>
         )}
       </ConfirmDialog>

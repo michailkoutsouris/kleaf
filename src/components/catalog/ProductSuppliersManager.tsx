@@ -7,13 +7,13 @@ import { EditableCollectionSection } from "@/components/ui/editable-collection-s
 import { SupplierLinkCard, type SupplierLinkDraft } from "@/components/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
-import { toast } from "@/lib/toast";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { chooseOnly } from "@/lib/single-choice";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { removeProductSupplier, saveProductSupplier, type ProductSupplierLink, type StoreCatalogItem } from "@/lib/catalog-storage";
+import { errorToast } from "@/lib/errors";
 
 interface ProductSuppliersManagerProps {
   product: StoreCatalogItem;
@@ -116,13 +116,7 @@ export default function ProductSuppliersManager({
         ),
       );
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to link supplier."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to link supplier.");
     } finally {
       setIsSaving(false);
     }
@@ -152,13 +146,7 @@ export default function ProductSuppliersManager({
         current.filter((currentLink) => currentLink.localId !== localId),
       );
     } catch (error) {
-      toast({
-        title: t("Couldn't delete"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to remove supplier link."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete"), error, "Failed to remove supplier link.");
     } finally {
       setIsSaving(false);
     }

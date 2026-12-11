@@ -20,7 +20,6 @@ import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { descriptorFor } from "../lib/activity";
 import { RpcError } from "../lib/rpc-error";
 import { safeNormalizePublicId } from "../lib/publicIds";
-import { HttpError } from "../session";
 import type { LocalSession } from "../routes/types";
 import { logEntityActivity } from "./activity";
 import type { LocalDb } from "./database";
@@ -66,7 +65,7 @@ export async function requireRecord<T extends EntityTable>(
   expectedVersion?: number,
 ): Promise<Row<T>> {
   const row = await findByPublicId(db, table, id);
-  if (!row) throw new HttpError(404, `${what} not found`);
+  if (!row) throw recordNotFound(what);
   if (row.deletedAt != null || expectedVersion == null) throw versionConflict(row, expectedVersion);
   return row;
 }
@@ -95,6 +94,9 @@ const versionConflict = (row: Versioned | null, expectedVersion?: number) =>
           : "The record changed since it was loaded.",
     details: { expectedVersion: expectedVersion ?? null, currentVersion: row?.version ?? null, current: row ? currentSummary(row) : null },
   });
+
+/** A record a call names that never existed (a deleted one is a VERSION_CONFLICT). */
+const recordNotFound = (what: string) => new RpcError({ status: 404, code: "RECORD_NOT_FOUND", message: `${what} not found` });
 
 /** What a conflict shows of the current record. */
 const currentSummary = (row: Versioned) => ({
@@ -181,7 +183,7 @@ export async function softDelete<T extends EntityTable>(
   },
 ): Promise<{ row: Row<T>; deleted: boolean }> {
   const row = await findByPublicId(ctx.db, table, id);
-  if (!row) throw new HttpError(404, `${what} not found`);
+  if (!row) throw recordNotFound(what);
   if (row.deletedAt != null) return { row, deleted: false };
   // Cascaded dependents share the record's deletedAt: undoing the delete brings them back by it.
   const now = Date.now();

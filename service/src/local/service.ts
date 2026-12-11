@@ -17,7 +17,6 @@ import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../s
 import { localRpcHandlers } from "../routes/registry";
 import { type CountrySetup, countrySettings, createSettings, readSettings } from "./business-settings";
 import type { ChangeSource, LocalSession, LoggedChange } from "../routes/types";
-import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
 import { isLongEnough } from "../../../src/shared/passphrase";
 import { AUTOMATIC_BACKUPS_KEPT, BACKUP_EXTENSION, BUSINESS_FILE, businessFileName } from "../../../src/shared/business-file";
@@ -100,6 +99,16 @@ async function readBackupState(path: string): Promise<BackupState> {
     });
   }
 }
+
+/** Removes an automatic backup the folder no longer keeps; whether it is gone. */
+const pruned = (path: string) =>
+  rm(path, { force: true }).then(
+    () => true,
+    (error) => {
+      console.error("[local service] an old automatic backup could not be removed:", error);
+      return false;
+    },
+  );
 
 const saveBackupState = (path: string, state: BackupState) => backupStateFile(path).write(state);
 
@@ -267,7 +276,8 @@ export function createLocalService(
       throw new RpcError({
         status: 500,
         code: "BUSINESS_FILE_UPGRADE_FAILED",
-        message: `This version of kleaf upgrades the business file only after backing it up, and could not back it up, so nothing was changed. ${record.message}`,
+        message: "This version of kleaf upgrades the business file only after backing it up, and could not back it up, so nothing was changed. {{reason}}",
+        params: { reason: record.message ?? "" },
       });
     }
     return record;
@@ -298,13 +308,11 @@ export function createLocalService(
       if (automatic) {
         // One automatic backup a day: a later one that day replaces it, once it is written.
         const earlier = state.automatic.at(-1);
-        if (earlier && localDay(new Date(earlier.at)) === localDay(at)) {
-          state.automatic.pop();
-          await rm(earlier.path, { force: true }).catch(() => undefined);
-        }
+        if (earlier && localDay(new Date(earlier.at)) === localDay(at) && (await pruned(earlier.path))) state.automatic.pop();
         state.automatic.push({ path: target, at: record.at });
-        while (state.automatic.length > AUTOMATIC_BACKUPS_KEPT) {
-          await rm(state.automatic.shift()!.path, { force: true }).catch(() => undefined);
+        // A backup that could not be removed stays listed, so the next backup tries again.
+        while (state.automatic.length > AUTOMATIC_BACKUPS_KEPT && (await pruned(state.automatic[0].path))) {
+          state.automatic.shift();
         }
       }
     } catch (error) {
@@ -528,7 +536,11 @@ export function createLocalService(
       // Only the key on screen opens the issued slot, so an older issue (another window's) can't be stored by mistake.
       const dataKey = pending
         ? await unwrapWithRecoveryKey({ ...envelope, slots: { ...envelope.slots, recovery: pending.slot } }, recoveryKey).catch(
-            () => null,
+            (error) => {
+              // Another key than the one issued is "not issued"; any other failure keeps its own code.
+              if (isRpcError(error) && error.code === "WRONG_RECOVERY_KEY") return null;
+              throw error;
+            },
           )
         : null;
       if (!pending || !dataKey) {
@@ -690,9 +702,6 @@ export function createLocalService(
       } catch (error) {
         if (isRpcError(error)) throw error;
         if (open !== current) throw lockedError(); // locked while the call ran
-        if (error instanceof HttpError) {
-          throw new RpcError({ status: error.status, code: "HTTP_ERROR", message: error.message });
-        }
         throw toRpcError(error, `[local service] ${name}`);
       } finally {
         // Also after a failure: a handler may have committed before it threw.

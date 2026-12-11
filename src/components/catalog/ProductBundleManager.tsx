@@ -15,12 +15,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "@/lib/toast";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { removeBundleComponent, saveBundleComponent, type ProductBundleComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
+import { errorToast } from "@/lib/errors";
 
 interface ProductBundleManagerProps {
   product: StoreCatalogItem;
@@ -55,13 +55,7 @@ export default function ProductBundleManager({
           : [...current, saved],
       );
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to add bundle item."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to add bundle item.");
     } finally {
       setIsSaving(false);
     }
@@ -75,13 +69,7 @@ export default function ProductBundleManager({
         current.filter((currentComponent) => currentComponent.id !== component.id),
       );
     } catch (error) {
-      toast({
-        title: t("Couldn't delete"),
-        description:
-          (error instanceof Error && error.message) ||
-          t("Failed to remove bundle item."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete"), error, "Failed to remove bundle item.");
     } finally {
       setIsSaving(false);
     }

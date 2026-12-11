@@ -40,6 +40,7 @@ import {
 import { useVehicleLookup, vehicleColumns, vehicleSearchFields, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { errorToast } from "@/lib/errors";
 
 interface RepairOrdersTableProps {
   repairOrders: RepairOrderRecord[];
@@ -110,12 +111,7 @@ const RepairOrdersTable = ({
         actions: [toastLinks.vehicleTab("repair-orders")],
       });
     } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error ? error.message : t("Failed to update item"),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
     } finally {
       setActingId(null);
     }

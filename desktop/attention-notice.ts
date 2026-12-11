@@ -15,7 +15,11 @@ export function createAttentionNotice({ count, show }: { count: () => Promise<nu
     async afterUnlock() {
       if (unlockedOnce) return;
       unlockedOnce = true;
-      const total = await count().catch(() => 0);
+      // A courtesy notification nobody asked for: when the count can't be read, none shows and the log keeps why.
+      const total = await count().catch((error: unknown) => {
+        console.error("[desktop] the attention count could not be read:", error);
+        return 0;
+      });
       if (total > 0) show(total);
     },
   };

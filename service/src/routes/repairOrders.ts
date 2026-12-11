@@ -26,7 +26,7 @@ import {
   repairOrders,
   vehicles,
 } from "../local/schema";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";

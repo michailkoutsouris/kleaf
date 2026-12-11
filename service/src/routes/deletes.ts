@@ -5,7 +5,7 @@
 // (which run the guard with args.cascade). Entity types outside the guard's
 // allow-list have no dependents.
 import { analyzeDelete } from "../local/deleteGuard";
-import { HttpError } from "../session";
+import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 const deleteAnalyze = defineHandler(async ({ db, session, args }) => {

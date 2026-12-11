@@ -49,6 +49,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
+import { errorToast } from "@/lib/errors";
 
 const TEMPLATE_LIMIT = 2000;
 const ProductsServicesIcon = MODULES["products-services"].icon;
@@ -146,16 +147,7 @@ const ProductsServices = () => {
   const hasResolvedCatalog = catalogRows !== undefined;
   const remove = useRowDelete<StoreCatalogItem>(
     catalog,
-    async (item, { cascade }) => {
-      try {
-        await deleteCatalogItem(item.id, cascade);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes("linked sales")) {
-          throw new Error(t("You cannot delete this item because recorded sales still reference it."));
-        }
-        throw error;
-      }
-    },
+    (item, { cascade }) => deleteCatalogItem(item.id, cascade),
     { rowId: (item) => item.id, name: (item) => item.customName, entityType: "product_service" },
   );
 
@@ -240,12 +232,7 @@ const ProductsServices = () => {
           actions: [toastLinks.catalog()],
       });
     } catch (error) {
-      console.error("Failed to toggle catalog item", error);
-      toast({
-        title: t("Unable to change status"),
-        description: t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Unable to change status"), error, "Please try again.");
     } finally {
       setTogglingId(null);
     }

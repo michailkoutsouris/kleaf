@@ -26,6 +26,7 @@ import {
   type LocationRecord,
   type LocationType,
 } from "@/lib/locations-storage";
+import { errorToast } from "@/lib/errors";
 
 interface LocationDialogProps {
   open: boolean;
@@ -135,11 +136,7 @@ export function LocationDialog({
       onSaved?.(saved);
       onClose();
     } catch (err) {
-      toast({
-        title: t("Couldn't save the location"),
-        description: t(err instanceof Error ? err.message : "Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save the location"), err, "Please try again.");
     } finally {
       setBusy(false);
     }

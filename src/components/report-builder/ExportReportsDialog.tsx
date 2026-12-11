@@ -6,7 +6,6 @@ import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/ph
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
-import { toast } from "@/lib/toast";
 import { downloadCsv } from "@/lib/csv-export";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, csvAmount, formatDate } from "@/lib/formats";
@@ -23,6 +22,7 @@ import {
 import { type ReportPdfSection, downloadReportPdf } from "@/components/report-builder/ReportPdf";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
 import { api } from "@/lib/rpc-api";
+import { errorToast } from "@/lib/errors";
 
 type ExportFormat = "pdf" | "csv";
 const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; icon: typeof FileTextIcon }> = [
@@ -115,11 +115,7 @@ export function ExportReportsDialog({
       }
       onClose();
     } catch (err) {
-      toast({
-        title: t("Export reports"),
-        description: err instanceof Error ? err.message : t("Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Export reports"), err, "Please try again.");
     } finally {
       setBusy(false);
     }

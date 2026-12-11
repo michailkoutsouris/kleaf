@@ -27,7 +27,7 @@ import { createAgentGrant, revokeAgentGrant, updateAgentGrant, type AgentGrant, 
 import { AGENT_AREAS, type AgentArea } from "@/shared/agent-access";
 import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
-import { desktopErrorText } from "@/lib/desktop";
+import { errorText } from "@/lib/errors";
 import type { KleafDesktop, LocalConnectorState } from "@/shared/desktop-contract";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -37,7 +37,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { SecretText } from "@/components/ui/secret-text";
 import { useSave } from "@/hooks/use-save";
 
-const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
 
 export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api: bridge }: DesktopProps) {
   const [connector, setConnector] = useState<LocalConnectorState>();
@@ -280,7 +279,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
     try {
       if (setup && !setup.on) {
         const reply = await bridge.setLocalConnector(true);
-        if (reply.status !== 200) throw new Error(desktopErrorText(reply.body));
+        if (reply.status !== 200) throw new Error(errorText(reply.body));
         onEnabled();
       }
       setToken((await createAgentGrant(agentName.trim(), icon)).token);

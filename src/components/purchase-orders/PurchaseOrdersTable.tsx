@@ -27,6 +27,7 @@ import { approvePurchaseOrder, deletePurchaseOrder, savePurchaseOrder, type Purc
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, CLOSED_PURCHASE_ORDER_STATUSES, PURCHASE_ORDER_MACHINE, RECEIVABLE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { useSettings } from "@/context/BusinessContext";
+import { errorToast } from "@/lib/errors";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
@@ -190,14 +191,7 @@ const PurchaseOrdersTable = ({
       });
     } catch (error) {
       setRemovingId(null);
-      toast({
-        title: t("Couldn't delete"),
-        description:
-          error instanceof Error && error.message
-            ? t(error.message)
-            : t("Failed to delete purchase order. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't delete"), error, "Failed to delete purchase order. Please try again.");
     }
   };
 
@@ -218,11 +212,7 @@ const PurchaseOrdersTable = ({
       await approvePurchaseOrder(order.id, order.version);
       toast({ title: t("Order approved"), description: order.id, actions: [toastLinks.orders()] });
     } catch (error) {
-      toast({
-        title: t("Couldn't approve the order"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't approve the order"), error);
     } finally {
       setBusyId(null);
     }
@@ -243,15 +233,7 @@ const PurchaseOrdersTable = ({
         actions: [toastLinks.orders()],
       });
     } catch (error) {
-      console.error("Error updating order status:", error);
-      toast({
-        title: t("Couldn't save changes"),
-        description:
-          error instanceof Error && error.message
-            ? error.message
-            : t("Failed to update order status. Please try again."),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't save changes"), error, "Failed to update order status. Please try again.");
     } finally {
       setBusyId(null);
     }
