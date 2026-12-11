@@ -20,7 +20,7 @@ import { PriceListsDialog } from "./PriceListsDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { CUSTOMER_IMPORT } from "./customer-import";
 import { TagIcon, UploadIcon } from "@/components/ui/phosphor-icons";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type CustomerServiceMetrics = {

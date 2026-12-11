@@ -26,7 +26,7 @@ vi.mock("./RegisterClosureDialog", () => ({
   default: () => null,
 }));
 
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,

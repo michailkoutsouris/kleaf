@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { NeedsAttentionCard } from "./NeedsAttentionCard";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { compactTick } from "@/components/ui/chart";

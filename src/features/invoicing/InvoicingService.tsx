@@ -11,7 +11,7 @@ import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { useDocumentActions } from "@/components/documents/DocumentActions";
 import { FiscalDocumentsDialog } from "./FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";

@@ -30,7 +30,7 @@ vi.mock("./reports-storage", async (importActual) => ({
 vi.mock("@/components/ui/static-module-icon", () => ({
   StaticModuleIcon: () => <div data-testid="module-icon" />,
 }));
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,

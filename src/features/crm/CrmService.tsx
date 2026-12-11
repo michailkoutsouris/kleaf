@@ -4,7 +4,7 @@ import { LeadBoard } from "./LeadBoard";
 import { LeadDialog } from "./LeadDialog";
 import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";

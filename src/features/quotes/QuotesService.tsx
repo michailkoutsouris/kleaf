@@ -8,7 +8,7 @@ import { QuoteDialog } from "./QuoteDialog";
 import { QuoteDetailDialog } from "./QuoteDetailDialog";
 import {
   ServicePageShell,
-} from "@/components/services/ServicePageShell";
+} from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

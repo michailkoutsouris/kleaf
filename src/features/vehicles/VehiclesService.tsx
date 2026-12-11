@@ -5,7 +5,7 @@ import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/componen
 
 import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";

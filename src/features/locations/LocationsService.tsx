@@ -4,7 +4,7 @@ import { BuildingsIcon, DownloadIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseI
 
 import LocationsTable from "./LocationsTable";
 import { LocationDialog } from "./LocationDialog";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";

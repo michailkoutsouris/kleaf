@@ -39,7 +39,7 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import {
   ServicePageShell,
-} from "@/components/services/ServicePageShell";
+} from "@/components/ServicePageShell";
 import { MODULES } from "@/lib/modules";
 import { type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "./catalog-storage";
 import { NACE_SECTOR } from "./naceSectors";

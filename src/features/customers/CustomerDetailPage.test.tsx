@@ -23,7 +23,7 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
   ),
 }));
 
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,

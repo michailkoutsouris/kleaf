@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { DASHBOARD_PATH } from "@/lib/modules";
 import { ArrowLeftIcon, FileMagnifyingGlassIcon, HouseIcon } from "@/components/ui/phosphor-icons";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "./ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { ZeroState } from "@/components/ui/state";

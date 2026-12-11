@@ -31,7 +31,7 @@ import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";

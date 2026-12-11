@@ -73,7 +73,7 @@ vi.mock("./calendar-storage", () => ({
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,

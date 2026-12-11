@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "./SupplierDialog";

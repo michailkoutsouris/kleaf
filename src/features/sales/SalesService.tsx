@@ -13,7 +13,7 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
 import {
   ServicePageShell,
-} from "@/components/services/ServicePageShell";
+} from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

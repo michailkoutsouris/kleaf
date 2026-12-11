@@ -18,7 +18,7 @@ vi.mock("./BookingDialog", () => ({
 
 
 
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,

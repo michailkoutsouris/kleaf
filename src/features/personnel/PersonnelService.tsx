@@ -6,7 +6,7 @@ import OfficialJobTitleLibrary from "./OfficialJobTitleLibrary";
 import PersonnelDialog from "./PersonnelDialog";
 import PersonnelTable from "./PersonnelTable";
 import { ShiftsSection } from "./ShiftsSection";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";

@@ -11,7 +11,7 @@ import { StaffClosuresSettings } from "./StaffClosuresSettings";
 import { StaffAppointmentTopicsSection } from "./StaffAppointmentTopicsSection";
 import { StaffWorkingHoursSection } from "./StaffWorkingHoursSection";
 import { ScheduleSettingsCard } from "./ScheduleSettingsCard";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DayBars, Meter } from "@/components/ui/metric-charts";

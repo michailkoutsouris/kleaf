@@ -49,7 +49,7 @@ vi.mock("@/features/customers/CustomerDialog", () => ({
   default: () => null,
 }));
 
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,

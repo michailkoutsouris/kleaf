@@ -28,7 +28,7 @@ import {
   type EventDialogPreset,
 } from "./calendar-shared";
 import { LocalCalendarsDialog } from "./LocalCalendarsDialog";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DateNavigator } from "@/components/ui/date-navigator";

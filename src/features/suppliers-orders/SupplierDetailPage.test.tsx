@@ -38,7 +38,7 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
   ValueLineBarChart: () => null,
 }));
 
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,

@@ -12,7 +12,7 @@ import {
   CustomerSegmentBadge,
   CUSTOMER_TYPE,
 } from "./customer-ui";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

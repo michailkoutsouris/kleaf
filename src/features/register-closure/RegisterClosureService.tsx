@@ -11,7 +11,7 @@ import RegisterClosureDialog, {
 } from "./RegisterClosureDialog";
 import {
   ServicePageShell,
-} from "@/components/services/ServicePageShell";
+} from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Breakdown, DayChecks, Meter } from "@/components/ui/metric-charts";

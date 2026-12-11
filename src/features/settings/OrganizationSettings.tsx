@@ -1,7 +1,7 @@
 import { MODULES, useModuleTab } from "@/lib/modules";
 
 import { AboutSettingsCard } from "./AboutSettingsCard";
-import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { BusinessFileKeys, BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
 import { AgentAccessSettingsCard } from "./AgentAccessSettingsCard";
 import { BackupSettingsCard } from "./BackupSettingsCard";

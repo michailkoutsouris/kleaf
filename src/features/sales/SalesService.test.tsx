@@ -36,7 +36,7 @@ vi.mock("./CustomerSaleDialog", () => ({
   default: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="Sale form" /> : null),
 }));
 
-vi.mock("@/components/services/ServicePageShell", () => ({
+vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
     breadcrumbs,
     title,
