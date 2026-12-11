@@ -7,7 +7,7 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { join } from "node:path";
 
 import { createBusinessFile, launch, unlock, workspace } from "./app";
-import { SHELL_ENV } from "../env";
+import { harnessEnv, SHELL_ENV } from "../env";
 import { APP_ORIGIN } from "../layout.mjs";
 
 let space: Awaited<ReturnType<typeof workspace>>;
@@ -130,7 +130,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
 test("the window's own buttons minimise, maximise, restore and close the window, and its menu runs the application menu", async () => {
   // Minimising needs a window on screen that may take the foreground: run with KLEAF_FOREGROUND=1.
   // On Linux it needs a window manager too (desktop/ci/display.sh gives the runner's screen one).
-  test.skip(process.env.KLEAF_FOREGROUND !== "1", "needs a foreground window (KLEAF_FOREGROUND=1)");
+  test.skip(harnessEnv("foreground") !== "1", "needs a foreground window (KLEAF_FOREGROUND=1)");
   let page: Page;
   ({ app, page } = await launch(space.userData, { [SHELL_ENV.windowControls]: "custom" }));
   const running = app;

@@ -7,23 +7,23 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { DESKTOP_GLOBAL, type DesktopCall, type DesktopCalls } from "../../src/shared/desktop-contract";
-import { SHELL_ENV } from "../env";
+import { harnessEnv, SHELL_ENV } from "../env";
 import { APP_ORIGIN, BUILD } from "../layout.mjs";
 import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
 
 /** The unpackaged app's entry: this checkout's build, or another one's (KLEAF_MAIN, e.g. an older version). */
-export const MAIN = process.env.KLEAF_MAIN || fileURLToPath(new URL(`../../${BUILD.main}`, import.meta.url));
+export const MAIN = harnessEnv("main") || fileURLToPath(new URL(`../../${BUILD.main}`, import.meta.url));
 /**
  * The packaged test build's executable, when the suite drives it (Seam 3);
  * otherwise the unpackaged app from the repository.
  */
-export const PACKAGED = process.env.KLEAF_APP || null;
+export const PACKAGED = harnessEnv("app") ?? null;
 export const PASSPHRASE = "correct horse battery staple";
 /**
  * Chromium switches for the test machine, not the app (KLEAF_TEST_SWITCHES, space-separated):
  * CI's Windows runners have a 1024-pixel screen, too narrow for the desktop layout the tests use.
  */
-const TEST_SWITCHES = process.env.KLEAF_TEST_SWITCHES?.split(" ").filter(Boolean) ?? [];
+const TEST_SWITCHES = harnessEnv("testSwitches")?.split(" ").filter(Boolean) ?? [];
 
 /** A temp folder for one test: the app's user data and the business files. */
 export async function workspace() {
@@ -55,7 +55,7 @@ export async function launch(
     env: {
       ...process.env,
       [SHELL_ENV.userDataDir]: userData,
-      ...(process.env.KLEAF_FOREGROUND === "1" ? {} : { [SHELL_ENV.backgroundWindows]: "1" }),
+      ...(harnessEnv("foreground") === "1" ? {} : { [SHELL_ENV.backgroundWindows]: "1" }),
       ...env,
     },
   });

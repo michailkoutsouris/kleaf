@@ -32,7 +32,7 @@ import {
   unlock,
   workspace,
 } from "./app";
-import { SHELL_ENV } from "../env";
+import { harnessEnv, SHELL_ENV } from "../env";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -109,8 +109,9 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
   expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
 
   // CI restores this backup on the other operating systems too (the next test).
-  if (process.env.KLEAF_EXPORT_BACKUP) {
-    const out = join(process.env.KLEAF_EXPORT_BACKUP, `${process.platform}-${process.arch}`);
+  const exportTo = harnessEnv("exportBackup");
+  if (exportTo) {
+    const out = join(exportTo, `${process.platform}-${process.arch}`);
     await mkdir(out, { recursive: true });
     await copyFile(join(carried, backup), join(out, "milestone.kleaf-backup"));
     await writeFile(join(out, "expected.json"), JSON.stringify({ recoveryKey, id, checksum }));
@@ -118,7 +119,7 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
 });
 
 test("backups made on other computers restore here with their recovery keys, with the same customer and attachment", async () => {
-  const from = process.env.KLEAF_FOREIGN_BACKUPS;
+  const from = harnessEnv("foreignBackups");
   test.skip(!from, "set KLEAF_FOREIGN_BACKUPS to a folder of exported milestone backups");
   test.setTimeout(300_000);
   const restoredFrom: Record<string, boolean> = {};
@@ -465,7 +466,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   await mkdir(join(pdfFile, ".."), { recursive: true });
   await writeFile(pdfFile, pdf);
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-  const printer = process.env.KLEAF_TEST_PRINTER;
+  const printer = harnessEnv("testPrinter");
   const paper = printer
     ? await app.evaluate(
         ({ BrowserWindow }, deviceName) =>
@@ -511,7 +512,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
     accessibility: { setup, setupPassphrase, unlock: unlockScreen, unlockDark, customers },
     // CI measures Linux twice: with no keyring daemon, and with GNOME Keyring unlocked (KLEAF_KEYRING).
     ...(keyring && {
-      [`keyring (${process.env.KLEAF_KEYRING ?? "no keyring daemon"})`]: { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
+      [`keyring (${harnessEnv("keyring") ?? "no keyring daemon"})`]: { backend: keyring, realKeyring: !["basic_text", "unknown"].includes(keyring) },
     }),
   });
   if (printer) expect(paper).toEqual({ success: true, failureReason: "" });

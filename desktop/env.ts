@@ -1,6 +1,9 @@
-// Every KLEAF_* variable the shell reads, in one place, and which of them only
-// a test build honours. The e2e harness and the CI spike set them by these names.
-// No Electron import: the harness imports the names.
+// Every KLEAF_* variable the shell reads, and which of them only a test build
+// honours; then the ones only the e2e harness and the CI spike read. The
+// harness and the spike set and read them by these names. No Electron import:
+// the harness imports the names. (The service's own, KLEAF_CONNECTOR_DIR and
+// KLEAF_GRANT among them, are read in service/src/local/connector.ts and the
+// MCP bridge.)
 
 export const SHELL_ENV = {
   /** The user-data folder (the CI spike's installed packages and the e2e runs each get their own). */
@@ -34,3 +37,31 @@ export function readShellEnv(env: NodeJS.ProcessEnv, testBuild: boolean): ShellE
     backgroundWindows: test("backgroundWindows") === "1",
   };
 }
+
+/** What the e2e harness and the CI spike read; the app never does. desktop.yml sets most of them. */
+export const HARNESS_ENV = {
+  /** An installed package's executable: the e2e suite drives it instead of this checkout's build. */
+  app: "KLEAF_APP",
+  /** Another checkout's main.cjs for the unpackaged app, e.g. an older version. */
+  main: "KLEAF_MAIN",
+  /** "1" shows the app's windows (they are hidden by default, so a run leaves the screen alone). */
+  foreground: "KLEAF_FOREGROUND",
+  /** Chromium switches for the test machine, space-separated. */
+  testSwitches: "KLEAF_TEST_SWITCHES",
+  /** A printer queue the print test may use. */
+  testPrinter: "KLEAF_TEST_PRINTER",
+  /** Where packaged.spec.ts exports its milestone backups, and where it restores another computer's from. */
+  exportBackup: "KLEAF_EXPORT_BACKUP",
+  foreignBackups: "KLEAF_FOREIGN_BACKUPS",
+  /** The install-over test's shared folder and its phase ("older", then "newer"). */
+  upgradeDir: "KLEAF_UPGRADE_DIR",
+  upgradePhase: "KLEAF_UPGRADE_PHASE",
+  /** Linux: a label for the keyring the run has (measurements only), and whether GNOME Keyring runs. */
+  keyring: "KLEAF_KEYRING",
+  e2eKeyring: "KLEAF_E2E_KEYRING",
+  /** The spike's label for an offline run in its egress record. */
+  egressLabel: "KLEAF_EGRESS_LABEL",
+} as const;
+
+/** Reads a harness knob; unset and empty are both undefined. */
+export const harnessEnv = (name: keyof typeof HARNESS_ENV) => process.env[HARNESS_ENV[name]] || undefined;

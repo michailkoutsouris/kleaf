@@ -1191,9 +1191,53 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
 `handleApiRequest`.
 
 - Renderers run with context isolation and the sandbox on and no Node
-  integration. Their only API is `window.kleafDesktop` (`desktop/preload.ts`,
-  typed in `src/lib/desktop.ts`). The main process picks every path in a native
-  dialog: never add a preload call that takes a path.
+  integration. Their only API is `window.kleafDesktop`, defined once in
+  `src/shared/desktop-contract.ts`: `DesktopCalls` (every call's arguments and
+  result), `DesktopEvents`, the subscriptions, the sync values and notes, and
+  `desktopChannel(kind, name)`, which names every IPC channel. The preload
+  (`desktop/preload.ts`) is generated from those lists, `desktop/ipc.ts`
+  registers one typed handler per call (its `satisfies` makes the list
+  exhaustive) and the window reads the bridge through `desktop` in
+  `src/lib/desktop.ts`, the one cast of the global. Never spell a `kleaf:`
+  channel or cast `window.kleafDesktop` anywhere else; add a call to the
+  contract and the compiler shows the three places to fill in. Desktop types
+  the service already has (`ServiceResult<"status">`, `BackupRecord`,
+  `LocalChange`, `LoggedChange`) are imported there, never redeclared. A
+  component that needs the bridge is wrapped in `desktopOnly(...)`
+  (`src/components/desktop/desktop-only.tsx`): it renders nothing in the web
+  build and receives `api`, which tests replace. The main process picks every
+  path in a native dialog (`desktop/dialogs.ts`): never add a preload call
+  that takes a path.
+- Main talks to the service process through one contract: `ServiceRequest`
+  (derived from the lifecycle operations in
+  `service/src/local/process-adapter.ts`, plus `rpc`), `ServiceResult<op>` and
+  one reply shape, `ServiceReply` = the result or a `ServiceRefusal`
+  (`served()` in `desktop/reply.ts` tells them apart). `desktop/service-client.ts`
+  starts the process and sends requests; `desktop/session.ts` owns the open
+  business file (open, create, unlock, lock everywhere, backup failures);
+  `desktop/windows.ts` the windows and the menu; `desktop/main.ts` only wires
+  them together at start-up. The passphrase floor `MIN_PASSPHRASE_LENGTH`
+  (`src/shared/passphrase.ts`) is enforced by the window, main and the service
+  (`PASSPHRASE_TOO_SHORT`).
+- One home for each constant the shell, the build, CI and the harness share:
+  the app's name, ids, protocol, build paths, bridge and Store identity in
+  `desktop/layout.mjs` (plain JavaScript so node runs build.mjs; only
+  `installer.nsh` and `appx-extensions.xml` spell the names themselves);
+  every `KLEAF_*` variable in `desktop/env.ts` (`SHELL_ENV` for what the
+  shell reads, test knobs honoured only in a test build by `readShellEnv`;
+  `HARNESS_ENV`/`harnessEnv()` for the e2e harness and the CI spike);
+  `desktop-settings.json`'s schema and defaults in `desktop/settings.ts`; the
+  business file's name, extension and parts in `src/shared/business-file.ts`;
+  the title bar height, traffic lights and window size in
+  `src/shared/shell-chrome.ts`, which the window emits as CSS variables
+  (`applyShellChrome`) and main reads directly. The menu's commands (id,
+  translated label, accelerator) are `MENU_COMMANDS` in the contract; the
+  menu, the window's menu button and aria shortcuts are built from it.
+- electron-updater internals the app patches are reached only in
+  `desktop/updater.ts`, and the electron, electron-builder, electron-updater
+  and @electron/fuses versions are pinned exactly: `desktop/updater.test.ts`
+  fails when an upgrade changes them, so the internals are checked again.
+  The renderer's update state is `useUpdateState` (`src/hooks/use-update-state.ts`).
 - `BusinessFileGate` (`src/components/desktop/`) renders nothing from the
   records until the business file is unlocked. The gate is one stage that
   stays mounted (`GateStage`, the `kleaf-gate*` classes in `src/gate.css`): a
@@ -1257,10 +1301,10 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   Lock and Quit. Those go through the preload bridge: `windowChrome` (read
   once, synchronously), `windowState`, `onWindowState`, `windowControl` and
   `menuCommand`, which clicks the application menu's own item by id
-  (`isMenuCommand` allows only those four), so a command has one definition
+  (`isMenuCommand` allows only `MENU_COMMANDS`), so a command has one definition
   and its accelerator keeps working. The bars are `-webkit-app-region: drag`
   (`.kleaf-drag`); controls in them and every layer that opens over them are
-  `no-drag`. `KLEAF_WINDOW_CONTROLS=custom` draws the app's own buttons on
+  `no-drag`. `KLEAF_WINDOW_CONTROLS=custom` (test build only) draws the app's own buttons on
   macOS for `desktop/e2e/window-chrome.spec.ts`. Not yet verified on Windows
   and Linux themselves: edge resizing, snapping, the accelerators without a
   menu bar and the close button's hover (`docs/packaging-spike.md`).
@@ -1315,7 +1359,7 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   interface language each page reports (`kleafDesktop.setLanguage`, also kept
   in `desktop-settings.json` for dialogs shown before a window opens).
   `desktop/messages.test.ts` fails for a string there with no English key.
-  Menu labels are English for now.
+  Menu item labels are translated; the File and View headers are English for now.
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
 it from source. The service bundle goes to `service/build/desktop/` so its
@@ -1342,7 +1386,10 @@ desktop/e2e/playwright.config.ts` runs the whole desktop suite on it, including
 `packaged.spec.ts` (the first-milestone acceptance and the spike checks).
 `.github/workflows/desktop.yml` does all of this on every target, installing
 and launching each package offline and running the suite with all outbound
-traffic blocked and monitored (`desktop/ci/spike.ts`). The gate allows the
+traffic blocked and monitored (`desktop/ci/spike.ts`, a dispatcher over one
+module per command: `install.ts`, `store.ts`, `glibc.ts`, the three egress
+monitors in `offline.ts`, and the shared steps in `steps.ts`: running,
+`waitFor` polling, temp folders and the Windows launch check). The gate allows the
 update host alone, and only to launches with the update check on
 (`desktop/ci/egress.ts`); the e2e `launch()` starts the app with the check off.
 It also runs the Seam 1 business file folder test on each OS, and checks that

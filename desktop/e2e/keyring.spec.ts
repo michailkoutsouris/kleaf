@@ -8,8 +8,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { callDesktop, clickMenu, createBusinessFile, goTo, launch, PASSPHRASE, unlock, workspace } from "./app";
+import { harnessEnv } from "../env";
 
-const KEYRING_RUNNING = Boolean(process.env.KLEAF_E2E_KEYRING);
+const KEYRING_RUNNING = Boolean(harnessEnv("e2eKeyring"));
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;

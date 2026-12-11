@@ -6,10 +6,13 @@ import { fileURLToPath } from "node:url";
 
 export const MEASUREMENTS = fileURLToPath(new URL("../../test-results/measurements/", import.meta.url));
 
-/** Adds `values` to <platform>-<arch>.json in MEASUREMENTS. */
-export async function recordMeasurements(values: Record<string, unknown>) {
-  const file = join(MEASUREMENTS, `${process.platform}-${process.arch}.json`);
+/** Adds `values` to the JSON object in `file` (in MEASUREMENTS), which starts empty. */
+export async function mergeMeasurements(file: string, values: Record<string, unknown>) {
+  const path = join(MEASUREMENTS, file);
+  const current = JSON.parse(await readFile(path, "utf8").catch(() => "{}"));
   await mkdir(MEASUREMENTS, { recursive: true });
-  const current = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
-  await writeFile(file, JSON.stringify({ ...current, ...values }, null, 2));
+  await writeFile(path, JSON.stringify({ ...current, ...values }, null, 2));
 }
+
+/** Adds `values` to <platform>-<arch>.json in MEASUREMENTS. */
+export const recordMeasurements = (values: Record<string, unknown>) => mergeMeasurements(`${process.platform}-${process.arch}.json`, values);

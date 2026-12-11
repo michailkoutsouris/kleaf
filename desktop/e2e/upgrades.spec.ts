@@ -24,6 +24,7 @@ import {
   unlock,
   workspace,
 } from "./app";
+import { harnessEnv } from "../env";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -213,8 +214,8 @@ test("a business file from a newer version, one from before the baseline and a d
 // app's user data). Locally, KLEAF_MAIN can point the older phase at another
 // checkout's unpackaged build.
 test("installing over an older version keeps its business file: it unlocks with its records and attachment", async () => {
-  const dir = process.env.KLEAF_UPGRADE_DIR;
-  const phase = process.env.KLEAF_UPGRADE_PHASE;
+  const dir = harnessEnv("upgradeDir");
+  const phase = harnessEnv("upgradePhase");
   test.skip(!dir || !phase, "set KLEAF_UPGRADE_DIR and KLEAF_UPGRADE_PHASE (older, then newer)");
   test.setTimeout(180_000);
   const userData = join(dir!, "user data");
