@@ -22,6 +22,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
+import { recordNote, stockMovementSource } from "@/lib/record-source";
 import { ClockIcon } from "@/components/ui/phosphor-icons";
 import { STOCK_IN_MOVEMENTS, STOCK_MOVEMENT_TYPE } from "@/components/inventory/inventory-ui";
 
@@ -60,14 +61,9 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
   return STOCK_IN_MOVEMENTS.includes(movement.movementType) ? "in" : "out";
 };
 
-/** The movement's note, else, for a sale's own movement, which sale moved it (the service stores no text). */
+/** The movement's note, else what moved it, worded (the service stores no text for that). */
 const movementNote = (movement: InventoryStockMovement) =>
-  movement.notes?.trim() ||
-  (movement.referenceType === "customer_sale"
-    ? getMovementDirection(movement) === "in"
-      ? t("Customer sale reversal")
-      : t("Customer sale")
-    : undefined);
+  recordNote({ notes: movement.notes, ...stockMovementSource({ ...movement, direction: getMovementDirection(movement) }) });
 
 const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) => {
   const language = useLanguage();

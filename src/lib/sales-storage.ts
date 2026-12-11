@@ -29,6 +29,9 @@ export interface CustomerSaleRecord {
   paymentStatus?: PurchaseOrderPaymentStatus;
   paidAmount?: number;
   notes?: string;
+  /** The record that made the sale by itself (quote, repair_order, rental_agreement, vehicle_sales_listing) and its id; recordNote words it. */
+  sourceType?: string;
+  sourceId?: string;
   items: CustomerSaleItemRecord[];
 }
 

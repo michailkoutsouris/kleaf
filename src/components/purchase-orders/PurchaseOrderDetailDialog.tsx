@@ -17,6 +17,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { FlowArrowIcon, PackageIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { recordNote } from "@/lib/record-source";
 import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
 import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { Figure } from "@/components/ui/figure";
@@ -54,6 +55,7 @@ export function PurchaseOrderDetailDialog({
     formatMoney(value, view?.currency);
 
   if (!view) return null;
+  const note = recordNote(view);
 
   // Both sidecar buttons open menus: the order's actions (its row's More actions) and its payment.
   const orderActions = actionOptions ? purchaseOrderActions(view, actionOptions) : null;
@@ -115,9 +117,9 @@ export function PurchaseOrderDetailDialog({
         </LineItemTotals>
       </FieldSection>
 
-      {view.notes ? (
+      {note ? (
         <FieldSection title={t("Notes")} stacked>
-          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{note}</p>
         </FieldSection>
       ) : null}
 

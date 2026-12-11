@@ -30,6 +30,7 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/formats";
 import type { Customer } from "@/lib/customers-storage";
 import type { CustomerSaleRecord } from "@/lib/sales-storage";
+import { recordNote } from "@/lib/record-source";
 import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
@@ -282,9 +283,9 @@ const CustomerSalesReport = ({
       },
       {
         id: "notes",
-        accessorFn: (sale) => sale.notes?.trim() ?? "",
+        accessorFn: (sale) => recordNote(sale) ?? "",
         cell: ({ row }) => {
-          const saleNotes = row.original.notes?.trim();
+          const saleNotes = recordNote(row.original);
           return saleNotes ? <DataTableSecondaryText>{saleNotes}</DataTableSecondaryText> : <DataTablePlaceholder />;
         },
         enableSorting: false,

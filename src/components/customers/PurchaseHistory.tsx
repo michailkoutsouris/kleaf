@@ -2,6 +2,7 @@ import { useCustomerSales } from "@/components/customers/customer-data";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import type { Customer } from "@/lib/customers-storage";
+import { recordNote } from "@/lib/record-source";
 import { t } from "@/lib/i18n";
 import {
   Table,
@@ -64,7 +65,7 @@ export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
         <Table>
           <TableBody>
             {sales.map((sale) => {
-              const saleNotes = sale.notes?.trim();
+              const saleNotes = recordNote(sale);
 
               return (
                 <TableRow key={sale.id}>

@@ -89,6 +89,14 @@ describe("CustomerSalesReport", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("words a sale another record made, in the window's language, where its note would show", () => {
+    const fromQuote = { ...SALES_FIXTURES[0], notes: undefined, sourceType: "quote", sourceId: "QUO-AAAABBBB" };
+    setLanguage("el");
+    render(<CustomerSalesReport customers={CUSTOMERS_FIXTURES} sales={[fromQuote]} />);
+
+    expect(screen.getByText("Από την προσφορά QUO-AAAABBBB")).toBeInTheDocument();
+  });
+
   it("exposes the send for invoicing row action when provided", async () => {
     const user = userEvent.setup();
     const onSendForInvoicing = vi.fn();

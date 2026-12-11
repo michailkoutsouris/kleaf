@@ -85,6 +85,8 @@ export interface PurchaseOrder {
   shippingAddress?: string;
   notes?: string;
   internalNotes?: string;
+  /** "auto_replenishment" for a draft the low-stock run made; recordNote words it. */
+  sourceType?: string;
   createdBy?: number;
   approvedBy?: number;
   approvedAt?: string;

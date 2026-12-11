@@ -411,7 +411,8 @@ const RepairOrderDialog = ({
         taxGroupId: line.taxGroupId || undefined,
         notes: line.notes.trim() || undefined,
       }))
-      .filter((line) => line.description || line.productServiceId || line.inventoryItemId);
+      // A saved line stays even when blank (one an agent added, say): only a new blank line is dropped.
+      .filter((line) => line.publicId || line.description || line.productServiceId || line.inventoryItemId);
 
     const data = form.check(repairOrderSchema, {
       vehicleId,
@@ -670,6 +671,8 @@ const RepairOrderDialog = ({
                             id={`${uid}-repair-line-item-${index}`}
                             value={line.description}
                             onChange={(event) => updateLine(index, { description: event.target.value })}
+                            // A line left blank stays blank; its document words it this way.
+                            placeholder={t("Repair work")}
                           />
                         </Field>
                       )}

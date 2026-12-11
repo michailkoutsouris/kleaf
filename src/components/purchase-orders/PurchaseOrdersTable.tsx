@@ -19,6 +19,7 @@ import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
+import { recordNote } from "@/lib/record-source";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
@@ -301,7 +302,7 @@ const PurchaseOrdersTable = ({
         meta: {
           label: t("Order #"),
           variant: "text",
-          search: (order) => [order.id, order.supplierName, order.notes],
+          search: (order) => [order.id, order.supplierName, recordNote(order)],
           placeholder: t("Search orders…"),
         },
         enableHiding: false,
