@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { computeShiftHours } from "../../src/routes/shifts";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -54,7 +54,7 @@ describe("shifts", () => {
     expect(await call(service, "shifts.listShifts", { from: "2026-07-01", to: "2026-07-31", personnelId: "PER-OTHER000" })).toEqual([]);
 
     const edited = await call(service, "shifts.upsertShift", {
-      id: s1.id, personnelId: personId, date: "2026-07-06", startTime: "08:00", endTime: "16:00", breakMinutes: 0, clientMutationId: "s1-edit",
+      id: s1.id, expectedVersion: s1.version, personnelId: personId, date: "2026-07-06", startTime: "08:00", endTime: "16:00", breakMinutes: 0, clientMutationId: "s1-edit",
     });
     expect(edited).toMatchObject({ id: s1.id, hours: 8 });
 
@@ -96,7 +96,7 @@ describe("shifts", () => {
     const range = { from: "2026-07-01", to: "2026-07-31" };
     const shift = { personnelId: personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00", breakMinutes: 30 };
     const created = await call(service, "shifts.upsertShift", { ...shift, clientMutationId: crypto.randomUUID() });
-    await call(service, "shifts.upsertShift", { ...shift, id: created.id, endTime: "18:00", clientMutationId: crypto.randomUUID() });
+    await call(service, "shifts.upsertShift", { ...shift, id: created.id, expectedVersion: created.version, endTime: "18:00", clientMutationId: crypto.randomUUID() });
     await call(service, "shifts.deleteShift", { id: created.id, clientMutationId: crypto.randomUUID() });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "work_shift").reverse();

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { freshBusinessFile } from "./helpers";
+import { freshBusinessFile, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -17,9 +17,9 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
 describe("the dashboard's page data", () => {
   it("adds up the bills, the register closures' takings and what is unpaid, from the business file", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
     // A purchase line's tax is its tax group's (#45), no longer a rate it carries.
-    await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
+    await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
     const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "WID", name: "Widget", currentStock: 10, costPrice: 5 });
@@ -76,7 +76,7 @@ describe("the dashboard's page data", () => {
 
   it("never adds up unpaid expenses in two currencies (STA-16)", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Landlord" });
     const expense = (subtotal: number, currency?: string) =>
@@ -113,7 +113,7 @@ describe("the dashboard's unpaid bills", () => {
     await bill(100);
     await bill(40, "EUR");
     await bill(10);
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" }); // the GBP bills stay GBP
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" }); // the GBP bills stay GBP
 
     const { metrics } = await call(service, "pageData.getDashboardPageData");
     expect(metrics.unpaidAmounts).toEqual([

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
 import { NOTIFICATION_RETENTION } from "../../src/routes/notifications";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -136,7 +136,7 @@ describe("the Needs attention feed", () => {
 
   it("records each item once under its record and condition, with the action that resolves it", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
     const pads = await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
     const lead = await mutate(service, "crm.upsertLead", { title: "Fleet contract", nextFollowUpAt: day(0) });
@@ -162,7 +162,7 @@ describe("the Needs attention feed", () => {
     // Dismissed, it stays dismissed while it applies; moved to a new date, it is new.
     await mutate(service, "notifications.dismiss", { id: followUp.id });
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 0 });
-    await mutate(service, "crm.upsertLead", { id: lead.id, title: "Fleet contract", nextFollowUpAt: day(-1) });
+    await mutate(service, "crm.upsertLead", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), title: "Fleet contract", nextFollowUpAt: day(-1) });
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 1 });
 
     // Out of stock is a new condition; restocked, the item gives up its key, and low again is recorded again.
@@ -183,7 +183,7 @@ describe("the Needs attention feed", () => {
 
   it("keeps an item that still applies past retention, so it is not recorded again", async () => {
     const { service, path } = await freshBusinessFile();
-    await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
     const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 1 });

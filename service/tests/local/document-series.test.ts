@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { call, documentsFile as seriesFile, mutate } from "./document-fixture";
-import { inspect } from "./helpers";
+import { inspect, changeSettings } from "./helpers";
 
 afterEach(() => vi.useRealTimers());
 
@@ -36,7 +36,7 @@ describe("each kind of business document", () => {
     const { service, business, sale } = await seriesFile();
     await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id });
 
-    const saved = await mutate(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "A/26", yearlyReset: false });
+    const saved = await changeSettings(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "A/26", yearlyReset: false });
     expect(saved.documentSeries).toEqual([
       { kind: "invoice", prefix: "A/26", yearlyReset: false },
       { kind: "receipt", prefix: "RCT", yearlyReset: false },
@@ -52,8 +52,8 @@ describe("each kind of business document", () => {
 describe("a document series that restarts each year", () => {
   it("numbers the first document dated in a new year in the business time zone from 1", async () => {
     const { service, business, consulting } = await seriesFile();
-    await mutate(service, "settings.updateTimeZone", { timeZone: "Europe/Athens" });
-    await mutate(service, "settings.saveDocumentSeries", { kind: "quote", prefix: "QUO", yearlyReset: true });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "Europe/Athens" });
+    await changeSettings(service, "settings.saveDocumentSeries", { kind: "quote", prefix: "QUO", yearlyReset: true });
     const quote = async () =>
       (await mutate(service, "quotes.upsertQuote", { customerId: business.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] }))
         .documentNumber;
@@ -67,7 +67,7 @@ describe("a document series that restarts each year", () => {
 
   it("restarts by the document's date, and a series that doesn't restart continues", async () => {
     const { service, business, individual, sale } = await seriesFile();
-    await mutate(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "INV", yearlyReset: true });
+    await changeSettings(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "INV", yearlyReset: true });
     const issue = async (customer: { publicId: string }, date: string) =>
       (await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(customer, date)).id })).documentNumber;
 
@@ -84,9 +84,9 @@ describe("a document series that restarts each year", () => {
       (await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business, date)).id })).documentNumber;
     expect(await issue("2026-06-01")).toBe("INV-00001");
 
-    await mutate(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "INV", yearlyReset: true });
+    await changeSettings(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "INV", yearlyReset: true });
     expect(await issue("2026-07-01")).toBe("INV-2026-00001");
-    await mutate(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "INV", yearlyReset: false });
+    await changeSettings(service, "settings.saveDocumentSeries", { kind: "invoice", prefix: "INV", yearlyReset: false });
     expect(await issue("2027-01-01")).toBe("INV-00002");
   });
 });

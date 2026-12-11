@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, PASSPHRASE } from "./helpers";
+import { freshBusinessFile, inspect, PASSPHRASE, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -20,7 +20,7 @@ describe("the business currency", () => {
     const { service, path } = await freshBusinessFile({}, { country: "OTHER", currency: "NOK" });
     expect(await currencyOf(service)).toBe("NOK");
 
-    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+    await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
 
     expect(await currencyOf(service)).toBe("NOK");
     expect((await inspect(path)).all("SELECT currency FROM settings")).toEqual([{ currency: "NOK" }]);
@@ -29,7 +29,7 @@ describe("the business currency", () => {
   it("is one ISO 4217 code, changed through dispatch and kept across lock and unlock", async () => {
     const { service, path } = await freshBusinessFile();
 
-    expect(await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "gbp" })).toMatchObject({
+    expect(await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "gbp" })).toMatchObject({
       currency: "GBP",
     });
     await service.lock();
@@ -37,15 +37,15 @@ describe("the business currency", () => {
     await service.unlock({ passphrase: PASSPHRASE });
 
     expect(await currencyOf(service)).toBe("GBP");
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "SEK" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "SEK" });
     expect(await currencyOf(service)).toBe("SEK");
   });
 
   it.each(["XYZ", "EURO", "€", ""])("refuses %j and keeps the stored currency", async (currency) => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "PLN" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "PLN" });
 
-    await expect(mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency })).rejects.toMatchObject({
+    await expect(changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
     expect(await currencyOf(service)).toBe("PLN");
@@ -53,9 +53,9 @@ describe("the business currency", () => {
 
   it("stays as it is when the general settings are saved without one", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "HUF" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "HUF" });
 
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 250 });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 250 });
 
     expect(await call(service, "settings.getSettings")).toMatchObject({ baseRegisterAmount: 250, currency: "HUF" });
   });
@@ -64,7 +64,7 @@ describe("the business currency", () => {
 describe("totals never mix currencies", () => {
   it("report builder: documents stored in two currencies get one total per currency", async () => {
     const { service, path } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
     // Documents kept their own currency when the business currency changed; raw SQL stands in for that history.
     const db = await inspect(path, { writable: true });
     const doc = (id: string, currency: string, gross: number) =>
@@ -126,7 +126,7 @@ describe("totals never mix currencies", () => {
 
   it("procurement page: the open orders' worth is one total per currency", async () => {
     const { service, path } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
     const db = await inspect(path, { writable: true });
     const order = (id: string, status: string, currency: string | null, total: number) =>
       db.run(
@@ -151,7 +151,7 @@ describe("totals never mix currencies", () => {
 
   it("accountant export: sales, expense and tax-summary totals are one per currency", async () => {
     const { service, path } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
     // Documents kept their own currency when the business currency changed; raw SQL stands in for that history.
     const db = await inspect(path, { writable: true });
     const doc = (id: string, kind: string, currency: string, net: number, vat: number) =>
@@ -251,7 +251,7 @@ describe("a record of a sale, repair, rental or register closure", () => {
       return id;
     };
     const pounds = await record("2026-06-01", 100);
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
     await record("2026-06-02", 50);
 
     const currencies = async (source: string, field: string) =>

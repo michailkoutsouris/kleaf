@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import type { ChangeSource } from "../../src/routes/types";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") =>
   service.dispatch(name, args, source) as Promise<any>;
@@ -34,9 +34,9 @@ describe("business file settings", () => {
   it("save general, payment and procurement settings through dispatch and read them back", async () => {
     const { service, path } = await freshBusinessFile();
 
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 150.555, currency: "gbp" });
-    await mutate(service, "settings.updatePaymentSettings", PAYMENT, "mcp:Test agent");
-    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 150.555, currency: "gbp" });
+    await changeSettings(service, "settings.updatePaymentSettings", PAYMENT, "mcp:Test agent");
+    await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
 
     expect(await call(service, "settings.getSettings")).toMatchObject({
       baseRegisterAmount: 150.56,
@@ -56,27 +56,31 @@ describe("business file settings", () => {
     ]);
   });
 
-  it("replay a repeated client mutation id without a second write, and refuse a stale version", async () => {
+  it("replay a repeated client mutation id without a second write, and refuse a stale version or none", async () => {
     const { service, path } = await freshBusinessFile();
     for (const [name, args] of [
       ["settings.updateSettings", { baseRegisterAmount: 200, currency: "EUR" }],
       ["settings.updatePaymentSettings", PAYMENT],
       ["settings.updateProcurementSettings", { poApprovalThreshold: 1000 }],
     ] as const) {
-      const first = await mutate(service, name, { ...args, clientMutationId: `${name}-1` });
-      expect(await mutate(service, name, { ...args, clientMutationId: `${name}-1` }), name).toEqual(first);
+      const { version } = await call(service, "settings.getSettings");
+      const first = await mutate(service, name, { ...args, expectedVersion: version, clientMutationId: `${name}-1` });
+      expect(await mutate(service, name, { ...args, expectedVersion: version, clientMutationId: `${name}-1` }), name).toEqual(first);
     }
     const db = await inspect(path);
     expect(db.all("SELECT version FROM settings")).toEqual([{ version: 4 }]);
     expect(db.all("SELECT count(*) AS n FROM activity_log")).toEqual([{ n: 3 }]);
 
     await expect(
-      mutate(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 3 }),
+      changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 3 }),
     ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 3, currentVersion: 4 } });
     await expect(
-      mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 1, expectedVersion: 1 }),
+      changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 1, expectedVersion: 1 }),
     ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
-    expect(await mutate(service, "settings.updateSettings", { baseRegisterAmount: 300, currency: "EUR", expectedVersion: 4 })).toMatchObject({
+    await expect(
+      mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 1 }),
+    ).rejects.toMatchObject({ code: "VERSION_CONFLICT", details: { expectedVersion: null, currentVersion: 4 } });
+    expect(await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 300, currency: "EUR", expectedVersion: 4 })).toMatchObject({
       baseRegisterAmount: 300,
       version: 5,
     });
@@ -89,16 +93,16 @@ describe("business file settings", () => {
   it("refuse an invalid IBAN or one without a beneficiary, and clear the payment details with an empty IBAN", async () => {
     const { service } = await freshBusinessFile();
     await expect(
-      mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, iban: "GR16 0110 1250 0000 0001 2300 696" }),
+      changeSettings(service, "settings.updatePaymentSettings", { ...PAYMENT, iban: "GR16 0110 1250 0000 0001 2300 696" }),
     ).rejects.toMatchObject({ status: 400, message: "Invalid IBAN" });
-    await expect(mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: " " })).rejects.toMatchObject({
+    await expect(changeSettings(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: " " })).rejects.toMatchObject({
       status: 400,
       message: "Beneficiary name is required with an IBAN",
     });
     expect((await call(service, "settings.getSettings")).version).toBe(1);
 
-    await mutate(service, "settings.updatePaymentSettings", PAYMENT);
-    await mutate(service, "settings.updatePaymentSettings", { iban: "", beneficiary: "Kept?" });
+    await changeSettings(service, "settings.updatePaymentSettings", PAYMENT);
+    await changeSettings(service, "settings.updatePaymentSettings", { iban: "", beneficiary: "Kept?" });
     expect((await call(service, "settings.getSettings")).payment).toEqual({ iban: null, beneficiary: null, bic: null });
   });
 });
@@ -108,10 +112,10 @@ describe("business file settings", () => {
 describe("undoing a settings change from History", () => {
   it("restores the previous values and records the undo with its change source", async () => {
     const { service, path } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 250, currency: "EUR" });
-    await mutate(service, "settings.updatePaymentSettings", PAYMENT);
-    await mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: "Renamed Ltd" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 250, currency: "EUR" });
+    await changeSettings(service, "settings.updatePaymentSettings", PAYMENT);
+    await changeSettings(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: "Renamed Ltd" });
     const entries = ((await call(service, "activity.list")).entries as Array<{ id: string; entityType: string; reversible: boolean }>)
       .slice()
       .reverse();

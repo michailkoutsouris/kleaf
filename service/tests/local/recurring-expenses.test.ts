@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile } from "./helpers";
+import { freshBusinessFile, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -60,7 +60,7 @@ describe("recurring expenses", () => {
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Landlord" });
     const monthly = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, supplierId: supplier.id });
 
-    const posted = await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthly.id });
+    const posted = await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthly.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", monthly.id) });
     expect(posted).toEqual({ billId: expect.stringMatching(/^POR-/), generatedForDate: "2026-12-01" });
     expect((await call(service, "pageData.getExpensesPageData")).bills).toEqual([
       expect.objectContaining({
@@ -87,14 +87,14 @@ describe("recurring expenses", () => {
     // Each cadence moves the date on by its own period.
     for (const [cadence, next] of [["weekly", "2026-12-08"], ["quarterly", "2027-03-01"], ["yearly", "2027-12-01"]]) {
       const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, cadence });
-      await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: expense.id });
+      await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: expense.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", expense.id) });
       const [saved] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === expense.id);
       expect(saved.nextDueDate).toBe(next);
     }
 
     // Rent due on the 31st falls due at the end of February, not in March (STA-2).
     const monthEnd = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, nextDueDate: "2027-01-31" });
-    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthEnd.id });
+    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthEnd.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", monthEnd.id) });
     const [advanced] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === monthEnd.id);
     expect(advanced.nextDueDate).toBe("2027-02-28");
   });
@@ -103,7 +103,7 @@ describe("recurring expenses", () => {
     const { service } = await freshBusinessFile();
     await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
     const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", rent);
-    const post = { id: expense.id, clientMutationId: "post-december-rent" };
+    const post = { id: expense.id, expectedVersion: expense.version, clientMutationId: "post-december-rent" };
 
     const first = await call(service, "recurringExpenses.generateRecurringExpenseBill", post);
     expect(await call(service, "recurringExpenses.generateRecurringExpenseBill", post)).toEqual(first);

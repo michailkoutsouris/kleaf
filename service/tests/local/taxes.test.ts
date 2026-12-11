@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { computeLineTaxes } from "../../../src/shared/tax-engine";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile } from "./helpers";
+import { freshBusinessFile, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -28,7 +28,7 @@ const code = (id: string, rate: number, extra: Record<string, unknown> = {}) => 
 async function taxedFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "settings.updateCountrySettings", {
+  await changeSettings(service, "settings.updateCountrySettings", {
     taxCodes: [
       code("gst", 5),
       code("pst", 7),
@@ -259,7 +259,7 @@ describe("a sale's prices from a price list or the catalog", () => {
 
     expect(await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }])).toMatchObject({ amount: 10, netAmount: 9.52, taxAmount: 0.48 });
 
-    await mutate(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
+    await changeSettings(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
 
     expect(await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }])).toMatchObject({ amount: 10.5, netAmount: 10, taxAmount: 0.5 });
     expect(await sell(service, [{ catalogItemId: gadget.id, unitPrice: 10 }], walkIn.publicId)).toMatchObject({ amount: 10.5, netAmount: 10 });
@@ -274,9 +274,9 @@ describe("a sale's prices from a price list or the catalog", () => {
     ];
 
     for (const list of await call(service, "priceLists.listPriceLists")) {
-      await mutate(service, "priceLists.upsertPriceList", { ...list, pricesIncludeTax: !list.pricesIncludeTax });
+      await mutate(service, "priceLists.upsertPriceList", { ...list, expectedVersion: list.version, pricesIncludeTax: !list.pricesIncludeTax });
     }
-    await mutate(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
+    await changeSettings(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
 
     const sales = await call(service, "customerSales.listCustomerSales");
     expect(saved.map((sale) => sales.find((s: any) => s.id === sale.id))).toEqual(saved);
@@ -311,10 +311,10 @@ describe("tax codes and groups in settings", () => {
       return { taxCodes, taxGroups, defaultTaxGroup };
     };
 
-    await mutate(service, "settings.saveTaxCode", code("hst", 13));
-    await mutate(service, "settings.saveTaxCode", { ...code("gst", 6), label: { en: "Goods and services tax" } });
-    await mutate(service, "settings.saveTaxGroup", { id: "hst", label: { en: "HST" }, codes: ["hst"], isDefault: true });
-    await mutate(service, "settings.saveTaxGroup", { id: "gst-pst", label: { en: "GST and PST" }, codes: ["pst", "gst"] });
+    await changeSettings(service, "settings.saveTaxCode", code("hst", 13));
+    await changeSettings(service, "settings.saveTaxCode", { ...code("gst", 6), label: { en: "Goods and services tax" } });
+    await changeSettings(service, "settings.saveTaxGroup", { id: "hst", label: { en: "HST" }, codes: ["hst"], isDefault: true });
+    await changeSettings(service, "settings.saveTaxGroup", { id: "gst-pst", label: { en: "GST and PST" }, codes: ["pst", "gst"] });
 
     const after = await taxes();
     expect(after.taxCodes.map((c: any) => [c.id, c.rate])).toEqual([
@@ -334,7 +334,7 @@ describe("tax codes and groups in settings", () => {
   it("refuse a group naming a code the business file does not have", async () => {
     const { service } = await taxedFile();
     await expect(
-      mutate(service, "settings.saveTaxGroup", { id: "both", label: { en: "Both" }, codes: ["gst", "missing"] }),
+      changeSettings(service, "settings.saveTaxGroup", { id: "both", label: { en: "Both" }, codes: ["gst", "missing"] }),
     ).rejects.toMatchObject({ status: 400, message: "Tax group both names a tax code that does not exist: missing" });
   });
 
@@ -343,7 +343,7 @@ describe("tax codes and groups in settings", () => {
     const widget = await item("Widget", 11.2, "gst-pst");
     const saved = await sell(service, [{ catalogItemId: widget.id, unitPrice: 11.2 }]);
 
-    await mutate(service, "settings.saveTaxCode", code("gst", 6));
+    await changeSettings(service, "settings.saveTaxCode", code("gst", 6));
 
     const sales = await call(service, "customerSales.listCustomerSales");
     expect(sales.find((sale: any) => sale.id === saved.id)).toEqual(saved);
@@ -363,6 +363,7 @@ describe("undoing a sale edit in History", () => {
     const saved = await sell(service, [{ catalogItemId: widget.id, unitPrice: 11.2 }]);
     await mutate(service, "customerSales.upsertCustomerSale", {
       id: saved.id,
+      expectedVersion: await versionOf(service, "customerSales.listCustomerSales", saved.id),
       date: saved.date,
       paymentMethod: "cash",
       items: [{ id: saved.items[0].id, catalogItemId: widget.id, quantity: 1, unitPrice: 11.2, taxGroupId: "exempt" }],

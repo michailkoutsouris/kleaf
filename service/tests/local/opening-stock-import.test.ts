@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 function client(service: LocalService) {
   const call = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
@@ -143,7 +143,7 @@ describe("opening stock import", () => {
     const { mutate, importRows, stock } = client(service);
     const saved = await mutate("inventory.upsertInventoryItem", { sku: "BOLT-1", name: "Bolt", locationId: store.publicId });
     // Typed in by hand, without a movement.
-    await mutate("inventory.upsertInventoryItem", { id: saved.id, sku: "BOLT-1", name: "Bolt", currentStock: 4 });
+    await mutate("inventory.upsertInventoryItem", { id: saved.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", saved.id), sku: "BOLT-1", name: "Bolt", currentStock: 4 });
 
     await importRows({ rows: [["BOLT-1", "", "20", "STR-01"]], mapping: { sku: 0, name: 1, quantity: 2, location: 3 } });
 
@@ -225,7 +225,7 @@ describe("undoing an opening stock import from History", () => {
     const { call, mutate, importRows, stock } = client(service);
     const kept = await mutate("inventory.upsertInventoryItem", { sku: "KEPT-1", name: "Kept", currentStock: 2 });
     const existing = await mutate("inventory.upsertInventoryItem", { sku: "BOLT-1", name: "Bolt" });
-    await mutate("inventory.upsertInventoryItem", { id: existing.id, sku: "BOLT-1", name: "Bolt", currentStock: 4 });
+    await mutate("inventory.upsertInventoryItem", { id: existing.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", existing.id), sku: "BOLT-1", name: "Bolt", currentStock: 4 });
     const before = await stock();
 
     await importRows({ rows: ROWS, mapping: MAPPING });

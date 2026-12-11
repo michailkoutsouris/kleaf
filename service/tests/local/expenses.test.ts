@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}, source = "desktop") =>
   service.dispatch(name, args, source as "desktop") as Promise<any>;
@@ -65,6 +65,7 @@ describe("expenses", () => {
     // The dialog's edit: title, date and amount.
     await saveExpense(service, {
       id: created.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", created.id),
       supplierId: supplier.id,
       orderDate: "2026-11-03",
       subtotal: 131.75,
@@ -86,8 +87,8 @@ describe("expenses", () => {
     const before = await movements();
 
     const expense = await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 50, notes: "Water" });
-    await saveExpense(service, { id: expense.id, supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 55, notes: "Water" });
-    await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: expense.id, paymentStatus: "paid", paidAmount: 55 });
+    await saveExpense(service, { id: expense.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", expense.id), supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 55, notes: "Water" });
+    await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: expense.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", expense.id), paymentStatus: "paid", paidAmount: 55 });
     await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-04", subtotal: 30, notes: "Parts", paymentStatus: "unpaid" });
     const recurring = await mutate(service, "recurringExpenses.upsertRecurringExpense", {
       name: "Internet",
@@ -96,7 +97,7 @@ describe("expenses", () => {
       nextDueDate: "2026-11-05",
       supplierId: supplier.id,
     });
-    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: recurring.id });
+    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: recurring.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", recurring.id) });
 
     expect((await expensesTab(service)).bills).toHaveLength(3);
     expect(await movements()).toBe(before);
@@ -119,7 +120,7 @@ describe("expenses", () => {
       cadence: "monthly",
       nextDueDate: "2026-11-05",
     });
-    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: recurring.id });
+    await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: recurring.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", recurring.id) });
     await expect(
       mutate(service, "recurringExpenses.upsertRecurringExpense", {
         id: recurring.id,
@@ -144,7 +145,7 @@ describe("expenses", () => {
     const bill = async (id: string) => (await expensesTab(service)).bills.find((b) => b.id === id);
 
     const expense = await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 50, notes: "Water" });
-    await saveExpense(service, { id: expense.id, supplierId: supplier.id, subtotal: 65, notes: "Water" }, "mcp:Clerk");
+    await saveExpense(service, { id: expense.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", expense.id), supplierId: supplier.id, subtotal: 65, notes: "Water" }, "mcp:Clerk");
     const recurring = await mutate(service, "recurringExpenses.upsertRecurringExpense", {
       name: "Internet",
       amount: 40,
@@ -154,7 +155,7 @@ describe("expenses", () => {
     const posted = await mutate(
       service,
       "recurringExpenses.generateRecurringExpenseBill",
-      { id: recurring.id },
+      { id: recurring.id, expectedVersion: recurring.version },
       "mcp:Bookkeeper",
     );
 

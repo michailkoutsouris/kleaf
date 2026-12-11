@@ -9,7 +9,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { inspect, PASSPHRASE, tempFolder } from "./helpers";
+import { inspect, PASSPHRASE, tempFolder, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -67,12 +67,12 @@ describe("the automatic-entries setting", () => {
     await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status: "in_progress", items: [] });
     expect(await entries(service)).toEqual([]);
 
-    const turnedOn = await mutate(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
+    const turnedOn = await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
     expect(turnedOn.vehicleCheckInLog).toEqual({ autoEntries: true });
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status: "in_progress", items: [] });
     expect((await entries(service)).map((entry) => entry.relatedPublicId)).toEqual([order.id]);
 
-    await mutate(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: false } });
+    await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: false } });
     await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status: "in_progress", items: [] });
     expect(await entries(service)).toHaveLength(1);
   });
@@ -95,10 +95,10 @@ describe("the vehicle check-in log", () => {
     });
     expect(entry.id).toMatch(/^VCI-/);
 
-    await mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, vehicleId, status: "in_progress", notes: "Waiting for parts", items: [] });
+    await mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), vehicleId, status: "in_progress", notes: "Waiting for parts", items: [] });
     expect(await entries(service)).toHaveLength(1);
 
-    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id });
+    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     [entry] = await entries(service);
     expect(entry.checkedOutAt).toEqual(expect.any(Number));
     expect(await entries(service)).toHaveLength(1);
@@ -121,7 +121,7 @@ describe("the vehicle check-in log", () => {
     });
     expect(await entries(service)).toEqual([]);
 
-    const { repairOrderPublicId } = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id });
+    const { repairOrderPublicId } = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.id) });
     expect(await entries(service)).toMatchObject([{ relatedEntityType: "repair_order", relatedPublicId: repairOrderPublicId, checkedOutAt: null }]);
   });
 
@@ -134,14 +134,14 @@ describe("the vehicle check-in log", () => {
     expect(await call(service, "checkInLog.addEntry", args)).toEqual(walkIn);
     expect(await entries(service)).toHaveLength(1);
 
-    const closed = await mutate(service, "checkInLog.closeEntry", { id: walkIn.id });
+    const closed = await mutate(service, "checkInLog.closeEntry", { id: walkIn.id, expectedVersion: await versionOf(service, "checkInLog.listEntries", walkIn.id) });
     expect(closed.checkedOutAt).toEqual(expect.any(Number));
-    expect((await mutate(service, "checkInLog.closeEntry", { id: walkIn.id })).checkedOutAt).toBe(closed.checkedOutAt);
+    expect((await mutate(service, "checkInLog.closeEntry", { id: walkIn.id, expectedVersion: await versionOf(service, "checkInLog.listEntries", walkIn.id) })).checkedOutAt).toBe(closed.checkedOutAt);
 
     expect(await mutate(service, "checkInLog.deleteEntry", { id: walkIn.id })).toEqual({ success: true });
     expect(await entries(service)).toEqual([]);
     // A deleted record can't be changed: the conflict every module gives.
-    expect((await refused(mutate(service, "checkInLog.closeEntry", { id: walkIn.id }))).code).toBe("VERSION_CONFLICT");
+    expect((await refused(mutate(service, "checkInLog.closeEntry", { id: walkIn.id, expectedVersion: closed.version }))).code).toBe("VERSION_CONFLICT");
   });
 
   it("transmits nothing: no submit action and no transmission fields", async () => {

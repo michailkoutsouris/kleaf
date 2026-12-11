@@ -81,7 +81,7 @@ describe("saving a sale", () => {
     const bob = await mutate(service, "customers.upsertCustomer", { fullName: "Bob", country: "GRC" });
     const bobsPurchases = async () => (await call(service, "customers.getCustomer", { id: bob.publicId })).totalPurchases;
     await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
-    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, bob.publicId, 3));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, bob.publicId, 3, { expectedVersion: 1 }));
     expect([await purchases(), await bobsPurchases()]).toEqual([0, 30]);
 
     const edit = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "customer_sale" && e.action === "update");
@@ -163,7 +163,7 @@ describe("stock", () => {
   it("follows an edit: the old lines' stock comes back and the new lines' goes out", async () => {
     const { service, customer, widget, steel, stock, purchases } = await salesFile();
     await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
-    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5, { expectedVersion: 1 }));
 
     expect(await stock()).toBe(90);
     expect(await purchases()).toBe(50);
@@ -230,7 +230,7 @@ describe("History", () => {
   it("records creating, editing and deleting a sale with the desktop app as change source", async () => {
     const { service, customer, widget } = await salesFile();
     await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
-    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5, { expectedVersion: 1 }));
     await mutate(service, "customerSales.deleteCustomerSale", { id: "SAL-AAAA1111" });
 
     expect((await saleEntries(service)).map((e) => [e.action, e.changeSource])).toEqual([
@@ -272,7 +272,7 @@ describe("History", () => {
   it("undoing an edit puts back the old lines, amount and stock", async () => {
     const { service, customer, widget, stock, purchases } = await salesFile();
     await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
-    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 5, { expectedVersion: 1 }));
     expect(await stock()).toBe(90);
 
     expect(await undo(service, (await saleEntries(service))[1].id)).toEqual({ reversed: true });

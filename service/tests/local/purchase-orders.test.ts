@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -29,7 +29,7 @@ describe("purchase orders (scripts/po-test.ts)", () => {
   it("create, receive in part and in full, cancel, delete a draft, and keep header-only bills", async () => {
     const { service, location, supplier, item } = await procurementFile();
     // A line's tax comes from its tax group (#45), here the business default, no longer a rate it carries.
-    await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
+    await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
 
     // One line: 5 at 10 with 24% tax -> base 50, tax 12, total 62.
     const created = {
@@ -56,14 +56,15 @@ describe("purchase orders (scripts/po-test.ts)", () => {
       await call(service, "purchaseOrders.upsertPurchaseOrder", created),
     ).toEqual(po);
 
-    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "approved" });
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "approved" });
     expect(
-      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" }),
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "ordered" }),
     ).toMatchObject({ status: "ordered" });
 
     // Receive 3 of 5: partial, stock 13.
     const firstReceipt = {
       id: po.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
       receiptId: "RCT-AAAA1111",
       items: [{ orderItemId, receiptItemId: "RCI-AAAA1111", quantityReceived: 3 }],
       clientMutationId: "po-rcv1",
@@ -77,6 +78,7 @@ describe("purchase orders (scripts/po-test.ts)", () => {
     // The same receipt id again receives nothing.
     await mutate(service, "purchaseOrders.receivePurchaseOrder", {
       id: po.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
       receiptId: "RCT-AAAA1111",
       items: [{ orderItemId, quantityReceived: 999 }],
     });
@@ -86,6 +88,7 @@ describe("purchase orders (scripts/po-test.ts)", () => {
     await expect(
       mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
+        expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
         receiptId: "RCT-BBBB2222",
         items: [{ orderItemId, quantityReceived: 5 }],
       }),
@@ -94,6 +97,7 @@ describe("purchase orders (scripts/po-test.ts)", () => {
     expect(
       await mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
+        expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
         receiptId: "RCT-CCCC3333",
         items: [{ orderItemId, quantityReceived: 2 }],
       }),
@@ -129,7 +133,7 @@ describe("purchase orders (scripts/po-test.ts)", () => {
     expect(bill).toMatchObject({ kind: "expense", total: 500, items: [] });
     // The kind is what it was created as: an expense takes no lines, an order needs them.
     await expect(
-      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: bill.id, items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }] }),
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: bill.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", bill.id), items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }] }),
     ).rejects.toMatchObject({ status: 400, message: "An expense has no lines" });
     await expect(
       mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, subtotal: 500 }),
@@ -170,7 +174,7 @@ async function placedOrder() {
 describe("receiving", () => {
   it("changes stock exactly once: not again for a repeated client mutation id, an edit or a status change", async () => {
     const { service, path, supplier, item, order, line } = await placedOrder();
-    const receive = { id: order.id, items: [{ orderItemId: line, quantityReceived: 3 }], clientMutationId: "rcv-once" };
+    const receive = { id: order.id, expectedVersion: order.version, items: [{ orderItemId: line, quantityReceived: 3 }], clientMutationId: "rcv-once" };
 
     const first = await call(service, "purchaseOrders.receivePurchaseOrder", receive);
     expect(await call(service, "purchaseOrders.receivePurchaseOrder", receive)).toEqual(first);
@@ -179,17 +183,18 @@ describe("receiving", () => {
     // The order is edited after the receipt: its line keeps what was received.
     const edited = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       id: order.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", order.id),
       supplierId: supplier.id,
       notes: "Call before delivery",
       items: [{ id: line, itemId: item.id, quantityOrdered: 5, unitPrice: 10 }],
     });
     expect(edited.items).toMatchObject([{ id: line, quantityOrdered: 5, quantityReceived: 3 }]);
-    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: order.id, status: "partial" });
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: order.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", order.id), status: "partial" });
     expect(await stockOf(service, item.id)).toBe(13);
 
     // So the 3 already received can't come in a second time.
     await expect(
-      mutate(service, "purchaseOrders.receivePurchaseOrder", { id: order.id, items: [{ orderItemId: line, quantityReceived: 5 }] }),
+      mutate(service, "purchaseOrders.receivePurchaseOrder", { id: order.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", order.id), items: [{ orderItemId: line, quantityReceived: 5 }] }),
     ).rejects.toMatchObject({ status: 409, message: expect.stringContaining("more than ordered") });
     expect(await stockOf(service, item.id)).toBe(13);
     const db = await inspect(path);
@@ -203,6 +208,7 @@ describe("receiving", () => {
 
     const first = await mutate(service, "purchaseOrders.receivePurchaseOrder", {
       id: order.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", order.id),
       notes: "First pallet",
       items: [{ orderItemId: line, quantityReceived: 2 }],
     });
@@ -217,6 +223,7 @@ describe("receiving", () => {
 
     const rest = await mutate(service, "purchaseOrders.receivePurchaseOrder", {
       id: order.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", order.id),
       items: [{ orderItemId: line, quantityReceived: 3 }],
     });
     expect(rest.orderStatus).toBe("received");
@@ -238,7 +245,7 @@ describe("receiving", () => {
 describe("approval (scripts/po-approval-test.ts)", () => {
   it("holds an order at or over the threshold until it is approved, with no role check", async () => {
     const { service, path, location, supplier, item } = await procurementFile();
-    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+    await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
     expect((await call(service, "settings.getSettings")).procurement).toEqual({ poApprovalThreshold: 500 });
 
     // 2 x 300 = 600 before tax: over the threshold.
@@ -253,18 +260,19 @@ describe("approval (scripts/po-approval-test.ts)", () => {
     const refusal = { status: 409, message: "This purchase order requires approval first" };
     // A draft may be placed directly, but not over the threshold before its approval.
     await expect(
-      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" }),
+      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "ordered" }),
     ).rejects.toMatchObject(refusal);
     // Marking it approved by hand is not an approval: it still may not be placed.
     expect(
-      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "approved" }),
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "approved" }),
     ).toMatchObject({ status: "approved", approvedAt: undefined });
     await expect(
-      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" }),
+      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "ordered" }),
     ).rejects.toMatchObject(refusal);
     await expect(
       mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
+        expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
         receiptId: "PRC-POA00001",
         items: [{ orderItemId: po.items[0].id, quantityReceived: 1 }],
       }),
@@ -278,15 +286,15 @@ describe("approval (scripts/po-approval-test.ts)", () => {
       items: [{ itemId: item.id, quantityOrdered: 2, unitPrice: 300 }],
     });
     expect(
-      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: other.id, status: "cancelled" }),
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: other.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", other.id), status: "cancelled" }),
     ).toMatchObject({ status: "cancelled" });
     await expect(
-      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: other.id, status: "draft" }),
+      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: other.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", other.id), status: "draft" }),
     ).rejects.toMatchObject({ status: 409, message: "A purchase order cannot move from cancelled to draft" });
 
     // Regression: the plain save once set any status, approval or not.
     await expect(
-      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: po.id, status: "ordered" }),
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "ordered" }),
     ).rejects.toMatchObject(refusal);
     await expect(
       mutate(service, "purchaseOrders.upsertPurchaseOrder", {
@@ -297,20 +305,21 @@ describe("approval (scripts/po-approval-test.ts)", () => {
       }),
     ).rejects.toMatchObject(refusal);
     await expect(
-      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: po.id, status: "received" }),
+      mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "received" }),
     ).rejects.toMatchObject({ status: 409, message: "A purchase order becomes received only through its receive action" });
 
-    const approve = { id: po.id, clientMutationId: "ap-1" };
+    const approve = { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), clientMutationId: "ap-1" };
     const approved = await call(service, "purchaseOrders.approvePurchaseOrder", approve);
     expect(approved).toMatchObject({ status: "approved", approvedAt: expect.any(String) });
     expect(await call(service, "purchaseOrders.approvePurchaseOrder", approve)).toEqual(approved);
 
     expect(
-      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" }),
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "ordered" }),
     ).toMatchObject({ status: "ordered" });
     expect(
       await mutate(service, "purchaseOrders.receivePurchaseOrder", {
         id: po.id,
+        expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
         receiptId: "PRC-POA00002",
         items: [{ orderItemId: po.items[0].id, quantityReceived: 2 }],
       }),
@@ -332,7 +341,7 @@ describe("approval (scripts/po-approval-test.ts)", () => {
 
   it("lets an order under the threshold, or any order once the threshold is cleared, advance freely, straight from draft or pending", async () => {
     const { service, location, supplier, item } = await procurementFile();
-    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
+    await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
     const order = (unitPrice: number, quantityOrdered: number) =>
       mutate(service, "purchaseOrders.upsertPurchaseOrder", {
         supplierId: supplier.id,
@@ -340,19 +349,19 @@ describe("approval (scripts/po-approval-test.ts)", () => {
         items: [{ itemId: item.id, quantityOrdered, unitPrice }],
       });
     const advance = async (id: string) => {
-      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, status: "approved" });
-      return mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, status: "ordered" });
+      await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", id), status: "approved" });
+      return mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", id), status: "ordered" });
     };
     // Straight from draft, or from pending, to ordered.
-    const place = (id: string) => mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, status: "ordered" });
+    const place = async (id: string) => mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", id), status: "ordered" });
 
     expect(await advance((await order(50, 1)).id)).toMatchObject({ status: "ordered" });
     expect(await place((await order(50, 1)).id)).toMatchObject({ status: "ordered" });
     const pending = await order(50, 2);
-    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: pending.id, status: "pending" });
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: pending.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", pending.id), status: "pending" });
     expect(await place(pending.id)).toMatchObject({ status: "ordered" });
 
-    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: null });
+    await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: null });
     expect(await advance((await order(400, 3)).id)).toMatchObject({ status: "ordered" });
     expect(await place((await order(400, 3)).id)).toMatchObject({ status: "ordered" });
   });
@@ -433,6 +442,7 @@ describe("stored values", () => {
     expect(po.items).toMatchObject([{ quantityOrdered: 2.001, unitPrice: 1.01, lineTotal: 2.02 }]);
     await mutate(service, "purchaseOrders.receivePurchaseOrder", {
       id: po.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
       items: [{ orderItemId: po.items[0].id, quantityReceived: 1.0004 }],
     });
 
@@ -509,7 +519,7 @@ describe("delete guards that waited for purchase orders", () => {
     const open = await order("ordered");
     // Only a status change closes an order: none starts closed.
     const closed = await order("ordered");
-    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: closed.id, status: "cancelled" });
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: closed.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", closed.id), status: "cancelled" });
     const OPEN_LINES = { key: "open_po_items", label: "Open purchase order", kind: "cascade", count: 1 };
 
     expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toMatchObject({
@@ -574,6 +584,7 @@ describe("purchase orders in History", () => {
     });
     await mutate(service, "purchaseOrders.receivePurchaseOrder", {
       id: po.id,
+      expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id),
       items: [{ orderItemId: po.items[0].id, quantityReceived: 1 }],
     });
     const [created] = await entriesFor(service, po.id);
@@ -613,7 +624,7 @@ describe("tracked items", () => {
       ],
     });
     const line = (itemId: string) => po.items.find((l: any) => l.itemId === itemId).id;
-    const receive = (items: unknown[]) => mutate(service, "purchaseOrders.receivePurchaseOrder", { id: po.id, items });
+    const receive = async (items: unknown[]) => mutate(service, "purchaseOrders.receivePurchaseOrder", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), items });
 
     await expect(receive([{ orderItemId: line("ITM-SERIAL01"), quantityReceived: 2 }])).rejects.toMatchObject({
       status: 400,

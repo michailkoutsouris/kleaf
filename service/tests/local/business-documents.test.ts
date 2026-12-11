@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { call, documentsFile, mutate, PROFILE } from "./document-fixture";
-import { inspect } from "./helpers";
+import { inspect, changeSettings, versionOf } from "./helpers";
 
 describe("a draft", () => {
   it("saves while the business profile is empty, and issuing it is refused naming the missing details", async () => {
@@ -20,7 +20,7 @@ describe("a draft", () => {
       message: "Fill in the business profile before issuing: Company Name, Tax ID, Street, City, Postal code",
       details: { missing: ["companyName", "taxId", "street", "city", "postalCode"] },
     };
-    await expect(mutate(service, "invoices.issueInvoice", { id: draft.id })).rejects.toMatchObject(refusal);
+    await expect(mutate(service, "invoices.issueInvoice", { id: draft.id, expectedVersion: await versionOf(service, "invoices.getInvoice", draft.id) })).rejects.toMatchObject(refusal);
     // Issuing a document straight away is refused the same way, writing nothing.
     await expect(mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id })).rejects.toMatchObject(refusal);
     expect(await call(service, "invoices.listInvoices")).toEqual([draft]);
@@ -42,7 +42,7 @@ describe("a draft", () => {
     const draft = await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id, draft: true });
     await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
 
-    const issued = await mutate(service, "invoices.issueInvoice", { id: draft.id });
+    const issued = await mutate(service, "invoices.issueInvoice", { id: draft.id, expectedVersion: await versionOf(service, "invoices.getInvoice", draft.id) });
     expect(issued).toMatchObject({
       id: draft.id,
       series: "invoice",
@@ -50,7 +50,7 @@ describe("a draft", () => {
       issuerSnapshot: expect.objectContaining({ name: "Κήπος ΑΕ", taxId: "094014201", address: "Ερμού 1", city: "Αθήνα", postalCode: "10563" }),
     });
     // Issuing it again changes nothing and takes no other number.
-    expect(await mutate(service, "invoices.issueInvoice", { id: draft.id })).toEqual(issued);
+    expect(await mutate(service, "invoices.issueInvoice", { id: draft.id, expectedVersion: await versionOf(service, "invoices.getInvoice", draft.id) })).toEqual(issued);
     expect((await inspect(path)).all("SELECT series, last_number FROM invoice_sequences")).toEqual([{ series: "invoice", last_number: 1 }]);
   });
 
@@ -62,11 +62,11 @@ describe("a draft", () => {
     await expect(mutate(service, "invoices.createCreditNote", { id: invoice.id })).rejects.toMatchObject({
       message: "Issue the document before crediting it",
     });
-    await mutate(service, "invoices.issueInvoice", { id: invoice.id });
+    await mutate(service, "invoices.issueInvoice", { id: invoice.id, expectedVersion: await versionOf(service, "invoices.getInvoice", invoice.id) });
     const credit = await mutate(service, "invoices.createCreditNote", { id: invoice.id, draft: true });
     expect(credit.documentNumber).toBeNull();
-    expect((await mutate(service, "invoices.issueInvoice", { id: credit.id })).documentNumber).toBe("CRN-00001");
-    expect((await mutate(service, "invoices.issueInvoice", { id: delivery.id })).documentNumber).toBe("DLN-00001");
+    expect((await mutate(service, "invoices.issueInvoice", { id: credit.id, expectedVersion: await versionOf(service, "invoices.getInvoice", credit.id) })).documentNumber).toBe("CRN-00001");
+    expect((await mutate(service, "invoices.issueInvoice", { id: delivery.id, expectedVersion: await versionOf(service, "invoices.getInvoice", delivery.id) })).documentNumber).toBe("DLN-00001");
   });
 });
 
@@ -75,7 +75,7 @@ describe("an issued document", () => {
     const { service, business, sale } = await documentsFile();
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id });
 
-    await mutate(service, "businessProfile.saveBusinessProfile", { ...PROFILE, street: "Σταδίου", streetNumber: "20", postalCode: "10564" });
+    await mutate(service, "businessProfile.saveBusinessProfile", { ...PROFILE, street: "Σταδίου", streetNumber: "20", postalCode: "10564", expectedVersion: 1 });
 
     expect((await call(service, "invoices.getInvoice", { id: invoice.id })).issuerSnapshot).toEqual(invoice.issuerSnapshot);
     expect(invoice.issuerSnapshot).toMatchObject({ address: "Ερμού 1", postalCode: "10563" });
@@ -116,7 +116,7 @@ describe("document titles", () => {
       "Σημείωμα πίστωσης",
       "Packing list",
     ]);
-    expect((await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, language: "en" })).labels).toMatchObject({
+    expect((await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, expectedVersion: await versionOf(service, "invoices.getInvoice", invoice.id), language: "en" })).labels).toMatchObject({
       title: "Statement of charges",
       issueDate: "Issue date",
     });
@@ -125,7 +125,7 @@ describe("document titles", () => {
   it("follow the business file's titles once the owner edits them", async () => {
     const { service, business, sale } = await documentsFile();
     const { documentTitles } = await call(service, "settings.getSettings");
-    await mutate(service, "settings.updateCountrySettings", {
+    await changeSettings(service, "settings.updateCountrySettings", {
       documentTitles: { ...documentTitles, el: { ...documentTitles.el, invoice: "Τιμολόγιο παροχής" } },
     });
 
@@ -142,7 +142,7 @@ describe("the business registry number's label", () => {
     expect(await issue("el")).toBe("Αριθμός ΓΕΜΗ");
     // A Greek GEMI number on a German document is still called a GEMI number.
     expect(await issue("de")).toBe("GEMI-Nummer");
-    await mutate(service, "settings.updateCountrySettings", { businessRegistry: null });
+    await changeSettings(service, "settings.updateCountrySettings", { businessRegistry: null });
     expect(await issue("de")).toBeUndefined();
   });
 });
@@ -151,7 +151,7 @@ describe("History", () => {
   it("undoes issuing a draft by cancelling it, keeping its number in the series", async () => {
     const { service, business, sale } = await documentsFile();
     const draft = await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id, draft: true });
-    await mutate(service, "invoices.issueInvoice", { id: draft.id });
+    await mutate(service, "invoices.issueInvoice", { id: draft.id, expectedVersion: await versionOf(service, "invoices.getInvoice", draft.id) });
     const [issue] = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "invoice");
     expect(issue).toMatchObject({ action: "update", entityLabel: "INV-00001", changeSource: "desktop" });
 

@@ -4,9 +4,12 @@
 //
 // - A record is found by its public id; a malformed id finds nothing.
 // - Changing or deleting a record that never existed is 404 "<What> not found".
-// - A write checks `expectedVersion` when the caller sent one, else the
-//   version it read; another version, or a record deleted meanwhile, is
-//   VERSION_CONFLICT (409) with the record's current version.
+// - A call that changes a record it names (an upsert of one that exists, a
+//   status change or other action on one, a settings save) must send
+//   `expectedVersion`, the version it read: none, another version, or a
+//   record deleted meanwhile is VERSION_CONFLICT (409) with the record's
+//   current version, so the caller can retry at it. Creates, deletes and
+//   calls that only read a record check its version when one is sent.
 // - Changing a deleted record is that same conflict ("deleted by another
 //   change"); only History undo brings one back.
 // - Deleting a deleted record changes nothing and succeeds, so a repeated
@@ -52,7 +55,8 @@ export async function findLive<T extends EntityTable>(db: LocalDb, table: T, id:
 
 /**
  * A record the call is about to change: 404 when it never existed, the
- * deleted-meanwhile conflict when it is deleted.
+ * deleted-meanwhile conflict when it is deleted, and the conflict too when the
+ * caller sent no `expectedVersion` (the version is compared when it writes).
  */
 export async function requireRecord<T extends EntityTable>(
   db: LocalDb,
@@ -63,7 +67,7 @@ export async function requireRecord<T extends EntityTable>(
 ): Promise<Row<T>> {
   const row = await findByPublicId(db, table, id);
   if (!row) throw new HttpError(404, `${what} not found`);
-  if (row.deletedAt != null) throw versionConflict(row, expectedVersion);
+  if (row.deletedAt != null || expectedVersion == null) throw versionConflict(row, expectedVersion);
   return row;
 }
 
@@ -83,7 +87,12 @@ const versionConflict = (row: Versioned | null, expectedVersion?: number) =>
   new RpcError({
     status: 409,
     code: "VERSION_CONFLICT",
-    message: row?.deletedAt != null ? "The record was deleted by another change." : "The record changed since it was loaded.",
+    message:
+      row?.deletedAt != null
+        ? "The record was deleted by another change."
+        : row && expectedVersion == null
+          ? "Changing a record takes the version it was read at (expectedVersion)."
+          : "The record changed since it was loaded.",
     details: { expectedVersion: expectedVersion ?? null, currentVersion: row?.version ?? null, current: row ? currentSummary(row) : null },
   });
 
@@ -120,7 +129,7 @@ export async function updateVersioned<T extends EntityTable>(
 /** A table with one row per business file (settings, the business profile): no public id, never deleted. */
 export type SingletonTable = SQLiteTable & { id: SQLiteColumn; version: SQLiteColumn; updatedAt: SQLiteColumn };
 
-/** Updates the one row of a singleton table under the same version check as `updateVersioned`. */
+/** Updates the one row of a singleton table if the caller read it at `expectedVersion`, which it must send. */
 export async function updateSingleton<T extends SingletonTable>(
   tx: LocalDb,
   table: T,
@@ -128,7 +137,8 @@ export async function updateSingleton<T extends SingletonTable>(
   expectedVersion: number | undefined,
   set: Partial<T["$inferInsert"]>,
 ): Promise<T["$inferSelect"]> {
-  const version = expectedVersion ?? row.version;
+  if (expectedVersion == null) throw versionConflict(row, expectedVersion);
+  const version = expectedVersion;
   const updated = await tx
     .update(table)
     .set({ ...set, updatedAt: Date.now(), version: NEXT_VERSION } as never)
@@ -192,8 +202,9 @@ export async function softDelete<T extends EntityTable>(
 /**
  * The record an upsert changes, or null when it creates one (under the id
  * the caller proposed, if any). A deleted record is the deleted-meanwhile
- * conflict, and so is a create that carries `expectedVersion`: the caller
- * read a version of a record that is not there.
+ * conflict, and so is a create that carries `expectedVersion` (the caller
+ * read a version of a record that is not there) and a change that carries
+ * none (a repeated create with a fresh mutation id gets it too).
  */
 export async function findForUpsert<T extends EntityTable>(
   tx: LocalDb,
@@ -202,6 +213,6 @@ export async function findForUpsert<T extends EntityTable>(
   expectedVersion: number | undefined,
 ): Promise<Row<T> | null> {
   const row = await findByPublicId(tx, table, id);
-  if (row?.deletedAt != null || (!row && expectedVersion != null)) throw versionConflict(row, expectedVersion);
+  if (row ? row.deletedAt != null || expectedVersion == null : expectedVersion != null) throw versionConflict(row, expectedVersion);
   return row;
 }

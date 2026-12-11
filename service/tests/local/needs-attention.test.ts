@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile } from "./helpers";
+import { freshBusinessFile, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -25,7 +25,7 @@ const attention = async (service: LocalService) =>
 async function attentionFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
+  await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
   await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
   const oil = await mutate(service, "inventory.upsertInventoryItem", { sku: "OIL", name: "Oil 5W30", currentStock: 0, trackingMode: "lot" });
   const lots = (args: Record<string, unknown>) => mutate(service, "inventory.createStockMovement", { itemId: oil.id, ...args });
@@ -124,12 +124,12 @@ describe("Needs attention", () => {
     // Resolve each: restock, pay the sale and the bill, post the expense,
     // use up the lot, move the follow-up and complete the appointment.
     await mutate(service, "inventory.createStockMovement", { itemId: pads.id, movementType: "in", quantity: 10 });
-    await sale({ paymentStatus: "paid", paidAmount: 100 });
-    await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: bill.id, paymentStatus: "paid", paidAmount: 120 });
-    const posted = await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: rent.id });
+    await sale({ paymentStatus: "paid", paidAmount: 100, expectedVersion: await versionOf(service, "customerSales.listCustomerSales", "SAL-ATTN0001") });
+    await mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: bill.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", bill.id), paymentStatus: "paid", paidAmount: 120 });
+    const posted = await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: rent.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", rent.id) });
     await lots({ movementType: "out", quantity: 4, lots: [{ lotNumber: "L-SOON", quantity: 4 }] });
-    await mutate(service, "crm.upsertLead", { id: lead.id, title: "Fleet contract", nextFollowUpAt: day(7) });
-    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: appointment.publicId, status: "completed" });
+    await mutate(service, "crm.upsertLead", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), title: "Fleet contract", nextFollowUpAt: day(7) });
+    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: appointment.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.publicId), status: "completed" });
 
     // Posting the rent made its own unpaid bill, which is due now.
     expect(await attention(service)).toEqual([`bill_due ${posted.billId}`]);

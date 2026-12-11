@@ -7,7 +7,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { PASSPHRASE, tempFolder } from "./helpers";
+import { PASSPHRASE, tempFolder, versionOf } from "./helpers";
 
 type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string; reversible: boolean };
 
@@ -57,8 +57,8 @@ const stripLine = ({ lineType, productServiceId, inventoryItemId, description, q
 
 describe("vehicles in History", () => {
   it("records a vehicle's create, edit and delete from the desktop app, and undoes each", async () => {
-    const { call, mutate, history, undo, vehicleId } = await garage();
-    await mutate("vehicles.upsertVehicle", { id: vehicleId, ownership: "dealer_stock", make: "VW", model: "Polo", licensePlate: "ABX-1234" });
+    const { service, call, mutate, history, undo, vehicleId } = await garage();
+    await mutate("vehicles.upsertVehicle", { id: vehicleId, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicleId), ownership: "dealer_stock", make: "VW", model: "Polo", licensePlate: "ABX-1234" });
     await mutate("vehicles.deleteVehicle", { id: vehicleId });
 
     const [created, edited, deleted] = await history(vehicleId);
@@ -77,7 +77,7 @@ describe("vehicles in History", () => {
 
 describe("repair orders in History", () => {
   it("undoes an edit with its lines and totals, and undoes the creation with its automatic check-in entry", async () => {
-    const { call, mutate, history, undo, vehicleId, partId, laborId } = await garage();
+    const { service, call, mutate, history, undo, vehicleId, partId, laborId } = await garage();
     const order = await mutate("repairOrders.upsertRepairOrder", {
       vehicleId,
       status: "in_progress",
@@ -89,6 +89,7 @@ describe("repair orders in History", () => {
     const [labor] = order.items;
     await mutate("repairOrders.upsertRepairOrder", {
       id: order.id,
+      expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id),
       vehicleId,
       status: "in_progress",
       items: [{ ...labor, id: labor.publicId, quantity: 3 }],
@@ -110,13 +111,13 @@ describe("repair orders in History", () => {
   });
 
   it("records a completion, which History does not undo once it took parts out of stock, and undoes a delete", async () => {
-    const { call, mutate, history, undo, vehicleId, partId } = await garage();
+    const { service, call, mutate, history, undo, vehicleId, partId } = await garage();
     const order = await mutate("repairOrders.upsertRepairOrder", {
       vehicleId,
       status: "in_progress",
       items: [{ lineType: "part", inventoryItemId: partId, quantity: 2, unitPrice: 10 }],
     });
-    await mutate("repairOrders.completeRepairOrder", { id: order.id });
+    await mutate("repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     const completion = (await history(order.id))[1];
     expect(completion).toMatchObject({ action: "update", entityType: "repair_order", changeSource: "desktop" });
     expect(await call("activity.reverseAnalyze", { id: completion.id })).toMatchObject({
@@ -135,9 +136,9 @@ describe("repair orders in History", () => {
 
 describe("check-in entries in History", () => {
   it("records adding, closing and deleting an entry, and undoes each", async () => {
-    const { call, mutate, history, undo } = await garage();
+    const { service, call, mutate, history, undo } = await garage();
     const entry = await mutate("checkInLog.addEntry", { vehiclePlate: "ZZZ-9999", entryType: "wash" });
-    await mutate("checkInLog.closeEntry", { id: entry.id });
+    await mutate("checkInLog.closeEntry", { id: entry.id, expectedVersion: await versionOf(service, "checkInLog.listEntries", entry.id) });
     await mutate("checkInLog.deleteEntry", { id: entry.id });
 
     const [added, closed, deleted] = await history(entry.id);

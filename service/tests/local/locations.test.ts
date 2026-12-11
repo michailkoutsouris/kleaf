@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { requireLocation, resolveLocation } from "../../src/routes/locations";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 type SavedLocation = { publicId: string; name: string; code: string; type: string; isDefault: boolean; version: number };
 
@@ -45,13 +45,13 @@ describe("locations", () => {
       ((await call(service, "locations.listLocations")) as SavedLocation[]).filter((l) => l.isDefault).map((l) => l.publicId);
     expect(await defaults()).toEqual([first.publicId]);
 
-    const chosen = await save(service, { id: second.publicId, name: "Downtown Store", type: "store", isDefault: true });
+    const chosen = await save(service, { id: second.publicId, expectedVersion: await versionOf(service, "locations.getLocation", second.publicId), name: "Downtown Store", type: "store", isDefault: true });
     expect(chosen.isDefault).toBe(true);
     expect(await defaults()).toEqual([second.publicId]);
     expect(await call(service, "locations.getLocation", { id: first.publicId })).toMatchObject({ isDefault: false });
 
     // Saving the default without the flag keeps it the default.
-    await save(service, { id: second.publicId, name: "Downtown Store 2", type: "store" });
+    await save(service, { id: second.publicId, expectedVersion: await versionOf(service, "locations.getLocation", second.publicId), name: "Downtown Store 2", type: "store" });
     expect(await defaults()).toEqual([second.publicId]);
   });
 
@@ -129,7 +129,7 @@ describe("the location of a new record", () => {
     const placed = await saveItem(service, "Gadget", { locationId: second.publicId });
     expect(placed).toMatchObject({ locationId: second.publicId });
     // An edit that names no location keeps the item's own.
-    expect(await saveItem(service, "Gadget 2", { id: placed.id, templateId: placed.templateId })).toMatchObject({
+    expect(await saveItem(service, "Gadget 2", { id: placed.id, expectedVersion: placed.version, templateId: placed.templateId })).toMatchObject({
       locationId: second.publicId,
     });
   });
@@ -276,7 +276,7 @@ describe("location changes in History", () => {
     const created = await save(service, { name: "Central Warehouse", type: "warehouse", city: "Athens" });
     await service.dispatch(
       "locations.upsertLocation",
-      { id: created.publicId, name: "Central Warehouse", type: "warehouse", city: "Piraeus", clientMutationId: "agent-edit" },
+      { id: created.publicId, expectedVersion: created.version, name: "Central Warehouse", type: "warehouse", city: "Piraeus", clientMutationId: "agent-edit" },
       "mcp:Test agent",
     );
     const entries = await history(service);

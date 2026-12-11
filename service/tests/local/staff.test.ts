@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { addDays } from "../../../src/shared/business-dates";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -72,7 +72,7 @@ describe("staff members", () => {
     expect(list.find((p: any) => p.publicId === partial.publicId)).toMatchObject({ officialTitleLabelEn: "Receptionist" });
 
     // Saving the staff member again without a title removes it.
-    const untitled = await saveStaff(service, { id: titled.publicId });
+    const untitled = await saveStaff(service, { id: titled.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", titled.publicId) });
     expect(untitled).toMatchObject({ publicId: titled.publicId, officialTitleUri: null, officialTitleLabelEn: null, iscoCode: null });
   });
 
@@ -100,7 +100,7 @@ describe("staff members", () => {
     expect((await call(service, "personnel.listPersonnel"))[0]).toMatchObject(schedule);
 
     // An edit that changes something else leaves them as they were.
-    const edited = await saveStaff(service, { ...schedule, id: saved.publicId, department: "Workshop" });
+    const edited = await saveStaff(service, { ...schedule, id: saved.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", saved.publicId), department: "Workshop" });
     expect(edited).toMatchObject({ ...schedule, department: "Workshop", version: 2 });
 
     // Stored as JSON text in the business file.
@@ -165,7 +165,7 @@ describe("staff member writes", () => {
       code: "IDEMPOTENCY_KEY_REUSED",
     });
     // The same client-made public id with a fresh client mutation id edits it, never duplicates it.
-    await saveStaff(service, { id: first.publicId, department: "Workshop" });
+    await saveStaff(service, { id: first.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", first.publicId), department: "Workshop" });
 
     const del = { id: first.publicId, clientMutationId: "p-del" };
     expect(await call(service, "personnel.deletePersonnel", del)).toEqual({ success: true });
@@ -206,7 +206,7 @@ describe("staff member changes in History", () => {
     const { service } = await freshBusinessFile();
     await addLocation(service);
     const created = await saveStaff(service, { ...JOB_TITLE, workingHours: { "1": { enabled: true, start: "09:00", end: "17:00" } } });
-    await saveStaff(service, { id: created.publicId, department: "Workshop", workingHours: { "1": { enabled: false, start: "10:00", end: "14:00" } } });
+    await saveStaff(service, { id: created.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", created.publicId), department: "Workshop", workingHours: { "1": { enabled: false, start: "10:00", end: "14:00" } } });
     await call(service, "personnel.deletePersonnel", { id: created.publicId, clientMutationId: crypto.randomUUID() });
 
     const entries = await history(service);

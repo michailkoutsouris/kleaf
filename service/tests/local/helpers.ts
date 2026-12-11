@@ -9,6 +9,8 @@ import { ARGON2_FLOOR, parseEnvelope, unwrapWithPassphrase } from "../../src/loc
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService } from "../../src/local/service";
 import type { CountrySetup } from "../../src/local/business-settings";
+import type { LocalService } from "../../src/local/service";
+import type { ChangeSource } from "../../src/routes/types";
 
 export const PASSPHRASE = "correct horse battery staple";
 
@@ -64,4 +66,31 @@ export async function fingerprint(folder: string) {
     out[name] = createHash("sha256").update(await readFile(join(folder, name))).digest("hex");
   }
   return out;
+}
+
+/**
+ * A settings change at the settings' current version, as the window sends one
+ * (a change to a record names the version it read).
+ */
+export async function changeSettings(
+  service: Pick<LocalService, "dispatch">,
+  name: string,
+  args: Record<string, unknown>,
+  source: ChangeSource = "desktop",
+) {
+  const { version } = (await service.dispatch("settings.getSettings", {}, source)) as { version: number };
+  return service.dispatch(name, { clientMutationId: crypto.randomUUID(), expectedVersion: version, ...args }, source) as Promise<any>;
+}
+
+/**
+ * The version a record is at now, as `getter` reads it (a get by id, or a list
+ * the record is in, bare or as `items`): what a change to it sends as `expectedVersion`.
+ */
+export async function versionOf(service: Pick<LocalService, "dispatch">, getter: string, id: string) {
+  const list = getter.includes(".list");
+  const read = (await service.dispatch(getter, list ? {} : { id }, "desktop")) as any;
+  const rows: Array<{ id?: string; publicId?: string; version: number }> | null = list ? (Array.isArray(read) ? read : read.items) : null;
+  const row = rows ? rows.find((r) => r.id === id || r.publicId === id) : read;
+  if (!row) throw new Error(`versionOf: ${getter} found no ${id}`);
+  return row.version as number;
 }

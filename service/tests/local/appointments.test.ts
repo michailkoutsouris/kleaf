@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -109,7 +109,7 @@ const slotsOn = async (service: LocalService, staffId: string, args: Record<stri
 };
 
 const saveSchedule = (service: LocalService, args: Record<string, unknown>) =>
-  mutate(service, "settings.updateScheduleSettings", args);
+  changeSettings(service, "settings.updateScheduleSettings", args);
 
 describe("an edit that leaves the type out", () => {
   // Regression: the schedule's drag and its dialog always sent "service",
@@ -162,6 +162,7 @@ describe("the slot engine on the internal schedule", () => {
     // A day the staff member doesn't work has no slots.
     await mutate(service, "personnel.upsertPersonnel", {
       id: staffId,
+      expectedVersion: await versionOf(service, "personnel.listPersonnel", staffId),
       firstName: "Maria",
       lastName: "Staff",
       employmentType: "full_time",
@@ -176,6 +177,7 @@ describe("the slot engine on the internal schedule", () => {
     const { service, staffId } = await scheduleFile();
     await mutate(service, "personnel.upsertPersonnel", {
       id: staffId,
+      expectedVersion: await versionOf(service, "personnel.listPersonnel", staffId),
       firstName: "Maria",
       lastName: "Staff",
       employmentType: "full_time",
@@ -215,7 +217,7 @@ describe("the business time zone on the internal schedule", () => {
   it("decides which of today's slots are already past", async () => {
     const { service, staffId } = await scheduleFile();
     await saveSchedule(service, { slotMinutes: 60 });
-    await mutate(service, "settings.updateTimeZone", { timeZone: "Asia/Tokyo" });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "Asia/Tokyo" });
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2030-07-22T01:30:00Z")); // 10:30 on Monday in Tokyo, 18:30 on Sunday in Los Angeles
 
@@ -223,7 +225,7 @@ describe("the business time zone on the internal schedule", () => {
       { date: MONDAY, slots: ["11:00"] },
     ]);
 
-    await mutate(service, "settings.updateTimeZone", { timeZone: "America/Los_Angeles" });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "America/Los_Angeles" });
     expect(await call(service, "settings.getSettings")).toMatchObject({ timeZone: "America/Los_Angeles" });
     // Sunday's slots there are all past; Monday's are all ahead.
     expect((await call(service, "serviceAppointments.getAvailableSlots", { staffId, to: MONDAY })).days).toEqual([
@@ -328,13 +330,13 @@ describe("double booking a staff member", () => {
     const { service, staffId } = await scheduleFile();
     await saveSchedule(service, { slotMinutes: 60 });
     const first = await book(service, staffId, "10:00", "11:00");
-    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: first.publicId, status });
+    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: first.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", first.publicId), status });
 
     expect(await slotsOn(service, staffId)).toEqual(["09:00", "10:00", "11:00"]);
     await book(service, staffId, "10:00", "11:00", { customerName: "Took the slot" });
     // Reopening the freed appointment would double-book the staff member.
     await expect(
-      mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: first.publicId, status: "scheduled" }),
+      mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: first.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", first.publicId), status: "scheduled" }),
     ).rejects.toMatchObject({ code: "SLOT_TAKEN" });
   });
 
@@ -356,8 +358,8 @@ describe("appointment side effects", () => {
     const { service, path, staffId, serviceId } = await scheduleFile();
     const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Side Effect Check", country: "GRC" });
     const saved = await book(service, staffId, "09:00", "10:00", { customerId: customer.publicId, serviceId });
-    await book(service, staffId, "10:00", "11:00", { id: saved.publicId, customerId: customer.publicId, serviceId, notes: "Edited" });
-    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: saved.publicId, status: "completed" });
+    await book(service, staffId, "10:00", "11:00", { id: saved.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", saved.publicId), customerId: customer.publicId, serviceId, notes: "Edited" });
+    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: saved.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", saved.publicId), status: "completed" });
     await mutate(service, "serviceAppointments.deleteServiceAppointment", { id: saved.publicId });
 
     const db = await inspect(path);
@@ -386,7 +388,7 @@ describe("appointments in History", () => {
   it("record each change with the desktop app as change source, and undo a creation, an edit and a deletion", async () => {
     const { service, staffId } = await scheduleFile();
     const created = await book(service, staffId, "09:00", "10:00", { customerName: "History Check" });
-    await book(service, staffId, "10:00", "11:00", { id: created.publicId, customerName: "History Check", notes: "Moved" });
+    await book(service, staffId, "10:00", "11:00", { id: created.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", created.publicId), customerName: "History Check", notes: "Moved" });
     await mutate(service, "serviceAppointments.deleteServiceAppointment", { id: created.publicId });
 
     const [create, edit, remove] = await history(service);
@@ -438,6 +440,7 @@ describe("the appointment flow on the internal schedule", () => {
     const { service, staffId, serviceId, locationId } = await scheduleFile();
     await mutate(service, "personnel.upsertPersonnel", {
       id: staffId,
+      expectedVersion: await versionOf(service, "personnel.listPersonnel", staffId),
       firstName: "Alex",
       lastName: "Professional",
       employmentType: "full_time",
@@ -458,7 +461,7 @@ describe("the appointment flow on the internal schedule", () => {
     expect(await topicSlots()).not.toContain("09:00");
     expect(await topicSlots()).not.toContain("08:00"); // 08:00 + 75 minutes runs into the closure
 
-    await book(service, staffId, "12:00", "13:00", { id: closure.publicId, customerName: "Closure", source: "closure", status: "confirmed" });
+    await book(service, staffId, "12:00", "13:00", { id: closure.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", closure.publicId), customerName: "Closure", source: "closure", status: "confirmed" });
     expect(await topicSlots()).toContain("09:00");
     expect(await topicSlots()).not.toContain("12:00");
 

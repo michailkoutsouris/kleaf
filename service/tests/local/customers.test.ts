@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 type SavedCustomer = { publicId: string; version: number; fullName: string; creditLimit: number | null };
 
@@ -73,7 +73,7 @@ describe("customer saves", () => {
   it("are recorded in History with their change source instead of a user", async () => {
     const { service, path } = await freshBusinessFile();
     const created = await upsert(service, { fullName: "Sofia Alexiou" }, "desktop");
-    await upsert(service, { id: created.publicId, fullName: "Sofia Alexiou-Makri" }, "mcp:Test agent");
+    await upsert(service, { id: created.publicId, expectedVersion: await versionOf(service, "customers.getCustomer", created.publicId), fullName: "Sofia Alexiou-Makri" }, "mcp:Test agent");
 
     const db = await inspect(path);
     expect(

@@ -54,7 +54,8 @@ test("the owner creates an order, approves it and receives it in part and then i
     id: string;
   };
   // Orders of 50 or more need approval.
-  await rpc("settings.updateProcurementSettings", { poApprovalThreshold: 50 });
+  const { version } = (await rpc("settings.getSettings")) as { version: number };
+  await rpc("settings.updateProcurementSettings", { poApprovalThreshold: 50, expectedVersion: version });
 
   await goTo(page, "/operations/suppliers-orders?tab=orders");
   await page.getByRole("button", { name: "New Order" }).first().click();

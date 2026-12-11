@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -21,7 +21,7 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
 async function quotesFile(setup?: { country: string }) {
   const file = await freshBusinessFile({}, setup);
   const { service } = file;
-  await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
+  await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
   await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
@@ -60,6 +60,7 @@ describe("the quotes parity fixture", () => {
     // An edit replaces the lines and recomputes the totals: 248 + (50 − 10) × 1.24.
     const edited = await mutate(service, "quotes.upsertQuote", {
       id: quote.id,
+      expectedVersion: await versionOf(service, "quotes.getQuote", quote.id),
       customerId: customer.publicId,
       items: [
         { catalogItemId: consulting.id, quantity: 2, unitPrice: 100 },
@@ -69,14 +70,14 @@ describe("the quotes parity fixture", () => {
     expect(edited.items).toHaveLength(2);
     expect(edited.total).toBe(297.6);
 
-    expect((await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "sent" })).status).toBe("sent");
+    expect((await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "sent" })).status).toBe("sent");
     // Accepting goes through the conversion, never the status action.
-    await expect(mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "accepted" })).rejects.toMatchObject({
+    await expect(mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "accepted" })).rejects.toMatchObject({
       status: 409,
       message: "A quote becomes accepted only through its accept action",
     });
 
-    const conversion = await mutate(service, "quotes.convertToSale", { id: quote.id });
+    const conversion = await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
     expect(conversion).toEqual({ quoteId: quote.id, saleId: expect.stringMatching(/^SAL-/), status: "accepted" });
     const sales = await call(service, "customerSales.listCustomerSales");
     expect(sales).toEqual([
@@ -90,7 +91,7 @@ describe("the quotes parity fixture", () => {
 
     // An accepted quote is locked.
     await expect(
-      mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 1 }] }),
+      mutate(service, "quotes.upsertQuote", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 1 }] }),
     ).rejects.toMatchObject({ status: 409, message: "Accepted quotes cannot be edited" });
     await expect(mutate(service, "quotes.deleteQuote", { id: quote.id })).rejects.toMatchObject({
       status: 409,
@@ -127,7 +128,7 @@ async function widgetQuote() {
     customerId: customer.publicId,
     items: [{ catalogItemId: widget.id, quantity: 3, unitPrice: 10 }],
   });
-  await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, status: "sent" });
+  await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "sent" });
   const saleMovements = async () =>
     ((await call(service, "inventory.listStockMovements", { itemId: steel.id })) as any[]).filter((m) => m.movementType === "sale");
   return { ...file, steel, quote, saleMovements };
@@ -148,8 +149,8 @@ describe("a quote's language (SPE-9)", () => {
 
     const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, language: "fr", items });
     expect(quote.language).toBe("fr");
-    expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, items })).language).toBe("fr");
-    expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, language: "it", items })).language).toBe("it");
+    expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), customerId: customer.publicId, items })).language).toBe("fr");
+    expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), customerId: customer.publicId, language: "it", items })).language).toBe("it");
     // A quote saved without one is in the business country's language: English with no country.
     expect((await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items })).language).toBe("en");
     await expect(mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, language: "pt", items })).rejects.toMatchObject({
@@ -161,10 +162,10 @@ describe("a quote's language (SPE-9)", () => {
 describe("converting an accepted quote", () => {
   it("creates exactly one customer sale, and a repeat with the same or a fresh client mutation id returns it", async () => {
     const { service, path, steel, quote, saleMovements } = await widgetQuote();
-    const args = { id: quote.id, clientMutationId: "convert-1" };
+    const args = { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), clientMutationId: "convert-1" };
     const first = await call(service, "quotes.convertToSale", args);
     expect(await call(service, "quotes.convertToSale", args)).toEqual(first);
-    expect(await mutate(service, "quotes.convertToSale", { id: quote.id })).toEqual(first);
+    expect(await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) })).toEqual(first);
 
     expect((await call(service, "customerSales.listCustomerSales")).map((s: any) => s.id)).toEqual([first.saleId]);
     expect((await saleMovements()).map((m) => m.quantity)).toEqual([-6]);
@@ -176,8 +177,8 @@ describe("converting an accepted quote", () => {
 
   it("writes nothing when the sale is refused for want of stock", async () => {
     const { service, path, quote, saleMovements } = await widgetQuote();
-    await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: quote.customerPublicId, items: [{ catalogItemId: quote.items[0].catalogItemId, quantity: 60, unitPrice: 10 }] });
-    await expect(mutate(service, "quotes.convertToSale", { id: quote.id })).rejects.toMatchObject({ status: 409 });
+    await mutate(service, "quotes.upsertQuote", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), customerId: quote.customerPublicId, items: [{ catalogItemId: quote.items[0].catalogItemId, quantity: 60, unitPrice: 10 }] });
+    await expect(mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) })).rejects.toMatchObject({ status: 409 });
 
     expect((await call(service, "quotes.getQuote", { id: quote.id })).status).toBe("sent");
     expect(await saleMovements()).toEqual([]);
@@ -189,8 +190,8 @@ describe("recording the customer's answer", () => {
   it("is in History with the desktop app as change source, for an accepted and a declined quote", async () => {
     const { service, customer, quote } = await widgetQuote();
     const other = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: quote.items[0].catalogItemId, quantity: 1 }] });
-    await mutate(service, "quotes.updateQuoteStatus", { id: other.id, status: "declined" });
-    const { saleId } = await mutate(service, "quotes.convertToSale", { id: quote.id });
+    await mutate(service, "quotes.updateQuoteStatus", { id: other.id, expectedVersion: await versionOf(service, "quotes.getQuote", other.id), status: "declined" });
+    const { saleId } = await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
 
     const history = (await call(service, "activity.list")).entries
       .filter((e: any) => e.entityType === "quote" || e.entityType === "customer_sale")

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ChangeSource } from "../../src/routes/types";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 type Entry = {
   id: string;
@@ -67,8 +67,8 @@ describe("undoing a customer change from History", () => {
     const { service } = await freshBusinessFile();
     const { call, save, history, undo } = client(service);
     const { publicId: id } = await save({ fullName: "Beta Inc", phone: "2101234567", marketingConsent: false });
-    await save({ id, fullName: "Beta Inc", phone: "2107654321", marketingConsent: true });
-    await save({ id, fullName: "Beta Inc", phone: "2107654321", marketingConsent: true, notes: "Pays on time" });
+    await save({ id, expectedVersion: await versionOf(service, "customers.getCustomer", id), fullName: "Beta Inc", phone: "2107654321", marketingConsent: true });
+    await save({ id, expectedVersion: await versionOf(service, "customers.getCustomer", id), fullName: "Beta Inc", phone: "2107654321", marketingConsent: true, notes: "Pays on time" });
     const edit = (await history())[1];
 
     expect(await undo(edit.id)).toEqual({ reversed: true });
@@ -105,7 +105,7 @@ describe("undoing a customer change from History", () => {
     const { call, save, history, undo } = client(service);
     // A test change source standing in for an import or an agent.
     const { publicId: id } = await save({ fullName: "Imported Co" }, "mcp:Bookkeeping import");
-    await save({ id, fullName: "Imported Co SA" }, "mcp:Bookkeeping import");
+    await save({ id, expectedVersion: await versionOf(service, "customers.getCustomer", id), fullName: "Imported Co SA" }, "mcp:Bookkeeping import");
     const [created, edited] = await history();
     expect(created.changeSource).toBe("mcp:Bookkeeping import");
 

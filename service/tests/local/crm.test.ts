@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const write = (service: LocalService, name: string, args: Record<string, unknown>) =>
   service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
@@ -40,10 +40,10 @@ describe("leads", () => {
     const { service } = await freshBusinessFile();
     const lead = await write(service, "crm.upsertLead", FLEET);
 
-    expect((await write(service, "crm.updateLeadStage", { id: lead.id, stage: "contacted" })).stage).toBe("contacted");
-    await write(service, "crm.updateLeadStage", { id: lead.id, stage: "offer" });
-    await write(service, "crm.addActivity", { leadId: lead.id, kind: "call", body: "Discussed pricing", happenedAt: 1_783_000_000_000 });
-    await write(service, "crm.addActivity", { leadId: lead.id, kind: "meeting", body: "Site visit", happenedAt: 1_784_000_000_000 });
+    expect((await write(service, "crm.updateLeadStage", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), stage: "contacted" })).stage).toBe("contacted");
+    await write(service, "crm.updateLeadStage", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), stage: "offer" });
+    await write(service, "crm.addActivity", { leadId: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), kind: "call", body: "Discussed pricing", happenedAt: 1_783_000_000_000 });
+    await write(service, "crm.addActivity", { leadId: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), kind: "meeting", body: "Site visit", happenedAt: 1_784_000_000_000 });
 
     const timeline = await read(service, "crm.listActivities", { leadId: lead.id });
     expect(timeline.map((a: { kind: string }) => a.kind)).toEqual(["stage_change", "stage_change", "meeting", "call"]);
@@ -52,10 +52,10 @@ describe("leads", () => {
       "new → contacted",
     ]);
     await expect(
-      write(service, "crm.addActivity", { leadId: lead.id, kind: "stage_change", body: "x" }),
+      write(service, "crm.addActivity", { leadId: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), kind: "stage_change", body: "x" }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
 
-    const lost = await write(service, "crm.updateLeadStage", { id: lead.id, stage: "lost", lostReason: "price" });
+    const lost = await write(service, "crm.updateLeadStage", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), stage: "lost", lostReason: "price" });
     expect(lost.lostAt).toEqual(expect.any(Number));
     expect(lost.lostReason).toBe("price");
   });
@@ -64,8 +64,8 @@ describe("leads", () => {
     const { service, path } = await freshBusinessFile();
     const kept = await write(service, "crm.upsertLead", FLEET);
     const gone = await write(service, "crm.upsertLead", { title: "One-off detailing" });
-    await write(service, "crm.addActivity", { leadId: gone.id, kind: "note", body: "Asked for a quote" });
-    await write(service, "crm.updateLeadStage", { id: kept.id, stage: "offer" });
+    await write(service, "crm.addActivity", { leadId: gone.id, expectedVersion: await versionOf(service, "crm.listLeads", gone.id), kind: "note", body: "Asked for a quote" });
+    await write(service, "crm.updateLeadStage", { id: kept.id, expectedVersion: await versionOf(service, "crm.listLeads", kept.id), stage: "offer" });
 
     expect(await write(service, "crm.deleteLead", { id: gone.id })).toEqual({ success: true });
     expect((await read(service, "crm.listLeads")).map((l: { id: string }) => l.id)).toEqual([kept.id]);
@@ -83,12 +83,12 @@ describe("converting a lead", () => {
     const { service, path } = await freshBusinessFile();
     const lead = await write(service, "crm.upsertLead", FLEET);
 
-    const converted = await write(service, "crm.convertLead", { id: lead.id, clientMutationId: "cv1" });
+    const converted = await write(service, "crm.convertLead", { id: lead.id, expectedVersion: lead.version, clientMutationId: "cv1" });
     expect(converted.stage).toBe("won");
     expect(converted.customerId).toMatch(/^CUS-/);
-    const repeated = await write(service, "crm.convertLead", { id: lead.id, clientMutationId: "cv1" });
+    const repeated = await write(service, "crm.convertLead", { id: lead.id, expectedVersion: lead.version, clientMutationId: "cv1" });
     expect(repeated).toEqual(converted);
-    const again = await write(service, "crm.convertLead", { id: lead.id, clientMutationId: "cv2" });
+    const again = await write(service, "crm.convertLead", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), clientMutationId: "cv2" });
     expect(again.customerId).toBe(converted.customerId);
 
     const db = await inspect(path);
@@ -106,7 +106,7 @@ describe("converting a lead", () => {
     const { service } = await freshBusinessFile({}, { country: "DE" });
     const lead = await write(service, "crm.upsertLead", FLEET);
 
-    const converted = await write(service, "crm.convertLead", { id: lead.id });
+    const converted = await write(service, "crm.convertLead", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id) });
 
     expect(await read(service, "customers.getCustomer", { id: converted.customerId })).toMatchObject({ country: "DEU" });
   });
@@ -115,7 +115,7 @@ describe("converting a lead", () => {
     const { service } = await freshBusinessFile();
     const lead = await write(service, "crm.upsertLead", FLEET);
 
-    const converted = await write(service, "crm.convertLead", { id: lead.id });
+    const converted = await write(service, "crm.convertLead", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id) });
 
     expect(await read(service, "customers.getCustomer", { id: converted.customerId })).toMatchObject({ country: null });
     expect((await read(service, "pageData.getReportsPageData")).customers).toEqual([
@@ -132,7 +132,7 @@ describe("a customer converted from a lead", () => {
   ])("is in the business country (%s), not Greece (SPE-18)", async (country, expected) => {
     const { service, path } = await freshBusinessFile({}, { country, currency: "EUR" });
     const lead = await write(service, "crm.upsertLead", FLEET);
-    const converted = await write(service, "crm.convertLead", { id: lead.id });
+    const converted = await write(service, "crm.convertLead", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id) });
 
     const db = await inspect(path);
     expect(db.all("SELECT country FROM customers WHERE public_id = ?", converted.customerId)).toEqual([{ country: expected }]);
@@ -147,9 +147,9 @@ describe("due follow-ups", () => {
     await write(service, "crm.upsertLead", { title: "After the date", nextFollowUpAt: "2026-07-13" });
     await write(service, "crm.upsertLead", { title: "No follow-up" });
     const lost = await write(service, "crm.upsertLead", { title: "Lost", nextFollowUpAt: "2026-07-01" });
-    await write(service, "crm.updateLeadStage", { id: lost.id, stage: "lost" });
+    await write(service, "crm.updateLeadStage", { id: lost.id, expectedVersion: await versionOf(service, "crm.listLeads", lost.id), stage: "lost" });
     const won = await write(service, "crm.upsertLead", { title: "Won", nextFollowUpAt: "2026-07-01" });
-    await write(service, "crm.convertLead", { id: won.id });
+    await write(service, "crm.convertLead", { id: won.id, expectedVersion: await versionOf(service, "crm.listLeads", won.id) });
 
     const due = await read(service, "crm.listDueFollowUps", { onOrBefore: "2026-07-12" });
     expect(due.map((l: { id: string }) => l.id)).toEqual([sooner.id, later.id]);
@@ -171,8 +171,8 @@ describe("lead changes in History", () => {
   it("show the desktop app as their source, and undoing stage changes, activities, deletions and creations restores what was there", async () => {
     const { service } = await freshBusinessFile();
     const created = await write(service, "crm.upsertLead", FLEET);
-    await write(service, "crm.updateLeadStage", { id: created.id, stage: "contacted" });
-    const call = await write(service, "crm.addActivity", { leadId: created.id, kind: "call", body: "Discussed pricing" });
+    await write(service, "crm.updateLeadStage", { id: created.id, expectedVersion: await versionOf(service, "crm.listLeads", created.id), stage: "contacted" });
+    const call = await write(service, "crm.addActivity", { leadId: created.id, expectedVersion: await versionOf(service, "crm.listLeads", created.id), kind: "call", body: "Discussed pricing" });
     await write(service, "crm.deleteLead", { id: created.id });
 
     const entries = await history(service);
@@ -200,7 +200,7 @@ describe("lead changes in History", () => {
   it("undo a conversion: the lead first, then the customer it created", async () => {
     const { service } = await freshBusinessFile();
     const created = await write(service, "crm.upsertLead", FLEET);
-    const converted = await write(service, "crm.convertLead", { id: created.id });
+    const converted = await write(service, "crm.convertLead", { id: created.id, expectedVersion: await versionOf(service, "crm.listLeads", created.id) });
     const entries = await history(service);
     expect(entries.map((e) => [e.action, e.entityType])).toEqual([
       ["create", "lead"],

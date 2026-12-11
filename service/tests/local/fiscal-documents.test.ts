@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -36,7 +36,7 @@ describe("tax-authority transmission", () => {
 async function salesFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+  await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
   await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
   await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
   const coffee = await mutate(service, "catalog.upsertCatalogItem", {
@@ -140,7 +140,7 @@ describe("History", () => {
     const { service } = await salesFile();
     const listed = () => call(service, "fiscalDocuments.listFiscalDocuments", { saleId: "SAL-FIS00001" });
     const recorded = await mutate(service, "fiscalDocuments.upsertFiscalDocument", { ...receipt, saleId: "SAL-FIS00001" });
-    await mutate(service, "fiscalDocuments.upsertFiscalDocument", { ...receipt, id: recorded.id, authorityMark: "400001234567899" });
+    await mutate(service, "fiscalDocuments.upsertFiscalDocument", { ...receipt, id: recorded.id, expectedVersion: await versionOf(service, "fiscalDocuments.listFiscalDocuments", recorded.id), authorityMark: "400001234567899" });
     await mutate(service, "fiscalDocuments.deleteFiscalDocument", { id: recorded.id });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "fiscal_document").reverse();

@@ -71,7 +71,7 @@ describe("saving a booking", () => {
     const read = await call(service, "bookings.getBooking", { id: saved.id });
     // As an agent sends a read back: JSON, nulls left out.
     const args = Object.fromEntries(Object.entries(JSON.parse(JSON.stringify(read))).filter(([, value]) => value !== null));
-    expect(await mutate(service, "bookings.upsertBooking", args)).toMatchObject({ id: saved.id, platform: "direct" });
+    expect(await mutate(service, "bookings.upsertBooking", { ...args, expectedVersion: read.version })).toMatchObject({ id: saved.id, platform: "direct" });
   });
 
   it("returns the same booking for a repeated client mutation id, writing no second row", async () => {
@@ -92,7 +92,7 @@ describe("saving a booking", () => {
   it("keeps the tourist tax beside the total paid and the host's earnings, through an edit and a reload", async () => {
     const { service, path } = await freshBusinessFile();
     const created = await mutate(service, "bookings.upsertBooking", { ...STAY, netAmount: 352, guestServiceFee: 40.5 });
-    await mutate(service, "bookings.upsertBooking", { ...STAY, id: created.id, touristTax: 12.345, totalPrice: 450, netAmount: 400 });
+    await mutate(service, "bookings.upsertBooking", { ...STAY, id: created.id, expectedVersion: created.version, touristTax: 12.345, totalPrice: 450, netAmount: 400 });
 
     // Stored as given, rounded to the cent: nothing recomputes the total from the tax.
     expect(await call(service, "bookings.getBooking", { id: created.id })).toMatchObject({
@@ -166,7 +166,7 @@ describe("History", () => {
   it("records creating, editing and deleting a booking with the desktop app as change source, and undoes each", async () => {
     const { service } = await freshBusinessFile();
     const booking = await mutate(service, "bookings.upsertBooking", STAY);
-    await mutate(service, "bookings.upsertBooking", { ...STAY, id: booking.id, touristTax: 10, totalPrice: 420 });
+    await mutate(service, "bookings.upsertBooking", { ...STAY, id: booking.id, expectedVersion: booking.version, touristTax: 10, totalPrice: 420 });
     await mutate(service, "bookings.deleteBooking", { id: booking.id });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "booking").reverse();

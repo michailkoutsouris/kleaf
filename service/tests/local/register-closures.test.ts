@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -98,6 +98,7 @@ describe("one closure per date per location", () => {
     await saveClosure(service, { id: "RCL-EDIT0001", date: D1, locationId: storeA.publicId, cashSales: 30, cardSales: 0, totalSales: 30, closingCash: 130 });
     await saveClosure(service, {
       id: "RCL-EDIT0001",
+      expectedVersion: 1,
       date: D1,
       locationId: storeA.publicId,
       cashSales: 30,
@@ -246,7 +247,7 @@ describe("History", () => {
     const { service, storeA } = await closuresFile();
     const closure = { id: "RCL-HIST0001", date: D1, locationId: storeA.publicId, openingCash: 100, cashSales: 30, cardSales: 0, totalSales: 30, closingCash: 130 };
     await saveClosure(service, closure);
-    await saveClosure(service, { ...closure, closingCash: 131, notes: "recounted" });
+    await saveClosure(service, { ...closure, expectedVersion: 1, closingCash: 131, notes: "recounted" });
     await mutate(service, "registerClosures.deleteRegisterClosure", { id: closure.id });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "register_closure").reverse();
@@ -291,7 +292,7 @@ describe("History", () => {
 describe("the Register Closure page's read", () => {
   it("carries the reconciled closures, the days to close, the opening float, the business currency and the totals", async () => {
     const { service, storeA, sale } = await closuresFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 150, currency: "GBP" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 150, currency: "GBP" });
     await sale(D1, 30, "cash");
     await sale(D1, 50, "card");
     await sale(D2, 10, "cash");

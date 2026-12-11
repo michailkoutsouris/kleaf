@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalService } from "../../src/local/service";
 import { startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import { en } from "../../../src/lib/translations/en";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -213,7 +213,7 @@ const BY_YEAR = (money: boolean): Record<string, Record<string, number>> => ({
 describe("every source in the catalog", () => {
   it.each(SOURCES)("$source: groups and values for every aggregation, by day, month, quarter and year", async ({ source, fields, seed }) => {
     const { service, path } = await freshBusinessFile();
-    await call(service, "settings.updateTimeZone", { timeZone: ZONE, clientMutationId: crypto.randomUUID() });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: ZONE });
     const db = await inspect(path, { writable: true });
     RECORDS.forEach(([date, amount], i) => seed(db, i + 1, date, amount));
 
@@ -397,7 +397,7 @@ describe("saved reports", () => {
     expect(saved).toMatchObject({ publicId: expect.stringMatching(/^RPT-/), name: "Spend by supplier", config, version: 1 });
     expect(await call(service, "reports.listReports")).toEqual([saved]);
 
-    const renamed = await save(service, { id: saved.publicId, name: "Renamed", config: { ...config, chartType: "pie" }, clientMutationId: "rpt-c2" });
+    const renamed = await save(service, { id: saved.publicId, expectedVersion: saved.version, name: "Renamed", config: { ...config, chartType: "pie" }, clientMutationId: "rpt-c2" });
     expect(renamed).toMatchObject({ publicId: saved.publicId, name: "Renamed", config: { chartType: "pie" }, version: 2 });
     expect(await call(service, "reports.getReport", { id: saved.publicId })).toEqual(renamed);
 

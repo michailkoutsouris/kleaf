@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { handleApiRequest } from "../../src/local/http-adapter";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, PASSPHRASE } from "./helpers";
+import { freshBusinessFile, inspect, PASSPHRASE, versionOf } from "./helpers";
 
 type Avatared = { publicId: string; avatarUrl: string | null; version: number };
 
@@ -20,10 +20,10 @@ async function saveCustomer(service: LocalService, fullName: string) {
   )) as Avatared;
 }
 
-const setCustomerAvatar = (service: LocalService, id: string, file: ReturnType<typeof upload> | null, extra = {}) =>
+const setCustomerAvatar = async (service: LocalService, id: string, file: ReturnType<typeof upload> | null, extra = {}) =>
   service.dispatch(
     "customers.updateCustomerAvatar",
-    { id, file, clientMutationId: crypto.randomUUID(), ...extra },
+    { id, file, clientMutationId: crypto.randomUUID(), expectedVersion: await versionOf(service, "customers.getCustomer", id), ...extra },
     "desktop",
   ) as Promise<Avatared>;
 
@@ -78,8 +78,8 @@ describe("customer avatars", () => {
     const customer = await saveCustomer(service, "Repeat Avatar");
     const file = upload(new Uint8Array([9, 9, 9]));
 
-    const first = await setCustomerAvatar(service, customer.publicId, file, { clientMutationId: "avatar-1" });
-    const repeated = await setCustomerAvatar(service, customer.publicId, file, { clientMutationId: "avatar-1" });
+    const first = await setCustomerAvatar(service, customer.publicId, file, { clientMutationId: "avatar-1", expectedVersion: customer.version });
+    const repeated = await setCustomerAvatar(service, customer.publicId, file, { clientMutationId: "avatar-1", expectedVersion: customer.version });
 
     expect(repeated).toEqual(first);
     const db = await inspect(path);
@@ -105,10 +105,16 @@ describe("supplier avatars", () => {
       { id: "SUP-AVATAR01", name: "Avatar Supplies", clientMutationId: crypto.randomUUID() },
       "desktop",
     );
-    const setAvatar = (file: ReturnType<typeof upload> | null, extra = {}) =>
+    const setAvatar = async (file: ReturnType<typeof upload> | null, extra = {}) =>
       service.dispatch(
         "inventory.updateInventorySupplierAvatar",
-        { id: "SUP-AVATAR01", file, clientMutationId: crypto.randomUUID(), ...extra },
+        {
+          id: "SUP-AVATAR01",
+          file,
+          clientMutationId: crypto.randomUUID(),
+          expectedVersion: await versionOf(service, "inventory.listInventorySuppliers", "SUP-AVATAR01"),
+          ...extra,
+        },
         "desktop",
       ) as Promise<{ id: string; avatarUrl: string | null; version: number }>;
     const bytes = crypto.getRandomValues(new Uint8Array(2_000));

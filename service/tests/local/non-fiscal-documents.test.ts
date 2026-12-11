@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { call, documentsFile, mutate } from "./document-fixture";
+import { changeSettings, versionOf } from "./helpers";
 
 const GREEK_NOTICE = { nonFiscal: true, text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" } };
 
@@ -63,7 +64,7 @@ const NEUTRAL_NOTICE = { nonFiscal: false, text: { en: "This document has not be
 /** Turns Other's neutral notice on or off, as Settings does. */
 async function switchNotice(service: DocumentsFile["service"], on: boolean) {
   const { documentValidity } = await call(service, "settings.getSettings");
-  await mutate(service, "settings.updateCountrySettings", { documentValidity: { ...documentValidity, notice: { ...documentValidity.notice, on } } });
+  await changeSettings(service, "settings.updateCountrySettings", { documentValidity: { ...documentValidity, notice: { ...documentValidity.notice, on } } });
 }
 
 describe("under Other", () => {
@@ -89,7 +90,7 @@ describe("under Other", () => {
 
     await switchNotice(service, false);
 
-    expect((await mutate(service, "invoices.issueInvoice", { id: draft.id })).notice).toBeNull();
+    expect((await mutate(service, "invoices.issueInvoice", { id: draft.id, expectedVersion: await versionOf(service, "invoices.getInvoice", draft.id) })).notice).toBeNull();
   });
 });
 
@@ -100,8 +101,8 @@ describe("the business file's document-validity setting alone", () => {
     const { documentValidity: greekValidity } = await call(greek.service, "settings.getSettings");
     const { documentValidity: germanValidity } = await call(german.service, "settings.getSettings");
 
-    await mutate(greek.service, "settings.updateCountrySettings", { documentValidity: germanValidity });
-    await mutate(german.service, "settings.updateCountrySettings", { documentValidity: greekValidity });
+    await changeSettings(greek.service, "settings.updateCountrySettings", { documentValidity: germanValidity });
+    await changeSettings(german.service, "settings.updateCountrySettings", { documentValidity: greekValidity });
 
     expect(await noticesOf(greek.service, await issueEveryKind(greek))).toEqual(each(null));
     expect(await noticesOf(german.service, await issueEveryKind(german))).toEqual(each(GREEK_NOTICE));
@@ -110,7 +111,7 @@ describe("the business file's document-validity setting alone", () => {
   it("prints no notice where self-issued documents are valid, even with notice wording left in the setting", async () => {
     const { service, business, sale } = await documentsFile({ setup: { country: "DE" } });
     const notice = { text: NEUTRAL_NOTICE.text, canTurnOff: true, on: true };
-    await mutate(service, "settings.updateCountrySettings", { documentValidity: { requiresCertifiedChannel: false, notice } });
+    await changeSettings(service, "settings.updateCountrySettings", { documentValidity: { requiresCertifiedChannel: false, notice } });
 
     expect((await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id })).notice).toBeNull();
   });
@@ -120,7 +121,7 @@ describe("the business file's document-validity setting alone", () => {
 
     for (const requiresCertifiedChannel of [true, null]) {
       await expect(
-        mutate(service, "settings.updateCountrySettings", { documentValidity: { requiresCertifiedChannel, notice: null } }),
+        changeSettings(service, "settings.updateCountrySettings", { documentValidity: { requiresCertifiedChannel, notice: null } }),
       ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     }
   });

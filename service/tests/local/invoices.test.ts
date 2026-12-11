@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -26,8 +26,8 @@ async function invoicingFile() {
   // A Greek business, whose documents default to Greek, in euros.
   const file = await freshBusinessFile({}, { country: "GR" });
   const { service } = file;
-  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0 });
-  await mutate(service, "settings.updateCountrySettings", {
+  await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0 });
+  await changeSettings(service, "settings.updateCountrySettings", {
     taxCodes: [{ id: "vat-24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
     taxGroups: [{ id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] }],
     defaultTaxGroup: "vat-24",
@@ -235,9 +235,9 @@ describe("a delivery note", () => {
     const { service } = await invoicingFile();
     const delivery = await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00001" });
 
-    const moving = await mutate(service, "invoices.updateDeliveryStatus", { id: delivery.id, status: "in_transit" });
+    const moving = await mutate(service, "invoices.updateDeliveryStatus", { id: delivery.id, expectedVersion: await versionOf(service, "invoices.getInvoice", delivery.id), status: "in_transit" });
     expect(moving.deliveryDetails).toMatchObject({ status: "in_transit", deliveredAt: null });
-    const done = await mutate(service, "invoices.updateDeliveryStatus", { id: delivery.id, status: "delivered" });
+    const done = await mutate(service, "invoices.updateDeliveryStatus", { id: delivery.id, expectedVersion: await versionOf(service, "invoices.getInvoice", delivery.id), status: "delivered" });
     expect(done.deliveryDetails).toMatchObject({ status: "delivered", deliveredAt: expect.any(Number) });
   });
 
@@ -245,7 +245,7 @@ describe("a delivery note", () => {
     const { service } = await invoicingFile();
     const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });
 
-    await expect(mutate(service, "invoices.updateDeliveryStatus", { id: receipt.id, status: "delivered" })).rejects.toMatchObject({
+    await expect(mutate(service, "invoices.updateDeliveryStatus", { id: receipt.id, expectedVersion: await versionOf(service, "invoices.getInvoice", receipt.id), status: "delivered" })).rejects.toMatchObject({
       message: "Only delivery notes carry a delivery status",
     });
   });
@@ -255,7 +255,7 @@ describe("the document language", () => {
   it("relabels the document and its source details in the new language", async () => {
     const { service } = await invoicingFile();
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
-    const english = await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, language: "en" });
+    const english = await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, expectedVersion: await versionOf(service, "invoices.getInvoice", invoice.id), language: "en" });
 
     expect(english).toMatchObject({
       language: "en",
@@ -278,7 +278,7 @@ describe("a document in any of the interface's languages (SPE-9)", () => {
 
     expect(invoice).toMatchObject({ language, labels: expect.objectContaining(labels), sourceMetadata: [{ label: saleId, value: "SAL-INV00001" }] });
     // And back: relabelled in English, then in Greek.
-    expect(await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, language: "en" })).toMatchObject({
+    expect(await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, expectedVersion: await versionOf(service, "invoices.getInvoice", invoice.id), language: "en" })).toMatchObject({
       sourceMetadata: [{ label: "Sale ID", value: "SAL-INV00001" }],
     });
   });

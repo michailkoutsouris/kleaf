@@ -9,7 +9,7 @@ import { dayCount } from "../../src/routes/rentalAgreements";
 import type { CountrySetup } from "../../src/local/business-settings";
 import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -63,7 +63,7 @@ describe("vehicle sales listings on the business file", () => {
     expect(listing.listedAt).toEqual(expect.any(String));
     expect((await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id }))?.id).toBe(listing.id);
     expect(await call(service, "vehicleSalesListings.listVehicleSalesListings")).toHaveLength(1);
-    const reserved = await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, listingStatus: "reserved" });
+    const reserved = await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, expectedVersion: await versionOf(service, "vehicleSalesListings.getVehicleSalesListing", listing.id), listingStatus: "reserved" });
     expect(reserved.listingStatus).toBe("reserved");
     expect(
       (await refused(mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: fleetId, listingStatus: "available" }))).message,
@@ -101,10 +101,10 @@ describe("vehicle sales listings on the business file", () => {
     const { service, dealerId } = await dealership();
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available", askingPrice: 15000 });
     await expect(
-      mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, listingStatus: "sold" }),
+      mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, expectedVersion: await versionOf(service, "vehicleSalesListings.getVehicleSalesListing", listing.id), listingStatus: "sold" }),
     ).rejects.toMatchObject({ status: 409, message: "A listing becomes sold only through its sell action" });
     await expect(
-      mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, vehicleId: dealerId, listingStatus: "sold", askingPrice: 15000 }),
+      mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, expectedVersion: await versionOf(service, "vehicleSalesListings.getVehicleSalesListing", listing.id), vehicleId: dealerId, listingStatus: "sold", askingPrice: 15000 }),
     ).rejects.toMatchObject({ status: 409 });
     expect((await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).listingStatus).toBe("available");
   });
@@ -144,7 +144,7 @@ describe("rental agreements on the business file", () => {
       (await refused(mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, vehicleId: dealerId, agreementStatus: "reserved" })))
         .message,
     ).toMatch(/rental-fleet/);
-    const active = await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "active" });
+    const active = await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus: "active" });
     expect(active.agreementStatus).toBe("active");
 
     const close = { id: rental.id, actualReturnAt: "2026-06-05", returnMileage: 12345, finalAmount: 200, paymentMethod: "card" };
@@ -158,7 +158,7 @@ describe("rental agreements on the business file", () => {
     await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-05", paymentMethod: "card", draft: true });
     expect(await sales(service)).toHaveLength(1);
     expect(
-      (await refused(mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, paymentStatus: "paid", agreementStatus: "active" })))
+      (await refused(mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), paymentStatus: "paid", agreementStatus: "active" })))
         .message,
     ).toMatch(/Completed rentals cannot be edited/);
     expect((await refused(mutate(service, "rentalAgreements.deleteRentalAgreement", { id: rental.id }))).message).toMatch(
@@ -173,7 +173,7 @@ describe("rental agreements on the business file", () => {
       vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, paymentStatus: "unpaid", agreementStatus: "active",
     });
     await expect(
-      mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "completed" }),
+      mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus: "completed" }),
     ).rejects.toMatchObject({ status: 409, message: "A rental becomes completed only through its return action" });
     expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("active");
   });
@@ -226,7 +226,7 @@ describe("a rental's vehicle check-in log entry", () => {
     const { service, customerId, fleetId } = await dealership({ country: "GR" });
 
     const rental = await rent(service, { customerId, fleetId });
-    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "active" });
+    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus: "active" });
     expect(await entries(service)).toMatchObject([
       {
         vehiclePlate: "KHO-5678",
@@ -386,13 +386,13 @@ describe("what listing and rental changes leave alone", () => {
     const before = untouched();
 
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "draft" });
-    await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, vehicleId: dealerId, listingStatus: "available", askingPrice: 9000 });
-    await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, listingStatus: "reserved" });
+    await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, expectedVersion: await versionOf(service, "vehicleSalesListings.getVehicleSalesListing", listing.id), vehicleId: dealerId, listingStatus: "available", askingPrice: 9000 });
+    await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, expectedVersion: await versionOf(service, "vehicleSalesListings.getVehicleSalesListing", listing.id), listingStatus: "reserved" });
     await mutate(service, "vehicleSalesListings.deleteVehicleSalesListing", { id: listing.id });
     const rentalArgs = { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 };
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
-    await mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, dailyRate: 55 });
-    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "cancelled" });
+    await mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), dailyRate: 55 });
+    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus: "cancelled" });
     await mutate(service, "rentalAgreements.deleteRentalAgreement", { id: rental.id });
 
     expect(untouched()).toEqual(before);
@@ -435,8 +435,8 @@ describe("listings and rentals in History", () => {
   it("records a listing's create, edit, status change and delete from the desktop app, and undoes each", async () => {
     const { service, dealerId } = await dealership();
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "draft", askingPrice: 9000 });
-    await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, vehicleId: dealerId, listingStatus: "draft", askingPrice: 9500 });
-    await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, listingStatus: "available" });
+    await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { id: listing.id, expectedVersion: await versionOf(service, "vehicleSalesListings.getVehicleSalesListing", listing.id), vehicleId: dealerId, listingStatus: "draft", askingPrice: 9500 });
+    await mutate(service, "vehicleSalesListings.updateVehicleSalesListingStatus", { id: listing.id, expectedVersion: await versionOf(service, "vehicleSalesListings.getVehicleSalesListing", listing.id), listingStatus: "available" });
     await mutate(service, "vehicleSalesListings.deleteVehicleSalesListing", { id: listing.id });
 
     const [created, edited, listed, deleted] = await history(service, listing.id);
@@ -458,8 +458,8 @@ describe("listings and rentals in History", () => {
     const { service, customerId, fleetId } = await dealership({ country: "GR" });
     const rentalArgs = { vehicleId: fleetId, customerId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50 };
     const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", rentalArgs);
-    await mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, dailyRate: 60 });
-    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, agreementStatus: "active" });
+    await mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), dailyRate: 60 });
+    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus: "active" });
     await mutate(service, "rentalAgreements.deleteRentalAgreement", { id: rental.id });
 
     const [created, edited, activated, deleted] = await history(service, rental.id);

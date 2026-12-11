@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -54,6 +54,7 @@ describe("catalog items", () => {
 
     const updated = await saveItem(service, {
       id: created.id,
+      expectedVersion: await versionOf(service, "catalog.getCatalogItem", created.id),
       templateId: created.templateId,
       customName: "Web Development",
       defaultPrice: 120,
@@ -312,10 +313,11 @@ describe("the item type", () => {
     expect([product.itemType, service47.itemType]).toEqual(["product", "service"]);
 
     // An edit that does not mention the type keeps it; one that does changes it.
-    const kept = await saveItem(service, { id: product.id, templateId: product.templateId, customName: "Boxed software v2" });
+    const kept = await saveItem(service, { id: product.id, expectedVersion: await versionOf(service, "catalog.getCatalogItem", product.id), templateId: product.templateId, customName: "Boxed software v2" });
     expect(kept.itemType).toBe("product");
     const changed = await saveItem(service, {
       id: service47.id,
+      expectedVersion: await versionOf(service, "catalog.getCatalogItem", service47.id),
       templateId: service47.templateId,
       customName: "Gift wrapping",
       itemType: "product",
@@ -458,7 +460,7 @@ describe("catalog changes in History", () => {
     });
     await service.dispatch(
       "catalog.upsertCatalogItem",
-      { id: created.id, templateId: created.templateId, customName: "Oil service", defaultPrice: 55, itemType: "product", clientMutationId: "agent-edit" },
+      { id: created.id, expectedVersion: created.version, templateId: created.templateId, customName: "Oil service", defaultPrice: 55, itemType: "product", clientMutationId: "agent-edit" },
       "mcp:Test agent",
     );
     const entries = (await history(service)).filter((e) => e.entityType === "product_service");

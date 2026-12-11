@@ -398,8 +398,7 @@ const deleteInvoice = defineHandler(async ({ pool, session, args }) =>
 
 const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await findByPublicId(tx, invoices, args.id);
-    if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
+    const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     const language = await documentLanguage(tx, args.language);
     const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata as Array<{ label: string; value: string }> | undefined, language);
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
@@ -669,7 +668,9 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
  */
 const createCreditNote = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const original = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
+    // Crediting reads the original without changing it: a version is checked only when sent.
+    const original = await findLive(tx, invoices, args.id);
+    if (!original) throw new HttpError(404, "Invoice not found");
     assertVersion(original, expectedVersion);
     if (original.documentKind === "credit_note") throw new HttpError(409, "A credit note cannot be credited");
     if (original.documentKind === "delivery_note") throw new HttpError(409, "Delivery notes cannot be credited");
@@ -760,8 +761,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
 /** Issues a draft: numbers it in its kind's series and copies the issuer details onto it. An issued document comes back unchanged. */
 const issueInvoice = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await findByPublicId(tx, invoices, args.id);
-    if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
+    const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     if (inv.documentNumber != null) return issued(withId(inv));
     if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
     const fields = await issueFields(tx, inv.documentKind as BusinessDocumentKind, inv.issueDate);
@@ -770,8 +770,7 @@ const issueInvoice = defineHandler(async ({ pool, session, args }) =>
 
 const updateDeliveryStatus = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await findByPublicId(tx, invoices, args.id);
-    if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
+    const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");
     const current = (inv.deliveryDetails as Record<string, unknown>) ?? {};
     if (current.status === args.status) return issued(withId(inv));

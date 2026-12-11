@@ -355,9 +355,15 @@ later browser view are thin adapters over it. Its interface is
   one shape (`details: { expectedVersion, currentVersion, current:
   { publicId, version, deletedAt } }`). The rules are the
   same for every kind of record: changing or deleting one that never existed is
-  404 "<What> not found"; a write checks `expectedVersion` when the caller sent
-  one, else the version it read, and anything else (a record deleted
-  meanwhile, a create that carries `expectedVersion`) is `VERSION_CONFLICT`;
+  404 "<What> not found"; a call that changes a record it names (an upsert of
+  one that exists, a status change or other action, a settings or business
+  profile save) must send the `expectedVersion` it read, from every caller:
+  the window, agents, the sample business, tests. One sent with none, or at
+  another version, or a record deleted meanwhile, or a create that carries
+  `expectedVersion`, is `VERSION_CONFLICT`, whose `currentVersion` lets the
+  caller retry. A create, a delete, and a call that only reads a record to
+  build another (an invoice from a sale, a credit note, a stock movement on an
+  item) check a version only when one is sent (`assertVersion`);
   deleting a deleted record changes nothing and succeeds. `softDelete` also
   runs the entity's delete guard and deletes the children it owns
   (`cascadeRefs`, except the `undoOnly` ones only undoing its creation
@@ -1084,8 +1090,9 @@ anything in the product itself:
 - *An agent may save what it read.* `asSaved` (`agent-tools.ts`) fits a
   `change_records` argument to the operation's schema before it runs: a
   field the read gave as `null` that the schema does not take as `null` is
-  left out, and a link the read names `xPublicId` is given as the `xId` the
-  save expects. Keep it there, not in each handler.
+  left out, a link the read names `xPublicId` is given as the `xId` the
+  save expects, and the record's `version` goes out as `expectedVersion`
+  when the call names a record by `id`. Keep it there, not in each handler.
 - *Tools* (`src/local/agent-tools.ts`) are declared one way: `name`,
   `description`, `input_schema`, `annotations` and their own `run`.
   `runAgentTool` checks the token on every call and hands the grant to the
@@ -1675,7 +1682,11 @@ The client trusts the server. A correct flow:
   the row the window holds and the edit (`updateCustomer(customer, edit)`,
   `saveVehicle(form, vehicle)`, `updateRepairOrderStatus(order, status)`): the
   fields the edit leaves out keep that row's values and its `version` goes out as
-  `expectedVersion`. Never read the record again before a save to merge over it.
+  `expectedVersion`. An action on a record takes its version next to its id
+  (`approvePurchaseOrder(order.id, order.version)`), and a settings section
+  save sends the settings version the window shows (`settings-storage.ts`
+  reads it from the cached `settings.getSettings`). Never read the record
+  again before a save to merge over it.
   A dialog that needs a record's full detail reads it with `useRpcQuery` and fills
   its form from the reply with `useFormFill(open, [record, reply], fill)`; no
   `get*ById` functions in the storage modules. Tests:

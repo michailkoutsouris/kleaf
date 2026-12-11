@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -68,13 +68,13 @@ describe("categories and items", () => {
 
     for (const parentId of [top.id, bottom.id]) {
       await expect(
-        mutate(service, "inventory.upsertInventoryCategory", { id: top.id, name: "Engine", parentId }),
+        mutate(service, "inventory.upsertInventoryCategory", { id: top.id, expectedVersion: await versionOf(service, "inventory.listInventoryCategories", top.id), name: "Engine", parentId }),
       ).rejects.toMatchObject({ status: 409 });
     }
     // Moving a category under a sibling branch is no loop.
     const other = await mutate(service, "inventory.upsertInventoryCategory", { name: "Brakes" });
     await expect(
-      mutate(service, "inventory.upsertInventoryCategory", { id: bottom.id, name: "Oil filters", parentId: other.id }),
+      mutate(service, "inventory.upsertInventoryCategory", { id: bottom.id, expectedVersion: await versionOf(service, "inventory.listInventoryCategories", bottom.id), name: "Oil filters", parentId: other.id }),
     ).resolves.toMatchObject({ parentId: other.id });
   });
 });
@@ -174,7 +174,7 @@ describe("the location", () => {
     expect(await save({})).toMatchObject({ locationId: location.publicId });
     const placed = await save({ sku: "G1", name: "Gadget", locationId: store.publicId });
     expect(placed).toMatchObject({ locationId: store.publicId });
-    expect(await save({ id: placed.id, sku: "G1", name: "Gadget 2" })).toMatchObject({ locationId: store.publicId });
+    expect(await save({ id: placed.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", placed.id), sku: "G1", name: "Gadget 2" })).toMatchObject({ locationId: store.publicId });
   });
 
   it("is required: a business file with no location refuses a new item", async () => {
@@ -294,7 +294,7 @@ describe("inventory changes in History", () => {
   it("undo an edit's other fields as they were, and its stock change with a movement", async () => {
     const { service, path, item } = await boltFile();
     await mutate(service, "inventory.createStockMovement", { itemId: item.id, movementType: "in", quantity: 5 }); // 15
-    await mutate(service, "inventory.upsertInventoryItem", { id: item.id, sku: "SKU1", name: "Bolt M8", currentStock: 12, minimumStock: 2 });
+    await mutate(service, "inventory.upsertInventoryItem", { id: item.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", item.id), sku: "SKU1", name: "Bolt M8", currentStock: 12, minimumStock: 2 });
     const edit = (await history(service)).at(-1)!;
 
     expect(await undo(service, edit.id)).toEqual({ reversed: true });

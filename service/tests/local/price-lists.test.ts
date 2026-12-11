@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { resolveUnitPrice } from "../../src/routes/priceLists";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 type Tier = { id: string; catalogItemId: string; minQuantity: number; unitPrice: number };
 type PriceList = { id: string; name: string; adjustmentPercent: number; pricesIncludeTax: boolean; notes: string | null; items: Tier[] };
@@ -37,7 +37,7 @@ const saveCustomer = (service: LocalService, args: Record<string, unknown>) =>
 async function pricedFile() {
   const file = await freshBusinessFile();
   // The business default the lists take: tax-included catalog prices.
-  await mutate(file.service, "settings.updateCountrySettings", { pricesIncludeTax: true });
+  await changeSettings(file.service, "settings.updateCountrySettings", { pricesIncludeTax: true });
   await mutate(file.service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
   const item = (customName: string, defaultPrice: number) =>
     mutate(file.service, "catalog.upsertCatalogItem", {
@@ -110,6 +110,7 @@ describe("price lists", () => {
 
     const edited = await saveList(service, {
       id: list.id,
+      expectedVersion: await versionOf(service, "priceLists.listPriceLists", list.id),
       name: "Wholesale v2",
       adjustmentPercent: -10,
       items: [{ catalogItemId: widget.id, minQuantity: 5, unitPrice: 85 }],
@@ -212,10 +213,10 @@ describe("whether a price list's prices include tax", () => {
       ["Wholesale", false],
     ]);
 
-    const renamed = await saveList(service, { id: wholesale.id, name: "Trade", items: [{ catalogItemId: widget.id, unitPrice: 80 }] });
+    const renamed = await saveList(service, { id: wholesale.id, expectedVersion: await versionOf(service, "priceLists.listPriceLists", wholesale.id), name: "Trade", items: [{ catalogItemId: widget.id, unitPrice: 80 }] });
     expect(renamed).toMatchObject({ name: "Trade", pricesIncludeTax: false });
 
-    await mutate(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
+    await changeSettings(service, "settings.updateCountrySettings", { pricesIncludeTax: false });
     expect(await saveList(service, { name: "Export", items: [] })).toMatchObject({ pricesIncludeTax: false });
   });
 });
@@ -237,11 +238,11 @@ describe("deleting a price list", () => {
     });
     expect(await call(service, "priceLists.listPriceLists")).toHaveLength(1);
 
-    await saveCustomer(service, { id: first.publicId, fullName: "First" });
+    await saveCustomer(service, { id: first.publicId, expectedVersion: await versionOf(service, "customers.getCustomer", first.publicId), fullName: "First" });
     await expect(mutate(service, "priceLists.deletePriceList", { id: list.id })).rejects.toMatchObject({
       message: expect.stringContaining("1 customer"),
     });
-    await saveCustomer(service, { id: second.publicId, fullName: "Second" });
+    await saveCustomer(service, { id: second.publicId, expectedVersion: await versionOf(service, "customers.getCustomer", second.publicId), fullName: "Second" });
 
     expect(await mutate(service, "priceLists.deletePriceList", { id: list.id })).toEqual({ success: true });
     expect(await call(service, "priceLists.listPriceLists")).toEqual([]);
@@ -369,6 +370,7 @@ describe("undoing a price list change from History", () => {
     });
     await saveList(service, {
       id: list.id,
+      expectedVersion: await versionOf(service, "priceLists.listPriceLists", list.id),
       name: "Wholesale v2",
       adjustmentPercent: -10,
       pricesIncludeTax: false,
@@ -391,8 +393,8 @@ describe("undoing a price list change from History", () => {
     const { service, widget } = await pricedFile();
     const tier = { catalogItemId: widget.id, minQuantity: 1, unitPrice: 90 };
     const list = await saveList(service, { name: "Wholesale", items: [tier] });
-    await saveList(service, { id: list.id, name: "Trade", items: [tier] });
-    const later = await saveList(service, { id: list.id, name: "Trade", items: [{ ...tier, unitPrice: 75 }] });
+    await saveList(service, { id: list.id, expectedVersion: await versionOf(service, "priceLists.listPriceLists", list.id), name: "Trade", items: [tier] });
+    const later = await saveList(service, { id: list.id, expectedVersion: await versionOf(service, "priceLists.listPriceLists", list.id), name: "Trade", items: [{ ...tier, unitPrice: 75 }] });
     const [, rename] = await history(service);
 
     expect(await undo(service, rename.id)).toEqual({ reversed: true });
@@ -411,7 +413,7 @@ describe("undoing a price list change from History", () => {
       canReverse: false,
       blockers: [{ label: "Customer", count: 1 }],
     });
-    await saveCustomer(service, { id: customer.publicId, fullName: "Buyer" });
+    await saveCustomer(service, { id: customer.publicId, expectedVersion: await versionOf(service, "customers.getCustomer", customer.publicId), fullName: "Buyer" });
 
     expect(await undo(service, created.id)).toEqual({ reversed: true });
     expect(await call(service, "priceLists.listPriceLists")).toEqual([]);

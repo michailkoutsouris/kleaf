@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -63,11 +63,12 @@ describe("vehicles on the business file", () => {
     expect((await call(service, "vehicles.getVehicle", { id: vehicle.id }))?.id).toBe(vehicle.id);
     expect(await call(service, "vehicles.listVehicles")).toHaveLength(1);
 
-    const moved = await mutate(service, "vehicles.updateVehicleMileage", { id: vehicle.id, mileage: 50000 });
+    const moved = await mutate(service, "vehicles.updateVehicleMileage", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), mileage: 50000 });
     expect(moved.mileage).toBe(50000);
 
     const owned = await call(service, "vehicles.upsertVehicle", {
       id: vehicle.id,
+      expectedVersion: moved.version,
       ownership: "customer",
       customerId,
       make: "Toyota",
@@ -77,6 +78,7 @@ describe("vehicles on the business file", () => {
     expect(owned.customerId).toBe(customerId);
     const replay = await call(service, "vehicles.upsertVehicle", {
       id: vehicle.id,
+      expectedVersion: moved.version,
       ownership: "customer",
       customerId,
       make: "Toyota",
@@ -106,8 +108,8 @@ describe("vehicles on the business file", () => {
       licensePlate: "ABX-1234",
       mileage: 1000,
     });
-    await mutate(service, "vehicles.upsertVehicle", { id: vehicle.id, ownership: "customer", customerId, make: "VW", model: "Polo" });
-    await mutate(service, "vehicles.updateVehicleMileage", { id: vehicle.id, mileage: 2000 });
+    await mutate(service, "vehicles.upsertVehicle", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), ownership: "customer", customerId, make: "VW", model: "Polo" });
+    await mutate(service, "vehicles.updateVehicleMileage", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), mileage: 2000 });
     expect(await mutate(service, "vehicles.deleteVehicle", { id: vehicle.id })).toEqual({ success: true });
 
     expect(sideEffects(db)).toEqual(before);
@@ -170,16 +172,17 @@ describe("converting an appointment to a repair order", () => {
     expect(appointment.customerId).toBe(customerId);
     await mutate(service, "serviceAppointments.upsertServiceAppointment", {
       id: appointment.id,
+      expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.id),
       vehicleId: vehicle.id,
       scheduledStart: "2030-05-01T10:00",
       status: "confirmed",
       appointmentType: "service",
       notes: "Brake check, front",
     });
-    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: appointment.id, status: "confirmed" });
+    await mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: appointment.id, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.id), status: "confirmed" });
     expect(db.all("SELECT count(*) AS n FROM repair_orders")).toEqual([{ n: 0 }]);
 
-    const converted = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id });
+    const converted = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.id) });
     expect(converted.repairOrderPublicId).toMatch(/^ROR-/);
     const after = await call(service, "serviceAppointments.getServiceAppointment", { id: appointment.id });
     expect(after).toMatchObject({ repairOrderId: converted.repairOrderPublicId, status: "in_progress" });
@@ -193,7 +196,7 @@ describe("converting an appointment to a repair order", () => {
       items: [],
     });
 
-    const again = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id });
+    const again = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.id) });
     expect(again.repairOrderPublicId).toBe(converted.repairOrderPublicId);
     expect(db.all("SELECT count(*) AS n FROM repair_orders")).toEqual([{ n: 1 }]);
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements")).toEqual([{ n: 0 }]);
@@ -220,7 +223,7 @@ describe("converting an appointment to a repair order", () => {
       appointmentType: "service",
     });
     (await inspect(path, { writable: true })).run("UPDATE service_appointments SET location_id = NULL WHERE public_id = ?", appointment.id);
-    const converted = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id });
+    const converted = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.id) });
     expect((await call(service, "repairOrders.getRepairOrder", { id: converted.repairOrderPublicId })).locationId).toBe(yard.publicId);
   });
 });

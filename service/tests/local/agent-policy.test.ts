@@ -179,7 +179,8 @@ describe("over the sample business", () => {
     /** What an agent read, as far as the save takes it back. */
     const resend = (record: Record<string, unknown>, seesPrices: boolean) => {
       const takes = Object.keys(describeArguments(rpcSchemas[operation as RpcName], 0, seesPrices) as object).map((name) => name.replace(/\?$/, ""));
-      return Object.fromEntries(Object.entries(record).filter(([name, value]) => takes.includes(name) && value != null && name !== "version"));
+      // The version goes back with the record: the save maps it to the expectedVersion it checks.
+      return { ...Object.fromEntries(Object.entries(record).filter(([name, value]) => takes.includes(name) && value != null)), version: record.version };
     };
     const own = moneyArguments(rpcSchemas[operation as RpcName]).own;
     const price = (record: Record<string, unknown>, name: string) => record[name] ?? record[toSnakeCase(name)];

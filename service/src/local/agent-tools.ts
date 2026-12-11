@@ -123,12 +123,14 @@ async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, opera
 
 /**
  * Makes a record an agent read fit the operation that saves it, so it can be sent back as it is.
- * A read names a linked record `customerPublicId` where the save takes `customerId`, and gives an
- * empty field as null where most saves take an empty field only as left out: the link is carried
- * over, and the nulls the save's arguments refuse are left out.
+ * A read names a linked record `customerPublicId` where the save takes `customerId`, gives its
+ * `version` where a change takes `expectedVersion`, and gives an empty field as null where most
+ * saves take an empty field only as left out: the link and the version are carried over, and the
+ * nulls the save's arguments refuse are left out.
  */
 function asSaved(operation: string, args: Record<string, unknown>) {
   const schema = rpcSchemas[operation as RpcName];
+  if (args.id != null && args.expectedVersion == null && typeof args.version === "number") args.expectedVersion = args.version;
   const described = describeArguments(schema);
   for (const name of described && typeof described === "object" ? Object.keys(described) : []) {
     const link = name.replace(/\?$/, "");
@@ -256,7 +258,9 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     description:
       "Run one operation from list_operations that adds or changes a record. The change applies at once, shows in kleaf's History " +
       "under this agent's name, and the person can reverse it there. Nothing can be deleted. To change a record, read it first and " +
-      "send the whole record back with the changes made: most operations replace the record, so a field left out is cleared.",
+      "send the whole record back with the changes made: most operations replace the record, so a field left out is cleared. " +
+      "The record's version goes back with it; an operation that changes a record by its id alone (a status change) takes that " +
+      "version as expectedVersion. A version that is not the record's current one is refused as a conflict that gives the current one.",
     input_schema: OPERATION_INPUT,
     annotations: CHANGES,
     run: (service, grant, input) => runOperation(service, grant, input, "change"),

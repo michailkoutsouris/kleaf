@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile } from "./helpers";
+import { freshBusinessFile, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -33,8 +33,8 @@ const code = (id: string, rate: number, extra: Record<string, unknown> = {}) => 
 async function taxedBusiness(pricesIncludeTax: boolean) {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
-  await mutate(service, "settings.updateCountrySettings", {
+  await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
+  await changeSettings(service, "settings.updateCountrySettings", {
     pricesIncludeTax,
     taxCodes: [code("gst", 5), code("qst", 9.975, { applyOnTop: true }), code("vat", 24)],
     taxGroups: [
@@ -183,7 +183,7 @@ describe("a document raised from another", () => {
     });
     expect([quote.subtotal, quote.vatAmount, quote.total]).toEqual([119.99, 20.27, 140.26]);
 
-    const { saleId } = await mutate(service, "quotes.convertToSale", { id: quote.id });
+    const { saleId } = await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: saleId, draft: true });
 
     expect(await saleTotals(service, saleId)).toEqual({ net: 119.99, tax: 20.27, gross: 140.26 });
@@ -326,9 +326,9 @@ describe("the tax group a document line takes", () => {
     expect(order.items[0]).toMatchObject(expected);
 
     // An edit that names no group keeps the item's; a group the business file lacks is refused.
-    expect(await mutate(service, "inventory.upsertInventoryItem", { id: reduced.id, sku: "RED", name: "Reduced again", currentStock: 5 })).toMatchObject({ taxGroupId: "gst-qst" });
+    expect(await mutate(service, "inventory.upsertInventoryItem", { id: reduced.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", reduced.id), sku: "RED", name: "Reduced again", currentStock: 5 })).toMatchObject({ taxGroupId: "gst-qst" });
     await expect(
-      mutate(service, "inventory.upsertInventoryItem", { id: reduced.id, sku: "RED", name: "Reduced", currentStock: 5, taxGroupId: "nope" }),
+      mutate(service, "inventory.upsertInventoryItem", { id: reduced.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", reduced.id), sku: "RED", name: "Reduced", currentStock: 5, taxGroupId: "nope" }),
     ).rejects.toMatchObject({ status: 400, message: "The tax group does not exist: nope" });
   });
 });

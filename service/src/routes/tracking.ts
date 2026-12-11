@@ -454,6 +454,7 @@ function serialResponse(row: InventorySerial, today: string) {
     warrantyUntil: row.warrantyUntil,
     warrantyActive: row.warrantyUntil ? row.warrantyUntil >= today : null,
     notes: row.notes,
+    version: row.version,
   };
 }
 

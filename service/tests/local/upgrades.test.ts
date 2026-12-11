@@ -119,6 +119,7 @@ async function currentBusinessFile() {
   const avatar = crypto.getRandomValues(new Uint8Array(30_000));
   const { avatarUrl } = await call(svc, "customers.updateCustomerAvatar", {
     id: eleni.publicId,
+    expectedVersion: eleni.version,
     file: { mimeType: "image/png", data: Buffer.from(avatar).toString("base64") },
     clientMutationId: crypto.randomUUID(),
   });

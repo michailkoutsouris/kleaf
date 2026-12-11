@@ -320,6 +320,7 @@ describe("calendar changes in History", () => {
     });
     await write(service, "calendar.upsertCalendarEvent", {
       id: event.recordId,
+      expectedVersion: 1,
       title: "Company holiday",
       startAt: "2026-07-04",
       allDay: true,
@@ -356,7 +357,7 @@ describe("calendar changes in History", () => {
   it("undo a local calendar's edit and deletion", async () => {
     const { service } = await freshBusinessFile();
     const calendar = await write(service, "calendar.upsertCalendar", { title: "Workshop", color: "#0f766e" });
-    await write(service, "calendar.upsertCalendar", { id: calendar.id, title: "Garage", color: "#1d4ed8", defaultVisible: false });
+    await write(service, "calendar.upsertCalendar", { id: calendar.id, expectedVersion: calendar.version, title: "Garage", color: "#1d4ed8", defaultVisible: false });
     await write(service, "calendar.deleteCalendar", { id: calendar.id });
     const entries = await history(service);
     expect(entries.map((e) => [e.action, e.entityType, e.changeSource])).toEqual([

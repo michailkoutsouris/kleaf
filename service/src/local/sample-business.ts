@@ -117,7 +117,8 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const email = (name: string) => `${latin(name).slice(0, 24) || "sample"}${rng.int(1, 99)}@example.com`;
 
   // ── the business ──────────────────────────────────────────────────────────
-  await write("settings.updateTimeZone", { timeZone: SAMPLE_TIME_ZONE });
+  // Every change to a record names the version it read: as a write returned it, or a read gives it.
+  await write("settings.updateTimeZone", { timeZone: SAMPLE_TIME_ZONE, expectedVersion: (await read("settings.getSettings")).version });
   const profileCity = rng.pick(CITIES);
   await write("businessProfile.saveBusinessProfile", {
     companyName: `${rng.pick(COMPANY_WORDS)} Δείγμα ΙΚΕ`,
@@ -157,7 +158,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     );
   }
   for (const [i, customer] of customers.slice(0, 2).entries()) {
-    await write("customers.updateCustomerAvatar", { id: customer.publicId, file: PNG(i ? "60a0f0" : "f06040") });
+    await write("customers.updateCustomerAvatar", { id: customer.publicId, file: PNG(i ? "60a0f0" : "f06040"), expectedVersion: customer.version });
   }
 
   const suppliers: any[] = [];
@@ -185,7 +186,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
       }),
     );
   }
-  await write("inventory.updateInventorySupplierAvatar", { id: suppliers[0].id, file: PNG("40c080") });
+  await write("inventory.updateInventorySupplierAvatar", { id: suppliers[0].id, file: PNG("40c080"), expectedVersion: suppliers[0].version });
   const [partsSupplier, oilSupplier, power, paper, landlord] = suppliers;
 
   // ── catalog and inventory ─────────────────────────────────────────────────
@@ -216,7 +217,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const giftCard = await catalog("Δωροκάρτα", 50, "product", "pcs");
   const sellable = [service_, labour, wash, brakeKit, giftCard];
   await write("priceLists.upsertPriceList", {
-    id: priceList.id, name: "Χονδρική", adjustmentPercent: -10, notes: "Δείγμα",
+    id: priceList.id, expectedVersion: priceList.version, name: "Χονδρική", adjustmentPercent: -10, notes: "Δείγμα",
     items: [{ catalogItemId: labour.id, minQuantity: 5, unitPrice: 32 }],
   });
 
@@ -228,6 +229,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   });
   await write("purchaseOrders.receivePurchaseOrder", {
     id: received.id,
+    expectedVersion: received.version,
     items: [
       { orderItemId: lineOf(received, oil), quantityReceived: 30, lots: [
         { lotNumber: `L${seed}-A`, quantity: 18, expiryDate: day(20) },
@@ -240,7 +242,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     supplierId: partsSupplier.id, locationId: warehouse.publicId, status: "ordered", orderDate: day(-10), expectedDate: day(5),
     items: [{ itemId: filter.id, quantityOrdered: 20, unitPrice: 6 }, { itemId: bulbs.id, quantityOrdered: 30, unitPrice: 3 }],
   });
-  await write("purchaseOrders.receivePurchaseOrder", { id: partial.id, items: [{ orderItemId: lineOf(partial, bulbs), quantityReceived: 30 }] });
+  await write("purchaseOrders.receivePurchaseOrder", { id: partial.id, expectedVersion: partial.version, items: [{ orderItemId: lineOf(partial, bulbs), quantityReceived: 30 }] });
   await write("purchaseOrders.upsertPurchaseOrder", {
     supplierId: partsSupplier.id, locationId: warehouse.publicId, status: "draft", orderDate: day(0),
     items: [{ itemId: pads.id, quantityOrdered: 20, unitPrice: 18 }],
@@ -269,7 +271,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     });
   }
   const rent = await write("recurringExpenses.upsertRecurringExpense", { name: "Ενοίκιο", amount: 900, cadence: "monthly", nextDueDate: day(-1), supplierId: landlord.id });
-  await write("recurringExpenses.generateRecurringExpenseBill", { id: rent.id });
+  await write("recurringExpenses.generateRecurringExpenseBill", { id: rent.id, expectedVersion: rent.version });
   await write("recurringExpenses.upsertRecurringExpense", { name: "Ίντερνετ", amount: 35, cadence: "monthly", nextDueDate: day(4), supplierId: power.id });
   await write("recurringExpenses.upsertRecurringExpense", { name: "Ασφάλεια καταστήματος", amount: 420, cadence: "yearly", nextDueDate: day(90) });
 
@@ -309,9 +311,9 @@ export async function generateSampleBusiness(service: LocalService, path: string
   for (let i = 0; i < 4; i++) {
     quotes.push(await write("quotes.upsertQuote", { customerId: customers[i].publicId, issueDate: day(-i * 3), validUntil: day(30 - i * 3), items: quoteLines() }));
   }
-  await write("quotes.updateQuoteStatus", { id: quotes[1].id, status: "sent" });
-  await write("quotes.updateQuoteStatus", { id: quotes[2].id, status: "declined" });
-  await write("quotes.convertToSale", { id: quotes[3].id, saleDate: day(-1), paymentMethod: "card" });
+  await write("quotes.updateQuoteStatus", { id: quotes[1].id, status: "sent", expectedVersion: quotes[1].version });
+  await write("quotes.updateQuoteStatus", { id: quotes[2].id, status: "declined", expectedVersion: quotes[2].version });
+  await write("quotes.convertToSale", { id: quotes[3].id, saleDate: day(-1), paymentMethod: "card", expectedVersion: quotes[3].version });
 
   // ── staff and shifts ──────────────────────────────────────────────────────
   const weekdays = Object.fromEntries(["1", "2", "3", "4", "5", "6", "7"].map((d) => [d, { enabled: Number(d) <= 5, start: "09:00", end: "17:00" }]));
@@ -341,7 +343,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   await write("calendar.upsertCalendarEvent", { title: "Απογραφή αποθήκης", startAt: day(9), allDay: true, calendarId: meeting.calendarId });
   await write("calendar.upsertCalendarEvent", { title: "Έλεγχος πυροσβεστήρων", startAt: `${day(-4)}T10:00:00.000Z`, endAt: `${day(-4)}T11:00:00.000Z`, calendarId: "custom" });
 
-  const leads = [];
+  const leads: any[] = [];
   for (const [title, stage, followUp] of [
     ["Συμβόλαιο συντήρησης στόλου", "offer", 0],
     ["Ενοικίαση για συνέδριο", "contacted", 3],
@@ -353,11 +355,12 @@ export async function generateSampleBusiness(service: LocalService, path: string
       title, contactName: `${contact.first} ${contact.last}`, email: email(contact.last), phone: phone(),
       source: rng.pick(["referral", "website", "phone"]), valueEstimate: rng.int(5, 60) * 100, nextFollowUpAt: day(followUp),
     });
-    if (stage !== "new") await write("crm.updateLeadStage", { id: lead.id, stage });
-    await write("crm.addActivity", { leadId: lead.id, kind: "call", body: "Πρώτη επικοινωνία (δείγμα)" });
+    const staged = stage === "new" ? lead : await write("crm.updateLeadStage", { id: lead.id, stage, expectedVersion: lead.version });
+    await write("crm.addActivity", { leadId: lead.id, kind: "call", body: "Πρώτη επικοινωνία (δείγμα)", expectedVersion: staged.version });
     leads.push(lead);
   }
-  await write("crm.convertLead", { id: leads[3].id });
+  const toConvert = (await read("crm.listLeads")).find((lead: any) => lead.id === leads[3].id);
+  await write("crm.convertLead", { id: toConvert.id, expectedVersion: toConvert.version });
 
   // ── vehicles, appointments, repair orders and the check-in log ────────────
   const plate = () => `${rng.pick(["ΙΚΧ", "ΝΑΡ", "ΖΚΤ"])}-${rng.int(1000, 9999)}`;
@@ -386,20 +389,21 @@ export async function generateSampleBusiness(service: LocalService, path: string
       }),
     );
   }
-  const converted = await write("serviceAppointments.convertAppointmentToRepairOrder", { id: appointments[5].publicId });
+  const converted = await write("serviceAppointments.convertAppointmentToRepairOrder", { id: appointments[5].publicId, expectedVersion: appointments[5].version });
 
   const repairLines = () => [
     { lineType: "labor", productServiceId: labour.id, quantity: rng.int(1, 3), unitPrice: 40 },
     { lineType: "part", inventoryItemId: rng.pick([pads, filter, bulbs]).id, quantity: 1, unitPrice: 20 },
   ];
   const done = await write("repairOrders.upsertRepairOrder", { vehicleId: owned[0].id, customerId: customers[0].publicId, status: "in_progress", items: repairLines() });
-  await write("repairOrders.completeRepairOrder", { id: done.id });
+  await write("repairOrders.completeRepairOrder", { id: done.id, expectedVersion: done.version });
   await write("invoices.createRepairOrderInvoice", { id: done.id, paymentMethod: "card", issueDate: day(0) });
   await write("repairOrders.upsertRepairOrder", { vehicleId: owned[1].id, customerId: customers[1].publicId, status: "in_progress", items: repairLines() });
-  await write("repairOrders.upsertRepairOrder", { id: converted.repairOrderPublicId, vehicleId: owned[1].id, customerId: customers[1].publicId, status: "draft", items: repairLines() });
+  const convertedOrder = await read("repairOrders.getRepairOrder", { id: converted.repairOrderPublicId });
+  await write("repairOrders.upsertRepairOrder", { id: convertedOrder.id, expectedVersion: convertedOrder.version, vehicleId: owned[1].id, customerId: customers[1].publicId, status: "draft", items: repairLines() });
   await write("checkInLog.addEntry", { vehiclePlate: plate(), entryType: "wash", notes: "Πελάτης χωρίς ραντεβού" });
   const parking = await write("checkInLog.addEntry", { vehiclePlate: plate(), entryType: "parking" });
-  await write("checkInLog.closeEntry", { id: parking.id });
+  await write("checkInLog.closeEntry", { id: parking.id, expectedVersion: parking.version });
 
   // ── rentals and vehicle sales listings ────────────────────────────────────
   const closedRental = await write("rentalAgreements.upsertRentalAgreement", {

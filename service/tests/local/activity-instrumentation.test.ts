@@ -4,7 +4,7 @@
 // The raw SQL that read activity_log from Postgres now reads the business file.
 import { describe, expect, it } from "vitest";
 
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 describe("customer handlers write History (parity)", () => {
   it("logs create, update and a retried create exactly once, and list shows the result", async () => {
@@ -44,6 +44,7 @@ describe("customer handlers write History (parity)", () => {
     // update
     await call("customers.upsertCustomer", {
       id: pub,
+      expectedVersion: await versionOf(service, "customers.getCustomer", pub),
       customerType: "individual",
       fullName: "Nikos Renamed",
       country: "GR",

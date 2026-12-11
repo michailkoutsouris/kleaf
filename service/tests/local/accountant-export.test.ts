@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -58,7 +58,7 @@ async function seeder(path: string) {
 /** The script's June: an invoice at 24% and 13%, a receipt, a credit note, a cancelled invoice, a delivery note, a July invoice, a draft; one supplier's orders. */
 async function scriptPeriod() {
   const file = await freshBusinessFile();
-  await mutate(file.service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+  await changeSettings(file.service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
   const seed = await seeder(file.path);
   seed.invoice("INV-ACT00001", "invoice", "2026-06-05", [{ rate: 24, net: 100, vat: 24 }, { rate: 13, net: 50, vat: 6.5 }]);
   seed.invoice("INV-ACT00002", "receipt", "2026-06-10", [{ rate: 24, net: 40, vat: 9.6 }]);
@@ -82,8 +82,8 @@ async function scriptPeriod() {
 async function salesPeriod() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
-  await mutate(service, "settings.updateCountrySettings", {
+  await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+  await changeSettings(service, "settings.updateCountrySettings", {
     pricesIncludeTax: false,
     taxCodes: [{ id: "vat-24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
     taxGroups: [{ id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] }],
@@ -148,10 +148,10 @@ describe("recorded fiscal documents in the sales journal", () => {
 describe("the accountant export's taxes", () => {
   it("are one column per tax code, so compound taxes stay apart and exempt, reverse-charge and zero-rated sales are told apart (SPE-15)", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "CAD" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "CAD" });
     const code = (id: string, label: string, rate: number, kind = "standard") =>
       ({ id, label: { en: label }, rate, kind, note: {}, applyOnTop: false });
-    await mutate(service, "settings.updateCountrySettings", {
+    await changeSettings(service, "settings.updateCountrySettings", {
       pricesIncludeTax: false,
       taxCodes: [code("gst", "GST", 5), code("pst", "PST", 7), code("exempt", "Exempt", 0, "exempt"), code("rc", "Reverse charge", 0, "reverse-charge"), code("zero", "Zero", 0, "zero")],
       taxGroups: [

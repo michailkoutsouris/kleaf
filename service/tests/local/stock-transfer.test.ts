@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -82,7 +82,7 @@ describe("a stock transfer", () => {
   it("copies the tax group to a new destination item, but not the source's bin, storage notes or reserved stock", async () => {
     const { service, path, item, transfer } = await twoLocations();
     const taxGroupId = "vat-24";
-    await mutate(service, "settings.updateCountrySettings", {
+    await changeSettings(service, "settings.updateCountrySettings", {
       taxCodes: [{ id: "vat", label: { en: "VAT" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
       taxGroups: [{ id: taxGroupId, label: { en: "VAT 24%" }, codes: ["vat"] }],
       defaultTaxGroup: taxGroupId,

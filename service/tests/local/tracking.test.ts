@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -73,15 +73,15 @@ describe("tracking mode", () => {
     });
     expect(camera).toMatchObject({ trackingMode: "serial", warrantyMonths: 12 });
     // An edit that does not name a tracking mode keeps it.
-    expect(await mutate(service, "inventory.upsertInventoryItem", { id: camera.id, sku: "SER-1", name: "Camera 2" })).toMatchObject({
+    expect(await mutate(service, "inventory.upsertInventoryItem", { id: camera.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", camera.id), sku: "SER-1", name: "Camera 2" })).toMatchObject({
       trackingMode: "serial",
     });
   });
 
   it("cannot change while the item holds stock, nor can an edit change a tracked item's stock", async () => {
     const { service, item } = await serialFile();
-    const edit = (args: Record<string, unknown>) =>
-      mutate(service, "inventory.upsertInventoryItem", { id: item.id, sku: "SER-1", name: "Camera", ...args });
+    const edit = async (args: Record<string, unknown>) =>
+      mutate(service, "inventory.upsertInventoryItem", { id: item.id, expectedVersion: await versionOf(service, "inventory.getInventoryItem", item.id), sku: "SER-1", name: "Camera", ...args });
 
     await expect(edit({ trackingMode: null, currentStock: 3 })).rejects.toMatchObject(
       refusal(409, "only change while the item's stock is 0"),
@@ -209,7 +209,7 @@ describe("a serial's warranty and notes", () => {
     );
 
     expect(
-      await mutate(service, "tracking.updateSerial", { id: a1.id, warrantyUntil: "2027-01-31", notes: "Scratched lid" }),
+      await mutate(service, "tracking.updateSerial", { id: a1.id, expectedVersion: a1.version, warrantyUntil: "2027-01-31", notes: "Scratched lid" }),
     ).toMatchObject({ serialNumber: "A1", warrantyUntil: "2027-01-31", notes: "Scratched lid", status: "in_stock" });
     await expect(mutate(service, "tracking.updateSerial", { id: "SER-ZZZZ9999", notes: "x" })).rejects.toMatchObject({
       status: 404,
@@ -222,7 +222,7 @@ describe("a serial's warranty and notes", () => {
   it("are recorded in History and undone from it (STA-25)", async () => {
     const { service, item } = await serialFile();
     const [a1] = (await call(service, "tracking.listSerials", { itemId: item.id })).filter((s: any) => s.serialNumber === "A1");
-    await mutate(service, "tracking.updateSerial", { id: a1.id, warrantyUntil: "2027-01-31", notes: "Scratched lid" });
+    await mutate(service, "tracking.updateSerial", { id: a1.id, expectedVersion: a1.version, warrantyUntil: "2027-01-31", notes: "Scratched lid" });
 
     const entry = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "inventory_serial");
     expect(entry).toMatchObject({ action: "update", entityPublicId: a1.id, entityLabel: "A1", reversible: true });
@@ -480,7 +480,7 @@ describe("a customer sale of tracked items", () => {
   it("gives the old units back and takes the new ones when an edit changes the picks, and undoing the edit swaps them back", async () => {
     const { service, cameraProduct, serials, stock, sale } = await shopFile();
     await mutate(service, "customerSales.upsertCustomerSale", sale([{ catalogItemId: cameraProduct, serials: ["A1"] }]));
-    await mutate(service, "customerSales.upsertCustomerSale", sale([{ catalogItemId: cameraProduct, serials: ["A3"] }]));
+    await mutate(service, "customerSales.upsertCustomerSale", { ...sale([{ catalogItemId: cameraProduct, serials: ["A3"] }]), expectedVersion: 1 });
 
     expect(serials()).toEqual({ A1: "in_stock", A2: "in_stock", A3: "sold" });
     expect(stock()).toMatchObject({ "SER-1": 2 });

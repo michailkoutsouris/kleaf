@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { PASSPHRASE, tempFolder } from "./helpers";
+import { PASSPHRASE, tempFolder, changeSettings } from "./helpers";
 
 const PRESETS: Record<string, any> = presetFile.presets;
 const WITH_CURRENCY = Object.keys(PRESETS).filter((key) => PRESETS[key].currency);
@@ -125,11 +125,11 @@ describe("a business file's seeded settings", () => {
       businessRegistry: { number: { label: { en: "Company number" } }, office: { label: { en: "Registrar" } } },
     };
 
-    await mutate(service, "settings.updateCountrySettings", changed);
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "CAD" });
-    await mutate(service, "settings.updateTimeZone", { timeZone: "America/Vancouver" });
+    await changeSettings(service, "settings.updateCountrySettings", changed);
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "CAD" });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "America/Vancouver" });
     // The business country is chosen at setup: naming another one applies nothing.
-    await mutate(service, "settings.updateCountrySettings", { country: "DE" });
+    await changeSettings(service, "settings.updateCountrySettings", { country: "DE" });
     await service.lock();
     const restarted = createLocalService({ argon2: ARGON2_FLOOR });
     await restarted.open(path);
@@ -149,7 +149,7 @@ describe("a business file's seeded settings", () => {
     const before = await call(service, "settings.getSettings");
     const notice = { ...before.documentValidity.notice, on: false };
 
-    await mutate(service, "settings.updateCountrySettings", { documentValidity: { requiresCertifiedChannel: null, notice } });
+    await changeSettings(service, "settings.updateCountrySettings", { documentValidity: { requiresCertifiedChannel: null, notice } });
 
     expect(await call(service, "settings.getSettings")).toEqual({
       ...before,
@@ -165,7 +165,7 @@ describe("a business file's seeded settings", () => {
   ])("refuses %o, which leaves a tax group without its codes", async (change, message) => {
     const { service } = await createWith({ country: "GR" });
 
-    await expect(mutate(service, "settings.updateCountrySettings", change)).rejects.toMatchObject({ status: 400, message });
+    await expect(changeSettings(service, "settings.updateCountrySettings", change)).rejects.toMatchObject({ status: 400, message });
     expect((await call(service, "settings.getSettings")).version).toBe(1);
   });
 
@@ -178,7 +178,7 @@ describe("a business file's seeded settings", () => {
   ])("refuses malformed values: %o", async (change) => {
     const { service } = await createWith({ country: "GR" });
 
-    await expect(mutate(service, "settings.updateCountrySettings", change)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(changeSettings(service, "settings.updateCountrySettings", change)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 });
 

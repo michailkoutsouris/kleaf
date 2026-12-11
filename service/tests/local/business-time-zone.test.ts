@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import type { ChangeSource } from "../../src/routes/types";
-import { freshBusinessFile } from "./helpers";
+import { freshBusinessFile, changeSettings } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") =>
   service.dispatch(name, args, source) as Promise<any>;
@@ -37,13 +37,13 @@ describe("the business time zone", () => {
     computerZone("Europe/Berlin");
     const { service } = await freshBusinessFile();
 
-    const args = { timeZone: "America/Los_Angeles", clientMutationId: "zone-1" };
+    const args = { timeZone: "America/Los_Angeles", clientMutationId: "zone-1", expectedVersion: 1 };
     const saved = await call(service, "settings.updateTimeZone", args);
     expect(saved).toMatchObject({ timeZone: "America/Los_Angeles", version: 2 });
     expect(await call(service, "settings.updateTimeZone", args)).toEqual(saved); // a retry writes nothing
     expect(await call(service, "settings.getSettings")).toMatchObject({ timeZone: "America/Los_Angeles", currency: "EUR" });
 
-    await expect(mutate(service, "settings.updateTimeZone", { timeZone: "Mars/Olympus_Mons" })).rejects.toMatchObject({
+    await expect(changeSettings(service, "settings.updateTimeZone", { timeZone: "Mars/Olympus_Mons" })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
 
@@ -67,7 +67,7 @@ describe.each([
   it("customers count as new in the business month they were added in, which starts and ends at local midnight", async () => {
     computerZone("UTC");
     const { service } = await freshBusinessFile();
-    await mutate(service, "settings.updateTimeZone", { timeZone: zone });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: zone });
     vi.useFakeTimers({ toFake: ["Date"] });
     const addAt = async (instant: string, fullName: string) => {
       vi.setSystemTime(new Date(instant));

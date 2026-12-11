@@ -4,13 +4,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
 type Contact = { id: string; name: string; role?: string; email?: string; isPrimary: boolean };
 type Supplier = {
   id: string;
   name: string;
   status: string;
+  version: number;
   creditLimit?: number;
   currency: string;
   contacts?: Contact[];
@@ -86,10 +87,15 @@ describe("supplier saves", () => {
     expect(db.all("SELECT full_name FROM inventory_supplier_contacts")).toEqual([{ full_name: "Bob" }]);
   });
 
-  it("save the same supplier again for its public id with a fresh client mutation id, as a second window does", async () => {
+  it("save the same supplier again for its public id with a fresh client mutation id only at the version it read", async () => {
     const { service, path } = await freshBusinessFile();
     const created = await save(service, { id: "SUP-WINDOW01", name: "Acme" });
-    const again = await save(service, { id: "SUP-WINDOW01", name: "Acme Ltd" });
+    // A second save that names no version is a conflict carrying the version to retry at.
+    await expect(save(service, { id: "SUP-WINDOW01", name: "Acme Ltd" })).rejects.toMatchObject({
+      code: "VERSION_CONFLICT",
+      details: { expectedVersion: null, currentVersion: 1 },
+    });
+    const again = await save(service, { id: "SUP-WINDOW01", name: "Acme Ltd", expectedVersion: created.version });
 
     expect(created.id).toBe("SUP-WINDOW01");
     expect(again).toMatchObject({ id: "SUP-WINDOW01", name: "Acme Ltd", version: 2 });
@@ -132,6 +138,7 @@ describe("supplier contacts", () => {
     // The form sends the contacts it shows: Bob edited, Alice removed, a blank row skipped.
     const edited = await save(service, {
       id: created.id,
+      expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id),
       name: "Acme",
       contacts: [{ name: "Bob", role: "Accounts", email: "bob@example.test" }, { name: "  " }],
     });
@@ -141,7 +148,7 @@ describe("supplier contacts", () => {
     expect((await call(service, "inventory.getInventorySupplier", { id: created.id })).contacts).toEqual(edited.contacts);
 
     // A save without a contacts list leaves them as they are.
-    expect((await save(service, { id: created.id, name: "Acme SA" })).contacts).toEqual(edited.contacts);
+    expect((await save(service, { id: created.id, expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id), name: "Acme SA" })).contacts).toEqual(edited.contacts);
 
     await call(service, "inventory.deleteInventorySupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
     const db = await inspect(path);
@@ -188,7 +195,7 @@ describe("supplier changes in History", () => {
   it("show their change source", async () => {
     const { service } = await freshBusinessFile();
     const created = await save(service, { name: "Acme" });
-    await save(service, { id: created.id, name: "Acme SA" }, "mcp:Test agent");
+    await save(service, { id: created.id, expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id), name: "Acme SA" }, "mcp:Test agent");
     await call(service, "inventory.deleteInventorySupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
 
     expect((await history(service)).map((e) => [e.action, e.entityType, e.entityLabel, e.changeSource])).toEqual([
@@ -201,7 +208,7 @@ describe("supplier changes in History", () => {
   it("undo an edit: the fields it changed go back", async () => {
     const { service } = await freshBusinessFile();
     const created = await save(service, { name: "Acme", city: "Athens", notes: "Pays on time" });
-    await save(service, { id: created.id, name: "Acme SA", city: "Patras", notes: "Pays on time" });
+    await save(service, { id: created.id, expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id), name: "Acme SA", city: "Patras", notes: "Pays on time" });
     const [, edit] = await history(service);
 
     expect(await undo(service, edit.id, "mcp:Test agent")).toEqual({ reversed: true });

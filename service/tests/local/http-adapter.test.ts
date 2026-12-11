@@ -61,6 +61,7 @@ describe("dev HTTP adapter", () => {
     const updated = await (
       await rpc("customers.updateCustomerAvatar", {
         id: customer.publicId,
+        expectedVersion: customer.version,
         file: { mimeType: "image/png", data: Buffer.from(bytes).toString("base64") },
         clientMutationId: "c2",
       })

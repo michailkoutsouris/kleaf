@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
 import { agingOf } from "../../src/routes/receivables";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -25,8 +25,8 @@ const daysAgo = (days: number) => addDays(dateInTimeZone("UTC"), -days);
 async function receivablesFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "settings.updateTimeZone", { timeZone: "UTC" });
-  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "GBP" });
+  await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
+  await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "GBP" });
   await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
   const customer = (fullName: string, email?: string) =>
     mutate(service, "customers.upsertCustomer", { customerType: "business", fullName, companyName: fullName, country: "GBR", ...(email ? { email } : {}) });
@@ -96,9 +96,10 @@ describe("receivables aging", () => {
     expect(await balance()).toBe(550);
 
     // Acme pays 150 more on the 200 sale (now settled) and 40 on the 100 one.
-    const pay = (id: string, date: string, price: number, paymentStatus: string, paidAmount: number) =>
+    const pay = async (id: string, date: string, price: number, paymentStatus: string, paidAmount: number) =>
       mutate(service, "customerSales.upsertCustomerSale", {
         id,
+        expectedVersion: await versionOf(service, "customerSales.listCustomerSales", id),
         customerId: acme.publicId,
         date,
         paymentMethod: "transfer",
@@ -169,7 +170,7 @@ describe("the payment reminder", () => {
 
   it("writes the amount with its currency's own decimals, as the app's money format does (STA-19)", async () => {
     const { service, acme } = await receivablesFile();
-    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
     const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
     expect(english.subject).toBe("Payment reminder: ¥550 outstanding");
   });

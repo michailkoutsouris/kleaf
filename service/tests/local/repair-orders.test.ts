@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { PROFILE, VAT_24_ON_TOP } from "./document-fixture";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;
@@ -32,8 +32,8 @@ const refused = (promise: Promise<unknown>) =>
 async function workshop() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
-  await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
+  await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
+  await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
   await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
   await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
   const customer = await mutate(service, "customers.upsertCustomer", {
@@ -94,7 +94,7 @@ describe("repair orders on the business file", () => {
     expect(order.items.find((item: any) => item.lineType === "part").consumedFromStock).toBe(false);
     expect(stock()).toBe(20);
 
-    const completed = await mutate(service, "repairOrders.completeRepairOrder", { id: order.id });
+    const completed = await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     expect(completed.status).toBe("completed");
     expect(completed.items.find((item: any) => item.lineType === "part").consumedFromStock).toBe(true);
     expect(stock()).toBe(18);
@@ -103,7 +103,7 @@ describe("repair orders on the business file", () => {
       { movement_type: "out", quantity: -2, stock_before: 20, stock_after: 18, reference_type: "repairOrder", reference_id: order.id },
     ]);
 
-    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id });
+    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     expect(stock()).toBe(18);
 
     await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
@@ -119,7 +119,7 @@ describe("repair orders on the business file", () => {
     await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(count("customer_sales")).toBe(1);
 
-    expect((await refused(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, vehicleId, status: "in_progress", items: [] }))).message).toMatch(/cannot be edited/);
+    expect((await refused(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), vehicleId, status: "in_progress", items: [] }))).message).toMatch(/cannot be edited/);
     expect((await refused(mutate(service, "repairOrders.deleteRepairOrder", { id: order.id }))).message).toMatch(/cannot be deleted/);
   });
 
@@ -129,8 +129,8 @@ describe("repair orders on the business file", () => {
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
 
     for (const status of ["completed", "invoiced"]) {
-      await expect(mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, status })).rejects.toMatchObject({ status: 409 });
-      await expect(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, vehicleId, status, items: lines(laborId, partId) })).rejects.toMatchObject({ status: 409 });
+      await expect(mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), status })).rejects.toMatchObject({ status: 409 });
+      await expect(mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id), vehicleId, status, items: lines(laborId, partId) })).rejects.toMatchObject({ status: 409 });
     }
     expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).status).toBe("in_progress");
     expect(stock()).toBe(20);
@@ -203,7 +203,7 @@ describe("repair orders on the business file", () => {
   it("invoicing a completed order through its document takes nothing out again", async () => {
     const { service, stock, partsTaken, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
-    const completion = { id: order.id, clientMutationId: crypto.randomUUID() };
+    const completion = { id: order.id, expectedVersion: order.version, clientMutationId: crypto.randomUUID() };
     await call(service, "repairOrders.completeRepairOrder", completion);
     await call(service, "repairOrders.completeRepairOrder", completion);
     await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
@@ -214,16 +214,17 @@ describe("repair orders on the business file", () => {
   it("editing a completed order keeps its consumed parts consumed, so reopening and completing again takes nothing twice", async () => {
     const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: lines(laborId, partId) });
-    const completed = await mutate(service, "repairOrders.completeRepairOrder", { id: order.id });
+    const completed = await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     await mutate(service, "repairOrders.upsertRepairOrder", {
       id: order.id,
+      expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id),
       vehicleId,
       customerId,
       status: "in_progress",
       diagnosis: "Pads were fine",
       items: completed.items.map((item: any) => ({ ...item, id: item.publicId })),
     });
-    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id });
+    await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     expect(stock()).toBe(18);
   });
 });
