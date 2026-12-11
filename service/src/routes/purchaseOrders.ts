@@ -229,7 +229,6 @@ async function replaceOrderItems(
       quantityOrdered,
       unitPrice,
       discountPercent,
-      taxRate: null,
       lineTotal: gross,
       ...taxed,
       notes: toOptionalString(it.notes),

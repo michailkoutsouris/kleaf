@@ -42,26 +42,19 @@ import { roundMoney as round } from "../../../src/shared/tax-engine";
 
 
 interface LineItem {
-  vatRate?: number;
   netAmount?: number;
-  vatAmount?: number;
-  /** The tax codes the line was taxed with (none on a document from before the tax engine). */
-  taxes?: LineTax[];
+  /** The tax codes the line was taxed with. */
+  taxes: LineTax[];
 }
 
 /**
- * One column of the tax breakdown: a tax code at its rate (`<code>@<rate>`),
- * or, for a line from before the tax engine, its one rate (`<rate>`, no label
- * or kind). A line with no tax at all is under "0".
+ * One column of the tax breakdown: a tax code at its rate (`<code>@<rate>`).
+ * A line with no tax at all is under "0", with no label or kind.
  */
 export type TaxColumn = { key: string; label: Wording | null; rate: number; kind: TaxKind | null };
 
 /** The columns a line's taxes go under, each with its tax. */
 function taxColumns(line: LineItem): Array<TaxColumn & { vat: number }> {
-  if (!Array.isArray(line.taxes)) {
-    const rate = Number(line.vatRate ?? 0);
-    return [{ key: String(rate), label: null, rate, kind: null, vat: Number(line.vatAmount ?? 0) }];
-  }
   if (line.taxes.length === 0) return [{ key: "0", label: null, rate: 0, kind: null, vat: 0 }];
   return line.taxes.map((tax) => ({
     key: `${tax.code}@${tax.rate}`,
@@ -193,7 +186,7 @@ async function undocumentedSales(
   // Worded as a document issued now would be: in the business file's document language.
   const language = await documentLanguage(db, undefined);
   return open.map((sale) => {
-    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId), language);
+    const lines = saleDocumentLines(items.filter((item) => item.customerSaleId === sale.publicId), language);
     return {
       issueDate: sale.saleDate!,
       documentNumber: sale.publicId,

@@ -33,7 +33,10 @@ async function seeder(path: string) {
         crypto.randomUUID(), now, publicId, publicId, extras.saleId ?? null,
         extras.draft ? null : publicId.replace("INV-", "A-"), extras.cancelledAt ?? null, kind, date, extras.currency ?? "EUR",
         JSON.stringify({ name: "Πελάτης ΑΕ", taxId: "123456789" }),
-        JSON.stringify(lines.map((l) => ({ vatRate: l.rate, netAmount: l.net, vatAmount: l.vat, grossAmount: l.net + l.vat }))),
+        JSON.stringify(lines.map((l) => ({
+          vatRate: l.rate, netAmount: l.net, vatAmount: l.vat, grossAmount: l.net + l.vat, taxGroupId: `vat-${l.rate}`,
+          taxes: [{ code: `vat-${l.rate}`, label: { en: `VAT ${l.rate}%` }, rate: l.rate, kind: "standard", note: {}, applyOnTop: false, amount: l.vat }],
+        }))),
         JSON.stringify({ netAmount: sum((l) => l.net), vatAmount: sum((l) => l.vat), grossAmount: sum((l) => l.net + l.vat) }),
       );
     },
@@ -205,15 +208,15 @@ describe("the accountant export", () => {
     // The cancelled invoice, the delivery note, July's invoice and the unissued draft stay out.
     expect(exp.salesRows.map((r: any) => r.documentNumber)).toEqual(["A-ACT00001", "A-ACT00002", "A-ACT00003"]);
     const [invoice, , credit] = exp.salesRows;
-    expect(invoice.vatBreakdown).toEqual({ "24": { net: 100, vat: 24 }, "13": { net: 50, vat: 6.5 } });
+    expect(invoice.vatBreakdown).toEqual({ "vat-24@24": { net: 100, vat: 24 }, "vat-13@13": { net: 50, vat: 6.5 } });
     expect(invoice).toMatchObject({ customerName: "Πελάτης ΑΕ", customerTaxId: "123456789", currency: "EUR" });
     expect(credit).toMatchObject({ kind: "credit_note", netAmount: -20, vatAmount: -4.8, grossAmount: -24.8 });
 
     const [eur] = exp.taxSummary;
     // Net 100 + 50 + 40 − 20; tax 24 + 6.5 + 9.6 − 4.8.
     expect(eur.salesTotals).toEqual({ net: 170, vat: 35.3, gross: 205.3 });
-    // Documents from before the tax engine carry only a rate: their taxes are keyed by it.
-    expect(eur.sales.find((s: any) => s.rate === 24)).toEqual({ key: "24", label: null, rate: 24, kind: null, net: 120, vat: 28.8 });
+    // Each tax code is its own column, net and tax summed across the documents.
+    expect(eur.sales.find((s: any) => s.rate === 24)).toEqual({ key: "vat-24@24", label: { en: "VAT 24%" }, rate: 24, kind: "standard", net: 120, vat: 28.8 });
     expect(exp.expenseRows).toEqual([
       expect.objectContaining({ reference: "POR-ACT00001", supplierName: "Προμηθευτής ΕΠΕ", supplierTaxId: "987654321", currency: "EUR" }),
     ]);

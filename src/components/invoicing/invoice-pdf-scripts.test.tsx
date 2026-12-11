@@ -23,6 +23,8 @@ const line = (id: string, description: string, grossAmount: number) => ({
   netAmount: grossAmount,
   vatAmount: 0,
   grossAmount,
+  taxGroupId: null,
+  taxes: [],
 });
 
 const LABELS = {

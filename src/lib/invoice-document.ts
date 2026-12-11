@@ -114,7 +114,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
         notes: [
           ...(item.notes ? [item.notes] : []),
           ...(priced
-            ? // A line with no taxes saved keeps its single rate.
+            ? // A line with no taxes prints its 0% rate.
               [taxes.label || `${labels.vatRate} ${formatInvoicePercent(item.vatRate, language)}`, ...taxes.notes]
             : []),
         ],

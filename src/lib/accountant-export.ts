@@ -20,9 +20,8 @@ export interface CsvFile {
 const joined = (values: string[]) => values.join(" | ");
 
 /**
- * A tax column's name: the tax code's label in the interface language (a
- * line from before the tax engine has only its rate), with the rate when the
- * label lacks it, and the kind when no tax is charged, so exempt,
+ * A tax column's name: the tax code's label in the interface language (the
+ * untaxed "0" column has only its rate), with the rate when the label lacks it, and the kind when no tax is charged, so exempt,
  * reverse-charge and zero-rated sales read apart.
  */
 function taxColumnName({ label, rate, kind }: TaxColumn): string {

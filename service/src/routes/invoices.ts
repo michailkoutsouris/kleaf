@@ -52,15 +52,15 @@ export interface LineSnapshot {
   id: string; description: string; quantity: number; unit: string;
   unitPrice: number; discountAmount: number; vatRate: number;
   netAmount: number; vatAmount: number; grossAmount: number; notes?: string;
-  /** The tax group and the taxes the source line was saved with (none on a document from before the tax engine). */
-  taxGroupId?: string | null; taxes?: LineTax[];
+  /** The tax group and the taxes the source line was saved with (none on a delivery note's unpriced line). */
+  taxGroupId: string | null; taxes: LineTax[];
 }
 
 /** The taxes a source line stored: the tax engine's (see src/shared/tax-engine.ts). */
 type StoredTaxes = { taxGroupId: string | null; netAmount: number | null; taxAmount: number | null; lineTotal: number | null; taxes: unknown };
 
 /** A document line carrying the taxes its source line was saved with. */
-function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount">, stored: StoredTaxes): LineSnapshot {
+function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount" | "taxGroupId" | "taxes">, stored: StoredTaxes): LineSnapshot {
   const taxes = (stored.taxes as LineTax[] | null) ?? [];
   // vatRate adds up the taxed codes' rates (approximate for an applyOnTop group): the one rate a line shows; the accountant export reads the codes themselves.
   const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
@@ -187,32 +187,6 @@ export function calculateTotals(lines: LineSnapshot[], a: { totalOverride?: numb
   };
 }
 
-export function lineFromGross(a: { id: string; description: string; quantity?: number; unit?: string; unitPrice?: number; discountAmount?: number; vatRate?: number; grossAmount?: number; notes?: string }): LineSnapshot {
-  const quantity = Math.max(1, Number(a.quantity ?? 1));
-  const vatRate = Math.max(0, Number(a.vatRate ?? 0));
-  const grossAmount = roundMoney(Math.max(0, Number(a.grossAmount ?? quantity * Number(a.unitPrice ?? 0) - Number(a.discountAmount ?? 0))));
-  const netAmount = roundMoney(grossAmount / (1 + vatRate / 100));
-  return {
-    id: a.id, description: a.description, quantity, unit: a.unit || DEFAULT_UNIT,
-    unitPrice: roundMoney(Number(a.unitPrice ?? grossAmount / quantity)),
-    discountAmount: roundMoney(Number(a.discountAmount ?? 0)),
-    vatRate, netAmount, vatAmount: roundMoney(grossAmount - netAmount), grossAmount, notes: a.notes,
-  };
-}
-
-export function lineFromNet(a: { id: string; description: string; quantity?: number; unit?: string; unitPrice?: number; discountAmount?: number; vatRate?: number; netAmount?: number; notes?: string | null }): LineSnapshot {
-  const quantity = Math.max(1, Number(a.quantity ?? 1));
-  const vatRate = Math.max(0, Number(a.vatRate ?? 0));
-  const netAmount = roundMoney(Math.max(0, Number(a.netAmount ?? quantity * Number(a.unitPrice ?? 0) - Number(a.discountAmount ?? 0))));
-  const vatAmount = roundMoney(netAmount * (vatRate / 100));
-  return {
-    id: a.id, description: a.description, quantity, unit: a.unit || DEFAULT_UNIT,
-    unitPrice: roundMoney(Number(a.unitPrice ?? netAmount / quantity)),
-    discountAmount: roundMoney(Number(a.discountAmount ?? 0)),
-    vatRate, netAmount, vatAmount, grossAmount: roundMoney(netAmount + vatAmount), notes: a.notes ?? undefined,
-  };
-}
-
 // ── reads on the business file ─────────────────────────────────────────────
 
 /**
@@ -245,7 +219,7 @@ async function loadSale(db: Db, salePublicId: string, expectedVersion: number | 
 /** The one line of the sale a vehicle sale or a rental recorded, with its taxes, and the sale's amount. */
 async function recordedSaleLine(db: Db, salePublicId: string | null, language: Language) {
   const { sale, items } = await loadSale(db, String(salePublicId), undefined);
-  const [line] = saleDocumentLines(sale, items, language);
+  const [line] = saleDocumentLines(items, language);
   return { line, amount: Number(sale.amount ?? line.grossAmount) };
 }
 
@@ -409,26 +383,17 @@ const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
   }));
 
 /** A sale line's description, in the document's language when the line has none of its own. */
-const saleLineDescription = (language: Language, item?: CustomerSaleItem, sale?: CustomerSale) =>
-  item
-    ? (item.name ?? item.notes ?? documentWording(language).template.item)
-    : `${documentWording(language).source.saleId} ${sale!.publicId}`;
+const saleLineDescription = (language: Language, item: CustomerSaleItem) =>
+  item.name ?? item.notes ?? documentWording(language).template.item;
 
 /** A customer sale's lines as a document shows them (also the accountant export's row for a sale with no document). */
-export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[], language: Language): LineSnapshot[] {
-  if (items.length === 0) {
-    return [lineFromGross({ id: sale.publicId, description: saleLineDescription(language, undefined, sale), grossAmount: Number(sale.amount ?? 0) })];
-  }
-  return items.map((item) => {
-    const line = lineFromGross({
-      id: item.publicId, description: saleLineDescription(language, item),
-      quantity: Number(item.quantity ?? 1), unit: item.unitLabel ?? DEFAULT_UNIT,
-      unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
-      vatRate: Number(item.vatRate ?? 0), grossAmount: Number(item.lineTotal ?? 0), notes: item.notes ?? undefined,
-    });
-    // Lines saved before the tax engine keep a single rate instead of their taxes.
-    return item.netAmount == null ? line : taxedLine(line, item);
-  });
+export function saleDocumentLines(items: CustomerSaleItem[], language: Language): LineSnapshot[] {
+  return items.map((item) => taxedLine({
+    id: item.publicId, description: saleLineDescription(language, item),
+    quantity: Math.max(1, Number(item.quantity ?? 1)), unit: item.unitLabel ?? DEFAULT_UNIT,
+    unitPrice: roundMoney(Number(item.unitPrice ?? 0)), discountAmount: roundMoney(Number(item.discountAmount ?? 0)),
+    notes: item.notes ?? undefined,
+  }, item));
 }
 
 const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) => {
@@ -440,7 +405,7 @@ const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) 
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
     const language = await documentLanguage(tx, args.language);
-    const lines = saleDocumentLines(sale, items, language);
+    const lines = saleDocumentLines(items, language);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
@@ -476,10 +441,7 @@ function repairLine(item: RepairOrderItem, language: Language): LineSnapshot {
     quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "hour" : DEFAULT_UNIT,
     unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0), notes: item.notes ?? undefined,
   };
-  // A line saved before the tax engine stored its net as its total, with a single rate on top.
-  return item.netAmount == null
-    ? lineFromNet({ ...line, vatRate: Number(item.vatRate ?? 0), netAmount: Number(item.lineTotal ?? 0) })
-    : taxedLine(line, item);
+  return taxedLine(line, item);
 }
 
 /**
@@ -720,15 +682,14 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
     const currency = await loadCurrency(tx, sale.currency);
     const org: IssuerDetails = (await findProfile(tx)) ?? {};
     const language = await documentLanguage(tx, args.language);
-    const lines: LineSnapshot[] = (items.length > 0
-      ? items.map((item) => ({
-          id: item.publicId,
-          description: saleLineDescription(language, item),
-          quantity: Math.max(1, Number(item.quantity ?? 1)),
-          unit: item.unitLabel ?? DEFAULT_UNIT,
-        }))
-      : [{ id: sale.publicId, description: saleLineDescription(language, undefined, sale), quantity: 1, unit: DEFAULT_UNIT }]
-    ).map((line) => ({ ...line, unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0 }));
+    // A delivery note is unpriced: its lines carry no money and no taxes.
+    const lines: LineSnapshot[] = items.map((item) => ({
+      id: item.publicId,
+      description: saleLineDescription(language, item),
+      quantity: Math.max(1, Number(item.quantity ?? 1)),
+      unit: item.unitLabel ?? DEFAULT_UNIT,
+      unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0, taxGroupId: null, taxes: [],
+    }));
     const purpose = isEnumValue(DELIVERY_PURPOSES, args.purpose) ? args.purpose : "sale";
     const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();
     const defaultLoading = [issuerStreet, org.postalCode, org.city].filter(Boolean).join(", ");

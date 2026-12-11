@@ -621,7 +621,6 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         quantity: line.quantity ?? 0,
         unit_price: line.unitPrice ?? 0,
         discount_amount: line.discountAmount ?? null,
-        vat_rate: line.vatRate ?? null,
         line_total: line.lineTotal ?? null,
         tax_group_id: line.taxGroupId ?? null,
         net_amount: line.netAmount ?? null,

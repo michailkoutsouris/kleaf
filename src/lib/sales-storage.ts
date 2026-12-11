@@ -39,8 +39,6 @@ export interface CustomerSaleItemRecord {
   quantity: number;
   unitPrice: number;
   discountAmount: number;
-  /** Lines saved before tax groups; a line's taxes are in `taxes` now. */
-  vatRate?: number;
   lineTotal: number;
   /** The tax group the line used, its net and tax, and the codes as they were when saved. */
   taxGroupId?: string | null;

@@ -110,7 +110,7 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     amount: 700,
     paymentMethod: "card",
     notes: "Priority delivery",
-    items: [{ catalogItemId: "PSV-AAAABBBB", quantity: 2, unitPrice: 350, discountAmount: 0, vatRate: 24, lineTotal: 700 }],
+    items: [{ catalogItemId: "PSV-AAAABBBB", quantity: 2, unitPrice: 350, discountAmount: 0, lineTotal: 700 }],
   },
   {
     id: "SAL-AAAABBBC",
@@ -121,7 +121,7 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     amount: 500,
     paymentMethod: "transfer",
     notes: "Quarterly replenishment",
-    items: [{ catalogItemId: "PSV-AAAABBBC", quantity: 1, unitPrice: 500, discountAmount: 0, vatRate: 24, lineTotal: 500 }],
+    items: [{ catalogItemId: "PSV-AAAABBBC", quantity: 1, unitPrice: 500, discountAmount: 0, lineTotal: 500 }],
   },
 ];
 

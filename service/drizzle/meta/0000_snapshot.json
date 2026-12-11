@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8ab9cbd7-7fc1-45cd-a635-e881119954ab",
+  "id": "074c8b4f-4982-41dc-8146-df48d6bec6db",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -1129,13 +1129,6 @@
         },
         "line_total": {
           "name": "line_total",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "vat_rate": {
-          "name": "vat_rate",
           "type": "real",
           "primaryKey": false,
           "notNull": false,
@@ -5748,13 +5741,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "tax_rate": {
-          "name": "tax_rate",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "line_total": {
           "name": "line_total",
           "type": "real",
@@ -6366,13 +6352,6 @@
         },
         "discount_amount": {
           "name": "discount_amount",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "vat_rate": {
-          "name": "vat_rate",
           "type": "real",
           "primaryKey": false,
           "notNull": false,
@@ -7296,13 +7275,6 @@
         },
         "discount_amount": {
           "name": "discount_amount",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "vat_rate": {
-          "name": "vat_rate",
           "type": "real",
           "primaryKey": false,
           "notNull": false,

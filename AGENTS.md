@@ -665,8 +665,9 @@ tax engine (see "Tax engine" below) on the basis the price oracle gives it
 (the customer's list for a price the list sets, else the business default):
 `lineTotal` is the gross, and the line keeps `taxGroupId`, `netAmount`,
 `taxAmount` and the `taxes` snapshot, which History undo restores; the sale's
-`netAmount` and `taxAmount` are the sums of its lines. Lines no longer copy the
-catalog item's `vatRate`. A payment is the sale's
+`netAmount` and `taxAmount` are the sums of its lines. Document lines (sale,
+repair order, quote, purchase order) store no single rate: the accountant
+export and printed documents read the `taxes` snapshot. A payment is the sale's
 `paymentStatus` (paid, partial with `paidAmount`, or unpaid), and
 `receivables.getAging` groups what is open by customer, currency and age
 bucket on the business date, with one total per currency (amounts in two

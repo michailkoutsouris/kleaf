@@ -11,7 +11,7 @@ export type SalesJournalRow = AccountantExport["salesRows"][number];
 export type ExpenseJournalRow = AccountantExport["expenseRows"][number];
 /** One currency's output tax per tax column against its input tax. */
 export type TaxSummary = AccountantExport["taxSummary"][number];
-/** One column of the tax breakdown: a tax code at its rate, or one rate for a line from before the tax engine. */
+/** One column of the tax breakdown: a tax code at its rate (a line with no tax is under "0"). */
 export type TaxColumn = Omit<TaxSummary["sales"][number], "net" | "vat">;
 
 export function getAccountantExport(from: string, to: string) {

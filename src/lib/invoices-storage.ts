@@ -62,9 +62,9 @@ type InvoiceLineItem = {
   vatAmount: number;
   grossAmount: number;
   notes?: string;
-  /** The tax group and taxes the source line was saved with (none on a document from before the tax engine). */
-  taxGroupId?: string | null;
-  taxes?: LineTax[];
+  /** The tax group and taxes the source line was saved with (none on a delivery note's unpriced line). */
+  taxGroupId: string | null;
+  taxes: LineTax[];
 };
 
 type InvoiceTotals = {

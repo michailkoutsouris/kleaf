@@ -109,7 +109,6 @@ async function replaceLineItems(db: Db, args: {
       quantity: Number(item.quantity ?? 0),
       unitPrice: Number(item.unitPrice ?? 0),
       discountAmount: Number(item.discountAmount ?? 0),
-      vatRate: null,
       lineTotal: gross,
       ...taxed,
       // A part already taken out of stock stays taken: completing again must not take it twice.
@@ -232,7 +231,6 @@ export async function insertRepairOrderSale(db: Db, a: {
       unitPrice: Number(item.unitPrice ?? 0),
       discountAmount: Number(item.discountAmount ?? 0),
       lineTotal: Number(item.lineTotal ?? 0),
-      vatRate: item.vatRate,
       taxGroupId: item.taxGroupId,
       netAmount: item.netAmount,
       taxAmount: item.taxAmount,

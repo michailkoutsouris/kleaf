@@ -160,7 +160,10 @@ describe("totals never mix currencies", () => {
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
          VALUES (?, 0, ?, 'manual', ?, ?, ?, 'en', '2026-06-10', ?, '{}', '{}', ?, ?, '{}')`,
         crypto.randomUUID(), id, id, id, kind, currency,
-        JSON.stringify([{ vatRate: 20, netAmount: net, vatAmount: vat, grossAmount: net + vat }]),
+        JSON.stringify([{
+          vatRate: 20, netAmount: net, vatAmount: vat, grossAmount: net + vat, taxGroupId: "vat-20",
+          taxes: [{ code: "vat-20", label: { en: "VAT 20%" }, rate: 20, kind: "standard", note: {}, applyOnTop: false, amount: vat }],
+        }]),
         JSON.stringify({ netAmount: net, vatAmount: vat, grossAmount: net + vat }),
       );
     doc("INV-CUR00001", "invoice", "EUR", 100, 20);
@@ -181,13 +184,13 @@ describe("totals never mix currencies", () => {
     expect(exp.taxSummary).toEqual([
       {
         currency: "EUR",
-        sales: [{ key: "20", label: null, rate: 20, kind: null, net: 100, vat: 20 }],
+        sales: [{ key: "vat-20@20", label: { en: "VAT 20%" }, rate: 20, kind: "standard", net: 100, vat: 20 }],
         salesTotals: { net: 100, vat: 20, gross: 120 },
         purchases: { net: 40, vat: 8, total: 48, count: 1 },
       },
       {
         currency: "USD",
-        sales: [{ key: "20", label: null, rate: 20, kind: null, net: 250, vat: 50 }],
+        sales: [{ key: "vat-20@20", label: { en: "VAT 20%" }, rate: 20, kind: "standard", net: 250, vat: 50 }],
         salesTotals: { net: 250, vat: 50, gross: 300 },
         purchases: { net: 70, vat: 14, total: 84, count: 1 },
       },

@@ -523,7 +523,6 @@ function restoreSaleLines(tx: LocalDb, entryId: string, salePublicId: string, sn
     unit_price: i.unitPrice ?? 0,
     discount_amount: i.discountAmount ?? 0,
     line_total: i.lineTotal ?? 0,
-    vat_rate: i.vatRate ?? null,
     tax_group_id: i.taxGroupId ?? null,
     net_amount: i.netAmount ?? null,
     tax_amount: i.taxAmount ?? null,

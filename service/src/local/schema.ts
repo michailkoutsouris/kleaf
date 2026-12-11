@@ -315,7 +315,6 @@ export const repairOrderItems = sqliteTable(
     quantity: quantity().notNull(),
     unitPrice: money().notNull(),
     discountAmount: money(),
-    vatRate: rate(), // lines saved before the tax engine; newer ones keep their taxes below
     lineTotal: money(), // the gross
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),
@@ -840,7 +839,6 @@ export const customerSaleItems = sqliteTable(
     unitPrice: money(),
     discountAmount: money(),
     lineTotal: money(), // the gross: what the customer pays for the line
-    vatRate: rate(),
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),
     taxAmount: money(),
@@ -979,7 +977,6 @@ export const quoteItems = sqliteTable(
     quantity: quantity().notNull(),
     unitPrice: money().notNull(),
     discountAmount: money(),
-    vatRate: rate(), // lines saved before the tax engine; newer ones keep their taxes below
     lineTotal: money(), // the gross
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),
@@ -1370,7 +1367,6 @@ export const purchaseOrderItems = sqliteTable(
     quantityReceived: quantity(),
     unitPrice: money(),
     discountPercent: rate(),
-    taxRate: rate(), // lines saved before the tax engine; newer ones keep their taxes below
     lineTotal: money(), // the gross
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),

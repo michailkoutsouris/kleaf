@@ -47,6 +47,8 @@ const GREEK_INVOICE: InvoiceRecord = {
       netAmount: 100,
       vatAmount: 24,
       grossAmount: 124,
+      taxGroupId: "vat-24",
+      taxes: [{ code: "vat-24", label: { el: "ΦΠΑ 24%", en: "VAT 24%" }, rate: 24, kind: "standard", note: { el: "", en: "" }, applyOnTop: false, amount: 24 }],
     },
   ],
   totals: {
