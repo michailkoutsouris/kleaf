@@ -4,18 +4,18 @@
 // guards) and status-value semantics.
 import {
   idArg,
-  longText,
+  notesText,
   mutationBase,
   money,
   dateString,
   optionalIdArg,
   quantity,
-  shortText,
   taxGroupId,
   z,
 } from "./common";
 import { RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { RENTAL_MAX } from "../../../src/shared/field-limits";
 
 const upsertRentalAgreement = z
   .object({
@@ -31,10 +31,10 @@ const upsertRentalAgreement = z
     depositAmount: money.optional().nullable(),
     paymentStatus: z.enum(RENTAL_PAYMENT_STATUSES.values).optional().nullable(),
     agreementStatus: z.enum(RENTAL_STATUSES.values).optional().nullable(),
-    pickupLocation: shortText.optional().nullable(),
-    returnLocation: shortText.optional().nullable(),
-    damageNotes: longText.optional().nullable(),
-    notes: longText.optional().nullable(),
+    pickupLocation: z.string().max(RENTAL_MAX.location).optional().nullable(),
+    returnLocation: z.string().max(RENTAL_MAX.location).optional().nullable(),
+    damageNotes: notesText.optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 

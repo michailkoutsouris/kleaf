@@ -1,6 +1,6 @@
 // Argument schemas for service/src/routes/staffAvailability.ts.
 import { STAFF_AVAILABILITY_KINDS } from "../../../src/shared/vocabularies";
-import { calendarDate, clockTime, idArg, mediumText, mutationBase, optionalIdArg, recurrenceArg, z } from "./common";
+import { calendarDate, clockTime, idArg, mutationBase, notesText, optionalIdArg, recurrenceArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 // An entry as a save sends it; the overlap read checks a draft of one.
@@ -15,7 +15,7 @@ const entry = {
   startTime: clockTime.optional().nullable(),
   endTime: clockTime.optional().nullable(),
   recurrence: recurrenceArg.optional().nullable(),
-  notes: mediumText.optional().nullable(),
+  notes: notesText.optional().nullable(),
 };
 
 export const staffAvailabilitySchemas = {

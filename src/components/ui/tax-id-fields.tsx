@@ -4,7 +4,7 @@ import { Field, FieldLabel, FieldRow, FieldWarning } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
 import { taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
-import { TAX_IDENTITY_MAX } from "@/lib/validation";
+import { TAX_IDENTITY_MAX } from "@/shared/field-limits";
 
 /**
  * A party's tax ID and tax office, as customers and suppliers have them.

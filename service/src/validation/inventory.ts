@@ -7,11 +7,11 @@ import {
   importColumn,
   importSchemas,
   pageSize,
-  longText,
   mediumText,
   money,
   mutationBase,
   noArgs,
+  notesText,
   optionalIdArg,
   quantity,
   dateString,
@@ -21,6 +21,18 @@ import {
 import { avatarUpload } from "./files";
 import { STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import {
+  ADDRESS_MAX,
+  BATCH_NUMBER_MAX,
+  CONTACT_MAX,
+  COUNTRY_MAX,
+  CURRENCY_MAX,
+  INVENTORY_CATEGORY_MAX,
+  INVENTORY_ITEM_MAX,
+  LINE_MAX,
+  SUPPLIER_MAX,
+  TAX_IDENTITY_MAX,
+} from "../../../src/shared/field-limits";
 
 // Statuses/types are plain text columns and the handlers accept arbitrary
 // strings ("active" / "inactive" get special-cased) — bounded string, no enum.
@@ -31,13 +43,13 @@ const boundedStatus = z.string().max(50).optional().nullable();
 const supplierContact = z
   .object({
     // Handler skips contacts with an empty name; nothing is required here.
-    name: shortText.optional().nullable(),
-    role: shortText.optional().nullable(),
-    email: z.string().max(320).optional().nullable(),
-    phone: z.string().max(64).optional().nullable(),
-    mobile: z.string().max(64).optional().nullable(),
+    name: z.string().max(SUPPLIER_MAX.contactName).optional().nullable(),
+    role: z.string().max(SUPPLIER_MAX.contactRole).optional().nullable(),
+    email: z.string().max(CONTACT_MAX.email).optional().nullable(),
+    phone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
+    mobile: z.string().max(CONTACT_MAX.phone).optional().nullable(),
     isPrimary: z.boolean().optional(),
-    notes: mediumText.optional().nullable(),
+    notes: z.string().max(LINE_MAX.notes).optional().nullable(),
   })
   .passthrough();
 
@@ -45,27 +57,27 @@ const upsertInventorySupplier = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    name: z.string().trim().min(1, "Supplier name is required").max(300),
-    legalName: shortText.optional().nullable(),
-    taxId: z.string().max(64).optional().nullable(),
-    taxOffice: shortText.optional().nullable(),
-    email: z.string().max(320).optional().nullable(),
-    phone: z.string().max(64).optional().nullable(),
-    mobile: z.string().max(64).optional().nullable(),
-    website: shortText.optional().nullable(),
-    address: shortText.optional().nullable(),
-    city: z.string().max(120).optional().nullable(),
-    postalCode: z.string().max(32).optional().nullable(),
-    country: shortText.optional().nullable(),
+    name: z.string().trim().min(1, "Supplier name is required").max(SUPPLIER_MAX.name),
+    legalName: z.string().max(SUPPLIER_MAX.legalName).optional().nullable(),
+    taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
+    taxOffice: z.string().max(TAX_IDENTITY_MAX.taxOffice).optional().nullable(),
+    email: z.string().max(CONTACT_MAX.email).optional().nullable(),
+    phone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
+    mobile: z.string().max(CONTACT_MAX.phone).optional().nullable(),
+    website: z.string().max(SUPPLIER_MAX.website).optional().nullable(),
+    address: z.string().max(ADDRESS_MAX.address).optional().nullable(),
+    city: z.string().max(ADDRESS_MAX.city).optional().nullable(),
+    postalCode: z.string().max(ADDRESS_MAX.postalCode).optional().nullable(),
+    country: z.string().max(COUNTRY_MAX).optional().nullable(),
     supplierType: z.enum(SUPPLIER_TYPES.values).optional().nullable(),
     paymentTerms: z.enum(SUPPLIER_PAYMENT_TERMS.values).optional().nullable(),
     paymentMethod: z.enum(SUPPLIER_PAYMENT_METHODS.values).optional().nullable(),
     creditLimit: amount.optional().nullable(),
-    currency: z.string().max(16).optional().nullable(),
-    bankName: shortText.optional().nullable(),
-    bankIban: z.string().max(64).optional().nullable(),
+    currency: z.string().max(CURRENCY_MAX).optional().nullable(),
+    bankName: z.string().max(SUPPLIER_MAX.bankName).optional().nullable(),
+    bankIban: z.string().max(SUPPLIER_MAX.bankIban).optional().nullable(),
     rating: quantity.optional().nullable(),
-    notes: longText.optional().nullable(),
+    notes: notesText.optional().nullable(),
     status: boundedStatus,
     contacts: z.array(supplierContact).max(1000).optional().nullable(),
   })
@@ -92,7 +104,7 @@ const supplierImport = importSchemas({
 const itemSupplierLink = z
   .object({
     supplierId: idArg, // handler 404s on unknown suppliers
-    supplierSku: shortText.optional().nullable(),
+    supplierSku: z.string().max(INVENTORY_ITEM_MAX.supplierSku).optional().nullable(),
     costPrice: money.optional().nullable(),
     leadTimeDays: quantity.optional().nullable(),
     minimumOrderQty: quantity.optional().nullable(),
@@ -105,27 +117,27 @@ const upsertInventoryItem = z
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    sku: z.string().trim().min(1, "SKU is required").max(200),
-    name: z.string().trim().min(1, "Item name is required").max(300),
-    barcode: z.string().max(200).optional().nullable(),
-    description: mediumText.optional().nullable(),
+    sku: z.string().trim().min(1, "SKU is required").max(INVENTORY_ITEM_MAX.sku),
+    name: z.string().trim().min(1, "Item name is required").max(INVENTORY_ITEM_MAX.name),
+    barcode: z.string().max(INVENTORY_ITEM_MAX.barcode).optional().nullable(),
+    description: z.string().max(INVENTORY_ITEM_MAX.description).optional().nullable(),
     categoryId: optionalIdArg,
     primarySupplierId: optionalIdArg,
-    unit: z.string().max(50).optional().nullable(),
+    unit: z.string().max(INVENTORY_ITEM_MAX.unit).optional().nullable(),
     costPrice: money.optional().nullable(),
     sellingPrice: money.optional().nullable(),
     wholesalePrice: money.optional().nullable(),
     currentStock: quantity.optional().nullable(),
     minimumStock: quantity.optional().nullable(),
     reorderQuantity: quantity.optional().nullable(),
-    location: shortText.optional().nullable(),
+    location: z.string().max(INVENTORY_ITEM_MAX.location).optional().nullable(),
     weightKg: quantity.optional().nullable(),
     trackStock: z.boolean().optional(),
     allowNegativeStock: z.boolean().optional(),
     trackingMode: z.enum(["serial", "lot"]).optional().nullable(),
     warrantyMonths: z.number().int().min(0).max(240).optional().nullable(),
     taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
-    notes: longText.optional().nullable(),
+    notes: notesText.optional().nullable(),
     status: boundedStatus,
     suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
   })
@@ -142,7 +154,7 @@ const openingStockImport = importSchemas({
 
 /** An opening stock row's text cells, bounded as an inventory item save bounds them. */
 export const openingStockCells = z
-  .object({ sku: z.string().max(200), name: z.string().max(300), unit: z.string().max(50) })
+  .object({ sku: z.string().max(INVENTORY_ITEM_MAX.sku), name: z.string().max(INVENTORY_ITEM_MAX.name), unit: z.string().max(INVENTORY_ITEM_MAX.unit) })
   .partial()
   .passthrough();
 
@@ -157,7 +169,7 @@ const createStockMovement = z
     unitCost: money.optional().nullable(),
     referenceType: z.string().max(100).optional().nullable(),
     referenceId: z.union([z.string().max(200), z.number()]).optional().nullable(),
-    batchNumber: shortText.optional().nullable(),
+    batchNumber: z.string().max(BATCH_NUMBER_MAX).optional().nullable(),
     expiryDate: dateString.optional().nullable(),
     serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
     lots: z
@@ -171,7 +183,7 @@ const createStockMovement = z
       .max(500)
       .optional()
       .nullable(),
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 
@@ -244,8 +256,8 @@ export const inventorySchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      name: z.string().trim().min(1, "Category name is required").max(300),
-      description: mediumText.optional().nullable(),
+      name: z.string().trim().min(1, "Category name is required").max(INVENTORY_CATEGORY_MAX.name),
+      description: z.string().max(INVENTORY_CATEGORY_MAX.description).optional().nullable(),
       parentId: optionalIdArg,
       sortOrder: quantity.optional().nullable(),
     })

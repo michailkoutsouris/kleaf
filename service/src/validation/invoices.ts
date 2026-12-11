@@ -8,6 +8,7 @@ import {
   dateString,
   idArg,
   mediumText,
+  notesText,
   money,
   mutationBase,
   noArgs,
@@ -18,6 +19,7 @@ import {
 } from "./common";
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { DELIVERY_ADDRESS_MAX, MOVEMENT_PLATE_MAX } from "../../../src/shared/field-limits";
 
 const language = z.enum(LANGUAGE_CODES).optional().nullable();
 const paymentMethod = z.enum(PAYMENT_METHODS.values).optional().nullable();
@@ -78,7 +80,7 @@ const createVehicleRentalInvoice = z
     actualReturnAt: dateString.optional().nullable(),
     returnMileage: quantity.optional().nullable(),
     finalAmount: money.optional().nullable(),
-    damageNotes: mediumText.optional().nullable(),
+    damageNotes: notesText.optional().nullable(),
     customerSaleId: optionalIdArg,
     customerSaleItemId: optionalIdArg,
     invoiceId: optionalIdArg,
@@ -107,9 +109,9 @@ export const invoicesSchemas = {
       draft,
       language,
       issueDate: dateString.optional().nullable(),
-      vehiclePlate: z.string().max(20).optional().nullable(),
-      loadingAddress: z.string().max(500).optional().nullable(),
-      unloadingAddress: z.string().max(500).optional().nullable(),
+      vehiclePlate: z.string().max(MOVEMENT_PLATE_MAX).optional().nullable(),
+      loadingAddress: z.string().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
+      unloadingAddress: z.string().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
       purpose: z.enum(DELIVERY_PURPOSES.values).optional().nullable(),
       dispatchDate: dateString.optional().nullable(),
       dispatchTime: z.string().max(8).optional().nullable(),

@@ -51,7 +51,7 @@ describe("customer import preview", () => {
         ["", "GR", ""], // no name
         ["", "", ""], // blank: skipped, not an error
         ["Bertil Lund", "Atlantis", ""], // unknown country
-        ["Chloe Martin", "FR", "9".repeat(65)], // longer than a saved tax ID may be
+        ["Chloe Martin", "FR", "9".repeat(31)], // longer than a saved tax ID may be
       ],
       mapping: { fullName: 0, country: 1, taxId: 2 },
     });
@@ -60,7 +60,7 @@ describe("customer import preview", () => {
     expect(result.errors).toEqual([
       { row: 3, field: "fullName", message: "Customer name is required" },
       { row: 5, field: "country", message: "Customer country is invalid" },
-      { row: 6, field: "taxId", message: expect.stringMatching(/64/) },
+      { row: 6, field: "taxId", message: expect.stringMatching(/30/) },
     ]);
   });
 });

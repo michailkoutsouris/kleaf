@@ -1,12 +1,13 @@
 import { idArg, optionalIdArg, mutationBase, money, calendarDate, shortText, longText, noArgs, z } from "./common";
 import { RECURRING_EXPENSE_CADENCES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { RECURRING_EXPENSE_NAME_MAX } from "../../../src/shared/field-limits";
 
 const upsert = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    name: shortText.trim().min(1, "Name is required"),
+    name: z.string().max(RECURRING_EXPENSE_NAME_MAX).trim().min(1, "Name is required"),
     supplierId: shortText.optional().nullable(),
     amount: money,
     cadence: z.enum(RECURRING_EXPENSE_CADENCES.values).optional(),

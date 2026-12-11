@@ -1,26 +1,15 @@
 // Argument schemas for service/src/routes/businessProfile.ts. Every issuer
 // field is optional: a business file is fully usable with an empty profile.
-import { mediumText, mutationBase, noArgs, shortText, z } from "./common";
+import { mutationBase, noArgs, z } from "./common";
 import type { RpcTable } from "../routes/types";
+import { BUSINESS_PROFILE_MAX } from "../../../src/shared/field-limits";
+import { ISSUER_FIELDS } from "../../../src/shared/business-documents";
 
-const issuerField = shortText.optional().nullable();
+const issuerFields = Object.fromEntries(
+  ISSUER_FIELDS.map((field) => [field, z.string().max(BUSINESS_PROFILE_MAX[field]).optional().nullable()]),
+) as Record<(typeof ISSUER_FIELDS)[number], z.ZodNullable<z.ZodOptional<z.ZodString>>>;
 
 export const businessProfileSchemas = {
   "businessProfile.getBusinessProfile": noArgs,
-  "businessProfile.saveBusinessProfile": z
-    .object({
-      ...mutationBase,
-      companyName: issuerField,
-      taxId: issuerField,
-      taxOffice: issuerField,
-      gemiNumber: issuerField,
-      gemiOffice: issuerField,
-      businessProfession: mediumText.optional().nullable(),
-      street: issuerField,
-      streetNumber: issuerField,
-      city: issuerField,
-      postalCode: issuerField,
-      region: issuerField,
-    })
-    .passthrough(),
+  "businessProfile.saveBusinessProfile": z.object({ ...mutationBase, ...issuerFields }).passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

@@ -1,7 +1,8 @@
 // Argument schemas for service/src/routes/crm.ts (CRM-lite leads pipeline).
-import { calendarDate, dateString, idArg, mediumText, money, mutationBase, optionalIdArg, shortText, z } from "./common";
+import { calendarDate, dateString, idArg, money, mutationBase, optionalIdArg, shortText, z } from "./common";
 import { LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { LEAD_MAX } from "../../../src/shared/field-limits";
 
 export const crmSchemas = {
   "crm.listLeads": z.object({ stage: z.string().max(20).optional().nullable() }).passthrough(),
@@ -13,16 +14,16 @@ export const crmSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      title: z.string().trim().min(1, "A lead title is required").max(300),
+      title: z.string().trim().min(1, "A lead title is required").max(LEAD_MAX.title),
       customerId: optionalIdArg.nullable(),
-      contactName: shortText.optional().nullable(),
-      companyName: shortText.optional().nullable(),
+      contactName: z.string().max(LEAD_MAX.contactName).optional().nullable(),
+      companyName: z.string().max(LEAD_MAX.companyName).optional().nullable(),
       phone: z.string().max(64).optional().nullable(),
-      email: z.string().max(320).optional().nullable(),
+      email: z.string().max(LEAD_MAX.email).optional().nullable(),
       source: z.string().max(50).optional().nullable(),
       valueEstimate: money.optional().nullable(),
       nextFollowUpAt: dateString.optional().nullable(),
-      notes: mediumText.optional().nullable(),
+      notes: z.string().max(LEAD_MAX.notes).optional().nullable(),
     })
     .passthrough(),
   "crm.updateLeadStage": z
@@ -38,7 +39,7 @@ export const crmSchemas = {
       ...mutationBase,
       leadId: idArg,
       kind: z.enum(LOGGED_LEAD_ACTIVITY_KINDS),
-      body: z.string().trim().min(1, "The activity needs a description").max(4000),
+      body: z.string().trim().min(1, "The activity needs a description").max(LEAD_MAX.notes),
       happenedAt: z.number().optional().nullable(),
     })
     .passthrough(),

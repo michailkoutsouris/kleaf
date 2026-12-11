@@ -5,12 +5,14 @@
 import {
   dateString,
   idArg,
-  mediumText,
+  lineText,
+  notesText,
   money,
   mutationBase,
   noArgs,
   optionalIdArg,
   quantity,
+  taxGroupId,
   z,
 } from "./common";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
@@ -23,7 +25,8 @@ const saleItem = z
     quantity: quantity.optional().nullable(),
     unitPrice: money.optional().nullable(),
     discountAmount: money.optional().nullable(),
-    notes: mediumText.optional().nullable(),
+    taxGroupId,
+    notes: lineText.notes.optional().nullable(),
     // The serials or lots the line takes of the one tracked item it sells.
     serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
     lots: z
@@ -49,7 +52,7 @@ const upsertCustomerSale = z
     paymentMethod: z.enum(PAYMENT_METHODS.values),
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional(),
     paidAmount: money.optional(),
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
     items: z.array(saleItem).min(1).max(1000),
   })
   .passthrough();

@@ -5,8 +5,8 @@ import {
   dateString,
   idArg,
   pageSize,
-  longText,
-  mediumText,
+  lineText,
+  notesText,
   money,
   percent,
   mutationBase,
@@ -18,6 +18,7 @@ import {
 } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { CURRENCY_MAX, PURCHASE_ORDER_MAX } from "../../../src/shared/field-limits";
 
 const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
 
@@ -36,12 +37,12 @@ const orderLineItem = z
   .object({
     id: optionalIdArg,
     itemId: idArg, // handler 404s on unknown inventory items
-    description: mediumText.optional().nullable(),
+    description: lineText.description.optional().nullable(),
     quantityOrdered: quantity.optional().nullable(),
     unitPrice: money.optional().nullable(),
     discountPercent: percent.optional().nullable(),
     taxGroupId,
-    notes: mediumText.optional().nullable(),
+    notes: lineText.notes.optional().nullable(),
   })
   .passthrough();
 
@@ -59,16 +60,16 @@ const upsertPurchaseOrder = z
     status,
     orderDate: dateString.optional().nullable(),
     expectedDate: dateString.optional().nullable(),
-    notes: longText.optional().nullable(),
-    internalNotes: longText.optional().nullable(),
+    notes: notesText.optional().nullable(),
+    internalNotes: notesText.optional().nullable(),
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional().nullable(),
     paymentMethod: z.enum(PAYMENT_METHODS.values).optional().nullable(),
     paymentReference: shortText.optional().nullable(),
-    shippingAddress: shortText.optional().nullable(),
+    shippingAddress: z.string().max(PURCHASE_ORDER_MAX.shippingAddress).optional().nullable(),
     shippingCost: money.optional().nullable(),
     discountAmount: money.optional().nullable(),
     paidAmount: money.optional().nullable(),
-    currency: z.string().max(16).optional().nullable(),
+    currency: z.string().max(CURRENCY_MAX).optional().nullable(),
   })
   .passthrough();
 
@@ -90,7 +91,7 @@ const receiveItem = z
       .max(500)
       .optional()
       .nullable(),
-    notes: mediumText.optional().nullable(),
+    notes: lineText.notes.optional().nullable(),
   })
   .passthrough();
 
@@ -99,7 +100,7 @@ const receivePurchaseOrder = z
     ...mutationBase,
     id: idArg,
     receiptId: optionalIdArg,
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
     items: z.array(receiveItem).max(1000).optional().nullable(),
   })
   .passthrough();
@@ -127,7 +128,7 @@ export const purchaseOrdersSchemas = {
       ...mutationBase,
       itemIds: z.array(idArg).max(1000).optional().nullable(),
       locationId: optionalIdArg,
-      currency: z.string().max(16).optional().nullable(),
+      currency: z.string().max(CURRENCY_MAX).optional().nullable(),
     })
     .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

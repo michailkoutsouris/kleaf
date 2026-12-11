@@ -15,20 +15,21 @@ import {
 } from "./common";
 import type { RpcTable } from "../routes/types";
 import { BOOKING_PLATFORMS } from "../../../src/shared/vocabularies";
+import { BOOKING_MAX, CONTACT_MAX, COUNTRY_MAX, CURRENCY_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
 
 const upsertBooking = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
     platform: z.enum(BOOKING_PLATFORMS.values).optional().nullable(),
-    platformBookingId: shortText.optional().nullable(),
+    platformBookingId: z.string().max(BOOKING_MAX.platformBookingId).optional().nullable(),
     platformConfirmationCode: shortText.optional().nullable(),
-    propertyName: shortText.optional().nullable(),
-    guestName: z.string().trim().min(1, "Guest name is required").max(300),
-    guestEmail: z.string().max(320).optional().nullable(),
-    guestPhone: z.string().max(64).optional().nullable(),
-    guestCountry: shortText.optional().nullable(),
-    guestTaxId: z.string().max(64).optional().nullable(),
+    propertyName: z.string().max(BOOKING_MAX.propertyName).optional().nullable(),
+    guestName: z.string().trim().min(1, "Guest name is required").max(BOOKING_MAX.guestName),
+    guestEmail: z.string().max(CONTACT_MAX.email).optional().nullable(),
+    guestPhone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
+    guestCountry: z.string().max(COUNTRY_MAX).optional().nullable(),
+    guestTaxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
     // Presence required (handler 400s without them); emptiness/format stays a
     // handler-level domain error.
     checkInDate: dateString,
@@ -37,7 +38,7 @@ const upsertBooking = z
     numNights: quantity.optional().nullable(),
     numGuests: quantity.optional().nullable(),
     totalPrice: money.optional().nullable(),
-    currency: z.string().max(16).optional().nullable(),
+    currency: z.string().max(CURRENCY_MAX).optional().nullable(),
     netAmount: money.optional().nullable(),
     // The per-stay tourist or city tax: one amount per booking.
     touristTax: money.optional().nullable(),

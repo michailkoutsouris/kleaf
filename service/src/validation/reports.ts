@@ -3,6 +3,7 @@
 // real) since zod can't know the server-side whitelist.
 import { idArg, mutationBase, noArgs, optionalIdArg, pageSize, z } from "./common";
 import type { RpcTable } from "../routes/types";
+import { REPORT_NAME_MAX } from "../../../src/shared/field-limits";
 
 const metricSelector = z.object({
   field: z.string().max(64),
@@ -46,7 +47,7 @@ export const reportsSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      name: z.string().trim().min(1, "Report name is required").max(200),
+      name: z.string().trim().min(1, "Report name is required").max(REPORT_NAME_MAX),
       config: z.record(z.string(), z.any()),
     })
     .passthrough(),

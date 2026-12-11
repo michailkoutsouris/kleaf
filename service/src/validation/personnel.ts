@@ -4,35 +4,35 @@ import {
   clockTime,
   dateString,
   idArg,
-  longText,
+  notesText,
   money,
   mutationBase,
   noArgs,
   optionalIdArg,
   quantity,
-  shortText,
   z,
 } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { PERSONNEL_MAX } from "../../../src/shared/field-limits";
 
 const upsertPersonnel = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    firstName: z.string().trim().min(1, "First and last name are required").max(150),
-    lastName: z.string().trim().min(1, "First and last name are required").max(150),
-    preferredName: shortText.optional().nullable(),
+    firstName: z.string().trim().min(1, "First and last name are required").max(PERSONNEL_MAX.name),
+    lastName: z.string().trim().min(1, "First and last name are required").max(PERSONNEL_MAX.name),
+    preferredName: z.string().max(PERSONNEL_MAX.name).optional().nullable(),
     // The official job title is optional.
     officialTitleUri: z.string().max(500).optional().nullable(),
-    officialTitleCode: z.string().max(100).optional().nullable(),
-    officialTitleLabelEn: z.string().max(300).optional().nullable(),
-    officialTitleLabelEl: z.string().max(300).optional().nullable(),
-    iscoCode: z.string().max(50).optional().nullable(),
-    iscoGroup: shortText.optional().nullable(),
-    department: shortText.optional().nullable(),
+    officialTitleCode: z.string().max(PERSONNEL_MAX.officialTitleCode).optional().nullable(),
+    officialTitleLabelEn: z.string().max(PERSONNEL_MAX.officialTitleLabelEn).optional().nullable(),
+    officialTitleLabelEl: z.string().max(PERSONNEL_MAX.officialTitleLabelEl).optional().nullable(),
+    iscoCode: z.string().max(PERSONNEL_MAX.iscoCode).optional().nullable(),
+    iscoGroup: z.string().max(PERSONNEL_MAX.iscoGroup).optional().nullable(),
+    department: z.string().max(PERSONNEL_MAX.department).optional().nullable(),
     employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: dateString.optional().nullable(),
@@ -74,13 +74,13 @@ const upsertPersonnel = z
     payType: z.enum(PERSONNEL_PAY_TYPES.values).optional().nullable(),
     salaryAmount: money.optional().nullable(),
     hourlyRate: money.optional().nullable(),
-    email: z.string().max(320).optional().nullable(),
-    phone: z.string().max(64).optional().nullable(),
-    taxId: z.string().max(64).optional().nullable(),
-    socialInsuranceNumber: z.string().max(64).optional().nullable(),
-    emergencyContactName: shortText.optional().nullable(),
-    emergencyContactPhone: z.string().max(64).optional().nullable(),
-    notes: longText.optional().nullable(),
+    email: z.string().max(PERSONNEL_MAX.email).optional().nullable(),
+    phone: z.string().max(PERSONNEL_MAX.phone).optional().nullable(),
+    taxId: z.string().max(PERSONNEL_MAX.taxId).optional().nullable(),
+    socialInsuranceNumber: z.string().max(PERSONNEL_MAX.socialInsuranceNumber).optional().nullable(),
+    emergencyContactName: z.string().max(PERSONNEL_MAX.emergencyContactName).optional().nullable(),
+    emergencyContactPhone: z.string().max(PERSONNEL_MAX.phone).optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 

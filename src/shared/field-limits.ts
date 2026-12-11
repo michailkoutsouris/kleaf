@@ -1,5 +1,7 @@
-// Bounds a window form and the service's argument schema hold for the same
-// field, so the form never accepts what the service refuses.
+// The longest text each field takes: one value per field, read by the window's
+// form schema (src/lib/validation.ts) and the service's argument schema
+// (service/src/validation), so the form never accepts what the service
+// refuses. service/tests/field-limits.test.ts checks the two sides agree.
 
 /** A vehicle's odometer reading. */
 export const MILEAGE_MAX = 99_999_999;
@@ -7,5 +9,141 @@ export const MILEAGE_MAX = 99_999_999;
 /** The bank account documents print (Settings → Bank account). */
 export const PAYMENT_ACCOUNT_MAX = { iban: 40, beneficiary: 70, bic: 11 } as const;
 
-/** A record's notes, in the window's forms (NotesSection). */
+/** A record's notes (NotesSection). */
 export const NOTES_MAX = 2000;
+
+/** A country as typed or picked, before it becomes its code. */
+export const COUNTRY_MAX = 100;
+
+/** A currency code as typed or picked. */
+export const CURRENCY_MAX = 10;
+
+/** A party's email and phone (customers, suppliers and their contacts, guests). */
+export const CONTACT_MAX = { email: 255, phone: 30 } as const;
+
+/** A party's address (AddressFields). */
+export const ADDRESS_MAX = { address: 255, city: 100, postalCode: 20, region: 100 } as const;
+
+/** A party's tax identity (TaxIdFields). */
+export const TAX_IDENTITY_MAX = { taxId: 30, taxOffice: 100 } as const;
+
+/** One line of an order or a document: its description and its notes. */
+export const LINE_MAX = { description: 500, notes: 500 } as const;
+
+export const CUSTOMER_MAX = { fullName: 200, companyName: 200 } as const;
+
+export const BOOKING_MAX = { propertyName: 200, platformBookingId: 100, guestName: 200 } as const;
+
+export const INVENTORY_CATEGORY_MAX = { name: 100, description: 500 } as const;
+
+export const INVENTORY_ITEM_MAX = {
+  sku: 100,
+  barcode: 100,
+  name: 255,
+  description: 2000,
+  unit: 20,
+  location: 255,
+  /** The supplier's own code for the item (SupplierLinkCard). */
+  supplierSku: 100,
+} as const;
+
+export const SUPPLIER_MAX = {
+  name: 100,
+  legalName: 200,
+  website: 255,
+  bankName: 200,
+  bankIban: 50,
+  /** A contact person's name and role. */
+  contactName: 100,
+  contactRole: 100,
+} as const;
+
+export const PURCHASE_ORDER_MAX = { shippingAddress: 1000 } as const;
+
+export const CATALOG_ITEM_MAX = {
+  customName: 255,
+  unitLabel: 50,
+  categoryCode: 50,
+  categoryLabel: 255,
+  templateName: 255,
+  templateDescription: 1000,
+} as const;
+
+/** A stock movement's batch or lot number. */
+export const BATCH_NUMBER_MAX = 100;
+
+export const BUSINESS_PROFILE_MAX = {
+  companyName: 200,
+  taxId: 30,
+  taxOffice: 200,
+  gemiNumber: 50,
+  gemiOffice: 200,
+  businessProfession: 200,
+  street: 200,
+  streetNumber: 20,
+  city: 100,
+  postalCode: 20,
+  region: 100,
+} as const;
+
+export const VEHICLE_MAX = {
+  vin: 17,
+  licensePlate: 15,
+  make: 100,
+  model: 100,
+  trim: 100,
+  bodyType: 60,
+  color: 60,
+  driveType: 40,
+} as const;
+
+/** What the customer reported, what was found and what is advised. */
+export const REPAIR_ORDER_MAX = { complaint: 2000, diagnosis: 2000, recommendation: 2000 } as const;
+
+/** A walk-in's name, phone and email, and the bay or chair it is booked into. */
+export const APPOINTMENT_MAX = { customerName: 200, customerPhone: 64, customerEmail: 320, bayLabel: 60 } as const;
+
+export const LISTING_MAX = { description: 4000, featurePoint: 200 } as const;
+
+/** A rental's pickup and return place. */
+export const RENTAL_MAX = { location: 255 } as const;
+
+export const PERSONNEL_MAX = {
+  name: 120,
+  department: 120,
+  officialTitleCode: 32,
+  officialTitleLabelEn: 240,
+  officialTitleLabelEl: 260,
+  iscoCode: 16,
+  iscoGroup: 240,
+  email: 255,
+  phone: 40,
+  taxId: 32,
+  socialInsuranceNumber: 64,
+  emergencyContactName: 160,
+} as const;
+
+/** A tax code's or tax group's name and a tax code's note, in each language. */
+export const TAX_WORDING_MAX = { name: 200, note: 2000 } as const;
+
+export const LEAD_MAX = { title: 300, contactName: 200, companyName: 200, email: 320, notes: 4000 } as const;
+
+export const LOCATION_MAX = { name: 200, code: 40, phone: 40 } as const;
+
+/** A vehicle's plate on a movement record (a check-in, a delivery note), as typed. */
+export const MOVEMENT_PLATE_MAX = 20;
+
+/** A delivery note's loading and unloading addresses. */
+export const DELIVERY_ADDRESS_MAX = 500;
+
+/** A fiscal document issued outside the app: its number and the tax authority's mark. */
+export const FISCAL_DOCUMENT_MAX = { documentNumber: 200, authorityMark: 200 } as const;
+
+/** A local calendar's name, and one of its events' title and description. */
+export const CALENDAR_MAX = { title: 80, eventTitle: 500, eventDescription: 5000 } as const;
+
+/** A saved report's name. */
+export const REPORT_NAME_MAX = 200;
+
+/** A recurring expense's name. */
+export const RECURRING_EXPENSE_NAME_MAX = 500;

@@ -4,7 +4,7 @@
 import {
   dateString,
   idArg,
-  mediumText,
+  notesText,
   money,
   mutationBase,
   noArgs,
@@ -26,7 +26,7 @@ const upsertRegisterClosure = z
     totalSales: money.optional().nullable(),
     closingCash: money.optional().nullable(),
     openingCash: money.optional().nullable(),
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 

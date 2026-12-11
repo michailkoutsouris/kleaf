@@ -6,7 +6,7 @@ import {
   idArg,
   importColumn,
   importSchemas,
-  mediumText,
+  notesText,
   money,
   percent,
   mutationBase,
@@ -20,6 +20,7 @@ import {
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { CATALOG_ITEM_MAX } from "../../../src/shared/field-limits";
 
 const itemType = z.enum(CATALOG_ITEM_TYPES.values);
 
@@ -36,14 +37,14 @@ export const templateSearch = {
 
 const manualTemplate = z
   .object({
-    categoryCode: z.string().max(64).optional().nullable(),
-    categoryLabel: z.string().max(500).optional().nullable(),
+    categoryCode: z.string().max(CATALOG_ITEM_MAX.categoryCode).optional().nullable(),
+    categoryLabel: z.string().max(CATALOG_ITEM_MAX.categoryLabel).optional().nullable(),
     // The handler hard-requires a name (400 otherwise).
-    templateName: z.string().min(1).max(500),
+    templateName: z.string().min(1).max(CATALOG_ITEM_MAX.templateName),
     itemType: itemType.optional().nullable(),
     vatRate: percent.optional().nullable(),
-    unitLabel: shortText.optional().nullable(),
-    description: mediumText.optional().nullable(),
+    unitLabel: z.string().max(CATALOG_ITEM_MAX.unitLabel).optional().nullable(),
+    description: z.string().max(CATALOG_ITEM_MAX.templateDescription).optional().nullable(),
   })
   .passthrough();
 
@@ -52,7 +53,7 @@ const upsertCatalogItem = z
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    customName: z.string().trim().min(1, "Name is required").max(500),
+    customName: z.string().trim().min(1, "Name is required").max(CATALOG_ITEM_MAX.customName),
     templateId: optionalIdArg,
     manualTemplate: manualTemplate.optional().nullable(),
     itemType: itemType.optional().nullable(),
@@ -60,13 +61,13 @@ const upsertCatalogItem = z
     vatRate: percent.optional().nullable(),
     // The item's default tax group (an id from settings); null clears it, left out keeps it.
     taxGroupId,
-    unitLabel: shortText.optional().nullable(),
+    unitLabel: z.string().max(CATALOG_ITEM_MAX.unitLabel).optional().nullable(),
     isActive: z.boolean().optional().nullable(),
     isAppointmentTopic: z.boolean().optional().nullable(),
     appointmentDurationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     bookableOnline: z.boolean().optional().nullable(),
     isMadeInHouse: z.boolean().optional().nullable(),
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 
@@ -88,10 +89,10 @@ const catalogImport = importSchemas(
 /** An imported row's text cells, bounded as a catalog item save bounds them. */
 export const catalogImportCells = z
   .object({
-    name: z.string().max(500),
-    categoryCode: z.string().max(64),
-    unit: shortText,
-    notes: mediumText,
+    name: z.string().max(CATALOG_ITEM_MAX.customName),
+    categoryCode: z.string().max(CATALOG_ITEM_MAX.categoryCode),
+    unit: z.string().max(CATALOG_ITEM_MAX.unitLabel),
+    notes: notesText,
   })
   .partial()
   .passthrough();

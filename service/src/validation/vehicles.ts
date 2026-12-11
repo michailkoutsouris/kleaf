@@ -3,7 +3,7 @@
 // status-value semantics; it takes the fields that pass as given.
 import {
   idArg,
-  longText,
+  notesText,
   mutationBase,
   dateString,
   optionalIdArg,
@@ -11,7 +11,7 @@ import {
   shortText,
   z,
 } from "./common";
-import { MILEAGE_MAX } from "../../../src/shared/field-limits";
+import { MILEAGE_MAX, VEHICLE_MAX } from "../../../src/shared/field-limits";
 import { VEHICLE_OWNERSHIPS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
@@ -24,26 +24,26 @@ const upsertVehicle = z
     locationId: optionalIdArg,
     ownership: z.enum(VEHICLE_OWNERSHIPS.values).optional().nullable(),
     customerId: optionalIdArg,
-    vin: shortText.optional().nullable(),
-    licensePlate: shortText.optional().nullable(),
-    make: z.string().trim().min(1, "Make and model are required").max(200),
-    model: z.string().trim().min(1, "Make and model are required").max(200),
+    vin: z.string().max(VEHICLE_MAX.vin).optional().nullable(),
+    licensePlate: z.string().max(VEHICLE_MAX.licensePlate).optional().nullable(),
+    make: z.string().trim().min(1, "Make and model are required").max(VEHICLE_MAX.make),
+    model: z.string().trim().min(1, "Make and model are required").max(VEHICLE_MAX.model),
     year: z.number().int().min(0).max(9999).optional().nullable(),
-    trim: shortText.optional().nullable(),
-    bodyType: shortText.optional().nullable(),
+    trim: z.string().max(VEHICLE_MAX.trim).optional().nullable(),
+    bodyType: z.string().max(VEHICLE_MAX.bodyType).optional().nullable(),
     fuelType: shortText.optional().nullable(),
     transmission: shortText.optional().nullable(),
-    color: shortText.optional().nullable(),
+    color: z.string().max(VEHICLE_MAX.color).optional().nullable(),
     engineSizeCc: quantity.optional().nullable(),
     enginePowerKw: quantity.optional().nullable(),
-    driveType: shortText.optional().nullable(),
+    driveType: z.string().max(VEHICLE_MAX.driveType).optional().nullable(),
     mileage: mileage.optional().nullable(),
     firstRegistrationDate: dateString.optional().nullable(),
     nextServiceDueDate: dateString.optional().nullable(),
     nextServiceDueMileage: quantity.optional().nullable(),
     motDueDate: dateString.optional().nullable(),
     insuranceExpiryDate: dateString.optional().nullable(),
-    notes: longText.optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 

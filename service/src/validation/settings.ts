@@ -2,14 +2,16 @@
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
 // "must be a positive number" check and currency normalization.
 import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX } from "../../../src/shared/business-documents";
-import { PAYMENT_ACCOUNT_MAX } from "../../../src/shared/field-limits";
+import { PAYMENT_ACCOUNT_MAX, TAX_WORDING_MAX } from "../../../src/shared/field-limits";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isTimeZone } from "../../../src/shared/business-dates";
 import { amount, calendarDate, clockTime, money, mutationBase, noArgs, percent, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 // The settings a country preset seeds (data/country-presets.json), in its shapes.
-const wording = z.record(z.string().max(16), z.string().max(2_000));
+/** Text in each language, each at most `max` long. */
+const wordingOf = (max: number) => z.record(z.string().max(16), z.string().max(max));
+const wording = wordingOf(2_000);
 const taxCodeId = z.string().min(1).max(64);
 const compiles = (pattern: string) => {
   try {
@@ -22,13 +24,13 @@ const compiles = (pattern: string) => {
 const documentKind = z.string().min(1).max(200);
 const taxCode = {
   id: taxCodeId,
-  label: wording,
+  label: wordingOf(TAX_WORDING_MAX.name),
   rate: percent,
   kind: z.enum(["standard", "reduced", "zero", "exempt", "reverse-charge"]),
-  note: wording,
+  note: wordingOf(TAX_WORDING_MAX.note),
   applyOnTop: z.boolean(),
 };
-const taxGroup = { id: taxCodeId, label: wording, codes: z.array(taxCodeId).max(20) };
+const taxGroup = { id: taxCodeId, label: wordingOf(TAX_WORDING_MAX.name), codes: z.array(taxCodeId).max(20) };
 const countrySettings = {
   pricesIncludeTax: z.boolean(),
   taxCodes: z.array(z.object(taxCode)).max(200),

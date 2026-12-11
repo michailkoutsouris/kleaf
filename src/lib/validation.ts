@@ -5,7 +5,40 @@ import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
 import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
-import { MILEAGE_MAX, NOTES_MAX } from "../shared/field-limits";
+import {
+  ADDRESS_MAX,
+  APPOINTMENT_MAX,
+  BATCH_NUMBER_MAX,
+  BOOKING_MAX,
+  BUSINESS_PROFILE_MAX,
+  CALENDAR_MAX,
+  CATALOG_ITEM_MAX,
+  CONTACT_MAX,
+  COUNTRY_MAX,
+  CURRENCY_MAX,
+  CUSTOMER_MAX,
+  DELIVERY_ADDRESS_MAX,
+  FISCAL_DOCUMENT_MAX,
+  INVENTORY_CATEGORY_MAX,
+  INVENTORY_ITEM_MAX,
+  LEAD_MAX,
+  LINE_MAX,
+  LISTING_MAX,
+  LOCATION_MAX,
+  MILEAGE_MAX,
+  MOVEMENT_PLATE_MAX,
+  NOTES_MAX,
+  PERSONNEL_MAX,
+  PURCHASE_ORDER_MAX,
+  RECURRING_EXPENSE_NAME_MAX,
+  RENTAL_MAX,
+  REPORT_NAME_MAX,
+  REPAIR_ORDER_MAX,
+  SUPPLIER_MAX,
+  TAX_IDENTITY_MAX,
+  TAX_WORDING_MAX,
+  VEHICLE_MAX,
+} from "../shared/field-limits";
 import {
   isPhonePrefixOnly,
   resolvePhoneInput,
@@ -52,7 +85,7 @@ function normalizeOptionalPhoneField(
 
 const requiredCountrySchema = z
   .string()
-  .max(100, "Country must not exceed 100 characters")
+  .max(COUNTRY_MAX, "Country must not exceed 100 characters")
   .trim()
   .min(2, "Country is required")
   .transform((value, ctx) => {
@@ -70,7 +103,7 @@ const requiredCountrySchema = z
 
 const optionalCountrySchema = z
   .string()
-  .max(100, "Country must not exceed 100 characters")
+  .max(COUNTRY_MAX, "Country must not exceed 100 characters")
   .trim()
   .optional()
   .transform((value, ctx) => {
@@ -94,7 +127,7 @@ const optionalCountrySchema = z
 
 const currencyCodeSchema = z
   .string()
-  .max(10, "Currency must not exceed 10 characters")
+  .max(CURRENCY_MAX, "Currency must not exceed 10 characters")
   .trim()
   .transform((value, ctx) => {
     const normalized = normalizeCurrencyCode(value);
@@ -163,30 +196,28 @@ export function maxLengths<S extends z.ZodTypeAny>(schema: S): Partial<Record<ke
 
 /** A party's address, as customers, suppliers and the AddressFields group take it. */
 const addressFields = {
-  address: z.string().trim().max(255, "Address must not exceed 255 characters").optional(),
-  city: z.string().trim().max(100, "City must not exceed 100 characters").optional(),
-  postalCode: z.string().trim().max(20, "Postal code must not exceed 20 characters").optional(),
-  region: z.string().trim().max(100).optional(),
+  address: z.string().trim().max(ADDRESS_MAX.address, "Address must not exceed 255 characters").optional(),
+  city: z.string().trim().max(ADDRESS_MAX.city, "City must not exceed 100 characters").optional(),
+  postalCode: z.string().trim().max(ADDRESS_MAX.postalCode, "Postal code must not exceed 20 characters").optional(),
+  region: z.string().trim().max(ADDRESS_MAX.region).optional(),
 };
-export const ADDRESS_MAX = maxLengths(z.object(addressFields));
 
 /** A party's tax identity, as customers, suppliers and the TaxIdFields group take it. */
 const taxIdentityFields = {
   // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(30, "Tax ID must not exceed 30 characters").optional(),
-  taxOffice: z.string().trim().max(100, "Tax office must not exceed 100 characters").optional(),
+  taxId: z.string().max(TAX_IDENTITY_MAX.taxId, "Tax ID must not exceed 30 characters").optional(),
+  taxOffice: z.string().trim().max(TAX_IDENTITY_MAX.taxOffice, "Tax office must not exceed 100 characters").optional(),
 };
-export const TAX_IDENTITY_MAX = maxLengths(z.object(taxIdentityFields));
 
 const emailField = z
   .string()
   .trim()
   .toLowerCase()
-  .max(255, "Email must not exceed 255 characters")
+  .max(CONTACT_MAX.email, "Email must not exceed 255 characters")
   .optional()
   .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format");
 
-const phoneField = z.string().trim().max(30, "Phone number must not exceed 30 characters").optional();
+const phoneField = z.string().trim().max(CONTACT_MAX.phone, "Phone number must not exceed 30 characters").optional();
 
 /**
  * A date-time's milliseconds, NaN when blank or not a date. A NaN compares
@@ -210,11 +241,11 @@ export const customerSchema = z.object({
     .trim()
     .min(1, "Customer name is required")
     .min(2, "Customer name must be at least 2 characters")
-    .max(200, "Customer name must not exceed 200 characters"),
+    .max(CUSTOMER_MAX.fullName, "Customer name must not exceed 200 characters"),
   companyName: z
     .string()
     .trim()
-    .max(200, "Company name must not exceed 200 characters")
+    .max(CUSTOMER_MAX.companyName, "Company name must not exceed 200 characters")
     .optional(),
   ...taxIdentityFields,
   email: emailField,
@@ -248,19 +279,19 @@ export const customerSchema = z.object({
 const bookingObjectSchema = z.object({
   /** The business country (alpha-2): a phone with no country of its own is read in it. */
   businessCountry: z.string().optional(),
-  propertyName: z.string().max(200).trim().optional(),
-  platformBookingId: z.string().max(100).trim().optional(),
+  propertyName: z.string().max(BOOKING_MAX.propertyName).trim().optional(),
+  platformBookingId: z.string().max(BOOKING_MAX.platformBookingId).trim().optional(),
   platform: bookingPlatformSchema,
-  guestName: z.string().min(1, "Guest name is required").max(200).trim(),
+  guestName: z.string().min(1, "Guest name is required").max(BOOKING_MAX.guestName).trim(),
   guestEmail: z
     .string()
-    .max(255)
+    .max(CONTACT_MAX.email)
     .trim()
     .optional()
     .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  guestPhone: z.string().max(30).trim().optional(),
+  guestPhone: z.string().max(CONTACT_MAX.phone).trim().optional(),
   guestCountry: optionalCountrySchema,
-  guestTaxId: z.string().max(30).trim().optional(),
+  guestTaxId: z.string().max(TAX_IDENTITY_MAX.taxId).trim().optional(),
   checkInDate: z
     .string()
     .min(1, "Check-in date is required")
@@ -313,10 +344,10 @@ export const inventoryCategorySchema = z.object({
     .string()
     .trim()
     .min(1, "Category name is required")
-    .max(100, "Category name must not exceed 100 characters"),
+    .max(INVENTORY_CATEGORY_MAX.name, "Category name must not exceed 100 characters"),
   description: z
     .string()
-    .max(500, "Description must not exceed 500 characters")
+    .max(INVENTORY_CATEGORY_MAX.description, "Description must not exceed 500 characters")
     .trim()
     .optional(),
   parentId: z.string().min(1, "Parent category is invalid").optional(),
@@ -340,7 +371,7 @@ type InventoryItemSupplierInput = {
 
 const inventoryItemSupplierSchema = z.object({
   supplierId: z.string().min(1),
-  supplierSku: z.string().max(100).trim().optional(),
+  supplierSku: z.string().max(INVENTORY_ITEM_MAX.supplierSku).trim().optional(),
   costPrice: z.number().min(0).max(MONEY_MAX).optional(),
   leadTimeDays: z.number().int().min(0).max(3650).optional(),
   minimumOrderQty: z.number().int().min(1).max(999999).optional(),
@@ -348,14 +379,14 @@ const inventoryItemSupplierSchema = z.object({
 });
 
 export const inventoryItemSchema = z.object({
-  sku: z.string().min(1, "SKU is required").max(100).trim(),
-  barcode: z.string().max(100).trim().optional(),
-  name: z.string().min(1, "Item name is required").max(255).trim(),
-  description: z.string().max(2000).trim().optional(),
+  sku: z.string().min(1, "SKU is required").max(INVENTORY_ITEM_MAX.sku).trim(),
+  barcode: z.string().max(INVENTORY_ITEM_MAX.barcode).trim().optional(),
+  name: z.string().min(1, "Item name is required").max(INVENTORY_ITEM_MAX.name).trim(),
+  description: z.string().max(INVENTORY_ITEM_MAX.description).trim().optional(),
   categoryId: z.string().min(1).optional(),
-  unit: z.string().min(1).max(20).trim(),
+  unit: z.string().min(1).max(INVENTORY_ITEM_MAX.unit).trim(),
   status: inventoryItemStatusSchema,
-  location: z.string().max(255).trim().optional(),
+  location: z.string().max(INVENTORY_ITEM_MAX.location).trim().optional(),
   weightKg: z.number().min(0).max(100000).optional(),
   notes: notesField,
   costPrice: numberString(
@@ -398,19 +429,19 @@ export const purchaseOrderSchema = z.object({
   currency: currencyCodeSchema,
   paymentMethod: paymentMethodSchema.optional(),
   paymentStatus: purchaseOrderPaymentStatusSchema,
-  shippingAddress: z.string().max(1000).trim().optional(),
+  shippingAddress: z.string().max(PURCHASE_ORDER_MAX.shippingAddress).trim().optional(),
   notes: notesField,
   internalNotes: notesField,
   items: z
     .array(
       z.object({
         itemId: z.string().min(1),
-        description: z.string().max(500).trim().optional(),
+        description: z.string().max(LINE_MAX.description).trim().optional(),
         quantityOrdered: z.number().min(0.0001).max(MONEY_MAX),
         unitPrice: z.number().min(0).max(MONEY_MAX),
         discountPercent: z.number().min(0).max(100),
         taxGroupId: z.string().max(64).optional(),
-        notes: z.string().max(500).trim().optional(),
+        notes: z.string().max(LINE_MAX.notes).trim().optional(),
       })
     )
     .min(1, "Please add at least one item"),
@@ -424,7 +455,7 @@ export const purchaseOrderReceiptSchema = z.object({
       z.object({
         orderItemId: z.string().min(1),
         quantityReceived: z.number().min(0.0001).max(MONEY_MAX),
-        notes: z.string().max(500).trim().optional(),
+        notes: z.string().max(LINE_MAX.notes).trim().optional(),
       })
     )
     .min(1, "Please enter quantities to receive"),
@@ -432,13 +463,13 @@ export const purchaseOrderReceiptSchema = z.object({
 
 
 const inventorySupplierContactSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  role: z.string().trim().max(100).optional(),
+  name: z.string().trim().min(1).max(SUPPLIER_MAX.contactName),
+  role: z.string().trim().max(SUPPLIER_MAX.contactRole).optional(),
   email: emailField,
   phone: phoneField,
   mobile: phoneField,
   isPrimary: z.boolean().optional(),
-  notes: z.string().trim().max(500).optional(),
+  notes: z.string().trim().max(LINE_MAX.notes).optional(),
 });
 export const SUPPLIER_CONTACT_MAX = maxLengths(inventorySupplierContactSchema);
 
@@ -460,8 +491,8 @@ export const inventorySupplierProfileSchema = z.object({
     .trim()
     .min(1, "Supplier name is required")
     .min(2, "Supplier name must be at least 2 characters")
-    .max(100, "Supplier name must not exceed 100 characters"),
-  legalName: z.string().trim().max(200).optional(),
+    .max(SUPPLIER_MAX.name, "Supplier name must not exceed 100 characters"),
+  legalName: z.string().trim().max(SUPPLIER_MAX.legalName).optional(),
   ...taxIdentityFields,
   supplierType: inventorySupplierTypeSchema,
   notes: notesField,
@@ -469,7 +500,7 @@ export const inventorySupplierProfileSchema = z.object({
   email: emailField,
   phone: phoneField,
   mobile: phoneField,
-  website: z.string().trim().max(255).optional(),
+  website: z.string().trim().max(SUPPLIER_MAX.website).optional(),
   ...addressFields,
   country: optionalCountrySchema,
   paymentTerms: inventorySupplierPaymentTermsSchema,
@@ -477,8 +508,8 @@ export const inventorySupplierProfileSchema = z.object({
   creditLimit: z.number().min(0).max(MONEY_MAX).optional(),
   // None named: the supplier takes the business currency.
   currency: currencyCodeSchema.optional(),
-  bankName: z.string().trim().max(200).optional(),
-  bankIban: z.string().trim().toUpperCase().max(50).optional(),
+  bankName: z.string().trim().max(SUPPLIER_MAX.bankName).optional(),
+  bankIban: z.string().trim().toUpperCase().max(SUPPLIER_MAX.bankIban).optional(),
   contacts: z
     .array(inventorySupplierContactSchema)
     .max(50),
@@ -569,7 +600,7 @@ export const customerSaleSchema = z.object({
             z.number({ invalid_type_error: SALE_DISCOUNT_REFUSED }).min(0, SALE_DISCOUNT_REFUSED).max(MONEY_MAX),
           ),
           taxGroupId: z.string().max(64).optional(),
-          notes: z.string().max(500).trim().optional(),
+          notes: z.string().max(LINE_MAX.notes).trim().optional(),
         })
         .refine((item) => item.discountAmount <= item.quantity * item.unitPrice, {
           message: "Discount cannot exceed line total",
@@ -586,7 +617,7 @@ export const catalogItemSchema = z.object({
     .string()
     .trim()
     .min(1, "Display name is required")
-    .max(255, "Display name must not exceed 255 characters"),
+    .max(CATALOG_ITEM_MAX.customName, "Display name must not exceed 255 characters"),
   defaultPrice: numberString(
     z
       .number({ invalid_type_error: "Please provide valid numeric values." })
@@ -600,7 +631,7 @@ export const catalogItemSchema = z.object({
   unitLabel: z
     .string()
     .min(1, "Unit label is required")
-    .max(50, "Unit label must not exceed 50 characters")
+    .max(CATALOG_ITEM_MAX.unitLabel, "Unit label must not exceed 50 characters")
     .trim(),
   notes: notesField,
 });
@@ -610,22 +641,22 @@ export const catalogManualTemplateSchema = z.object({
   // The classification code is optional and never decides the item type.
   categoryCode: z
     .string()
-    .max(50, "Category code must not exceed 50 characters")
+    .max(CATALOG_ITEM_MAX.categoryCode, "Category code must not exceed 50 characters")
     .trim()
     .optional(),
   categoryLabel: z
     .string()
-    .max(255, "Category label must not exceed 255 characters")
+    .max(CATALOG_ITEM_MAX.categoryLabel, "Category label must not exceed 255 characters")
     .trim()
     .optional(),
   templateName: z
     .string()
     .min(1, "Template name is required")
-    .max(255, "Template name must not exceed 255 characters")
+    .max(CATALOG_ITEM_MAX.templateName, "Template name must not exceed 255 characters")
     .trim(),
   description: z
     .string()
-    .max(1000, "Template description must not exceed 1000 characters")
+    .max(CATALOG_ITEM_MAX.templateDescription, "Template description must not exceed 1000 characters")
     .trim()
     .optional(),
 });
@@ -737,7 +768,7 @@ export const stockAdjustmentSchema = z.object({
     "damaged",
     "expired",
   ]),
-  batchNumber: z.string().max(100).trim().optional(),
+  batchNumber: z.string().max(BATCH_NUMBER_MAX).trim().optional(),
   notes: notesField,
 });
 
@@ -747,20 +778,20 @@ export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 export const businessProfileSchema = z.object({
   companyName: z
     .string()
-    .max(200, "Company name must not exceed 200 characters")
+    .max(BUSINESS_PROFILE_MAX.companyName, "Company name must not exceed 200 characters")
     .trim()
     .optional(),
   // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(30, "Tax ID must not exceed 30 characters").trim().optional(),
-  gemiNumber: z.string().max(50).trim().optional(),
-  gemiOffice: z.string().max(200).trim().optional(),
-  taxOffice: z.string().max(200).trim().optional(),
-  businessProfession: z.string().max(200).trim().optional(),
-  street: z.string().max(200).trim().optional(),
-  streetNumber: z.string().max(20).trim().optional(),
-  city: z.string().max(100).trim().optional(),
-  postalCode: z.string().max(20).trim().optional(),
-  region: z.string().max(100).trim().optional(),
+  taxId: z.string().max(BUSINESS_PROFILE_MAX.taxId, "Tax ID must not exceed 30 characters").trim().optional(),
+  gemiNumber: z.string().max(BUSINESS_PROFILE_MAX.gemiNumber).trim().optional(),
+  gemiOffice: z.string().max(BUSINESS_PROFILE_MAX.gemiOffice).trim().optional(),
+  taxOffice: z.string().max(BUSINESS_PROFILE_MAX.taxOffice).trim().optional(),
+  businessProfession: z.string().max(BUSINESS_PROFILE_MAX.businessProfession).trim().optional(),
+  street: z.string().max(BUSINESS_PROFILE_MAX.street).trim().optional(),
+  streetNumber: z.string().max(BUSINESS_PROFILE_MAX.streetNumber).trim().optional(),
+  city: z.string().max(BUSINESS_PROFILE_MAX.city).trim().optional(),
+  postalCode: z.string().max(BUSINESS_PROFILE_MAX.postalCode).trim().optional(),
+  region: z.string().max(BUSINESS_PROFILE_MAX.region).trim().optional(),
 });
 
 // ────────────────────────────────────────────────────────────────────
@@ -779,7 +810,7 @@ const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
 
 const vehicleVinSchema = z
   .string()
-  .max(17, "VIN must be 17 characters")
+  .max(VEHICLE_MAX.vin, "VIN must be 17 characters")
   .trim()
   .toUpperCase()
   .optional()
@@ -790,7 +821,7 @@ const vehicleVinSchema = z
 
 const vehicleLicensePlateSchema = z
   .string()
-  .max(15, "License plate must not exceed 15 characters")
+  .max(VEHICLE_MAX.licensePlate, "License plate must not exceed 15 characters")
   .trim()
   .toUpperCase()
   .optional();
@@ -803,16 +834,16 @@ export const vehicleSchema = z
     customerId: z.string().min(1).optional().nullable(),
     vin: vehicleVinSchema,
     licensePlate: vehicleLicensePlateSchema,
-    make: z.string().min(1, "Make is required").max(100).trim(),
-    model: z.string().min(1, "Model is required").max(100).trim(),
+    make: z.string().min(1, "Make is required").max(VEHICLE_MAX.make).trim(),
+    model: z.string().min(1, "Model is required").max(VEHICLE_MAX.model).trim(),
     year: z
       .number()
       .int("Year must be a whole number")
       .min(1900, "Year must be 1900 or later")
       .max(CURRENT_YEAR + 2, "Year is too far in the future")
       .optional(),
-    trim: z.string().max(100).trim().optional(),
-    bodyType: z.string().max(60).trim().optional(),
+    trim: z.string().max(VEHICLE_MAX.trim).trim().optional(),
+    bodyType: z.string().max(VEHICLE_MAX.bodyType).trim().optional(),
     fuelType: z
       .enum(VEHICLE_FUEL_TYPES.values, {
         errorMap: () => ({ message: "Invalid fuel type" }),
@@ -823,7 +854,7 @@ export const vehicleSchema = z
         errorMap: () => ({ message: "Invalid transmission" }),
       })
       .optional(),
-    color: z.string().max(60).trim().optional(),
+    color: z.string().max(VEHICLE_MAX.color).trim().optional(),
     engineSizeCc: z
       .number()
       .min(0, "Engine size cannot be negative")
@@ -834,7 +865,7 @@ export const vehicleSchema = z
       .min(0, "Engine power cannot be negative")
       .max(2000, "Engine power is too large")
       .optional(),
-    driveType: z.string().max(40).trim().optional(),
+    driveType: z.string().max(VEHICLE_MAX.driveType).trim().optional(),
     mileage: z
       .number()
       .min(0, "Mileage cannot be negative")
@@ -889,7 +920,7 @@ const repairOrderItemSchema = z
     lineType: z.enum(REPAIR_ORDER_ITEM_LINE_TYPE_VALUES),
     productServiceId: z.string().min(1).optional(),
     inventoryItemId: z.string().min(1).optional(),
-    description: z.string().max(500).trim().optional(),
+    description: z.string().max(LINE_MAX.description).trim().optional(),
     quantity: z
       .number({ invalid_type_error: "Quantity is required" })
       .min(0.0001, "Quantity must be greater than 0")
@@ -904,7 +935,7 @@ const repairOrderItemSchema = z
       .max(MONEY_MAX, "Discount is too large")
       .optional(),
     taxGroupId: z.string().max(64).optional(),
-    notes: z.string().max(500).trim().optional(),
+    notes: z.string().max(LINE_MAX.notes).trim().optional(),
   })
   .refine(
     (item) =>
@@ -951,9 +982,9 @@ export const repairOrderSchema = z.object({
     .min(0, "Mileage cannot be negative")
     .max(MILEAGE_MAX, "Mileage is too large")
     .optional(),
-  complaint: z.string().max(2000).trim().optional(),
-  diagnosis: z.string().max(2000).trim().optional(),
-  recommendation: z.string().max(2000).trim().optional(),
+  complaint: z.string().max(REPAIR_ORDER_MAX.complaint).trim().optional(),
+  diagnosis: z.string().max(REPAIR_ORDER_MAX.diagnosis).trim().optional(),
+  recommendation: z.string().max(REPAIR_ORDER_MAX.recommendation).trim().optional(),
   discountAmount: z
     .number()
     .min(0, "Discount cannot be negative")
@@ -968,9 +999,9 @@ export const serviceAppointmentSchema = z
   .object({
     vehicleId: z.string().min(1).optional().nullable(),
     customerId: z.string().min(1).optional().nullable(),
-    customerName: z.string().max(200).trim().optional(),
-    customerPhone: z.string().max(64).trim().optional(),
-    customerEmail: z.string().email().max(320).trim().optional().or(z.literal("")),
+    customerName: z.string().max(APPOINTMENT_MAX.customerName).trim().optional(),
+    customerPhone: z.string().max(APPOINTMENT_MAX.customerPhone).trim().optional(),
+    customerEmail: z.string().email().max(APPOINTMENT_MAX.customerEmail).trim().optional().or(z.literal("")),
     personnelId: z.string().min(1).optional().nullable(),
     serviceId: z.string().min(1).optional().nullable(),
     durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional(),
@@ -989,7 +1020,7 @@ export const serviceAppointmentSchema = z
         (val) => !val || !Number.isNaN(new Date(val).getTime()),
         "Invalid date/time",
       ),
-    bayLabel: z.string().max(60).trim().optional(),
+    bayLabel: z.string().max(APPOINTMENT_MAX.bayLabel).trim().optional(),
     status: z.enum(APPOINTMENT_STATUSES.values, {
       errorMap: () => ({ message: "Invalid status" }),
     }),
@@ -1039,8 +1070,8 @@ export const vehicleSalesListingSchema = z.object({
   listingStatus: z.enum(LISTING_STATUSES.values, {
     errorMap: () => ({ message: "Invalid listing status" }),
   }),
-  description: z.string().max(4000).trim().optional(),
-  featurePoints: z.array(z.string().min(1).max(200).trim()).max(50).optional(),
+  description: z.string().max(LISTING_MAX.description).trim().optional(),
+  featurePoints: z.array(z.string().min(1).max(LISTING_MAX.featurePoint).trim()).max(50).optional(),
   taxGroupId: z.string().max(64).nullable().optional(),
 });
 
@@ -1096,8 +1127,8 @@ export const rentalAgreementSchema = z
     agreementStatus: z.enum(RENTAL_STATUSES.values, {
       errorMap: () => ({ message: "Invalid agreement status" }),
     }),
-    pickupLocation: z.string().max(255).trim().optional(),
-    returnLocation: z.string().max(255).trim().optional(),
+    pickupLocation: z.string().max(RENTAL_MAX.location).trim().optional(),
+    returnLocation: z.string().max(RENTAL_MAX.location).trim().optional(),
     damageNotes: notesField,
     notes: notesField,
     taxGroupId: z.string().max(64).nullable().optional(),
@@ -1139,9 +1170,9 @@ export const rentalAgreementCloseSchema = z
 
 export const personnelSchema = z
   .object({
-    firstName: z.string().trim().min(1, "First name is required").max(120),
-    lastName: z.string().trim().min(1, "Last name is required").max(120),
-    preferredName: z.string().max(120).trim().optional(),
+    firstName: z.string().trim().min(1, "First name is required").max(PERSONNEL_MAX.name),
+    lastName: z.string().trim().min(1, "Last name is required").max(PERSONNEL_MAX.name),
+    preferredName: z.string().max(PERSONNEL_MAX.name).trim().optional(),
     // The official job title is optional; one that is picked comes from ESCO.
     officialTitleUri: z
       .string()
@@ -1150,12 +1181,12 @@ export const personnelSchema = z
         "Official title must come from ESCO",
       )
       .optional(),
-    officialTitleCode: z.string().max(32).trim().optional(),
-    officialTitleLabelEn: z.string().max(240).trim().optional(),
-    officialTitleLabelEl: z.string().max(260).trim().optional(),
-    iscoCode: z.string().max(16).trim().optional(),
-    iscoGroup: z.string().max(240).trim().optional(),
-    department: z.string().max(120).trim().optional(),
+    officialTitleCode: z.string().max(PERSONNEL_MAX.officialTitleCode).trim().optional(),
+    officialTitleLabelEn: z.string().max(PERSONNEL_MAX.officialTitleLabelEn).trim().optional(),
+    officialTitleLabelEl: z.string().max(PERSONNEL_MAX.officialTitleLabelEl).trim().optional(),
+    iscoCode: z.string().max(PERSONNEL_MAX.iscoCode).trim().optional(),
+    iscoGroup: z.string().max(PERSONNEL_MAX.iscoGroup).trim().optional(),
+    department: z.string().max(PERSONNEL_MAX.department).trim().optional(),
     employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: z
@@ -1176,12 +1207,12 @@ export const personnelSchema = z
     salaryAmount: z.number().min(0).max(MONEY_MAX).optional(),
     hourlyRate: z.number().min(0).max(999999.99).optional(),
     email: emailField,
-    phone: z.string().max(40).trim().optional(),
+    phone: z.string().max(PERSONNEL_MAX.phone).trim().optional(),
     // Stored compact: separators dropped, letters upper case.
-    taxId: z.string().max(32).transform((value) => value.replace(/[\s./-]/g, "").toUpperCase()).optional(),
-    socialInsuranceNumber: z.string().max(64).trim().optional(),
-    emergencyContactName: z.string().max(160).trim().optional(),
-    emergencyContactPhone: z.string().max(40).trim().optional(),
+    taxId: z.string().max(PERSONNEL_MAX.taxId).transform((value) => value.replace(/[\s./-]/g, "").toUpperCase()).optional(),
+    socialInsuranceNumber: z.string().max(PERSONNEL_MAX.socialInsuranceNumber).trim().optional(),
+    emergencyContactName: z.string().max(PERSONNEL_MAX.emergencyContactName).trim().optional(),
+    emergencyContactPhone: z.string().max(PERSONNEL_MAX.phone).trim().optional(),
     notes: notesField,
   })
   .refine(
@@ -1198,7 +1229,7 @@ export const personnelSchema = z
 
 
 // Settings → Tax codes and tax groups: a name in the business language; the rest are picked.
-const taxWordingName = z.string().trim().min(1, "Name is required").max(200);
+const taxWordingName = z.string().trim().min(1, "Name is required").max(TAX_WORDING_MAX.name);
 const TAX_RATE_REFUSED = "Rate must be between 0 and 100";
 export const taxCodeSchema = z.object({
   name: taxWordingName,
@@ -1208,38 +1239,38 @@ export const taxCodeSchema = z.object({
       .min(0, TAX_RATE_REFUSED)
       .max(100, TAX_RATE_REFUSED),
   ),
-  note: z.string().trim().max(2000),
+  note: z.string().trim().max(TAX_WORDING_MAX.note),
 });
 export const taxGroupSchema = z.object({ name: taxWordingName });
 
 // A fiscal document the owner issued outside the app: its channel is picked, its number and mark typed.
 export const fiscalDocumentSchema = z.object({
   channel: z.string(),
-  documentNumber: z.string().trim().min(1, "Document number is required").max(200),
-  authorityMark: z.string().trim().min(1, "Authority mark is required").max(200),
+  documentNumber: z.string().trim().min(1, "Document number is required").max(FISCAL_DOCUMENT_MAX.documentNumber),
+  authorityMark: z.string().trim().min(1, "Authority mark is required").max(FISCAL_DOCUMENT_MAX.authorityMark),
 });
 
 // CRM: a lead and an activity logged on it.
 export const leadSchema = z.object({
-  title: z.string().trim().min(1, "Title is required.").max(300),
-  contactName: z.string().trim().max(200),
-  companyName: z.string().trim().max(200),
-  email: z.string().trim().max(320),
-  notes: z.string().trim().max(4000),
+  title: z.string().trim().min(1, "Title is required.").max(LEAD_MAX.title),
+  contactName: z.string().trim().max(LEAD_MAX.contactName),
+  companyName: z.string().trim().max(LEAD_MAX.companyName),
+  email: z.string().trim().max(LEAD_MAX.email),
+  notes: z.string().trim().max(LEAD_MAX.notes),
 });
 export const leadActivitySchema = z.object({
-  body: z.string().trim().min(1, "Say what happened.").max(4000),
+  body: z.string().trim().min(1, "Say what happened.").max(LEAD_MAX.notes),
 });
 
 /** Operations → Locations: the address goes through AddressFields. */
 export const locationSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(200),
-  code: z.string().trim().max(40),
-  phone: z.string().trim().max(40),
+  name: z.string().trim().min(1, "Name is required").max(LOCATION_MAX.name),
+  code: z.string().trim().max(LOCATION_MAX.code),
+  phone: z.string().trim().max(LOCATION_MAX.phone),
 });
 
 /** A vehicle's plate on a movement record (a check-in, a delivery note), as typed. */
-const movementPlate = z.string().trim().max(20);
+const movementPlate = z.string().trim().max(MOVEMENT_PLATE_MAX);
 export const checkInEntrySchema = z.object({
   vehiclePlate: movementPlate.min(1, "Enter the vehicle's plate."),
   notes: notesField,
@@ -1247,29 +1278,30 @@ export const checkInEntrySchema = z.object({
 /** A delivery note: every field may be left empty, the service fills the addresses on file. */
 export const deliveryNoteSchema = z.object({
   vehiclePlate: movementPlate,
-  loadingAddress: z.string().trim().max(500),
-  unloadingAddress: z.string().trim().max(500),
+  loadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX),
+  unloadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX),
 });
 
 /** A local calendar's name. */
 export const calendarSourceSchema = z.object({
-  title: z.string().trim().min(1, "Calendar name is required.").max(80),
+  title: z.string().trim().min(1, "Calendar name is required.").max(CALENDAR_MAX.title),
 });
 
 /** A saved report's name (SaveReportDialog). */
 export const savedReportSchema = z.object({
-  name: z.string().trim().min(1, "Report name is required").max(200),
+  name: z.string().trim().min(1, "Report name is required").max(REPORT_NAME_MAX),
 });
 
 /** A recurring expense; the amount stays as MoneyInput gives it. */
 export const recurringExpenseSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(500),
+  name: z.string().trim().min(1, "Name is required").max(RECURRING_EXPENSE_NAME_MAX),
   nextDueDate: z.string().min(1, "Next due date is required"),
 });
 
 /** One of the owner's own calendar events; the repeat is checked by RecurrenceFields. */
 export const calendarEventSchema = z.object({
-  title: z.string().trim().min(1, "Title is required.").max(500),
+  title: z.string().trim().min(1, "Title is required.").max(CALENDAR_MAX.eventTitle),
+  description: z.string().max(CALENDAR_MAX.eventDescription).optional(),
   startAt: z.string().min(1, "Start date is required."),
 });
 

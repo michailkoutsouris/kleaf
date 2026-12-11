@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import { MONEY_MAX } from "../../../src/shared/currency";
+import { LINE_MAX, NOTES_MAX } from "../../../src/shared/field-limits";
 import { DATE_RE, TIME_RE } from "../../../src/shared/schedule";
 import { IMPORT_LIMITS } from "../../../src/shared/import-limits";
 import { RECURRENCE_LIMITS } from "../../../src/shared/recurrence";
@@ -31,6 +32,10 @@ export const mutationBase = {
 export const shortText = z.string().max(500);
 export const mediumText = z.string().max(5_000);
 export const longText = z.string().max(50_000);
+/** A record's notes, as long as the window's NotesSection lets them be. */
+export const notesText = z.string().max(NOTES_MAX);
+/** One order or document line's description, and its notes. */
+export const lineText = { description: z.string().max(LINE_MAX.description), notes: z.string().max(LINE_MAX.notes) };
 
 /** An amount the owner types: the same bound as the window's MoneyInput (MONEY_MAX). */
 export const money = z.number().finite().min(-MONEY_MAX).max(MONEY_MAX);

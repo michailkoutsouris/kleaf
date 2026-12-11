@@ -53,7 +53,7 @@ describe("supplier import preview", () => {
         ["", "GR", "Has a tax ID but no name"], // no name
         ["", "", ""], // blank: skipped, not an error
         ["Atlantis Trading", "Atlantis", ""], // unknown country
-        ["Long Tax", "FR", "9".repeat(65)], // longer than a saved tax ID may be
+        ["Long Tax", "FR", "9".repeat(31)], // longer than a saved tax ID may be
       ],
       mapping: { name: 0, country: 1, taxId: 2 },
     });
@@ -62,7 +62,7 @@ describe("supplier import preview", () => {
     expect(result.errors).toEqual([
       { row: 3, field: "name", message: "Supplier name is required" },
       { row: 5, field: "country", message: "Supplier country is invalid" },
-      { row: 6, field: "taxId", message: expect.stringMatching(/64/) },
+      { row: 6, field: "taxId", message: expect.stringMatching(/30/) },
     ]);
   });
 });

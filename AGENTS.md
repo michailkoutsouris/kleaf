@@ -78,7 +78,13 @@ Read before you change anything:
   `src/lib/validation.ts` reads its inputs' `maxLength` from it
   (`maxLengths(schema)`, `maxLengths(schema.shape.items.element)` for a
   line, or a shared group's record such as `ADDRESS_MAX`,
-  `TAX_IDENTITY_MAX`, `SUPPLIER_CONTACT_MAX`, `SUPPLIER_LINK_MAX`). A settings
+  `TAX_IDENTITY_MAX`, `SUPPLIER_CONTACT_MAX`, `SUPPLIER_LINK_MAX`). Each
+  text field's longest length is ONE value in `src/shared/field-limits.ts`
+  (`CUSTOMER_MAX.fullName`, `NOTES_MAX`, `LINE_MAX`, …), read by the form
+  schema and by the service's argument schema alike (the service's
+  `notesText` / `lineText` in `validation/common.ts` wrap the shared
+  ones); never a number on one side only. `service/tests/field-limits.test.ts`
+  compares every form schema with the RPC it saves through. A settings
   field with no form schema whose bound the service schema holds too reads
   one constant in `src/shared` (`PAYMENT_ACCOUNT_MAX`, `DOCUMENT_PREFIX_MAX`,
   `AGENT_NAME_MAX`, `SHIFT_BREAK_MINUTES`). Never a number typed on the

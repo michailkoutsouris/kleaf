@@ -4,7 +4,6 @@
 // state transitions) and status-value semantics.
 import {
   idArg,
-  longText,
   mutationBase,
   money,
   dateString,
@@ -15,6 +14,7 @@ import {
 } from "./common";
 import { LISTING_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
+import { LISTING_MAX } from "../../../src/shared/field-limits";
 
 const upsertVehicleSalesListing = z
   .object({
@@ -28,8 +28,8 @@ const upsertVehicleSalesListing = z
     taxGroupId,
     minimumPrice: money.optional().nullable(),
     listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable(),
-    description: longText.optional().nullable(),
-    featurePoints: z.array(shortText).max(1000).optional().nullable(),
+    description: z.string().max(LISTING_MAX.description).optional().nullable(),
+    featurePoints: z.array(z.string().max(LISTING_MAX.featurePoint)).max(1000).optional().nullable(),
   })
   .passthrough();
 

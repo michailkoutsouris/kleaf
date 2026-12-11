@@ -7,8 +7,8 @@ import {
   importColumn,
   importSchemas,
   mutationBase,
-  longText,
   noArgs,
+  notesText,
   optionalIdArg,
   shortText,
   taxGroupId,
@@ -16,6 +16,7 @@ import {
 } from "./common";
 import { avatarUpload } from "./files";
 import { CUSTOMER_SEGMENTS } from "../../../src/shared/vocabularies";
+import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CUSTOMER_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
 import type { RpcTable } from "../routes/types";
 
 const upsertCustomer = z
@@ -23,21 +24,21 @@ const upsertCustomer = z
     ...mutationBase,
     id: optionalIdArg,
     customerType: shortText.optional(),
-    fullName: z.string().max(300).trim().min(1, "Customer name is required"),
-    companyName: shortText.optional().nullable(),
-    taxId: z.string().max(64).optional().nullable(),
-    taxOffice: shortText.optional().nullable(),
-    email: z.string().max(320).optional().nullable(),
-    phone: z.string().max(64).optional().nullable(),
+    fullName: z.string().max(CUSTOMER_MAX.fullName).trim().min(1, "Customer name is required"),
+    companyName: z.string().max(CUSTOMER_MAX.companyName).optional().nullable(),
+    taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
+    taxOffice: z.string().max(TAX_IDENTITY_MAX.taxOffice).optional().nullable(),
+    email: z.string().max(CONTACT_MAX.email).optional().nullable(),
+    phone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
     countryCode: z.string().max(16).optional().nullable(),
-    address: shortText.optional().nullable(),
-    city: z.string().max(120).optional().nullable(),
-    postalCode: z.string().max(32).optional().nullable(),
-    country: shortText.optional().nullable(),
+    address: z.string().max(ADDRESS_MAX.address).optional().nullable(),
+    city: z.string().max(ADDRESS_MAX.city).optional().nullable(),
+    postalCode: z.string().max(ADDRESS_MAX.postalCode).optional().nullable(),
+    country: z.string().max(COUNTRY_MAX).optional().nullable(),
     customerSegment: z.enum(CUSTOMER_SEGMENTS.values).optional(),
     preferredContactMethod: z.string().max(50).optional(),
     marketingConsent: z.boolean().optional(),
-    notes: longText.optional().nullable(),
+    notes: notesText.optional().nullable(),
     priceListId: optionalIdArg,
     creditLimit: amount.optional().nullable(),
     // A tax group from settings that overrides the items' groups (an exempt one marks the customer exempt).

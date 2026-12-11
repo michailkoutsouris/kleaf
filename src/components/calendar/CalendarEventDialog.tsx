@@ -357,6 +357,7 @@ export function CalendarEventDialog({
               value={values.description ?? ""}
               onChange={(inputEvent) => updateValue("description", inputEvent.target.value)}
               rows={3}
+              maxLength={MAX.description}
               placeholder={t("Event details")}
             />
           </Field>

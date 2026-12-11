@@ -3,16 +3,15 @@
 // document (the handler requires exactly one), an edit keeps what it covers.
 import { idArg, mutationBase, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
-
-const required = z.string().trim().min(1).max(200);
+import { FISCAL_DOCUMENT_MAX } from "../../../src/shared/field-limits";
 
 const upsert = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
     channel: z.enum(["authority_app", "provider", "fiscal_device"]),
-    documentNumber: required,
-    authorityMark: required,
+    documentNumber: z.string().trim().min(1).max(FISCAL_DOCUMENT_MAX.documentNumber),
+    authorityMark: z.string().trim().min(1).max(FISCAL_DOCUMENT_MAX.authorityMark),
     saleId: optionalIdArg,
     invoiceId: optionalIdArg,
   })

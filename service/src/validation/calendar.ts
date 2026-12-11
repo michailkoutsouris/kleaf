@@ -5,7 +5,6 @@ import {
   dateString,
   idArg,
   longText,
-  mediumText,
   mutationBase,
   optionalIdArg,
   recurrenceArg,
@@ -13,14 +12,15 @@ import {
   z,
 } from "./common";
 import type { RpcTable } from "../routes/types";
+import { CALENDAR_MAX } from "../../../src/shared/field-limits";
 
 const upsertCalendarEvent = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
     calendarId: shortText.optional().nullable(),
-    title: z.string().trim().min(1, "Title is required.").max(500),
-    description: mediumText.optional().nullable(),
+    title: z.string().trim().min(1, "Title is required.").max(CALENDAR_MAX.eventTitle),
+    description: z.string().max(CALENDAR_MAX.eventDescription).optional().nullable(),
     location: shortText.optional().nullable(),
     startAt: dateString,
     endAt: dateString.optional().nullable(),
@@ -28,7 +28,7 @@ const upsertCalendarEvent = z
     color: z.string().max(32).optional().nullable(),
     notes: longText.optional().nullable(),
     recurrence: recurrenceArg.optional().nullable(),
-    newCalendarTitle: z.string().trim().max(80).optional().nullable(),
+    newCalendarTitle: z.string().trim().max(CALENDAR_MAX.title).optional().nullable(),
     newCalendarColor: z.string().max(32).optional().nullable(),
   })
   .passthrough();
@@ -48,7 +48,7 @@ export const calendarSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      title: z.string().trim().min(1, "Calendar name is required.").max(80),
+      title: z.string().trim().min(1, "Calendar name is required.").max(CALENDAR_MAX.title),
       color: z.string().max(32).optional().nullable(),
       defaultVisible: z.boolean().optional(),
     })
