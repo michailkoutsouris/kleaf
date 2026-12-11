@@ -16,23 +16,13 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t, useLanguage } from "@/lib/i18n";
 import { deleteCustomer, type Customer } from "@/lib/customers-storage";
-import {
-  formatPhoneDisplayValue,
-} from "@/shared/phone";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact, matchesPhone, matchesSearch } from "@/components/ui/data-table/filters";
-import {
-  DataTableAmountText,
-  DataTableDateText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-  DataTableSecondaryText,
-  DataTableTextStack,
-} from "@/components/ui/data-table-content";
+import { DataTableAmountText, DataTableContactLink, DataTableDateText, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
@@ -114,20 +104,13 @@ const CustomersTable = ({
       {
         id: "email",
         accessorFn: (customer) => customer.email ?? "",
-        cell: ({ row }) => row.original.email || <DataTablePlaceholder />,
+        cell: ({ row }) => <DataTableContactLink kind="email" value={row.original.email} />,
         meta: { label: t("Email"), truncate: true },
       },
       {
         id: "phone",
         accessorFn: (customer) => customer.phone ?? "",
-        cell: ({ row }) =>
-          row.original.phone ? (
-            <span className="whitespace-nowrap">
-              {formatPhoneDisplayValue(row.original.phone) || row.original.phone}
-            </span>
-          ) : (
-            <DataTablePlaceholder />
-          ),
+        cell: ({ row }) => <DataTableContactLink kind="phone" value={row.original.phone} />,
         meta: { label: t("Phone") },
       },
       {

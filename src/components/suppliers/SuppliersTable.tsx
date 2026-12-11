@@ -15,9 +15,6 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { t, useLanguage } from "@/lib/i18n";
 import { deleteInventorySupplier, type InventorySupplier } from "@/lib/suppliers-storage";
 import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
-import {
-  formatPhoneDisplayValue,
-} from "@/shared/phone";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -25,13 +22,7 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import type { DataTableOption } from "@/components/ui/data-table/types";
 import { arrIncludesExact, matchesPhone, matchesSearch } from "@/components/ui/data-table/filters";
-import {
-  DataTableNumericText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-  DataTableSecondaryText,
-  DataTableTextStack,
-} from "@/components/ui/data-table-content";
+import { DataTableContactLink, DataTableNumericText, DataTablePlaceholder, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
 
 interface SuppliersTableProps {
@@ -130,20 +121,13 @@ const SuppliersTable = ({
       {
         id: "email",
         accessorFn: (supplier) => supplier.email ?? "",
-        cell: ({ row }) => row.original.email || <DataTablePlaceholder />,
+        cell: ({ row }) => <DataTableContactLink kind="email" value={row.original.email} />,
         meta: { label: t("Email"), truncate: true },
       },
       {
         id: "phone",
         accessorFn: (supplier) => supplier.phone ?? "",
-        cell: ({ row }) =>
-          row.original.phone ? (
-            <span className="whitespace-nowrap">
-              {formatPhoneDisplayValue(row.original.phone) || row.original.phone}
-            </span>
-          ) : (
-            <DataTablePlaceholder />
-          ),
+        cell: ({ row }) => <DataTableContactLink kind="phone" value={row.original.phone} />,
         meta: { label: t("Phone") },
       },
       {

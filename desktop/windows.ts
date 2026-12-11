@@ -73,7 +73,10 @@ export function createWindow({
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
-    if (!isAppUrl(url)) event.preventDefault();
+    if (isAppUrl(url)) return;
+    event.preventDefault();
+    // A contact's email or phone link (a table's contact cell): the person's own mail or phone app opens it.
+    if (/^(mailto|tel):/.test(url)) void shell.openExternal(url);
   });
   // A page's beforeunload must never keep records on screen through a lock.
   win.webContents.on("will-prevent-unload", (event) => event.preventDefault());

@@ -1,6 +1,8 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { emailAddress } from "@/shared/mailto";
+import { formatPhoneDisplayValue } from "@/shared/phone";
 
 /** A row's name and its secondary text on the one line a list row has (the name first, then a code or a detail). */
 const DataTableTextStack = React.forwardRef<
@@ -117,8 +119,29 @@ const DataTablePlaceholder = React.forwardRef<
 ));
 DataTablePlaceholder.displayName = "DataTablePlaceholder";
 
+/**
+ * A contact's email or phone in a table: a mailto: or tel: link the mail or
+ * phone app opens (a row's click leaves a link alone), the phone shown spaced;
+ * the placeholder when there is none. Text that is no address stays text.
+ */
+function DataTableContactLink({ kind, value }: { kind: "email" | "phone"; value: string | null | undefined }) {
+  if (!value) return <DataTablePlaceholder />;
+  const text = kind === "phone" ? formatPhoneDisplayValue(value) || value : value;
+  const target = kind === "phone" ? value.replace(/[^\d+]/g, "") : emailAddress(value);
+  if (!target) return <>{text}</>;
+  return (
+    <a
+      href={`${kind === "phone" ? "tel" : "mailto"}:${target}`}
+      className={cn("hover:text-accent-text hover:underline", kind === "phone" && "whitespace-nowrap")}
+    >
+      {text}
+    </a>
+  );
+}
+
 export {
   DataTableAmountText,
+  DataTableContactLink,
   DataTableCodeText,
   DataTableDateText,
   DataTableNumericText,

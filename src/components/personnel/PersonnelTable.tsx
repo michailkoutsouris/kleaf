@@ -12,15 +12,9 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import {
-  DataTableCodeText,
-  DataTableDateText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-} from "@/components/ui/data-table-content";
+import { DataTableCodeText, DataTableContactLink, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate } from "@/lib/formats";
-import { formatPhoneDisplayValue } from "@/shared/phone";
 import { t, useLanguage } from "@/lib/i18n";
 import { deletePersonnel, type Personnel } from "@/lib/personnel-storage";
 
@@ -162,18 +156,13 @@ const PersonnelTable = ({
       {
         id: "email",
         accessorFn: (person) => person.email ?? "",
-        cell: ({ row }) => row.original.email || <DataTablePlaceholder />,
+        cell: ({ row }) => <DataTableContactLink kind="email" value={row.original.email} />,
         meta: { label: t("Email"), truncate: true },
       },
       {
         id: "phone",
         accessorFn: (person) => person.phone ?? "",
-        cell: ({ row }) =>
-          row.original.phone ? (
-            <span className="whitespace-nowrap">{formatPhoneDisplayValue(row.original.phone) || row.original.phone}</span>
-          ) : (
-            <DataTablePlaceholder />
-          ),
+        cell: ({ row }) => <DataTableContactLink kind="phone" value={row.original.phone} />,
         meta: { label: t("Phone") },
       },
       {

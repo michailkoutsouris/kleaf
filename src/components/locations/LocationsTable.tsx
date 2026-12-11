@@ -12,11 +12,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import {
-  DataTableCodeText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-} from "@/components/ui/data-table-content";
+import { DataTableCodeText, DataTableContactLink, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import { LOCATION_TYPE } from "@/components/locations/location-ui";
 import {
   deleteLocation,
@@ -134,8 +130,7 @@ const LocationsTable = ({
       {
         id: "phone",
         accessorKey: "phone",
-        cell: ({ row }) =>
-          row.original.phone || <DataTablePlaceholder />,
+        cell: ({ row }) => <DataTableContactLink kind="phone" value={row.original.phone} />,
         enableSorting: false,
         meta: { label: t("Phone") },
       },
