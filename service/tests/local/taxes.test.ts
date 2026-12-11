@@ -371,6 +371,7 @@ describe("undoing a sale edit in History", () => {
     const edit = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "customer_sale" && e.action === "update");
     await mutate(service, "activity.reverse", { id: edit.id });
 
-    expect((await call(service, "customerSales.listCustomerSales"))[0]).toEqual(saved);
+    // The undo is a new save of the sale, so only its version moves on.
+    expect((await call(service, "customerSales.listCustomerSales"))[0]).toEqual({ ...saved, version: expect.any(Number) });
   });
 });
