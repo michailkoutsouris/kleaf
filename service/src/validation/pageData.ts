@@ -28,5 +28,6 @@ export const pageDataSchemas = {
     .passthrough(),
   "pageData.getAppointmentsPageData": noArgs,
   "pageData.getVehiclesPageData": noArgs,
+  "pageData.getPersonnelPageData": noArgs,
   "pageData.getAccommodationPageData": noArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

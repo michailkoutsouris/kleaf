@@ -32,7 +32,6 @@ const saveExpense = (service: LocalService, fields: Record<string, unknown>, sou
   );
 
 const expensesTab = async (service: LocalService) => (await call(service, "pageData.getExpensesPageData")) as {
-  suppliers: Array<{ id: string; name: string }>;
   bills: Array<Record<string, unknown>>;
 };
 
@@ -49,7 +48,7 @@ describe("expenses", () => {
     expect(created).toMatchObject({ total: 120.4, items: [] });
 
     const tab = await expensesTab(service);
-    expect(tab.suppliers).toEqual([expect.objectContaining({ id: supplier.id, name: "Utility Co" })]);
+    expect(tab).not.toHaveProperty("suppliers");
     expect(tab.bills).toEqual([
       expect.objectContaining({
         id: created.id,

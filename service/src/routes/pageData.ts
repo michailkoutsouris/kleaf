@@ -1,7 +1,8 @@
 // The pages' read aggregates (pageData.*): each page's lists and metrics in one
 // read, composed from the entity modules' own list reads. The entity modules
 // never import each other for a page; this is the one place that does.
-import { addDays, addMonths } from "../../../src/shared/business-dates";
+import { addDays, addMonths, dateInTimeZone } from "../../../src/shared/business-dates";
+import { DATE_RE } from "../../../src/shared/schedule";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 import { ACTIVE_PURCHASE_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
@@ -12,6 +13,7 @@ import { listCatalogItems, listTemplates } from "./catalog";
 import { listCustomers } from "./customers";
 import { listCustomerSales } from "./customerSales";
 import { listInventoryItems } from "./inventory";
+import { listPersonnel } from "./personnel";
 import { listExpenses, listPurchaseOrders } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { listRentalAgreements } from "./rentalAgreements";
@@ -165,10 +167,8 @@ const getProcurementPageData = defineHandler(async (ctx) => {
   };
 });
 
-const getExpensesPageData = defineHandler(async (ctx) => {
-  const [suppliers, bills] = await Promise.all([all(listInventorySuppliers, ctx), all(listExpenses, ctx)]);
-  return { suppliers, bills };
-});
+// The tab names its suppliers from the procurement read, which every tab of the page shares.
+const getExpensesPageData = defineHandler(async (ctx) => ({ bills: await all(listExpenses, ctx) }));
 
 const getRegisterClosurePageData = defineHandler(async (ctx) => {
   const [{ items, suggestions }, settings] = await Promise.all([all(listRegisterClosures, ctx), readSettings(ctx.db)]);
@@ -225,6 +225,29 @@ const getVehiclesPageData = defineHandler(async (ctx) => {
   };
 });
 
+const getPersonnelPageData = defineHandler(async (ctx) => {
+  const personnel = await all(listPersonnel, ctx);
+  const { today, timeZone } = ctx.session;
+  // A contract's last day on the business calendar (a stored timestamp is read in the business time zone).
+  const endDay = (endDate: string | null | undefined) =>
+    !endDate ? "" : DATE_RE.test(endDate) ? endDate : dateInTimeZone(timeZone, Date.parse(endDate));
+  const inThirtyDays = addDays(today, 30);
+  return {
+    personnel,
+    metrics: {
+      totalPersonnel: personnel.length,
+      activePersonnel: personnel.filter((person) => person.employmentStatus === "active").length,
+      onLeavePersonnel: personnel.filter((person) => person.employmentStatus === "on_leave").length,
+      /** The staff whose contract ends today or in the next 30 days, the soonest first. */
+      contractsEndingSoon: personnel
+        .map((person) => ({ id: person.id, endDay: endDay(person.endDate) }))
+        .filter(({ endDay: day }) => day !== "" && day >= today && day <= inThirtyDays)
+        .sort((left, right) => left.endDay.localeCompare(right.endDay))
+        .map(({ id }) => id),
+    },
+  };
+});
+
 export const pageDataHandlers = {
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getAccommodationPageData": getAccommodationPageData,
@@ -235,4 +258,5 @@ export const pageDataHandlers = {
   "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
   "pageData.getAppointmentsPageData": getAppointmentsPageData,
   "pageData.getVehiclesPageData": getVehiclesPageData,
+  "pageData.getPersonnelPageData": getPersonnelPageData,
 } satisfies RpcTable<RpcHandler>;

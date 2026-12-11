@@ -14,51 +14,16 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { addDays } from "@/shared/business-dates";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, businessToday, formatDate, formatNumber } from "@/lib/formats";
+import { formatDate, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
-import type { Personnel, PersonnelMetrics } from "@/lib/personnel-storage";
+import type { Personnel } from "@/lib/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { api } from "@/lib/rpc-api";
-
-const calculatePersonnelMetrics = (personnel: Personnel[], timeZone: string): PersonnelMetrics & { endingSoon: Personnel[] } => {
-  // Business dates: a contract ending today counts, whatever the computer's zone.
-  const today = businessToday(timeZone);
-  const inThirtyDays = addDays(today, 30);
-  // The contracts ending in the next 30 days, the soonest first.
-  const endingSoon = personnel
-    .filter((person) => {
-      const endDate = person.endDate ? businessDate(person.endDate, timeZone) : "";
-      return endDate !== "" && endDate >= today && endDate <= inThirtyDays;
-    })
-    .sort((left, right) => businessDate(left.endDate!, timeZone).localeCompare(businessDate(right.endDate!, timeZone)));
-
-  return {
-    endingSoon,
-    totalPersonnel: personnel.length,
-    activePersonnel: personnel.filter(
-      (person) => person.employmentStatus === "active",
-    ).length,
-    onLeavePersonnel: personnel.filter(
-      (person) => person.employmentStatus === "on_leave",
-    ).length,
-    contractorPersonnel: personnel.filter(
-      (person) => person.employmentType === "contractor",
-    ).length,
-    departments: new Set(
-      personnel
-        .map((person) => person.department?.trim())
-        .filter((department): department is string => Boolean(department)),
-    ).size,
-    contractsEndingSoon: endingSoon.length,
-  };
-};
 
 const PersonnelService = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -69,17 +34,13 @@ const PersonnelService = () => {
       left.fullName.localeCompare(right.fullName),
     [],
   );
-  const personnelListArgs = useMemo(() => ({}), []);
-
   const {
-    data: personnelRows,
+    data: pageData,
     isPending: isInitialLoading,
     error: personnelServerError,
     refetch: reloadPersonnel,
-  } = useRpcQuery<Personnel[]>(
-    api.personnel.listPersonnel,
-    personnelListArgs,
-  );
+  } = useRpcQuery(api.pageData.getPersonnelPageData, {});
+  const personnelRows = pageData?.personnel as Personnel[] | undefined;
   const { data: productsPageData } = useRpcQuery<{
     catalog?: StoreCatalogItem[];
   }>(api.pageData.getProductsServicesPageData, {});
@@ -88,11 +49,17 @@ const PersonnelService = () => {
     [personnelRows, personnelNameSort],
   );
 
-  const { timeZone } = useBusiness();
-  const metrics = useMemo(
-    () => calculatePersonnelMetrics(personnel, timeZone),
-    [personnel, timeZone],
-  );
+  // The counts are the service's; the contracts ending soon come as ids, the soonest first.
+  const metrics = useMemo(() => {
+    const counts = pageData?.metrics;
+    const byId = new Map(personnel.map((person) => [person.id, person]));
+    return {
+      totalPersonnel: counts?.totalPersonnel ?? 0,
+      activePersonnel: counts?.activePersonnel ?? 0,
+      onLeavePersonnel: counts?.onLeavePersonnel ?? 0,
+      endingSoon: (counts?.contractsEndingSoon ?? []).flatMap((id) => byId.get(id) ?? []),
+    };
+  }, [pageData?.metrics, personnel]);
   const hasResolvedPersonnelPage = personnelRows !== undefined;
   const [tab, setTab] = useState("team");
   // A tile opens the team tab with the filters it stands for (each request is a new array).
@@ -165,7 +132,7 @@ const PersonnelService = () => {
             <MetricTile
               variant="attention"
               title={t("Ending Soon")}
-              value={formatNumber(metrics.contractsEndingSoon)}
+              value={formatNumber(metrics.endingSoon.length)}
               hint={t("Next 30 days")}
               items={metrics.endingSoon.map((person) => ({
                 key: person.id,

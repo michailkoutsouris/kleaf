@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import { addDays } from "../../../src/shared/business-dates";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -243,5 +244,26 @@ describe("staff member changes in History", () => {
     expect(await undo(service, created.id)).toEqual({ reversed: false, reason: "blocked", blockers: [{ label: "Shift", count: 1 }] });
     await call(service, "shifts.deleteShift", { id: shift.id, clientMutationId: crypto.randomUUID() });
     expect(await undo(service, created.id)).toEqual({ reversed: true });
+  });
+
+  it("count the Staff page's tiles on the service, the contracts ending soon on the business calendar", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    // Offsets well away from today, so the business day and the computer's never disagree here.
+    const day = (offset: number) => addDays(new Date().toISOString().slice(0, 10), offset);
+    const later = await saveStaff(service, { firstName: "Later", endDate: day(20) });
+    const sooner = await saveStaff(service, { firstName: "Sooner", endDate: day(5) });
+    await saveStaff(service, { firstName: "Far", endDate: day(60) });
+    await saveStaff(service, { firstName: "Gone", endDate: day(-5), employmentStatus: "on_leave" });
+
+    const page = await call(service, "pageData.getPersonnelPageData");
+
+    expect(page.personnel).toHaveLength(4);
+    expect(page.metrics).toEqual({
+      totalPersonnel: 4,
+      activePersonnel: 3,
+      onLeavePersonnel: 1,
+      contractsEndingSoon: [sooner.id, later.id],
+    });
   });
 });

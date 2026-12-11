@@ -59,15 +59,6 @@ export interface Personnel {
   version?: number;
 }
 
-export type PersonnelMetrics = {
-  totalPersonnel: number;
-  activePersonnel: number;
-  onLeavePersonnel: number;
-  contractorPersonnel: number;
-  departments: number;
-  contractsEndingSoon: number;
-};
-
 const JOB_TITLE_FIELDS = [
   "officialTitleUri",
   "officialTitleCode",

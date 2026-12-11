@@ -44,17 +44,10 @@ const SuppliersAndOrdersService = () => {
     isPending: expensesPending,
     error: expensesError,
     refetch: reloadExpenses,
-  } = useRpcQuery<{
-    suppliers?: InventorySupplier[];
-    bills?: Bill[];
-  }>(api.pageData.getExpensesPageData, {}, {
+  } = useRpcQuery<{ bills: Bill[] }>(api.pageData.getExpensesPageData, {}, {
     enabled: activeTab === "expenses",
   });
   const bills = useMemo(() => expensesData?.bills ?? [], [expensesData?.bills]);
-  const billSuppliers = useMemo(
-    () => expensesData?.suppliers ?? [],
-    [expensesData?.suppliers],
-  );
 
   const [isBillDialogOpen, setIsBillDialogOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<Bill | undefined>(undefined);
@@ -368,7 +361,7 @@ const SuppliersAndOrdersService = () => {
 
           {/* Expenses: every live purchase order as a bill; an expense is named by its title. */}
           <TabsContent value="expenses">
-            <RecurringExpensesPanel suppliers={billSuppliers} />
+            <RecurringExpensesPanel suppliers={suppliers} />
             {expensesData !== undefined && bills.length === 0 ? (
               <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
@@ -384,7 +377,7 @@ const SuppliersAndOrdersService = () => {
             ) : (
               <BillsTable
                 bills={bills}
-                suppliers={billSuppliers}
+                suppliers={suppliers}
                 isLoading={expensesPending}
                 error={expensesError && expensesData === undefined ? t("Couldn't load data") : undefined}
                 onRetry={() => void reloadExpenses()}
@@ -403,7 +396,7 @@ const SuppliersAndOrdersService = () => {
         open={isBillDialogOpen}
         onClose={() => setIsBillDialogOpen(false)}
         bill={editingBill}
-        suppliers={billSuppliers}
+        suppliers={suppliers}
       />
 
       <ImportDialog kind={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
