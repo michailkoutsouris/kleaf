@@ -10,7 +10,6 @@ import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-p
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
@@ -31,6 +30,7 @@ import { normalizeRecurrence } from "@/shared/recurrence";
 import { businessDayHours, readScheduleSettings, type StaffAvailability } from "@/shared/schedule";
 import { useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
+import { closureSchema, maxLengths } from "@/lib/validation";
 
 type Props = {
   open: boolean;
@@ -43,7 +43,9 @@ type Props = {
 
 const timeOf = (date: Date) => toDateTimeValue(date).slice(11);
 
-type ErrorKey = "staff" | "start" | "end" | "repeatUntil";
+const MAX = maxLengths(closureSchema);
+
+type ErrorKey = "personnelId" | "start" | "end" | "repeatUntil";
 
 /** THE editor of a staff member's availability entry: time off (once or repeating) or special hours. */
 export default function ClosureDialog({ open, onClose, closure, personnel, initial }: Props) {
@@ -63,7 +65,6 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  // Shown under a field once a save is refused for it, and cleared as it is corrected.
 
   useFormFill(open, [closure?.id, initial?.start], () => {
     const start = initial?.start;
@@ -87,7 +88,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
     value: personnelId,
     onChange: (id) => {
       setPersonnelId(id);
-      form.clear("staff");
+      form.clear("personnelId");
     },
     records: personnel,
   });
@@ -98,30 +99,27 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
   const spans = timeOff && !recurrence;
 
   const submit = async () => {
-    const end = spans ? endDate : startDate;
-    const endsBeforeStart = end < startDate || (!shownAllDay && end === startDate && endTime <= startTime);
-    const refused: Partial<Record<ErrorKey, string>> = {
-      staff: personnelId ? undefined : t("Choose a staff member before saving the closure."),
-      start: startDate && (shownAllDay || startTime) ? undefined : t("Pick a start and end time for the closure."),
-      end: !shownAllDay && !endTime ? t("Pick a start and end time for the closure.") : endsBeforeStart ? t("End time must be after start time") : undefined,
-      repeatUntil: recurrenceError(recurrence),
-    };
-    if (form.refuse(refused)) return;
+    const data = form.check(
+      closureSchema,
+      { personnelId, startDate, endDate: spans ? endDate : startDate, startTime, endTime, allDay: shownAllDay, notes },
+      { also: { repeatUntil: recurrenceError(recurrence) } },
+    );
+    if (!data) return;
 
     setSubmitting(true);
     try {
       await saveStaffAvailability({
         id: closure?.id,
         version: closure?.version,
-        personnelId,
+        personnelId: data.personnelId,
         kind,
-        startDate,
-        endDate: end,
-        allDay: shownAllDay,
-        startTime: shownAllDay ? null : startTime,
-        endTime: shownAllDay ? null : endTime,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        allDay: data.allDay,
+        startTime: data.allDay ? null : data.startTime,
+        endTime: data.allDay ? null : data.endTime,
         recurrence: normalizeRecurrence(recurrence) ?? null,
-        notes: notes.trim() || null,
+        notes: data.notes || null,
       });
       toast({
         title: t("Changes saved"),
@@ -214,6 +212,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
           <TimePickerField id={`${uid}-start`} label={t("Start")} value={startTime} onChange={setStartTime} />
           <TimePickerField
             id={`${uid}-end`}
+            name="end"
             label={t("End")}
             error={errors.end}
             value={endTime}
@@ -240,7 +239,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
         <div>
           <FieldSection title={t("Closure")}>
             <FieldRow>
-              <EntityPicker {...staff.picker} name="staff" label={t("Staff member")} required error={errors.staff} />
+              <EntityPicker {...staff.picker} name="personnelId" label={t("Staff member")} required error={errors.personnelId} />
               <Field>
                 <FieldLabel htmlFor={`${uid}-kind`}>{t("Type")}</FieldLabel>
                 <Select value={kind} onValueChange={(value) => setKind(value as StaffAvailability["kind"])}>
@@ -279,7 +278,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 rows={3}
-                maxLength={NOTES_MAX}
+                maxLength={MAX.notes}
                 placeholder={t("Optional closure notes")}
               />
             </Field>

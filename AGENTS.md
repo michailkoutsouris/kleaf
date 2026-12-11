@@ -71,7 +71,9 @@ Read before you change anything:
   `limit`); the handler takes the parsed `args` as given and never clamps,
   re-checks or re-trims them. It fills in defaults for a field left out
   (`args.limit ?? 100`), since other handlers call it without dispatch. Only
-  rules across fields or records stay in the handler.
+  rules across fields or records stay in the handler, and so do the checks
+  in a fields builder an import shares (`customerFields`, `importedSupplier`):
+  import rows reach it without the RPC schema.
 - **A form's limits come from its schema.** A window form with a zod schema in
   `src/lib/validation.ts` reads its inputs' `maxLength` from it
   (`maxLengths(schema)`, `maxLengths(schema.shape.items.element)` for a
@@ -83,7 +85,10 @@ Read before you change anything:
   input (ESLint flags `maxLength={20}`). Required flags and their messages
   likewise come from the schema: the form saves through
   `useFormErrors().check(schema, values)`, never a hand-written "is required"
-  map beside it.
+  map beside it. A record's notes use the schema's `notesField` (NOTES_MAX).
+  `refuse(map)` is left for a form with no schema to check: pickers left
+  empty and nothing else (`ShiftsSection`), or a rule a screen outside a
+  dialog shares (the new passphrase, `lib/passphrase.ts`).
 - **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
   ORM's SQLite dialect: the tables are `service/src/local/schema.ts`, the
   migrations `service/drizzle/` (see "Local service" below).

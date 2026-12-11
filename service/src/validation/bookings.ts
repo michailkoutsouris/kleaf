@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/bookings.ts — derived from every
-// `args.*` read in the handlers (buildPayload + upsert/delete). Types and
-// bounds only; the handler keeps its own required-field/normalization errors
-// (guest name, check-in/out dates, country, phone).
+// `args.*` read in the handlers (buildPayload + upsert/delete). The guest name
+// is required here; the handler keeps its own errors for the check-in/out
+// dates, country and phone.
 import {
   dateString,
   idArg,
@@ -24,7 +24,7 @@ const upsertBooking = z
     platformBookingId: shortText.optional().nullable(),
     platformConfirmationCode: shortText.optional().nullable(),
     propertyName: shortText.optional().nullable(),
-    guestName: z.string().min(1).max(300),
+    guestName: z.string().trim().min(1, "Guest name is required").max(300),
     guestEmail: z.string().max(320).optional().nullable(),
     guestPhone: z.string().max(64).optional().nullable(),
     guestCountry: shortText.optional().nullable(),

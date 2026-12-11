@@ -8,7 +8,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -407,7 +406,7 @@ const CatalogItemDialog = ({
               value={formState.notes}
               onChange={(event) => handleInputChange("notes", event.target.value)}
               placeholder={t("Optional notes that appear when selecting the item")}
-              maxLength={NOTES_MAX}
+              maxLength={MAX.notes}
               rows={3}
             />
           </Field>

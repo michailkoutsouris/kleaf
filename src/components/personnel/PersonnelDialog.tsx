@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -456,7 +455,7 @@ const PersonnelDialog = ({
               id={`${uid}-personnel-notes`}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              maxLength={NOTES_MAX}
+              maxLength={MAX.notes}
               rows={3}
             />
           </Field>

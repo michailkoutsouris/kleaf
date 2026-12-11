@@ -13,7 +13,7 @@ export const crmSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      title: z.string().min(1).max(300),
+      title: z.string().trim().min(1, "A lead title is required").max(300),
       customerId: optionalIdArg.nullable(),
       contactName: shortText.optional().nullable(),
       companyName: shortText.optional().nullable(),
@@ -38,7 +38,7 @@ export const crmSchemas = {
       ...mutationBase,
       leadId: idArg,
       kind: z.enum(LOGGED_LEAD_ACTIVITY_KINDS),
-      body: z.string().min(1).max(4000),
+      body: z.string().trim().min(1, "The activity needs a description").max(4000),
       happenedAt: z.number().optional().nullable(),
     })
     .passthrough(),

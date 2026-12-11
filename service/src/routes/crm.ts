@@ -19,7 +19,7 @@ import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { CLOSED_LEAD_STAGES, LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
+import { CLOSED_LEAD_STAGES, LEAD_STAGES, type LeadStage } from "../../../src/shared/vocabularies";
 import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
 import { customerFields, insertCustomer } from "./customers";
@@ -131,8 +131,7 @@ const listActivities = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertLead = defineHandler(async ({ pool, session, args }) => {
-  const title = String(args.title ?? "").trim();
-  if (!title) throw new HttpError(400, "A lead title is required");
+  const title: string = args.title;
   const value = args.valueEstimate == null || args.valueEstimate === "" ? null : Number(args.valueEstimate);
   if (value != null && (!Number.isFinite(value) || value < 0)) {
     throw new HttpError(400, "The value estimate must be zero or a positive amount");
@@ -229,12 +228,8 @@ const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
 
 const addActivity = defineHandler(async ({ pool, session, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
-  const kind = String(args.kind ?? "note");
-  if (!(LOGGED_LEAD_ACTIVITY_KINDS as readonly string[]).includes(kind)) {
-    throw new HttpError(400, "Activity kind must be note, call, email or meeting");
-  }
-  const body = String(args.body ?? "").trim();
-  if (!body) throw new HttpError(400, "The activity needs a description");
+  const kind: string = args.kind;
+  const body: string = args.body;
   if (!leadId) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {

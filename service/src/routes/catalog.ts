@@ -361,8 +361,6 @@ const getCatalogItem = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
-  const customName = String(args.customName ?? "").trim();
-  if (!customName) throw new HttpError(400, "Name is required");
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const manualTemplate = args.manualTemplate as Record<string, any> | undefined;
     const manualTemplateIdentity = manualTemplate

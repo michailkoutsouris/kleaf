@@ -1,4 +1,4 @@
-import { useRef, useState, useId } from "react";
+import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFormFill } from "@/components/ui/field";
@@ -6,7 +6,11 @@ import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { FactList } from "@/components/ui/page-header";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { t } from "@/lib/i18n";
+import { maxLengths, savedReportSchema } from "@/lib/validation";
+
+const MAX = maxLengths(savedReportSchema);
 
 interface SaveReportDialogProps {
   open: boolean;
@@ -31,48 +35,43 @@ export function SaveReportDialog({
   onSave,
 }: SaveReportDialogProps) {
   const uid = useId();
+  const form = useFormErrors<"name">();
+  const error = form.errors.name;
   const [name, setName] = useState(defaultName);
-  // Shown under the name once a save is refused for it, and cleared as it is typed.
-  const [error, setError] = useState<string>();
-  const input = useRef<HTMLInputElement>(null);
 
   useFormFill(open, [defaultName], () => {
     setName(defaultName);
-    setError(undefined);
+    form.reset();
   });
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) {
-      setError(t("Report name is required"));
-      input.current?.focus();
-      return;
-    }
-    onSave(name.trim());
+    const data = form.check(savedReportSchema, { name });
+    if (data) onSave(data.name);
   };
 
   return (
     <FormDialogShell
+      fields={form.fields}
       open={open}
       onClose={onClose}
       title={isEditing ? t("Update report") : t("Save report")}
-      
     >
       <div>
         <div className="grid gap-5">
-        <Field>
+        <Field name="name">
           <FieldLabel htmlFor={`${uid}-report-name`} required>
             {t("Report name")}
           </FieldLabel>
           <Input
-            ref={input}
             id={`${uid}-report-name`}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              if (error) setError(undefined);
+              form.clear("name");
             }}
             placeholder={t("Name your report")}
+            maxLength={MAX.name}
             autoFocus
             aria-required="true"
             aria-invalid={error ? true : undefined}

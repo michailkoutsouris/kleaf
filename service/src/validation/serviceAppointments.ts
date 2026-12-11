@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/serviceAppointments.ts — derived from
-// every `args.*` read in the handlers. Types/bounds only; the handler keeps
-// its own errors (vehicle/customer lookup, scheduled-start required, RO
-// conversion linking) and status/appointment-type semantics.
+// every `args.*` read in the handlers. The scheduled start is required here;
+// the handler keeps its own errors (vehicle/customer lookup, RO conversion
+// linking) and status/appointment-type semantics.
 import {
   calendarDate,
   idArg,
@@ -31,7 +31,7 @@ const upsertServiceAppointment = z
     durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     totalPrice: z.number().finite().min(0).max(1_000_000_000).optional().nullable(),
     source: z.string().max(50).optional().nullable(),
-    scheduledStart: dateString.min(1),
+    scheduledStart: dateString.trim().min(1, "Scheduled start is required"),
     scheduledEnd: dateString.optional().nullable(),
     bayLabel: shortText.optional().nullable(),
     status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable(),

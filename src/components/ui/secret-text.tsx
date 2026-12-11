@@ -29,6 +29,7 @@ function SecretText({ prominent = false, className, ...props }: React.ComponentP
 /** A passphrase typed in full (a new one, or its repeat), with the field's own error. */
 function PassphraseField({
   id,
+  name = id,
   label,
   value,
   onChange,
@@ -37,6 +38,8 @@ function PassphraseField({
   autoFocus,
 }: {
   id: string;
+  /** The field's name in the form's field registry, which focuses it when refused. */
+  name?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -45,7 +48,7 @@ function PassphraseField({
   autoFocus?: boolean;
 }) {
   return (
-    <Field name={id}>
+    <Field name={name}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <PasswordInput
         id={id}

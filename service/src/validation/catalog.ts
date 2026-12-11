@@ -51,7 +51,7 @@ const upsertCatalogItem = z
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    customName: z.string().min(1).max(500),
+    customName: z.string().trim().min(1, "Name is required").max(500),
     templateId: optionalIdArg,
     manualTemplate: manualTemplate.optional().nullable(),
     itemType: itemType.optional().nullable(),

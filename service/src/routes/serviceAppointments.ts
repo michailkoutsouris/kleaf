@@ -201,8 +201,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         customerPublicId = vehicle.customerId;
       }
 
-      const scheduledStart = String(args.scheduledStart ?? "").trim();
-      if (!scheduledStart) throw new HttpError(400, "Scheduled start is required");
+      const scheduledStart: string = args.scheduledStart;
       const durationMinutes =
         args.durationMinutes ??
         service?.appointmentDurationMinutes ??

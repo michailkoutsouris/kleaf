@@ -42,12 +42,14 @@ import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
+import { maxLengths, recurringExpenseSchema } from "@/lib/validation";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { RECURRING_EXPENSE_CADENCES } from "@/shared/vocabularies";
 
 
 type Cadence = RecurringExpenseRecord["cadence"];
 const CADENCE = defineVocabulary(RECURRING_EXPENSE_CADENCES.entries);
+const MAX = maxLengths(recurringExpenseSchema);
 
 interface RecurringExpensesPanelProps {
   suppliers?: InventorySupplier[];
@@ -59,7 +61,7 @@ export default function RecurringExpensesPanel({
   const { timeZone } = useBusiness();
   const language = useLanguage();
   const uid = useId();
-  const form = useFormErrors<"name" | "date">();
+  const form = useFormErrors<"name" | "nextDueDate">();
   const { fields, errors } = form;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
@@ -88,7 +90,6 @@ export default function RecurringExpensesPanel({
   const [supplierId, setSupplierId] = useState("");
   const supplier = useSupplierPicker({ value: supplierId, onChange: setSupplierId, records: suppliers });
   const [saving, setSaving] = useState(false);
-  // Shown under the field once a save is refused for it, and cleared as it is corrected.
 
   const openCreate = () => {
     setEditing(null);
@@ -112,24 +113,17 @@ export default function RecurringExpensesPanel({
   };
 
   const handleSave = async () => {
-    const refused = {
-      name: name.trim() ? undefined : t("Name is required"),
-      date: nextDueDate ? undefined : t("Next due date is required"),
-    };
-    form.refuse(refused);
-    if (refused.name || refused.date) {
-      fields.focus(refused.name ? "recurring-name" : "recurring-due");
-      return;
-    }
+    const data = form.check(recurringExpenseSchema, { name, nextDueDate });
+    if (!data) return;
     setSaving(true);
     try {
       await saveRecurringExpense({
         id: editing?.id,
         expectedVersion: editing?.version,
-        name: name.trim(),
+        name: data.name,
         amount: Math.max(0, Number(amount) || 0),
         cadence,
-        nextDueDate,
+        nextDueDate: data.nextDueDate,
         supplierId: supplierId || null,
       });
       toast({
@@ -306,7 +300,7 @@ export default function RecurringExpensesPanel({
         title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
       >
         <FieldRow>
-          <Field name="recurring-name" className="col-span-2">
+          <Field name="name" className="col-span-2">
             <FieldLabel htmlFor={`${uid}-recurring-name`} required>
               {t("Name")}
             </FieldLabel>
@@ -318,6 +312,7 @@ export default function RecurringExpensesPanel({
                 form.clear("name");
               }}
               placeholder={t("e.g. Office rent")}
+              maxLength={MAX.name}
               aria-required="true"
               aria-invalid={errors.name ? true : undefined}
               aria-describedby={errors.name ? `${uid}-recurring-name-error` : undefined}
@@ -344,14 +339,14 @@ export default function RecurringExpensesPanel({
             </Select>
           </Field>
           <DatePickerField
-            name="recurring-due"
+            name="nextDueDate"
             label={t("Next due date")}
             required
-            error={errors.date}
+            error={errors.nextDueDate}
             value={nextDueDate}
             onChange={(value) => {
               setNextDueDate(value);
-              form.clear("date");
+              form.clear("nextDueDate");
             }}
           />
           <EntityPicker

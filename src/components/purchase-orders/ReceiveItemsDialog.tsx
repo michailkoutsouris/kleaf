@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
-import { NOTES_MAX } from "@/shared/field-limits";
 import {
   Table,
   TableBody,
@@ -30,6 +29,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { errorToast } from "@/lib/errors";
 
+const MAX = maxLengths(purchaseOrderReceiptSchema);
 const LINE_MAX = maxLengths(purchaseOrderReceiptSchema.shape.items.element);
 
 interface ReceiveItemsDialogProps {
@@ -356,7 +356,7 @@ const ReceiveItemsDialog = ({
               value={receiptNotes}
               onChange={(e) => setReceiptNotes(e.target.value)}
               placeholder={t("Notes about this receipt (optional)")}
-              maxLength={NOTES_MAX}
+              maxLength={MAX.receiptNotes}
               rows={2}
             />
           </Field>

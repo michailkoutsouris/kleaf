@@ -11,7 +11,7 @@ export const checkInLogSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      vehiclePlate: z.string().min(1).max(20),
+      vehiclePlate: z.string().trim().min(1, "Vehicle plate is required").max(20),
       entryType: z.enum(CHECK_IN_ENTRY_TYPES.values),
       checkedInAt: z.number().int().positive().optional().nullable(),
       notes: mediumText.optional().nullable(),

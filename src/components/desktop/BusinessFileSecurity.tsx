@@ -182,12 +182,8 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
     toast({ title: t("Couldn't change the passphrase"), description, variant: "destructive" });
 
   const submit = async () => {
-    const refused = passphraseProblems(next, repeated);
-    form.refuse(refused);
-    if (refused.next || refused.repeated) {
-      fields.focus(refused.next ? "next-passphrase" : "repeat-next-passphrase");
-      return;
-    }
+    // The passphrase rule is shared with the setup screen, which has no fields to focus.
+    if (form.refuse(passphraseProblems(next, repeated))) return;
     setBusy(true);
     try {
       const reply = await api.changePassphrase(
@@ -227,6 +223,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
         />
         <PassphraseField
           id={`${uid}-next-passphrase`}
+          name="next"
           label={t("New passphrase")}
           value={next}
           onChange={(value) => {
@@ -237,6 +234,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
         />
         <PassphraseField
           id={`${uid}-repeat-next-passphrase`}
+          name="repeated"
           label={t("Repeat the new passphrase")}
           value={repeated}
           onChange={(value) => {

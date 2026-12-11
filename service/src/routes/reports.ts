@@ -488,8 +488,7 @@ const getReport = defineHandler(async ({ db, session, args }) => {
 });
 
 const saveReport = defineHandler(async ({ pool, session, args }) => {
-  const name = String(args.name ?? "").trim();
-  if (!name) throw new HttpError(400, "Report name is required");
+  const name: string = args.name;
   const config = args.config ?? {};
   // Validate the stored definition names a real source (fail fast on garbage).
   resolveSource((config as { source?: unknown }).source);

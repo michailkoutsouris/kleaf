@@ -40,6 +40,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { documentLanguage } from "@/shared/document-wording";
 import type { Language } from "@/shared/i18n-core";
 import { errorToast } from "@/lib/errors";
+import { quoteLineSchema } from "@/lib/validation";
 
 type CatalogOption = {
   id: string;
@@ -70,6 +71,13 @@ const emptyLine: LineRow = {
   taxGroupId: "",
   showMore: false,
 };
+
+/** A line as quoteLineSchema reads it. */
+const lineValues = (row: LineRow) => ({
+  catalogItemId: row.catalogItemId,
+  quantity: Number(row.quantity),
+  unitPrice: Number(row.unitPrice),
+});
 
 interface QuoteDialogProps {
   open: boolean;
@@ -190,20 +198,12 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   const lineTotals = pricing.taxes;
   const automaticTaxGroup = (r: LineRow) => pricing.automaticTaxGroup(r.catalogItemId);
 
-  const validRows = rows.filter(
-    (r) => r.catalogItemId && Number(r.quantity) > 0 && Number(r.unitPrice) > 0,
-  );
+  const validRows = rows.filter((r) => quoteLineSchema.safeParse(lineValues(r)).success);
 
   const submit = async () => {
     // A quote needs one complete line: say what the first line lacks, under the field.
     if (validRows.length === 0) {
-      const first = rows[0];
-      const refused = {
-        catalogItemId: first?.catalogItemId ? undefined : t("Select a catalog item"),
-        quantity: Number(first?.quantity) > 0 ? undefined : t("Quantity must be greater than zero"),
-        unitPrice: Number(first?.unitPrice) > 0 ? undefined : t("Unit price must be valid"),
-      };
-      form.refuse(refused);
+      form.check(quoteLineSchema, lineValues(rows[0] ?? emptyLine));
       return;
     }
     form.reset();

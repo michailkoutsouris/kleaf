@@ -1,6 +1,7 @@
 import type { ImportDefinition } from "@/lib/import-storage";
 import { api } from "@/lib/rpc-api";
 import { customerSchema } from "@/lib/validation";
+import { CUSTOMER_DEFAULTS } from "@/shared/vocabularies";
 
 const FIELDS = [
   { field: "fullName", label: "Full Name", required: true },
@@ -34,6 +35,6 @@ export const CUSTOMER_IMPORT: ImportDefinition = {
   // What the customer form starts with, for the fields a file has no column for.
   form: {
     schema: customerSchema,
-    defaults: { customerType: "individual", fullName: "", country: "", preferredContactMethod: "email", marketingConsent: false },
+    defaults: { ...CUSTOMER_DEFAULTS, fullName: "", country: "" },
   },
 };

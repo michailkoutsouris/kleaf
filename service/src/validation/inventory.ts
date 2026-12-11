@@ -1,6 +1,6 @@
 // Argument schemas for service/src/routes/inventory.ts — derived from every
-// `args.*` read in the handlers. Types/bounds only; the handlers keep their
-// own required-field/normalization errors (name, SKU, counted quantity).
+// `args.*` read in the handlers. Names and SKUs are required here; the
+// handlers keep their own errors for the counted quantity and the imports.
 import {
   idArg,
   importColumn,
@@ -44,7 +44,7 @@ const upsertInventorySupplier = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    name: z.string().min(1).max(300),
+    name: z.string().trim().min(1, "Supplier name is required").max(300),
     legalName: shortText.optional().nullable(),
     taxId: z.string().max(64).optional().nullable(),
     taxOffice: shortText.optional().nullable(),
@@ -104,8 +104,8 @@ const upsertInventoryItem = z
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    sku: z.string().min(1).max(200),
-    name: z.string().min(1).max(300),
+    sku: z.string().trim().min(1, "SKU is required").max(200),
+    name: z.string().trim().min(1, "Item name is required").max(300),
     barcode: z.string().max(200).optional().nullable(),
     description: mediumText.optional().nullable(),
     categoryId: optionalIdArg,
@@ -243,7 +243,7 @@ export const inventorySchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      name: z.string().min(1).max(300),
+      name: z.string().trim().min(1, "Category name is required").max(300),
       description: mediumText.optional().nullable(),
       parentId: optionalIdArg,
       sortOrder: quantity.optional().nullable(),

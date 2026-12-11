@@ -49,11 +49,6 @@ function normalizeColor(value: unknown) {
   if (!/^#[0-9A-Fa-f]{6}$/.test(next)) throw new HttpError(400, "Color is invalid");
   return next;
 }
-function normalizeCalendarTitle(value: unknown) {
-  const next = toOptionalString(value);
-  if (!next) throw new HttpError(400, "Calendar name is required.");
-  return next.slice(0, 80);
-}
 function buildCustomCalendarSource(row: CalendarSourceRow): CalendarSource {
   return { id: row.publicId, title: row.title, color: row.color, defaultVisible: row.defaultVisible ?? true, version: row.version };
 }
@@ -239,14 +234,13 @@ const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
-  const title = String(args.title ?? "").trim();
-  if (!title) throw new HttpError(400, "Title is required.");
+  const title: string = args.title;
   const startAt = normalizeDateInput(String(args.startAt ?? ""), "Start date");
   const endAt = args.endAt ? normalizeDateInput(String(args.endAt), "End date") : undefined;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");
   const recurrence = eventRecurrence(args.recurrence, startAt);
 
-  const newCalendarTitle = toOptionalString(args.newCalendarTitle);
+  const newCalendarTitle: string | undefined = args.newCalendarTitle || undefined;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await findForUpsert(tx, calendarEvents, args.id, expectedVersion) : null;
     const now = Date.now();
@@ -255,7 +249,7 @@ const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
     if (newCalendarTitle) {
       const publicId = allocatePublicId(tx, "calendarSources");
       createdCalendar = (await tx.insert(calendarSources).values({
-publicId, title: normalizeCalendarTitle(newCalendarTitle),
+publicId, title: newCalendarTitle,
         color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR,
         defaultVisible: true, isActive: true, createdAt: now,
         ...buildCreateSyncFields({ now }),
@@ -303,7 +297,7 @@ const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) =>
   }));
 
 const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
-  const title = normalizeCalendarTitle(args.title);
+  const title: string = args.title;
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Calendars get their ids here, so an id names one that must exist.

@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -556,7 +555,7 @@ const VehicleDialog = ({
             rows={3}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            maxLength={NOTES_MAX}
+            maxLength={MAX.notes}
           />
         </FieldSection>
 

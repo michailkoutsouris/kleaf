@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -325,7 +324,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               rows={3}
               value={damageNotes}
               onChange={(event) => setDamageNotes(event.target.value)}
-              maxLength={NOTES_MAX}
+              maxLength={MAX.damageNotes}
             />
           </Field>
         </FieldSection>

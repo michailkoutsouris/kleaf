@@ -5,7 +5,6 @@ import { useId, useState } from "react";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
-import { NOTES_MAX } from "@/shared/field-limits";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,10 +12,12 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleRentalInvoice } from "@/lib/invoices-storage";
-import { rentalAgreementCloseSchema } from "@/lib/validation";
+import { maxLengths, rentalAgreementCloseSchema } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { RentalAgreementRecord } from "@/lib/vehicles-storage";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
+
+const MAX = maxLengths(rentalAgreementCloseSchema);
 
 interface CloseRentalDialogProps {
   open: boolean;
@@ -89,7 +90,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
         </FieldRow>
         <Field>
           <FieldLabel htmlFor={`${uid}-damage`}>{t("Damage Notes")}</FieldLabel>
-          <Textarea id={`${uid}-damage`} rows={2} value={damageNotes} onChange={(event) => setDamageNotes(event.target.value)} maxLength={NOTES_MAX} />
+          <Textarea id={`${uid}-damage`} rows={2} value={damageNotes} onChange={(event) => setDamageNotes(event.target.value)} maxLength={MAX.damageNotes} />
         </Field>
       </FieldSection>
     </InvoiceDraftDialog>

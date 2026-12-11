@@ -188,6 +188,13 @@ const emailField = z
 
 const phoneField = z.string().trim().max(30, "Phone number must not exceed 30 characters").optional();
 
+/**
+ * A date-time's milliseconds, NaN when blank or not a date. A NaN compares
+ * false, so an order check written as "not before" passes while either time is
+ * missing and only that field's own message shows.
+ */
+const timeOf = (value?: string) => (value ? new Date(value).getTime() : Number.NaN);
+
 /** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
 const notesField = z.string().trim().max(NOTES_MAX, "Notes must not exceed 2000 characters").optional();
 
@@ -350,7 +357,7 @@ export const inventoryItemSchema = z.object({
   status: inventoryItemStatusSchema,
   location: z.string().max(255).trim().optional(),
   weightKg: z.number().min(0).max(100000).optional(),
-  notes: z.string().max(2000).trim().optional(),
+  notes: notesField,
   costPrice: numberString(
     z.number({ required_error: "Cost price is required", invalid_type_error: "Cost price is required" }).min(0).max(MONEY_MAX),
   ),
@@ -393,8 +400,8 @@ export const purchaseOrderSchema = z.object({
   paymentMethod: z.string().max(50).trim().optional(),
   paymentStatus: purchaseOrderPaymentStatusSchema,
   shippingAddress: z.string().max(1000).trim().optional(),
-  notes: z.string().max(2000).trim().optional(),
-  internalNotes: z.string().max(2000).trim().optional(),
+  notes: notesField,
+  internalNotes: notesField,
   items: z
     .array(
       z.object({
@@ -412,7 +419,7 @@ export const purchaseOrderSchema = z.object({
 
 
 export const purchaseOrderReceiptSchema = z.object({
-  receiptNotes: z.string().max(2000).trim().optional(),
+  receiptNotes: notesField,
   items: z
     .array(
       z.object({
@@ -541,7 +548,7 @@ export const customerSaleSchema = z.object({
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
   paymentMethod: customerSalePaymentMethodSchema,
-  notes: z.string().max(2000).trim().optional(),
+  notes: notesField,
   items: z
     .array(
       z
@@ -596,11 +603,7 @@ export const catalogItemSchema = z.object({
     .min(1, "Unit label is required")
     .max(50, "Unit label must not exceed 50 characters")
     .trim(),
-  notes: z
-    .string()
-    .max(2000, "Notes must not exceed 2000 characters")
-    .trim()
-    .optional(),
+  notes: notesField,
 });
 
 
@@ -688,7 +691,7 @@ export const registerClosureSchema = z
     cardSales: requiredMoneyString(),
     totalSales: requiredMoneyString(),
     closingCash: requiredMoneyString(),
-    notes: z.string().max(2000).trim().optional(),
+    notes: notesField,
   })
   .refine(
     (data) =>
@@ -736,7 +739,7 @@ export const stockAdjustmentSchema = z.object({
     "expired",
   ]),
   batchNumber: z.string().max(100).trim().optional(),
-  notes: z.string().max(2000).trim().optional(),
+  notes: notesField,
 });
 
 export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
@@ -871,7 +874,7 @@ export const vehicleSchema = z
         (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
         "Invalid date format",
       ),
-    notes: z.string().max(2000).trim().optional(),
+    notes: notesField,
   })
   .refine(
     (data) => data.ownership !== "customer" || Boolean(data.customerId),
@@ -957,7 +960,7 @@ export const repairOrderSchema = z.object({
     .min(0, "Discount cannot be negative")
     .max(MONEY_MAX, "Discount is too large")
     .optional(),
-  notes: z.string().max(2000).trim().optional(),
+  notes: notesField,
   items: z.array(repairOrderItemSchema).max(200).optional(),
 });
 
@@ -994,13 +997,10 @@ export const serviceAppointmentSchema = z
     appointmentType: z.enum(APPOINTMENT_TYPES.values, {
       errorMap: () => ({ message: "Invalid appointment type" }),
     }),
-    notes: z.string().max(2000).trim().optional(),
+    notes: notesField,
   })
   .refine(
-    (data) =>
-      !data.scheduledEnd ||
-      new Date(data.scheduledEnd).getTime() >=
-        new Date(data.scheduledStart).getTime(),
+    (data) => !(timeOf(data.scheduledEnd) < timeOf(data.scheduledStart)),
     {
       message: "End time must be after start time",
       path: ["scheduledEnd"],
@@ -1099,14 +1099,12 @@ export const rentalAgreementSchema = z
     }),
     pickupLocation: z.string().max(255).trim().optional(),
     returnLocation: z.string().max(255).trim().optional(),
-    damageNotes: z.string().max(2000).trim().optional(),
-    notes: z.string().max(2000).trim().optional(),
+    damageNotes: notesField,
+    notes: notesField,
     taxGroupId: z.string().max(64).nullable().optional(),
   })
   .refine(
-    (data) =>
-      new Date(data.expectedReturnAt).getTime() >
-      new Date(data.pickupAt).getTime(),
+    (data) => !(timeOf(data.expectedReturnAt) <= timeOf(data.pickupAt)),
     {
       message: "Expected return must be after pickup",
       path: ["expectedReturnAt"],
@@ -1133,7 +1131,7 @@ export const rentalAgreementCloseSchema = z
       .min(0, "Amount cannot be negative")
       .max(MONEY_MAX, "Amount is too large")
       .optional(),
-    damageNotes: z.string().max(2000).trim().optional(),
+    damageNotes: notesField,
   });
 
 
@@ -1186,7 +1184,7 @@ export const personnelSchema = z
     socialInsuranceNumber: z.string().max(64).trim().optional(),
     emergencyContactName: z.string().max(160).trim().optional(),
     emergencyContactPhone: z.string().max(40).trim().optional(),
-    notes: z.string().max(2000).trim().optional(),
+    notes: notesField,
   })
   .refine(
     (data) =>
@@ -1259,3 +1257,57 @@ export const deliveryNoteSchema = z.object({
 export const calendarSourceSchema = z.object({
   title: z.string().trim().min(1, "Calendar name is required.").max(80),
 });
+
+/** A saved report's name (SaveReportDialog). */
+export const savedReportSchema = z.object({
+  name: z.string().trim().min(1, "Report name is required").max(200),
+});
+
+/** A recurring expense; the amount stays as MoneyInput gives it. */
+export const recurringExpenseSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(500),
+  nextDueDate: z.string().min(1, "Next due date is required"),
+});
+
+/** One of the owner's own calendar events; the repeat is checked by RecurrenceFields. */
+export const calendarEventSchema = z.object({
+  title: z.string().trim().min(1, "Title is required.").max(500),
+  startAt: z.string().min(1, "Start date is required."),
+});
+
+/** A quote line that is complete: a quote needs one, and saves only those. */
+export const quoteLineSchema = z.object({
+  catalogItemId: z.string().min(1, "Select a catalog item"),
+  quantity: z.number({ invalid_type_error: "Quantity must be greater than zero" }).gt(0, "Quantity must be greater than zero"),
+  unitPrice: z.number({ invalid_type_error: "Unit price must be valid" }).gt(0, "Unit price must be valid"),
+});
+
+/**
+ * A staff availability entry (ClosureDialog). The start and the end are each a
+ * date and a time; `allDay` leaves the times out. Their refusals show under the
+ * `start` and `end` pickers.
+ */
+export const closureSchema = z
+  .object({
+    personnelId: z.string().min(1, "Choose a staff member before saving the closure."),
+    startDate: z.string(),
+    endDate: z.string(),
+    startTime: z.string(),
+    endTime: z.string(),
+    allDay: z.boolean(),
+    notes: notesField,
+  })
+  .superRefine((data, ctx) => {
+    const pickTimes = "Pick a start and end time for the closure.";
+    if (!data.startDate || (!data.allDay && !data.startTime)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["start"], message: pickTimes });
+    }
+    const endsBeforeStart =
+      data.endDate < data.startDate ||
+      (!data.allDay && data.endDate === data.startDate && data.endTime <= data.startTime);
+    if (!data.allDay && !data.endTime) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["end"], message: pickTimes });
+    } else if (endsBeforeStart) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["end"], message: "End time must be after start time" });
+    }
+  });

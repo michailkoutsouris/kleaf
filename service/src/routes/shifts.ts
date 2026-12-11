@@ -5,7 +5,7 @@
 import { and, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { DATE_RE, TIME_RE, toMin } from "../../../src/shared/schedule";
+import { DATE_RE, toMin } from "../../../src/shared/schedule";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -83,11 +83,8 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
   if (!personnelId) throw new HttpError(400, "A person is required");
   const date = String(args.date ?? "").slice(0, 10);
   if (!DATE_RE.test(date)) throw new HttpError(400, "A valid date is required");
-  const startTime = String(args.startTime ?? "");
-  const endTime = String(args.endTime ?? "");
-  if (!TIME_RE.test(startTime) || !TIME_RE.test(endTime)) {
-    throw new HttpError(400, "Start and end must be HH:MM times");
-  }
+  const startTime: string = args.startTime;
+  const endTime: string = args.endTime;
   const breakMinutes: number = args.breakMinutes ?? 0;
   const hours = computeShiftHours(startTime, endTime, breakMinutes);
 

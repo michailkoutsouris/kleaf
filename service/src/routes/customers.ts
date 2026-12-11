@@ -175,8 +175,6 @@ const getCustomerStats = defineHandler(async ({ db, session }) => {
 });
 
 const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
-  const fullName = String(args.fullName ?? "").trim();
-  if (!fullName) throw new HttpError(400, "Customer name is required");
   const requestedPriceListId = args.priceListId
     ? normalizePublicId(String(args.priceListId))
     : null;

@@ -89,8 +89,7 @@ const listEntries = defineHandler(async ({ db, session, args }) => {
 
 /** A walk-in (a wash, parking, anything else) or a missed automatic entry. */
 const addEntry = defineHandler(async ({ pool, session, args }) => {
-  const plate = String(args.vehiclePlate ?? "").trim();
-  if (!plate) throw new HttpError(400, "Vehicle plate is required");
+  const plate: string = args.vehiclePlate;
   const notes = typeof args.notes === "string" && args.notes.trim() ? args.notes.trim() : null;
   return runMutation({ pool, args }, async ({ tx }) => {
     const requestedId = args.id ? normalizePublicId(String(args.id)) : null;

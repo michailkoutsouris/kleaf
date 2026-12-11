@@ -40,6 +40,7 @@ import { saveCalendarEvent } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
+import { calendarEventSchema, maxLengths } from "@/lib/validation";
 
 function getFormValues(
   event?: CalendarEventRecord,
@@ -98,7 +99,7 @@ function instantOf(value: string) {
   return parseDateTimeValue(value)?.toISOString() ?? "";
 }
 
-type Errors = Partial<Record<"title" | "startAt" | "repeatUntil", string>>;
+const MAX = maxLengths(calendarEventSchema);
 
 /** Add or edit one of the owner's own events, or a repeating series of them. */
 export function CalendarEventDialog({
@@ -149,19 +150,19 @@ export function CalendarEventDialog({
   };
 
   const handleSubmit = async () => {
-    const startAt = values.startAt;
+    const data = form.check(
+      calendarEventSchema,
+      { title: values.title, startAt: values.startAt },
+      { also: { repeatUntil: recurrenceError(values.recurrence) } },
+    );
+    if (!data) return;
+    const { startAt } = data;
     const endAt = values.endAt || undefined;
-    const refused: Errors = {
-      title: values.title.trim() ? undefined : t("Title is required."),
-      startAt: startAt ? undefined : t("Start date is required."),
-      repeatUntil: recurrenceError(values.recurrence),
-    };
-    if (form.refuse(refused)) return;
     setIsSaving(true);
     try {
       await saveCalendarEvent({
         ...values,
-        title: values.title.trim(),
+        title: data.title,
         calendarId: values.calendarId ?? resolvedDefaultCalendarId,
         description: values.description?.trim() || undefined,
         location: values.location?.trim() || undefined,
@@ -247,6 +248,7 @@ export function CalendarEventDialog({
               value={values.title}
               onChange={(inputEvent) => updateValue("title", inputEvent.target.value)}
               placeholder={t("Event title")}
+              maxLength={MAX.title}
               aria-required="true"
               aria-invalid={errors.title ? true : undefined}
               aria-describedby={errors.title ? `${uid}-calendar-event-title-error` : undefined}

@@ -1,6 +1,6 @@
 // Argument schemas for service/src/routes/customers.ts — derived from every
-// `args.*` read in the handlers. Types/bounds only; the handler keeps its own
-// required-field/normalization errors (country, fullName).
+// `args.*` read in the handlers. The name is required here; the handler keeps
+// its normalization errors (country), which the import shares.
 import {
   idArg,
   importColumn,
@@ -22,7 +22,7 @@ const upsertCustomer = z
     ...mutationBase,
     id: optionalIdArg,
     customerType: shortText.optional(),
-    fullName: z.string().min(1).max(300),
+    fullName: z.string().max(300).trim().min(1, "Customer name is required"),
     companyName: shortText.optional().nullable(),
     taxId: z.string().max(64).optional().nullable(),
     taxOffice: shortText.optional().nullable(),

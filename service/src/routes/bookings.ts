@@ -53,8 +53,7 @@ function sortBookings(rows: Booking[]) {
 }
 
 function buildPayload(args: Record<string, unknown>, businessCountry: string) {
-  const guestName = toOptionalString(args.guestName);
-  if (!guestName) throw new HttpError(400, "Guest name is required");
+  const guestName = args.guestName as string;
   const checkInDate = toOptionalString(args.checkInDate);
   const checkOutDate = toOptionalString(args.checkOutDate);
   if (!checkInDate || !checkOutDate) throw new HttpError(400, "Check-in and check-out dates are required");

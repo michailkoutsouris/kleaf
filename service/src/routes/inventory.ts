@@ -84,8 +84,7 @@ const listInventoryCategories = defineHandler(async ({ db, session }) => {
 });
 
 const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) => {
-  const name = String(args.name ?? "").trim();
-  if (!name) throw new HttpError(400, "Category name is required");
+  const name: string = args.name;
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
@@ -386,10 +385,6 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
 }
 
 const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
-  const sku = String(args.sku ?? "").trim();
-  const name = String(args.name ?? "").trim();
-  if (!sku) throw new HttpError(400, "SKU is required");
-  if (!name) throw new HttpError(400, "Item name is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;

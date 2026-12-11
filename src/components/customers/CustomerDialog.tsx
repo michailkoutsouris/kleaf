@@ -31,6 +31,7 @@ import type { PriceListRecord } from "@/lib/price-lists-storage";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
+import { CUSTOMER_DEFAULTS } from "@/shared/vocabularies";
 
 const MAX = maxLengths(customerSchema);
 
@@ -56,7 +57,7 @@ const CustomerDialog = ({
 
   // Form state
   const [customerType, setCustomerType] = useState<"individual" | "business">(
-    "individual"
+    CUSTOMER_DEFAULTS.customerType
   );
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
@@ -71,8 +72,8 @@ const CustomerDialog = ({
   const [country, setCountry] = useState(business.countryAlpha3);
   const [preferredContact, setPreferredContact] = useState<
     "email" | "phone" | "sms"
-  >("email");
-  const [marketingConsent, setMarketingConsent] = useState(false);
+  >(CUSTOMER_DEFAULTS.preferredContactMethod);
+  const [marketingConsent, setMarketingConsent] = useState<boolean>(CUSTOMER_DEFAULTS.marketingConsent);
   const [notes, setNotes] = useState("");
   const [priceListId, setPriceListId] = useState("");
   const [creditLimit, setCreditLimit] = useState("");
@@ -107,7 +108,7 @@ const CustomerDialog = ({
       setTaxGroupId(customer.taxGroupId || "");
     } else {
       // Adding new customer - reset form
-      setCustomerType("individual");
+      setCustomerType(CUSTOMER_DEFAULTS.customerType);
       setFullName("");
       setCompanyName("");
       setTaxId("");
@@ -118,8 +119,8 @@ const CustomerDialog = ({
       setCity("");
       setPostalCode("");
       setCountry(business.countryAlpha3);
-      setPreferredContact("email");
-      setMarketingConsent(false);
+      setPreferredContact(CUSTOMER_DEFAULTS.preferredContactMethod);
+      setMarketingConsent(CUSTOMER_DEFAULTS.marketingConsent);
       setNotes("");
       setPriceListId("");
       setCreditLimit("");

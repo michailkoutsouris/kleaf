@@ -46,7 +46,7 @@ export const reportsSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      name: z.string().min(1).max(200),
+      name: z.string().trim().min(1, "Report name is required").max(200),
       config: z.record(z.string(), z.any()),
     })
     .passthrough(),

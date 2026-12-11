@@ -13,7 +13,6 @@ import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import {
@@ -820,7 +819,7 @@ const RepairOrderDialog = ({
             rows={2}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            maxLength={NOTES_MAX}
+            maxLength={MAX.notes}
           />
         </FieldSection>
 

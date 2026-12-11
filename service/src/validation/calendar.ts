@@ -1,7 +1,6 @@
-// Argument schemas for service/src/routes/calendar.ts — derived from every
-// `args.*` read in the handlers. Types and bounds only; the handler keeps its
-// own required/format errors (title, start date, color hex, calendar lookup,
-// recurrence normalization).
+// Argument schemas for service/src/routes/calendar.ts. Titles are required and
+// bounded here; the handler keeps its own format checks (start date, color
+// hex, calendar lookup, recurrence normalization).
 import {
   dateString,
   idArg,
@@ -20,7 +19,7 @@ const upsertCalendarEvent = z
     ...mutationBase,
     id: optionalIdArg,
     calendarId: shortText.optional().nullable(),
-    title: z.string().min(1).max(500),
+    title: z.string().trim().min(1, "Title is required.").max(500),
     description: mediumText.optional().nullable(),
     location: shortText.optional().nullable(),
     startAt: dateString,
@@ -29,7 +28,7 @@ const upsertCalendarEvent = z
     color: z.string().max(32).optional().nullable(),
     notes: longText.optional().nullable(),
     recurrence: recurrenceArg.optional().nullable(),
-    newCalendarTitle: shortText.optional().nullable(),
+    newCalendarTitle: z.string().trim().max(80).optional().nullable(),
     newCalendarColor: z.string().max(32).optional().nullable(),
   })
   .passthrough();
@@ -49,7 +48,7 @@ export const calendarSchemas = {
     .object({
       ...mutationBase,
       id: optionalIdArg,
-      title: shortText,
+      title: z.string().trim().min(1, "Calendar name is required.").max(80),
       color: z.string().max(32).optional().nullable(),
       defaultVisible: z.boolean().optional(),
     })

@@ -21,7 +21,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   LineItemActions,
@@ -48,7 +47,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { roundMoney } from "@/shared/tax-engine";
-import { purchaseOrderSchema } from "@/lib/validation";
+import { maxLengths, purchaseOrderSchema } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
@@ -57,6 +56,8 @@ import { CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { MONEY_MAX } from "@/shared/currency";
 import { errorToast } from "@/lib/errors";
 
+
+const MAX = maxLengths(purchaseOrderSchema);
 
 interface PurchaseOrderDialogProps {
   open: boolean;
@@ -651,7 +652,7 @@ const PurchaseOrderDialog = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("Notes visible to supplier")}
-                maxLength={NOTES_MAX}
+                maxLength={MAX.notes}
                 rows={2}
                 disabled={isReadOnly}
               />
@@ -664,7 +665,7 @@ const PurchaseOrderDialog = ({
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
                 placeholder={t("Internal notes (not visible to supplier)")}
-                maxLength={NOTES_MAX}
+                maxLength={MAX.internalNotes}
                 rows={2}
                 disabled={isReadOnly}
               />

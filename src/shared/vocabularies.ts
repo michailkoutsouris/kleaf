@@ -309,6 +309,9 @@ export const CUSTOMER_TYPES = defineEnum({
   business: { label: "Business" },
 });
 
+/** What a new customer starts with (the country is the business's own). */
+export const CUSTOMER_DEFAULTS = { customerType: "individual", preferredContactMethod: "email", marketingConsent: false } as const;
+
 export const LEAD_STAGES = defineEnum({
   new: { label: "New", tone: "neutral" },
   contacted: { label: "Contacted", tone: "neutral" },

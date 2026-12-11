@@ -110,8 +110,7 @@ const listPriceLists = defineHandler(async ({ db, session }) => {
 });
 
 const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
-  const name = String(args.name ?? "").trim();
-  if (!name) throw new HttpError(400, "Price list name is required");
+  const name: string = args.name;
   const adjustmentPercent = money(args.adjustmentPercent ?? 0) || 0;
 
   // Validate every tier's catalog item is a real PSV- row, and

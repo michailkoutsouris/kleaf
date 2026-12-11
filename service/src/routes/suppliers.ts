@@ -170,8 +170,6 @@ const getInventorySupplier = defineHandler(async ({ db, session, args }) => {
 });
 
 const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) => {
-  const name = String(args.name ?? "").trim();
-  if (!name) throw new HttpError(400, "Supplier name is required");
   const payload = supplierFields(args, session.businessCountry);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {

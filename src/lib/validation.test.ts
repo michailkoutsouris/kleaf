@@ -6,11 +6,13 @@ import { en } from "./translations/en";
 import {
   billSchema,
   bookingSchema,
+  closureSchema,
   customerSchema,
   customerSaleSchema,
   inventoryCategorySchema,
   inventorySupplierProfileSchema,
   personnelSchema,
+  rentalAgreementSchema,
   serviceAppointmentSchema,
   validationIssues,
 } from "@/lib/validation";
@@ -57,6 +59,52 @@ describe("serviceAppointmentSchema", () => {
     expect(parsed.vehicleId).toBeNull();
     expect(parsed.personnelId).toBe("PER-UNIVERSAL");
     expect(parsed.serviceId).toBe("PSV-UNIVERSAL");
+  });
+
+  it("shows only the required message when the start is cleared and an end is set", () => {
+    const issues = validationIssues(serviceAppointmentSchema, {
+      scheduledStart: "",
+      scheduledEnd: "2026-07-20T10:00",
+      status: "scheduled",
+      appointmentType: "service",
+    });
+
+    expect(issues.map((issue) => issue.field)).not.toContain("scheduledEnd");
+  });
+});
+
+describe("closureSchema", () => {
+  const entry = { personnelId: "PER-1", startDate: "2026-07-20", endDate: "2026-07-20", startTime: "09:00", endTime: "17:00", allDay: false };
+
+  it("shows every refusal at once: the staff member, and an end before the start", () => {
+    const issues = validationIssues(closureSchema, { ...entry, personnelId: "", endTime: "08:00" });
+
+    expect(issues).toEqual([
+      { field: "personnelId", message: "Choose a staff member before saving the closure." },
+      { field: "end", message: "End time must be after start time" },
+    ]);
+  });
+
+  it("asks for the times unless the entry is all day", () => {
+    expect(validationIssues(closureSchema, { ...entry, startTime: "", endTime: "" }).map((issue) => issue.field)).toEqual(["start", "end"]);
+    expect(validationIssues(closureSchema, { ...entry, startTime: "", endTime: "", allDay: true })).toEqual([]);
+  });
+});
+
+describe("rentalAgreementSchema", () => {
+  it("checks the return against the pickup only when both are set", () => {
+    const issues = validationIssues(rentalAgreementSchema, {
+      vehicleId: "VEH-1",
+      customerId: "CUS-1",
+      pickupAt: "",
+      expectedReturnAt: "2026-07-20T10:00",
+      dailyRate: 50,
+      paymentStatus: "unpaid",
+      agreementStatus: "reserved",
+    });
+
+    expect(issues.map((issue) => issue.field)).toContain("pickupAt");
+    expect(issues.map((issue) => issue.field)).not.toContain("expectedReturnAt");
   });
 });
 
