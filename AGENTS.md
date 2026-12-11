@@ -1064,6 +1064,13 @@ anything in the product itself:
   `src/local/agents.ts`, not the business-file lifecycle in `service.ts`; what
   it knows about each grant this run reaches the grants list as
   `session.agents`. Add a list tool with `listTool` over a read RPC.
+- *What an agent's operations reach* is declared per RPC in the catalogue
+  (`src/shared/rpc-catalogue.ts`: its area, `agent: false`, `money`,
+  `getter`), never in a tool. No agent deletes, imports, undoes History,
+  touches settings or grants, or issues a document, except closing a rental
+  (`invoices.createVehicleRentalInvoice`) and selling a listing
+  (`invoices.createVehicleSaleInvoice`), workshop-area changes that, as in the
+  window, record the sale with its document (a draft when the agent says so).
 - *The local connector* (`src/local/connector.ts`) is off until the person
   turns it on in Settings > Agents (`localConnector` in
   `desktop-settings.json`). On macOS and Linux it listens on

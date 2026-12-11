@@ -113,6 +113,38 @@ describe("a grant's switches", () => {
     expect(await grant()).toMatchObject({ changesToday: 1, changesTotal: 3 });
   });
 
+  it("close a rental and sell a listing through their documents, with the workshop area and changes switched on", async () => {
+    const { service } = await freshBusinessFile();
+    await call(service, "locations.upsertLocation", { name: "Lot", type: "site" });
+    const buyer = await call(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Buyer", country: "GRC" });
+    const fleet = await call(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
+    const dealer = await call(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
+    const rental = await call(service, "rentalAgreements.upsertRentalAgreement", {
+      vehicleId: fleet.id, customerId: buyer.publicId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, agreementStatus: "active",
+    });
+    const listing = await call(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealer.id, listingStatus: "available", askingPrice: 15000 });
+    const close = { id: rental.id, actualReturnAt: "2026-06-05", returnMileage: 12345, paymentMethod: "card", draft: true };
+    const sell = { id: listing.id, soldToCustomerId: buyer.publicId, soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", draft: true };
+    const { id, token } = await grantToken(service);
+
+    await update(service, id, { areas: ["workshop"], canChange: false, canSeePrices: true });
+    await expect(run(service, token, "change_records", "invoices.createVehicleRentalInvoice", close)).rejects.toMatchObject({
+      message: expect.stringContaining("does not allow adding or changing records"),
+    });
+    await update(service, id, { areas: ["sales"], canChange: true, canSeePrices: true });
+    await expect(run(service, token, "change_records", "invoices.createVehicleSaleInvoice", sell)).rejects.toMatchObject({
+      message: expect.stringContaining("does not include the workshop area"),
+    });
+
+    await update(service, id, { areas: ["workshop"], canChange: true, canSeePrices: true });
+    expect((await run(service, token, "change_records", "invoices.createVehicleRentalInvoice", close)).result).toMatchObject({ documentKind: "receipt" });
+    expect((await run(service, token, "change_records", "invoices.createVehicleSaleInvoice", sell)).result).toMatchObject({ documentKind: "receipt" });
+    expect(await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).toMatchObject({ agreementStatus: "completed" });
+    expect(await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).toMatchObject({ listingStatus: "sold" });
+    const { entries } = await call(service, "activity.list");
+    expect(entries.filter((entry: { changeSource: string }) => entry.changeSource === "mcp:Claude Desktop").length).toBeGreaterThan(1);
+  });
+
   it("take back a record just as it was read, its empty fields included", async () => {
     const { service } = await freshBusinessFile();
     const { id, token } = await grantToken(service);

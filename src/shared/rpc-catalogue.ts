@@ -15,7 +15,7 @@ export type ChangeKind = "records" | "notifications" | "agents";
 export interface RpcEntry {
   /** A write needs a clientMutationId, gets the write connection and announces a change. */
   kind: "read" | "write";
-  /** false: no agent may call it, whatever its grant (deleting, bulk imports, issued documents, settings). */
+  /** false: no agent may call it, whatever its grant (deleting, bulk imports, issued documents but a rental's or a listing's, settings). */
   agent?: false;
   /** The grant area it needs, when not its module's. */
   area?: AgentArea;
@@ -199,8 +199,9 @@ export const RPC_CATALOGUE = {
       createCustomerSaleInvoice: { kind: "write", agent: false },
       createDeliveryNote: { kind: "write", agent: false },
       createRepairOrderInvoice: { kind: "write", agent: false },
-      createVehicleRentalInvoice: { kind: "write", agent: false },
-      createVehicleSaleInvoice: { kind: "write", agent: false },
+      // An agent closes a rental or sells a listing the one way the window does: with its document.
+      createVehicleRentalInvoice: { kind: "write", area: "workshop" },
+      createVehicleSaleInvoice: { kind: "write", area: "workshop" },
       deleteInvoice: { kind: "write", agent: false },
       getInvoice: READ,
       issueInvoice: { kind: "write", agent: false },

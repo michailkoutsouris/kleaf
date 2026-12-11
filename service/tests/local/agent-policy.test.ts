@@ -24,8 +24,13 @@ describe("the operations an agent can reach", () => {
     expect(operationPolicy("somethingNew.listEverything")).toBeNull();
   });
 
-  it("never deletes, imports, issues a numbered document, undoes History, or touches settings and grants", () => {
-    expect(allowed("change").filter((name) => /delete|remove|import|reverse|avatar|grant|issue|invoice|credit|fiscal/i.test(name))).toEqual([]);
+  it("never deletes, imports, issues a numbered document but by closing a rental or selling a listing, undoes History, or touches settings and grants", () => {
+    // Closing a rental and selling a listing are their documents (the retired close and sell RPCs' replacements).
+    expect(allowed("change").filter((name) => /delete|remove|import|reverse|avatar|grant|issue|invoice|credit|fiscal/i.test(name))).toEqual([
+      "invoices.createVehicleRentalInvoice",
+      "invoices.createVehicleSaleInvoice",
+    ]);
+    expect(operationPolicy("invoices.createVehicleRentalInvoice")).toEqual({ area: "workshop", kind: "change", moneyOnly: false });
     expect(allowed("change").filter((name) => /^(settings|businessProfile|agentGrants|notifications)\./.test(name))).toEqual([]);
     expect(allowed("read").filter((name) => /^(agentGrants|files|notifications|pageData|entities)\./.test(name))).toEqual([]);
     // Reading and changing are told apart by the catalogue's own kind.
