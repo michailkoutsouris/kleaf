@@ -142,7 +142,12 @@ const RegisterClosuresTable = ({
         expectedCashSales: suggestion.cashSales,
         expectedCardSales: getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales),
         warnings: [],
+        locationId: null,
+        notes: undefined,
+        version: 0,
         createdAt: 0,
+        updatedAt: null,
+        deletedAt: null,
         suggestion,
       }));
     return [...closures, ...suggested];

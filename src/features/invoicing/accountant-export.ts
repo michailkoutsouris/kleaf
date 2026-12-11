@@ -8,7 +8,7 @@ import { pickWording, TAX_KIND_LABELS } from "@/shared/tax-engine";
 
 import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "@/lib/csv-export";
-import { FISCAL_DOCUMENT_CHANNELS } from "./fiscal-documents-storage";
+import { FISCAL_DOCUMENT_CHANNELS, type FiscalDocumentChannel } from "./fiscal-documents-storage";
 import { getLanguage, t } from "@/lib/i18n";
 import { roundMoney as r2 } from "@/shared/tax-engine";
 
@@ -63,7 +63,7 @@ export function accountantCsvFiles(
         r.issueDate, r.documentNumber, r.kind, r.customerName, r.customerTaxId,
         ...columns.flatMap(({ key }) => [r.vatBreakdown[key]?.net ?? 0, r.vatBreakdown[key]?.vat ?? 0]),
         r.netAmount, r.vatAmount, r.grossAmount, r.currency,
-        joined(r.fiscalDocuments.map((d) => t(FISCAL_DOCUMENT_CHANNELS[d.channel] ?? d.channel))),
+        joined(r.fiscalDocuments.map((d) => t(FISCAL_DOCUMENT_CHANNELS[d.channel as FiscalDocumentChannel] ?? d.channel))),
         joined(r.fiscalDocuments.map((d) => d.documentNumber)),
         joined(r.fiscalDocuments.map((d) => d.authorityMark)),
       ]),

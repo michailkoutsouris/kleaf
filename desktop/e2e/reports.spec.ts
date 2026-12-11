@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;

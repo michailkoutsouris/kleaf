@@ -34,6 +34,7 @@ const CUSTOMERS_FIXTURES: Customer[] = [
     notes: null,
     createdAt: Date.parse("2025-01-01T00:00:00.000Z"),
     updatedAt: Date.parse("2025-01-01T00:00:00.000Z"),
+    version: 1,
   },
 ];
 

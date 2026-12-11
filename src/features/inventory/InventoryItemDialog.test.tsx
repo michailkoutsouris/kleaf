@@ -67,6 +67,7 @@ vi.mock("./inventory-storage", async () => ({
 
 const supplierFixture: InventorySupplier = {
   id: "SUP-AAAA1111",
+  version: 1,
   name: "Acme Supplies",
   supplierType: "wholesaler",
   paymentTerms: "net_30",

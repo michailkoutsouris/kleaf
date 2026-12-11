@@ -484,7 +484,7 @@ const listSerials = defineHandler(async ({ db, session, args }) => {
     .map((row) => serialResponse(row, today));
 });
 
-const listLots = defineHandler(async ({ db, session, args }) => {
+const listLots = defineHandler(async ({ db, args }) => {
   const itemId = safeNormalizePublicId(args.itemId);
   if (!itemId) throw new HttpError(400, "An item is required");
   const rows = activeLots(db, itemId);

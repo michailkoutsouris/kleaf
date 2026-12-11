@@ -43,6 +43,7 @@ const customers: Customer[] = [
     notes: null,
     createdAt: Date.parse("2025-01-12T00:00:00.000Z"),
     updatedAt: Date.parse("2026-03-11T00:00:00.000Z"),
+    version: 1,
   },
   {
     id: "CUS-AAAABBBC",
@@ -68,6 +69,7 @@ const customers: Customer[] = [
     notes: null,
     createdAt: Date.parse("2024-06-10T00:00:00.000Z"),
     updatedAt: Date.parse("2026-02-20T00:00:00.000Z"),
+    version: 1,
   },
 ];
 

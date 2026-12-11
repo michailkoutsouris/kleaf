@@ -451,7 +451,7 @@ const RepairOrderDialog = ({
           discountAmount: data.discountAmount,
           notes: data.notes,
           locationId: locationId || undefined,
-          items: validatedItems as never,
+          items: validatedItems,
         },
         repairOrder,
       );

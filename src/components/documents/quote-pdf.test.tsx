@@ -21,6 +21,7 @@ describe("the quote PDF", () => {
     const document = quoteDocument(
       {
         id: "QUO-AAAA1111",
+        version: 1,
         documentNumber: "QUO-00001",
         customerPublicId: "CUS-AAAA1111",
         customerName: "Иван Петров",

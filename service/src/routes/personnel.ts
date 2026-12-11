@@ -25,7 +25,7 @@ function personnelResponse(row: Person) {
   };
 }
 
-export const listPersonnel = defineHandler(async ({ db, session }) => {
+export const listPersonnel = defineHandler(async ({ db }) => {
   const rows = await db
     .select()
     .from(personnel)

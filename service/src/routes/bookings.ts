@@ -84,7 +84,7 @@ function buildPayload(args: Record<string, unknown>, businessCountry: string) {
   };
 }
 
-export const listBookings = defineHandler(async ({ db, session }) => {
+export const listBookings = defineHandler(async ({ db }) => {
   const rows = await db.select().from(bookings).where(isNull(bookings.deletedAt));
   return sortBookings(rows).map(bookingResponse);
 });

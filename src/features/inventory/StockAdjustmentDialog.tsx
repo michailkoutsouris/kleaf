@@ -1,8 +1,6 @@
 import { useEffect, useState, useId } from "react";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
-import { IconActionButton } from "@/components/ui/icon-action-button";
-import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, FieldRow, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -25,7 +23,7 @@ import { t } from "@/lib/i18n";
 import { parseSerials } from "./tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "./LotRows";
 import { formatUnitLabel, formatQuantity } from "@/lib/unit-options";
-import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, TrashIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { stockAdjustmentSchema } from "@/lib/validation";
 import { errorToast } from "@/lib/errors";
 

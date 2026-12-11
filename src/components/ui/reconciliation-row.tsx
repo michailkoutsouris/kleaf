@@ -1,5 +1,3 @@
-import * as React from "react";
-
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";

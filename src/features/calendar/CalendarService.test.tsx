@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,10 +75,6 @@ vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
-    breadcrumbs,
-    title,
-    description,
-    actions,
     metrics,
     children,
     state,

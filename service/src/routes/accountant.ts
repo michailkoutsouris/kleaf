@@ -356,7 +356,7 @@ export async function computeExport(db: Db, from: string, to: string) {
   return { salesRows, expenseRows, taxSummary, shifts, hoursRows };
 }
 
-const getExport = defineHandler(async ({ db, session, args }) => {
+const getExport = defineHandler(async ({ db, args }) => {
   const { from, to } = parseRange(args);
   return computeExport(db, from, to);
 });

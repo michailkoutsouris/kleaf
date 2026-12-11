@@ -82,7 +82,7 @@ export function normalizeStaffWorkingHours(
 
 export function weeklyWorkingMinutes(hours: StaffWorkingHours): number {
   return Object.entries(normalizeStaffWorkingHours(hours)).reduce(
-    (total, [key, day]) => {
+    (total, [, day]) => {
       if (!day.enabled) return total;
       const work = Math.max(0, timeToMinutes(day.end) - timeToMinutes(day.start));
       const breakMinutes =

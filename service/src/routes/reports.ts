@@ -343,7 +343,7 @@ const getReportSchema = defineHandler(async () => {
 });
 
 /** Distinct values for a filterable dimension, with resolved FK labels. */
-const getFilterOptions = defineHandler(async ({ db, session, args }) => {
+const getFilterOptions = defineHandler(async ({ db, args }) => {
   const src = resolveSource(args.source);
   const dim = own(src.dims, args.field);
   if (!dim) throw new HttpError(400, "Unknown filter field");
@@ -470,7 +470,7 @@ function savedReportResponse(row: SavedReport) {
   };
 }
 
-const listReports = defineHandler(async ({ db, session }) => {
+const listReports = defineHandler(async ({ db }) => {
   const rows = await db
     .select()
     .from(savedReports)
@@ -479,7 +479,7 @@ const listReports = defineHandler(async ({ db, session }) => {
   return rows.map(savedReportResponse);
 });
 
-const getReport = defineHandler(async ({ db, session, args }) => {
+const getReport = defineHandler(async ({ db, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) return null;
   const row = await findByPublicId(db, savedReports, id);
@@ -487,7 +487,7 @@ const getReport = defineHandler(async ({ db, session, args }) => {
   return savedReportResponse(row);
 });
 
-const saveReport = defineHandler(async ({ pool, session, args }) => {
+const saveReport = defineHandler(async ({ pool, args }) => {
   const name: string = args.name;
   const config = args.config ?? {};
   // Validate the stored definition names a real source (fail fast on garbage).

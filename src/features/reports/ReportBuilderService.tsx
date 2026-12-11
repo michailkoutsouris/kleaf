@@ -352,10 +352,6 @@ export default function ReportBuilderService() {
     () => source?.metrics.find((m) => m.field === state?.metricField) ?? null,
     [source, state?.metricField],
   );
-  const groupDim = useMemo(
-    () => source?.dimensions.find((d) => d.field === state?.groupBy) ?? null,
-    [source, state?.groupBy],
-  );
 
   const query = useMemo<ReportQuery | null>(() => {
     if (!state || !source) return null;

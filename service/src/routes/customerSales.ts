@@ -471,7 +471,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-export const listCustomerSales = defineHandler(async ({ db, session }) => {
+export const listCustomerSales = defineHandler(async ({ db }) => {
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales),
     // In the order the lines were written (rowid), which is the order they were entered.

@@ -8,7 +8,6 @@
 import { desktopOnly } from "@/components/desktop/desktop-only";
 import { useEffect, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
-import { useFieldRegistry } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";

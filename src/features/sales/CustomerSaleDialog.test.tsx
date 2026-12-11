@@ -67,7 +67,7 @@ vi.mock("@/hooks/use-tax-settings", async () => {
       loaded: true,
       language: "en",
       wording: (w: Record<string, string>) => w?.en ?? "",
-      groupLabel: (id: string | null) => settings.taxGroups.find((group) => group.id === id)?.label.en ?? "No tax",
+      groupLabel: (id: string | null) => settings.taxGroups!.find((group) => group.id === id)?.label.en ?? "No tax",
       lineTaxes: (amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) =>
         engine.computeLineTaxes(settings, { amount: engine.roundMoney(amount), pricesIncludeTax, taxGroupId: engine.lineTaxGroupId(settings, ...groups) }),
     }),

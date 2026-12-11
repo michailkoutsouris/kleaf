@@ -3,9 +3,9 @@ import { strToU8, zipSync } from "fflate";
 import { eventStatusVocabulary } from "./calendar-shared";
 import { downloadBlob } from "@/lib/download";
 import { t } from "@/lib/i18n";
+import { resolveLink } from "@/lib/toast-actions";
 
 import {
-  eventRoute,
   type CalendarEventRecord,
   type CalendarSourceId,
   type CalendarSourceRecord,
@@ -114,7 +114,7 @@ function eventLines(event: CalendarEventRecord, now: Date) {
     event.description,
     event.status ? t("Status: {{status}}", { status: eventStatusVocabulary(event)?.label(event.status) ?? event.status }) : undefined,
     event.recordId ? t("Record: {{id}}", { id: event.recordId }) : undefined,
-    event.link ? t("Page in kleaf: {{path}}", { path: eventRoute(event) }) : undefined,
+    event.link ? t("Page in kleaf: {{path}}", { path: resolveLink(event.link).to }) : undefined,
   ]
     .filter(Boolean)
     .join("\n");

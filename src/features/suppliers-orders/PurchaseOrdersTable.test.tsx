@@ -23,6 +23,7 @@ vi.mock("./PurchaseOrderActionsMenu", () => ({
 
 const SUPPLIER: InventorySupplier = {
   id: "SUP-AAAABBBB",
+  version: 1,
   name: "Aegean Parts",
   supplierType: "wholesaler",
   paymentTerms: "net_30",

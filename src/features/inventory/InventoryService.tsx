@@ -29,7 +29,6 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
-import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";

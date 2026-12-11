@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { thisWeekBars } from "@/lib/metric-series";
-import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import {

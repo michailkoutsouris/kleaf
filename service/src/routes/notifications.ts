@@ -84,10 +84,10 @@ const visibleHistory = (db: LocalDb) =>
     .orderBy(desc(notifications.createdAt), sql`rowid DESC`)
     .limit(NOTIFICATION_RETENTION.rows);
 
-const list = defineHandler(async ({ db, session }) =>
+const list = defineHandler(async ({ db }) =>
   (await visibleHistory(db)).map(notificationResponse));
 
-const unreadCount = defineHandler(async ({ db, session }) => {
+const unreadCount = defineHandler(async ({ db }) => {
   const history = visibleHistory(db).as("visible_history");
   const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(history).where(isNull(history.readAt));
   return { count };

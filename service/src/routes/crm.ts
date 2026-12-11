@@ -100,7 +100,7 @@ export async function listDueFollowUps(db: Db, onOrBefore: string) {
 
 // ── handlers ─────────────────────────────────────────────────────────────────
 
-const listLeads = defineHandler(async ({ db, session, args }) => {
+const listLeads = defineHandler(async ({ db, args }) => {
   const rows = await db
     .select()
     .from(leads)
@@ -112,10 +112,10 @@ const listLeads = defineHandler(async ({ db, session, args }) => {
     .map(leadResponse);
 });
 
-const listDueFollowUpsHandler = defineHandler(async ({ db, session, args }) =>
+const listDueFollowUpsHandler = defineHandler(async ({ db, args }) =>
   listDueFollowUps(db, String(args.onOrBefore)));
 
-const listActivities = defineHandler(async ({ db, session, args }) => {
+const listActivities = defineHandler(async ({ db, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
   if (!leadId) throw new HttpError(400, "A lead is required");
   const rows = await db

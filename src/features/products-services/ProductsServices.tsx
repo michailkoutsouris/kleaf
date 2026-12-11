@@ -1,3 +1,4 @@
+import { keepPreviousData } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { useDeferredSearch } from "@/hooks/useDeferredSearch";
@@ -15,7 +16,6 @@ import {
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -41,7 +41,7 @@ import {
   ServicePageShell,
 } from "@/components/ServicePageShell";
 import { MODULES } from "@/lib/modules";
-import { type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "./catalog-storage";
+import { type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "./catalog-storage";
 import { NACE_SECTOR } from "./naceSectors";
 import { formatNumber } from "@/lib/formats";
 import { formatUnitLabel } from "@/lib/unit-options";
@@ -121,7 +121,7 @@ const ProductsServices = () => {
   const { data: productsData } = useRpcQuery(
     api.pageData.getProductsServicesPageData,
     productQueryArgs,
-    { placeholderData: (previous: unknown) => previous },
+    { placeholderData: keepPreviousData },
   );
   const hasResolvedProductsPage = productsData !== undefined;
 

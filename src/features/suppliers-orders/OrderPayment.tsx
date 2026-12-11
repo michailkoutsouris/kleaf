@@ -113,7 +113,7 @@ export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
       options: OPTIONS.map((option) => ({
         key: option.value,
         icon: option.icon,
-        tone: PAYMENT_STATUS.tone(option.value),
+        tone: PAYMENT_STATUS.tone(option.value) ?? "neutral",
         title: t(option.title),
         description: t(option.description),
         enabled: option.value === "partial" || option.value !== bill?.status,

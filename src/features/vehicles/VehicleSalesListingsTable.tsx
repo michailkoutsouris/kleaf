@@ -12,13 +12,7 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import {
-  DataTableAmountText,
-  DataTableCodeText,
-  DataTableDateText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-} from "@/components/ui/data-table-content";
+import { DataTableAmountText, DataTableDateText, DataTablePlaceholder } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";

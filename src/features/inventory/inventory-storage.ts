@@ -248,9 +248,6 @@ export const createStockMovement = async (
     lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
     notes?: string;
   },
-  options: {
-    movementId?: string;
-  } = {},
 ): Promise<InventoryStockMovement> => {
   const saved = await rpcMutation<InventoryStockMovement>(
     api.inventory.createStockMovement,

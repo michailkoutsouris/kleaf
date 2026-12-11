@@ -98,7 +98,7 @@ describe("RepairOrdersTable", () => {
 
   it("shows a destructive toast and clears acting state when completion fails", async () => {
     const user = userEvent.setup();
-    let rejectCompletion: ((error: Error) => void) | null = null;
+    let rejectCompletion!: (error: Error) => void;
     completeRepairOrder.mockImplementation(
       () =>
         new Promise((_resolve, reject) => {
@@ -123,7 +123,7 @@ describe("RepairOrdersTable", () => {
     await waitFor(() => expect(completeRepairOrder).toHaveBeenCalledWith("ROR-STK00001", 4));
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeDisabled());
 
-    rejectCompletion?.(new Error("Insufficient stock"));
+    rejectCompletion(new Error("Insufficient stock"));
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({

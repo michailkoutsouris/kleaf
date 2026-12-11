@@ -15,10 +15,16 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "verbatimModuleSyntax": false
+    "verbatimModuleSyntax": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "include": [
     "src",
-    "drizzle.config.ts"
+    "scripts",
+    "native/build.ts",
+    "drizzle.config.ts",
+    "vitest.config.ts",
+    "vitest.local.config.ts"
   ]
 }

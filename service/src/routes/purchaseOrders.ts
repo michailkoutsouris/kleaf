@@ -265,7 +265,7 @@ async function replaceOrderItems(
 
 // ── queries ─────────────────────────────────────────────────────────────────
 
-export const listPurchaseOrders = defineHandler(async ({ db, session, args }) => {
+export const listPurchaseOrders = defineHandler(async ({ db, args }) => {
   const limit = args.limit ?? 200;
   const q = String(args.q ?? "").trim().toLowerCase();
   const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
@@ -296,7 +296,7 @@ export const listPurchaseOrders = defineHandler(async ({ db, session, args }) =>
   );
 });
 
-const getPurchaseOrder = defineHandler(async ({ db, session, args }) => {
+const getPurchaseOrder = defineHandler(async ({ db, args }) => {
   const order = await findLive(db, purchaseOrders, String(args.id));
   if (!order) return null;
   return mapPurchaseOrder(db, order, {
@@ -305,7 +305,7 @@ const getPurchaseOrder = defineHandler(async ({ db, session, args }) => {
   });
 });
 
-export const listExpenses = defineHandler(async ({ db, session }) => {
+export const listExpenses = defineHandler(async ({ db }) => {
   const [orders, suppliers, defaultCurrency] = await Promise.all([
     db.select().from(purchaseOrders),
     db.select().from(inventorySuppliers),

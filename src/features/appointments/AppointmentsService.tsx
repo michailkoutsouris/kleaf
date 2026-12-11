@@ -26,7 +26,6 @@ import { formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
-import type { Customer } from "@/features/customers/customers-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import type { ServiceAppointmentRecord } from "./appointments-storage";

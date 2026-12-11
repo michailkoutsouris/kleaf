@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useId } from "react";
+import { useState, useMemo, useId } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "./supplier-picker";
@@ -256,7 +256,7 @@ const PurchaseOrderDialog = ({
       expectedDate: expectedDate || undefined,
       shippingCost: Number(shippingCost) || 0,
       discountAmount: Number(discountAmount) || 0,
-      currency: (currency ?? "").trim() || organizationCurrency,
+      currency: (currency ?? "").trim() || organizationCurrency || "",
       // An expense keeps its payment status; payment is managed on Expenses.
       paymentStatus,
       notes: notes.trim() || undefined,
@@ -625,7 +625,7 @@ const PurchaseOrderDialog = ({
               <CurrencyPicker
                 id={`${uid}-currency`}
                 label={t("Currency")}
-                value={currencyCode}
+                value={currencyCode ?? undefined}
                 onChange={setCurrency}
                 disabled={isReadOnly}
               />

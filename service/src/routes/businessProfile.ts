@@ -25,7 +25,7 @@ export async function findProfile(db: LocalDb) {
   return row ?? null;
 }
 
-const getBusinessProfile = defineHandler(async ({ db, session }) =>
+const getBusinessProfile = defineHandler(async ({ db }) =>
   profileResponse(await findProfile(db)));
 
 const saveBusinessProfile = defineHandler(async ({ pool, session, args }) => {

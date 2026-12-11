@@ -51,10 +51,6 @@ vi.mock("@/features/customers/CustomerDialog", () => ({
 
 vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
-    breadcrumbs,
-    title,
-    description,
-    actions,
     metrics,
     children,
     state,

@@ -20,6 +20,7 @@ const VAT_20 = (amount: number) => ({ code: "vat-20", label: { en: "VAT 20%" }, 
 
 const QUOTE: QuoteRecord = {
   id: "QUO-AAAA1111",
+  version: 1,
   documentNumber: "QUO-00007",
   customerPublicId: "CUS-AAAA1111",
   customerName: "Acme Ltd",

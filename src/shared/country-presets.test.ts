@@ -36,7 +36,7 @@ describe("country presets", () => {
     const other = presets.OTHER;
     expect(other.taxCodes).toEqual([]);
     expect(other.documentValidity.requiresCertifiedChannel).toBeNull();
-    expect(other.documentValidity.notice.canTurnOff).toBe(true);
+    expect(other.documentValidity.notice?.canTurnOff).toBe(true);
   });
 });
 
@@ -94,7 +94,7 @@ describe("country preset data checks", () => {
 });
 
 describe("Greek tax ID (ΑΦΜ)", () => {
-  const afm = presets.GR.taxId;
+  const afm = presets.GR.taxId!;
 
   it("accepts fabricated, checksum-valid numbers, with or without the EL prefix", () => {
     expect(checkTaxId(afm, "123456783")).toBe(true);
@@ -153,7 +153,7 @@ describe("EU and UK VAT-number formats", () => {
   });
 
   it.each(Object.entries(cases))("%s accepts its sample with and without the prefix, rejects mistypes", (key, [sample, ...mistyped]) => {
-    const { taxId } = presets[key];
+    const taxId = presets[key].taxId!;
     expect(checkTaxId(taxId, sample)).toBe(true);
     expect(checkTaxId(taxId, sample.slice(2))).toBe(true);
     for (const typo of mistyped) expect(checkTaxId(taxId, typo), typo).toBe(false);

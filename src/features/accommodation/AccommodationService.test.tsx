@@ -20,10 +20,6 @@ vi.mock("./BookingDialog", () => ({
 
 vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
-    breadcrumbs,
-    title,
-    description,
-    actions,
     metrics,
     children,
     state,

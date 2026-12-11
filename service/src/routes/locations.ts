@@ -111,13 +111,13 @@ export async function importLocationMatcher(db: Db) {
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
-const listLocations = defineHandler(async ({ db, session }) => {
+const listLocations = defineHandler(async ({ db }) => {
   const rows = await db.select().from(locations).where(NOT_DELETED()).orderBy(asc(locations.name));
   const defaultId = (await findDefault(db))?.publicId;
   return rows.map((row) => locationResponse(row, defaultId));
 });
 
-const getLocation = defineHandler(async ({ db, session, args }) => {
+const getLocation = defineHandler(async ({ db, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findByPublicId(db, locations, id);

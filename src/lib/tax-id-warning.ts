@@ -9,7 +9,7 @@ import { checkTaxId, type CountryPreset } from "@/shared/country-presets";
 import presetFile from "../../data/country-presets.json";
 import { getLanguage, t } from "./i18n";
 
-const presets = presetFile.presets as unknown as Record<string, CountryPreset>;
+const presets = presetFile.presets as Record<string, CountryPreset>;
 
 /** The preset of `country` (any country input), or null. */
 function presetOf(country: string | null | undefined): CountryPreset | null {

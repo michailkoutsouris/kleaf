@@ -103,7 +103,7 @@ export function buildRegisterClosureViews(
   return { items, suggestions };
 }
 
-export const listRegisterClosures = defineHandler(async ({ db, session }) => {
+export const listRegisterClosures = defineHandler(async ({ db }) => {
   const [closures, sales] = await Promise.all([
     db.select().from(registerClosures),
     db.select().from(customerSales),

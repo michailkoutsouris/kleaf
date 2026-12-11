@@ -241,7 +241,7 @@ export const listTemplates = defineHandler(async ({ db, args }) => {
     .map((t) => mapTemplate(t, businessRate));
 });
 
-export const listCatalogItems = defineHandler(async ({ db, session }) => {
+export const listCatalogItems = defineHandler(async ({ db }) => {
   const [items, supplierLinks, invComponents, bundleComponents, invItems] = await Promise.all([
     db.select().from(productsServices),
     db.select().from(productServiceSuppliers),
@@ -328,7 +328,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLo
  * what an agent grant reads (spec story 131), so it never returns a cost or
  * selling price.
  */
-const searchCatalog = defineHandler(async ({ db, session, args }) => {
+const searchCatalog = defineHandler(async ({ db, args }) => {
   const query = fold(String(args.query ?? "").trim());
   const items = await db
     .select()
@@ -348,7 +348,7 @@ const searchCatalog = defineHandler(async ({ db, session, args }) => {
     }));
 });
 
-const getCatalogItem = defineHandler(async ({ db, session, args }) => {
+const getCatalogItem = defineHandler(async ({ db, args }) => {
   const item = await getProduct(db, String(args.id));
   return item ? mapProduct(db, item) : null;
 });
@@ -475,7 +475,7 @@ async function checkCatalogImport(db: Db, args: Record<string, any>) {
 }
 
 /** catalog.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getImportPreview = defineHandler(async ({ db, session, args }) => {
+const getImportPreview = defineHandler(async ({ db, args }) => {
   const { records, errors } = await checkCatalogImport(db, args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });

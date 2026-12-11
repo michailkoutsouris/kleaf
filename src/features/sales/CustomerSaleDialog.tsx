@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useId } from "react";
+import { useState, useMemo, useId } from "react";
 import { EmptyLine } from "@/components/ui/state";
 import type { CreditStatus } from "@/features/customers/price-lists-storage";
 import { api } from "@/lib/rpc-api";

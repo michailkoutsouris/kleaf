@@ -55,7 +55,7 @@ const TabsList = React.forwardRef<
 >(({ className, children, macroKeys, ...props }, ref) => {
   const { orientation, select } = React.useContext(TabsContext);
   const vertical = orientation === "vertical";
-  const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List>>(null);
+  const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List> | null>(null);
   const setListRef = React.useCallback(
     (node: React.ElementRef<typeof TabsPrimitive.List> | null) => {
       listRef.current = node;

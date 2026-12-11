@@ -1,4 +1,4 @@
-import { useRef, useState, useId } from "react";
+import { useState, useId } from "react";
 
 import {
   sourceTitle,
@@ -14,7 +14,7 @@ import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input, NumberInput } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
@@ -153,7 +153,7 @@ export function CalendarEventDialog({
     const data = form.check(
       calendarEventSchema,
       { title: values.title, startAt: values.startAt },
-      { also: { repeatUntil: recurrenceError(values.recurrence) } },
+      { also: { repeatUntil: recurrenceError(values.recurrence ?? null) } },
     );
     if (!data) return;
     const { startAt } = data;
@@ -323,7 +323,7 @@ export function CalendarEventDialog({
           </FieldRow>
 
           <RecurrenceFields
-            value={values.recurrence}
+            value={values.recurrence ?? null}
             onChange={(recurrence) => updateValue("recurrence", recurrence)}
             firstDate={values.startAt.slice(0, 10)}
             error={errors.repeatUntil}

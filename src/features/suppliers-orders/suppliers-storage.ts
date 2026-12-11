@@ -24,7 +24,7 @@ export interface InventorySupplierContact {
 export interface InventorySupplier {
   id: string;
   /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
+  version: number;
   name: string;
   legalName?: string;
   avatarUrl?: string | null;

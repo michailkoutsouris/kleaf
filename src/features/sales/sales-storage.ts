@@ -51,19 +51,6 @@ export interface CustomerSaleItemRecord {
   lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
 }
 
-interface CustomerSaleItemStockImpact {
-  id: string;
-  customerSaleId: string;
-  customerSaleItemId: string;
-  inventoryItemId: string;
-  quantityConsumed: number;
-  impactSource: "made_in_house_component" | "bundle_child";
-  sourceProductServiceId?: string;
-  stockMovementId?: string;
-  reversalMovementId?: string;
-  notes?: string;
-}
-
 type CustomerSaleMutationPayload = {
   customerId: string | null;
   date: string;

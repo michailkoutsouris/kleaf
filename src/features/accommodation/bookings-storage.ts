@@ -35,7 +35,7 @@ export interface Booking {
 }
 
 export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
-  const saved = await rpcMutation<Booking>(api.bookings.upsertBooking, {
+  await rpcMutation<Booking>(api.bookings.upsertBooking, {
     id: booking.id || publicIdWith("BKG"),
     platform: booking.platform || undefined,
     platformBookingId: booking.platformBookingId,

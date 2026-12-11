@@ -28,10 +28,6 @@ vi.mock("./RegisterClosureDialog", () => ({
 
 vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
-    breadcrumbs,
-    title,
-    description,
-    actions,
     metrics,
     children,
     state,
@@ -61,6 +57,10 @@ import RegisterClosureService from "./RegisterClosureService";
 
 const REGISTER_CLOSURES_FIXTURES: RegisterClosureRecord[] = [
   {
+    locationId: null,
+    notes: undefined,
+    version: 1,
+    deletedAt: null,
     id: "RCL-AAAABBBB",
     date: "2026-03-03",
     openingCash: 100,
@@ -89,6 +89,10 @@ const REGISTER_CLOSURES_FIXTURES: RegisterClosureRecord[] = [
     updatedAt: 2,
   },
   {
+    locationId: null,
+    notes: undefined,
+    version: 1,
+    deletedAt: null,
     id: "RCL-AAAABBBC",
     date: "2026-03-02",
     openingCash: 100,

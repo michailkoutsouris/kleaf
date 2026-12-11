@@ -6,6 +6,8 @@
     "lib": ["ES2022", "DOM"],
     "types": ["node"],
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "skipLibCheck": true,
     "noEmit": true,
     "esModuleInterop": true,
@@ -14,8 +16,5 @@
     // layout.mjs, the build layout node reads without a TypeScript step: types inferred, not checked.
     "allowJs": true
   },
-  "include": ["*.ts", "e2e/*.ts", "ci/*.ts"],
-  // It imports the service sources, which `cd service && bun run typecheck` checks
-  // with their own settings.
-  "exclude": ["service-process.ts"]
+  "include": ["*.ts", "e2e/*.ts", "ci/*.ts"]
 }

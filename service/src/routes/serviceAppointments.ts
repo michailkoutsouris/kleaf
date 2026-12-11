@@ -14,11 +14,9 @@ import {
   DATE_RE,
   closedBetween,
   computeDaySlots,
-  isoWeekday,
   APPOINTMENT_MINUTES,
   staffOffersTopic,
   DEFAULT_APPOINTMENT_MINUTES,
-  DEFAULT_OPENING_HOURS,
   roundedServiceDuration,
   staffServiceDuration,
   staffDay,
@@ -94,7 +92,7 @@ async function assertStaffNotClosed(
   }
 }
 
-export const listServiceAppointments = defineHandler(async ({ db, session, args }) => {
+export const listServiceAppointments = defineHandler(async ({ db, args }) => {
   const rows = await db.select().from(serviceAppointments);
   return rows
     .filter((r) => r.deletedAt == null)
@@ -103,7 +101,7 @@ export const listServiceAppointments = defineHandler(async ({ db, session, args 
     .map(buildResponse);
 });
 
-const getServiceAppointment = defineHandler(async ({ db, session, args }) => {
+const getServiceAppointment = defineHandler(async ({ db, args }) => {
   const r = await findByPublicId(db, serviceAppointments, String(args.id));
   if (!r || r.deletedAt != null) return null;
   return buildResponse(r);

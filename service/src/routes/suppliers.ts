@@ -116,7 +116,7 @@ async function liveSuppliers(db: LocalDb) {
     .where(and(isNull(inventorySuppliers.deletedAt)));
 }
 
-export const listInventorySuppliers = defineHandler(async ({ db, session, args }) => {
+export const listInventorySuppliers = defineHandler(async ({ db, args }) => {
   const q = String(args.q ?? "").trim().toLowerCase();
   const limit = args.limit ?? 500;
   let suppliers = await liveSuppliers(db);
@@ -164,7 +164,7 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
   };
 }
 
-const getInventorySupplier = defineHandler(async ({ db, session, args }) => {
+const getInventorySupplier = defineHandler(async ({ db, args }) => {
   const s = await findLive(db, inventorySuppliers, String(args.id));
   return s ? mapSupplier(db, s) : null;
 });
@@ -246,7 +246,7 @@ const deleteInventorySupplier = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-const updateInventorySupplierAvatar = defineHandler(async ({ pool, session, args }) => {
+const updateInventorySupplierAvatar = defineHandler(async ({ pool, args }) => {
   const publicId = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {

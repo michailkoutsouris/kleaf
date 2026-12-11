@@ -8,6 +8,7 @@ import type { InventorySupplier } from "./suppliers-storage";
 
 const SUPPLIER: InventorySupplier = {
   id: "SUP-AAAABBBB",
+  version: 1,
   name: "Example Wholesale",
   address: "Industrial Area, Block 7",
   city: "Thessaloniki",
@@ -40,10 +41,7 @@ vi.mock("@/components/ui/value-line-bar-chart", () => ({
 
 vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
-    breadcrumbs,
     title,
-    description,
-    actions,
     metrics,
     children,
     state,

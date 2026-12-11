@@ -68,7 +68,7 @@ export async function listShiftsInRange(db: Db, from: string, to: string) {
     .map((r) => shiftResponse(r, names.get(r.personnelPublicId)));
 }
 
-const listShifts = defineHandler(async ({ db, session, args }) => {
+const listShifts = defineHandler(async ({ db, args }) => {
   const from = String(args.from ?? "").slice(0, 10);
   const to = String(args.to ?? "").slice(0, 10);
   if (!DATE_RE.test(from) || !DATE_RE.test(to)) throw new HttpError(400, "A from/to date range is required");

@@ -72,7 +72,7 @@ async function mapCategory(db: Db, c: Category) {
   return categoryResponse(c, items.filter((i) => i.categoryId === c.publicId).length);
 }
 
-const listInventoryCategories = defineHandler(async ({ db, session }) => {
+const listInventoryCategories = defineHandler(async ({ db }) => {
   const [cats, items] = await Promise.all([
     db.select().from(inventoryCategories),
     liveItems(db),
@@ -274,7 +274,7 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
 }
 
 
-export const listInventoryItems = defineHandler(async ({ db, session, args }) => {
+export const listInventoryItems = defineHandler(async ({ db, args }) => {
   const limit = args.limit ?? 500;
   const q = String(args.q ?? "").trim().toLowerCase();
 
@@ -341,7 +341,7 @@ const listStockLevels = defineHandler(async (ctx) => {
     .slice(0, args.limit ?? 20);
 });
 
-const getInventoryItem = defineHandler(async ({ db, session, args }) => {
+const getInventoryItem = defineHandler(async ({ db, args }) => {
   const item = await findLive(db, inventoryItems, String(args.id));
   if (!item) return null;
   return mapInventoryItem(db, item, { includeSuppliers: true, includeMovements: true });
@@ -495,7 +495,7 @@ const deleteInventoryItem = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-const listStockMovements = defineHandler(async ({ db, session, args }) => {
+const listStockMovements = defineHandler(async ({ db, args }) => {
   const limit = args.limit ?? 100;
   let itemFilter: ReturnType<typeof eq> | undefined;
   if (args.itemId) {
@@ -589,7 +589,7 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
 });
 
 /** Active items that track stock and sit at or below their reorder point. */
-const listLowStockItems = defineHandler(async ({ db, session }) => {
+const listLowStockItems = defineHandler(async ({ db }) => {
   const items = await liveItems(db);
   const low = items.filter(isLowStock);
   return Promise.all(low.map((i) => mapInventoryItem(db, i)));
@@ -721,7 +721,7 @@ async function mapStockCount(db: Db, count: Count) {
   };
 }
 
-const listStockCounts = defineHandler(async ({ db, session, args }) => {
+const listStockCounts = defineHandler(async ({ db, args }) => {
   const limit = args.limit ?? 100;
   const counts = await db
     .select()
@@ -942,7 +942,7 @@ async function checkOpeningStock(db: Db, args: Record<string, any>) {
 }
 
 /** inventory.getOpeningStockImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getOpeningStockImportPreview = defineHandler(async ({ db, session, args }) => {
+const getOpeningStockImportPreview = defineHandler(async ({ db, args }) => {
   const { records, errors } = await checkOpeningStock(db, args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
@@ -1036,7 +1036,7 @@ export function countDueItems(
     .sort((a, b) => (a.lastCountedAt ?? 0) - (b.lastCountedAt ?? 0));
 }
 
-const listCountDueItems = defineHandler(async ({ db, session, args }) => {
+const listCountDueItems = defineHandler(async ({ db, args }) => {
   const days = args.days ?? COUNT_DUE_DAYS;
   const [items, counts, countItems] = await Promise.all([
     liveItems(db),

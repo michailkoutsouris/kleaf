@@ -115,7 +115,7 @@ const NOT_DELETED = () => isNull(customers.deletedAt);
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
-export const listCustomers = defineHandler(async ({ db, session }) => {
+export const listCustomers = defineHandler(async ({ db }) => {
   const rows = await db
     .select()
     .from(customers)
@@ -124,7 +124,7 @@ export const listCustomers = defineHandler(async ({ db, session }) => {
   return rows.map(customerResponse);
 });
 
-const getCustomer = defineHandler(async ({ db, session, args }) => {
+const getCustomer = defineHandler(async ({ db, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findLive(db, customers, id);
@@ -211,7 +211,7 @@ const deleteCustomer = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-const updateCustomerAvatar = defineHandler(async ({ pool, session, args }) => {
+const updateCustomerAvatar = defineHandler(async ({ pool, args }) => {
   const id = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
@@ -228,7 +228,7 @@ const updateCustomerAvatar = defineHandler(async ({ pool, session, args }) => {
 
 /** Soft credit check for the sale dialog: the customer's limit + current
  *  outstanding (unpaid/partial sales). Warn-only — nothing here blocks. */
-const getCreditStatus = defineHandler(async ({ db, session, args }) => {
+const getCreditStatus = defineHandler(async ({ db, args }) => {
   const customerId = normalizePublicId(String(args.customerId ?? ""));
   const cust = await findByPublicId(db, customers, customerId);
   if (!cust) throw new HttpError(404, "Customer not found");

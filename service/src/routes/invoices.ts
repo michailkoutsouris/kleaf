@@ -29,7 +29,6 @@ import {
   repairOrders,
   vehicles,
   type Customer,
-  type CustomerSale,
   type CustomerSaleItem,
   type Invoice,
   rentalAgreements,
@@ -331,7 +330,7 @@ async function updateInvoice(db: Db, session: LocalSession, args: Record<string,
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listInvoices = defineHandler(async ({ db, session }) => {
+const listInvoices = defineHandler(async ({ db }) => {
   const rows = await db.select().from(invoices);
   return rows
     .filter((r) => r.deletedAt == null)
@@ -339,7 +338,7 @@ const listInvoices = defineHandler(async ({ db, session }) => {
     .map(withId);
 });
 
-const getInvoice = defineHandler(async ({ db, session, args }) => {
+const getInvoice = defineHandler(async ({ db, args }) => {
   const inv = await findByPublicId(db, invoices, args.id);
   return inv && inv.deletedAt == null ? withId(inv) : null;
 });

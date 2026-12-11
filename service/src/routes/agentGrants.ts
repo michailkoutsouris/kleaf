@@ -105,7 +105,7 @@ const updateGrant = defineHandler(async ({ pool, session, args }) =>
   ));
 
 /** Revokes a grant: the agent's next call is refused. Revoking it again changes nothing. */
-const revokeGrant = defineHandler(async ({ pool, session, args }) =>
+const revokeGrant = defineHandler(async ({ pool, args }) =>
   runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));

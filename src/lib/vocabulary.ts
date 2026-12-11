@@ -19,7 +19,8 @@ export interface Vocabulary<T extends string> {
   /** The icon; undefined for an unknown value or a value without one. */
   icon: (value: string | null | undefined) => VocabularyIcon | undefined;
   /** Translated options in order, for a Select, a StatusSelect or a faceted filter; `disabled` ones show but can't be picked. */
-  options: (disabled?: readonly T[]) => VocabularyOption<T>[];
+  // A method, so a narrower vocabulary still reads as a Vocabulary<string> (method parameters are bivariant).
+  options(disabled?: readonly T[]): VocabularyOption<T>[];
 }
 
 /**

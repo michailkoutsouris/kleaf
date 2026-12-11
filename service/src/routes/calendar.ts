@@ -154,7 +154,7 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   return events;
 }
 
-const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
+const listCalendarPageData = defineHandler(async ({ db, args }) => {
   const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, rentalRows, listingRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers),
     db.select().from(customerSales),

@@ -1,4 +1,4 @@
-import { useState, useRef, useId } from "react";
+import { useState, useId } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { AddressFields } from "@/components/ui/address-fields";

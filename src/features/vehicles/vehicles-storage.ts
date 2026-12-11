@@ -7,7 +7,6 @@
 // check-in log has its own `checkInLog.listEntries`.
 
 import { publicIdWith } from "@/shared/public-ids";
-import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
@@ -101,7 +100,7 @@ export type RepairOrderRecord = {
   items: RepairOrderLine[];
   createdAt: number;
   updatedAt?: number;
-  version?: number;
+  version: number;
 };
 
 export type VehicleSalesListingRecord = {

@@ -330,7 +330,7 @@ const QuotesService = () => {
                     label,
                     value: metrics[value],
                     display: formatNumber(metrics[value]),
-                    tone,
+                    tone: tone ?? "neutral",
                   }))}
                 />
               }

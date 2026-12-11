@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useId } from "react";
+import { useState, useMemo, useId } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import BarcodeScanButton from "./BarcodeScanButton";
@@ -551,7 +551,7 @@ const InventoryItemDialog = ({
                 {(item.reservedStock ?? 0) > 0 ? (
                   <>
                     {" "}
-                    ({t("{{count}} reserved", { count: item.reservedStock })})
+                    ({t("{{count}} reserved", { count: item.reservedStock ?? 0 })})
                   </>
                 ) : null}
               </p>

@@ -41,7 +41,7 @@ function mapRecurring(row: Recurring) {
   };
 }
 
-const listRecurringExpenses = defineHandler(async ({ db, session }) => {
+const listRecurringExpenses = defineHandler(async ({ db }) => {
   const rows = await db
     .select()
     .from(recurringExpenses)

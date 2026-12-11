@@ -29,7 +29,7 @@ export type QuoteLine = {
 
 export type QuoteRecord = {
   /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
+  version: number;
   id: string;
   /** Its number in the quote series, given when it was first saved. */
   documentNumber?: string;

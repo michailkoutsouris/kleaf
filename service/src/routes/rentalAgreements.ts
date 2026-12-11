@@ -86,12 +86,12 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     damageNotes: toOptionalString(a.damageNotes) ?? existing.damageNotes,
     customerSaleId: salePublicId,
   });
-  await closeCheckInFor(db, session, { relatedEntityType: "rental_agreement", relatedPublicId: existing.publicId });
+  await closeCheckInFor(db, { relatedEntityType: "rental_agreement", relatedPublicId: existing.publicId });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: rental });
   return rental;
 }
 
-export const listRentalAgreements = defineHandler(async ({ db, session, args }) => {
+export const listRentalAgreements = defineHandler(async ({ db, args }) => {
   const rows = await db.select().from(rentalAgreements);
   return rows
     .filter((r) => r.deletedAt == null)
@@ -100,7 +100,7 @@ export const listRentalAgreements = defineHandler(async ({ db, session, args }) 
     .map(withId);
 });
 
-const getRentalAgreement = defineHandler(async ({ db, session, args }) => {
+const getRentalAgreement = defineHandler(async ({ db, args }) => {
   const r = await findByPublicId(db, rentalAgreements, String(args.id));
   if (!r || r.deletedAt != null) return null;
   return withId(r);
@@ -156,7 +156,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
         ...payload,
       });
       after = (await findByPublicId(tx, rentalAgreements, publicId))!;
-      await openCheckInFor(tx, session, {
+      await openCheckInFor(tx, {
         vehiclePlate: vehicle.licensePlate,
         vehiclePublicId: vehicle.publicId,
         customerPublicId: customer.publicId,

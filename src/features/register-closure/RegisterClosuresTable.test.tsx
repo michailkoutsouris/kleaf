@@ -24,6 +24,8 @@ vi.mock("@/components/DeleteConfirmDialog", () => ({
 }));
 
 const closureFixture: RegisterClosureRecord = {
+  version: 1,
+  deletedAt: null,
   id: "RCL-AAAABBBB",
   date: "2026-03-03",
   locationId: "LOC-STOREA",

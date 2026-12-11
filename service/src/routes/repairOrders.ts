@@ -244,7 +244,7 @@ export async function insertRepairOrderSale(db: Db, a: {
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-export const listRepairOrders = defineHandler(async ({ db, session, args }) => {
+export const listRepairOrders = defineHandler(async ({ db, args }) => {
   const orders = await db.select().from(repairOrders);
   const filtered = orders
     .filter((o) => o.deletedAt == null)
@@ -253,7 +253,7 @@ export const listRepairOrders = defineHandler(async ({ db, session, args }) => {
   return Promise.all(filtered.map((o) => buildResponse(db, o)));
 });
 
-const getRepairOrder = defineHandler(async ({ db, session, args }) => {
+const getRepairOrder = defineHandler(async ({ db, args }) => {
   const o = await findByPublicId(db, repairOrders, String(args.id));
   if (!o || o.deletedAt != null) return null;
   return buildResponse(db, o);
@@ -272,7 +272,7 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
   publicId: string; vehicle: typeof vehicles.$inferSelect | null; customer: Customer | null;
   header: RepairOrderHeader; locationId: string; items?: Array<Record<string, any>>; discountAmount?: number;
 }): Promise<RepairOrder> {
-  const { db, session } = ctx;
+  const { db } = ctx;
   const now = Date.now();
   const [ro] = await db.insert(repairOrders).values({
     publicId: a.publicId, createdAt: now, currency: (await readSettings(db)).currency,
@@ -281,7 +281,7 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
   await replaceLineItems(db, { roPublicId: a.publicId, items: a.items ?? [], now, customer: a.customer, discountAmount: a.discountAmount ?? 0 });
   const saved = await recalculateTotals(db, ro!, a.discountAmount ?? 0);
   if (a.vehicle) {
-    await openCheckInFor(db, session, {
+    await openCheckInFor(db, {
       vehiclePlate: a.vehicle.licensePlate,
       vehiclePublicId: a.vehicle.publicId,
       customerPublicId: a.header.customerId ?? null,
@@ -389,7 +389,7 @@ const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
     }
     await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
     const completed = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status: "completed", closedAt: session.today });
-    await closeCheckInFor(tx, session, { relatedEntityType: "repair_order", relatedPublicId: existing.publicId });
+    await closeCheckInFor(tx, { relatedEntityType: "repair_order", relatedPublicId: existing.publicId });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
     return { result: await buildResponse(tx, completed)};
   });

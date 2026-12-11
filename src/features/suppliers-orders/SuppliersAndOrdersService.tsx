@@ -25,7 +25,6 @@ import RecurringExpensesPanel from "./RecurringExpensesPanel";
 import ReceiveItemsDialog from "./ReceiveItemsDialog";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
-import { SectionHeader } from "@/components/ui/section-header";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/ServicePageShell";

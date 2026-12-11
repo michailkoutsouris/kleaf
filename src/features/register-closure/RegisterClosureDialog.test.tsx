@@ -51,6 +51,10 @@ const reconciliationFixture: RegisterClosureReconciliationData = {
 };
 
 const closureFixture: RegisterClosureRecord = {
+  notes: undefined,
+  version: 1,
+  deletedAt: null,
+  updatedAt: null,
   id: "RCL-EXISTING",
   date: "2026-03-03",
   openingCash: 0,

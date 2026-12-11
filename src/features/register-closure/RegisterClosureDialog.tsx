@@ -32,33 +32,10 @@ import { registerClosureSchema } from "@/lib/validation";
 import { Figure } from "@/components/ui/figure";
 import { roundMoney as r2 } from "@/shared/tax-engine";
 import { errorToast } from "@/lib/errors";
+import type { RpcResult } from "@/lib/rpc-api";
 
-export interface RegisterClosureRecord {
-  id: string;
-  version?: number;
-  date: string;
-  openingCash: number;
-  cashSales: number;
-  cardSales: number;
-  totalSales: number;
-  closingCash: number;
-  notes?: string;
-  locationId?: string | null;
-  expectedTotalSales: number;
-  expectedCashSales: number;
-  expectedCardSales: number;
-  warnings: Array<{
-    type:
-      | "sales_total_mismatch"
-      | "card_sales_mismatch"
-      | "cash_total_mismatch";
-    declared: number;
-    expected: number;
-    variance: number;
-  }>;
-  createdAt: number;
-  updatedAt?: number;
-}
+/** A closure as the register page reads it. */
+export type RegisterClosureRecord = RpcResult<"pageData.getRegisterClosurePageData">["closures"][number];
 
 /** Per-date reconciliation context the host page derives from data it already
  *  holds (closures[].expected* + suggestions) — keyed by date because the
@@ -316,7 +293,7 @@ const RegisterClosureDialog = ({
   const formatAmount = (value: number) =>
     formatNumber(value, {
       style: "currency",
-      currency: organizationCurrency,
+      currency: organizationCurrency ?? undefined,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });

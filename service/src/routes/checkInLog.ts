@@ -12,11 +12,10 @@ import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { vehicleCheckIns } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { readSettings } from "../local/business-settings";
 
-type Entry = typeof vehicleCheckIns.$inferSelect;
 type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
 
 
@@ -54,7 +53,6 @@ async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferIns
  */
 export async function openCheckInFor(
   db: Db,
-  session: LocalSession,
   args: RelatedRecord & { vehiclePlate: string | null | undefined; vehiclePublicId: string; customerPublicId: string | null; entryType: "service" | "rental" },
 ) {
   const plate = args.vehiclePlate?.trim();
@@ -72,14 +70,14 @@ export async function openCheckInFor(
 }
 
 /** Closes the open entry of a business record (a repair order's or rental's completion), whatever the setting is now. */
-export async function closeCheckInFor(db: Db, session: LocalSession, related: RelatedRecord) {
+export async function closeCheckInFor(db: Db, related: RelatedRecord) {
   const entry = await findLiveRelated(db, related);
   if (!entry || entry.checkedOutAt != null) return;
   await updateVersioned(db, vehicleCheckIns, entry, undefined, { checkedOutAt: Date.now() });
 }
 
 
-const listEntries = defineHandler(async ({ db, session, args }) => {
+const listEntries = defineHandler(async ({ db, args }) => {
   const rows = await db.select().from(vehicleCheckIns)
     .where(and(isNull(vehicleCheckIns.deletedAt)))
     .orderBy(desc(vehicleCheckIns.checkedInAt))

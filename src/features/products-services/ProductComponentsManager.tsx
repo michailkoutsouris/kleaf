@@ -240,7 +240,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                       onBlur={() => void saveComponent(component)}
                       className="w-16"
                       disabled={isSaving}
-                      aria-label={labelValue(t("Waste %"), component.itemName)}
+                      aria-label={labelValue(t("Waste %"), component.itemName ?? "")}
                     />
                   </TableCell>
                   <TableCell numeric className="text-xs font-medium">

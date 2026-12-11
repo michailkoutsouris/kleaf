@@ -377,11 +377,6 @@ export function getModelsForMake(make: string | undefined): readonly string[] {
   return known ?? [];
 }
 
-function isKnownMake(make: string | undefined): boolean {
-  if (!make) return false;
-  return (VEHICLE_MAKES as readonly string[]).includes(make);
-}
-
 export const VEHICLE_BODY_TYPE = defineVocabulary({
   hatchback: { label: "Hatchback" },
   sedan: { label: "Sedan" },

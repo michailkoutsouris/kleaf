@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";

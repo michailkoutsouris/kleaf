@@ -251,7 +251,7 @@ const VehicleDialog = ({
       // Schema-guaranteed shape; zod infers all-optional under non-strict TS.
       const saved = await saveVehicle(
         {
-          ...(data as Parameters<typeof saveVehicle>[0]),
+          ...data,
           locationId: locationId || undefined,
         },
         vehicle,

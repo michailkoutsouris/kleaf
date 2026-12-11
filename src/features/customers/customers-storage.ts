@@ -36,7 +36,7 @@ export interface Customer {
   createdAt: number;
   updatedAt?: number | null;
   /** The server row's version: an edit sends it back so a stale save is refused. */
-  version?: number;
+  version: number;
 }
 
 export interface CustomerStats {

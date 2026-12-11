@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 
 import { EmptyLine } from "@/components/ui/state";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
@@ -20,9 +20,6 @@ import { NumberInput } from "@/components/ui/input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-} from "@/components/ui/select";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";

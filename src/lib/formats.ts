@@ -241,7 +241,7 @@ export const businessToday = (timeZone: string): string => businessDate(Date.now
 
 /** Every IANA time zone this platform knows (its canonical names), for the business time zone picker. */
 export const timeZoneNames = (): string[] =>
-  (Intl as unknown as { supportedValuesOf(key: "timeZone"): string[] }).supportedValuesOf("timeZone");
+  Intl.supportedValuesOf("timeZone");
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 

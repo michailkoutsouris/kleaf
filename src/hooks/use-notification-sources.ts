@@ -28,7 +28,7 @@ export function useAttentionSync() {
 }
 
 /** Each change an agent makes, as a toast that the notification history keeps once, whichever window shows it. */
-export function useAgentActivityToasts(bridge: KleafDesktop | null) {
+export function useAgentActivityToasts(bridge: KleafDesktop | undefined) {
   useEffect(
     () =>
       bridge?.onAgentActivity((activity) => {

@@ -115,7 +115,7 @@ function mapComponent(c: Component, inv: InvItem) {
   };
 }
 
-const listProductComponents = defineHandler(async ({ db, session, args }) => {
+const listProductComponents = defineHandler(async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
   if (!product) throw new HttpError(404, "Product not found");
   assertComponentsEditable(product);
@@ -179,7 +179,7 @@ async function mapBundleLink(db: Db, link: BundleLink) {
   };
 }
 
-const listBundleComponents = defineHandler(async ({ db, session, args }) => {
+const listBundleComponents = defineHandler(async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
   if (!product) throw new HttpError(404, "Catalog item not found");
   const links = (await db.select().from(productServiceBundleComponents)
@@ -242,7 +242,7 @@ async function mapSupplierLink(db: Db, link: SupplierLink) {
   };
 }
 
-const listProductSuppliers = defineHandler(async ({ db, session, args }) => {
+const listProductSuppliers = defineHandler(async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
   if (!product) throw new HttpError(404, "Catalog item not found");
   const links = (await db.select().from(productServiceSuppliers)
@@ -252,7 +252,7 @@ const listProductSuppliers = defineHandler(async ({ db, session, args }) => {
   return Promise.all(links.map((l) => mapSupplierLink(db, l)));
 });
 
-const listSupplierProducts = defineHandler(async ({ db, session, args }) => {
+const listSupplierProducts = defineHandler(async ({ db, args }) => {
   const supplier = await findLive(db, inventorySuppliers, String(args.supplierId));
   if (!supplier) throw new HttpError(404, "Supplier not found");
   const links = (await db.select().from(productServiceSuppliers)

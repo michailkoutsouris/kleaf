@@ -98,7 +98,7 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
 
 // ── handlers ─────────────────────────────────────────────────────────────────
 
-const listPriceLists = defineHandler(async ({ db, session }) => {
+const listPriceLists = defineHandler(async ({ db }) => {
   const rows = await db
     .select()
     .from(priceLists)
@@ -232,7 +232,7 @@ export async function resolveCustomerPrices(
 }
 
 /** Price oracle for the sale/quote dialogs. */
-const resolvePrices = defineHandler(async ({ db, session, args }) =>
+const resolvePrices = defineHandler(async ({ db, args }) =>
   resolveCustomerPrices(db, args.customerId, Array.isArray(args.lines) ? args.lines : []));
 
 export const priceListHandlers = {

@@ -4,7 +4,7 @@ import { readFile } from "../local/files";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
-const getFile = defineHandler(async ({ db, session, args }) => {
+const getFile = defineHandler(async ({ db, args }) => {
   const file = await readFile(db, String(args.id));
   if (!file) throw new HttpError(404, "File not found");
   return { mimeType: file.mimeType, data: file.data.toString("base64") };

@@ -42,6 +42,6 @@ describe("agent activity", () => {
   });
 
   it("listens to nothing in a browser window", () => {
-    expect(() => renderHook(() => useAgentActivityToasts(null))).not.toThrow();
+    expect(() => renderHook(() => useAgentActivityToasts(undefined))).not.toThrow();
   });
 });

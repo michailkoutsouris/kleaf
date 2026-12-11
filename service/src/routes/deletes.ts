@@ -8,7 +8,7 @@ import { analyzeDelete } from "../local/deleteGuard";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
-const deleteAnalyze = defineHandler(async ({ db, session, args }) => {
+const deleteAnalyze = defineHandler(async ({ db, args }) => {
   const entityType = String(args.entityType ?? "").trim();
   const id = String(args.id ?? "").trim();
   if (!entityType || !id) throw new HttpError(400, "Missing entityType or id");

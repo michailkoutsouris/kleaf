@@ -60,7 +60,7 @@ function buildPayload(args: Record<string, any>, customerPublicId: string | null
   };
 }
 
-export const listVehicles = defineHandler(async ({ db, session, args }) => {
+export const listVehicles = defineHandler(async ({ db, args }) => {
   const rows = await db.select().from(vehicles);
   return rows
     .filter((v) => v.deletedAt == null)
@@ -69,7 +69,7 @@ export const listVehicles = defineHandler(async ({ db, session, args }) => {
     .map(withId);
 });
 
-const getVehicle = defineHandler(async ({ db, session, args }) => {
+const getVehicle = defineHandler(async ({ db, args }) => {
   const v = await findByPublicId(db, vehicles, String(args.id));
   if (!v || v.deletedAt != null) return null;
   return withId(v);

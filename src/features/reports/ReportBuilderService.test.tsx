@@ -32,10 +32,6 @@ vi.mock("@/components/ui/static-module-icon", () => ({
 }));
 vi.mock("@/components/ServicePageShell", () => ({
   ServicePageShell: ({
-    breadcrumbs,
-    title,
-    description,
-    actions,
     metrics,
     children,
     state,

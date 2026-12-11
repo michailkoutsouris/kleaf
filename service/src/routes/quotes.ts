@@ -176,7 +176,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listQuotes = defineHandler(async ({ db, session }) => {
+const listQuotes = defineHandler(async ({ db }) => {
   const rows = await db.select().from(quotes);
   const active = rows
     .filter((r) => r.deletedAt == null)
@@ -190,7 +190,7 @@ const listQuotes = defineHandler(async ({ db, session }) => {
   return Promise.all(active.map((q) => mapQuote(db, q, false, namesByQuote.get(q.publicId) ?? [])));
 });
 
-const getQuoteHandler = defineHandler(async ({ db, session, args }) => {
+const getQuoteHandler = defineHandler(async ({ db, args }) => {
   const q = await findLive(db, quotes, args.id);
   if (!q) return null;
   return mapQuote(db, q, true);

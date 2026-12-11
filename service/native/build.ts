@@ -70,7 +70,9 @@ function buildWindows(out: string, arch: string, testParts: boolean) {
   for (const [source, exe, defines] of programs) {
     // /MT: the C runtime is inside the program, so it runs on a computer without Visual Studio's runtime installed.
     const cl = ["cl", "/nologo", "/std:c11", "/O2", "/W3", "/MT", ...defines.map((name) => `/D${name}`), `/I"${out}"`, `/Fo"${join(out, exe)}.obj"`, `/Fe"${join(out, exe)}"`, `"${join(HERE, source)}"`, "/link", "advapi32.lib"];
-    execFileSync("cmd.exe", ["/d", "/s", "/c", `"${environment} >nul && ${cl.join(" ")}"`], { stdio: "inherit", windowsVerbatimArguments: true });
+    // Node honours windowsVerbatimArguments here (spawnSync does) though @types/node leaves it off execFileSync's options.
+    const verbatim = { stdio: "inherit", windowsVerbatimArguments: true } as const;
+    execFileSync("cmd.exe", ["/d", "/s", "/c", `"${environment} >nul && ${cl.join(" ")}"`], verbatim);
   }
 }
 
