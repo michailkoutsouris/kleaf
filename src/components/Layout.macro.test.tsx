@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import { setPreference } from "@/lib/preferences";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -150,7 +151,7 @@ describe("Layout keyboard macro (master modifier)", () => {
   });
 
   it("uses the shifted letters for a Cmd master (E = first tab, W inert)", () => {
-    window.localStorage.setItem("kleaf_master_key", "meta");
+    setPreference("masterKey", "meta");
     renderLayout(
       "/operations/inventory",
       <Tabs defaultValue="items">

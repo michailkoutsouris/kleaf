@@ -12,9 +12,10 @@
       content="kleaf, an offline desktop ERP for small businesses"
     />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- Applies this computer's theme and corners before the first paint. A
-         file, not an inline script: the desktop app's Content Security Policy
-         refuses inline code. The window title is the app shell's (Layout). -->
+    <!-- Applies this computer's preferences (theme, corners, language) before
+         the first paint; built from src/boot.ts. A file, not an inline script:
+         the desktop app's Content Security Policy refuses inline code. The
+         window title is the app shell's (Layout). -->
     <script src="/boot.js"></script>
   </head>
 

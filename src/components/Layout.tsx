@@ -31,6 +31,7 @@ import { blurHiddenAmounts } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { installKeyboardLayer, useMacroLabel } from "@/lib/keyboard-macros";
+import { getPreference, setPreference } from "@/lib/preferences";
 import {
   DASHBOARD_PATH,
   MODULES,
@@ -67,39 +68,15 @@ interface LayoutProps {
   children?: ReactNode;
 }
 
-const SIDEBAR_COLLAPSED_KEY = "kleaf_sidebar_collapsed";
-const CLOSED_GROUPS_KEY = "kleaf_nav_closed_groups";
-
-const widthKey = "kleaf_sidebar_width";
 const maxPins = 4;
-const pinsKey = "kleaf_sidebar_pins";
 const minWidth = 192;
 const maxWidth = 360;
 const clampWidth = (width: number) => Math.max(minWidth, Math.min(maxWidth, width));
 const pages = NAV_GROUPS.flatMap(group => group.items);
 function readPins(): string[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(pinsKey) ?? "[]");
-    const pins = Array.isArray(saved)
-      ? [...new Set(saved.filter((path): path is string => pages.some(page => page.path === path)))].slice(0, maxPins)
-      : [];
-    return pins.includes(DASHBOARD_PATH) ? pins : [DASHBOARD_PATH, ...pins.slice(0, maxPins - 1)];
-  } catch {
-    return [DASHBOARD_PATH];
-  }
+  const pins = [...new Set(getPreference("sidebarPins").filter(path => pages.some(page => page.path === path)))].slice(0, maxPins);
+  return pins.includes(DASHBOARD_PATH) ? pins : [DASHBOARD_PATH, ...pins.slice(0, maxPins - 1)];
 }
-
-const getInitialSidebarCollapsed = () =>
-  typeof window !== "undefined" && window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
-
-const readClosedGroups = (): string[] => {
-  try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(CLOSED_GROUPS_KEY) ?? "[]");
-    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-};
 
 /** Up, Down, Home and End move between the sidebar's links, as in a menu; Tab still works. */
 const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
@@ -265,10 +242,10 @@ const Layout = ({ children }: LayoutProps) => {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   // Collapsed, the sidebar is hidden altogether, not folded to icons.
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(getInitialSidebarCollapsed);
-  const [closedGroups, setClosedGroups] = useState(readClosedGroups);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => getPreference("sidebarCollapsed"));
+  const [closedGroups, setClosedGroups] = useState(() => getPreference("navClosedGroups"));
 
-  const [sidebarWidth, setSidebarWidth] = useState(() => clampWidth(Number(localStorage.getItem(widthKey)) || 240));
+  const [sidebarWidth, setSidebarWidth] = useState(() => clampWidth(getPreference("sidebarWidth")));
   const [resizing, setResizing] = useState(false);
   const [pins, setPins] = useState(readPins);
   const dragPath = useRef<string | null>(null);
@@ -278,10 +255,10 @@ const Layout = ({ children }: LayoutProps) => {
     return current.length < maxPins ? [...current, path] : current;
   }), []);
   useEffect(() => {
-    localStorage.setItem(widthKey, String(sidebarWidth));
+    setPreference("sidebarWidth", sidebarWidth);
   }, [sidebarWidth]);
   useEffect(() => {
-    localStorage.setItem(pinsKey, JSON.stringify(pins));
+    setPreference("sidebarPins", pins);
   }, [pins]);
   const [previewPins, setPreviewPins] = useState<string[] | null>(null);
   const orderedPins = pins.length === 3 ? [DASHBOARD_PATH, ...pins.filter(path => path !== DASHBOARD_PATH)] : pins;
@@ -296,7 +273,7 @@ const Layout = ({ children }: LayoutProps) => {
   const toggleGroup = useCallback((id: string) => {
     setClosedGroups((current) => {
       const next = current.includes(id) ? current.filter((closed) => closed !== id) : [...current, id];
-      window.localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify(next));
+      setPreference("navClosedGroups", next);
       return next;
     });
   }, []);
@@ -320,7 +297,7 @@ const Layout = ({ children }: LayoutProps) => {
   // One button hides and shows the sidebar, and keeps focus while it does.
   const toggleSidebar = useCallback(() => setSidebarCollapsed((current) => !current), []);
   useEffect(() => {
-    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? "1" : "0");
+    setPreference("sidebarCollapsed", sidebarCollapsed);
   }, [sidebarCollapsed]);
 
   // The bell's panel, the notification center. Closing it gives focus back to

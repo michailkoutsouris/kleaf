@@ -1389,7 +1389,6 @@ export const el: Record<string, string> = {
   "Back to Vehicles": "Επιστροφή στα Οχήματα",
   "Opened": "Ημερομηνία Ανοίγματος",
   "Request failed": "Το αίτημα απέτυχε",
-  "Failed to update preferences": "Αποτυχία ενημέρωσης προτιμήσεων",
   "Please select a valid currency": "Παρακαλώ επιλέξτε έγκυρο νόμισμα",
   "Currency must not exceed 10 characters": "Το νόμισμα δεν πρέπει να υπερβαίνει τους 10 χαρακτήρες",
   "Invalid payment method": "Μη έγκυρη μέθοδος πληρωμής",

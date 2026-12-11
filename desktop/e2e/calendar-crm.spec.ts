@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { holdToConfirm, answerSaveDialog, createBusinessFile, goTo, launch, workspace } from "./app";
+import { holdToConfirm, answerSaveDialog, createBusinessFile, goTo, launch, storePreference, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -20,7 +20,7 @@ test.afterEach(async () => {
 
 /** The calendar page in its Agenda view, which lists every event of the week whatever its time of day. */
 async function openCalendar(page: Page) {
-  await page.evaluate(() => localStorage.setItem("kleaf_operations_calendar_view", "listWeek"));
+  await storePreference(page, "calendarView", "listWeek");
   await goTo(page, "/operations/calendar");
   await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
 }

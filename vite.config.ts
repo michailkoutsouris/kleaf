@@ -1,8 +1,30 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+import { buildSync } from "esbuild";
 import react from "@vitejs/plugin-react-swc";
 import { readFileSync } from "node:fs";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+
+// /boot.js, which index.html runs before the first paint, built from
+// src/boot.ts so it shares the preference keys with the app. A classic script,
+// not a module: a module runs after the page may already have painted.
+function bootScript(): Plugin {
+  const build = () =>
+    buildSync({ entryPoints: ["src/boot.ts"], bundle: true, format: "iife", minify: true, target: "chrome120", write: false })
+      .outputFiles[0].text;
+  return {
+    name: "kleaf-boot-script",
+    configureServer(server) {
+      server.middlewares.use("/boot.js", (_request, response) => {
+        response.setHeader("Content-Type", "text/javascript");
+        response.end(build());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "boot.js", source: build() });
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -27,6 +49,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      bootScript(),
       mode === "development" && componentTagger(),
     ].filter(Boolean),
     resolve: {

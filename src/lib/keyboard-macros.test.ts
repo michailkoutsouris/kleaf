@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
+import { preferenceKey } from "@/shared/preferences";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  MASTER_KEY_STORAGE_KEY,
   installKeyboardLayer,
   masterKeyLabel,
   registerSearchField,
@@ -59,7 +59,7 @@ describe("the keyboard layer", () => {
   it("persists a new master key and shifts the tab letters off Q/W for meta", () => {
     const { result } = held();
     act(() => setMasterKey("meta"));
-    expect(window.localStorage.getItem(MASTER_KEY_STORAGE_KEY)).toBe("meta");
+    expect(window.localStorage.getItem(preferenceKey("masterKey"))).toBe(JSON.stringify("meta"));
     // Cmd+Q quits and Cmd+W closes the tab — those letters must not be mapped.
     expect(tabLettersForMaster("meta")[0]).toBe("E");
     expect(tabLettersForMaster("meta")).not.toContain("W");

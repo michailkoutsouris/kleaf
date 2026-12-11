@@ -34,36 +34,15 @@ import { useSyncExternalStore } from "react";
 
 import { desktop } from "@/lib/desktop";
 import { DASHBOARD_PATH } from "@/lib/modules";
+import { getPreference, setPreference, subscribePreference, type MasterKey } from "@/lib/preferences";
 
-export type MasterKey = "alt" | "meta" | "control";
+export type { MasterKey } from "@/lib/preferences";
 
 /** In the order the Preferences switch lists them. */
 export const MASTER_KEYS: MasterKey[] = ["control", "alt", "meta"];
 
-/**
- * Alt/Option is the default: no OS/browser collisions on any mapped key. Cmd
- * and Ctrl work too, with the Q/W tab letters shifted (see above).
- */
-export const DEFAULT_MASTER_KEY: MasterKey = "alt";
-
-/** Device-level preference (a keyboard differs per machine), so localStorage. */
-export const MASTER_KEY_STORAGE_KEY = "kleaf_master_key";
-
-const isMasterKey = (value: unknown): value is MasterKey =>
-  value === "alt" || value === "meta" || value === "control";
-
-const readMasterKey = (): MasterKey => {
-  try {
-    const stored = window.localStorage.getItem(MASTER_KEY_STORAGE_KEY);
-    return isMasterKey(stored) ? stored : DEFAULT_MASTER_KEY;
-  } catch {
-    return DEFAULT_MASTER_KEY;
-  }
-};
-
 // ── State: the master key and whether it is held ───────────────────────────
 
-let masterKey: MasterKey = typeof window === "undefined" ? DEFAULT_MASTER_KEY : readMasterKey();
 let held = false;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
@@ -78,29 +57,18 @@ const setHeld = (next: boolean) => {
   changed();
 };
 
-const applyMasterKey = (next: MasterKey) => {
-  masterKey = next;
-  held = false;
-  changed();
-};
-
-export const getMasterKey = (): MasterKey => masterKey;
+/** The master key, a preference of this computer (a keyboard differs per machine). */
+export const getMasterKey = (): MasterKey => getPreference("masterKey");
 
 export function setMasterKey(next: MasterKey) {
-  try {
-    window.localStorage.setItem(MASTER_KEY_STORAGE_KEY, next);
-  } catch {
-    // Storage refused: the choice holds until the window reloads.
-  }
-  applyMasterKey(next);
+  setPreference("masterKey", next);
 }
 
-// Another window chose another master key.
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (event) => {
-    if (event.key === MASTER_KEY_STORAGE_KEY || event.key === null) applyMasterKey(readMasterKey());
-  });
-}
+// A new master key, here or in another window, starts released.
+subscribePreference("masterKey", () => {
+  held = false;
+  changed();
+});
 
 /** The configured master key; re-renders when it changes. */
 export const useMasterKey = (): MasterKey => useSyncExternalStore(subscribe, getMasterKey);
@@ -318,7 +286,7 @@ export type KeyboardActions = {
 
 /** Installs the one keyboard listener; returns what removes it. */
 export function installKeyboardLayer(actions: KeyboardActions): () => void {
-  applyMasterKey(readMasterKey());
+  setHeld(false);
   // Whether any non-master key was pressed during this hold. A clean tap of a
   // lone Alt is suppressed so it does not focus the menu bar.
   let holdUsed = false;
@@ -336,9 +304,9 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
   };
 
   const trackHold = (event: KeyboardEvent) => {
-    if (isMasterKeyEvent(masterKey, event)) {
+    if (isMasterKeyEvent(getMasterKey(), event)) {
       // Track the hold only where a mapped shortcut can act.
-      if (hasOnlyMasterModifier(masterKey, event) && !isTextEntryElement(document.activeElement) && !isModalOpen()) {
+      if (hasOnlyMasterModifier(getMasterKey(), event) && !isTextEntryElement(document.activeElement) && !isModalOpen()) {
         holdUsed = false;
         setHeld(true);
       }
@@ -346,7 +314,7 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
     }
     if (!held) return;
     // The master modifier is no longer down: its keyup was missed.
-    if (!hasMasterModifier(masterKey, event)) setHeld(false);
+    if (!hasMasterModifier(getMasterKey(), event)) setHeld(false);
     else holdUsed = true;
   };
 
@@ -368,7 +336,7 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
       return;
     }
 
-    if (event.repeat || !hasOnlyMasterModifier(masterKey, event)) return;
+    if (event.repeat || !hasOnlyMasterModifier(getMasterKey(), event)) return;
     if (isTextEntryElement(event.target) || isModalOpen()) return;
 
     const navIndex = navIndexFromCode(event.code);
@@ -396,7 +364,7 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
       return;
     }
 
-    const tabIndex = tabIndexFromCode(masterKey, event.code);
+    const tabIndex = tabIndexFromCode(getMasterKey(), event.code);
     if (tabIndex !== null && switchTab(tabIndex)) {
       event.preventDefault();
       return;
@@ -418,12 +386,12 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
       settlePeek(Date.now() - peek.startedAt >= PEEK_HOLD_MS);
       return;
     }
-    if (!isMasterKeyEvent(masterKey, event)) return;
+    if (!isMasterKeyEvent(getMasterKey(), event)) return;
     // A same-named modifier may still be down (the other Alt): not a full release.
-    if (hasMasterModifier(masterKey, event)) return;
+    if (hasMasterModifier(getMasterKey(), event)) return;
     // Suppress the default of a lone master tap (Alt focusing the menu bar on
     // Windows/Linux) without touching real combos, which set holdUsed.
-    if (masterKey === "alt" && !holdUsed) event.preventDefault();
+    if (getMasterKey() === "alt" && !holdUsed) event.preventDefault();
     release();
   };
 

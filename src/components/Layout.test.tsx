@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { getPreference } from "@/lib/preferences";
+import { preferenceKey } from "@/shared/preferences";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,8 +9,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { NAV_MODULES } from "@/lib/modules";
 
-const SIDEBAR_COLLAPSED_KEY = "kleaf_sidebar_collapsed";
-const CLOSED_GROUPS_KEY = "kleaf_nav_closed_groups";
 
 vi.mock("@/components/BrandLogo", () => ({
   default: () => <div>Brand</div>,
@@ -40,8 +40,8 @@ const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
 
 describe("the shell's sidebar", () => {
   beforeEach(() => {
-    window.localStorage.removeItem(SIDEBAR_COLLAPSED_KEY);
-    window.localStorage.removeItem(CLOSED_GROUPS_KEY);
+    window.localStorage.removeItem(preferenceKey("sidebarCollapsed"));
+    window.localStorage.removeItem(preferenceKey("navClosedGroups"));
   });
 
   it("lists every module, grouped, one click away", () => {
@@ -98,7 +98,7 @@ describe("the shell's sidebar", () => {
     expect(toggle).toHaveAccessibleName("Expand sidebar");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveFocus();
-    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+    expect(getPreference("sidebarCollapsed")).toBe(true);
 
     unmount();
     const again = renderShell("/operations/crm", <PageHeader title="CRM" />);
@@ -106,7 +106,7 @@ describe("the shell's sidebar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
     expect(again.container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "open");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveAttribute("aria-expanded", "true");
-    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
+    expect(getPreference("sidebarCollapsed")).toBe(false);
   });
 
   it("moves between links with the arrow keys", () => {

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setFormatOverride } from "@/lib/formats";
 import { setLanguage } from "@/lib/i18n";
 import type { CalendarPageData } from "@/lib/calendar-events";
+import { preferenceKey } from "@/shared/preferences";
 
 const useRpcQueryMock = vi.fn();
 const saveCalendarMock = vi.hoisted(() => vi.fn());
@@ -174,7 +175,7 @@ const CALENDAR_DATA: CalendarPageData = {
 describe("/operations/calendar", () => {
   beforeEach(() => {
     setLanguage("en");
-    window.localStorage.removeItem("kleaf_operations_calendar_view");
+    window.localStorage.removeItem(preferenceKey("calendarView"));
     changeViewMock.mockReset();
     navigateMock.mockReset();
     useRpcQueryMock.mockReset();
@@ -333,7 +334,7 @@ describe("/operations/calendar", () => {
 
   it("restores and persists the cached calendar view", async () => {
     const user = userEvent.setup();
-    window.localStorage.setItem("kleaf_operations_calendar_view", "dayGridMonth");
+    window.localStorage.setItem(preferenceKey("calendarView"), JSON.stringify("dayGridMonth"));
 
     render(<CalendarService />);
 
@@ -344,15 +345,15 @@ describe("/operations/calendar", () => {
 
     await user.click(screen.getByRole("radio", { name: "Day" }));
 
-    expect(window.localStorage.getItem("kleaf_operations_calendar_view")).toBe(
-      "timeGridDay",
+    expect(window.localStorage.getItem(preferenceKey("calendarView"))).toBe(
+      JSON.stringify("timeGridDay"),
     );
   });
 
   it("opens on the week view when the cached view was the removed staff timeline", async () => {
     window.localStorage.setItem(
-      "kleaf_operations_calendar_view",
-      "resourceTimelineMonth",
+      preferenceKey("calendarView"),
+      JSON.stringify("resourceTimelineMonth"),
     );
 
     render(<CalendarService />);

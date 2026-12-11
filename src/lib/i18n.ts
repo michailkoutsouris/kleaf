@@ -1,45 +1,23 @@
 import { useSyncExternalStore } from "react";
 
-import {
-  isLanguage,
-  pickLanguage,
-  translate,
-  type Language,
-  type TranslationParams,
-} from "../shared/i18n-core";
+import { translate, type Language, type TranslationParams } from "../shared/i18n-core";
+import { currentLanguage, setPreference, subscribePreference } from "./preferences";
 
 import { translationTable } from "./translations";
 
 export { isLanguage, LANGUAGE_CODES, LANGUAGES, type Language, type TranslationParams } from "../shared/i18n-core";
 
-// The one place the chosen language is kept. Nothing is stored until the user
-// chooses, so until then the app follows the computer's language.
-const STORAGE_KEY = "language";
-const CHANGE_EVENT = "languageChanged";
-
-const applyToDocument = (language: Language): void => {
-  document.documentElement.lang = language;
-  document.documentElement.setAttribute("data-language", language);
-};
-
-let currentLanguage: Language = pickLanguage([localStorage.getItem(STORAGE_KEY), ...navigator.languages]);
-applyToDocument(currentLanguage);
-
-export const getLanguage = (): Language => currentLanguage;
+// The chosen language is a preference of this computer (src/lib/preferences.ts,
+// which also marks <html lang>). Nothing is stored until the user chooses, so
+// until then the app follows the computer's language.
+export const getLanguage = currentLanguage;
 
 export const setLanguage = (language: Language): void => {
-  if (language === currentLanguage) return;
-  currentLanguage = language;
-  applyToDocument(language);
-  localStorage.setItem(STORAGE_KEY, language);
-  window.dispatchEvent(new Event(CHANGE_EVENT));
+  if (language !== currentLanguage()) setPreference("language", language);
 };
 
 /** Calls `onChange` after each language switch; returns the unsubscribe function. */
-export const subscribeLanguage = (onChange: () => void): (() => void) => {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => window.removeEventListener(CHANGE_EVENT, onChange);
-};
+export const subscribeLanguage = (onChange: () => void): (() => void) => subscribePreference("language", onChange);
 
 /**
  * The interface language, re-rendering the caller when it switches. App
@@ -54,5 +32,5 @@ export const useLanguage = (): Language => useSyncExternalStore(subscribeLanguag
  * default, with each `{{name}}` slot filled from `params`. A key with no
  * entry shows as written.
  */
-export const t = (key: string, params?: TranslationParams, language: Language = currentLanguage): string =>
+export const t = (key: string, params?: TranslationParams, language: Language = currentLanguage()): string =>
   translate(translationTable, language, key, params);

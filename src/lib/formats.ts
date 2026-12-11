@@ -7,6 +7,7 @@ import presetFile from "../../data/country-presets.json";
 
 import { desktop } from "@/lib/desktop";
 import { getLanguage } from "@/lib/i18n";
+import { getPreference, setPreference, subscribePreference } from "@/lib/preferences";
 import { dateInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
 import { getCurrencyData, normalizeCurrencyCode } from "@/shared/currency";
@@ -28,17 +29,9 @@ function readLocale(reported: string | undefined): string | undefined {
 
 const computerLocale = readLocale(desktop?.systemLocale) ?? navigator.language;
 
-// The override is a preference of this computer, like the interface language.
-const OVERRIDE_KEY = "formatLocale";
-const CHANGED_EVENT = "formatsChanged";
-
-let override: string | null = (() => {
-  try {
-    return readLocale(localStorage.getItem(OVERRIDE_KEY) ?? undefined) ?? null;
-  } catch {
-    return null;
-  }
-})();
+// Business time zone changes reach the formats' subscribers through this list; the
+// format locale and discreet mode are preferences (src/lib/preferences.ts).
+const timeZoneListeners = new Set<() => void>();
 
 /** The locales Settings offers: every country preset's (data/country-presets.json) and US English. */
 export const FORMAT_LOCALES: readonly string[] = [
@@ -55,62 +48,31 @@ export const localeName = (locale: string): string =>
   new Intl.DisplayNames([getLanguage()], { type: "language", languageDisplay: "standard" }).of(locale) ?? locale;
 
 /** The locale chosen in Settings, or null to follow the computer. */
-export const getFormatOverride = (): string | null => override;
+let override: { stored: string | null; locale: string | null } | undefined;
+export function getFormatOverride(): string | null {
+  // Every format asks: the parsed locale is kept while the stored one is the same.
+  const stored = getPreference("formatLocale");
+  if (override?.stored !== stored) override = { stored, locale: readLocale(stored ?? undefined) ?? null };
+  return override.locale;
+}
 
 export function setFormatOverride(locale: string | null) {
-  override = (locale && readLocale(locale)) || null;
-  try {
-    if (override) localStorage.setItem(OVERRIDE_KEY, override);
-    else localStorage.removeItem(OVERRIDE_KEY);
-  } catch {
-    // Storage refused: the choice holds until the window reloads.
-  }
-  window.dispatchEvent(new Event(CHANGED_EVENT));
+  setPreference("formatLocale", (locale && readLocale(locale)) || null);
 }
 
 // ── Discreet mode ──────────────────────────────────────────────────────────
 // A preference of this computer: every amount on screen reads as hidden. It is here because the
 // amount formatter is what hides them, so no page has to remember to (docs/discreet-mode.md).
-const DISCREET_KEY = "discreetMode";
+// The style sheet blurs what is hidden (index.css, "Discreet mode"): the preferences store marks <html>.
 
 /** An invisible character that opens every hidden amount, so one can be told in any text on screen. */
 export const HIDDEN_MARK = "\u2063";
 
-const readDiscreet = () => {
-  try {
-    return localStorage.getItem(DISCREET_KEY) === "on";
-  } catch {
-    return false;
-  }
-};
-let discreet = readDiscreet();
-// The style sheet blurs what is hidden (index.css, "Discreet mode"); set before the first paint.
-const markDocument = () => typeof document !== "undefined" && document.documentElement.toggleAttribute("data-discreet", discreet);
-markDocument();
-
 /** Whether discreet mode is on: amounts are hidden, and documents and dialogs with prices stay closed. */
-export const isDiscreet = (): boolean => discreet;
+export const isDiscreet = (): boolean => getPreference("discreet");
 
 export function setDiscreet(on: boolean) {
-  discreet = on;
-  markDocument();
-  try {
-    if (on) localStorage.setItem(DISCREET_KEY, "on");
-    else localStorage.removeItem(DISCREET_KEY);
-  } catch {
-    // Storage refused: the choice holds until the window reloads.
-  }
-  window.dispatchEvent(new Event(CHANGED_EVENT));
-}
-
-// Another window of the app turned it on or off.
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (event) => {
-    if (event.key !== DISCREET_KEY || discreet === readDiscreet()) return;
-    discreet = !discreet;
-    markDocument();
-    window.dispatchEvent(new Event(CHANGED_EVENT));
-  });
+  setPreference("discreet", on);
 }
 
 /** Re-renders when discreet mode turns on or off. */
@@ -137,13 +99,18 @@ const hiddenFormat = (format: Intl.NumberFormat) =>
     resolvedOptions: () => format.resolvedOptions(),
   }) as unknown as Intl.NumberFormat;
 
+/** Calls `onChange` after the format locale, discreet mode or the business time zone changes. */
 export function subscribeFormats(onChange: () => void): () => void {
-  window.addEventListener(CHANGED_EVENT, onChange);
-  return () => window.removeEventListener(CHANGED_EVENT, onChange);
+  const unsubscribe = [subscribePreference("formatLocale", onChange), subscribePreference("discreet", onChange)];
+  timeZoneListeners.add(onChange);
+  return () => {
+    unsubscribe.forEach((stop) => stop());
+    timeZoneListeners.delete(onChange);
+  };
 }
 
 /** The locale every format uses: the override, else the computer's. */
-export const formatLocale = (): string => override ?? computerLocale;
+export const formatLocale = (): string => getFormatOverride() ?? computerLocale;
 
 /** Re-renders on a format change; returns the format locale. */
 export const useFormatLocale = (): string => useSyncExternalStore(subscribeFormats, formatLocale);
@@ -194,7 +161,7 @@ export function formatNumber(
 /** The number formatter itself, for code that keeps one (charts); ask again after a format change. */
 export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = formatLocale()) => {
   const format = cached("number", locale, options, () => new Intl.NumberFormat(locale, options));
-  return discreet && options.style === "currency" ? hiddenFormat(format) : format;
+  return isDiscreet() && options.style === "currency" ? hiddenFormat(format) : format;
 };
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -256,7 +223,7 @@ export const getBusinessTimeZone = (): string => businessTimeZone ?? Intl.DateTi
 export function setBusinessTimeZone(timeZone: string | null) {
   if (timeZone === businessTimeZone) return;
   businessTimeZone = timeZone;
-  window.dispatchEvent(new Event(CHANGED_EVENT));
+  timeZoneListeners.forEach((listener) => listener());
 }
 
 /** Re-renders when the business time zone changes; returns it. */

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { DESKTOP_GLOBAL, type DesktopCall, type DesktopCalls } from "../../src/shared/desktop-contract";
+import { preferenceKey, type PreferenceName, type PreferenceValue } from "../../src/shared/preferences";
 import { harnessEnv, SHELL_ENV } from "../env";
 import { APP_ORIGIN, BUILD } from "../layout.mjs";
 import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
@@ -61,12 +62,26 @@ export async function launch(
   });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.
-  if (!keepLanguage && (await page.evaluate(() => localStorage.getItem("language"))) !== "en") {
-    await page.evaluate(() => localStorage.setItem("language", "en"));
+  if (!keepLanguage && (await storedPreference(page, "language")) !== "en") {
+    await storePreference(page, "language", "en");
     await page.reload();
   }
   return { app, page };
 }
+
+/** A preference as the window stored it (src/shared/preferences.ts), null when it was never set. */
+export const storedPreference = <Name extends PreferenceName>(page: Page, name: Name) =>
+  page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as unknown);
+  }, preferenceKey(name)) as Promise<PreferenceValue<Name> | null>;
+
+/** Stores a preference the way the window does; null forgets it. Takes effect when the page next reads it. */
+export const storePreference = <Name extends PreferenceName>(page: Page, name: Name, value: PreferenceValue<Name>) =>
+  page.evaluate(
+    ([key, raw]) => (raw === null ? localStorage.removeItem(key) : localStorage.setItem(key, raw)),
+    [preferenceKey(name), value === null ? null : JSON.stringify(value)] as const,
+  );
 
 /**
  * Starts the app again on `userData` with `args`, as the file manager or a

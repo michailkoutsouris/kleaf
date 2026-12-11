@@ -3,10 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
 import { AboutSettingsCard } from "@/components/AboutSettingsCard";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
+import { setPreference } from "@/lib/preferences";
+import { preferenceKey } from "@/shared/preferences";
 
 beforeAll(() => {
   HTMLElement.prototype.hasPointerCapture ??= () => false;
@@ -17,13 +18,11 @@ beforeAll(() => {
 function renderSettings() {
   return render(
     <MemoryRouter initialEntries={["/dashboard"]}>
-      <UserPreferencesSyncProvider>
-        <SidebarUserPopup />
-        <Routes>
-          <Route path="/dashboard" element={null} />
-          <Route path="/settings/organization" element={<AboutSettingsCard />} />
-        </Routes>
-      </UserPreferencesSyncProvider>
+      <SidebarUserPopup />
+      <Routes>
+        <Route path="/dashboard" element={null} />
+        <Route path="/settings/organization" element={<AboutSettingsCard />} />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -31,7 +30,8 @@ function renderSettings() {
 describe("Settings controls", () => {
   beforeEach(() => {
     setLanguage("en");
-    window.localStorage.removeItem("kleaf:visual-preferences");
+    setPreference("theme", "light");
+    setPreference("corners", "rounded");
   });
 
   async function openSettings() {
@@ -87,6 +87,6 @@ describe("Settings controls", () => {
     );
     await userEvent.click(screen.getByRole("option", { name: /^Italiano/ }));
     expect(getLanguage()).toBe("it");
-    expect(localStorage.getItem("language")).toBe("it");
+    expect(localStorage.getItem(preferenceKey("language"))).toBe(JSON.stringify("it"));
   });
 });

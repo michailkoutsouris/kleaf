@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { LANGUAGE_CODES } from "../../src/shared/i18n-core";
-import { goTo, launch, workspace } from "./app";
+import { goTo, launch, storedPreference, storePreference, workspace } from "./app";
 
 const OUT = process.env.STORE_SHOTS;
 const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
@@ -37,8 +37,8 @@ test("store shots", async () => {
       mkdirSync(join(OUT!, language), { recursive: true });
       let page: Page;
       ({ app, page } = await launch(space.userData, {}, [file], { keepLanguage: true }));
-      if ((await page.evaluate(() => localStorage.getItem("language"))) !== language) {
-        await page.evaluate((code) => localStorage.setItem("language", code), language);
+      if ((await storedPreference(page, "language")) !== language) {
+        await storePreference(page, "language", language);
         await page.reload();
       }
       // The Store wants 1366 x 768 or larger: 1440 x 900 at scale 2 gives 2880 x 1800.
@@ -61,7 +61,7 @@ test("store shots", async () => {
       await page.locator("[data-discreet-toggle]").click();
       await page.waitForTimeout(6000); // the "is on" notice leaves
       await shot("8-discreet-mode");
-      await page.evaluate(() => localStorage.removeItem("discreetMode"));
+      await storePreference(page, "discreet", false);
       await page.evaluate(() => document.documentElement.classList.add("dark"));
       await page.reload();
       await page.evaluate(() => document.documentElement.classList.add("dark"));

@@ -38,9 +38,9 @@ import { AUTOMATIC_BACKUPS_KEPT, businessFileName } from "@/shared/business-file
 import { desktop, desktopErrorText, onShowRestoreScreen } from "@/lib/desktop";
 import { succeeded, type BusinessFileStatus, type DesktopError, type KleafDesktop } from "@/shared/desktop-contract";
 import { passphraseProblems } from "@/lib/passphrase";
-import { LANGUAGES, t, useLanguage, type Language } from "@/lib/i18n";
+import { LANGUAGES, setLanguage, t, useLanguage, type Language } from "@/lib/i18n";
 import { motionMs, prefersReducedMotion } from "@/lib/motion";
-import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
+import { setTheme, THEME_LABELS, THEMES, usePreference } from "@/lib/preferences";
 import { SunIcon, MoonIcon, MonitorIcon, GlobeIcon } from "@/components/ui/phosphor-icons";
 
 
@@ -65,9 +65,7 @@ const SETUP_STEPS = introPages.length + 4;
 
 const FileActions = createContext<{ open(): void; create(): void; restore(): void } | null>(null);
 
-const themes = ["light", "system", "dark"] as const;
 const themeIcons = { light: SunIcon, system: MonitorIcon, dark: MoonIcon };
-const themeLabels = { light: "Light mode", system: "System theme", dark: "Dark mode" };
 const languages = Object.keys(LANGUAGES) as Language[];
 
 // ── The stage ────────────────────────────────────────────────────────────
@@ -118,10 +116,11 @@ function GateStage({
   onLeft: () => void;
   children: ReactNode;
 }) {
-  const { theme, setThemePreference, setLanguagePreference, language } = useUserPreferencesSync();
+  const theme = usePreference("theme");
+  const language = useLanguage();
   const ThemeIcon = themeIcons[theme];
-  const nextTheme = themes[(themes.indexOf(theme) + 1) % themes.length];
-  const themeLabel = `${t(themeLabels[theme])} → ${t(themeLabels[nextTheme])}`;
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  const themeLabel = `${t(THEME_LABELS[theme])} → ${t(THEME_LABELS[nextTheme])}`;
   const languageLabel = `${t("Language")} · ${LANGUAGES[language].name}`;
   const trafficLights = hasTrafficLights(desktop, useWindowState());
 
@@ -238,7 +237,7 @@ function GateStage({
             size="icon"
             aria-label={themeLabel}
             className="shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={() => void setThemePreference(nextTheme)}
+            onClick={() => setTheme(nextTheme)}
           >
             <ThemeIcon aria-hidden="true" />
           </Button>
@@ -250,7 +249,7 @@ function GateStage({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={t("Language")}>
-              <DropdownMenuRadioGroup value={language} onValueChange={value => void setLanguagePreference(value as Language)}>
+              <DropdownMenuRadioGroup value={language} onValueChange={value => setLanguage(value as Language)}>
                 {languages.map(code => (
                   <DropdownMenuRadioItem key={code} value={code}>
                     <span lang={code}>{LANGUAGES[code].name}</span>

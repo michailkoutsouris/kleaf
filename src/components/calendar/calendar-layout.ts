@@ -8,18 +8,16 @@ import type { CalendarView } from "@/components/calendar/calendar-shared";
 import type { CalendarEventRecord } from "@/lib/calendar-events";
 import { weekStartsOn } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { getPreference, setPreference } from "@/lib/preferences";
+import type { CalendarLayoutOverrides } from "@/shared/preferences";
 
-export type CalendarLayoutOverrides = {
-  cols: Record<string, number>;
-  rows: Record<string, number>;
-};
+export type { CalendarLayoutOverrides } from "@/shared/preferences";
 
 const EMPTY_CALENDAR_LAYOUT_OVERRIDES: CalendarLayoutOverrides = {
   cols: {},
   rows: {},
 };
 
-const CALENDAR_LAYOUT_STORAGE_KEY = "kleaf_operations_calendar_layout_v1";
 const CALENDAR_LAYOUT_COL_MIN_PX = 80;
 const CALENDAR_LAYOUT_COL_MAX_PX = 4000;
 const CALENDAR_LAYOUT_ROW_MIN_PX = 28;
@@ -36,10 +34,6 @@ function clampLayoutValue(value: number, axis: keyof CalendarLayoutOverrides) {
   return Math.round(clampNumber(value, min, max));
 }
 
-function getCalendarLayoutStorageKey(view: CalendarView) {
-  return `${CALENDAR_LAYOUT_STORAGE_KEY}:${view}`;
-}
-
 function isFiniteRecord(value: unknown): value is Record<string, number> {
   if (!value || typeof value !== "object") {
     return false;
@@ -49,48 +43,19 @@ function isFiniteRecord(value: unknown): value is Record<string, number> {
   );
 }
 
-function readStoredCalendarLayout(storageKey: string): CalendarLayoutOverrides {
-  if (typeof window === "undefined") {
-    return EMPTY_CALENDAR_LAYOUT_OVERRIDES;
-  }
-
-  try {
-    const raw = window.localStorage.getItem(storageKey);
-    if (!raw) {
-      return EMPTY_CALENDAR_LAYOUT_OVERRIDES;
-    }
-    const parsed = JSON.parse(raw) as Partial<CalendarLayoutOverrides> | null;
-    if (!parsed || typeof parsed !== "object") {
-      return EMPTY_CALENDAR_LAYOUT_OVERRIDES;
-    }
-    const cols = isFiniteRecord(parsed.cols) ? parsed.cols : {};
-    const rows = isFiniteRecord(parsed.rows) ? parsed.rows : {};
-    return { cols, rows };
-  } catch {
-    return EMPTY_CALENDAR_LAYOUT_OVERRIDES;
-  }
+/** The sizes stored for `view` (each view keeps its own); a damaged entry reads as none. */
+function readStoredCalendarLayout(view: CalendarView): CalendarLayoutOverrides {
+  const stored = getPreference("calendarLayout")[view];
+  return {
+    cols: isFiniteRecord(stored?.cols) ? stored.cols : {},
+    rows: isFiniteRecord(stored?.rows) ? stored.rows : {},
+  };
 }
 
-function persistCalendarLayout(
-  storageKey: string,
-  overrides: CalendarLayoutOverrides,
-) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    if (
-      Object.keys(overrides.cols).length === 0 &&
-      Object.keys(overrides.rows).length === 0
-    ) {
-      window.localStorage.removeItem(storageKey);
-      return;
-    }
-    window.localStorage.setItem(storageKey, JSON.stringify(overrides));
-  } catch {
-    // Storage can be unavailable in private browsing or locked-down embeds.
-  }
+function persistCalendarLayout(view: CalendarView, overrides: CalendarLayoutOverrides) {
+  const { [view]: _previous, ...others } = getPreference("calendarLayout");
+  const empty = Object.keys(overrides.cols).length === 0 && Object.keys(overrides.rows).length === 0;
+  setPreference("calendarLayout", empty ? others : { ...others, [view]: overrides });
 }
 const CALENDAR_EVENT_MIN_WIDTH = 220;
 // Allow events to grow as wide as their title needs; the calendar shell
@@ -580,15 +545,14 @@ export function useCalendarLayoutResize({
   events: CalendarEventRecord[];
   renderTick: number;
 }) {
-  const storageKey = getCalendarLayoutStorageKey(view);
   const [layoutOverrides, setLayoutOverrides] = useState<CalendarLayoutOverrides>(
     EMPTY_CALENDAR_LAYOUT_OVERRIDES,
   );
 
   // Each view keeps its own sizes.
   useEffect(() => {
-    setLayoutOverrides(readStoredCalendarLayout(storageKey));
-  }, [storageKey]);
+    setLayoutOverrides(readStoredCalendarLayout(view));
+  }, [view]);
 
   const updateLayoutOverride = useCallback(
     (axis: keyof CalendarLayoutOverrides, key: string, value: number | null) => {
@@ -609,11 +573,11 @@ export function useCalendarLayoutResize({
           }
           next[axis][key] = value;
         }
-        persistCalendarLayout(storageKey, next);
+        persistCalendarLayout(view, next);
         return next;
       });
     },
-    [storageKey],
+    [view],
   );
 
   const resetLayout = useCallback(() => {
@@ -624,13 +588,10 @@ export function useCalendarLayoutResize({
       ) {
         return current;
       }
-      persistCalendarLayout(
-        storageKey,
-        EMPTY_CALENDAR_LAYOUT_OVERRIDES,
-      );
+      persistCalendarLayout(view, EMPTY_CALENDAR_LAYOUT_OVERRIDES);
       return EMPTY_CALENDAR_LAYOUT_OVERRIDES;
     });
-  }, [storageKey]);
+  }, [view]);
 
   const hasLayoutOverrides =
     Object.keys(layoutOverrides.cols).length > 0 ||

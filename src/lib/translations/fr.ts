@@ -1390,7 +1390,6 @@ export const fr: Record<string, string> = {
   "Back to Vehicles": "Retour aux véhicules",
   "Opened": "Date d'ouverture",
   "Request failed": "La requête a échoué",
-  "Failed to update preferences": "Échec de la mise à jour des préférences",
   "Please select a valid currency": "Veuillez sélectionner une devise valide",
   "Currency must not exceed 10 characters": "La devise ne doit pas dépasser 10 caractères",
   "Invalid payment method": "Moyen de paiement non valide",

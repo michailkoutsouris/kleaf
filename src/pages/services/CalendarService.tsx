@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getPreference, setPreference } from "@/lib/preferences";
 import FullCalendar from "@fullcalendar/react";
 import type {
   DateSelectArg,
@@ -20,9 +21,6 @@ import { useCalendarLayoutResize } from "@/components/calendar/calendar-layout";
 import {
   CALENDAR_VIEW_VALUES,
   VIEW_OPTIONS,
-  getInitialCalendarView,
-  persistCalendarView,
-  readStoredCalendarView,
   sourceTitle,
   toDateInputValue,
   type CalendarView,
@@ -77,9 +75,7 @@ const CalendarService = () => {
   const [calendarTitle, setCalendarTitle] = useState("");
   // The date FullCalendar is showing, for the title's jump-to-date picker.
   const [calendarDate, setCalendarDate] = useState<Date | undefined>();
-  const [currentView, setCurrentView] = useState<CalendarView>(
-    getInitialCalendarView,
-  );
+  const [currentView, setCurrentView] = useState<CalendarView>(() => getPreference("calendarView"));
   const [selectedCalendarIds, setSelectedCalendarIds] = useState<
     CalendarSourceId[]
   >([]);
@@ -100,22 +96,6 @@ const CalendarService = () => {
   // Bumped whenever FullCalendar re-renders (datesSet fires), so the resize
   // handles are attached to the fresh DOM.
   const [calendarLayoutTick, setCalendarLayoutTick] = useState(0);
-
-  useEffect(() => {
-    const storedView = readStoredCalendarView();
-    if (!storedView) {
-      persistCalendarView(currentView);
-      return;
-    }
-
-    setCurrentView((view) => {
-      if (view === storedView) {
-        return view;
-      }
-      calendarRef.current?.getApi().changeView(storedView);
-      return storedView;
-    });
-  }, [currentView]);
 
   const queryArgs = useMemo(() => range, [range]);
 
@@ -241,9 +221,7 @@ const CalendarService = () => {
       setCalendarTitle(arg.view.title);
       setCalendarDate(arg.view.calendar.getDate());
       setCurrentView(nextView);
-      if (CALENDAR_VIEW_VALUES.has(nextView)) {
-        persistCalendarView(nextView);
-      }
+      if (CALENDAR_VIEW_VALUES.has(nextView)) setPreference("calendarView", nextView);
       setRange((current) => {
         const next = getCalendarRangeForDate(arg.start);
         if (current.from === next.from && current.to === next.to) {
@@ -259,7 +237,7 @@ const CalendarService = () => {
 
   const changeView = (view: CalendarView) => {
     setCurrentView(view);
-    persistCalendarView(view);
+    setPreference("calendarView", view);
     calendarRef.current?.getApi().changeView(view);
   };
 

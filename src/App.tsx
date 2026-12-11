@@ -13,7 +13,6 @@ import {
   Navigate,
   Outlet,
 } from "react-router-dom";
-import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
 import { DASHBOARD_PATH, MODULES, recordRoute, type ModuleId, type RecordModuleId } from "@/lib/modules";
 import { useFormatLocale } from "@/lib/formats";
@@ -21,10 +20,6 @@ import { useBusinessCountrySync } from "@/hooks/use-business-country-sync";
 import { useBusinessTimeZoneSync } from "@/hooks/use-business-time-zone-sync";
 import { useLanguage } from "@/lib/i18n";
 import { PageActionsProvider } from "@/context/PageActionsContext";
-import {
-  UserPreferencesSyncProvider,
-  useUserPreferencesSync,
-} from "@/context/UserPreferencesSyncContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
@@ -167,7 +162,6 @@ const AppRoutes = () => {
 };
 
 const PreferenceAwareAppShell = () => {
-  useUserPreferencesSync();
   useLanguage(); // re-render the app tree on language change so `t()` updates live
   useFormatLocale(); // and on a format change, so every date and number re-formats
   useBusinessTimeZoneSync(); // and on a business time zone change, so every "today" is that zone's
@@ -178,7 +172,6 @@ const PreferenceAwareAppShell = () => {
       <RpcConflictDialog />
       <AppErrorBoundary>
         <PageActionsProvider>
-          <RouteInteractionGuard />
           <AppRoutes />
         </PageActionsProvider>
       </AppErrorBoundary>
@@ -191,17 +184,15 @@ const App = () => (
     <IconContext.Provider value={{ weight: "bold" }}>
       <TooltipProvider>
         <TooltipLayer />
-        <UserPreferencesSyncProvider>
-          {/* The router is above the gate, so the gate's screens and controls navigate with it. */}
-          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <BusinessFileGate>
-              <UpdateReadyNotice />
-              {/* Inside the gate: locking clears the toasts. */}
-              <Toaster />
-              <PreferenceAwareAppShell />
-            </BusinessFileGate>
-          </BrowserRouter>
-        </UserPreferencesSyncProvider>
+        {/* The router is above the gate, so the gate's screens and controls navigate with it. */}
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <BusinessFileGate>
+            <UpdateReadyNotice />
+            {/* Inside the gate: locking clears the toasts. */}
+            <Toaster />
+            <PreferenceAwareAppShell />
+          </BusinessFileGate>
+        </BrowserRouter>
       </TooltipProvider>
     </IconContext.Provider>
   </QueryClientProvider>

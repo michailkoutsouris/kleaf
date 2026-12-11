@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { getPreference, setPreference } from "@/lib/preferences";
+import type { AppointmentSchedulePreference } from "@/shared/preferences";
 import AppointmentsTable from "@/components/appointments/AppointmentsTable";
 import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Toggle } from "@/components/ui/toggle";
@@ -42,6 +44,9 @@ import { cn } from "@/lib/utils";
 import { readScheduleSettings } from "@/shared/schedule";
 
 type ScheduleView = "day" | "week" | "list";
+const isScheduleView = (value: unknown): value is ScheduleView => value === "day" || value === "week" || value === "list";
+const isInteractionMode = (value: unknown): value is ScheduleInteractionMode =>
+  value === "locked" || value === "appointment" || value === "closure";
 
 /** The schedule rules the grid generates start times from, the staff closure rules included. */
 type SchedulePolicy = Pick<
@@ -116,7 +121,6 @@ type QuickCreateTarget = {
   endMinute: number;
 };
 
-const STORAGE_KEY = "kleaf:appointments:schedule";
 // Two pixels a minute: an hour is 120px, so a working day fits about two screens.
 const PIXELS_PER_MINUTE = 2;
 const GRID_TOP_GAP = 12;
@@ -245,21 +249,6 @@ function isSameDay(left: Date, right: Date): boolean {
   return dateKey(left) === dateKey(right);
 }
 
-function readPreferences() {
-  if (typeof window === "undefined") return {};
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as {
-      view?: ScheduleView;
-      selectedStaffIds?: string[];
-      weekStaffId?: string;
-      dragLocked?: boolean;
-      interactionMode?: ScheduleInteractionMode;
-      locationId?: string;
-    };
-  } catch {
-    return {};
-  }
-}
 
 function AppointmentCard({
   appointment,
@@ -1353,8 +1342,9 @@ export function AppointmentSchedule({
     () => personnel.filter((person) => person.employmentStatus === "active"),
     [personnel],
   );
-  const preferences = useMemo(readPreferences, []);
-  const [view, setView] = useState<ScheduleView>(preferences.view ?? "day");
+  // The schedule's last state on this computer; each field is checked against what it offers.
+  const preferences = useMemo(() => getPreference("appointmentSchedule"), []);
+  const [view, setView] = useState<ScheduleView>(isScheduleView(preferences.view) ? preferences.view : "day");
   const [date, setDate] = useState(() => startOfDay(new Date()));
   const [locationId, setLocationId] = useState(preferences.locationId ?? "all");
   const activeLocations = useMemo(
@@ -1377,8 +1367,7 @@ export function AppointmentSchedule({
     preferences.weekStaffId ?? visiblePersonnel[0]?.id ?? "",
   );
   const [interactionMode, setInteractionMode] = useState<ScheduleInteractionMode>(
-    preferences.interactionMode ??
-      (preferences.dragLocked ? "locked" : "appointment"),
+    isInteractionMode(preferences.interactionMode) ? preferences.interactionMode : "appointment",
   );
   const resolvedBookingPolicy = {
     ...DEFAULT_BOOKING_POLICY,
@@ -1412,19 +1401,9 @@ export function AppointmentSchedule({
     }
   }, [activeLocations, locationId]);
 
-  const persist = (patch: Record<string, unknown>) => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        view,
-        selectedStaffIds,
-        weekStaffId,
-        interactionMode,
-        locationId,
-        ...patch,
-      }),
-    );
-  };
+  // Merged into what is stored, not into this render's state, so two quick changes both stay.
+  const persist = (patch: AppointmentSchedulePreference) =>
+    setPreference("appointmentSchedule", { ...getPreference("appointmentSchedule"), ...patch });
 
   const selectedPeople = visiblePersonnel.filter((person) =>
     selectedStaffIds.includes(person.id),

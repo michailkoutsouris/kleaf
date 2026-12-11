@@ -3,7 +3,8 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, choose, createBusinessFile, goTo, launch, workspace } from "./app";
+import { holdToConfirm, choose, createBusinessFile, goTo, launch, storePreference, workspace } from "./app";
+import type { Language } from "../../src/shared/i18n-core";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -47,8 +48,8 @@ async function addManualItem(name: string, itemType: string, unit?: string) {
   await expect(row(page, name)).toBeVisible();
 }
 
-const setLanguage = async (language: string) => {
-  await page.evaluate((value) => localStorage.setItem("language", value), language);
+const setLanguage = async (language: Language) => {
+  await storePreference(page, "language", language);
   await page.reload();
 };
 

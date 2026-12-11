@@ -20,6 +20,7 @@ import {
   PASSPHRASE,
   recordErrorBoxes,
   startAgain,
+  storePreference,
   unlock,
   workspace,
 } from "./app";
@@ -319,7 +320,7 @@ test("a business file named on the command line opens locked, at launch and in t
 test("the shell's own dialogs speak the interface language", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await page.evaluate(() => localStorage.setItem("language", "el"));
+  await storePreference(page, "language", "el");
   await page.reload(); // the window reports its language to the shell as it loads
 
   const errorBoxes = await recordErrorBoxes(app);

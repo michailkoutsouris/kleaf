@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { createBusinessFile, goTo, launch, storePreference, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -25,7 +25,7 @@ const todayIn = (timeZone: string) =>
 
 /** Opens Settings with the formats set to US English, so the dates read the same on every computer. */
 async function openSettings() {
-  await page.evaluate(() => localStorage.setItem("formatLocale", "en-US"));
+  await storePreference(page, "formatLocale", "en-US");
   await goTo(page, "/settings/organization");
   return page.getByRole("combobox", { name: "Time zone" });
 }

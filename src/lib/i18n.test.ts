@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getLanguage, LANGUAGE_CODES, setLanguage, subscribeLanguage, t, type Language } from "@/lib/i18n";
 import { interpolate } from "@/shared/i18n-core";
+import { preferenceKey } from "@/shared/preferences";
 
 import { translationTable } from "./translations";
 
@@ -41,9 +42,8 @@ describe("language switching", () => {
     unsubscribe();
 
     expect(getLanguage()).toBe("el");
-    expect(localStorage.getItem("language")).toBe("el");
+    expect(localStorage.getItem(preferenceKey("language"))).toBe(JSON.stringify("el"));
     expect(document.documentElement.lang).toBe("el");
-    expect(document.documentElement.getAttribute("data-language")).toBe("el");
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
@@ -64,7 +64,7 @@ describe("language switching", () => {
     { chosen: "xx", os: ["pt-BR"], starts: "en" },
     { chosen: null, os: [], starts: "en" },
   ])("starts in $starts with chosen=$chosen and computer=$os", async ({ chosen, os, starts }) => {
-    if (chosen) localStorage.setItem("language", chosen);
+    if (chosen) localStorage.setItem(preferenceKey("language"), JSON.stringify(chosen));
     vi.spyOn(navigator, "languages", "get").mockReturnValue(os);
     vi.resetModules();
 
