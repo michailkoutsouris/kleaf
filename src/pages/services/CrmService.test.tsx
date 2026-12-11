@@ -223,7 +223,7 @@ describe("/operations/crm", () => {
       expect(toastMock).toHaveBeenCalledWith({
         title: "Lead created",
         description: "The opportunity was added to the sales pipeline.",
-        actions: [{ label: "Open lead", to: expect.stringMatching(/^\/operations\/crm\?lead=/) }],
+        actions: [{ label: "Open lead", link: { to: "lead", id: "LED-1" }, to: "/operations/crm?lead=LED-1" }],
       });
     });
 
@@ -236,7 +236,7 @@ describe("/operations/crm", () => {
       expect(toastMock).toHaveBeenCalledWith({
         title: "Lead updated",
         description: "Your changes to the opportunity were saved.",
-        actions: [{ label: "Open lead", to: expect.stringMatching(/^\/operations\/crm\?lead=/) }],
+        actions: [{ label: "Open lead", link: { to: "lead", id: "LED-1" }, to: "/operations/crm?lead=LED-1" }],
       });
     });
 
@@ -260,7 +260,7 @@ describe("/operations/crm", () => {
       expect(toastMock).toHaveBeenCalledWith({
         title: "Lead deleted",
         description: "The opportunity was removed from the sales pipeline.",
-        actions: [{ label: "Open History", to: "/operations/history" }],
+        actions: [{ label: "Open History", link: { to: "history" }, to: "/operations/history" }],
       });
     });
 
@@ -280,7 +280,7 @@ describe("/operations/crm", () => {
       expect(toastMock).toHaveBeenCalledWith({
         title: "Lead won!",
         description: "Customer: CUS-1",
-        actions: [{ label: "Open customer", to: "/operations/customers/customer/CUS-1" }],
+        actions: [{ label: "Open customer", link: { to: "customer", id: "CUS-1" }, to: "/operations/customers/customer/CUS-1" }],
       });
     });
 

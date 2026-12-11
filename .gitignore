@@ -50,12 +50,11 @@ dump_*.sql
 /backups/
 *.backup
 *.dump
-# Business files and their backups (encrypted, but never committed), and the
-# LM Korvin-era ones from before the rename
+# Business files and their backups (encrypted, but never committed); the
+# sample business glob also keeps the ones from before the app's rename out
 *.kleaf/
 *.kleaf-backup
-*.korvin/
-*.korvin-backup
+/service/sample-business[ .]*
 
 # Docker runtime and override files
 docker-compose.override.yml

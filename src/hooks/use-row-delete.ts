@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { RpcError } from "@/lib/rpc-client";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { toastLinks } from "@/lib/toast-actions";
@@ -14,6 +15,22 @@ interface RowDeleteOptions<T> {
 }
 
 const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publicId);
+
+type Blocker = { label: string; count: number };
+
+/** Why a delete was refused: a blocked one lists what still uses the row (its DELETE_BLOCKED analysis), else the server's reason. */
+export function refusalText(error: unknown): string {
+  if (error instanceof RpcError && error.code === "DELETE_BLOCKED") {
+    const { blockers = [], manual = [] } = (error.details ?? {}) as { blockers?: Blocker[]; manual?: Blocker[] };
+    // A refused cascade names only what can't go with the row.
+    const rows = manual.length ? manual : blockers;
+    if (rows.length) {
+      const records = rows.map((b) => `${b.count} × ${t(b.label)}`).join(", ");
+      return t("Still used by {{records}}. Remove or reassign those first.").replace("{{records}}", records);
+    }
+  }
+  return error instanceof Error ? t(error.message) : t("Failed to delete");
+}
 
 /**
  * A list row's delete, as the list recipe wants it: ask, then on confirm the
@@ -49,7 +66,7 @@ export function useRowDelete<T>(
       setPendingRowIds(new Set());
       toast({
         title: t("Couldn't delete"),
-        description: error instanceof Error ? t(error.message) : t("Failed to delete"),
+        description: refusalText(error),
         variant: "destructive",
       });
     } finally {

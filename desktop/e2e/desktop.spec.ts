@@ -29,6 +29,7 @@ import { en } from "../../src/lib/translations/en";
 import { es } from "../../src/lib/translations/es";
 import { fr } from "../../src/lib/translations/fr";
 import { it as italian } from "../../src/lib/translations/it";
+import presetFile from "../../data/country-presets.json";
 
 const EDIT = "Edit customer";
 
@@ -519,14 +520,23 @@ const periodIn = (text: string, lang: string) => {
   return match && new Intl.NumberFormat(lang, { style: "unit", unit: match[2], unitDisplay: "long" }).format(Number(match[1]));
 };
 
+// A country preset's official term (its tax ID's name) is data, not UI text: it
+// shows in the interface language where the preset words it, else in its own.
+const presetTerms = new Map<string, string[]>();
+for (const preset of Object.values(presetFile.presets) as { taxId?: { label: Record<string, string> } }[]) {
+  const label = preset.taxId?.label;
+  if (label) presetTerms.set(label.en, [...(presetTerms.get(label.en) ?? []), ...Object.values(label)]);
+}
+
 // Where `shown` differs from the English texts as `table` translates them: each
 // English UI string must appear as its translation, a period as Intl words it in
-// `lang`, and anything else (names, numbers, shortcuts) as it is.
+// `lang`, a preset term as one of its preset's wordings, and anything else
+// (names, numbers, shortcuts) as it is.
 const untranslated = (english: string[], shown: string[], table: Record<string, string>, lang: string) =>
   english.flatMap((text, i) => {
     const expected = keysByEnglishText.has(text)
       ? keysByEnglishText.get(text)!.map((key) => table[key] ?? key)
-      : [periodIn(text, lang) ?? table[text] ?? text];
+      : (presetTerms.get(text) ?? [periodIn(text, lang) ?? table[text] ?? text]);
     return expected.includes(shown[i]) ? [] : [{ english: text, expected, shown: shown[i] ?? null }];
   });
 

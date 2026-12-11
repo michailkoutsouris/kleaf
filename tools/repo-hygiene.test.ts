@@ -168,8 +168,6 @@ describe("repository hygiene", () => {
 
   it("has no hosted backend: no Postgres, Neon, Cloudflare Worker, wrangler or deploy scripts", () => {
     const hosted = [
-      /^service\/drizzle\//,
-      /^service\/drizzle\.config\.ts$/,
       /^service\/src\/db\//,
       /^service\/src\/index\.ts$/,
       /Postgres\.ts$/,
@@ -180,6 +178,11 @@ describe("repository hygiene", () => {
       /\.runtime\.test\.ts$|neon[^/]*\.test\.ts$/,
     ];
     expect(tracked.filter((path) => hosted.some((rule) => rule.test(path)))).toEqual([]);
+
+    // Drizzle stays, for the business file only: every config and migration journal is SQLite.
+    const drizzle = tracked.filter((path) => /(^|\/)drizzle[^/]*\.config\.ts$|\/meta\/_journal\.json$/.test(path));
+    expect(drizzle).toContain("service/drizzle.config.ts");
+    expect(drizzle.filter((path) => !/["']?dialect["']?\s*:\s*["']sqlite["']/.test(read(path)))).toEqual([]);
 
     const removed = /^(@neondatabase\/|@cloudflare\/|wrangler$|neonctl$|pg$|postgres$|@types\/pg$|@types\/ws$|ws$|miniflare$)/;
     for (const manifest of manifests) {
@@ -208,7 +211,7 @@ describe("repository hygiene", () => {
     // The agent instructions and contributor docs describe the local service, SQLite and the desktop shell only.
     for (const doc of ["AGENTS.md", "CONTRIBUTING.md", "README.md", "docs/offline-build.md"]) {
       // "Worker" is the hosted Cloudflare Worker; the service/ folder keeps its lower-case name.
-      const mentions = read(doc).match(/neon|wrangler|cloudflare|postgres|drizzle\/|bun run deploy|deploy:|DATABASE_URL|\.dev\.vars|\bWorkers?\b(?!\/)/gi)?.filter((m) => !/^worker$/.test(m));
+      const mentions = read(doc).match(/neon|wrangler|cloudflare|postgres|bun run deploy|deploy:|DATABASE_URL|\.dev\.vars|\bWorkers?\b(?!\/)/gi)?.filter((m) => !/^worker$/.test(m));
       expect({ doc, mentions: mentions?.length ? mentions : null }).toEqual({ doc, mentions: null });
     }
   });

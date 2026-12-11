@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { setLanguage } from "@/lib/i18n";
+import { RpcError } from "@/lib/rpc-client";
 
 const toastSpy = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
@@ -47,6 +48,24 @@ describe("useRowDelete", () => {
     expect(result.current.dialogProps.open).toBe(true);
     expect(toastSpy).toHaveBeenCalledWith(
       expect.objectContaining({ description: "Linked sales exist", variant: "destructive" }),
+    );
+  });
+
+  it("lists what still uses a row whose delete is blocked, in the window's language", async () => {
+    const blocked = new RpcError({
+      status: 409,
+      code: "DELETE_BLOCKED",
+      message: "Cannot delete — still referenced by 1 customer",
+      details: { blockers: [{ key: "customers", label: "customer", kind: "manual", count: 1 }], manual: [{ key: "customers", label: "customer", kind: "manual", count: 1 }] },
+    });
+    const { result } = renderHook(() => useRowDelete(rows, vi.fn().mockRejectedValue(blocked)));
+    setLanguage("de");
+
+    act(() => result.current.ask(rows[0]));
+    await act(() => result.current.dialogProps.onConfirm({ cascade: false }));
+
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ description: "Wird noch verwendet von: 1 × Kunde. Entfernen oder ändern Sie diese zuerst." }),
     );
   });
 

@@ -3416,4 +3416,5 @@ export const en: Record<string, string> = {
   "This business file's backup settings (backups.json) can't be read.": "This business file's backup settings (backups.json) can't be read.",
   "Last purchase": "Last purchase",
   "Acquired": "Acquired",
+  "Still used by {{records}}. Remove or reassign those first.": "Still used by {{records}}. Remove or reassign those first.",
 };

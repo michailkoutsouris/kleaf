@@ -3480,4 +3480,5 @@ export const el: Record<string, string> = {
   "This business file's backup settings (backups.json) can't be read.": "Οι ρυθμίσεις αντιγράφων ασφαλείας αυτού του αρχείου επιχείρησης (backups.json) δεν μπορούν να διαβαστούν.",
   "Last purchase": "Τελευταία αγορά",
   "Acquired": "Αγοράστηκε",
+  "Still used by {{records}}. Remove or reassign those first.": "Χρησιμοποιείται ακόμη από: {{records}}. Αφαιρέστε ή αλλάξτε πρώτα αυτές τις εγγραφές.",
 };

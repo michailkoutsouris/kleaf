@@ -2975,4 +2975,5 @@ export const es: Record<string, string> = {
   "This business file's backup settings (backups.json) can't be read.": "No se pueden leer los ajustes de copia de seguridad de este archivo de empresa (backups.json).",
   "Last purchase": "Última compra",
   "Acquired": "Adquirido",
+  "Still used by {{records}}. Remove or reassign those first.": "Todavía en uso por: {{records}}. Elimine o reasigne esos registros primero.",
 };

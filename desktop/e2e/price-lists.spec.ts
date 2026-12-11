@@ -110,7 +110,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
   const confirm = page.getByRole("alertdialog", { name: "Delete price list" });
   await holdToConfirm(confirm.getByRole("button", { name: "Hold to delete" }));
-  await expect(page.getByText("Price list is assigned to 1 customer(s) — unassign them first")).toBeVisible();
+  await expect(page.getByText("Still used by 1 × customer. Remove or reassign those first.")).toBeVisible();
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(confirm).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Trade")).toBeVisible();

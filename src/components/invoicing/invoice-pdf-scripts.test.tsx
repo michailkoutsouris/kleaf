@@ -76,7 +76,8 @@ const invoice = (language: "el" | "en") =>
     createdAt: 1_764_028_800_000,
   }) as unknown as InvoiceRecord;
 
-describe("the invoice PDF", () => {
+// Rendering with embedded fonts takes ~0.2 s alone but has passed 5 s when the full suite shares the CPU.
+describe("the invoice PDF", { timeout: 20_000 }, () => {
   it.each(["el", "en"] as const)("draws Latin, Greek and Cyrillic names in its embedded font (%s)", async (language) => {
     const pdf = Buffer.from(await (await renderInvoicePdf(invoice(language))).arrayBuffer());
     const { text, missing } = pdfText(pdf);
