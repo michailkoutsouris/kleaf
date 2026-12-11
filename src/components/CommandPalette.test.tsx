@@ -6,7 +6,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import CommandPalette from "@/components/CommandPalette";
 
 vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: () => ({ data: [{ id: "CUS-1", publicId: "CUS-1", fullName: "Anna Konstantinou" }] }),
+  useRpcQuery: () => ({
+    data: {
+      customers: [{ id: "CUS-1", publicId: "CUS-1", fullName: "Anna Konstantinou" }],
+      inventoryItems: [],
+      suppliers: [],
+      catalogItems: [],
+      vehicles: [],
+    },
+  }),
 }));
 
 const palette = (open: boolean) => (

@@ -247,7 +247,34 @@ const getPersonnelPageData = defineHandler(async (ctx) => {
   };
 });
 
+// ── the command palette's record search ────────────────────────────────────
+/** How many matches each kind of record shows, so the palette stays scannable. */
+const SEARCH_RESULT_LIMIT = 5;
+
+/** The first matches of each searchable kind: a case-insensitive substring of any listed field. */
+const searchRecords = defineHandler(async (ctx) => {
+  const query = String(ctx.args.query).trim().toLowerCase();
+  const [customers, inventoryItems, suppliers, catalogItems, vehicles] = await Promise.all([
+    all(listCustomers, ctx),
+    all(listInventoryItems, ctx),
+    all(listInventorySuppliers, ctx),
+    all(listCatalogItems, ctx),
+    all(listVehicles, ctx),
+  ]);
+  // JS lower-casing, not SQL LIKE: SQLite folds ASCII only, and names are often Greek.
+  const pick = <T>(rows: T[], fields: (row: T) => Array<string | null | undefined>) =>
+    rows.filter((row) => fields(row).some((field) => (field ?? "").toLowerCase().includes(query))).slice(0, SEARCH_RESULT_LIMIT);
+  return {
+    customers: pick(customers, (row) => [row.fullName, row.companyName, row.id, row.phone, row.email]),
+    inventoryItems: pick(inventoryItems, (row) => [row.name, row.sku, row.id]),
+    suppliers: pick(suppliers, (row) => [row.name, row.taxId, row.id]),
+    catalogItems: pick(catalogItems, (row) => [row.customName, row.id]),
+    vehicles: pick(vehicles, (row) => [row.make, row.model, `${row.make} ${row.model}`, row.licensePlate, row.publicId]),
+  };
+});
+
 export const pageDataHandlers = {
+  "pageData.searchRecords": searchRecords,
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getAccommodationPageData": getAccommodationPageData,
   "pageData.getProductsServicesPageData": getProductsServicesPageData,

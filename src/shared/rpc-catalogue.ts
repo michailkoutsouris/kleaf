@@ -245,6 +245,7 @@ export const RPC_CATALOGUE = {
       getRegisterClosurePageData: READ,
       getReportsPageData: READ,
       getVehiclesPageData: READ,
+      searchRecords: READ,
     },
   },
   personnel: {

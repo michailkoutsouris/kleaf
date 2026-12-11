@@ -84,7 +84,7 @@ writes only the database.
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `issueInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `notifications` | `clear`, `dismiss`, `list`, `markRead`, `record`, `syncAttention`, `unreadCount` | None (local service): the notification center's history, kept in the business file; nothing is sent or shown outside the window |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getDashboardPageData`, `getExpensesPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getReportsPageData`, `getVehiclesPageData` | None (local service) |
+| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getDashboardPageData`, `getExpensesPageData`, `getProcurementPageData`, `getProductsServicesPageData`, `getRegisterClosurePageData`, `getPersonnelPageData`, `getReportsPageData`, `getVehiclesPageData`, `searchRecords` | None (local service) |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
 | `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None (local service) |
 | `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |
@@ -102,6 +102,7 @@ writes only the database.
 | `serviceAppointments` | `convertAppointmentToRepairOrder`, `deleteServiceAppointment`, `getAvailableSlots`, `getServiceAppointment`, `listServiceAppointments`, `updateServiceAppointmentStatus`, `upsertServiceAppointment` | None (local service) |
 | `settings` | `getSettings`, `saveDocumentSeries`, `saveTaxCode`, `saveTaxGroup`, `updateCountrySettings`, `updatePaymentSettings`, `updateProcurementSettings`, `updateScheduleSettings`, `updateSettings`, `updateTimeZone` | None (local service) |
 | `shifts` | `deleteShift`, `listShifts`, `upsertShift` | None |
+| `staffAvailability` | `deleteStaffAvailability`, `listStaffAvailability`, `upsertStaffAvailability` | None |
 | `tracking` | `listLots`, `listSerials`, `lookupSerial`, `updateSerial` | None |
 | `vehicleSalesListings` | `deleteVehicleSalesListing`, `getVehicleSalesListing`, `listVehicleSalesListings`, `updateVehicleSalesListingStatus`, `upsertVehicleSalesListing` | None (local service) |
 | `vehicles` | `deleteVehicle`, `getVehicle`, `listVehicles`, `updateVehicleMileage`, `upsertVehicle` | None (local service) |

@@ -15,13 +15,9 @@ import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, CarIcon, UserIcon, BuildingsIcon, PackageIcon, TagIcon } from "@/components/ui/phosphor-icons";
 import { modulePath, PALETTE_PAGES, QUICK_CREATE, quickCreate, recordPath, type QuickCreateId } from "@/lib/modules";
 import { useNavigate } from "react-router-dom";
-import { useCustomers } from "@/components/customers/customer-data";
+import { keepPreviousData } from "@tanstack/react-query";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import type { InventoryItem } from "@/lib/inventory-storage";
-import type { InventorySupplier } from "@/lib/suppliers-storage";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
-import type { VehicleRecord } from "@/lib/vehicles-storage";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 interface CommandAction {
@@ -40,11 +36,6 @@ interface CommandPaletteProps {
   /** The top bar's search button: the palette opens on top of it. */
   anchorRef: RefObject<HTMLElement | null>;
 }
-
-// Stable args object so the entity-search queries keep a stable TanStack key.
-const EMPTY_ARGS = {};
-// Cap results per entity section so the list stays scannable.
-const ENTITY_RESULT_LIMIT = 5;
 
 const optionId = (index: number) => `command-palette-option-${index}`;
 
@@ -77,33 +68,14 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const commandRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // ── Entity search (server data via the TanStack cache) ─────────────
-  // Only fetch while the palette is open and the user typed 2+ characters;
-  // these lists are usually already cached from page visits.
+  // ── Record search (the service matches; one read per search term) ──
+  // Only while the palette is open and the user typed 2+ characters.
   const trimmedSearch = search.trim();
-  const entitySearchEnabled =
-    open && trimmedSearch.length >= 2;
-
-  const { data: customerRows } = useCustomers({ enabled: entitySearchEnabled });
-  const { data: inventoryRows } = useRpcQuery<InventoryItem[]>(
-    api.inventory.listInventoryItems,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
-  const { data: supplierRows } = useRpcQuery<InventorySupplier[]>(
-    api.inventory.listInventorySuppliers,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
-  const { data: catalogRows } = useRpcQuery<StoreCatalogItem[]>(
-    api.catalog.listCatalogItems,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
-  const { data: vehicleRows } = useRpcQuery<VehicleRecord[]>(
-    api.vehicles.listVehicles,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
+  const entitySearchEnabled = open && trimmedSearch.length >= 2;
+  const { data: found } = useRpcQuery(
+    api.pageData.searchRecords,
+    { query: trimmedSearch },
+    { enabled: entitySearchEnabled, placeholderData: keepPreviousData },
   );
 
   // Recent searches live in memory only: they can name customers, and browser
@@ -146,118 +118,54 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
     [navigate, onOpenChange, language],
   );
 
-  // Entity search results, grouped per business record type. Already matched
-  // against the search term, so they bypass the navigation-command filter.
+  // Record search results, grouped per kind of record. Already matched against
+  // the search term, so they bypass the navigation-command filter.
   const entityCommands = useMemo<CommandAction[]>(() => {
-    if (!entitySearchEnabled) return [];
-
-    const query = trimmedSearch.toLowerCase();
-    const matches = (...fields: Array<string | null | undefined>) =>
-      fields.some((field) => (field ?? "").toLowerCase().includes(query));
-    const goTo = (path: string) => () => {
-      navigate(path);
-      onOpenChange(false);
-    };
-    const results: CommandAction[] = [];
-
-    (customerRows ?? [])
-      .filter((row) =>
-        matches(row.fullName, row.companyName, row.id, row.phone, row.email),
-      )
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-customer-${row.id}`,
-          title: customerDisplayName(row) || row.id,
-          description:
-            [customerOtherName(row), row.phone, row.email].filter(Boolean).join(" · ") || row.id,
-          icon: UserIcon,
-          category: t("Customers"),
-          keywords: [],
-          action: goTo(recordPath("customers", row.id)),
-        });
-      });
-
-    (inventoryRows ?? [])
-      .filter((row) => matches(row.name, row.sku, row.id))
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-inventory-${row.id}`,
-          title: row.name,
-          description: row.sku || row.id,
-          icon: PackageIcon,
-          category: t("Inventory Items"),
-          keywords: [],
-          action: goTo(modulePath("inventory")),
-        });
-      });
-
-    (supplierRows ?? [])
-      .filter((row) => matches(row.name, row.taxId, row.id))
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-supplier-${row.id}`,
-          title: row.name,
-          description: row.taxId || row.id,
-          icon: BuildingsIcon,
-          category: t("Suppliers"),
-          keywords: [],
-          action: goTo(recordPath("suppliers-orders", row.id)),
-        });
-      });
-
-    (catalogRows ?? [])
-      .filter((row) => matches(row.customName, row.id))
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-catalog-${row.id}`,
-          title: row.customName,
-          description: row.categoryLabel || row.id,
-          icon: TagIcon,
-          category: t("Products & Services"),
-          keywords: [],
-          action: goTo(modulePath("products-services")),
-        });
-      });
-
-    (vehicleRows ?? [])
-      .filter((row) =>
-        matches(
-          row.make,
-          row.model,
-          `${row.make} ${row.model}`,
-          row.licensePlate,
-          row.publicId,
+    if (!entitySearchEnabled || !found) return [];
+    const result = (id: string, title: string, description: string, icon: CommandAction["icon"], category: string, path: string): CommandAction => ({
+      id,
+      title,
+      description,
+      icon,
+      category,
+      keywords: [],
+      action: () => {
+        navigate(path);
+        onOpenChange(false);
+      },
+    });
+    return [
+      ...found.customers.map((row) =>
+        result(
+          `entity-customer-${row.id}`,
+          customerDisplayName(row) || row.id,
+          [customerOtherName(row), row.phone, row.email].filter(Boolean).join(" · ") || row.id,
+          UserIcon,
+          t("Customers"),
+          recordPath("customers", row.id),
         ),
-      )
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-vehicle-${row.publicId}`,
-          title: [row.make, row.model].filter(Boolean).join(" ") || row.publicId,
-          description: row.licensePlate || row.publicId,
-          icon: CarIcon,
-          category: t("Vehicles"),
-          keywords: [],
-          action: goTo(recordPath("vehicles", row.publicId)),
-        });
-      });
-
-    return results;
-  }, [
-    entitySearchEnabled,
-    trimmedSearch,
-    customerRows,
-    inventoryRows,
-    supplierRows,
-    catalogRows,
-    vehicleRows,
-    navigate,
-    onOpenChange, language,
-  ]);
+      ),
+      ...found.inventoryItems.map((row) =>
+        result(`entity-inventory-${row.id}`, row.name, row.sku || row.id, PackageIcon, t("Inventory Items"), modulePath("inventory")),
+      ),
+      ...found.suppliers.map((row) =>
+        result(`entity-supplier-${row.id}`, row.name, row.taxId || row.id, BuildingsIcon, t("Suppliers"), recordPath("suppliers-orders", row.id)),
+      ),
+      ...found.catalogItems.map((row) =>
+        result(`entity-catalog-${row.id}`, row.customName, row.categoryLabel || row.id, TagIcon, t("Products & Services"), modulePath("products-services")),
+      ),
+      ...found.vehicles.map((row) =>
+        result(
+          `entity-vehicle-${row.publicId}`,
+          [row.make, row.model].filter(Boolean).join(" ") || row.publicId,
+          row.licensePlate || row.publicId,
+          CarIcon,
+          t("Vehicles"),
+          recordPath("vehicles", row.publicId),
+        ),
+      ),
+    ];
+  }, [entitySearchEnabled, found, navigate, onOpenChange, language]);
 
   // Filter commands based on search; entity results render below them.
   const filteredCommands = useMemo(() => {
