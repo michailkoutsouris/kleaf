@@ -11,13 +11,8 @@ import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { useDocumentActions } from "@/components/documents/DocumentActions";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
 import { Badge } from "@/components/ui/badge";
-import {
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -26,21 +21,14 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import {
-  DataTableAmountText,
-  DataTableCodeText,
-  DataTableDateText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-  DataTableSecondaryText,
-} from "@/components/ui/data-table-content";
+import { DataTableAmountText, DataTableCodeText, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText, DataTableSecondaryText } from "@/components/ui/data-table-content";
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -51,22 +39,11 @@ import { DELIVERY_STATUS, DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, form
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t, useLanguage } from "@/lib/i18n";
-import type {
-  InvoiceRecord,
-  InvoiceSourceType,
-} from "@/lib/invoices-storage";
+import type { InvoiceRecord, InvoiceSourceType } from "@/lib/invoices-storage";
 import type { Language } from "@/shared/i18n-core";
-import {
-  createCreditNote,
-  deleteInvoice,
-  issueInvoice,
-  updateDeliveryStatus,
-  updateInvoiceLanguage,
-  type DeliveryStatus,
-} from "@/lib/invoices-storage";
+import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus, updateInvoiceLanguage, type DeliveryStatus } from "@/lib/invoices-storage";
 import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
-import type { PaymentSettings } from "@/lib/payment-details";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 
@@ -113,9 +90,7 @@ const InvoicingService = () => {
   } = useRpcQuery<InvoiceRecord[]>(api.invoices.listInvoices, {});
 
   // Org payment identifiers (IRIS/SEPA QR + RF reference on documents).
-  const { data: orgSettings } = useRpcQuery<{
-    payment?: PaymentSettings | null;
-  }>(api.settings.getSettings, {});
+  const { data: orgSettings } = useSettings();
   const paymentSettings = orgSettings?.payment ?? null;
 
   // Documents that already have an active credit note (one πιστωτικό per doc).

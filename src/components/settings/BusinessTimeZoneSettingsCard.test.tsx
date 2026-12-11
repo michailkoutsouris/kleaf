@@ -29,7 +29,7 @@ vi.mock("@/lib/rpc-hooks", async () => {
   return { useRpcQuery: () => ({ data: useSyncExternalStore(settings.subscribe, settings.get) }) };
 });
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/settings-storage", () => ({
   saveBusinessTimeZone: (...args: unknown[]) => saveBusinessTimeZoneMock(...args),
 }));
 

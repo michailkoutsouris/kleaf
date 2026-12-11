@@ -11,17 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
-import {
-  type StaffClosureRecurrence,
-  type StaffClosureRule,
-} from "@/lib/appointment-scheduling";
-import { saveScheduleSettings } from "@/lib/appointments-storage";
+import { type StaffClosureRecurrence, type StaffClosureRule } from "@/lib/appointment-scheduling";
+import { saveScheduleSettings } from "@/lib/settings-storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "@/lib/storage";
 import { InsetList, CheckboxRow, ListRow, toggleId } from "@/components/ui/list";
+import { useSettings } from "@/context/BusinessContext";
 
 type ScheduleSettingsResponse = {
   schedule?: { staffClosures?: StaffClosureRule[] };
@@ -42,10 +38,7 @@ const WEEKDAYS = [
 ] as const;
 
 export function StaffClosuresSettings({ personnel }: Props) {
-  const { data } = useRpcQuery<ScheduleSettingsResponse>(
-    api.settings.getSettings,
-    {},
-  );
+  const { data } = useSettings();
   const [rules, setRules] = useState<StaffClosureRule[]>([]);
   const [range, setRange] = useState<DateRangeValue>({});
   const [staffIds, setStaffIds] = useState<string[]>([]);

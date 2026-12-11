@@ -1,7 +1,6 @@
 import { t, useLanguage } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSettings, type Wording } from "@/shared/tax-engine";
+import { useSettings } from "@/context/BusinessContext";
 
 /**
  * The business file's tax codes, tax groups and default group (from
@@ -10,7 +9,7 @@ import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSett
  */
 export function useTaxSettings() {
   const language = useLanguage();
-  const { data } = useRpcQuery<TaxSettings & { pricesIncludeTax: boolean }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   const settings: TaxSettings = {
     taxCodes: data?.taxCodes ?? [],
     taxGroups: data?.taxGroups ?? [],

@@ -22,6 +22,7 @@ import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PassphraseField, SecretText, UnlockSecretField } from "@/components/ui/secret-text";
+import { useSave } from "@/hooks/use-save";
 
 type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
 type DialogProps = { api: KleafDesktop; onClose: () => void };
@@ -65,14 +66,9 @@ export function BusinessFileSecuritySection({ api }: { api: KleafDesktop }) {
     void api.keyringSettings().then((reply) => succeeded(reply) && setKeyring(reply.body));
   }, [api]);
 
+  const { save } = useSave();
   const forget = async () => {
-    const reply = await api.forgetOnThisComputer();
-    if (reply.status === 200) {
-      setKeyring({ offered: true, on: false });
-      toast({ title: t("Changes saved") });
-    } else {
-      toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
-    }
+    if (await save(() => api.forgetOnThisComputer())) setKeyring({ offered: true, on: false });
   };
 
   return (

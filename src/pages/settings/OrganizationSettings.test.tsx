@@ -22,8 +22,8 @@ vi.mock("@/lib/rpc-hooks", () => ({
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-vi.mock("@/lib/storage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/storage")>()),
+vi.mock("@/lib/settings-storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/settings-storage")>()),
   saveBusinessProfile: (...args: unknown[]) => saveBusinessProfileMock(...args),
 }));
 

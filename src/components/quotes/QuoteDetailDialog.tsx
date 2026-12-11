@@ -5,16 +5,11 @@ import { EmptyLine } from "@/components/ui/state";
 import { QUOTE_STATUS } from "@/components/quotes/quote-status";
 import { quoteLifecycle } from "@/components/quotes/QuoteActionsMenu";
 import { DocumentActions } from "@/components/documents/DocumentActions";
-import { noticeText, type DocumentTitles } from "@/shared/business-documents";
+import { noticeText } from "@/shared/business-documents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  type SidecarAction,
-} from "@/components/ui/dialog-sidecar";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FieldSection } from "@/components/ui/field";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
@@ -26,11 +21,9 @@ import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber, quoteDocument, type IssuerProfile } from "@/lib/quote-document";
-import {
-  type QuoteRecord,
-  type QuoteStatus,
-} from "@/lib/quotes-storage";
+import { type QuoteRecord } from "@/lib/quotes-storage";
 import { printedTaxes } from "@/shared/tax-engine";
+import { useSettings } from "@/context/BusinessContext";
 
 
 interface QuoteDetailDialogProps {
@@ -74,11 +67,7 @@ export function QuoteDetailDialog({
   );
 
   // The document titles (the country preset's) the quote's title comes from.
-  const { data: settings } = useRpcQuery<{ documentTitles?: DocumentTitles | null }>(
-    api.settings.getSettings,
-    {},
-    { enabled: open },
-  );
+  const { data: settings } = useSettings();
 
   const language = useLanguage();
 

@@ -3,19 +3,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import {
-  SettingsPanel,
-  SettingsRow,
-  SettingsSection,
-} from "@/components/ui/settings-panel";
+import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/lib/toast";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
-import type { PaymentSettings } from "@/lib/payment-details";
-import { savePaymentSettings } from "@/lib/storage";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
+import { savePaymentSettings } from "@/lib/settings-storage";
+import { useSave } from "@/hooks/use-save";
 
 /** Ties the header Save button to the form it lives outside of. */
 const FORM_ID = "payment-settings-form";
@@ -26,13 +19,11 @@ const FORM_ID = "payment-settings-form";
  */
 export function PaymentSettingsCard() {
   const { countryAlpha2 } = useBusiness();
-  const { data: settings } = useRpcQuery<{
-    payment?: PaymentSettings | null;
-  }>(api.settings.getSettings, {});
+  const { data: settings } = useSettings();
   const [iban, setIban] = useState("");
   const [beneficiary, setBeneficiary] = useState("");
   const [bic, setBic] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { saving, save } = useSave();
 
   useEffect(() => {
     const payment = settings?.payment;
@@ -46,29 +37,12 @@ export function PaymentSettingsCard() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setSaving(true);
-    try {
-      await savePaymentSettings({
-        iban: iban.trim(),
-        beneficiary: beneficiary.trim(),
-        bic: bic.trim() || undefined,
-      });
-      toast({
-        title: t("Payment settings saved"),
-        description: iban.trim()
-          ? t("Payable documents now print your bank account and their payment reference.")
-          : t("Documents no longer print your bank account."),
-      });
-    } catch (error) {
-      toast({
-        title: t("Couldn't save payment settings"),
-        description:
-          error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
+    await save(() => savePaymentSettings({ iban: iban.trim(), beneficiary: beneficiary.trim(), bic: bic.trim() || undefined }), {
+      title: t("Payment settings saved"),
+      description: iban.trim()
+        ? t("Payable documents now print your bank account and their payment reference.")
+        : t("Documents no longer print your bank account."),
+    });
   };
 
   return (

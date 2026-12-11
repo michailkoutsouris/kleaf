@@ -9,26 +9,12 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import {
-  DataTableCodeText,
-  DataTableDateText,
-  DataTablePlaceholder,
-  DataTablePrimaryText,
-} from "@/components/ui/data-table-content";
+import { DataTableCodeText, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry, NOTES_MAX } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectOptions,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,14 +28,11 @@ import { defineVocabulary } from "@/lib/vocabulary";
 import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import {
-  addCheckInEntry,
-  closeCheckInEntry,
-  deleteCheckInEntry,
-  setCheckInAutoEntries,
-  type CheckInEntryType,
-} from "@/lib/vehicles-storage";
+import { addCheckInEntry, closeCheckInEntry, deleteCheckInEntry, type CheckInEntryType } from "@/lib/vehicles-storage";
+import { setCheckInAutoEntries } from "@/lib/settings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
+import { useSettings } from "@/context/BusinessContext";
+import { useSave } from "@/hooks/use-save";
 
 export type CheckInEntry = {
   id: string;
@@ -92,7 +75,7 @@ export function CheckInLogTab({
     useState<CheckInEntryType>("service");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [savingAutoEntries, setSavingAutoEntries] = useState(false);
+  const { saving: savingAutoEntries, save: saveAutoEntries } = useSave();
 
   const { data, error, refetch } = useRpcQuery<CheckInEntry[]>(api.checkInLog.listEntries, {});
   const allEntries = useMemo(() => data ?? [], [data]);
@@ -101,27 +84,11 @@ export function CheckInLogTab({
     (entry) => deleteCheckInEntry(entry.publicId),
     { name: (entry) => entry.vehiclePlate },
   );
-  const { data: settings } = useRpcQuery<{ vehicleCheckInLog?: { autoEntries?: boolean } | null }>(
-    api.settings.getSettings,
-    {},
-  );
+  const { data: settings } = useSettings();
   const autoEntries = settings?.vehicleCheckInLog?.autoEntries === true;
 
-  const turnAutoEntries = async (on: boolean) => {
-    setSavingAutoEntries(true);
-    try {
-      await setCheckInAutoEntries(on);
-      toast({ title: on ? t("Automatic entries turned on") : t("Automatic entries turned off") });
-    } catch (error) {
-      toast({
-        title: t("Couldn't change the setting"),
-        description: error instanceof Error ? error.message : t("Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setSavingAutoEntries(false);
-    }
-  };
+  const turnAutoEntries = (on: boolean) =>
+    saveAutoEntries(() => setCheckInAutoEntries(on), { title: on ? t("Automatic entries turned on") : t("Automatic entries turned off") });
 
   const checkOut = useCallback(
     async (entry: CheckInEntry) => {

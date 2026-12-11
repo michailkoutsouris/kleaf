@@ -2,7 +2,6 @@
 // (`rpcQuery`/`rpcMutation`); TanStack Query caches the reads and the one
 // refresh rule (query-client.ts) refreshes them after every commit.
 import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import { saveSettingsChange } from "@/lib/settings-storage";
 import type { CountryPreset } from "@/shared/country-presets";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import type { LineTax } from "@/shared/tax-engine";
@@ -181,38 +180,6 @@ type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
   appointmentDurationMinutes?: number | null;
   bookableOnline?: boolean;
 };
-
-export interface Settings {
-  baseRegisterAmount: number;
-  /** The business currency (ISO 4217), chosen at setup. */
-  currency: string;
-  /** The business country (a country preset's key) chosen at setup. */
-  country?: string;
-  /** What its business registry's number and office are called, copied from the country preset at setup; null where it has none. */
-  businessRegistry?: CountryPreset["businessRegistry"] | null;
-  version?: number;
-}
-
-export const DEFAULT_SETTINGS: Pick<Settings, "baseRegisterAmount"> = {
-  baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-};
-
-function normalizeSettingsRecord(
-  settings: Partial<Settings> | null | undefined,
-): Settings {
-  const baseRegisterAmount = Number(
-    settings?.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT,
-  );
-
-  return {
-    baseRegisterAmount: Number.isFinite(baseRegisterAmount)
-      ? baseRegisterAmount
-      : DEFAULT_BASE_REGISTER_AMOUNT,
-    currency: normalizeCurrencyCode(settings?.currency) as string,
-    version:
-      typeof settings?.version === "number" ? settings.version : undefined,
-  };
-}
 
 // ============ INVENTORY TYPES ============
 
@@ -1037,71 +1004,6 @@ export const deleteCatalogItem = async (
     ...(cascade ? { cascade: true } : {}),
     clientMutationId: createClientMutationId(),
   });
-};
-
-// ============ SETTINGS ============
-// Read the settings with useRpcQuery(api.settings.getSettings): they live only in
-// the query cache, which the desktop app keeps in memory.
-
-
-/** Saves the base register amount and the business currency. */
-export const saveSettings = async (settings: Settings): Promise<Settings> => {
-  const normalizedSettings = normalizeSettingsRecord(settings);
-  const result = await saveSettingsChange<Settings>(api.settings.updateSettings, {
-    baseRegisterAmount: normalizedSettings.baseRegisterAmount,
-    ...(normalizedSettings.currency ? { currency: normalizedSettings.currency } : {}),
-    expectedVersion: normalizedSettings.version,
-  });
-  return normalizeSettingsRecord(result ?? normalizedSettings);
-};
-
-/** The issuer details printed on business documents; every field is optional. */
-export type BusinessProfile = {
-  companyName: string;
-  taxId: string;
-  taxOffice: string;
-  gemiNumber: string;
-  gemiOffice: string;
-  businessProfession: string;
-  street: string;
-  streetNumber: string;
-  city: string;
-  postalCode: string;
-  region: string;
-};
-
-/** Saves the business profile. `version` is the one it was loaded at (0 = none yet). */
-export const saveBusinessProfile = async (
-  profile: Partial<BusinessProfile>,
-  version: number,
-): Promise<BusinessProfile & { version: number }> => {
-  const result = await rpcMutation<BusinessProfile & { version: number }>(
-    api.businessProfile.saveBusinessProfile,
-    {
-      ...profile,
-      ...(version > 0 ? { expectedVersion: version } : {}),
-      clientMutationId: createClientMutationId(),
-    },
-  );
-  return result;
-};
-
-/** Org payment identifiers for the IRIS/SEPA document QR. */
-export const savePaymentSettings = async (payment: {
-  iban: string;
-  beneficiary: string;
-  bic?: string;
-}): Promise<{ payment: { iban: string | null; beneficiary: string | null; bic: string | null } }> => {
-  return saveSettingsChange(api.settings.updatePaymentSettings, {
-    iban: payment.iban,
-    beneficiary: payment.beneficiary,
-    bic: payment.bic,
-  });
-};
-
-/** The business time zone (an IANA zone): what today, this month and a business date are for this business file. */
-export const saveBusinessTimeZone = async (timeZone: string): Promise<{ timeZone: string }> => {
-  return saveSettingsChange(api.settings.updateTimeZone, { timeZone });
 };
 
 // ============ BOOKINGS ============

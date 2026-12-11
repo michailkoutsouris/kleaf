@@ -1,12 +1,10 @@
-import { useState } from "react";
 
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { useUpdateState } from "@/hooks/use-update-state";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "@/lib/toast";
-import { desktopErrorText } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
+import { useSave } from "@/hooks/use-save";
 
 /**
  * Desktop app only: the automatic update check (ADR-0004), on by default.
@@ -14,19 +12,11 @@ import { t } from "@/lib/i18n";
  */
 export const UpdateSettingsCard = desktopOnly(function UpdateSettingsCard({ api }: DesktopProps) {
   const { state, setState, note } = useUpdateState(api);
-  const [saving, setSaving] = useState(false);
+  const { saving, save: run } = useSave();
 
   const save = async (on: boolean) => {
-    setSaving(true);
-    try {
-      const reply = await api.setUpdateCheck(on);
-      if (reply.status === 200) {
-        setState((current) => current && { ...current, on });
-        toast({ title: on ? t("Automatic update checks turned on") : t("Automatic update checks turned off") });
-      } else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
-    } finally {
-      setSaving(false);
-    }
+    const title = on ? t("Automatic update checks turned on") : t("Automatic update checks turned off");
+    if (await run(() => api.setUpdateCheck(on), { title })) setState((current) => current && { ...current, on });
   };
 
   // A copy that does not update itself has no check to turn on or off.

@@ -10,13 +10,13 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { toast } from "@/lib/toast";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createClientPublicId } from "@/lib/storage";
-import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "@/lib/taxes-storage";
+import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "@/lib/settings-storage";
 import { pickWording, TAX_KIND_LABELS, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
+import { useSave } from "@/hooks/use-save";
 
 export const formatTaxRate = (rate: number) => formatNumber(rate / 100, { style: "percent", maximumFractionDigits: 4 });
 
@@ -54,7 +54,7 @@ export function TaxSettingsCard() {
   const [code, setCode] = useState<Editing<TaxCode>>(null);
   const [group, setGroup] = useState<Editing<TaxGroup>>(null);
   const codes = settings.taxCodes ?? [];
-  const prices = useSaving();
+  const prices = useSave();
 
   return (
     <>
@@ -69,8 +69,8 @@ export function TaxSettingsCard() {
             <Switch
               aria-label={t("Catalog prices include tax")}
               checked={pricesIncludeTax}
-              disabled={prices.busy}
-              onCheckedChange={(on) => void prices.run(() => savePricesIncludeTax(on))}
+              disabled={prices.saving}
+              onCheckedChange={(on) => void prices.save(() => savePricesIncludeTax(on))}
             />
           </SettingsRow>
         </SettingsPanel>
@@ -158,33 +158,10 @@ export function TaxSettingsCard() {
   );
 }
 
-/** Saves through `save`, toasting a failure; returns whether it worked. */
-function useSaving() {
-  const [busy, setBusy] = useState(false);
-  const run = async (save: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await save();
-      toast({ title: t("Changes saved") });
-      return true;
-    } catch (err) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, run };
-}
-
 function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClose: () => void }) {
   const uid = useId();
   const { language, wording } = useTaxSettings();
-  const { busy, run } = useSaving();
+  const { saving: busy, save: run } = useSave();
   const record = editing?.record ?? null;
   const fields = useFieldRegistry();
   const [form, setForm] = useState({ name: "", rate: "", kind: "standard" as TaxKind, note: "", applyOnTop: false });
@@ -331,7 +308,7 @@ function TaxGroupDialog({
 }) {
   const uid = useId();
   const { language, wording } = useTaxSettings();
-  const { busy, run } = useSaving();
+  const { saving: busy, save: run } = useSave();
   const record = editing?.record ?? null;
   const fields = useFieldRegistry();
   const [form, setForm] = useState({ name: "", codes: [] as string[], isDefault: false });

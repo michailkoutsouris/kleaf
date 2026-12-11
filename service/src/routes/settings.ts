@@ -181,10 +181,9 @@ const updateScheduleSettings = defineHandler(async (ctx) => {
         data: {
           ...((existing.data as Record<string, unknown>) ?? {}),
           schedule: next(readScheduleSettings(existing)),
-          ...(args.timeZone ? { timeZone: args.timeZone } : {}),
         },
       }),
-      (row) => ({ schedule: readScheduleSettings(row), timeZone: readTimeZone(row) }),
+      (row) => ({ schedule: readScheduleSettings(row) }),
     ),
   );
 });

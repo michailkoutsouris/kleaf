@@ -86,7 +86,6 @@ export const settingsSchemas = {
       bufferMinutes: z.number().int().min(0).max(120).optional().nullable(),
       durationMode: z.enum(["exact", "round"]).optional().nullable(),
       anchorMode: z.enum(["clock", "open"]).optional().nullable(),
-      timeZone: z.string().max(100).refine(isTimeZone, "Unknown time zone").optional().nullable(),
       staffClosures: z.array(z.object({
         id: z.string().min(1).max(100),
         staffIds: z.array(idArg).min(1).max(100),

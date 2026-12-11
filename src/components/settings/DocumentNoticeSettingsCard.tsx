@@ -1,13 +1,11 @@
-import { useState } from "react";
 
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "@/lib/toast";
-import { switchDocumentNotice } from "@/lib/document-series-storage";
+import { switchDocumentNotice } from "@/lib/settings-storage";
 import { t, useLanguage } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { noticeText, type DocumentValidity } from "@/shared/business-documents";
+import { noticeText } from "@/shared/business-documents";
+import { useSettings } from "@/context/BusinessContext";
+import { useSave } from "@/hooks/use-save";
 
 /**
  * Settings → the notice business documents carry, from the business file's
@@ -17,28 +15,14 @@ import { noticeText, type DocumentValidity } from "@/shared/business-documents";
  */
 export function DocumentNoticeSettingsCard() {
   const language = useLanguage();
-  const { data } = useRpcQuery<{ documentValidity?: DocumentValidity | null }>(api.settings.getSettings, {});
-  const [saving, setSaving] = useState(false);
+  const { data } = useSettings();
+  const { saving, save } = useSave();
   const validity = data?.documentValidity;
   const notice = validity?.notice;
   if (!validity || !notice || validity.requiresCertifiedChannel === false) return null;
   const required = validity.requiresCertifiedChannel === true;
 
-  const onSwitch = async (on: boolean) => {
-    setSaving(true);
-    try {
-      await switchDocumentNotice({ ...validity, notice }, on);
-      toast({ title: t("Changes saved") });
-    } catch (err) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const onSwitch = (on: boolean) => save(() => switchDocumentNotice({ ...validity, notice }, on));
 
   return (
     <SettingsSection

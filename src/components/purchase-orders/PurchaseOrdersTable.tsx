@@ -6,31 +6,15 @@ import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import {
-  DataTableExpandButton,
-  DataTableExpandedPanel,
-  DataTableExpandedTable,
-  DataTableExpandedTableHead,
-  DataTableExpandedTableHeader,
-} from "@/components/ui/data-table/data-table-expansion";
+import { DataTableExpandButton, DataTableExpandedPanel, DataTableExpandedTable, DataTableExpandedTableHead, DataTableExpandedTableHeader } from "@/components/ui/data-table/data-table-expansion";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import {
-  DataTableAmountText,
-  DataTableCodeText,
-  DataTableDateText,
-  DataTableNumericText,
-  DataTablePrimaryText,
-  DataTableSecondaryText,
-} from "@/components/ui/data-table-content";
+import { DataTableAmountText, DataTableCodeText, DataTableDateText, DataTableNumericText, DataTablePrimaryText, DataTableSecondaryText } from "@/components/ui/data-table-content";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { PurchaseOrderActionsMenu, type PurchaseOrderActionOptions } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "@/components/purchase-orders/PurchaseOrderDetailDialog";
-import {
-  PO_STATUS,
-  PurchaseOrderStatusBadge,
-} from "@/components/purchase-orders/purchase-order-ui";
+import { PO_STATUS, PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-order-ui";
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney } from "@/lib/formats";
@@ -39,20 +23,9 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import {
-  approvePurchaseOrder,
-  deletePurchaseOrder,
-  savePurchaseOrder,
-  type PurchaseOrder,
-  type PurchaseOrderStatus,
-  type InventorySupplier,
-} from "@/lib/storage";
-import {
-  APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
-  CLOSED_PURCHASE_ORDER_STATUSES,
-  PURCHASE_ORDER_MACHINE,
-  RECEIVABLE_PURCHASE_ORDER_STATUSES,
-} from "@/shared/vocabularies";
+import { approvePurchaseOrder, deletePurchaseOrder, savePurchaseOrder, type PurchaseOrder, type PurchaseOrderStatus, type InventorySupplier } from "@/lib/storage";
+import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, CLOSED_PURCHASE_ORDER_STATUSES, PURCHASE_ORDER_MACHINE, RECEIVABLE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { useSettings } from "@/context/BusinessContext";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
@@ -232,9 +205,7 @@ const PurchaseOrdersTable = ({
 
   // Approval workflow: orders at/over the threshold need approving before
   // they can advance or receive stock.
-  const { data: orgSettings } = useRpcQuery<{
-    procurement?: { poApprovalThreshold: number | null };
-  }>(api.settings.getSettings, {});
+  const { data: orgSettings } = useSettings();
   const approvalThreshold =
     orgSettings?.procurement?.poApprovalThreshold ?? null;
   const needsApproval = (order: PurchaseOrder) =>

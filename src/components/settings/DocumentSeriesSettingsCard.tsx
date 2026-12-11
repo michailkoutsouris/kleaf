@@ -4,13 +4,12 @@ import { Input } from "@/components/ui/input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "@/lib/toast";
-import { saveDocumentSeries } from "@/lib/document-series-storage";
+import { saveDocumentSeries } from "@/lib/settings-storage";
 import { t } from "@/lib/i18n";
 import { DOCUMENT_KIND } from "@/lib/invoice-format";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { DocumentSeries } from "@/shared/business-documents";
+import { useSettings } from "@/context/BusinessContext";
+import { useSave } from "@/hooks/use-save";
 
 /** Ties the header Save button to the form it lives outside of. */
 const FORM_ID = "document-series-form";
@@ -21,10 +20,10 @@ const FORM_ID = "document-series-form";
  * document; documents already issued keep their numbers.
  */
 export function DocumentSeriesSettingsCard() {
-  const { data } = useRpcQuery<{ documentSeries?: DocumentSeries[] }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   const saved = data?.documentSeries;
   const [series, setSeries] = useState<DocumentSeries[]>([]);
-  const [saving, setSaving] = useState(false);
+  const { saving, save } = useSave();
 
   useEffect(() => setSeries(saved ?? []), [saved]);
 
@@ -39,19 +38,12 @@ export function DocumentSeriesSettingsCard() {
         const before = saved?.find((s) => s.kind === entry.kind);
         return entry.prefix !== before?.prefix || entry.yearlyReset !== before?.yearlyReset;
       });
-    setSaving(true);
-    try {
-      for (const entry of changed) await saveDocumentSeries(entry);
-      toast({ title: t("Changes saved"), description: t("New documents take the next number in their series.") });
-    } catch (err) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
+    await save(
+      async () => {
+        for (const entry of changed) await saveDocumentSeries(entry);
+      },
+      { description: t("New documents take the next number in their series.") },
+    );
   };
 
   return (

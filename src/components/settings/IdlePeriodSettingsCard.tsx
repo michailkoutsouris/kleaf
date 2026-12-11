@@ -1,23 +1,12 @@
 import { useEffect, useState } from "react";
 
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  SettingsPanel,
-  SettingsRow,
-  SettingsSection,
-} from "@/components/ui/settings-panel";
-import { toast } from "@/lib/toast";
-import { desktopErrorText } from "@/lib/desktop";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { IDLE_PERIOD_MINUTES } from "@/lib/idle-periods";
 import { formatNumber } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
+import { useSave } from "@/hooks/use-save";
 
 // The period in words in the interface language, so any period settings offer has its label.
 const periodLabel = (minutes: number) =>
@@ -31,28 +20,14 @@ const periodLabel = (minutes: number) =>
  */
 export const IdlePeriodSettingsCard = desktopOnly(function IdlePeriodSettingsCard({ api }: DesktopProps) {
   const [minutes, setMinutes] = useState<number>();
-  const [saving, setSaving] = useState(false);
+  const { saving, save: run } = useSave();
 
   useEffect(() => {
     void api.idlePeriod().then(setMinutes);
   }, [api]);
 
   const save = async (value: string) => {
-    setSaving(true);
-    try {
-      const reply = await api.setIdlePeriod(Number(value));
-      if (reply.status === 200) {
-        setMinutes(Number(value));
-        toast({ title: t("Changes saved"), description: periodLabel(Number(value)) });
-      } else
-        toast({
-          title: t("Couldn't save changes"),
-          description: desktopErrorText(reply.body),
-          variant: "destructive",
-        });
-    } finally {
-      setSaving(false);
-    }
+    if (await run(() => api.setIdlePeriod(Number(value)), { description: periodLabel(Number(value)) })) setMinutes(Number(value));
   };
 
   return (

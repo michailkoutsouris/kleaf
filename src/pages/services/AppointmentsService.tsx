@@ -10,40 +10,25 @@ import { AppointmentDurationsSettings } from "@/components/appointments/Appointm
 import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSettings";
 import { StaffWorkingHoursSection } from "@/components/appointments/StaffWorkingHoursSection";
 import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
-import {
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { dailySeries } from "@/lib/metric-series";
 import { addDays } from "@/shared/business-dates";
-import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsStack } from "@/components/ui/settings-panel";
 import { StaleDataNotice } from "@/components/ui/state";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
-import {
-  type Customer,
-  type Personnel,
-  type StoreCatalogItem,
-} from "@/lib/storage";
-import type {
-  ServiceAppointmentRecord,
-} from "@/lib/appointments-storage";
+import { type Customer, type Personnel, type StoreCatalogItem } from "@/lib/storage";
+import type { ServiceAppointmentRecord } from "@/lib/appointments-storage";
 import { api } from "@/lib/rpc-api";
-import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 
@@ -57,10 +42,6 @@ type AppointmentsPageData = {
 
 type ProductsServicesPageData = {
   catalog: StoreCatalogItem[];
-};
-
-type AppointmentSettingsData = {
-  schedule?: ScheduleSettings;
 };
 
 
@@ -104,11 +85,7 @@ const AppointmentsService = () => {
       api.locations.listLocations,
       {},
     );
-  const { data: appointmentSettingsData } =
-    useRpcQuery<AppointmentSettingsData>(
-      api.settings.getSettings,
-      {},
-    );
+  const { data: settings } = useSettings();
 
   const appointmentsData = appointmentsPageData as
     | AppointmentsPageData
@@ -279,7 +256,7 @@ const AppointmentsService = () => {
                 personnel={personnel}
                 services={catalog}
                 locations={locations}
-                bookingPolicy={appointmentSettingsData?.schedule}
+                bookingPolicy={settings?.schedule}
                 onEdit={openEditAppointment}
                 onEditClosure={openEditClosure}
                 onCreate={openAppointmentAt}

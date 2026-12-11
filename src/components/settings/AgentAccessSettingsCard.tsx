@@ -23,13 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
-import {
-  createAgentGrant,
-  revokeAgentGrant,
-  updateAgentGrant,
-  type AgentGrant,
-  type AgentGrantSwitches,
-} from "@/lib/agent-grants-storage";
+import { createAgentGrant, revokeAgentGrant, updateAgentGrant, type AgentGrant, type AgentGrantSwitches } from "@/lib/agent-grants-storage";
 import { AGENT_AREAS, type AgentArea } from "@/shared/agent-access";
 import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
@@ -41,12 +35,13 @@ import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { SecretText } from "@/components/ui/secret-text";
+import { useSave } from "@/hooks/use-save";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : t("Something went wrong. Please try again."));
 
 export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api: bridge }: DesktopProps) {
   const [connector, setConnector] = useState<LocalConnectorState>();
-  const [saving, setSaving] = useState(false);
+  const { saving, save } = useSave();
   const [setup, setSetup] = useState(false);
   const [creating, setCreating] = useState(false);
   // Revoking cuts an agent off at once: it is confirmed first.
@@ -59,16 +54,8 @@ export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsC
   }, [bridge]);
 
   const turn = async (on: boolean) => {
-    setSaving(true);
-    try {
-      const reply = await bridge.setLocalConnector(on);
-      if (reply.status === 200) {
-        setConnector((current) => current && { ...current, on });
-        toast({ title: on ? t("Local connector turned on") : t("Local connector turned off") });
-      } else toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
-    } finally {
-      setSaving(false);
-    }
+    const title = on ? t("Local connector turned on") : t("Local connector turned off");
+    if (await save(() => bridge.setLocalConnector(on), { title })) setConnector((current) => current && { ...current, on });
   };
 
   const revoke = async (grant: AgentGrant) => {

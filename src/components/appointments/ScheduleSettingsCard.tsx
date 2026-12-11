@@ -11,21 +11,20 @@ import { NumberInput } from "@/components/ui/input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
-import { toast } from "@/lib/toast";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
-import { saveScheduleSettings } from "@/lib/appointments-storage";
+import { saveScheduleSettings } from "@/lib/settings-storage";
 import { t } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useSettings } from "@/context/BusinessContext";
+import { useSave } from "@/hooks/use-save";
 
 type Rules = Pick<ScheduleSettings, "slotMinutes" | "anchorMode" | "bufferMinutes" | "backToBack" | "durationMode">;
 
 export function ScheduleSettingsCard() {
-  const { data } = useRpcQuery<{ schedule?: ScheduleSettings }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   const [rules, setRules] = useState<Rules | null>(null);
   // What the business file holds, to tell whether there is anything to save.
   const [saved, setSaved] = useState<Rules | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { saving, save } = useSave();
 
   useEffect(() => {
     if (data?.schedule && !rules) {
@@ -41,20 +40,7 @@ export function ScheduleSettingsCard() {
   const changed = JSON.stringify(rules) !== JSON.stringify(saved);
 
   const onSave = async () => {
-    setSaving(true);
-    try {
-      await saveScheduleSettings(rules);
-      setSaved(rules);
-      toast({ title: t("Changes saved"), description: t("The schedule rules were updated.") });
-    } catch (error) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
+    if (await save(() => saveScheduleSettings(rules), { description: t("The schedule rules were updated.") })) setSaved(rules);
   };
 
   return (

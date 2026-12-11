@@ -23,7 +23,7 @@ const settings = vi.hoisted(() => ({
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings }) }));
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("@/lib/taxes-storage", () => ({
+vi.mock("@/lib/settings-storage", () => ({
   saveTaxCode: (...args: unknown[]) => saveTaxCodeMock(...args),
   saveTaxGroup: (...args: unknown[]) => saveTaxGroupMock(...args),
   savePricesIncludeTax: (...args: unknown[]) => savePricesIncludeTaxMock(...args),

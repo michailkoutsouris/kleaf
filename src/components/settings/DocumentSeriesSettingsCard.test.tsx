@@ -17,7 +17,7 @@ const settings = vi.hoisted(() => ({
 
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings }) }));
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("@/lib/document-series-storage", () => ({
+vi.mock("@/lib/settings-storage", () => ({
   saveDocumentSeries: (...args: unknown[]) => saveDocumentSeriesMock(...args),
 }));
 

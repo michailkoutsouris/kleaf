@@ -2,17 +2,12 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import {
-  SettingsPanel,
-  SettingsRow,
-  SettingsSection,
-} from "@/components/ui/settings-panel";
+import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { MoneyInput } from "@/components/ui/money-input";
-import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 import { saveProcurementSettings } from "@/lib/settings-storage";
+import { useSettings } from "@/context/BusinessContext";
+import { useSave } from "@/hooks/use-save";
 
 /** Ties the header Save button to the form it lives outside of. */
 const FORM_ID = "po-approval-form";
@@ -23,11 +18,9 @@ const FORM_ID = "po-approval-form";
  * stock. Empty = approvals off.
  */
 export function ProcurementSettingsCard() {
-  const { data } = useRpcQuery<{
-    procurement?: { poApprovalThreshold: number | null };
-  }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   const [threshold, setThreshold] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { saving, save } = useSave();
 
   useEffect(() => {
     const value = data?.procurement?.poApprovalThreshold;
@@ -36,27 +29,9 @@ export function ProcurementSettingsCard() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    setSaving(true);
-    try {
-      await saveProcurementSettings({
-        poApprovalThreshold: threshold.trim() === "" ? null : Number(threshold),
-      });
-      toast({
-        title: t("Changes saved"),
-        description:
-          threshold.trim() === ""
-            ? t("PO approvals are off.")
-            : t("Orders at or over the threshold now require approval."),
-      });
-    } catch (err) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
+    await save(() => saveProcurementSettings({ poApprovalThreshold: threshold.trim() === "" ? null : Number(threshold) }), {
+      description: threshold.trim() === "" ? t("PO approvals are off.") : t("Orders at or over the threshold now require approval."),
+    });
   };
 
   return (

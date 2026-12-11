@@ -1,49 +1,24 @@
-import { memo, useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  SettingsPanel,
-  SettingsRow,
-  SettingsSection,
-} from "@/components/ui/settings-panel";
-import { toast } from "@/lib/toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, formatDate, timeZoneNames } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { saveBusinessTimeZone } from "@/lib/storage";
+import { saveBusinessTimeZone } from "@/lib/settings-storage";
+import { useSave } from "@/hooks/use-save";
 
 /**
  * The business file's time zone: what today, this month and a business
  * document's date are. A new business file starts with the computer's.
- * Memoized: the settings page re-renders on every keystroke, and the zone list is long.
  */
-export const BusinessTimeZoneSettingsCard = memo(function BusinessTimeZoneSettingsCard() {
+export function BusinessTimeZoneSettingsCard() {
   // The business follows the saved setting: the save's refresh brings the new today.
   const { timeZone: current } = useBusiness();
-  const [saving, setSaving] = useState(false);
+  const { saving, save } = useSave();
   const zones = useMemo(() => [...new Set([...(current ? [current] : []), ...timeZoneNames()])].sort(), [current]);
 
-  const onChange = async (timeZone: string) => {
-    setSaving(true);
-    try {
-      await saveBusinessTimeZone(timeZone);
-      toast({ title: t("Changes saved") });
-    } catch (err) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: err instanceof Error ? err.message : String(err),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const onChange = (timeZone: string) => save(() => saveBusinessTimeZone(timeZone));
 
   return (
     <SettingsSection
@@ -78,4 +53,4 @@ export const BusinessTimeZoneSettingsCard = memo(function BusinessTimeZoneSettin
       </SettingsPanel>
     </SettingsSection>
   );
-});
+}

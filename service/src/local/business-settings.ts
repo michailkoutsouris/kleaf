@@ -57,7 +57,7 @@ type CountrySettings = {
   documentValidity: DocumentValidity;
   documentTitles: DocumentTitles;
   vehicleCheckInLog: { autoEntries: boolean };
-  touristTax: unknown;
+  touristTax: CountryPreset["modules"]["touristTax"] | null;
   businessRegistry: BusinessRegistry | null;
 };
 

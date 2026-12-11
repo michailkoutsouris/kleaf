@@ -1,7 +1,6 @@
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatMoney } from "@/lib/formats";
 import { getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
+import { useSettings } from "@/context/BusinessContext";
 
 /**
  * The business currency, from the business file's settings, where setup
@@ -9,7 +8,7 @@ import { getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency
  * without a currency.
  */
 export function useOrganizationCurrency() {
-  const { data } = useRpcQuery<{ currency?: string | null }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   const currencyCode = normalizeCurrencyCode(data?.currency) ?? null;
 
   return {

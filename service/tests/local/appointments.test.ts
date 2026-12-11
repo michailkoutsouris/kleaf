@@ -212,9 +212,10 @@ describe("the slot engine on the internal schedule", () => {
 describe("the business time zone on the internal schedule", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("decides which of today's slots are already past, and is saved through the schedule settings", async () => {
+  it("decides which of today's slots are already past", async () => {
     const { service, staffId } = await scheduleFile();
-    await saveSchedule(service, { slotMinutes: 60, timeZone: "Asia/Tokyo" });
+    await saveSchedule(service, { slotMinutes: 60 });
+    await mutate(service, "settings.updateTimeZone", { timeZone: "Asia/Tokyo" });
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2030-07-22T01:30:00Z")); // 10:30 on Monday in Tokyo, 18:30 on Sunday in Los Angeles
 
@@ -222,7 +223,7 @@ describe("the business time zone on the internal schedule", () => {
       { date: MONDAY, slots: ["11:00"] },
     ]);
 
-    expect(await saveSchedule(service, { timeZone: "America/Los_Angeles" })).toMatchObject({ timeZone: "America/Los_Angeles" });
+    await mutate(service, "settings.updateTimeZone", { timeZone: "America/Los_Angeles" });
     expect(await call(service, "settings.getSettings")).toMatchObject({ timeZone: "America/Los_Angeles" });
     // Sunday's slots there are all past; Monday's are all ahead.
     expect((await call(service, "serviceAppointments.getAvailableSlots", { staffId, to: MONDAY })).days).toEqual([

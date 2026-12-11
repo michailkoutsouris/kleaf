@@ -11,7 +11,6 @@ import {
   type InventoryItem,
 } from "@/lib/storage";
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
-import { saveSettingsChange } from "@/lib/settings-storage";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -470,10 +469,6 @@ export async function deleteCheckInEntry(id: string) {
   return saved;
 }
 
-/** Whether a new repair order opens its check-in entry on its own (a setting the country preset seeded). */
-export async function setCheckInAutoEntries(autoEntries: boolean) {
-  return saveSettingsChange(api.settings.updateCountrySettings, { vehicleCheckInLog: { autoEntries } });
-}
 
 // ── Service Appointments ────────────────────────────────────────────
 

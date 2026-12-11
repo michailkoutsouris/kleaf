@@ -1,6 +1,5 @@
 import { t, useLanguage } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useSettings } from "@/context/BusinessContext";
 
 /**
  * What the per-stay tourist or city tax is called: the business file's own
@@ -8,6 +7,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
  */
 export function useTouristTaxLabel(): string {
   const language = useLanguage();
-  const { data } = useRpcQuery<{ touristTax?: { label?: Record<string, string> } | null }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   return data?.touristTax?.label?.[language]?.trim() || t("Tourist or city tax");
 }

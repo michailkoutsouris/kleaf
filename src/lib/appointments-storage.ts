@@ -1,7 +1,4 @@
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
-import type { ScheduleSettings } from "@/lib/appointment-scheduling";
-import { saveSettingsChange } from "@/lib/settings-storage";
-import { api } from "@/lib/rpc-api";
 
 // Canonical appointment boundary for appointment-only pages. The underlying
 // CRUD implementation remains shared with the established service appointment
@@ -15,14 +12,3 @@ export {
   type ServiceAppointmentStatus,
   type ServiceAppointmentType,
 } from "@/lib/vehicles-storage";
-
-/**
- * Saves the internal schedule's rules (only the fields given) and, with
- * `timeZone`, the one business time zone. Slots, the schedule and every
- * setting that shows the zone are refreshed.
- */
-export async function saveScheduleSettings(
-  changes: Partial<ScheduleSettings> & { timeZone?: string },
-): Promise<{ schedule: ScheduleSettings; timeZone: string; version: number }> {
-  return saveSettingsChange<{ schedule: ScheduleSettings; timeZone: string; version: number }>(api.settings.updateScheduleSettings, changes);
-}
