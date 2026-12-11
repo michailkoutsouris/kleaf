@@ -96,7 +96,7 @@ test("closing writes the day's automatic backup once, and a failed one is shown,
   await unlock(page);
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await goTo(page, "/settings/organization?tab=security");
-  await expect(backupsSection(page).getByText(/^Succeeded .*\(automatic\)$/)).toBeVisible();
+  await expect(backupsSection(page).getByText(/^Succeeded .*\(Automatic\)$/)).toBeVisible();
   await app.close();
   expect(backups(folder)).toHaveLength(1);
 });
