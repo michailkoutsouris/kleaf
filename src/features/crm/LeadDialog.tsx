@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
@@ -12,7 +12,7 @@ import { FloppyDiskIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phos
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { saveLead, type LeadRecord } from "./crm-storage";
-import type { Customer } from "@/lib/customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";

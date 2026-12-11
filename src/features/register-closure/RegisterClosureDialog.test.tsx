@@ -32,9 +32,9 @@ vi.mock("@/features/locations/LocationDialog", () => ({
   LocationDialog: () => null,
 }));
 
-vi.mock("@/lib/sales-storage", async () => {
+vi.mock("@/features/sales/sales-storage", async () => {
   const actual =
-    await vi.importActual<typeof import("@/lib/sales-storage")>("@/lib/sales-storage");
+    await vi.importActual<typeof import("@/features/sales/sales-storage")>("@/features/sales/sales-storage");
   return { ...actual, saveRegisterClosure: saveRegisterClosureSpy };
 });
 

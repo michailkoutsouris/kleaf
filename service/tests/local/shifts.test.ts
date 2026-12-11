@@ -117,7 +117,7 @@ describe("shifts", () => {
   });
 
   // The window writes the hours CSV from these rows, naming the staff member
-  // (src/lib/accountant-export.test.ts).
+  // (src/features/invoicing/accountant-export.test.ts).
   it("are in the accountant export with each staff member's name and total hours", async () => {
     const { service, personId } = await withStaffMember();
     const shift = (date: string, startTime: string, endTime: string, breakMinutes: number) =>

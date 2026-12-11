@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useId } from "react";
 
 import { useLocationPicker } from "@/features/locations/location-picker";
-import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "@/features/vehicles/vehicle-picker";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";

@@ -1,6 +1,6 @@
 // The accountant export on the business file (spec stories 65, 81 and 82): a
 // period's journals as rows the window writes into CSV files for the
-// accountant's own software (src/lib/accountant-export.ts), saved through
+// accountant's own software (src/features/invoicing/accountant-export.ts), saved through
 // native save dialogs. Nothing is sent from here.
 //
 //  1. Sales journal: issued business documents (invoices, receipts, credit

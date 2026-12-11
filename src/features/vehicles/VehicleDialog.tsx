@@ -1,6 +1,6 @@
 import { useMemo, useState, useId } from "react";
 
-import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -26,7 +26,7 @@ import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons"
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Customer } from "@/lib/customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import { maxLengths, vehicleSchema } from "@/lib/validation";
 import {
   saveVehicle,

@@ -3,7 +3,7 @@ import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } fro
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { useLocationPicker } from "@/features/locations/location-picker";
-import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "./vehicle-picker";
 import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
@@ -34,7 +34,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
-import type { Customer } from "@/lib/customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import type { InventoryCategory, InventoryItem } from "@/features/inventory/inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";

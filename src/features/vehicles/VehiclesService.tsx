@@ -3,7 +3,7 @@ import { MODULES, useModuleTab, type ModuleTabId } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
-import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
+import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -25,7 +25,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { formatDate, formatNumber, RECORD_DATE, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import type { Customer } from "@/lib/customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,
@@ -46,7 +46,7 @@ import MarkSoldDialog from "./MarkSoldDialog";
 import RentalAgreementDialog from "./RentalAgreementDialog";
 import RentalAgreementsTable from "./RentalAgreementsTable";
 import CloseRentalDialog from "./CloseRentalDialog";
-import { createRepairOrderInvoice } from "@/lib/invoices-storage";
+import { createRepairOrderInvoice } from "@/features/invoicing/invoices-storage";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";

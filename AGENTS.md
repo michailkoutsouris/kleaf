@@ -695,7 +695,7 @@ currencies are never added). `receivables.getReminder({ customerId, language })`
 that prepares a payment reminder (the address on file, a subject and a body
 naming the customer and what they owe, one amount per currency, in the document language, one of the
 interface's six) and writes nothing; the window (`PaymentReminderDialog`) turns it
-into a letter (`reminderDocument`, `src/lib/reminder-document.ts`) and hands it
+into a letter (`reminderDocument`, `src/features/sales/reminder-document.ts`) and hands it
 to `DocumentActions` like every printed document (see "Printed documents"
 below): Save PDF, Email draft (the letter as a PDF beside a `mailto:` draft)
 and Print. Nothing is sent. The
@@ -703,7 +703,7 @@ Sales page's read is `pageData.getReportsPageData`, and the calendar shows
 sales again. Tests:
 `service/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
 `catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
-`src/components/sales/PaymentReminderDialog.test.tsx` and the sales case in
+`src/features/sales/PaymentReminderDialog.test.tsx` and the sales case in
 `desktop/e2e/offline.spec.ts`.
 
 **Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
@@ -737,7 +737,7 @@ delivery note, quote) or a `letter` (appointment confirmation, payment
 reminder). One builder per kind makes it and also answers the list, menu
 and metric questions for that kind: `invoiceDocument` with
 `invoiceDisplayNumber`, `isDraftInvoice`, `isCancelledInvoice`,
-`invoiceCurrency` and `invoiceEmailDraft` (`src/lib/invoice-document.ts`),
+`invoiceCurrency` and `invoiceEmailDraft` (`src/features/invoicing/invoice-document.ts`),
 `quoteDocument` with `quoteDisplayNumber`, `appointmentConfirmation`,
 `reminderDocument`. One layout (`DocumentLayout`, `document-layout.tsx`)
 draws a view model through two adapters: `DocumentSheet` (HTML, the preview,
@@ -841,7 +841,7 @@ and hold to issue; the issued document shows as a `DocumentSheet`. Nothing is
 emailed: the Invoicing page's Save PDF, Email draft (a draft naming the
 document, `invoiceEmailDraft`, in its language) and Print are
 `useDocumentActions` on `invoiceDocument` (see "Printed documents"). Tests:
-`service/tests/local/invoices.test.ts`, `src/components/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
+`service/tests/local/invoices.test.ts`, `src/features/invoicing/invoice-pdf-scripts.test.tsx` and the invoice case in
 `desktop/e2e/offline.spec.ts`.
 
 **Recorded fiscal documents** (`routes/fiscalDocuments.ts`, FDC-, spec stories
@@ -862,19 +862,19 @@ confirmed it. The app's own business documents never print an authority mark,
 a QR code of any kind or a fiscal document-type code (`mydataDocType`, which
 new documents no longer store, is never printed); a payable document prints
 the business's bank account (Settings > Bank account) and its RF payment
-reference as text (`documentPayment`, `src/lib/payment-details.ts`): `renderDocumentPdf` makes the PDF the
+reference as text (`documentPayment`, `src/features/invoicing/payment-details.ts`): `renderDocumentPdf` makes the PDF the
 Invoicing page saves and emails, and Print shows the same document on the
 print sheet (`DocumentSheet`). Tests:
 `service/tests/local/fiscal-documents.test.ts`,
-`src/components/fiscal-documents/FiscalDocumentsDialog.test.tsx`,
-`src/components/invoicing/invoice-no-fiscal-marks.test.tsx` and
+`src/features/invoicing/FiscalDocumentsDialog.test.tsx`,
+`src/features/invoicing/invoice-no-fiscal-marks.test.tsx` and
 `desktop/e2e/fiscal-documents.spec.ts`.
 
 **The accountant export** (`routes/accountant.ts`, spec stories 65, 81 and
 82). `accountant.getExport({ from, to })` is a read that returns a period's
 sales journal, expenses journal, tax summary and staff hours as rows; the
 window writes them into CSV files (`accountantCsvFiles` in
-`src/lib/accountant-export.ts`) with the comma or semicolon separator and dot
+`src/features/invoicing/accountant-export.ts`) with the comma or semicolon separator and dot
 or comma decimal the owner picks in `AccountantExportDialog` (it starts with
 the computer's number format) and saves each one as a download, so through a
 native save dialog. Nothing is emailed. The sales journal holds issued
@@ -892,7 +892,7 @@ apostrophe before a text cell that begins with `=`, `+`, `-`, `@`, a tab or a
 carriage return, so a spreadsheet never runs it as a formula. Tests:
 `service/tests/local/accountant-export.test.ts`, the accountant cases in
 `currency-never-mixed.test.ts` and `shifts.test.ts`,
-`src/lib/accountant-export.test.ts`, `src/lib/accountant-export-routing.test.tsx`
+`src/features/invoicing/accountant-export.test.ts`, `src/features/invoicing/accountant-export-routing.test.tsx`
 and `src/lib/csv-export.test.ts`.
 
 **Register closures** (`routes/registerClosures.ts`, RCL-, spec story 96) run

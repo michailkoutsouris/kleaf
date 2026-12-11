@@ -2,8 +2,8 @@
 // sale's tax group, asked inside the one invoicing flow (InvoiceDraftDialog).
 import { useId, useState } from "react";
 
-import { useCustomerPicker } from "@/components/customers/customer-picker";
-import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
+import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -13,8 +13,8 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
-import { createVehicleSaleInvoice } from "@/lib/invoices-storage";
-import type { Customer } from "@/lib/customers-storage";
+import { createVehicleSaleInvoice } from "@/features/invoicing/invoices-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import { vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { VehicleSalesListingRecord } from "./vehicles-storage";

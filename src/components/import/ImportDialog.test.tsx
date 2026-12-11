@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG_IMPORT } from "@/components/catalog/catalog-import";
-import { CUSTOMER_IMPORT } from "@/components/customers/customer-import";
+import { CUSTOMER_IMPORT } from "@/features/customers/customer-import";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { OPENING_STOCK_IMPORT } from "@/features/inventory/opening-stock-import";
 import { SUPPLIER_IMPORT } from "@/components/suppliers/supplier-import";

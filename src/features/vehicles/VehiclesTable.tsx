@@ -30,7 +30,7 @@ import {
   formatVehicleHeadline,
 } from "./vehicle-ui";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import type { Customer } from "@/lib/customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import { customerDisplayName } from "@/shared/customer-name";
 
 interface VehiclesTableProps {

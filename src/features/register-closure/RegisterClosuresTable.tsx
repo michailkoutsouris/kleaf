@@ -13,7 +13,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { t, useLanguage } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
-import { deleteRegisterClosure, saveRegisterClosure } from "@/lib/sales-storage";
+import { deleteRegisterClosure, saveRegisterClosure } from "@/features/sales/sales-storage";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";

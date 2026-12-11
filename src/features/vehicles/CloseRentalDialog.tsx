@@ -2,7 +2,7 @@
 // final amount, asked inside the one invoicing flow (InvoiceDraftDialog).
 import { useId, useState } from "react";
 
-import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
+import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, numberOrUndefined } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { createVehicleRentalInvoice } from "@/lib/invoices-storage";
+import { createVehicleRentalInvoice } from "@/features/invoicing/invoices-storage";
 import { maxLengths, rentalAgreementCloseSchema } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { RentalAgreementRecord } from "./vehicles-storage";

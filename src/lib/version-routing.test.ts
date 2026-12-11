@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking } from "@/features/accommodation/bookings-storage";
 import type { StoreCatalogItem } from "./catalog-storage";
-import type { Customer } from "./customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 
 const rpcMutationMock = vi.hoisted(() => vi.fn());
@@ -31,7 +31,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a price list",
     rpc: "priceLists.upsertPriceList",
     save: async (version) =>
-      (await import("./price-lists-storage")).savePriceList({ id: "PRL-1", name: "Trade", adjustmentPercent: 0, pricesIncludeTax: true, items: [], version }),
+      (await import("@/features/customers/price-lists-storage")).savePriceList({ id: "PRL-1", name: "Trade", adjustmentPercent: 0, pricesIncludeTax: true, items: [], version }),
   },
   {
     name: "a lead",
@@ -79,7 +79,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a customer",
     rpc: "customers.upsertCustomer",
     save: async (version) =>
-      (await import("./customers-storage")).updateCustomer({ id: "CUS-1", fullName: "Ann", version } as Customer, { notes: "VIP" }),
+      (await import("@/features/customers/customers-storage")).updateCustomer({ id: "CUS-1", fullName: "Ann", version } as Customer, { notes: "VIP" }),
   },
   {
     name: "a catalog item",
@@ -102,13 +102,13 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a register closure",
     rpc: "registerClosures.upsertRegisterClosure",
     save: async (version) =>
-      (await import("./sales-storage")).saveRegisterClosure({ id: "RCL-1", date: "2026-11-02", cashSales: 1, cardSales: 1, totalSales: 2, closingCash: 101, version }),
+      (await import("@/features/sales/sales-storage")).saveRegisterClosure({ id: "RCL-1", date: "2026-11-02", cashSales: 1, cardSales: 1, totalSales: 2, closingCash: 101, version }),
   },
   {
     name: "a customer sale",
     rpc: "customerSales.upsertCustomerSale",
     save: async (version) =>
-      (await import("./sales-storage")).updateCustomerSale({ id: "SAL-1", version }, { customerId: null, date: "2026-11-02", paymentMethod: "cash", items: [] }),
+      (await import("@/features/sales/sales-storage")).updateCustomerSale({ id: "SAL-1", version }, { customerId: null, date: "2026-11-02", paymentMethod: "cash", items: [] }),
   },
   {
     name: "an inventory category",
@@ -187,17 +187,17 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "an invoice's issue",
     rpc: "invoices.issueInvoice",
-    save: async (version) => (await import("./invoices-storage")).issueInvoice("INV-1", version),
+    save: async (version) => (await import("@/features/invoicing/invoices-storage")).issueInvoice("INV-1", version),
   },
   {
     name: "a delivery note's status",
     rpc: "invoices.updateDeliveryStatus",
-    save: async (version) => (await import("./invoices-storage")).updateDeliveryStatus("INV-1", version, "in_transit"),
+    save: async (version) => (await import("@/features/invoicing/invoices-storage")).updateDeliveryStatus("INV-1", version, "in_transit"),
   },
   {
     name: "an invoice's language",
     rpc: "invoices.updateInvoiceLanguage",
-    save: async (version) => (await import("./invoices-storage")).updateInvoiceLanguage("INV-1", version, "el"),
+    save: async (version) => (await import("@/features/invoicing/invoices-storage")).updateInvoiceLanguage("INV-1", version, "el"),
   },
   {
     name: "a quote's status",
@@ -222,7 +222,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a customer's avatar",
     rpc: "customers.updateCustomerAvatar",
-    save: async (version) => (await import("./customers-storage")).updateCustomerAvatar("CUS-1", version, null),
+    save: async (version) => (await import("@/features/customers/customers-storage")).updateCustomerAvatar("CUS-1", version, null),
   },
   {
     name: "a supplier's avatar",

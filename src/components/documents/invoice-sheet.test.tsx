@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
-import { invoiceDocument } from "@/lib/invoice-document";
-import type { InvoiceRecord } from "@/lib/invoices-storage";
+import { invoiceDocument } from "@/features/invoicing/invoice-document";
+import type { InvoiceRecord } from "@/features/invoicing/invoices-storage";
 
 const GREEK_INVOICE: InvoiceRecord = {
   id: "INV-AAAABBBB",

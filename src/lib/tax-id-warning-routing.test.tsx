@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import CustomerDialog from "@/components/customers/CustomerDialog";
+import CustomerDialog from "@/features/customers/CustomerDialog";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 // The business country the component sees; a test sets it.
 const business = vi.hoisted(() => ({ country: null as string | null }));

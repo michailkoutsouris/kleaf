@@ -6,7 +6,7 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { Switch } from "@/components/ui/switch";
 import { saveDocumentSeries } from "@/lib/settings-storage";
 import { t } from "@/lib/i18n";
-import { DOCUMENT_KIND } from "@/lib/invoice-format";
+import { DOCUMENT_KIND } from "@/features/invoicing/invoice-format";
 import { DOCUMENT_PREFIX_MAX, type DocumentSeries } from "@/shared/business-documents";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, useId } from "react";
 
 import { EmptyLine } from "@/components/ui/state";
-import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
 import { getLanguage, labelValue, t } from "@/lib/i18n";
-import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
+import { DocumentLanguageSelect } from "@/features/invoicing/DocumentLanguageSelect";
 import { MODULES } from "@/lib/modules";
 import { saveQuote, type QuoteRecord } from "./quotes-storage";
 import { api } from "@/lib/rpc-api";

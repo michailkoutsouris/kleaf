@@ -15,7 +15,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
-import type { Customer } from "@/lib/customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import { maxLengths, rentalAgreementSchema } from "@/lib/validation";
 import {
   saveRentalAgreement,
@@ -26,7 +26,7 @@ import {
 } from "./vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useVehiclePicker } from "./vehicle-picker";
 import {
   RENTAL_PAYMENT_STATUS,

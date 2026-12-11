@@ -2,7 +2,7 @@
 // export (sales journal, expenses journal, tax summary and staff hours) for a
 // period, read from a fresh business file through the local service's
 // dispatch. The script's raw SQL seeds the documents and purchases here too.
-// The window writes the CSV files from these rows (src/lib/accountant-export.ts).
+// The window writes the CSV files from these rows (src/features/invoicing/accountant-export.ts).
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

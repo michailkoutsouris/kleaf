@@ -45,7 +45,7 @@ vi.mock("./crm-storage", async () => {
   };
 });
 
-vi.mock("@/components/customers/CustomerDialog", () => ({
+vi.mock("@/features/customers/CustomerDialog", () => ({
   default: () => null,
 }));
 
