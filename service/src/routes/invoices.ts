@@ -7,7 +7,7 @@
 // emailed: the window saves the PDF and opens a mailto draft.
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot, documentTitle, ISSUER_DETAILS, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type IssuerDetail } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
 import { documentLanguage as resolveDocumentLanguage, documentWording } from "../../../src/shared/document-wording";
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
@@ -35,7 +35,7 @@ import {
   rentalAgreements,
   vehicleSalesListings,
 } from "../local/schema";
-import { findProfile, type IssuerDetails } from "./businessProfile";
+import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { dayCount, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
@@ -244,11 +244,9 @@ interface BuildArgs {
  * business country has one (its preset's tax-ID format, in settings).
  */
 async function requireIssuer(db: Db) {
-  const profile: IssuerDetails = (await findProfile(db)) ?? {};
+  const profile: IssuerProfile = (await findProfile(db)) ?? {};
   const { hasTaxId, country, notice } = await readDocumentSettings(db);
-  const missing = (Object.keys(ISSUER_DETAILS) as IssuerDetail[]).filter(
-    (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
-  );
+  const missing = missingIssuerDetails(profile, hasTaxId);
   if (missing.length > 0) {
     throw new RpcError({
       status: 409,
@@ -662,7 +660,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
     if (existing) return issued(withId(existing));
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
-    const org: IssuerDetails = (await findProfile(tx)) ?? {};
+    const org: IssuerProfile = (await findProfile(tx)) ?? {};
     const language = await documentLanguage(tx, args.language);
     // A delivery note is unpriced: its lines carry no money and no taxes.
     const lines: LineSnapshot[] = items.map((item) => ({

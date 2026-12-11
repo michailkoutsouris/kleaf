@@ -5,7 +5,7 @@
 // transaction and links the two.
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, missingIssuerDetails } from "../../../src/shared/business-documents";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
@@ -41,11 +41,16 @@ const qty = (v: unknown, f = 1) => {
 /**
  * The issuer a quote prints once it leaves draft: frozen then, as an issued
  * invoice's is (the same snapshot), and kept through later moves; back in
- * draft it prints the live profile again.
+ * draft it prints the live profile again. An incomplete profile is not
+ * frozen (null prints the live one), so details filled in later still reach
+ * the quote; the next move freezes them.
  */
 async function issuerFor(db: Db, quote: Quote, status: string) {
   if (status === "draft") return null;
-  return quote.issuerSnapshot ?? buildIssuerSnapshot((await findProfile(db)) ?? {}, (await readDocumentSettings(db)).country);
+  if (quote.issuerSnapshot) return quote.issuerSnapshot;
+  const profile = (await findProfile(db)) ?? {};
+  const { hasTaxId, country } = await readDocumentSettings(db);
+  return missingIssuerDetails(profile, hasTaxId).length > 0 ? null : buildIssuerSnapshot(profile, country);
 }
 
 async function itemsForQuote(db: Db, quotePublicId: string): Promise<QuoteItem[]> {
@@ -283,7 +288,7 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
         clientMutationId: args.clientMutationId,
         customerId: quote.customerPublicId ?? undefined,
         date: toOptionalString(args.saleDate) ?? session.today,
-        paymentMethod: toOptionalString(args.paymentMethod) ?? "transfer",
+        paymentMethod: args.paymentMethod ?? "transfer",
         paymentStatus: "unpaid",
         items: lineItems.map((item) => ({
           catalogItemId: item.catalogItemPublicId,

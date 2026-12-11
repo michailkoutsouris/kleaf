@@ -201,8 +201,8 @@ const CatalogItemDialog = ({
 
   const handleSubmit = async () => {
     const taxGroupId = formState.taxGroupId || taxSettings.defaultTaxGroup || null;
-    // The group's tax on a net of 100: the single rate that quotes, repair
-    // orders and invoices still read from the item until #45 moves them to the engine.
+    // The group's tax on a net of 100: the rate the catalog table shows, kept
+    // in step with the item's tax group. No document reads it.
     const numericVat = computeLineTaxes(taxSettings, { amount: 100, pricesIncludeTax: false, taxGroupId }).tax;
 
     const data = form.check(catalogItemSchema, {

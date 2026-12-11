@@ -111,6 +111,7 @@ const META_FIELDS = new Set([
   "deleted_at",
   "avatar_key",
   "movement_id", // a manual movement's id, for its undo
+  "issuer_snapshot", // a frozen copy of the business profile, not a field the owner edits
 ]);
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

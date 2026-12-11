@@ -7,24 +7,8 @@ import { runMutation } from "../local/mutations";
 import { updateSingleton } from "../local/entity-store";
 import { businessProfile, type BusinessProfile } from "../local/schema";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
+import { ISSUER_FIELDS, type IssuerField } from "../../../src/shared/business-documents";
 
-export const ISSUER_FIELDS = [
-  "companyName",
-  "taxId",
-  "taxOffice",
-  "gemiNumber",
-  "gemiOffice",
-  "businessProfession",
-  "street",
-  "streetNumber",
-  "city",
-  "postalCode",
-  "region",
-] as const;
-
-type IssuerField = (typeof ISSUER_FIELDS)[number];
-/** The business profile's issuer details; empty when the owner has not saved one. */
-export type IssuerDetails = Partial<Pick<BusinessProfile, IssuerField>>;
 export type BusinessProfileResponse = Record<IssuerField, string> & { version: number };
 
 function profileResponse(row: BusinessProfile | null | undefined): BusinessProfileResponse {

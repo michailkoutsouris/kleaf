@@ -702,7 +702,9 @@ mutation id and can't be edited or deleted. A quote that leaves draft (sent,
 or accepted straight away) freezes its issuer in `issuerSnapshot` with the
 same `buildIssuerSnapshot` an issued invoice uses (`src/shared/business-documents.ts`);
 later profile changes never touch it, and moving it back to draft clears it, so
-a draft prints the live profile. The quote view's "For the
+a draft prints the live profile. A profile missing an issued document's details
+(`missingIssuerDetails`, the check invoices refuse to issue on) is not frozen:
+the quote keeps printing the live profile until its next move. The quote view's "For the
 customer" group is `DocumentActions` with one `quoteDocument`
 (`src/lib/quote-document.ts`: the business file's quote title in the
 quote's language, else the interface's, with the quote's number, business
@@ -1984,8 +1986,9 @@ and their note), backs tax out of a tax-included amount or adds it to a
 tax-excluded one, rounds each code's tax to 2 decimals per line (half away
 from zero), and returns the snapshot a line stores. Document totals are sums of
 rounded lines. The owner-facing description is `docs/taxes.md`. The catalog
-dialog still saves `vatRate` (the group's tax on a net of 100) for the
-documents #45 moves onto the engine. Tests: `service/tests/local/taxes.test.ts`,
+dialog saves `vatRate` (the group's tax on a net of 100) only for the rate the
+Products & Services table shows, kept in step with the item's tax group; no
+document reads it. Tests: `service/tests/local/taxes.test.ts`,
 `src/components/settings/TaxSettingsCard.test.tsx`.
 
 New customers and suppliers start in the business country, and a phone typed

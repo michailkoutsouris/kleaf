@@ -90,13 +90,35 @@ export const ISSUER_DETAILS = {
 
 export type IssuerDetail = keyof typeof ISSUER_DETAILS;
 
+/**
+ * The issuer details missing from a profile before a document can freeze it:
+ * every ISSUER_DETAILS field, the tax ID only where the business country has one.
+ */
+export function missingIssuerDetails(profile: IssuerProfile, hasTaxId: boolean): IssuerDetail[] {
+  return (Object.keys(ISSUER_DETAILS) as IssuerDetail[]).filter(
+    (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
+  );
+}
+
+/** The business profile's columns (business_profile): the issuer details a document can print. */
+export const ISSUER_FIELDS = [
+  "companyName",
+  "taxId",
+  "taxOffice",
+  "gemiNumber",
+  "gemiOffice",
+  "businessProfession",
+  "street",
+  "streetNumber",
+  "city",
+  "postalCode",
+  "region",
+] as const;
+
+export type IssuerField = (typeof ISSUER_FIELDS)[number];
+
 /** The business profile's issuer details as stored (businessProfile); any may be blank. */
-export type IssuerProfile = Partial<
-  Record<
-    "companyName" | "taxId" | "taxOffice" | "gemiNumber" | "gemiOffice" | "businessProfession" | "street" | "streetNumber" | "city" | "postalCode" | "region",
-    string | null
-  >
->;
+export type IssuerProfile = Partial<Record<IssuerField, string | null>>;
 
 /** The issuer as a document prints it, frozen on an issued invoice and a quote that left draft. */
 export type IssuerSnapshot = ReturnType<typeof buildIssuerSnapshot>;

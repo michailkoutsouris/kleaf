@@ -162,6 +162,18 @@ describe("a quote's issuer", () => {
     expect((await moveOther("sent")).issuerSnapshot).toMatchObject({ name: "New Name" });
     expect((await moveOther("draft")).issuerSnapshot).toBeNull();
   });
+
+  it("is not frozen from an incomplete profile, so details filled in later still print", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
+    const sent = await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "sent" });
+    expect(sent.issuerSnapshot).toBeNull();
+
+    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Late Name", street: "Ermou", city: "Athens", postalCode: "10563", taxId: "094014201" });
+    expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toBeNull();
+    await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
+    expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toMatchObject({ name: "Late Name" });
+  });
 });
 
 describe("a quote's language (SPE-9)", () => {

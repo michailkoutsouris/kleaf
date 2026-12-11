@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/invoices.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; handlers keep their own
 // source lookups (sale/RO/listing/rental) and payment-method defaults;
-// paymentMethod is one of the sale methods; language is one the document wording
+// paymentMethod is one of PAYMENT_METHODS; language is one the document wording
 // has (src/shared/document-wording.ts), and none means Greek, as before.
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import {

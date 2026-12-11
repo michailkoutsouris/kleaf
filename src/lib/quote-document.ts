@@ -17,7 +17,8 @@ const businessDay = (day: string) => formatDate(new Date(`${day}T00:00:00`));
 
 /**
  * `profile` is the live business profile (businessProfile.getBusinessProfile):
- * a draft prints it, a quote that left draft prints the issuer it froze then.
+ * a draft prints it, and so does a quote that left draft before the profile
+ * was complete; otherwise the quote prints the issuer it froze then.
  * `titles` are the business file's document titles (settings `documentTitles`,
  * from its country preset): the quote's title is the one in the quote's language.
  */

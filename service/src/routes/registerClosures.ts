@@ -14,6 +14,7 @@ import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computeClosureWarnings } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
+import type { PaymentMethod } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 // The money columns round to the cent on save; a missing amount is 0.
@@ -28,7 +29,7 @@ type SaleLike = {
   deletedAt?: number | null;
   saleDate?: string | null;
   amount?: number | null;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
 };
 
 /**

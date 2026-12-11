@@ -223,7 +223,7 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("option", { name: "VAT 13%" }));
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
-    // vatRate follows the group for the documents still on a single rate (#45).
+    // vatRate follows the group for the catalog table; no document reads it.
     await waitFor(() => expect(createCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ taxGroupId: "vat-13", vatRate: 13 })));
   });
 
